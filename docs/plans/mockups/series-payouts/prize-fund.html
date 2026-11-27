@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prize fund - BowlNEBA mockup</title>
+<link rel="stylesheet" href="../series-management/mockup.css">
+<link rel="stylesheet" href="payouts.css">
+<style>
+  .form { max-width: 720px; margin: 0 auto; }
+  .back-link { display: inline-block; margin-bottom: 4px; font-size: 14px; }
+  .sched td { vertical-align: middle; }
+  .sched { table-layout: fixed; }
+  .sched th:nth-child(1) { width: 20%; }
+  .sched th:nth-child(2) { width: 40%; }
+  .money-in { display: flex; align-items: center; gap: 6px; }
+  .money-in input { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
+  .money-in input[aria-invalid="true"] { border-color: var(--neba-accent-red); }
+  .err { display: block; color: var(--neba-accent-red); font-size: 13px; }
+  .paid-mark { display: block; font-size: 12.5px; color: var(--ok-fg); font-weight: 600; }
+  .foot { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--border); padding: 12px 0; margin-top: 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .foot .sum { margin-right: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 767px) { .foot .sum { flex-basis: 100%; } .foot > .btn { flex: 1; justify-content: center; } .money-in input { width: 80px; } .sched th, .sched td { padding-left: 8px; padding-right: 8px; } }
+</style>
+</head>
+<body>
+<div class="mock-switcher">
+  <strong>Prize fund (admin)</strong>
+  <a href="admin.html">Admin page</a> <a href="public-option-1.html">Public</a>
+  <label>State
+    <select id="state"><option value="paid">Everything paid</option><option value="part">Placement paid, Finale not yet</option><option value="new">Nothing set yet</option><option value="partial">Partly filled</option></select></label>
+  <label><input type="checkbox" id="conflict"> Next save conflicts (409)</label>
+</div>
+<nav class="site-nav"><div class="site-nav-inner"><a class="site-logo" href="#">NEBA</a><div class="site-links"><span class="is-active">Tournaments</span><span>Stats</span><span>About</span><span>News</span><span>History</span></div></div></nav>
+<header class="title-bar"><div class="title-bar-inner"><div><h1>Prize fund</h1><p>2025 Vincent Hall Memorial Series</p></div></div></header>
+<main class="page"><div class="form">
+  <a class="back-link" href="admin.html">Back to the Series</a>
+  <p style="margin:4px 0 0">Set what each position pays. A blank amount is not set. Enter 0 to pay nothing. Changes here do not change saved payouts; correct those with Edit payouts on the Series page.</p>
+  <div id="alert" style="margin-top:12px"></div>
+  <div id="grid"></div>
+  <button type="button" class="btn btn-secondary" id="add" style="margin-top:12px">Add position</button>
+  <div class="foot"><span class="sum" id="sum"></span><a class="btn btn-secondary" href="admin.html">Cancel</a><button class="btn btn-primary" id="save">Save prize fund</button></div>
+</div></main>
+<script src="payouts-data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let rows = [], dirty = false;
+
+function load(key) {
+  const p = M.positions();
+  const champOrder = [2, 0, 3, 1];
+  rows = p.map((x, i) => {
+    const r = { pos: x.pos, value: String(x.amount), saved: null, to: '' };
+    if (key === 'new') r.value = '';
+    if (key === 'partial' && (i > 7 || i === 2)) r.value = '';
+    const finalePaid = key === 'paid' && i < 4, belowPaid = (key === 'paid' || key === 'part') && i >= 4;
+    if (finalePaid) { r.to = p[champOrder[i]].name; r.saved = x.amount; }
+    if (belowPaid) { r.to = x.name; r.saved = x.amount; }
+    return r;
+  });
+  dirty = false;
+  $('alert').innerHTML = '';
+  render();
+}
+
+function error(r) {
+  const v = r.value.trim();
+  if (!v) return '';
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > 99999.99) return 'Enter 0 to 99,999.99.';
+  return /\.\d{3,}$/.test(v) ? 'Use at most two decimals.' : '';
+}
+
+function section(title, list) {
+  return `<h2 class="group">${title}</h2><div class="scroll" style="overflow:visible"><table class="data sched"><thead><tr><th>Position</th><th>Amount</th><th>Paid to</th></tr></thead><tbody>${list.map(r => `
+    <tr><td class="num">${M.ord(r.pos)}</td>
+      <td><span class="money-in">$<input class="input" inputmode="decimal" data-pos="${r.pos}" value="${r.value}" aria-label="Amount for ${M.ord(r.pos)}" aria-invalid="${!!error(r)}" placeholder="Not set"></span><span class="err" id="e${r.pos}">${error(r)}</span></td>
+      <td>${r.to ? `${r.to}<span class="paid-mark">Paid ${M.money(r.saved)}</span>` : '<span class="muted">Not paid yet</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function foot() {
+  const set = rows.filter(r => r.value.trim() && !error(r));
+  $('sum').textContent = `${set.length} of ${rows.length} set, ${M.money(set.reduce((s, r) => s + Number(r.value), 0))}`;
+}
+
+function render() {
+  $('grid').innerHTML = section('Finalists, paid when the Finale is Official', rows.slice(0, 4)) + section('Paid when the Placement round is Official', rows.slice(4));
+  foot();
+}
+
+document.addEventListener('input', e => {
+  const input = e.target.closest('[data-pos]');
+  if (!input) return;
+  const r = rows[input.dataset.pos - 1];
+  r.value = input.value; dirty = true;
+  $('e' + r.pos).textContent = error(r);
+  input.setAttribute('aria-invalid', !!error(r));
+  foot();
+});
+
+function save() {
+  if ($('conflict').checked) {
+    $('alert').innerHTML = '<div class="alert warn" role="alert">Someone else changed this Series. Your amounts are still here. Reload to see theirs. <button class="act" id="reload">Reload prize fund</button></div>';
+    $('conflict').checked = false;
+    $('reload').onclick = () => load($('state').value);
+    scrollTo({ top: 0 });
+    return;
+  }
+  dirty = false;
+  render();
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = 'Prize fund saved. This mockup stays here; the page returns to the Series.'; document.body.append(t); setTimeout(() => t.remove(), 3500);
+}
+
+$('save').onclick = () => {
+  if (rows.some(error)) { document.querySelector('[aria-invalid="true"]').focus(); return; }
+  save();
+};
+$('add').onclick = () => { if (rows.length < 200) { rows.push({ pos: rows.length + 1, value: '', saved: null, to: '' }); dirty = true; render(); document.querySelector(`[data-pos="${rows.length}"]`).focus(); } };
+$('state').onchange = e => load(e.target.value);
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+load('paid');
+</script>
+</body>
+</html>
