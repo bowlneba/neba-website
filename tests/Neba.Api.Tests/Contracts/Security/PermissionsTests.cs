@@ -168,8 +168,23 @@ public sealed class PermissionsTests
         permission.ShouldBe(Permissions.MakeStageOfficial);
     }
 
-    [Fact(DisplayName = "SeriesAdvancementViewPermissions should hold EditSeries and MakeStageOfficial")]
-    public void SeriesAdvancementViewPermissions_ShouldHoldEditSeriesAndMakeStageOfficial()
+    [Theory(DisplayName = "FromValue should return the Series payout and Finale permissions for their values")]
+    [InlineData("Series.ManagePayouts", TestDisplayName = "ManagePayouts")]
+    [InlineData("Series.ManageFinale", TestDisplayName = "ManageFinale")]
+    public void FromValue_ShouldReturnPayoutAndFinalePermissions(string value)
+    {
+        // Arrange
+
+        // Act
+        var permission = Permissions.FromValue(value);
+
+        // Assert
+        permission.Value.ShouldBe(value);
+        Permissions.List.ShouldContain(permission);
+    }
+
+    [Fact(DisplayName = "SeriesAdvancementViewPermissions should hold EditSeries, MakeStageOfficial and ManageFinale")]
+    public void SeriesAdvancementViewPermissions_ShouldHoldViewPermissions()
     {
         // Arrange
 
@@ -177,8 +192,9 @@ public sealed class PermissionsTests
         var permissions = Permissions.SeriesAdvancementViewPermissions;
 
         // Assert
-        permissions.Count.ShouldBe(2);
+        permissions.Count.ShouldBe(3);
         permissions.ShouldContain(Permissions.EditSeries);
         permissions.ShouldContain(Permissions.MakeStageOfficial);
+        permissions.ShouldContain(Permissions.ManageFinale);
     }
 }

@@ -104,7 +104,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 
 - [x] 1. Add the Series payouts plan and mockups
 - [x] 2. Show hidden finalists on the public Series page
-- [ ] 3. Add the payout and Finale permissions
+- [x] 3. Add the payout and Finale permissions
 - [ ] 4. Add prize fund and payout tables
 - [ ] 5. Add prize fund read and save
 - [ ] 6. Pay positions when the Placement Round is Official

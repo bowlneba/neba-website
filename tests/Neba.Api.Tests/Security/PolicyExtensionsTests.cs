@@ -160,9 +160,10 @@ public sealed class PolicyExtensionsTests
         result.Succeeded.ShouldBeFalse();
     }
 
-    [Theory(DisplayName = "AddNebaPolicies should succeed for CanViewSeriesAdvancement when caller has EditSeries or MakeStageOfficial")]
+    [Theory(DisplayName = "AddNebaPolicies should succeed for CanViewSeriesAdvancement when caller has EditSeries, MakeStageOfficial or ManageFinale")]
     [InlineData("Series.EditSeries", TestDisplayName = "EditSeries")]
     [InlineData("Series.MakeStageOfficial", TestDisplayName = "MakeStageOfficial")]
+    [InlineData("Series.ManageFinale", TestDisplayName = "ManageFinale")]
     public async Task AddNebaPolicies_ShouldSucceedForCanViewSeriesAdvancement_WhenCallerHasViewPermission(string permission)
     {
         // Arrange
@@ -184,6 +185,21 @@ public sealed class PolicyExtensionsTests
         var provider = BuildAuthorizationServiceProvider();
         var authorizationService = provider.GetRequiredService<IAuthorizationService>();
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(Permissions.ClaimType, Permissions.ManageAdvancement.Value)]));
+
+        // Act
+        var result = await authorizationService.AuthorizeAsync(principal, Permissions.CanViewSeriesAdvancementPolicyName);
+
+        // Assert
+        result.Succeeded.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "AddNebaPolicies should fail for CanViewSeriesAdvancement when caller has only ManagePayouts")]
+    public async Task AddNebaPolicies_ShouldFailForCanViewSeriesAdvancement_WhenCallerHasOnlyManagePayouts()
+    {
+        // Arrange
+        var provider = BuildAuthorizationServiceProvider();
+        var authorizationService = provider.GetRequiredService<IAuthorizationService>();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(Permissions.ClaimType, Permissions.ManagePayouts.Value)]));
 
         // Act
         var result = await authorizationService.AuthorizeAsync(principal, Permissions.CanViewSeriesAdvancementPolicyName);
