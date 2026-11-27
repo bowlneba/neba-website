@@ -100,12 +100,35 @@ internal static class SeriesAdvancementTestData
             [(bowler ?? seeded.Bowler).Id.ToString(), seeded.SurvivorStage.Id.ToString()]);
 
     internal static Task<int> InsertPositionAsync(
-        AppDbContextFixture fixture, Seeded seeded, string position = "1", string bowled = "FALSE", string isFinalist = "NULL", Bowler? bowler = null)
+        AppDbContextFixture fixture, Seeded seeded, string position = "1", string bowled = "FALSE", string isFinalist = "NULL", Bowler? bowler = null,
+        string? computedPosition = null, string finalePosition = "NULL")
         => ExecuteAsync(
             fixture,
             $$"""
-            INSERT INTO app.series_positions (series_id, bowler_id, position, bowled, is_finalist)
-            SELECT s.id, {0}, {{position}}, {{bowled}}, {{isFinalist}}
+            INSERT INTO app.series_positions (series_id, bowler_id, position, computed_position, finale_position, bowled, is_finalist)
+            SELECT s.id, {0}, {{position}}, {{computedPosition ?? position}}, {{finalePosition}}, {{bowled}}, {{isFinalist}}
+            FROM app.series s WHERE s.domain_id = {1}
+            """,
+            [(bowler ?? seeded.Bowler).Id.ToString(), seeded.Series.Id.ToString()]);
+
+    internal static Task<int> InsertPrizeAsync(
+        AppDbContextFixture fixture, Seeded seeded, string position = "1", string amount = "500.00")
+        => ExecuteAsync(
+            fixture,
+            $$"""
+            INSERT INTO app.series_prizes (series_id, position, amount)
+            SELECT s.id, {{position}}, {{amount}}
+            FROM app.series s WHERE s.domain_id = {0}
+            """,
+            [seeded.Series.Id.ToString()]);
+
+    internal static Task<int> InsertPayoutAsync(
+        AppDbContextFixture fixture, Seeded seeded, string position = "1", string amount = "500.00", Bowler? bowler = null)
+        => ExecuteAsync(
+            fixture,
+            $$"""
+            INSERT INTO app.series_payouts (series_id, position, bowler_id, amount)
+            SELECT s.id, {{position}}, {0}, {{amount}}
             FROM app.series s WHERE s.domain_id = {1}
             """,
             [(bowler ?? seeded.Bowler).Id.ToString(), seeded.Series.Id.ToString()]);

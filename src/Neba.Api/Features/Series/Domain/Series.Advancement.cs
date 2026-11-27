@@ -593,7 +593,7 @@ public sealed partial class Series
 
         if (stage.Kind == StageKind.Placement)
         {
-            return SameSet(_positions.Select(p => p.ToDraft()), computed.Positions, d => d.BowlerId);
+            return SameSet(_positions.Select(p => p.ToDraft(Finale?.FinalistCount)), computed.Positions, d => d.BowlerId);
         }
 
         var sameStage = stage.SlotCount == computed.SlotCount

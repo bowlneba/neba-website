@@ -730,6 +730,10 @@ namespace Neba.Api.Database.Migrations
                         .HasColumnType("date")
                         .HasColumnName("backfill_as_of");
 
+                    b.Property<DateTimeOffset?>("FinaleOfficialAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finale_official_at_utc");
+
                     b.Property<string>("Id")
                         .IsRequired()
                         .HasMaxLength(26)
@@ -794,6 +798,8 @@ namespace Neba.Api.Database.Migrations
                     b.ToTable("series", "app", t =>
                         {
                             t.HasCheckConstraint("ck_series_finale_all_or_none", "(finale_finalist_count IS NULL AND finale_date IS NULL AND finale_start_time IS NULL) OR (finale_finalist_count IS NOT NULL AND finale_date IS NOT NULL AND finale_start_time IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_series_finale_official_requires_finale", "finale_official_at_utc IS NULL OR finale_finalist_count IS NOT NULL");
                         });
                 });
 
@@ -868,6 +874,46 @@ namespace Neba.Api.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Neba.Api.Features.Series.Domain.SeriesPayout", b =>
+                {
+                    b.Property<int>("series_id")
+                        .HasColumnType("integer")
+                        .HasColumnName("series_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("BowlerId")
+                        .IsRequired()
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .HasColumnName("bowler_id")
+                        .IsFixedLength();
+
+                    b.HasKey("series_id", "Position")
+                        .HasName("pk_series_payouts");
+
+                    b.HasIndex("BowlerId")
+                        .HasDatabaseName("ix_series_payouts_bowler_id");
+
+                    b.HasIndex("series_id", "BowlerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_series_payouts_series_id_bowler_id");
+
+                    b.ToTable("series_payouts", "app", t =>
+                        {
+                            t.HasCheckConstraint("ck_series_payouts_amount_not_negative", "amount >= 0");
+
+                            t.HasCheckConstraint("ck_series_payouts_position_positive", "position > 0");
+                        });
+                });
+
             modelBuilder.Entity("Neba.Api.Features.Series.Domain.SeriesPosition", b =>
                 {
                     b.Property<int>("series_id")
@@ -883,6 +929,14 @@ namespace Neba.Api.Database.Migrations
                     b.Property<bool>("Bowled")
                         .HasColumnType("boolean")
                         .HasColumnName("bowled");
+
+                    b.Property<int>("ComputedPosition")
+                        .HasColumnType("integer")
+                        .HasColumnName("computed_position");
+
+                    b.Property<int?>("FinalePosition")
+                        .HasColumnType("integer")
+                        .HasColumnName("finale_position");
 
                     b.Property<bool?>("IsFinalist")
                         .HasColumnType("boolean")
@@ -903,7 +957,37 @@ namespace Neba.Api.Database.Migrations
 
                     b.ToTable("series_positions", "app", t =>
                         {
+                            t.HasCheckConstraint("ck_series_positions_computed_position_positive", "computed_position > 0");
+
+                            t.HasCheckConstraint("ck_series_positions_finale_position", "finale_position IS NULL OR (finale_position > 0 AND is_finalist IS TRUE)");
+
                             t.HasCheckConstraint("ck_series_positions_position_positive", "position > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Neba.Api.Features.Series.Domain.SeriesPrize", b =>
+                {
+                    b.Property<int>("series_id")
+                        .HasColumnType("integer")
+                        .HasColumnName("series_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)")
+                        .HasColumnName("amount");
+
+                    b.HasKey("series_id", "Position")
+                        .HasName("pk_series_prizes");
+
+                    b.ToTable("series_prizes", "app", t =>
+                        {
+                            t.HasCheckConstraint("ck_series_prizes_amount_not_negative", "amount >= 0");
+
+                            t.HasCheckConstraint("ck_series_prizes_position_positive", "position > 0");
                         });
                 });
 
@@ -2481,6 +2565,26 @@ namespace Neba.Api.Database.Migrations
                     b.Navigation("Bowler");
                 });
 
+            modelBuilder.Entity("Neba.Api.Features.Series.Domain.SeriesPayout", b =>
+                {
+                    b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
+                        .WithMany()
+                        .HasForeignKey("BowlerId")
+                        .HasPrincipalKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_series_payouts_bowlers_bowler_id");
+
+                    b.HasOne("Neba.Api.Features.Series.Domain.Series", null)
+                        .WithMany("Payouts")
+                        .HasForeignKey("series_id")
+                        .OnDelete(DeleteBehavior.ClientCascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_series_payouts_series_series_id");
+
+                    b.Navigation("Bowler");
+                });
+
             modelBuilder.Entity("Neba.Api.Features.Series.Domain.SeriesPosition", b =>
                 {
                     b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
@@ -2499,6 +2603,16 @@ namespace Neba.Api.Database.Migrations
                         .HasConstraintName("fk_series_positions_series_series_id");
 
                     b.Navigation("Bowler");
+                });
+
+            modelBuilder.Entity("Neba.Api.Features.Series.Domain.SeriesPrize", b =>
+                {
+                    b.HasOne("Neba.Api.Features.Series.Domain.Series", null)
+                        .WithMany("PrizeFund")
+                        .HasForeignKey("series_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_series_prizes_series_series_id");
                 });
 
             modelBuilder.Entity("Neba.Api.Features.Series.Domain.SeriesStage", b =>
@@ -2889,7 +3003,11 @@ namespace Neba.Api.Database.Migrations
                 {
                     b.Navigation("FieldEntries");
 
+                    b.Navigation("Payouts");
+
                     b.Navigation("Positions");
+
+                    b.Navigation("PrizeFund");
 
                     b.Navigation("Stages");
                 });

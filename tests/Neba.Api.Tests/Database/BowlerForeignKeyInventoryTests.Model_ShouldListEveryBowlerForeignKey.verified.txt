@@ -6,6 +6,7 @@
   high_average_awards.bowler_id (HighAverageAward),
   high_block_awards.bowler_id (HighBlockAward),
   series_field_entries.bowler_id (SeriesFieldEntry),
+  series_payouts.bowler_id (SeriesPayout),
   series_positions.bowler_id (SeriesPosition),
   series_stage_overrides.bowler_id (StageOverride),
   series_survivor_outcomes.bowler_id (SurvivorOutcome),

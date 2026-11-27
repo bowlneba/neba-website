@@ -76,4 +76,38 @@ public sealed class SeriesPositionTests
         position.Bowled.ShouldBeTrue();
         position.IsFinalist.ShouldBe(true);
     }
+
+    [Fact(DisplayName = "A replacement should leave the computed position, which the draft compares, and a reset should restore it")]
+    public void TakePlaceAndReset_ShouldKeepTheComputedPosition()
+    {
+        // Arrange
+        var position = SeriesPositionFactory.Create(position: 5, isFinalist: false);
+
+        // Act
+        position.TakePlace(4, true);
+        position.SetFinalePosition(2);
+        var draft = position.ToDraft(finalistCount: 4);
+        position.ResetToComputed(finalistCount: 4);
+
+        // Assert
+        draft.Position.ShouldBe(5);
+        draft.IsFinalist.ShouldBe(false);
+        position.Position.ShouldBe(5);
+        position.IsFinalist.ShouldBe(false);
+        position.FinalePosition.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "Update should set the computed position and clear the finale position")]
+    public void Update_ShouldSetComputedPosition_AndClearFinalePosition()
+    {
+        // Arrange
+        var position = SeriesPositionFactory.Create(position: 1, isFinalist: true, finalePosition: 3);
+
+        // Act
+        _ = position.Update(2, true, true);
+
+        // Assert
+        position.ComputedPosition.ShouldBe(2);
+        position.FinalePosition.ShouldBeNull();
+    }
 }

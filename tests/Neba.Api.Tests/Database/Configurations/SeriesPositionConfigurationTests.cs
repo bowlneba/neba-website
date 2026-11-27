@@ -124,6 +124,44 @@ public sealed class SeriesPositionConfigurationTests(AppDbContextFixture fixture
         sqlState.ShouldBe("23514");
     }
 
+    [Theory(DisplayName = "The computed position and the finale position should be checked by the database")]
+    [InlineData("0", "NULL", "TRUE", TestDisplayName = "computed position below one")]
+    [InlineData("1", "0", "TRUE", TestDisplayName = "finale position below one")]
+    [InlineData("1", "1", "FALSE", TestDisplayName = "finale position on a non-finalist")]
+    [InlineData("1", "1", "NULL", TestDisplayName = "finale position with no Finale")]
+    public async Task Insert_ShouldReject_WhenComputedOrFinalePositionIsInvalid(string computed, string finale, string finalist)
+    {
+        // Arrange
+        var seeded = await SeriesAdvancementTestData.SeedAsync(fixture);
+
+        // Act
+        var sqlState = await SeriesAdvancementTestData.SqlStateOfAsync(
+            () => SeriesAdvancementTestData.InsertPositionAsync(
+                fixture, seeded, isFinalist: finalist, computedPosition: computed, finalePosition: finale));
+
+        // Assert
+        sqlState.ShouldBe("23514");
+    }
+
+    [Fact(DisplayName = "A replaced finalist should round-trip its position, computed position and finale position")]
+    public async Task RoundTrip_ShouldPersistComputedAndFinalePositions()
+    {
+        // Arrange
+        var seeded = await SeriesAdvancementTestData.SeedAsync(fixture);
+        await SeriesAdvancementTestData.InsertPositionAsync(
+            fixture, seeded, position: "4", isFinalist: "TRUE", computedPosition: "5", finalePosition: "2");
+
+        // Act
+        await using var read = fixture.CreateDbContext();
+        var loaded = await read.Series.AsNoTracking().Include(s => s.Positions).SingleAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var position = loaded.Positions.Single();
+        position.Position.ShouldBe(4);
+        position.ComputedPosition.ShouldBe(5);
+        position.FinalePosition.ShouldBe(2);
+    }
+
     [Fact(DisplayName = "A bowler should have one position per Series")]
     public async Task Insert_ShouldReject_WhenBowlerAlreadyHasPosition()
     {

@@ -21,6 +21,12 @@ public sealed class SeriesPosition
     /// <summary>True when the bowler is a Finalist. Null when the Series has no Finale.</summary>
     public bool? IsFinalist { get; private set; }
 
+    /// <summary>The position the last compute gave. A replacement does not change it.</summary>
+    public int ComputedPosition { get; private set; }
+
+    /// <summary>The entered Finale finishing position, or null.</summary>
+    public int? FinalePosition { get; private set; }
+
     private SeriesPosition()
     { }
 
@@ -40,12 +46,31 @@ public sealed class SeriesPosition
         }
 
         Position = position;
+        ComputedPosition = position;
+        FinalePosition = null;
         Bowled = bowled;
         IsFinalist = isFinalist;
 
         return Result.Updated;
     }
 
-    internal PositionDraft ToDraft()
-        => new(BowlerId, Position, Bowled, IsFinalist);
+    internal void TakePlace(int position, bool isFinalist)
+    {
+        Position = position;
+        IsFinalist = isFinalist;
+    }
+
+    internal void SetFinalePosition(int? finalePosition)
+        => FinalePosition = finalePosition;
+
+    internal void ResetToComputed(int? finalistCount)
+    {
+        Position = ComputedPosition;
+        IsFinalist = SeriesPayoutRules.IsFinalist(ComputedPosition, finalistCount);
+        FinalePosition = null;
+    }
+
+    // Compares as computed, so a replacement never makes the Official Placement Stage stale.
+    internal PositionDraft ToDraft(int? finalistCount)
+        => new(BowlerId, ComputedPosition, Bowled, SeriesPayoutRules.IsFinalist(ComputedPosition, finalistCount));
 }

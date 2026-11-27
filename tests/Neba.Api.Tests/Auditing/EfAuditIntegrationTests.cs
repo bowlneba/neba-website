@@ -1,4 +1,7 @@
+using System.Globalization;
+
 using Audit.Core;
+using Audit.EntityFramework;
 
 using Azure.Data.Tables;
 
@@ -6,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Auditing;
 using Neba.Api.Database;
+using Neba.Api.Database.Configurations;
 using Neba.Api.Database.Interceptors;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
@@ -137,6 +141,66 @@ public sealed class EfAuditIntegrationTests(AppDbContextFixture appDbContextFixt
         // Assert
         var eventCount = await CountEventsAsync();
         eventCount.ShouldBeGreaterThan(0);
+    }
+
+    [Theory(DisplayName = "Adding, changing and removing a Series position, prize or payout should each be audited, with the old value, under the real opt-in list")]
+    [InlineData("series_positions", "position", "7", TestDisplayName = "Series position")]
+    [InlineData("series_prizes", "amount", "125.25", TestDisplayName = "prize amount")]
+    [InlineData("series_payouts", "amount", "125.25", TestDisplayName = "saved payout")]
+    public async Task SaveChanges_ShouldAuditSeriesMoneyRows(string table, string column, string oldValue)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = SeasonFactory.Create();
+        var tournament = TournamentFactory.Create(seasonId: season.Id);
+        var series = SeriesFactory.CreateFor(season, [(tournament, StageKind.Placement, null, null, null)]);
+        var bowler = BowlerFactory.Create();
+        await using (var seed = appDbContextFixture.CreateDbContext())
+        {
+            seed.Seasons.Add(season);
+            seed.Tournaments.Add(tournament);
+            seed.Series.Add(series);
+            seed.Bowlers.Add(bowler);
+            await seed.SaveChangesAsync(ct);
+        }
+
+        // Capture the events themselves, to read the action and the old value. InitializeAsync restores the provider.
+        var entries = new List<EventEntry>();
+        Audit.Core.Configuration.Setup()
+            .UseDynamicProvider(provider => provider.OnInsert(auditEvent =>
+            {
+                entries.AddRange(auditEvent.GetEntityFrameworkEvent().Entries);
+                return Guid.NewGuid();
+            }))
+            .WithCreationPolicy(EventCreationPolicy.InsertOnEnd);
+        AuditingConfiguration.ConfigureAppDbContextAuditing();
+
+        object row = table switch
+        {
+            "series_positions" => SeriesPositionFactory.Create(bowlerId: bowler.Id, position: 7),
+            "series_prizes" => SeriesPrizeFactory.Create(amount: 125.25m),
+            _ => SeriesPayoutFactory.Create(bowlerId: bowler.Id, amount: 125.25m),
+        };
+
+        await using var dbContext = appDbContextFixture.CreateDbContext(_auditInterceptor);
+        var stored = await dbContext.Series.SingleAsync(s => s.Id == series.Id, ct);
+        var entry = dbContext.Add(row);
+        entry.Property("series_id").CurrentValue = dbContext.Entry(stored).Property(ShadowIdConfiguration.DefaultPropertyName).CurrentValue;
+
+        // Act
+        await dbContext.SaveChangesAsync(ct);
+
+        entry.Property(column == "position" ? "Position" : "Amount").CurrentValue = column == "position" ? 9 : (object)300.50m;
+        await dbContext.SaveChangesAsync(ct);
+
+        dbContext.Remove(row);
+        await dbContext.SaveChangesAsync(ct);
+
+        // Assert
+        var rowEntries = entries.Where(e => e.Table == table).ToList();
+        rowEntries.Select(e => e.Action).ShouldBe(["Insert", "Update", "Delete"]);
+        var change = rowEntries[1].Changes.Single(c => c.ColumnName == column);
+        Convert.ToString(change.OriginalValue, CultureInfo.InvariantCulture).ShouldBe(oldValue);
     }
 
     [Fact(DisplayName = "Saving a change to a non-audited table should not write an audit event")]

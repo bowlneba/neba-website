@@ -14,10 +14,17 @@ internal sealed class SeriesConfiguration
 
     public void Configure(EntityTypeBuilder<Series> builder)
     {
-        builder.ToTable("series", AppDbContext.DefaultSchema, table => table.HasCheckConstraint(
-            "ck_series_finale_all_or_none",
-            "(finale_finalist_count IS NULL AND finale_date IS NULL AND finale_start_time IS NULL) OR " +
-            "(finale_finalist_count IS NOT NULL AND finale_date IS NOT NULL AND finale_start_time IS NOT NULL)"));
+        builder.ToTable("series", AppDbContext.DefaultSchema, table =>
+        {
+            table.HasCheckConstraint(
+                "ck_series_finale_all_or_none",
+                "(finale_finalist_count IS NULL AND finale_date IS NULL AND finale_start_time IS NULL) OR " +
+                "(finale_finalist_count IS NOT NULL AND finale_date IS NOT NULL AND finale_start_time IS NOT NULL)");
+
+            table.HasCheckConstraint(
+                "ck_series_finale_official_requires_finale",
+                "finale_official_at_utc IS NULL OR finale_finalist_count IS NOT NULL");
+        });
 
         builder.ConfigureShadowId();
 
@@ -96,6 +103,30 @@ internal sealed class SeriesConfiguration
 
         builder.Navigation(series => series.Positions)
             .HasField("_positions")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // On the Series, not the owned Finale, which ReplaceConfiguration replaces on every rename or reschedule.
+        builder.Property(series => series.FinaleOfficialAt)
+            .HasColumnName("finale_official_at_utc");
+
+        builder.HasMany(series => series.PrizeFund)
+            .WithOne()
+            .HasForeignKey(ForeignKeyName)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(series => series.PrizeFund)
+            .HasField("_prizeFund")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // ClientCascade: removing a payout from the collection deletes the row, and the database still refuses a
+        // Series delete. Never load Payouts and then remove the Series.
+        builder.HasMany(series => series.Payouts)
+            .WithOne()
+            .HasForeignKey(ForeignKeyName)
+            .OnDelete(DeleteBehavior.ClientCascade);
+
+        builder.Navigation(series => series.Payouts)
+            .HasField("_payouts")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.Ignore(series => series.IsLocked);

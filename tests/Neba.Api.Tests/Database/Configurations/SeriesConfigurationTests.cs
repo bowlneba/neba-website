@@ -362,4 +362,18 @@ public sealed class SeriesConfigurationTests(AppDbContextFixture fixture)
         (await SeriesAdvancementTestData.CountAsync(fixture, "series_survivor_outcomes")).ShouldBe(0);
         (await SeriesAdvancementTestData.CountAsync(fixture, "series_stage_overrides")).ShouldBe(0);
     }
+
+    [Fact(DisplayName = "FinaleOfficialAt should be refused on a Series with no Finale")]
+    public async Task Update_ShouldReject_WhenFinaleOfficialAtIsSetWithoutFinale()
+    {
+        // Arrange
+        await SeriesAdvancementTestData.SeedAsync(fixture);
+
+        // Act
+        var sqlState = await SeriesAdvancementTestData.SqlStateOfAsync(
+            () => SeriesAdvancementTestData.ExecuteSqlAsync(fixture, "UPDATE app.series SET finale_official_at_utc = now()"));
+
+        // Assert
+        sqlState.ShouldBe("23514");
+    }
 }
