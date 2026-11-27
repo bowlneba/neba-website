@@ -201,6 +201,32 @@ public sealed class SeriesAdvancersTests : IDisposable
         cut.Markup.ShouldContain("Finalist");
     }
 
+    [Fact(DisplayName = "Should say a finalist with no position is in the Finale, with dashes for the hidden tournament place and Bowled")]
+    public void Advancers_ShouldHideFinalistDetails_WhenPositionIsHidden()
+    {
+        // Arrange
+        _host.SetupDetailFor(SeriesAdvancementResponseFactory.Create(stages:
+            [StageAdvancementResponseFactory.Create(stageId: "p1", order: 1, kind: "Placement")]));
+        _host.SetupAdvancers(SeriesAdvancersResponseFactory.Create(
+        [
+            StageAdvancersResponseFactory.Create("p1", 1, "Placement",
+            [
+                AdvancerResponseFactory.Create("b1", "Dave Smith", place: null, advanced: true, isFinalist: true),
+                AdvancerResponseFactory.Create("b2", "Pat Plain", place: null, advanced: false, position: 5, isFinalist: false),
+            ]),
+        ]));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        var rows = cut.FindAll("[data-testid='series-stage-results'] [data-testid='series-advancer']");
+        rows[0].QuerySelectorAll("td").Select(td => td.TextContent.Trim())
+            .ShouldBe([SeriesDisplay.InTheFinale, "Dave Smith", "—", "—", "Yes"]);
+        rows[1].QuerySelectorAll("td").Select(td => td.TextContent.Trim())
+            .ShouldBe(["5th", "Pat Plain", "—", "—", "No"]);
+    }
+
     [Fact(DisplayName = "Should leave out the results when no Stage is settled")]
     public void Advancers_ShouldHideResults_WhenNoStageSettled()
     {

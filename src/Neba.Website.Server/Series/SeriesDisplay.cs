@@ -355,6 +355,12 @@ internal static class SeriesDisplay
     /// <summary>"3rd", or a dash for a point-list entry.</summary>
     public static string OrdinalPlace(int? place) => place is { } p ? p.ToOrdinal() : "—";
 
+    /// <summary>What a finalist shows in place of a position until the Finale is Official.</summary>
+    public const string InTheFinale = "In the Finale";
+
+    /// <summary>"Yes", "No", or a dash when the value is hidden.</summary>
+    public static string YesNo(bool? value) => value switch { true => "Yes", false => "No", _ => "—" };
+
     public static string EntrySource(FieldEntryViewModel entry)
         => entry switch
         {

@@ -103,7 +103,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 ### Progress
 
 - [x] 1. Add the Series payouts plan and mockups
-- [ ] 2. Show hidden finalists on the public Series page
+- [x] 2. Show hidden finalists on the public Series page
 - [ ] 3. Add the payout and Finale permissions
 - [ ] 4. Add prize fund and payout tables
 - [ ] 5. Add prize fund read and save

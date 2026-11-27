@@ -89,10 +89,19 @@ else
                     var isCut = hasFinalists && !row.Advanced && !cutDrawn;
                     if (!row.Advanced) { cutDrawn = true; }
                     <tr @key="row.BowlerId" class="@(hasFinalists ? SeriesDisplay.AdvancerRowClass(true, row, isCut) : string.Empty)" data-testid="series-advancer">
-                        <td class="series-results__num">@SeriesDisplay.OrdinalPlace(row.Position)</td>
+                        <td class="series-results__num">
+                            @if (row.Position is null && row.IsFinalist == true)
+                            {
+                                <span class="series-results__in-finale">@SeriesDisplay.InTheFinale</span>
+                            }
+                            else
+                            {
+                                @SeriesDisplay.OrdinalPlace(row.Position)
+                            }
+                        </td>
                         <td>@row.BowlerName</td>
                         <td class="series-results__num">@SeriesDisplay.OrdinalPlace(row.Place)</td>
-                        <td>@(row.Bowled == true ? "Yes" : "No")</td>
+                        <td>@SeriesDisplay.YesNo(row.Bowled)</td>
                         @if (hasFinalists)
                         {
                             <td>@(row.Advanced ? "Yes" : "No")</td>
