@@ -78,6 +78,8 @@ internal sealed class SeriesAdvancement(
             .Include(s => s.Stages).ThenInclude(stage => stage.Overrides)
             .Include(s => s.FieldEntries)
             .Include(s => s.Positions)
+            .Include(s => s.PrizeFund)
+            .Include(s => s.Payouts)
             .AsSplitQuery()
             .SingleOrDefaultAsync(s => s.Id == seriesId, cancellationToken);
 
@@ -106,15 +108,50 @@ internal sealed class SeriesAdvancement(
             return saved.Errors;
         }
 
-        if (outcome.Value.StatusChanged)
+        var result = outcome.Value;
+
+        // First, and not tied to the request: the write is already saved.
+        if (result.PayoutsOrStandingsChanged)
+        {
+            await EvictPayoutCachesAsync(series);
+        }
+
+        if (result.StatusChanged)
         {
             await cache.RemoveByTagAsync(CacheDescriptors.Tournaments.Tag, token: cancellationToken);
         }
 
-        logger.LogAdvancementApplied(
-            seriesId, outcome.Value.ComputedStageIds.Count, outcome.Value.StaleStageIds.Count, outcome.Value.Version);
+        if (!result.PayoutOnly)
+        {
+            logger.LogAdvancementApplied(seriesId, result.ComputedStageIds.Count, result.StaleStageIds.Count, result.Version);
+        }
+
+        if (result.PayoutsSavedCount > 0)
+        {
+            logger.LogPayoutsSaved(seriesId, result.PayoutsSavedCount, result.Version);
+        }
+
+        if (result.PayoutsClearedCount > 0)
+        {
+            logger.LogPayoutsCleared(seriesId, result.PayoutsClearedCount, result.Version);
+        }
 
         return outcome;
+    }
+
+    private async Task EvictPayoutCachesAsync(SeriesAggregate series)
+    {
+#pragma warning disable CA1031 // A failed eviction must not fail a saved write.
+        try
+        {
+            await cache.RemoveByTagAsync(CacheDescriptors.Stats.SeasonTag(series.SeasonId), token: CancellationToken.None);
+            await cache.RemoveByTagAsync(CacheDescriptors.Series.Tag, token: CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogPayoutCacheEvictionFailed(exception, series.Id);
+        }
+#pragma warning restore CA1031
     }
 
     /// <summary>Job entry. Finds the Series the tournament belongs to (most have none) and runs the operation.</summary>

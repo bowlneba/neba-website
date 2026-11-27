@@ -19,6 +19,10 @@ public sealed partial class Series
         public bool Changed { get; set; }
         public bool StatusChanged { get; set; }
         public StageOverrideId? OverrideId { get; set; }
+        public bool PayoutsOrStandingsChanged { get; set; }
+        public bool PayoutOnly { get; set; }
+        public int PayoutsSaved { get; set; }
+        public int PayoutsCleared { get; set; }
         public List<SeriesStageId> Computed { get; } = [];
         public List<SeriesStageId> Stale { get; } = [];
         public List<SeriesStageId> Official { get; } = [];
@@ -336,6 +340,10 @@ public sealed partial class Series
             StaleStageIds = trace.Stale,
             OfficialStageIds = trace.Official,
             OverrideId = trace.OverrideId,
+            PayoutsOrStandingsChanged = trace.PayoutsOrStandingsChanged,
+            PayoutOnly = trace.PayoutOnly,
+            PayoutsSavedCount = trace.PayoutsSaved,
+            PayoutsClearedCount = trace.PayoutsCleared,
             Version = Version,
         };
     }

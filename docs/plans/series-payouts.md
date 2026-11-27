@@ -106,7 +106,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 2. Show hidden finalists on the public Series page
 - [x] 3. Add the payout and Finale permissions
 - [x] 4. Add prize fund and payout tables
-- [ ] 5. Add prize fund read and save
+- [x] 5. Add prize fund read and save
 - [ ] 6. Pay positions when the Placement Round is Official
 - [ ] 7. Count Series payouts in season winnings
 - [ ] 8. Allow overriding amounts at Mark official

@@ -43,6 +43,19 @@ internal static class SeriesAdvancementResultSender
             return sendErrorsAsync(StatusCodes.Status409Conflict, ct);
         }
 
+        // Payout conflicts carry positions.
+        if (first.Metadata is { } payoutMetadata
+            && payoutMetadata.TryGetValue(SeriesPayoutErrors.PayoutPositionsKey, out var positionsValue)
+            && positionsValue is int[] positions)
+        {
+            foreach (var position in positions)
+            {
+                addError(new ValidationFailure($"Series.PrizeFund[{position - 1}]", first.Description) { ErrorCode = first.Code });
+            }
+
+            return sendErrorsAsync(StatusCodes.Status409Conflict, ct);
+        }
+
         return SeriesMutationResultSender.SendAsync(errors, addError, sendErrorsAsync, ct);
     }
 }

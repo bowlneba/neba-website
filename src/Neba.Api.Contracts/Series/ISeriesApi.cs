@@ -1,7 +1,9 @@
 using Neba.Api.Contracts.Series.CreateSeries;
 using Neba.Api.Contracts.Series.CreateStageOverride;
+using Neba.Api.Contracts.Series.EditPrizeFund;
 using Neba.Api.Contracts.Series.EditSeries;
 using Neba.Api.Contracts.Series.EditSeriesLogo;
+using Neba.Api.Contracts.Series.GetPrizeFund;
 using Neba.Api.Contracts.Series.GetSeries;
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
 using Neba.Api.Contracts.Series.GetSeriesAdvancers;
@@ -91,4 +93,12 @@ public interface ISeriesApi
     /// <summary>Lists the squads of the Series tournament, for the squad picker. Requires Series.EditSeries.</summary>
     [Get("/series/{seriesId}/stages/{stageId}/squads")]
     Task<IApiResponse<CollectionResponse<StageSquadSummaryResponse>>> ListStageSquadsAsync(string seriesId, string stageId, CancellationToken cancellationToken = default);
+
+    /// <summary>Gets the prize fund and saved payouts. Requires Series.ManagePayouts.</summary>
+    [Get("/series/{seriesId}/prize-fund")]
+    Task<IApiResponse<PrizeFundResponse>> GetPrizeFundAsync(string seriesId, CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces the prize fund. Requires Series.ManagePayouts.</summary>
+    [Put("/series/{seriesId}/prize-fund")]
+    Task<IApiResponse> EditPrizeFundAsync(string seriesId, EditPrizeFundRequest request, CancellationToken cancellationToken = default);
 }

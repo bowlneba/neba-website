@@ -180,4 +180,16 @@ public sealed class SeriesAdvancementResultSenderTests
         Should.Throw<ArgumentNullException>(NoSendNotFound);
     }
 #nullable enable
+
+    [Fact(DisplayName = "SendAsync should send 409 with one failure per position for a payout conflict that names positions")]
+    public async Task SendAsync_ShouldListPositions_ForPayoutConflict()
+    {
+        // Arrange & Act
+        var sent = await RunAsync(SeriesPayoutErrors.AmountsMissing([2, 7]));
+
+        // Assert
+        sent.Status.ShouldBe(409);
+        sent.Failures.Select(f => f.PropertyName).ShouldBe(["Series.PrizeFund[1]", "Series.PrizeFund[6]"]);
+        sent.Failures.ShouldAllBe(f => f.ErrorCode == "Series.PrizeFund.Missing");
+    }
 }
