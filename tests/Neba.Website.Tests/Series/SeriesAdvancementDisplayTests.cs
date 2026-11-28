@@ -617,6 +617,155 @@ public sealed class SeriesAdvancementDisplayTests
         line.Detail.ShouldBe(" Finalist positions are provisional until the Finale is recorded.");
     }
 
+    [Fact(DisplayName = "PlacementSummary should drop the provisional note once the Finale is Official")]
+    public void PlacementSummary_ShouldDropNote_WhenFinaleOfficial()
+    {
+        // Arrange & Act
+        var line = SeriesDisplay.PlacementSummary(20, hasFinalists: true, finaleOfficial: true);
+
+        // Assert
+        line.Detail.ShouldBeEmpty();
+    }
+
+    // ---- Money and standings ----
+
+    [Theory(DisplayName = "Money should show no cents when the amount is whole, else two decimals")]
+    [InlineData("5000", "$5,000")]
+    [InlineData("175.50", "$175.50")]
+    [InlineData("0", "$0")]
+    public void Money_ShouldFormat(string amount, string expected)
+    {
+        // Arrange
+        var value = decimal.Parse(amount, CultureInfo.InvariantCulture);
+
+        // Act
+        var text = SeriesDisplay.Money(value);
+
+        // Assert
+        text.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "A missing amount should read Not set to an admin and a dash to the public")]
+    public void MissingMoney_ShouldReadByAudience()
+    {
+        // Arrange & Act
+        var admin = SeriesDisplay.AdminMoney(null);
+        var visitor = SeriesDisplay.PublicMoney(null);
+
+        // Assert
+        admin.ShouldBe("Not set");
+        visitor.ShouldBe("—");
+    }
+
+    [Fact(DisplayName = "StandingsGroups should split finalists in the Finale from the positions below, which keep their range")]
+    public void StandingsGroups_ShouldSplitUndecidedFinalists()
+    {
+        // Arrange
+        IReadOnlyList<SeriesStandingViewModel> rows =
+        [
+            SeriesStandingViewModelFactory.Create(position: null, amount: null, isFinalist: true),
+            SeriesStandingViewModelFactory.Create(position: null, amount: null, isFinalist: true),
+            SeriesStandingViewModelFactory.Create(position: 3, amount: 100m),
+            SeriesStandingViewModelFactory.Create(position: 4, amount: 50m),
+        ];
+
+        // Act
+        var groups = SeriesDisplay.StandingsGroups(rows, listedByLastName: true);
+
+        // Assert
+        groups.Select(g => g.Title).ShouldBe([SeriesDisplay.InTheFinale, "3rd to 4th"]);
+        groups[0].Note.ShouldBe("2 bowlers, listed by last name");
+        groups[0].Sum.ShouldBe("Not decided");
+        groups[1].Note.ShouldBe("2 bowlers");
+        groups[1].Sum.ShouldBe("$150");
+        SeriesDisplay.DefaultStandingsGroup(rows).ShouldBe(SeriesStandingsGroup.BelowKey);
+    }
+
+    [Fact(DisplayName = "StandingsGroups should list all positions in one group when nobody is a finalist")]
+    public void StandingsGroups_ShouldUseOneGroup_WithoutFinalists()
+    {
+        // Arrange
+        var rows = SeriesStandingViewModelFactory.Bogus(3, 160);
+
+        // Act
+        var groups = SeriesDisplay.StandingsGroups(rows, listedByLastName: false);
+
+        // Assert
+        groups.Single().Title.ShouldBe("All positions");
+        groups.Single().Note.ShouldBe("1st to 3rd, 3 bowlers");
+        SeriesDisplay.DefaultStandingsGroup(rows).ShouldBe(SeriesStandingsGroup.AllKey);
+    }
+
+    [Theory(DisplayName = "PrizeDifference should say how far the amounts are from the prize fund")]
+    [InlineData(350, 400, "The prize fund has $350 for these positions. This is $50 more.")]
+    [InlineData(350, 300, "The prize fund has $350 for these positions. This is $50 less.")]
+    public void PrizeDifference_ShouldSayMoreOrLess(int prize, int total, string expected)
+    {
+        // Arrange & Act
+        var text = SeriesDisplay.PrizeDifference(prize, total);
+
+        // Assert
+        text.ShouldBe(expected);
+    }
+
+    // ---- Payout amounts ----
+
+    [Theory(DisplayName = "PayoutAmountText should accept a blank or an amount up to 99,999.99 with two decimals")]
+    [InlineData("", null)]
+    [InlineData("175.25", null)]
+    [InlineData("-1", "Enter 0 to 99,999.99.")]
+    [InlineData("100000", "Enter 0 to 99,999.99.")]
+    [InlineData("abc", "Enter 0 to 99,999.99.")]
+    [InlineData("1.005", "Use at most two decimals.")]
+    public void PayoutAmountText_ShouldValidate(string text, string? error)
+    {
+        // Arrange & Act
+        var message = PayoutAmountText.Error(text);
+
+        // Assert
+        message.ShouldBe(error);
+    }
+
+    [Fact(DisplayName = "The payout form should send only the changed amounts and total what is typed")]
+    public void PayoutForm_ShouldSendOnlyChanges()
+    {
+        // Arrange
+        var form = PayoutAmountsFormModel.FromPrizes(
+        [
+            PositionViewModelFactory.Create(position: 7, prizeAmount: 200m),
+            PositionViewModelFactory.Create(position: 8, prizeAmount: 150m),
+        ]);
+        form.Rows[0].Text = "175";
+
+        // Act
+        var changed = form.ChangedAmounts();
+
+        // Assert
+        changed!.Select(a => (a.Position, a.Amount)).ShouldBe([(7, 175m)]);
+        form.Total.ShouldBe(325m);
+        form.PrizeTotal.ShouldBe(350m);
+        form.IsBlocked.ShouldBeFalse();
+        form.IsChanged.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "The payout form should be blocked by a missing prize amount or a bad entry")]
+    public void PayoutForm_ShouldBlock()
+    {
+        // Arrange
+        var missing = PayoutAmountsFormModel.FromPrizes([PositionViewModelFactory.Create(position: 6, prizeAmount: null)]);
+        var invalid = PayoutAmountsFormModelFactory.Create([PayoutAmountsFormModelFactory.Row(text: "x")]);
+        var unchanged = PayoutAmountsFormModelFactory.Create();
+
+        // Act
+        var blocked = new[] { missing.IsBlocked, invalid.IsBlocked, unchanged.IsBlocked };
+
+        // Assert
+        blocked.ShouldBe([true, true, false]);
+        missing.MissingPositions.ShouldBe([6]);
+        invalid.HasInvalid.ShouldBeTrue();
+        unchanged.ChangedAmounts().ShouldBeNull();
+    }
+
     // ---- Recompute ----
 
     [Fact(DisplayName = "RecomputeTitle should name the Stage")]

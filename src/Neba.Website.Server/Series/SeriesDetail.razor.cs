@@ -151,7 +151,7 @@ public partial class SeriesDetail
     {
         var result = await ApiExecutor.ExecuteAsync(ApiName, "GetSeriesAdvancers", ct => SeriesApi.GetSeriesAdvancersAsync(Id, ct));
         var firstLoad = _advancers.Count == 0;
-        _advancers = result.IsError ? [] : result.Value.ToViewModel();
+        _advancers = result.IsError ? [] : result.Value.ToViewModel().Stages;
 
         // Official Stages open with their results showing on the first load only, so a stage the visitor collapsed stays closed.
         if (firstLoad)

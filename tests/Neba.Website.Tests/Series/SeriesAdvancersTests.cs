@@ -302,6 +302,6 @@ public sealed class SeriesAdvancersTests : IDisposable
         var model = response.ToViewModel();
 
         // Assert
-        model.Select(s => s.Id).ShouldBe(["a", "b"]);
+        model.Stages.Select(s => s.Id).ShouldBe(["a", "b"]);
     }
 }

@@ -491,8 +491,81 @@ public sealed class SeriesAdvancementMappingTests
 
         // Assert
         positions.Count.ShouldBe(2);
-        positions[0].ShouldBe(new PositionViewModel("b1", "Ann Lee", 1, true, true));
-        positions[1].ShouldBe(new PositionViewModel("b2", "Bo Chen", 2, false, null));
+        positions[0].ShouldBe(new PositionViewModel("b1", "Ann Lee", 1, true, true, ComputedPosition: 1));
+        positions[1].ShouldBe(new PositionViewModel("b2", "Bo Chen", 2, false, null, ComputedPosition: 2));
+    }
+
+    [Fact(DisplayName = "Advancement should map the payout fields of each position and the Finale's state")]
+    public void AdvancementToViewModel_ShouldMapPayoutsAndFinale()
+    {
+        // Arrange
+        var officialAt = new DateTimeOffset(2025, 9, 27, 20, 0, 0, TimeSpan.Zero);
+        var response = SeriesAdvancementResponseFactory.Create(
+            positions:
+            [
+                SeriesPositionResponseFactory.Create(
+                    bowlerId: "b1", position: 4, isFinalist: true, computedPosition: 5, finalePosition: 2,
+                    settledBy: PayoutSteps.Finale, prizeAmount: 500m, paidAmount: 475m),
+            ],
+            finale: AdvancementFinaleResponseFactory.Create(6, officialAt, canReplace: true, canEnterOrder: true, canMarkOfficial: true));
+
+        // Act
+        var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
+
+        // Assert
+        var position = model.Positions.Single();
+        position.ComputedPosition.ShouldBe(5);
+        position.FinalePosition.ShouldBe(2);
+        position.SettledBy.ShouldBe(PayoutSteps.Finale);
+        position.PrizeAmount.ShouldBe(500m);
+        position.PaidAmount.ShouldBe(475m);
+        position.PayPosition.ShouldBe(2);
+        position.IsReplaced.ShouldBeTrue();
+        model.Finale.ShouldBe(new AdvancementFinaleViewModel(6, officialAt, true, true, true));
+        model.IsFinaleOfficial.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "Advancers should map the saved amounts and the Champion")]
+    public void AdvancersToViewModel_ShouldMapAmountsAndChampion()
+    {
+        // Arrange
+        var response = SeriesAdvancersResponseFactory.Create(
+            [StageAdvancersResponseFactory.Create("p1", 1, "Placement",
+                [AdvancerResponseFactory.Create("b1", "Dave Smith", position: 1, bowled: true, isFinalist: false, amount: 175.50m)])],
+            SeriesChampionResponseFactory.Create("b1", "Dave Smith"));
+
+        // Act
+        var model = response.ToViewModel();
+
+        // Assert
+        model.Champion.ShouldBe(new SeriesChampionViewModel("b1", "Dave Smith"));
+        model.Standings.Single().Amount.ShouldBe(175.50m);
+        model.Standings.Single().Position.ShouldBe(1);
+    }
+
+    [Theory(DisplayName = "Standings should hide a finalist's place and amount until the Finale is Official, then use the finishing order")]
+    [InlineData(false, TestDisplayName = "Finale not Official")]
+    [InlineData(true, TestDisplayName = "Finale Official")]
+    public void Standings_ShouldFollowTheFinale(bool official)
+    {
+        // Arrange
+        var model = SeriesAdvancementViewModelFactory.Create(
+            positions:
+            [
+                PositionViewModelFactory.Create(bowlerId: "seed1", position: 1, isFinalist: true, finalePosition: 2, paidAmount: 100m),
+                PositionViewModelFactory.Create(bowlerId: "seed2", position: 2, isFinalist: true, finalePosition: 1, paidAmount: 200m),
+                PositionViewModelFactory.Create(bowlerId: "seed3", position: 3, isFinalist: false, paidAmount: 50m),
+            ],
+            finale: AdvancementFinaleViewModelFactory.Create(
+                2, official ? new DateTimeOffset(2025, 9, 27, 0, 0, 0, TimeSpan.Zero) : null));
+
+        // Act
+        var standings = model.Standings();
+
+        // Assert
+        standings.Select(r => r.BowlerId).ShouldBe(official ? ["seed2", "seed1", "seed3"] : ["seed1", "seed2", "seed3"]);
+        standings.Select(r => r.Position).ShouldBe(official ? [1, 2, 3] : [null, null, 3]);
+        standings.Select(r => r.Amount).ShouldBe(official ? [200m, 100m, 50m] : [null, null, 50m]);
     }
 
     // ---- SeriesAdvancementResponse.Instants ----

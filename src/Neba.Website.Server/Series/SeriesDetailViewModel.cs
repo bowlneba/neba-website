@@ -9,6 +9,9 @@ internal sealed record SeriesDetailViewModel
     public required string SeasonId { get; init; }
     public required string SeasonDescription { get; init; }
     public required string SeasonDateRange { get; init; }
+
+    /// <summary>The season's start year, for "2025 Series Champion".</summary>
+    public int SeasonYear { get; init; }
     public required bool IsLocked { get; init; }
     public SeriesFinaleViewModel? Finale { get; init; }
     public Uri? LogoUrl { get; init; }

@@ -117,7 +117,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 13. Show payouts and the Finale on the admin advancement read
 - [x] 14. Add amounts and the Champion to public standings
 - [x] 15. Describe payouts in the ubiquitous language
-- [ ] 16. Add payout view models, mapping and text
+- [x] 16. Add payout view models, mapping and text
 - [ ] 17. Add the Prize Fund page
 - [ ] 18. Confirm and override payouts at Mark official
 - [ ] 19. List what Recompute clears

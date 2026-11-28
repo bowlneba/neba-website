@@ -1,11 +1,14 @@
 namespace Neba.Website.Server.Series;
 
 /// <summary>What the signed-in user may do in the advancement section.</summary>
-/// <param name="CanView">Holds Series.EditSeries or Series.MakeStageOfficial, so sees the season rail.</param>
+/// <param name="CanView">Holds Series.EditSeries, Series.MakeStageOfficial or Series.ManageFinale, so sees the season rail.</param>
 /// <param name="CanEdit">Holds Series.EditSeries: Recompute and Pick squad.</param>
 /// <param name="CanManage">Holds Series.ManageAdvancement: overrides.</param>
 /// <param name="CanMakeOfficial">Holds Series.MakeStageOfficial.</param>
-internal readonly record struct AdvancementAccess(bool CanView, bool CanEdit, bool CanManage, bool CanMakeOfficial);
+/// <param name="CanManageFinale">Holds Series.ManageFinale: replacement and finishing order.</param>
+/// <param name="CanManagePayouts">Holds Series.ManagePayouts: prize fund and payout amounts.</param>
+internal readonly record struct AdvancementAccess(
+    bool CanView, bool CanEdit, bool CanManage, bool CanMakeOfficial, bool CanManageFinale = false, bool CanManagePayouts = false);
 
 /// <summary>The advancement read, shaped for the page.</summary>
 internal sealed record SeriesAdvancementViewModel
@@ -37,6 +40,42 @@ internal sealed record SeriesAdvancementViewModel
 
         return [.. results.Where(r => !taken.Contains(r.BowlerId))];
     }
+
+    public AdvancementFinaleViewModel? Finale { get; init; }
+
+    public StageAdvancementViewModel? PlacementStage => Stages.FirstOrDefault(s => s.Kind == StageKinds.Placement);
+
+    public bool IsPlacementOfficial => PlacementStage?.Status == StageStatuses.Official;
+
+    public bool IsFinaleOfficial => Finale?.OfficialAt is not null;
+
+    /// <summary>Finalists: by finishing place once entered, else by seed.</summary>
+    public IReadOnlyList<PositionViewModel> Finalists
+        => [.. Positions.Where(p => p.IsFinalist == true).OrderBy(p => p.PayPosition)];
+
+    public IReadOnlyList<PositionViewModel> NonFinalists
+        => [.. Positions.Where(p => p.IsFinalist == false).OrderBy(p => p.Position)];
+
+    public IReadOnlyList<PositionViewModel> Paid
+        => [.. Positions.Where(p => p.PaidAmount is not null).OrderBy(p => p.PayPosition)];
+
+    /// <summary>Standings for the Official Placement card. Finalists have no place or amount until the Finale is Official.</summary>
+    public IReadOnlyList<SeriesStandingViewModel> Standings()
+        => [.. Positions
+            .Select(p =>
+            {
+                var hidden = p.IsFinalist == true && !IsFinaleOfficial;
+                int? standing = null;
+                if (!hidden)
+                {
+                    standing = IsFinaleOfficial ? p.PayPosition : p.Position;
+                }
+
+                return (Seed: p.Position, Row: new SeriesStandingViewModel(
+                    p.BowlerId, p.BowlerName, standing, hidden ? null : p.PaidAmount, p.TournamentPlace, p.Bowled, p.IsFinalist == true));
+            })
+            .OrderBy(x => x.Row.Position ?? x.Seed)
+            .Select(x => x.Row)];
 }
 
 /// <summary>One Stage on the season rail.</summary>
@@ -128,14 +167,43 @@ public sealed record StageOverrideViewModel(
 /// <param name="Advanced">The bowler advanced.</param>
 public sealed record SurvivorOutcomeViewModel(string BowlerId, string BowlerName, int? BlockTotal, bool Advanced);
 
-/// <summary>A bowler's Placement Round position.</summary>
+/// <summary>A bowler's Series Position.</summary>
 /// <param name="BowlerId">The bowler.</param>
 /// <param name="BowlerName">The bowler's name.</param>
 /// <param name="Position">1-based position.</param>
 /// <param name="Bowled">The bowler bowled the Placement Stage.</param>
 /// <param name="IsFinalist">Null when the Series has no Finale.</param>
 /// <param name="TournamentPlace">Place in the Placement Stage's tournament; null when unplaced.</param>
-public sealed record PositionViewModel(string BowlerId, string BowlerName, int Position, bool Bowled, bool? IsFinalist, int? TournamentPlace = null);
+/// <param name="ComputedPosition">The position the last compute gave.</param>
+/// <param name="FinalePosition">The entered Finale finishing position.</param>
+/// <param name="SettledBy">The step that pays this position: see <see cref="PayoutSteps"/>.</param>
+/// <param name="PrizeAmount">The prize amount for the paying position; null when not set.</param>
+/// <param name="PaidAmount">The amount saved for this bowler.</param>
+public sealed record PositionViewModel(
+    string BowlerId, string BowlerName, int Position, bool Bowled, bool? IsFinalist, int? TournamentPlace = null,
+    int? ComputedPosition = null, int? FinalePosition = null, string SettledBy = PayoutSteps.Placement,
+    decimal? PrizeAmount = null, decimal? PaidAmount = null)
+{
+    /// <summary>The position the prize and any saved payout belong to.</summary>
+    public int PayPosition => FinalePosition ?? Position;
+
+    /// <summary>A replacement moved this bowler.</summary>
+    public bool IsReplaced => ComputedPosition is { } computed && computed != Position;
+}
+
+/// <summary>The Finale's state.</summary>
+public sealed record AdvancementFinaleViewModel(
+    int FinalistCount, DateTimeOffset? OfficialAt, bool CanReplace, bool CanEnterOrder, bool CanMarkOfficial);
+
+/// <summary>The values of SeriesPositionResponse.SettledBy.</summary>
+public static class PayoutSteps
+{
+    /// <summary>Paid when the Placement Round is marked Official.</summary>
+    public const string Placement = "Placement";
+
+    /// <summary>Paid when the Finale is marked Official.</summary>
+    public const string Finale = "Finale";
+}
 
 /// <summary>A result row the Add bowler picker offers.</summary>
 /// <param name="BowlerId">The bowler.</param>

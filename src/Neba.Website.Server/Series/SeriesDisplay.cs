@@ -216,7 +216,7 @@ internal static class SeriesDisplay
 
     private static string Num(int n) => n.ToString(Culture);
 
-    /// <summary>"series-pill series-pill--computed". A Placement Stage never reaches Official.</summary>
+    /// <summary>"series-pill series-pill--computed".</summary>
     public static string StatusPillClass(string status)
         => status switch
         {
@@ -439,9 +439,16 @@ internal static class SeriesDisplay
     }
 
     /// <summary>"20 bowlers ranked." + the Finale note.</summary>
-    public static SummaryLine PlacementSummary(int ranked, bool hasFinalists)
-        => new(Bowler.ToQuantity(ranked, formatProvider: DisplayCulture.English) + " ranked.",
-            hasFinalists ? " Finalist positions are provisional until the Finale is recorded." : " These positions are final.");
+    public static SummaryLine PlacementSummary(int ranked, bool hasFinalists, bool finaleOfficial = false)
+    {
+        var detail = " These positions are final.";
+        if (hasFinalists)
+        {
+            detail = finaleOfficial ? string.Empty : " Finalist positions are provisional until the Finale is recorded.";
+        }
+
+        return new(Bowler.ToQuantity(ranked, formatProvider: DisplayCulture.English) + " ranked.", detail);
+    }
 
     /// <summary>"Recompute from the 3rd tournament?"</summary>
     public static string RecomputeTitle(int order) => "Recompute from the " + TournamentOrdinal(order) + "?";
@@ -527,4 +534,106 @@ internal static class SeriesDisplay
             + (hasRemovableStage
                 ? " A cancelled tournament can still be removed. After you save, run Recompute from the tournament before it on the Series page."
                 : string.Empty);
+
+    // ---- Payouts and standings ----
+
+    public const string NotSet = "Not set";
+
+    /// <summary>"$5,000", or "$175.50" when there are cents.</summary>
+    public static string Money(decimal amount)
+        => amount.ToString(amount == decimal.Truncate(amount) ? "C0" : "C2", Culture);
+
+    public static string AdminMoney(decimal? amount) => amount is { } value ? Money(value) : NotSet;
+
+    public static string PublicMoney(decimal? amount) => amount is { } value ? Money(value) : "—";
+
+    public static string TotalLabel(bool decided) => decided ? "Total paid" : "Total paid so far";
+
+    public static string TotalPaid(IEnumerable<SeriesStandingViewModel> rows) => Money(rows.Sum(r => r.Amount ?? 0));
+
+    public static string BowlerCountTotal(int count) => "Total, " + Bowler.ToQuantity(count, formatProvider: DisplayCulture.English);
+
+    public static string Ordinals(IEnumerable<int> positions) => string.Join(", ", positions.Select(p => p.ToOrdinal()));
+
+    public static string DefaultStandingsGroup(IReadOnlyList<SeriesStandingViewModel> rows)
+    {
+        if (!rows.Any(r => r.IsFinalist))
+        {
+            return SeriesStandingsGroup.AllKey;
+        }
+
+        return rows.Where(r => r.IsFinalist).All(r => r.Position is not null)
+            ? SeriesStandingsGroup.FinaleKey
+            : SeriesStandingsGroup.BelowKey;
+    }
+
+    public static IReadOnlyList<SeriesStandingsGroup> StandingsGroups(IReadOnlyList<SeriesStandingViewModel> rows, bool listedByLastName)
+    {
+        var finalists = rows.Where(r => r.IsFinalist).ToList();
+        var rest = rows.Where(r => !r.IsFinalist).ToList();
+        if (finalists.Count == 0)
+        {
+            return [Group(SeriesStandingsGroup.AllKey, "All positions", rows)];
+        }
+
+        var decided = finalists.TrueForAll(r => r.Position is not null);
+        var order = listedByLastName ? ", listed by last name" : string.Empty;
+        List<SeriesStandingsGroup> groups =
+        [
+            decided
+                ? Group(SeriesStandingsGroup.FinaleKey, "Finale", finalists)
+                : new(SeriesStandingsGroup.FinaleKey, InTheFinale,
+                    Bowler.ToQuantity(finalists.Count, formatProvider: DisplayCulture.English) + order,
+                    "Not decided", finalists),
+        ];
+
+        if (rest.Count > 0)
+        {
+            groups.Add(Group(SeriesStandingsGroup.BelowKey, Range(rest), rest, rangeInNote: false));
+        }
+
+        return groups;
+    }
+
+    private static SeriesStandingsGroup Group(string key, string title, IReadOnlyList<SeriesStandingViewModel> rows, bool rangeInNote = true)
+    {
+        var count = Bowler.ToQuantity(rows.Count, formatProvider: DisplayCulture.English);
+        return new(key, title, rangeInNote ? Range(rows) + ", " + count : count, TotalPaid(rows), rows);
+    }
+
+    private static string Range(IReadOnlyList<SeriesStandingViewModel> rows)
+    {
+        var first = rows.Min(r => r.Position) ?? 0;
+        var last = rows.Max(r => r.Position) ?? 0;
+        return first == last ? first.ToOrdinal() : first.ToOrdinal() + " to " + last.ToOrdinal();
+    }
+
+    // ---- Payout dialogs ----
+    public const string MarkPlacementTitle = "Mark the Placement round official?";
+    public const string MarkFinaleTitle = "Mark the Finale official?";
+    public const string FinalistReplacedMessage = "Finalist replaced.";
+    public const string OrderSavedMessage = "Finishing order saved.";
+    public const string PayoutsSavedMessage = "Payouts saved.";
+
+    public static string MarkPlacementMessage(string? championName, bool canChangeAmounts)
+        => (championName is null
+                ? "These payouts are saved and the standings go public. Finalists show as \"" + InTheFinale + "\"."
+                : "These payouts are saved and the final standings go public. " + championName + " becomes the Series Champion.")
+            + (canChangeAmounts ? " Change an amount to split a tie." : string.Empty);
+
+    public static string MarkFinaleMessage(string championName)
+        => championName + " becomes the Series Champion. These payouts are saved and the final standings go public.";
+
+    public static string PlacementMarkedMessage(int count)
+        => "Placement round marked official. " + "payout".ToQuantity(count, formatProvider: DisplayCulture.English) + " saved.";
+
+    public static string FinaleMarkedMessage(int count)
+        => "Finale marked official. " + "payout".ToQuantity(count, formatProvider: DisplayCulture.English) + " saved.";
+
+    public static string PrizeDifference(decimal prizeTotal, decimal total)
+        => "The prize fund has " + Money(prizeTotal) + " for these positions. This is "
+            + Money(Math.Abs(total - prizeTotal)) + (total > prizeTotal ? " more." : " less.");
+
+    public static string ClearedPayouts(int count, decimal total)
+        => "saved payout".ToQuantity(count, formatProvider: DisplayCulture.English) + ", " + Money(total) + " in all";
 }

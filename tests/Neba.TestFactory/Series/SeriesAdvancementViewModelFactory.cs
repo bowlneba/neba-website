@@ -13,7 +13,8 @@ public static class SeriesAdvancementViewModelFactory
         DateOnly? backfillAsOf = null,
         int? targetField = null,
         IReadOnlyList<StageAdvancementViewModel>? stages = null,
-        IReadOnlyList<PositionViewModel>? positions = null)
+        IReadOnlyList<PositionViewModel>? positions = null,
+        AdvancementFinaleViewModel? finale = null)
         => new()
         {
             Version = version ?? ValidVersion,
@@ -21,6 +22,7 @@ public static class SeriesAdvancementViewModelFactory
             TargetField = targetField ?? ValidTargetField,
             Stages = stages ?? [StageAdvancementViewModelFactory.Create()],
             Positions = positions ?? [],
+            Finale = finale,
         };
 
     internal static IReadOnlyCollection<SeriesAdvancementViewModel> Bogus(int count, int? seed = null)

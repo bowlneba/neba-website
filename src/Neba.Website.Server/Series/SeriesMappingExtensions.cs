@@ -46,6 +46,7 @@ internal static class SeriesMappingExtensions
                 SeasonId = response.SeasonId,
                 SeasonDescription = response.SeasonDescription,
                 SeasonDateRange = SeriesDisplay.SeasonRange(response.SeasonStartDate, response.SeasonEndDate),
+                SeasonYear = response.SeasonStartDate.Year,
                 IsLocked = response.IsLocked,
                 Finale = response.Finale is { } finale
                     ? new SeriesFinaleViewModel
@@ -102,18 +103,26 @@ internal static class SeriesMappingExtensions
                 TargetField = response.TargetField,
                 Stages = [.. ordered.Select(s => MapStage(s, s.StageId == lastQualifyingId, access, localTimes))],
                 Positions = [.. response.Positions.OrderBy(p => p.Position)
-                    .Select(p => new PositionViewModel(p.BowlerId, p.BowlerName, p.Position, p.Bowled, p.IsFinalist, p.TournamentPlace))],
+                    .Select(p => new PositionViewModel(
+                        p.BowlerId, p.BowlerName, p.Position, p.Bowled, p.IsFinalist, p.TournamentPlace,
+                        p.ComputedPosition, p.FinalePosition, p.SettledBy, p.PrizeAmount, p.PaidAmount))],
+                Finale = response.Finale is { } finale
+                    ? new AdvancementFinaleViewModel(
+                        finale.FinalistCount, finale.OfficialAt, finale.CanReplace, finale.CanEnterOrder, finale.CanMarkOfficial)
+                    : null,
             };
         }
     }
 
     extension(SeriesAdvancersResponse response)
     {
-        public IReadOnlyList<StageAdvancersViewModel> ToViewModel()
-            => [.. response.Stages.OrderBy(s => s.Order).Select(s => new StageAdvancersViewModel(
-                s.StageId, s.Order, s.Kind,
-                [.. s.Advancers.Select(a => new AdvancerViewModel(a.BowlerId, a.BowlerName, a.Place, a.BlockTotal, a.IsBackfill, a.Advanced, a.AlreadyAdvancedFromOrder,
-                    a.BackfillPoints, a.Position, a.Bowled, a.IsFinalist))]))];
+        public SeriesAdvancersViewModel ToViewModel()
+            => new(
+                [.. response.Stages.OrderBy(s => s.Order).Select(s => new StageAdvancersViewModel(
+                    s.StageId, s.Order, s.Kind,
+                    [.. s.Advancers.Select(a => new AdvancerViewModel(a.BowlerId, a.BowlerName, a.Place, a.BlockTotal, a.IsBackfill, a.Advanced, a.AlreadyAdvancedFromOrder,
+                        a.BackfillPoints, a.Position, a.Bowled, a.IsFinalist, a.Amount))]))],
+                response.Champion is { } champion ? new SeriesChampionViewModel(champion.BowlerId, champion.BowlerName) : null);
     }
 
     extension(StageResultSummaryResponse response)

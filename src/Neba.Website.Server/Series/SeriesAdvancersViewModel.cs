@@ -19,9 +19,24 @@ public sealed record StageAdvancersViewModel(string Id, int Order, string Kind, 
 /// <param name="Position">Placement position; null on other Stages.</param>
 /// <param name="Bowled">Whether a Placement bowler bowled the tournament; null on other Stages.</param>
 /// <param name="IsFinalist">Whether a Placement bowler made the Finale; null when there is no Finale or on other Stages.</param>
+/// <param name="Amount">The saved payout; null when none is saved or the finalist is hidden.</param>
 public sealed record AdvancerViewModel(
     string BowlerId, string BowlerName, int? Place, int? BlockTotal, bool IsBackfill, bool Advanced, int? AlreadyAdvancedFromOrder,
-    int? BackfillPoints = null, int? Position = null, bool? Bowled = null, bool? IsFinalist = null);
+    int? BackfillPoints = null, int? Position = null, bool? Bowled = null, bool? IsFinalist = null, decimal? Amount = null);
+
+/// <summary>The Series Champion.</summary>
+public sealed record SeriesChampionViewModel(string BowlerId, string BowlerName);
+
+/// <summary>The public read: each settled Stage and the Champion.</summary>
+public sealed record SeriesAdvancersViewModel(IReadOnlyList<StageAdvancersViewModel> Stages, SeriesChampionViewModel? Champion)
+{
+    /// <summary>The Placement Round's standings; empty until it is Official.</summary>
+    public IReadOnlyList<SeriesStandingViewModel> Standings
+        => [.. Stages.Where(s => s.Kind == StageKinds.Placement)
+            .SelectMany(s => s.Advancers)
+            .Select(a => new SeriesStandingViewModel(
+                a.BowlerId, a.BowlerName, a.Position, a.Amount, a.Place, a.Bowled, a.IsFinalist == true))];
+}
 /// <summary>One Stage on the public Series page: its tournament, what it advances, and its results once Official.</summary>
 /// <param name="Id">The Stage ID.</param>
 /// <param name="Order">Position in the season, from 1.</param>

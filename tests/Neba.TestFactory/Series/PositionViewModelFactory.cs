@@ -14,8 +14,16 @@ public static class PositionViewModelFactory
         string? bowlerName = null,
         int? position = null,
         bool bowled = true,
-        bool? isFinalist = null)
-        => new(bowlerId ?? ValidBowlerId, bowlerName ?? ValidBowlerName, position ?? ValidPosition, bowled, isFinalist);
+        bool? isFinalist = null,
+        int? tournamentPlace = null,
+        int? computedPosition = null,
+        int? finalePosition = null,
+        string? settledBy = null,
+        decimal? prizeAmount = null,
+        decimal? paidAmount = null)
+        => new(
+            bowlerId ?? ValidBowlerId, bowlerName ?? ValidBowlerName, position ?? ValidPosition, bowled, isFinalist, tournamentPlace,
+            computedPosition ?? position ?? ValidPosition, finalePosition, settledBy ?? PayoutSteps.Placement, prizeAmount, paidAmount);
 
     /// <summary>Positions 1..count, all with a Finale flag (the first four are finalists).</summary>
     internal static IReadOnlyList<PositionViewModel> Bogus(int count, int? seed = null)
