@@ -133,6 +133,22 @@ namespace Neba.Api.Database.Migrations
                 principalSchema: "app",
                 principalTable: "tournaments",
                 principalColumn: "domain_id");
+
+            // A list that already ran belonged to the last Qualifying Stage (kind 1), so it takes that Stage's state.
+            migrationBuilder.Sql("""
+                UPDATE app.series AS s
+                SET points_list_status = stage.status,
+                    points_list_computed_at_utc = stage.computed_at_utc,
+                    points_list_official_at_utc = stage.official_at_utc,
+                    points_list_is_stale = stage.is_stale
+                FROM (
+                    SELECT DISTINCT ON (series_id) series_id, status, computed_at_utc, official_at_utc, is_stale
+                    FROM app.series_stages
+                    WHERE kind = 1
+                    ORDER BY series_id, stage_order DESC
+                ) AS stage
+                WHERE stage.series_id = s.id AND s.backfill_as_of IS NOT NULL;
+                """);
         }
 
         /// <inheritdoc />
