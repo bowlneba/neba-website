@@ -51,6 +51,26 @@ public sealed class SeriesPrizeFundPageTests : IDisposable
         cut.Markup.ShouldContain("Spring Series");
     }
 
+    [Fact(DisplayName = "Should warn about positions with no amount below the highest one set, and update as amounts are typed")]
+    public async Task Gaps_ShouldWarn()
+    {
+        // Arrange
+        SetupFund();
+        var cut = _host.Render();
+        var before = cut.Find("[data-testid='prize-fund-gaps']").TextContent;
+
+        // Act
+        await cut.Find("input[aria-label='Amount for 3rd']").InputAsync("100");
+        var after = cut.Find("[data-testid='prize-fund-gaps']").TextContent;
+        await cut.Find("input[aria-label='Amount for 2nd']").InputAsync("500");
+        await cut.Find("input[aria-label='Amount for 4th']").InputAsync("50");
+
+        // Assert
+        before.ShouldContain("No amount for 2nd to 4th. A gap shows as TBA");
+        after.ShouldContain("No amount for 2nd, 4th.");
+        cut.FindAll("[data-testid='prize-fund-gaps']").ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "Should group finalists apart from the positions the Placement Round pays")]
     public void Load_ShouldGroupByPayingStep()
     {

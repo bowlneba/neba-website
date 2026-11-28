@@ -50,6 +50,14 @@ internal static class PrizeFundDisplay
     public static decimal? Total(IReadOnlyList<SeriesPrizeViewModel> prizes)
         => prizes.Count > 0 && prizes.Count == prizes.Max(p => p.Position) ? prizes.Sum(p => p.Amount) : null;
 
+    /// <summary>The positions with no amount below the highest saved one, "2nd, 4th to 6th"; null when there are none.</summary>
+    public static string? Gaps(IReadOnlyList<SeriesPrizeViewModel> prizes)
+    {
+        var gaps = Columns(prizes, null).SelectMany(c => c.Lines).Where(l => l.Amount is null).Select(l => l.Positions).ToList();
+
+        return gaps.Count > 0 ? string.Join(", ", gaps) : null;
+    }
+
     private static List<PrizeLine> Lines(Dictionary<int, decimal> amounts, int first, int last)
     {
         List<PrizeLine> lines = [];

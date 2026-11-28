@@ -14,6 +14,8 @@
 .prize-fund__paid { display: block; font-size: 0.78125rem; font-weight: 600; color: color-mix(in srgb, var(--neba-success) 75%, black); }
 .dark .prize-fund__paid { color: color-mix(in srgb, var(--neba-success) 55%, white); }
 .prize-fund__add { margin-top: 0.75rem; }
+.prize-fund__gaps { margin: 1rem 0 0; padding: 0.625rem 0.75rem; border-radius: var(--neba-radius); font-size: 0.875rem; background: color-mix(in srgb, var(--neba-warning) 12%, transparent); color: color-mix(in srgb, var(--neba-warning) 75%, black); }
+.dark .prize-fund__gaps { color: color-mix(in srgb, var(--neba-warning) 55%, white); }
 .prize-fund__foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 1rem; padding: 0.75rem 0; background: var(--neba-bg); border-top: 1px solid var(--neba-border); }
 .prize-fund__sum { margin-right: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 767px) {

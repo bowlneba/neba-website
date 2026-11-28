@@ -71,4 +71,19 @@ public sealed class PrizeFundDisplayTests
         columns.Single().Title.ShouldBe("Finale");
         Text(columns.Single()).ShouldBe(["1st: $500"]);
     }
+
+    [Fact(DisplayName = "Gaps should name the missing positions, and be null for a fund with none")]
+    public void Gaps_ShouldNameMissingPositions()
+    {
+        // Arrange
+        var withGaps = Prizes((1, 500), (3, 100), (9, 50));
+        var complete = Prizes((1, 500), (2, 100));
+
+        // Act
+        var gaps = PrizeFundDisplay.Gaps(withGaps);
+
+        // Assert
+        gaps.ShouldBe("2nd, 4th to 8th");
+        PrizeFundDisplay.Gaps(complete).ShouldBeNull();
+    }
 }
