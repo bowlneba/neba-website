@@ -1,6 +1,6 @@
 # Series: the point list as its own step
 
-Status: **reviewed**, with the answers under [Decisions](#decisions). Ships in 1.4.0, built on the Series payouts branch. No code for this design is written yet.
+Status: **reviewed**, with the answers under [Decisions](#decisions). Ships in 1.4.0, built on the Series payouts branch. Domain rules and database are built (build steps 2 and 3); API, website and docs are not.
 
 ## Why
 
@@ -67,7 +67,7 @@ If the chosen tournament stops being valid (cancelled, or its dates move), the l
 
 ## Manual picks on the point list
 
-Staff can add a bowler to the list and clear one, as on a Qualifying Stage. **Proposed, not yet confirmed.**
+Staff can add a bowler to the list and clear one, as on a Qualifying Stage. Confirmed 2026-11-28. A picked entry reads like any other point-list entry; only the admin list records the pick.
 
 - **Add bowler:** any bowler not already in the field, with a reason and their points. An added bowler counts toward the vacancies, so the calculation fills only what is left.
 - **Clear:** removes a bowler from the list and bars them from it. The calculation gives the spot to the next bowler in points.
