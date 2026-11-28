@@ -201,6 +201,16 @@ internal sealed class AdvancementHarness
         return this;
     }
 
+    /// <summary>Replaces the members on any date, for a points date that is not a Stage's.</summary>
+    public AdvancementHarness SetMembersOn(DateOnly date, IEnumerable<BowlerId> members)
+    {
+        var onDate = Facts.MembersOnDate.ToDictionary(pair => pair.Key, pair => pair.Value);
+        onDate[date] = members.ToHashSet();
+        Facts = Facts with { MembersOnDate = onDate };
+
+        return this;
+    }
+
     public AdvancementHarness SetBackfill(BackfillFacts? backfill)
     {
         Facts = Facts with { Backfill = backfill };

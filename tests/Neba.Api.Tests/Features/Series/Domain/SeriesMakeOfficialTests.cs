@@ -142,29 +142,13 @@ public sealed class SeriesMakeOfficialTests
         result.FirstError.Type.ShouldBe(ErrorType.Conflict);
     }
 
-    [Fact(DisplayName = "MakeOfficial should return a Conflict for the last Qualifying Stage until the Backfill ran")]
-    public void MakeOfficial_ShouldReturnConflict_WhenLastQualifyingStageAwaitsBackfill()
-    {
-        // Arrange
-        var harness = AdvancementHarness.Create(StageKind.Qualifying);
-        var members = harness.Qualifiers(1).Skip(1).ToList(); // the place 1 bowler is not a member, so a slot is vacant
-        harness.SetMembers(1, members).Advanced();
-
-        // Act
-        var result = harness.Series.MakeOfficial(harness.Stage(1).Id, harness.Series.Version, Now);
-
-        // Assert
-        result.IsError.ShouldBeTrue();
-        result.FirstError.ShouldBe(SeriesAdvancementErrors.OfficialAwaitingBackfill);
-        harness.Stage(1).Status.ShouldBe(StageStatus.Computed);
-    }
-
     [Fact(DisplayName = "MakeOfficial should accept a later Stage once every earlier Stage is Official")]
     public void MakeOfficial_ShouldAcceptLaterStage_WhenEarlierStagesAreOfficial()
     {
         // Arrange
         var harness = AdvancementHarness.Create(StageKind.Qualifying, StageKind.Survivor).Advanced();
         harness.Series.MakeOfficial(harness.Stage(1).Id, harness.Series.Version, Now).IsError.ShouldBeFalse();
+        harness.Series.MakePointsListOfficial(harness.Series.Version, Now).IsError.ShouldBeFalse();
 
         // Act
         var result = harness.Series.MakeOfficial(harness.Stage(2).Id, harness.Series.Version, Now.AddHours(1));

@@ -581,20 +581,20 @@ public sealed class SeriesAdvancementReaderTests(AppDbContextFixture fixture)
             {
                 [first.Id] = StageTournamentResultsFactory.Create(
                     first.Id, TournamentStatus.Completed, first.StartDate, first.EndDate,
-                    results: [StageResultRowFactory.Create(bowlers[0].Id, 1)], isHistorical: true),
+                    results: [StageResultRowFactory.Create(bowlers[0].Id, 1)]),
                 [second.Id] = StageTournamentResultsFactory.Create(
                     second.Id, TournamentStatus.Completed, second.StartDate, second.EndDate,
-                    results: [StageResultRowFactory.Create(bowlers[0].Id, 1), StageResultRowFactory.Create(bowlers[1].Id, 2)],
-                    isHistorical: true),
+                    results: [StageResultRowFactory.Create(bowlers[0].Id, 1), StageResultRowFactory.Create(bowlers[1].Id, 2)]),
                 [placement.Id] = StageTournamentResultsFactory.Create(
                     placement.Id, TournamentStatus.Completed, placement.StartDate, placement.EndDate,
-                    results: [StageResultRowFactory.Create(bowlers[0].Id, 4)], isHistorical: true),
+                    results: [StageResultRowFactory.Create(bowlers[0].Id, 4)]),
             },
             membersOnDate: new Dictionary<DateOnly, IReadOnlySet<BowlerId>>
             {
                 [first.EndDate] = members,
                 [second.EndDate] = members,
-            });
+            },
+            backfill: BackfillFactsFactory.Create(second.EndDate, false, []) with { IsHistorical = true });
         _ = series.Advance(first.Id, facts, Now);
         await _dbContext.SaveChangesAsync(ct);
 

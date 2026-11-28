@@ -83,12 +83,11 @@ public sealed class SeriesFieldEntryTests
         result.FirstError.Type.ShouldBe(ErrorType.Validation);
     }
 
-    [Theory(DisplayName = "Create should return EntryInvalid for a Backfill entry without positive points, with a place, or via an override")]
+    [Theory(DisplayName = "Create should return EntryInvalid for a Backfill entry without positive points, or with a place")]
     [InlineData(null, null, false)]
     [InlineData(0, null, false)]
     [InlineData(-5, null, false)]
     [InlineData(100, 1, false)]
-    [InlineData(100, null, true)]
     public void Create_ShouldReturnEntryInvalid_WhenBackfillEntryIsMalformed(int? points, int? place, bool viaOverride)
     {
         // Arrange & Act

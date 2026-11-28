@@ -73,6 +73,7 @@ internal static class AuditingConfiguration
             .Include<Series>()
             .Include<SeriesStage>()
             .Include<StageOverride>()
+            .Include<PointsListOverride>()
             .Include<SeriesPosition>()
             .Include<SeriesPrize>()
             .Include<SeriesPayout>()

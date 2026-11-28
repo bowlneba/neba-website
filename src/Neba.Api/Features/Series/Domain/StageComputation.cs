@@ -21,10 +21,6 @@ internal sealed record StageComputation
 
     public IReadOnlyList<OverrideEffect> OverrideEffects { get; init; } = [];
 
-    public IReadOnlyList<FieldEntryDraft> BackfillEntries { get; init; } = [];
-
-    public DateOnly? BackfillAsOf { get; init; }
-
     public IReadOnlyList<SurvivorOutcomeDraft> Outcomes { get; init; } = [];
 
     public IReadOnlyList<PositionDraft> Positions { get; init; } = [];

@@ -56,7 +56,8 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
             // The Backfill belongs to the last Qualifying Stage. A bowler who already advanced from an earlier Stage sits
             // in place, marked, as in the admin view.
             var entries = rows.FieldEntries
-                .Where(e => e.SourceStageId == stage.StageId || (isLastQualifying && e.SourceStageId is null))
+                .Where(e => e.SourceStageId == stage.StageId
+                    || (isLastQualifying && e.SourceStageId is null && rows.Header.PointsListStatus == StageStatus.Official))
                 .Select(e => (
                     Name: e.BowlerName,
                     Advancer: new AdvancerDto(e.BowlerId, e.BowlerName.ToDisplayName(), e.Place, null, e.SourceStageId is null, true, null)

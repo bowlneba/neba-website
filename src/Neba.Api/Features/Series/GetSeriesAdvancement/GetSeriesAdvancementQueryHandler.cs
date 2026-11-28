@@ -77,7 +77,7 @@ internal sealed class GetSeriesAdvancementQueryHandler(
             var canMakeOfficial = stage.Status != StageStatus.Official
                 && SeriesAdvancementRules.MakeOfficialBlocker(
                     stage.Status, stage.IsStale,
-                    awaitingBackfill: isLastQualifying && rows.Header.BackfillAsOf is null,
+                    awaitingPointsList: stage.Kind != StageKind.Qualifying && rows.Header.PointsListStatus != StageStatus.Official,
                     firstUnofficialEarlier) is null;
 
             return new StageAdvancementDto(

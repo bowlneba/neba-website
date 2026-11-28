@@ -7,7 +7,10 @@ using Neba.Api.Features.Tournaments.Domain;
 
 namespace Neba.Api.Features.Series;
 
-internal sealed record AdvancementHeaderRow(int Version, DateOnly? BackfillAsOf, int? FinalistCount = null, DateTimeOffset? FinaleOfficialAt = null);
+internal sealed record AdvancementHeaderRow(int Version, DateOnly? BackfillAsOf, int? FinalistCount = null, DateTimeOffset? FinaleOfficialAt = null)
+{
+    public StageStatus PointsListStatus { get; init; } = StageStatus.Pending;
+}
 
 internal sealed record AdvancementPayoutRow(BowlerId BowlerId, decimal Amount);
 
@@ -139,7 +142,10 @@ internal static class SeriesAdvancementReader
                 series.Version,
                 series.BackfillAsOf,
                 series.Finale == null ? null : (int?)series.Finale.FinalistCount,
-                series.FinaleOfficialAt))
+                series.FinaleOfficialAt)
+            {
+                PointsListStatus = series.PointsListStatus,
+            })
             .SingleOrDefaultAsync(cancellationToken);
 
     private static async Task<IReadOnlyList<AdvancementStageRow>> ReadStagesAsync(

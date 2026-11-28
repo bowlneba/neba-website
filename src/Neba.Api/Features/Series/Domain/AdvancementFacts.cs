@@ -51,9 +51,6 @@ public sealed record StageTournamentResults
     /// <summary>One row per result. Empty until results sync.</summary>
     public required IReadOnlyList<StageResultRow> Results { get; init; }
 
-    /// <summary>True when <see cref="Results"/> are the pre-2026 historical results.</summary>
-    public bool IsHistorical { get; init; }
-
     /// <summary>The tournament's squads. Loaded for Survivor Stages only.</summary>
     public required IReadOnlyList<StageSquadFact> Squads { get; init; }
 }
@@ -69,7 +66,11 @@ public sealed record StageSquadFact(
 public sealed record SquadBowlerTotal(BowlerId BowlerId, int Total, int Games);
 
 /// <summary>Open Bowler of the Year points as of the Backfill date.</summary>
-public sealed record BackfillFacts(DateOnly AsOf, bool Ready, IReadOnlyList<BowlerPointsFact> Points);
+public sealed record BackfillFacts(DateOnly AsOf, bool Ready, IReadOnlyList<BowlerPointsFact> Points)
+{
+    /// <summary>True for a pre-2026 points date. The list is then picked by hand.</summary>
+    public bool IsHistorical { get; init; }
+}
 
 /// <summary>A bowler's open Bowler of the Year points.</summary>
 public sealed record BowlerPointsFact(BowlerId BowlerId, int Points);

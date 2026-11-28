@@ -102,6 +102,7 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
             BackfillPoints = [(9, 90), (8, 50)],
         });
         scenario.Stage(1).MarkOfficial(Now.AddHours(2));
+        scenario.Series.MakePointsListOfficial(scenario.Series.Version, Now.AddHours(2)).IsError.ShouldBeFalse();
         await _dbContext.SaveChangesAsync(ct);
 
         // Act
@@ -126,6 +127,7 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
             BackfillPoints = [(8, 50), (9, 90)],
         });
         scenario.Stage(1).MarkOfficial(Now.AddHours(2));
+        scenario.Series.MakePointsListOfficial(scenario.Series.Version, Now.AddHours(2)).IsError.ShouldBeFalse();
         await _dbContext.SaveChangesAsync(ct);
 
         // Act

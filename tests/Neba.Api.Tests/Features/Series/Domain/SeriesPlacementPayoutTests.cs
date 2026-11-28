@@ -24,6 +24,7 @@ public sealed class SeriesPlacementPayoutTests
             StageKind.Qualifying,
             StageKind.Placement).Advanced();
         harness.Series.MakeOfficial(harness.Stage(1).Id, harness.Series.Version, Later).IsError.ShouldBeFalse();
+        harness.Series.MakePointsListOfficial(harness.Series.Version, Later).IsError.ShouldBeFalse();
 
         return harness;
     }
@@ -144,7 +145,7 @@ public sealed class SeriesPlacementPayoutTests
         // Assert
         result.FirstError.Code.ShouldBe("Series.Recompute.ConfirmationRequired");
         result.FirstError.Description.ShouldBe(
-            "Tournaments 1, 2 are official. Recomputing resets them to Computed. This also clears 4 saved payouts. Confirm to continue.");
+            "The point list and tournaments 1, 2 are official. Recomputing resets them to Computed. This also clears 4 saved payouts. Confirm to continue.");
         harness.Series.Payouts.Count.ShouldBe(4);
     }
 

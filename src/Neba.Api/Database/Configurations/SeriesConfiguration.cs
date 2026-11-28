@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 
 namespace Neba.Api.Database.Configurations;
 
@@ -16,6 +17,12 @@ internal sealed class SeriesConfiguration
     {
         builder.ToTable("series", AppDbContext.DefaultSchema, table =>
         {
+            table.HasCheckConstraint(
+                "ck_series_points_list_status_timestamps",
+                $"(points_list_status = {StageStatus.Pending.Value} AND points_list_computed_at_utc IS NULL AND points_list_official_at_utc IS NULL) OR " +
+                $"(points_list_status = {StageStatus.Computed.Value} AND points_list_computed_at_utc IS NOT NULL AND points_list_official_at_utc IS NULL) OR " +
+                $"(points_list_status = {StageStatus.Official.Value} AND points_list_computed_at_utc IS NOT NULL AND points_list_official_at_utc IS NOT NULL)");
+
             table.HasCheckConstraint(
                 "ck_series_finale_all_or_none",
                 "(finale_finalist_count IS NULL AND finale_date IS NULL AND finale_start_time IS NULL) OR " +
@@ -77,8 +84,44 @@ internal sealed class SeriesConfiguration
             .HasField("_stages")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // Date, null until the last Qualifying Stage computes.
+        // Date, null until the point list computes.
         builder.Property(series => series.BackfillAsOf);
+
+        // Nullable typed ID, configured directly like SeriesFieldEntry.SourceStageId. Null means the last Qualifying tournament.
+        builder.Property(series => series.PointsListTournamentId)
+            .HasColumnName("points_list_tournament_id")
+            .HasMaxLength(26)
+            .IsFixedLength();
+
+        builder.HasOne<Tournament>()
+            .WithMany()
+            .HasForeignKey(series => series.PointsListTournamentId)
+            .HasPrincipalKey(tournament => tournament.Id)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        // Status 0 is Pending and the CLR default, so existing rows fill themselves.
+        builder.Property(series => series.PointsListStatus)
+            .HasDefaultValue(StageStatus.Pending)
+            .IsRequired();
+
+        builder.Property(series => series.PointsListComputedAt)
+            .HasColumnName("points_list_computed_at_utc");
+
+        builder.Property(series => series.PointsListOfficialAt)
+            .HasColumnName("points_list_official_at_utc");
+
+        builder.Property(series => series.PointsListIsStale)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.HasMany(series => series.PointsListOverrides)
+            .WithOne()
+            .HasForeignKey(ForeignKeyName)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(series => series.PointsListOverrides)
+            .HasField("_pointsListOverrides")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // Optimistic concurrency token. An int, not xmin, because xmin does not change when only child rows change.
         // Every advancement mutator bumps it in the domain. The default fills the existing rows.

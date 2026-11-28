@@ -39,7 +39,7 @@ public sealed partial class Series
     public IReadOnlyCollection<SeriesStage> Stages
         => _stages.AsReadOnly();
 
-    /// <summary>The as-of date for the Backfill (the last Qualifying tournament's end date). Null until that Stage computes.</summary>
+    /// <summary>The date the point list used. Null until the list computes.</summary>
     public DateOnly? BackfillAsOf { get; private set; }
 
     /// <summary>Optimistic concurrency token. Advancement writes bump it, including writes that touch only child rows.</summary>

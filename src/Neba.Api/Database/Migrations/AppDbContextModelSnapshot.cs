@@ -717,6 +717,80 @@ namespace Neba.Api.Database.Migrations
                     b.ToTable("seasons", "app");
                 });
 
+            modelBuilder.Entity("Neba.Api.Features.Series.Domain.PointsListOverride", b =>
+                {
+                    b.Property<int>("db_id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("db_id"));
+
+                    b.Property<bool>("Applied")
+                        .HasColumnType("boolean")
+                        .HasColumnName("applied");
+
+                    b.Property<string>("BowlerId")
+                        .IsRequired()
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .HasColumnName("bowler_id")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Id")
+                        .IsRequired()
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .HasColumnName("domain_id")
+                        .IsFixedLength();
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<int?>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("series_id")
+                        .HasColumnType("integer")
+                        .HasColumnName("series_id");
+
+                    b.HasKey("db_id")
+                        .HasName("pk_series_points_list_overrides");
+
+                    b.HasAlternateKey("Id")
+                        .HasName("ak_series_points_list_overrides_domain_id");
+
+                    b.HasIndex("BowlerId")
+                        .HasDatabaseName("ix_series_points_list_overrides_bowler_id");
+
+                    b.HasIndex("series_id", "BowlerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_series_points_list_overrides_series_id_bowler_id");
+
+                    b.ToTable("series_points_list_overrides", "app", t =>
+                        {
+                            t.HasCheckConstraint("ck_series_points_list_overrides_points", "points IS NULL OR points > 0");
+                        });
+                });
+
             modelBuilder.Entity("Neba.Api.Features.Series.Domain.Series", b =>
                 {
                     b.Property<int>("db_id")
@@ -746,6 +820,32 @@ namespace Neba.Api.Database.Migrations
                         .HasMaxLength(127)
                         .HasColumnType("character varying(127)")
                         .HasColumnName("name");
+
+                    b.Property<DateTimeOffset?>("PointsListComputedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("points_list_computed_at_utc");
+
+                    b.Property<bool>("PointsListIsStale")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("points_list_is_stale");
+
+                    b.Property<DateTimeOffset?>("PointsListOfficialAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("points_list_official_at_utc");
+
+                    b.Property<int>("PointsListStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("points_list_status");
+
+                    b.Property<string>("PointsListTournamentId")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .HasColumnName("points_list_tournament_id")
+                        .IsFixedLength();
 
                     b.Property<string>("SeasonId")
                         .IsRequired()
@@ -792,6 +892,9 @@ namespace Neba.Api.Database.Migrations
                     b.HasAlternateKey("Id")
                         .HasName("ak_series_domain_id");
 
+                    b.HasIndex("PointsListTournamentId")
+                        .HasDatabaseName("ix_series_points_list_tournament_id");
+
                     b.HasIndex("SeasonId")
                         .HasDatabaseName("ix_series_season_id");
 
@@ -800,6 +903,8 @@ namespace Neba.Api.Database.Migrations
                             t.HasCheckConstraint("ck_series_finale_all_or_none", "(finale_finalist_count IS NULL AND finale_date IS NULL AND finale_start_time IS NULL) OR (finale_finalist_count IS NOT NULL AND finale_date IS NOT NULL AND finale_start_time IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_series_finale_official_requires_finale", "finale_official_at_utc IS NULL OR finale_finalist_count IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_series_points_list_status_timestamps", "(points_list_status = 0 AND points_list_computed_at_utc IS NULL AND points_list_official_at_utc IS NULL) OR (points_list_status = 1 AND points_list_computed_at_utc IS NOT NULL AND points_list_official_at_utc IS NULL) OR (points_list_status = 2 AND points_list_computed_at_utc IS NOT NULL AND points_list_official_at_utc IS NOT NULL)");
                         });
                 });
 
@@ -870,7 +975,7 @@ namespace Neba.Api.Database.Migrations
 
                             t.HasCheckConstraint("ck_series_field_entries_place_positive", "place IS NULL OR place > 0");
 
-                            t.HasCheckConstraint("ck_series_field_entries_source_shape", "(source_stage_id IS NOT NULL AND place IS NOT NULL AND backfill_points IS NULL) OR (source_stage_id IS NULL AND place IS NULL AND backfill_points IS NOT NULL AND via_override = FALSE)");
+                            t.HasCheckConstraint("ck_series_field_entries_source_shape", "(source_stage_id IS NOT NULL AND place IS NOT NULL AND backfill_points IS NULL) OR (source_stage_id IS NULL AND place IS NULL AND backfill_points IS NOT NULL)");
                         });
                 });
 
@@ -2483,8 +2588,35 @@ namespace Neba.Api.Database.Migrations
                     b.Navigation("Bowler");
                 });
 
+            modelBuilder.Entity("Neba.Api.Features.Series.Domain.PointsListOverride", b =>
+                {
+                    b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
+                        .WithMany()
+                        .HasForeignKey("BowlerId")
+                        .HasPrincipalKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_series_points_list_overrides_bowlers_bowler_id");
+
+                    b.HasOne("Neba.Api.Features.Series.Domain.Series", null)
+                        .WithMany("PointsListOverrides")
+                        .HasForeignKey("series_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_series_points_list_overrides_series_series_id");
+
+                    b.Navigation("Bowler");
+                });
+
             modelBuilder.Entity("Neba.Api.Features.Series.Domain.Series", b =>
                 {
+                    b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", null)
+                        .WithMany()
+                        .HasForeignKey("PointsListTournamentId")
+                        .HasPrincipalKey("Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_series_tournaments_points_list_tournament_id");
+
                     b.HasOne("Neba.Api.Features.Seasons.Domain.Season", null)
                         .WithMany()
                         .HasForeignKey("SeasonId")
@@ -3004,6 +3136,8 @@ namespace Neba.Api.Database.Migrations
                     b.Navigation("FieldEntries");
 
                     b.Navigation("Payouts");
+
+                    b.Navigation("PointsListOverrides");
 
                     b.Navigation("Positions");
 

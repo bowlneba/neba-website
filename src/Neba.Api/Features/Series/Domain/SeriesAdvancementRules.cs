@@ -14,11 +14,11 @@ internal static class SeriesAdvancementRules
 
     /// <summary>
     /// Why a Stage cannot be made Official, or null when it can. A Computed Stage that is not stale can be
-    /// made Official once every earlier Stage is Official, and, for the last Qualifying Stage, once the
-    /// Backfill ran. Shared by the make-official write and the advancement read. An Official Stage is not checked here.
+    /// made Official once every earlier Stage is Official, and, for a Survivor or Placement Stage, once the
+    /// point list is Official. Shared by the make-official write and the advancement read. An Official Stage is not checked here.
     /// </summary>
     public static Error? MakeOfficialBlocker(
-        StageStatus status, bool isStale, bool awaitingBackfill, int? firstUnofficialEarlierOrder)
+        StageStatus status, bool isStale, bool awaitingPointsList, int? firstUnofficialEarlierOrder)
     {
         if (status != StageStatus.Computed)
         {
@@ -35,6 +35,6 @@ internal static class SeriesAdvancementRules
             return SeriesAdvancementErrors.OfficialEarlierStageNotOfficial(order);
         }
 
-        return awaitingBackfill ? SeriesAdvancementErrors.OfficialAwaitingBackfill : null;
+        return awaitingPointsList ? SeriesAdvancementErrors.OfficialAwaitingPointsList : null;
     }
 }

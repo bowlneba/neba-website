@@ -14,8 +14,7 @@ public static class StageTournamentResultsFactory
         DateOnly? startDate = null,
         DateOnly? endDate = null,
         IReadOnlyList<StageResultRow>? results = null,
-        IReadOnlyList<StageSquadFact>? squads = null,
-        bool? isHistorical = null)
+        IReadOnlyList<StageSquadFact>? squads = null)
     {
         var start = startDate ?? ValidStartDate;
 
@@ -27,7 +26,6 @@ public static class StageTournamentResultsFactory
             EndDate = endDate ?? start,
             Results = results ?? [],
             Squads = squads ?? [],
-            IsHistorical = isHistorical ?? false,
         };
     }
 

@@ -80,17 +80,11 @@ public sealed partial class Series
             return version.Errors;
         }
 
-        var officialOrders = _stages
-            .Where(s => s.Order >= stage.Order && s.Status == StageStatus.Official)
-            .Select(s => s.Order).Order().ToList();
+        var resetsPointsList = PointsListStatus == StageStatus.Official && stage.Order <= (LastQualifyingStage?.Order ?? 0);
 
-        if (officialOrders.Count > 0 && !confirmResetOfficial)
+        if (ConfirmationNeeded(stage.Order, resetsPointsList, confirmResetOfficial) is { } confirmation)
         {
-            var reachesOfficialPlacement = _stages.Exists(s => s.Order >= stage.Order
-                && s.Kind == StageKind.Placement && s.Status == StageStatus.Official);
-
-            return SeriesAdvancementErrors.ConfirmationRequired(
-                officialOrders, reachesOfficialPlacement ? PlacementCommitments() : []);
+            return confirmation;
         }
 
         var trace = new FoldTrace();
@@ -168,8 +162,26 @@ public sealed partial class Series
 
         return SeriesAdvancementRules.MakeOfficialBlocker(
             stage.Status, stage.IsStale,
-            awaitingBackfill: LastQualifyingStage?.Id == stage.Id && BackfillAsOf is null,
+            awaitingPointsList: stage.Kind != StageKind.Qualifying && PointsListStatus != StageStatus.Official,
             firstUnofficialEarlier);
+    }
+
+    private Error? ConfirmationNeeded(int fromOrder, bool resetsPointsList, bool confirmed)
+    {
+        var officialOrders = _stages
+            .Where(s => s.Order >= fromOrder && s.Status == StageStatus.Official)
+            .Select(s => s.Order).Order().ToList();
+
+        if (confirmed || (officialOrders.Count == 0 && !resetsPointsList))
+        {
+            return null;
+        }
+
+        var reachesOfficialPlacement = _stages.Exists(s => s.Order >= fromOrder
+            && s.Kind == StageKind.Placement && s.Status == StageStatus.Official);
+
+        return SeriesAdvancementErrors.ConfirmationRequired(
+            officialOrders, reachesOfficialPlacement ? PlacementCommitments() : [], resetsPointsList);
     }
 
     // ---------- squad ----------
@@ -389,6 +401,11 @@ public sealed partial class Series
                 return; // a Pending Stage that cannot compute leaves every later Stage Pending
             }
 
+            if (stage.Id == LastQualifyingStage?.Id && !EvaluatePointsList(mode, facts, now, trace))
+            {
+                return;
+            }
+
             previous = stage;
         }
     }
@@ -469,14 +486,14 @@ public sealed partial class Series
     }
 
     // A Stage may compute when its tournament is Completed or Truncated with at least one result row, the previous Stage is
-    // not Pending, a non-Qualifying Stage has the Backfill behind it, and a Survivor Stage has a resolved squad that exists
+    // not Pending, a non-Qualifying Stage has a computed point list behind it, and a Survivor Stage has a resolved squad that exists
     // and has at least one score row.
     private bool MayCompute(SeriesStage stage, SeriesStage? previous, StageTournamentResults? tournament)
     {
         return tournament?.Results.Count > 0
             && (tournament.Status == TournamentStatus.Completed || tournament.Status == TournamentStatus.Truncated)
             && (previous is null || previous.Status != StageStatus.Pending)
-            && (stage.Kind == StageKind.Qualifying || BackfillAsOf is not null)
+            && (stage.Kind == StageKind.Qualifying || PointsListStatus != StageStatus.Pending)
             && (stage.Kind != StageKind.Survivor
                 || (stage.SquadDesignation?.SquadId is { } squadId
                     && tournament.Squads.FirstOrDefault(s => s.SquadId == squadId) is { Totals.Count: > 0 }));
@@ -538,12 +555,8 @@ public sealed partial class Series
     {
         if (stage.Kind == StageKind.Qualifying)
         {
-            var qualifying = QualifyingComputation.Compute(
+            return QualifyingComputation.Compute(
                 stage, tournament, BowlersQualifiedBefore(stage.Order), facts.MembersOn(tournament.EndDate), stage.Overrides);
-
-            return LastQualifyingStage?.Id == stage.Id
-                ? WithBackfill(stage, qualifying, facts, tournament)
-                : qualifying;
         }
 
         if (stage.Kind == StageKind.Survivor)
@@ -554,58 +567,6 @@ public sealed partial class Series
         }
 
         return PlacementComputation.Compute(FieldEnteringStage(stage), tournament, facts.SortNames, Finale?.FinalistCount);
-    }
-
-    private StageComputation WithBackfill(
-        SeriesStage stage, StageComputation qualifying, AdvancementFacts facts, StageTournamentResults tournament)
-    {
-        var asOf = tournament.EndDate;
-
-        var inField = BowlersQualifiedBefore(stage.Order);
-        inField.UnionWith(qualifying.Entries.Select(e => e.BowlerId));
-
-        var earlier = Ordered().Where(s => s.Kind == StageKind.Qualifying && s.Order < stage.Order).ToList();
-        var vacancies = qualifying.Vacancies + earlier.Sum(VacanciesOf);
-
-        // The website cannot rebuild a pre-2026 point list. Staff load those entries by hand, so the stored ones stay.
-        if (tournament.IsHistorical)
-        {
-            return qualifying with
-            {
-                BackfillAsOf = asOf,
-                BackfillEntries = [.. StoredDrafts(null).Where(d => !inField.Contains(d.BowlerId))],
-            };
-        }
-
-        if (vacancies == 0)
-        {
-            return qualifying with { BackfillAsOf = asOf }; // nothing to fill, so the Backfill has "run"
-        }
-
-        if (facts.Backfill is not { Ready: true } backfill || backfill.AsOf != asOf)
-        {
-            // Not ready. A Backfill that already ran stays (minus anyone who now qualifies outright); otherwise it has not run.
-            return BackfillAsOf is null
-                ? qualifying
-                : qualifying with
-                {
-                    BackfillAsOf = BackfillAsOf,
-                    BackfillEntries = [.. StoredDrafts(null).Where(d => !inField.Contains(d.BowlerId))],
-                };
-        }
-
-        var appliedClearIds = qualifying.OverrideEffects.Where(e => e.Applied).Select(e => e.OverrideId).ToHashSet();
-        var barred = earlier.SelectMany(s => s.Overrides)
-            .Where(o => o.Kind == OverrideKind.Clear && o.Applied)
-            .Concat(stage.Overrides.Where(o => o.Kind == OverrideKind.Clear && appliedClearIds.Contains(o.Id)))
-            .Select(o => o.BowlerId)
-            .ToHashSet();
-
-        return qualifying with
-        {
-            BackfillAsOf = asOf,
-            BackfillEntries = BackfillComputation.Compute(vacancies, inField, barred, facts.MembersOn(asOf), backfill.Points),
-        };
     }
 
     private int VacanciesOf(SeriesStage stage)
@@ -652,15 +613,10 @@ public sealed partial class Series
             return SameSet(_positions.Select(p => p.ToDraft(Finale?.FinalistCount)), computed.Positions, d => d.BowlerId);
         }
 
-        var sameStage = stage.SlotCount == computed.SlotCount
+        return stage.SlotCount == computed.SlotCount
             && SameSet(StoredDrafts(stage.Id), computed.Entries, d => d.BowlerId)
             && stage.Overrides.OrderBy(o => o.Id).Select(o => new OverrideEffect(o.Id, o.Applied))
                 .SequenceEqual(computed.OverrideEffects.OrderBy(e => e.OverrideId));
-
-        return sameStage
-            && (LastQualifyingStage?.Id != stage.Id
-                || (BackfillAsOf == computed.BackfillAsOf
-                    && SameSet(StoredDrafts(null), computed.BackfillEntries, d => d.BowlerId)));
     }
 
     private void ApplyComputation(SeriesStage stage, StageComputation computed)
@@ -681,12 +637,6 @@ public sealed partial class Series
             foreach (var effect in computed.OverrideEffects)
             {
                 stage.ApplyOverrideEffect(effect);
-            }
-
-            if (LastQualifyingStage?.Id == stage.Id)
-            {
-                BackfillAsOf = computed.BackfillAsOf;
-                SyncEntries(null, computed.BackfillEntries);
             }
         }
     }

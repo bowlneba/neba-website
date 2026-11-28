@@ -45,9 +45,31 @@ internal static class SeriesAdvancementErrors
         code: "Series.Official.StageStale",
         description: "An earlier tournament changed after this one was computed. Recompute from that tournament first.");
 
-    public static readonly Error OfficialAwaitingBackfill = Error.Conflict(
-        code: "Series.Official.AwaitingBackfill",
-        description: "The Bowler of the Year point list has not been used, so the last Qualifying tournament cannot become official yet.");
+    public static readonly Error OfficialAwaitingPointsList = Error.Conflict(
+        code: "Series.Official.AwaitingPointsList",
+        description: "The Bowler of the Year point list must be official first.");
+
+    public static readonly Error NoPointsList = Error.Validation(
+        code: "Series.PointsList.None",
+        description: "A Series with no Qualifying tournament has no point list.");
+
+    public static readonly Error PointsListNotComputed = Error.Conflict(
+        code: "Series.PointsList.NotComputed",
+        description: "The point list has not been computed yet.");
+
+    public static readonly Error PointsListStale = Error.Conflict(
+        code: "Series.PointsList.Stale",
+        description: "The point list is out of date. Recompute it first.");
+
+    public static Error PointsListNotEditable(StageStatus status) => Error.Conflict(
+        code: "Series.PointsList.NotEditable",
+        description: status == StageStatus.Official
+            ? "The point list is official. Recompute it from the Series page before changing it."
+            : "The point list has not been computed yet.");
+
+    public static readonly Error PointsRequired = Error.Validation(
+        code: "Series.PointsList.PointsRequired",
+        description: "Enter the bowler's points, above zero.");
 
     public static Error OfficialEarlierStageNotOfficial(int order) => Error.Conflict(
         code: "Series.Official.EarlierStageNotOfficial",
@@ -77,9 +99,9 @@ internal static class SeriesAdvancementErrors
         code: "Series.Override.Reason.TooLong",
         description: $"The reason must be {maxLength} characters or fewer.");
 
-    public static Error ConfirmationRequired(IReadOnlyCollection<int> officialOrders, IReadOnlyList<string>? alsoCleared = null)
+    public static Error ConfirmationRequired(
+        IReadOnlyCollection<int> officialOrders, IReadOnlyList<string>? alsoCleared = null, bool includesPointsList = false)
     {
-        var one = officialOrders.Count == 1;
         var cleared = alsoCleared switch
         {
             null or { Count: 0 } => string.Empty,
@@ -87,9 +109,24 @@ internal static class SeriesAdvancementErrors
             _ => $" This also clears {string.Join(", ", alsoCleared.Take(alsoCleared.Count - 1))} and {alsoCleared[^1]}.",
         };
 
+        List<string> official = [];
+        if (includesPointsList)
+        {
+            official.Add("The point list");
+        }
+
+        if (officialOrders.Count > 0)
+        {
+            var noun = officialOrders.Count == 1 ? "tournament" : "tournaments";
+            noun = includesPointsList ? noun : char.ToUpperInvariant(noun[0]) + noun[1..];
+            official.Add($"{noun} {string.Join(", ", officialOrders)}");
+        }
+
+        var one = officialOrders.Count + (includesPointsList ? 1 : 0) == 1;
+
         return Error.Conflict(
             code: "Series.Recompute.ConfirmationRequired",
-            description: $"{(one ? "Tournament" : "Tournaments")} {string.Join(", ", officialOrders)} {(one ? "is" : "are")} official. Recomputing resets {(one ? "it" : "them")} to Computed.{cleared} Confirm to continue.",
+            description: $"{string.Join(" and ", official)} {(one ? "is" : "are")} official. Recomputing resets {(one ? "it" : "them")} to Computed.{cleared} Confirm to continue.",
             metadata: new Dictionary<string, object> { { OfficialStageOrdersKey, officialOrders.ToArray() } });
     }
 

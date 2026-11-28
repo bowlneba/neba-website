@@ -462,6 +462,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         var ct = TestContext.Current.CancellationToken;
         var scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct);
         scenario.Stage(1).MarkOfficial(Now.AddHours(2));
+        scenario.Series.MakePointsListOfficial(scenario.Series.Version, Now.AddHours(2)).IsError.ShouldBeFalse();
         await _dbContext.SaveChangesAsync(ct);
 
         // Act
@@ -512,8 +513,8 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         official.CanMakeOfficial.ShouldBeFalse();
     }
 
-    [Fact(DisplayName = "HandleAsync should not let the last Qualifying Stage be made Official while it awaits the Backfill")]
-    public async Task HandleAsync_ShouldNotSetCanMakeOfficial_WhenLastQualifyingStageAwaitsBackfill()
+    [Fact(DisplayName = "HandleAsync should let the last Qualifying Stage be made Official while the point list is pending")]
+    public async Task HandleAsync_ShouldSetCanMakeOfficial_ForLastQualifyingStage_WhenPointsListIsPending()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -534,7 +535,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         qualifying.IsStale.ShouldBeFalse();
         qualifying.ComputedAt.ShouldBe(Now);
         qualifying.VacantSlotCount.ShouldBe(1);
-        qualifying.CanMakeOfficial.ShouldBeFalse();
+        qualifying.CanMakeOfficial.ShouldBeTrue();
         result.Value.Stages.Skip(1).ShouldAllBe(s => s.Status == "Pending");
     }
 

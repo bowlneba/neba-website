@@ -263,7 +263,7 @@ public sealed class SeriesVersionTests
 
         // Assert
         result.Changed.ShouldBeTrue();
-        harness.Series.Version.ShouldBe(2);
+        harness.Series.Version.ShouldBe(3); // the Stage, then the point list
     }
 
     [Fact(DisplayName = "MakeOfficial should leave Version alone when the Stage is already Official")]

@@ -61,24 +61,24 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
                 Results = historicalByTournament.Contains(stage.TournamentId)
                     ? [.. historicalByTournament[stage.TournamentId].OrderBy(result => result.Place)]
                     : [.. resultsByTournament[stage.TournamentId]],
-                IsHistorical = historicalByTournament.Contains(stage.TournamentId),
                 Squads = stage.Kind == StageKind.Survivor
                     ? squadsByTournament.GetValueOrDefault(stage.TournamentId) ?? []
                     : [],
             };
         }
 
+        var backfill = await ReadBackfillAsync(series, tournaments, cancellationToken);
+
         var qualifyingDates = stages
             .Where(stage => stage.Kind == StageKind.Qualifying)
             .Select(stage => tournaments.GetValueOrDefault(stage.TournamentId))
             .OfType<StageTournamentResults>()
             .Select(result => result.EndDate)
+            .Concat(backfill is null ? [] : [backfill.AsOf])
             .Distinct()
             .ToList();
 
         var membersOnDate = await MembersOnDateReader.ReadForDatesAsync(appDbContext, qualifyingDates, cancellationToken);
-
-        var backfill = await ReadBackfillAsync(series, tournaments, cancellationToken);
 
         var sortNames = await ReadSortNamesAsync(series, tournaments.Values, backfill, cancellationToken);
 
@@ -130,17 +130,44 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
         CancellationToken cancellationToken)
     {
         var lastQualifying = series.LastQualifyingStage;
-        if (lastQualifying is null || !tournaments.TryGetValue(lastQualifying.TournamentId, out var tournament))
+        if (lastQualifying is null || !tournaments.ContainsKey(lastQualifying.TournamentId))
         {
             return null;
         }
 
-        var asOf = tournament.EndDate;
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(appDbContext, series.SeasonId, asOf, cancellationToken);
+        // The chosen points tournament need not be one of the Stages.
+        var pointsTournamentId = series.PointsListTournamentId ?? lastQualifying.TournamentId;
+        var pointsTournament = await appDbContext.Tournaments.AsNoTracking()
+            .Where(tournament => tournament.Id == pointsTournamentId)
+            .Select(tournament => new
+            {
+                tournament.Status,
+                tournament.EndDate,
+                HasResults = tournament.Results.Any(),
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (pointsTournament is null)
+        {
+            return null;
+        }
+
+        var finished = pointsTournament.Status == TournamentStatus.Completed
+            || pointsTournament.Status == TournamentStatus.Truncated;
+
+        var historical = finished && !pointsTournament.HasResults
+            && await appDbContext.HistoricalTournamentResults.AsNoTracking()
+                .AnyAsync(result => result.Tournament.Id == pointsTournamentId, cancellationToken);
+        if (historical)
+        {
+            return new BackfillFacts(pointsTournament.EndDate, false, []) { IsHistorical = true };
+        }
+
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(
+            appDbContext, series.SeasonId, pointsTournament.EndDate, cancellationToken);
 
         return new BackfillFacts(
-            asOf,
-            points.IsReady,
+            pointsTournament.EndDate,
+            finished && pointsTournament.HasResults && points.IsReady,
             [.. points.Points.Select(row => new BowlerPointsFact(row.BowlerId, row.Points))]);
     }
 

@@ -77,6 +77,7 @@ internal sealed class SeriesAdvancement(
             .Include(s => s.Stages).ThenInclude(stage => stage.SurvivorOutcomes)
             .Include(s => s.Stages).ThenInclude(stage => stage.Overrides)
             .Include(s => s.FieldEntries)
+            .Include(s => s.PointsListOverrides)
             .Include(s => s.Positions)
             .Include(s => s.PrizeFund)
             .Include(s => s.Payouts)

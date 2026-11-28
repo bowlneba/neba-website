@@ -379,10 +379,8 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
 
         // Assert
         var historical = facts.Tournaments[qualifier.Id];
-        historical.IsHistorical.ShouldBeTrue();
         historical.Results.Select(row => (row.BowlerId, row.Place)).ShouldBe([(bowlers[1].Id, 0), (bowlers[0].Id, 1)]);
         var current = facts.Tournaments[survivor.Id];
-        current.IsHistorical.ShouldBeFalse();
         current.Results.ShouldHaveSingleItem().BowlerId.ShouldBe(bowlers[0].Id);
     }
 }

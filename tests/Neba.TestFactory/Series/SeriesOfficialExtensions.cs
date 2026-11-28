@@ -26,6 +26,11 @@ public static class SeriesOfficialExtensions
                 continue;
             }
 
+            if (stage.Kind != StageKind.Qualifying)
+            {
+                MarkPointsListIfReady(series, now);
+            }
+
             if (series.MakeOfficialBlocker(stage) is not null)
             {
                 break;
@@ -47,6 +52,8 @@ public static class SeriesOfficialExtensions
             changedStandings |= result.Value.PayoutsOrStandingsChanged;
         }
 
+        MarkPointsListIfReady(series, now); // a Series with no Stage after Qualifying
+
         return official.Count == 0
             ? AdvanceResult.None
             : new AdvanceResult
@@ -58,6 +65,20 @@ public static class SeriesOfficialExtensions
                 PayoutsOrStandingsChanged = changedStandings,
                 Version = series.Version,
             };
+    }
+
+    private static void MarkPointsListIfReady(SeriesAggregate series, DateTimeOffset now)
+    {
+        if (series.PointsListStatus != StageStatus.Computed || series.MakePointsListOfficialBlocker() is not null)
+        {
+            return;
+        }
+
+        var marked = series.MakePointsListOfficial(series.Version, now);
+        if (marked.IsError)
+        {
+            throw new InvalidOperationException(marked.FirstError.Description);
+        }
     }
 
     private static void SetMissingPlacementAmounts(SeriesAggregate series)

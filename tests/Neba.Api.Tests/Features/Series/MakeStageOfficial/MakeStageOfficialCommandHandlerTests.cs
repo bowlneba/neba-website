@@ -110,6 +110,15 @@ public sealed class MakeStageOfficialCommandHandlerTests(AppDbContextFixture fix
         {
             var current = (await _context.StoredAsync(ct)).Version;
             (await new MakeStageOfficialCommandHandler(_context.Run().Run).HandleAsync(Command(order, current), ct)).IsError.ShouldBeFalse();
+
+            if (order == 1)
+            {
+                (await _context.Run().Run.RunWithoutFactsAsync(
+                    _context.SeriesId,
+                    (series, _, now) => series.MakePointsListOfficial(series.Version, now),
+                    SeriesAdvancement.AdminLockWait,
+                    ct)).IsError.ShouldBeFalse();
+            }
         }
     }
 
