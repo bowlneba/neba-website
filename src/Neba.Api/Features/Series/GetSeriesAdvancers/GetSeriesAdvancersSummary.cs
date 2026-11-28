@@ -11,7 +11,7 @@ internal sealed class GetSeriesAdvancersSummary : Summary<GetSeriesAdvancersEndp
     public GetSeriesAdvancersSummary()
     {
         Summary = "Gets the bowlers who advanced out of each tournament of a Series.";
-        Description = "Public. Returns names only, with no status, override or version data. A Qualifying or Survivor tournament appears once it is Official. A Placement tournament appears once Official and lists every position, marking the finalists when the Series has a Finale.";
+        Description = "Public. Returns names, saved payout amounts and the Series Champion, with no status, override, prize fund or version data. A Qualifying or Survivor tournament appears once it is Official. A Placement tournament appears once Official and lists every position, marking the finalists when the Series has a Finale. Until the Finale is Official, finalists come first by name with no position, tournament place or amount, and there is no Champion; once it is, positions follow the finishing order.";
 
         Response(200, "The settled tournaments and who advanced out of them. A tournament shows once it is Official.",
             contentType: MediaTypeNames.Application.Json,

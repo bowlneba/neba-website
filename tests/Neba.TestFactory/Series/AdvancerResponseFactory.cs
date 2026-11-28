@@ -20,7 +20,8 @@ public static class AdvancerResponseFactory
         int? backfillPoints = null,
         int? position = null,
         bool? bowled = null,
-        bool? isFinalist = null)
+        bool? isFinalist = null,
+        decimal? amount = null)
         => new()
         {
             BowlerId = bowlerId ?? ValidBowlerId,
@@ -34,6 +35,7 @@ public static class AdvancerResponseFactory
             Position = position,
             Bowled = bowled,
             IsFinalist = isFinalist,
+            Amount = amount,
         };
 
     internal static IReadOnlyList<AdvancerResponse> Bogus(int count, Faker faker)

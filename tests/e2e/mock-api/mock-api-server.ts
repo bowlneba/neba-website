@@ -914,7 +914,7 @@ function mockAdvancersResponse(state: AdvState): object {
     }))
     .filter((s) => s.advancers.length > 0);
 
-  return { stages };
+  return { stages, champion: null };
 }
 
 function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
@@ -955,7 +955,11 @@ function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
     }));
   }
 
-  return state.positions.map((p) => ({
+  // The Finale is never Official here, so finalists come first by name with no position, place or amount.
+  const finalists = state.positions.filter((p) => p.isFinalist === true).sort((a, b) => a.bowlerName.localeCompare(b.bowlerName));
+  const rest = state.positions.filter((p) => p.isFinalist !== true);
+
+  return [...finalists, ...rest].map((p) => ({
     bowlerId: p.bowlerId,
     bowlerName: p.bowlerName,
     place: null,
@@ -963,9 +967,10 @@ function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
     isBackfill: false,
     advanced: p.isFinalist === true,
     alreadyAdvancedFromOrder: null,
-    position: p.position,
-    bowled: p.bowled,
+    position: p.isFinalist === true ? null : p.position,
+    bowled: p.isFinalist === true ? null : p.bowled,
     isFinalist: p.isFinalist ?? null,
+    amount: null,
   }));
 }
 

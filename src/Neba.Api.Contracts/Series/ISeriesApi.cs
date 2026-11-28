@@ -66,7 +66,7 @@ public interface ISeriesApi
     [Get("/series/{seriesId}/advancement")]
     Task<IApiResponse<SeriesAdvancementResponse>> GetSeriesAdvancementAsync(string seriesId, CancellationToken cancellationToken = default);
 
-    /// <summary>Gets the bowlers who advanced out of each settled tournament. Public.</summary>
+    /// <summary>Gets the bowlers who advanced out of each settled tournament, with saved payouts and the Champion. Public.</summary>
     [Get("/series/{seriesId}/advancers")]
     Task<IApiResponse<SeriesAdvancersResponse>> GetSeriesAdvancersAsync(string seriesId, CancellationToken cancellationToken = default);
 

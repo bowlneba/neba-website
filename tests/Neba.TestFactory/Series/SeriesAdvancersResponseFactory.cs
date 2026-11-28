@@ -5,10 +5,13 @@ namespace Neba.TestFactory.Series;
 public static class SeriesAdvancersResponseFactory
 {
     /// <summary>One Official Qualifying Stage with one qualifier.</summary>
-    public static SeriesAdvancersResponse Create(IReadOnlyList<StageAdvancersResponse>? stages = null)
+    public static SeriesAdvancersResponse Create(
+        IReadOnlyList<StageAdvancersResponse>? stages = null,
+        SeriesChampionResponse? champion = null)
         => new()
         {
             Stages = stages ?? [StageAdvancersResponseFactory.Create()],
+            Champion = champion,
         };
 
     internal static IReadOnlyList<SeriesAdvancersResponse> Bogus(int count, Faker faker)

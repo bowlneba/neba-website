@@ -7,7 +7,8 @@ using Neba.Api.Messaging;
 namespace Neba.Api.Features.Series.GetSeriesAdvancers;
 
 /// <summary>
-/// The public view of advancement: names only, for each Official Stage (entries, standings or positions by kind).
+/// The public view of advancement: names, saved payouts and the Champion, for each Official Stage (entries, standings or
+/// positions by kind). Finalists carry no order, place or amount until the Finale is Official.
 /// </summary>
 internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
     : IQueryHandler<GetSeriesAdvancersQuery, ErrorOr<SeriesAdvancersDto>>
@@ -33,7 +34,18 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
                 AdvancersOf(rows, stage, isLastQualifying: stage.StageId == lastQualifying?.StageId)))
             .ToList();
 
-        return new SeriesAdvancersDto(stages);
+        var finaleOfficial = rows.Header.FinaleOfficialAt is not null;
+        var placementOfficial = rows.Stages.Any(s => s.Kind == StageKind.Placement && s.Status == StageStatus.Official);
+
+        var champion = placementOfficial
+            ? rows.Positions.FirstOrDefault(p => SeriesPayoutRules.IsChampion(
+                p.Position, p.FinalePosition, rows.Header.FinalistCount is not null, placementOfficial, finaleOfficial))
+            : null;
+
+        return new SeriesAdvancersDto(stages)
+        {
+            Champion = champion is null ? null : new SeriesChampionDto(champion.BowlerId, champion.BowlerName.ToDisplayName()),
+        };
     }
 
     private static List<AdvancerDto> AdvancersOf(SeriesAdvancementRows rows, AdvancementStageRow stage, bool isLastQualifying)
@@ -80,14 +92,38 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
                 .ThenBy(a => a.BowlerId.Value)];
         }
 
-        // The Placement Stage: every position, with who made the Finale when the Series has one.
-        return [.. rows.Positions
-            .OrderBy(p => p.Position)
-            .Select(p => new AdvancerDto(p.BowlerId, p.BowlerName.ToDisplayName(), p.TournamentPlace, null, false, p.IsFinalist == true, null)
+        return PlacementAdvancers(rows);
+    }
+
+    // Until the Finale is Official, finalists carry no order, place or amount, and are listed by name so row order says nothing.
+    private static List<AdvancerDto> PlacementAdvancers(SeriesAdvancementRows rows)
+    {
+        var finaleOfficial = rows.Header.FinaleOfficialAt is not null;
+        var paid = rows.Payouts.ToDictionary(p => p.BowlerId, p => p.Amount);
+
+        var hidden = rows.Positions
+            .Where(p => SeriesPayoutRules.HidesFinalist(p.IsFinalist, finaleOfficial))
+            .OrderBy(p => p.BowlerName.LastName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.BowlerName.FirstName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.BowlerId.Value)
+            .Select(p => new AdvancerDto(p.BowlerId, p.BowlerName.ToDisplayName(), null, null, false, true, null)
             {
-                Position = p.Position,
-                Bowled = p.Bowled,
-                IsFinalist = p.IsFinalist,
-            })];
+                IsFinalist = true,
+            });
+
+        var ranked = rows.Positions
+            .Where(p => !SeriesPayoutRules.HidesFinalist(p.IsFinalist, finaleOfficial))
+            .Select(p => (Row: p, Standing: finaleOfficial ? p.FinalePosition ?? p.Position : p.Position))
+            .OrderBy(x => x.Standing)
+            .ThenBy(x => x.Row.BowlerId.Value)
+            .Select(x => new AdvancerDto(x.Row.BowlerId, x.Row.BowlerName.ToDisplayName(), x.Row.TournamentPlace, null, false, x.Row.IsFinalist == true, null)
+            {
+                Position = x.Standing,
+                Bowled = x.Row.Bowled,
+                IsFinalist = x.Row.IsFinalist,
+                Amount = paid.TryGetValue(x.Row.BowlerId, out var amount) ? amount : (decimal?)null,
+            });
+
+        return [.. hidden.Concat(ranked)];
     }
 }

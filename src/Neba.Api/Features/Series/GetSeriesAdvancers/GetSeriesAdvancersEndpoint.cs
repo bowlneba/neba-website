@@ -69,8 +69,12 @@ internal sealed class GetSeriesAdvancersEndpoint(
                     Position = a.Position,
                     Bowled = a.Bowled,
                     IsFinalist = a.IsFinalist,
+                    Amount = a.Amount,
                 })],
             })],
+            Champion = result.Value.Champion is { } champion
+                ? new SeriesChampionResponse { BowlerId = champion.BowlerId.Value.ToString(), BowlerName = champion.BowlerName }
+                : null,
         }, ct);
     }
 }

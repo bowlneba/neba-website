@@ -4,6 +4,7 @@ using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.GetSeriesAdvancers;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Series;
 using Neba.TestFactory.Tournaments;
@@ -304,5 +305,98 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
         {
             stage.MarkOfficial(Now.AddHours(2));
         }
+    }
+
+    // Positions run in bowler index order, so these names make the name order differ from the position order.
+    private static readonly IReadOnlyList<Name> ReverseAlphabeticalNames =
+        [.. "LKJIHGFEDCBA".Select(letter => NameFactory.Create(firstName: "Pat", lastName: letter.ToString()))];
+
+    private async Task<ReadScenario> SeedPaidAsync(bool withFinale, bool enterOrder = false, bool finaleOfficial = false)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct, new ReadScenarioOptions
+        {
+            Names = ReverseAlphabeticalNames,
+            Finale = withFinale ? SeriesFinaleDefinitionFactory.Create(finalistCount: 3, date: new DateOnly(2025, 12, 1)) : null,
+        });
+        var series = scenario.Series;
+        series.SetPrizeFund(
+            [.. series.Positions.Select(p => SeriesPrizeDefinitionFactory.Create(p.Position, 100m * p.Position))],
+            series.Version).IsError.ShouldBeFalse();
+        _ = series.MakeReadyStagesOfficial(Now.AddDays(2));
+        await _dbContext.SaveChangesAsync(ct);
+
+        if (enterOrder || finaleOfficial)
+        {
+            // Third place in the Placement Round wins the Finale.
+            var order = series.Positions.Where(p => p.IsFinalist == true).OrderByDescending(p => p.Position).Select(p => p.BowlerId).ToList();
+            series.SetFinaleOrder(order, false, series.Version).IsError.ShouldBeFalse();
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        if (finaleOfficial)
+        {
+            series.MakeFinaleOfficial(series.Version, Now.AddDays(3)).IsError.ShouldBeFalse();
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        return scenario;
+    }
+
+    [Theory(DisplayName = "HandleAsync should hide the finalists' order, place and amount, name no Champion and show amounts below the cut until the Finale is Official")]
+    [InlineData(false, TestDisplayName = "Placement Official")]
+    [InlineData(true, TestDisplayName = "Finale order entered but not Official")]
+    public async Task HandleAsync_ShouldHideFinalists_UntilFinaleIsOfficial(bool enterOrder)
+    {
+        // Arrange
+        var scenario = await SeedPaidAsync(withFinale: true, enterOrder: enterOrder);
+
+        // Act
+        var dto = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        var advancers = dto.Stages.Single(s => s.Kind == "Placement").Advancers;
+        var finalists = advancers.Take(3).ToList();
+        finalists.ShouldAllBe(a => a.IsFinalist == true && a.Advanced);
+        finalists.ShouldAllBe(a => a.Position == null && a.Place == null && a.Bowled == null && a.Amount == null);
+        finalists.Select(a => a.BowlerName).ShouldBe(["Pat J", "Pat K", "Pat L"]);
+        var rest = advancers.Skip(3).ToList();
+        rest.Select(a => a.Position!.Value).ShouldBe(Enumerable.Range(4, rest.Count));
+        rest.ShouldAllBe(a => a.IsFinalist == false && a.Amount == 100m * a.Position);
+        dto.Champion.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "HandleAsync should list the finishing order with amounts and name the Champion once the Finale is Official")]
+    public async Task HandleAsync_ShouldShowFinalStandings_WhenFinaleIsOfficial()
+    {
+        // Arrange
+        var scenario = await SeedPaidAsync(withFinale: true, finaleOfficial: true);
+
+        // Act
+        var dto = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        var advancers = dto.Stages.Single(s => s.Kind == "Placement").Advancers;
+        advancers.Select(a => a.Position!.Value).ShouldBe(Enumerable.Range(1, advancers.Count));
+        advancers.Take(3).Select(a => a.BowlerName).ShouldBe(["Pat J", "Pat K", "Pat L"]);
+        advancers.ShouldAllBe(a => a.Amount == 100m * a.Position && a.Bowled != null);
+        dto.Champion!.BowlerName.ShouldBe("Pat J");
+        dto.Champion.BowlerId.ShouldBe(advancers[0].BowlerId);
+    }
+
+    [Fact(DisplayName = "HandleAsync should name Placement position one as Champion, with amounts, when the Series has no Finale")]
+    public async Task HandleAsync_ShouldNameChampion_WhenNoFinale()
+    {
+        // Arrange
+        var scenario = await SeedPaidAsync(withFinale: false);
+
+        // Act
+        var dto = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        var advancers = dto.Stages.Single(s => s.Kind == "Placement").Advancers;
+        advancers.ShouldAllBe(a => a.Amount == 100m * a.Position);
+        dto.Champion!.BowlerId.ShouldBe(advancers[0].BowlerId);
+        dto.Champion.BowlerName.ShouldBe("Pat L");
     }
 }

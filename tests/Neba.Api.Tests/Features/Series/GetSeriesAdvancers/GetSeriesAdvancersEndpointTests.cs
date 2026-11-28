@@ -7,6 +7,7 @@ using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.GetSeriesAdvancers;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Series;
 
 namespace Neba.Api.Tests.Features.Series.GetSeriesAdvancers;
 
@@ -154,5 +155,32 @@ public sealed class GetSeriesAdvancersEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(404);
+    }
+
+    [Fact(DisplayName = "HandleAsync should map the saved amounts and the Champion")]
+    public async Task HandleAsync_ShouldMapAmountAndChampion()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var champion = SeriesChampionDtoFactory.Create();
+        var dto = new SeriesAdvancersDto(
+        [
+            new StageAdvancersDto(SeriesStageId.New(), 1, "Placement",
+                [new AdvancerDto(champion.BowlerId, champion.BowlerName, null, null, false, true, null) { Amount = 175.50m }]),
+        ])
+        {
+            Champion = champion,
+        };
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancersQuery>(), ct)).ReturnsAsync(dto);
+        var endpoint = Factory.Create<GetSeriesAdvancersEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(new GetSeriesAdvancersRequest { SeriesId = champion.BowlerId.Value.ToString() }, ct);
+
+        // Assert
+        endpoint.Response.Stages.Single().Advancers.Single().Amount.ShouldBe(175.50m);
+        endpoint.Response.Champion!.BowlerId.ShouldBe(champion.BowlerId.Value.ToString());
+        endpoint.Response.Champion.BowlerName.ShouldBe(champion.BowlerName);
     }
 }
