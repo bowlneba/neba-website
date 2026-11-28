@@ -11,6 +11,8 @@ A Series is a chain of tournaments. Each tournament has a job: Qualifying, Survi
 - **Survivor Round.** The Series cuts the field by the score of one squad. Each bowler gets a block total, and the best totals advance.
 - **Placement Round.** Bowlers are ranked by their place in the tournament. A bowler who bowled but has no place ranks after those with one. If the Series has a Finale, the top finishers are the finalists.
 
+**Tournaments before 2026.** The website uses their historical results. A bowler with no recorded place ranks after those with one. The website does not use the point list when the last Qualifying tournament is before 2026: vacant slots stay vacant. A Survivor Round before 2026 has no squad scores, so it does not compute.
+
 A tournament in a Series computes only when it is completed (or truncated), it has results, and the tournament before it has computed. Until then it stays Pending.
 
 ## Prerequisites

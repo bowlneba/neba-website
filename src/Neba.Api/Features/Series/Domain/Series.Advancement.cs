@@ -567,6 +567,16 @@ public sealed partial class Series
         var earlier = Ordered().Where(s => s.Kind == StageKind.Qualifying && s.Order < stage.Order).ToList();
         var vacancies = qualifying.Vacancies + earlier.Sum(VacanciesOf);
 
+        // The website cannot rebuild a pre-2026 point list. Staff load those entries by hand, so the stored ones stay.
+        if (tournament.IsHistorical)
+        {
+            return qualifying with
+            {
+                BackfillAsOf = asOf,
+                BackfillEntries = [.. StoredDrafts(null).Where(d => !inField.Contains(d.BowlerId))],
+            };
+        }
+
         if (vacancies == 0)
         {
             return qualifying with { BackfillAsOf = asOf }; // nothing to fill, so the Backfill has "run"

@@ -51,6 +51,9 @@ public sealed record StageTournamentResults
     /// <summary>One row per result. Empty until results sync.</summary>
     public required IReadOnlyList<StageResultRow> Results { get; init; }
 
+    /// <summary>True when <see cref="Results"/> are the pre-2026 historical results.</summary>
+    public bool IsHistorical { get; init; }
+
     /// <summary>The tournament's squads. Loaded for Survivor Stages only.</summary>
     public required IReadOnlyList<StageSquadFact> Squads { get; init; }
 }

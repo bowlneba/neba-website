@@ -39,6 +39,9 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
 
         // One query each for results, squads and scores, however many Stages the Series has.
         var resultsByTournament = await StageResultRowsReader.ReadForTournamentsAsync(appDbContext, finalizedIds, cancellationToken);
+        var historicalByTournament = (await StageResultRowsReader.ReadHistoricalAsync(
+                appDbContext, [.. finalizedIds.Where(id => !resultsByTournament.Contains(id))], cancellationToken))
+            .ToLookup(result => result.TournamentId, result => new StageResultRow(result.BowlerId, result.Place));
         var squadsByTournament = await ReadSquadsAsync(survivorTournamentIds, cancellationToken);
 
         var tournaments = new Dictionary<TournamentId, StageTournamentResults>();
@@ -55,7 +58,10 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
                 Status = row.Status,
                 StartDate = row.StartDate,
                 EndDate = row.EndDate,
-                Results = [.. resultsByTournament[stage.TournamentId]],
+                Results = historicalByTournament.Contains(stage.TournamentId)
+                    ? [.. historicalByTournament[stage.TournamentId].OrderBy(result => result.Place)]
+                    : [.. resultsByTournament[stage.TournamentId]],
+                IsHistorical = historicalByTournament.Contains(stage.TournamentId),
                 Squads = stage.Kind == StageKind.Survivor
                     ? squadsByTournament.GetValueOrDefault(stage.TournamentId) ?? []
                     : [],

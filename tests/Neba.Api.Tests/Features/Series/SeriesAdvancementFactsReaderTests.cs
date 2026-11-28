@@ -353,4 +353,36 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
         facts.SortNames[resultOnly.Id].ShouldBe(new BowlerSortName("Last02", "First02"));
         facts.SortNames[pointsOnly.Id].ShouldBe(new BowlerSortName("Last03", "First03"));
     }
+
+    [Fact(DisplayName = "ReadAsync should use historical results, with a blank place as zero, only when there are no website results")]
+    public async Task ReadAsync_ShouldFallBackToHistoricalResults()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2022, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 2, ct);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", new DateOnly(2022, 2, 1), null, ct, status: TournamentStatus.Completed);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Survivor", new DateOnly(2022, 3, 3), null, ct,
+            status: TournamentStatus.Completed, results: Results(bowlers, 1));
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Placement", new DateOnly(2022, 4, 5), null, ct);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+        _dbContext.HistoricalTournamentResults.AddRange(
+            HistoricalTournamentResultFactory.Create(bowlers[0], qualifier, place: 1),
+            HistoricalTournamentResultFactory.Create(bowlers[1], qualifier, place: null),
+            HistoricalTournamentResultFactory.Create(bowlers[1], survivor, place: 1));
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var facts = await ReadAsync(series.Id);
+
+        // Assert
+        var historical = facts.Tournaments[qualifier.Id];
+        historical.IsHistorical.ShouldBeTrue();
+        historical.Results.Select(row => (row.BowlerId, row.Place)).ShouldBe([(bowlers[1].Id, 0), (bowlers[0].Id, 1)]);
+        var current = facts.Tournaments[survivor.Id];
+        current.IsHistorical.ShouldBeFalse();
+        current.Results.ShouldHaveSingleItem().BowlerId.ShouldBe(bowlers[0].Id);
+    }
 }

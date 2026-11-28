@@ -5,6 +5,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.Series;
 
@@ -160,5 +161,32 @@ public sealed class StageResultRowsReaderTests(AppDbContextFixture fixture)
         rows[asked.Id].Select(row => (row.BowlerId, row.Place)).ShouldBe([(first.Id, 1), (second.Id, 2)]);
         rows[empty.Id].ShouldBeEmpty();
         rows[other.Id].ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "ReadAsync should return placed historical results when the tournament has no website results")]
+    public async Task ReadAsync_ShouldReturnHistoricalResults_WhenTournamentHasNoWebsiteResults()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2022, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 3, ct);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", new DateOnly(2022, 2, 1), null, ct, status: TournamentStatus.Completed);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Survivor", new DateOnly(2022, 3, 1), null, ct);
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Placement", new DateOnly(2022, 4, 1), null, ct);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+        _dbContext.HistoricalTournamentResults.AddRange(
+            HistoricalTournamentResultFactory.Create(bowlers[0], qualifier, place: 2),
+            HistoricalTournamentResultFactory.Create(bowlers[1], qualifier, place: 1),
+            HistoricalTournamentResultFactory.Create(bowlers[2], qualifier, place: null));
+        await _dbContext.SaveChangesAsync(ct);
+        var stage = series.Stages.Single(s => s.Kind == StageKind.Qualifying);
+
+        // Act
+        var rows = await StageResultRowsReader.ReadAsync(_dbContext, series.Id, stage.Id, ct);
+
+        // Assert
+        rows.ShouldNotBeNull();
+        rows.Select(row => (row.BowlerId, row.Place)).ShouldBe([(bowlers[1].Id, 1), (bowlers[0].Id, 2)]);
     }
 }
