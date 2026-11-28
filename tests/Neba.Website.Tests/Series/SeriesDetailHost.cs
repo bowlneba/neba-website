@@ -19,6 +19,7 @@ using Neba.Api.Contracts.Series.ListStageSquads;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
+using Neba.Api.Contracts.Series.ReplaceFinalist;
 using Neba.TestFactory.Series;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
@@ -292,6 +293,19 @@ internal sealed class SeriesDetailHost : IDisposable
         var requests = new List<MakeStageOfficialRequest>();
         Api.Setup(x => x.MakeStageOfficialAsync(SeriesId, stageId, It.IsAny<MakeStageOfficialRequest>(), It.IsAny<CancellationToken>()))
             .Returns((string _, string _, MakeStageOfficialRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return Task.FromResult(response);
+            });
+        return requests;
+    }
+
+    /// <summary>Sets up the finalist replacement write; returns the requests it receives.</summary>
+    public List<ReplaceFinalistRequest> SetupReplaceFinalist(IApiResponse response)
+    {
+        var requests = new List<ReplaceFinalistRequest>();
+        Api.Setup(x => x.ReplaceFinalistAsync(SeriesId, It.IsAny<ReplaceFinalistRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, ReplaceFinalistRequest request, CancellationToken _) =>
             {
                 requests.Add(request);
                 return Task.FromResult(response);

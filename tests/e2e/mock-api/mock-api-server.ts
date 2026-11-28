@@ -1045,6 +1045,36 @@ async function handlePrizeFundWrite(req: IncomingMessage, res: ServerResponse, p
   sendNoContent(res);
 }
 
+const FINALE_PATH = /^\/series\/([^/]+)\/finale\/(replacements)$/;
+
+// The Finale writes. A stale Version is 409; success is 204.
+async function handleFinaleWrite(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+  const match = FINALE_PATH.exec(pathname);
+  const state = match ? getAdvancementState(match[1]) : null;
+  if (!state || (req.method !== 'POST' && req.method !== 'PUT')) return false;
+  if (sendMockOverrideErrorIfSet(res, pathname)) return true;
+
+  const body = await readRequestBody(req);
+  lastRequestBodies.set(req.method + ' ' + pathname, body);
+  handleReplaceFinalist(res, state, advBodyProp<Record<string, unknown>>(body, 'replacement'));
+  return true;
+}
+
+// The two swap Series Position and finalist status; a saved payout stays with its position.
+function handleReplaceFinalist(res: ServerResponse, state: AdvState, input: Record<string, unknown> | undefined): void {
+  if (advField<number>(input, 'version') !== state.version) return sendAdvancementStale(res);
+
+  const outgoing = state.positions.find((p) => p.bowlerId === advField<string>(input, 'outgoingBowlerId'));
+  const incoming = state.positions.find((p) => p.bowlerId === advField<string>(input, 'incomingBowlerId'));
+  if (!outgoing || !incoming) return sendAdvancementError(res, 422, 'Series.Finale', 'A bowler has no Series Position.');
+
+  [outgoing.position, incoming.position] = [incoming.position, outgoing.position];
+  [outgoing.isFinalist, incoming.isFinalist] = [incoming.isFinalist, outgoing.isFinalist];
+  state.positions.sort((a, b) => a.position - b.position);
+  state.version++;
+  sendNoContent(res);
+}
+
 function sendAdvancementError(res: ServerResponse, status: number, name: string, reason: string): void {
   sendJsonResponse(res, { status, title: 'One or more validation errors occurred.', errors: [{ name, reason }] }, status);
 }
@@ -1065,6 +1095,8 @@ function advField<T>(wrapper: Record<string, unknown> | undefined, name: string)
 // The advancement write routes. Mirrors the real endpoints' codes: a stale Version is 409, a refused
 // Recompute is 409 with one failure per Official Stage, a bad request is 422. Returns true when it handled the request.
 async function handleAdvancementWrite(req: IncomingMessage, res: ServerResponse, pathname: string, requestUrl: URL): Promise<boolean> {
+  if (await handleFinaleWrite(req, res, pathname)) return true;
+
   const match = ADV_PATH.exec(pathname);
   if (!match || match[2] === 'advancement' || match[2] === 'advancers') return false;
 

@@ -75,6 +75,19 @@ else
             </section>
         }
 
+        @if (ShowFinaleControls || ShowFinaleNote)
+        {
+            <SeriesFinalePanel Finale="@(_advancement!.Finale!)"
+                               Finalists="@_advancement.Finalists"
+                               When="@SeriesDisplay.FinaleWhen(_model.Finale!.Date, _model.Finale.StartTime)"
+                               Host="@(_model.Finale.Host ?? "Host center to be announced")"
+                               HasPlacementStage="@(_advancement.PlacementStage is not null)"
+                               IsPlacementStale="@(_advancement.PlacementStage?.IsStale == true)"
+                               CanManageFinale="@_canManageFinale"
+                               IsBusy="@_isWriting"
+                               OnReplace="OpenReplace" />
+        }
+
         @if (ShowRail)
         {
             <section aria-labelledby="series-progress-title" data-testid="series-progress">
@@ -139,7 +152,7 @@ else
             <SeriesPublicStages Stages="@PublicStages" ExpandedIds="@_expandedStageIds" OnToggle="@ToggleStageById" />
         }
 
-        @if (_model.Finale is { } finale)
+        @if (_model.Finale is { } finale && !ShowFinaleControls && !ShowFinaleNote)
         {
             <section aria-labelledby="series-finale-title">
                 <h2 class="series-group-title" id="series-finale-title">Finale <span>@SeriesDisplay.FinaleCaption(finale.FinalistCount)</span></h2>
@@ -247,6 +260,12 @@ else
                 }
             }
         </ConfirmActionModal>
+
+        <FinaleReplaceModal Outgoing="@_replaceTarget"
+                            Candidates="@(_advancement?.NonFinalists ?? [])"
+                            HasOrder="@(_advancement?.Finalists.Any(f => f.FinalePosition is not null) == true)"
+                            OnClose="@(() => _replaceTarget = null)"
+                            OnSubmitRequestedAsync="SubmitReplaceAsync" />
 
         <DirtyFormGuard IsDirty="@(_payoutDialog?.Amounts.IsChanged == true)" />
 
