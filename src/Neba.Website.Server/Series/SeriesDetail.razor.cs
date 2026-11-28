@@ -221,6 +221,7 @@ public partial class SeriesDetail
             new AdvancementAccess(_canView, _canEdit, _canManage, _canMakeOfficial, _canManageFinale, _canManagePayouts), localTimes);
         _version = _advancement.Version;
         _advancementState = AdvancementState.Loaded;
+        ApplyPayoutView();
     }
 
     private void HandleAdvancementLoadError(HttpStatusCode? status)

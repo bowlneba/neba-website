@@ -1044,7 +1044,7 @@ function mockChampion(state: AdvState): object | null {
   return winner ? { bowlerId: winner.bowlerId, bowlerName: winner.bowlerName } : null;
 }
 
-const ADV_PATH = /^\/series\/([^/]+)\/(advancement|advancers|prize-fund|stages\/([^/]+)\/(results|squads|recomputations|squad|overrides|official)(?:\/([^/]+))?)$/;
+const ADV_PATH = /^\/series\/([^/]+)\/(advancement|advancers|prize-fund|payouts|stages\/([^/]+)\/(results|squads|recomputations|squad|overrides|official)(?:\/([^/]+))?)$/;
 
 function resolveAdvancementRoute(pathname: string): object | null {
   const match = ADV_PATH.exec(pathname);
@@ -1097,6 +1097,26 @@ async function handlePrizeFundWrite(req: IncomingMessage, res: ServerResponse, p
 
   const rows = advField<Record<string, unknown>[]>(prizeFund, 'amounts') ?? [];
   state.prizeFund = Object.fromEntries(rows.map((row) => [advField<number>(row, 'position'), advField<number>(row, 'amount')]));
+  state.version++;
+  sendNoContent(res);
+}
+
+// PUT /series/{id}/payouts corrects saved amounts; a stale Version is 409.
+async function handlePayoutsWrite(req: IncomingMessage, res: ServerResponse, pathname: string, state: AdvState): Promise<void> {
+  if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+  const body = await readRequestBody(req);
+  lastRequestBodies.set('PUT ' + pathname, body);
+  const input = advBodyProp<Record<string, unknown>>(body, 'payouts');
+  if (advField<number>(input, 'version') !== state.version) {
+    sendAdvancementStale(res);
+    return;
+  }
+
+  state.payouts ??= {};
+  for (const row of advField<Record<string, unknown>[]>(input, 'amounts') ?? []) {
+    state.payouts[advField<number>(row, 'position') ?? 0] = advField<number>(row, 'amount') ?? 0;
+  }
   state.version++;
   sendNoContent(res);
 }
@@ -1201,6 +1221,13 @@ async function handleAdvancementWrite(req: IncomingMessage, res: ServerResponse,
 
   const match = ADV_PATH.exec(pathname);
   if (!match || match[2] === 'advancement' || match[2] === 'advancers') return false;
+
+  if (match[2] === 'payouts') {
+    const payoutState = req.method === 'PUT' ? getAdvancementState(match[1]) : null;
+    if (!payoutState) return false;
+    await handlePayoutsWrite(req, res, pathname, payoutState);
+    return true;
+  }
 
   if (match[2] === 'prize-fund') {
     const fundState = req.method === 'PUT' ? getAdvancementState(match[1]) : null;

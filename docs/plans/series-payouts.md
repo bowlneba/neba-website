@@ -124,7 +124,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 20. Add the Finale panel with finalist replacement
 - [x] 21. Enter the finishing order and mark the Finale official
 - [x] 22. Show final standings and the Champion
-- [ ] 23. Show standings in the admin Placement card and edit payouts
+- [x] 23. Show standings in the admin Placement card and edit payouts
 - [ ] 24. Add Series payouts help
 
 ## Decisions locked in during scoping
@@ -4780,6 +4780,8 @@ Also accepted from the mockups: a subtotal on each standings group header, and a
 - Mockup differs from today's page: the Placement table in `public-option-1.html` has no Finalist column. The code leaves today's table.
 - `admin.html` has no state for "Finale but no Placement tournament"; the code follows the plan's note.
 - E3 lives in `SeriesPayouts.spec.ts` (it shares that file's fixture), and `SeriesPayoutList` is tested through the pop-up.
+- The payout pop-ups pass `OnChanged` to `SeriesPayoutList`: without it the parent never re-renders, so Save stayed disabled (found by E3).
+- The Placement card opens on load, so tests and specs that press its expander check `aria-expanded` first.
 - Prize Fund "Back to the Series" is a button, not the drafted link: a link leaves without the unsaved-changes prompt (found by E2).
 - Edit payouts counts a removed prize amount as zero in the difference warning, as the mockup does.
 - Files not in the plan's list: `SeriesStandingViewModel.cs`, `SeriesDetailViewModel.cs` (`SeasonYear`).

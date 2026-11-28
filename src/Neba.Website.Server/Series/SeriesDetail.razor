@@ -143,6 +143,8 @@ else
                                                  OnPickSquad="@(() => OpenSquadPickerAsync(stage))">
                                     <SeriesStageOutput Stage="@stage"
                                                        Positions="@_advancement.Positions"
+                                                       FinaleOfficial="@_advancement.IsFinaleOfficial"
+                                                       OfficialPlacement="@(stage.Kind == StageKinds.Placement ? OfficialPlacement : null)"
                                                        CanManage="@_canManage"
                                                        IsBusy="@_isWriting"
                                                        OnAddBowler="@(() => OpenAddOverrideAsync(stage))"
@@ -283,6 +285,8 @@ else
             }
         </ConfirmActionModal>
 
+        <EditPayoutsModal Model="@_editPayouts" OnClose="@(() => _editPayouts = null)" OnSubmitRequestedAsync="SubmitEditPayoutsAsync" />
+
         <FinaleReplaceModal Outgoing="@_replaceTarget"
                             Candidates="@(_advancement?.NonFinalists ?? [])"
                             HasOrder="@(_advancement?.Finalists.Any(f => f.FinalePosition is not null) == true)"
@@ -327,7 +331,9 @@ else
                         }
                     </p>
                 }
-                <SeriesPayoutList Model="@dialog.Amounts" Label="Payout amounts" Editable="@_canManagePayouts" ShowDifference="true" />
+                @* The callback re-renders the page, so the confirm button and the guard follow what is typed. *@
+                <SeriesPayoutList Model="@dialog.Amounts" Label="Payout amounts" Editable="@_canManagePayouts" ShowDifference="true"
+                                  OnChanged="@(() => { })" />
             }
         </ConfirmActionModal>
 
@@ -362,6 +368,22 @@ else
         _isLogoEditorOpen = false;
         await LoadAsync(); // reload so the hero shows the new logo, without the page-wide spinner
     }
+
+    private RenderFragment OfficialPlacement => __builder =>
+    {
+        var rows = _advancement!.Standings();
+        if (_canManagePayouts && _advancement.Paid.Count > 0)
+        {
+            <button type="button" class="neba-btn neba-btn-secondary series-detail__edit-payouts" disabled="@_isWriting" @onclick="OpenEditPayouts">Edit payouts</button>
+        }
+        <div class="series-detail__standings">
+            <SeriesFinalStandings Rows="@rows" OpenGroups="@_openGroups" OnToggle="ToggleGroup" ChampionBowlerId="@Champion?.BowlerId" />
+        </div>
+        <div class="series-detail__sum">
+            <span>@SeriesDisplay.TotalLabel(_advancement.IsFinaleOfficial || _advancement.Finale is null)</span>
+            <span>@SeriesDisplay.TotalPaid(rows)</span>
+        </div>
+    };
 
     private string PageTitleText => _model?.Name ?? "Series";
     private string EditHref => "/series/" + Id + "/edit";

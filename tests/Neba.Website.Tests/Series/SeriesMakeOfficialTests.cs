@@ -382,4 +382,20 @@ public sealed class SeriesMakeOfficialTests : IDisposable
         cut.Markup.ShouldContain("Position 5 is not paid here.");
         cut.FindAll(".payout-list").Count.ShouldBe(1);
     }
+
+    [Fact(DisplayName = "An amount that is not valid should disable Mark official until it is fixed")]
+    public async Task Placement_ShouldDisableConfirm_WhenAmountInvalid()
+    {
+        // Arrange
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+        await TypeAsync(cut, "5th", "Ann Five", "abc");
+        var whileInvalid = cut.Find(ConfirmButton).HasAttribute("disabled");
+
+        // Act
+        await TypeAsync(cut, "5th", "Ann Five", "210");
+
+        // Assert
+        whileInvalid.ShouldBeTrue();
+        cut.Find(ConfirmButton).HasAttribute("disabled").ShouldBeFalse();
+    }
 }

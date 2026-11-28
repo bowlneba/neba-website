@@ -64,6 +64,7 @@
     [Parameter]
     public bool ShowDifference { get; set; }
 
+    /// <summary>A parent whose buttons depend on the amounts must pass one, so it re-renders.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
 

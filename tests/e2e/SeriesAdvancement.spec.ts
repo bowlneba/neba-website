@@ -48,7 +48,8 @@ const status = (page: Page, order: number) => card(page, order).getByTestId('sta
 
 async function expand(page: Page, order: number) {
   const toggle = card(page, order).locator('.series-expander');
-  await toggle.click();
+  // A Computed or decided Placement card is already open.
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   return card(page, order).getByTestId('stage-output');
 }

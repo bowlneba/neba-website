@@ -11,6 +11,7 @@ using Neba.Api.Contracts;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.CreateStageOverride;
+using Neba.Api.Contracts.Series.EditPayouts;
 using Neba.Api.Contracts.Series.GetSeries;
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
 using Neba.Api.Contracts.Series.GetSeriesAdvancers;
@@ -341,6 +342,19 @@ internal sealed class SeriesDetailHost : IDisposable
         return requests;
     }
 
+    /// <summary>Sets up the payout correction write; returns the requests it receives.</summary>
+    public List<EditPayoutsRequest> SetupEditPayouts(IApiResponse response)
+    {
+        var requests = new List<EditPayoutsRequest>();
+        Api.Setup(x => x.EditPayoutsAsync(SeriesId, It.IsAny<EditPayoutsRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, EditPayoutsRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return Task.FromResult(response);
+            });
+        return requests;
+    }
+
     /// <summary>A completed OK squads response.</summary>
     public IApiResponse<CollectionResponse<StageSquadSummaryResponse>> SquadsResponse(params StageSquadSummaryResponse[] squads)
         => Track(Stub(HttpStatusCode.OK, new CollectionResponse<StageSquadSummaryResponse> { Items = squads }));
@@ -453,9 +467,12 @@ internal sealed class SeriesDetailHost : IDisposable
     public static AngleSharp.Dom.IElement Card(IRenderedComponent<SeriesDetail> cut, string stageId)
         => cut.Find($"[data-testid='series-stage-card'][data-stage-id='{stageId}']");
 
-    /// <summary>Presses the expander on a Stage card, so its output panel renders.</summary>
+    /// <summary>Opens a Stage card's output panel. A Computed or decided Placement card is already open.</summary>
     public static Task ExpandAsync(IRenderedComponent<SeriesDetail> cut, string stageId)
-        => Card(cut, stageId).QuerySelector("button.series-expander")!.ClickAsync();
+    {
+        var expander = Card(cut, stageId).QuerySelector("button.series-expander")!;
+        return expander.GetAttribute("aria-expanded") == "true" ? Task.CompletedTask : expander.ClickAsync();
+    }
 
     private static StubApiResponse<T> Stub<T>(HttpStatusCode status, T? content)
         where T : class

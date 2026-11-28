@@ -1,6 +1,7 @@
 using ErrorOr;
 
 using Neba.Api.Contracts.Series;
+using Neba.Api.Contracts.Series.EditPayouts;
 using Neba.Api.Contracts.Series.MakeFinaleOfficial;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.ReplaceFinalist;
@@ -23,6 +24,8 @@ public partial class SeriesDetail
     private bool _isDiscardPayoutsOpen;
     private PositionViewModel? _replaceTarget;
     private bool _isOrderOpen;
+    private PayoutAmountsFormModel? _editPayouts;
+    private bool _isPlacementExpansionSet;
     private string? _defaultGroup;
     private readonly HashSet<string> _openGroups = [];
 
@@ -79,6 +82,8 @@ public partial class SeriesDetail
         _isDiscardPayoutsOpen = false;
         _replaceTarget = null;
         _isOrderOpen = false;
+        _editPayouts = null;
+        _isPlacementExpansionSet = false;
         _defaultGroup = null;
         _openGroups.Clear();
     }
@@ -93,6 +98,24 @@ public partial class SeriesDetail
         }
 
         _defaultGroup = key;
+    }
+
+    private void ApplyPayoutView()
+    {
+        if (_advancement is not { PlacementStage: { } placement } advancement)
+        {
+            return;
+        }
+
+        SyncStandingsGroups(advancement.IsPlacementOfficial ? advancement.Standings() : []);
+
+        var decided = advancement.IsFinaleOfficial || (advancement.Finale is null && advancement.IsPlacementOfficial);
+        if (!_isPlacementExpansionSet && (placement.Status == StageStatuses.Computed || decided))
+        {
+            _expandedStageIds.Add(placement.Id);
+        }
+
+        _isPlacementExpansionSet = true;
     }
 
     private void ToggleGroup(string key)
@@ -243,6 +266,23 @@ public partial class SeriesDetail
         {
             _isWriting = false;
         }
+    }
+
+    // ---- Saved payouts ----
+
+    private void OpenEditPayouts()
+    {
+        if (!_isWriting && _canManagePayouts && _advancement is not null)
+        {
+            _editPayouts = PayoutAmountsFormModel.FromPaid(_advancement.Paid);
+        }
+    }
+
+    private Task<ErrorOr<Success>> SubmitEditPayoutsAsync(IReadOnlyList<SeriesPayoutAmountInput> amounts)
+    {
+        var request = new EditPayoutsRequest { Id = Id, Payouts = new EditPayoutsInput { Version = _version, Amounts = amounts } };
+        return SubmitDialogAsync("EditPayouts", ct => SeriesApi.EditPayoutsAsync(Id, request, ct),
+            "Payouts Saved", SeriesDisplay.PayoutsSavedMessage, "Save Payouts Failed");
     }
 
     // ---- Finalist replacement ----

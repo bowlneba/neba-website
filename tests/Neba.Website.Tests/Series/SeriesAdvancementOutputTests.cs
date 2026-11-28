@@ -373,10 +373,10 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         var table = output.QuerySelector("[data-testid='stage-positions']")!;
         table.GetAttribute("aria-label").ShouldBe("Placement positions");
         table.ClassList.ShouldContain("neba-data-table");
-        table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Tournament place", "Bowled", "Finalist"]);
+        table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Amount", "Tournament place", "Bowled", "Finalist"]);
         var rows = table.QuerySelectorAll("tbody tr").ToList();
-        Cells(rows[0]).ShouldBe(["1st", "Alice Adams", "3rd", "Yes", "Yes"]);
-        Cells(rows[1]).ShouldBe(["2nd", "Bea Brown", "—", "No", "No"]);
+        Cells(rows[0]).ShouldBe(["1st", "Alice Adams", "Not set", "3rd", "Yes", "Yes"]);
+        Cells(rows[1]).ShouldBe(["2nd", "Bea Brown", "Not set", "—", "No", "No"]);
         rows[0].ClassList.ShouldContain("series-output__in");
         rows[1].ClassList.ShouldContain("series-output__out");
         rows[1].ClassList.ShouldContain("series-output__cut");
@@ -402,8 +402,8 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
             .ShouldBe("2 bowlers ranked. These positions are final.");
         var table = output.QuerySelector("[data-testid='stage-positions']")!;
         table.ClassList.ShouldContain("neba-data-table");
-        table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Tournament place", "Bowled"]);
-        Cells(table.QuerySelectorAll("tbody tr")[0]).ShouldBe(["1st", "Alice Adams", "—", "Yes"]);
+        table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Amount", "Tournament place", "Bowled"]);
+        Cells(table.QuerySelectorAll("tbody tr")[0]).ShouldBe(["1st", "Alice Adams", "Not set", "—", "Yes"]);
         table.QuerySelectorAll("tbody tr").ShouldAllBe(row => !row.ClassList.Contains("series-output__in") && !row.ClassList.Contains("series-output__out"));
     }
 

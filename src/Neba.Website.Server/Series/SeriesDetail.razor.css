@@ -160,3 +160,5 @@
 .series-group-title .series-detail__total { margin-left: auto; color: var(--neba-text); }
 .series-detail__total b { margin-left: 0.375rem; font: 800 1.125rem var(--neba-font-display); font-variant-numeric: tabular-nums; }
 .series-detail__standings { padding: 0; border: 1px solid var(--neba-border); border-radius: var(--neba-radius-lg); }
+.series-detail__sum { display: flex; justify-content: space-between; padding: 0.625rem 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.series-detail__edit-payouts { margin-bottom: 0.75rem; }

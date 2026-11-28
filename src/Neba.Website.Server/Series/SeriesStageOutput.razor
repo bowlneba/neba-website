@@ -185,10 +185,14 @@ else
             {
                 <p class="series-output__empty">Positions appear when the Placement Round computes.</p>
             }
+            else if (Stage.Status == StageStatuses.Official && OfficialPlacement is not null)
+            {
+                @OfficialPlacement
+            }
             else
             {
                 var hasFinalists = Positions.Any(p => p.IsFinalist is not null);
-                var summary = SeriesDisplay.PlacementSummary(Positions.Count, hasFinalists);
+                var summary = SeriesDisplay.PlacementSummary(Positions.Count, hasFinalists, FinaleOfficial);
                 <p class="series-output__summary" data-testid="stage-placement-summary"><strong>@summary.Lead</strong>@summary.Detail</p>
                 <div class="series-output__scroll">
                     <table class="neba-table neba-data-table" aria-label="Placement positions" data-testid="stage-positions">
@@ -196,6 +200,7 @@ else
                             <tr>
                                 <th scope="col">Position</th>
                                 <th scope="col">Bowler</th>
+                                <th scope="col" class="series-output__amount">Amount</th>
                                 <th scope="col">Tournament place</th>
                                 <th scope="col">Bowled</th>
                                 @if (hasFinalists)
@@ -224,6 +229,16 @@ else
                                 <tr @key="position.BowlerId" class="@rowClass">
                                     <td class="series-output__num">@SeriesDisplay.OrdinalPlace(position.Position)</td>
                                     <td>@position.BowlerName</td>
+                                    <td class="series-output__amount">
+                                        @if (position.PrizeAmount is { } prize)
+                                        {
+                                            @SeriesDisplay.Money(prize)
+                                        }
+                                        else
+                                        {
+                                            <span class="series-output__inactive">@SeriesDisplay.NotSet</span>
+                                        }
+                                    </td>
                                     <td class="series-output__num">@SeriesDisplay.OrdinalPlace(position.TournamentPlace)</td>
                                     <td>@(position.Bowled ? "Yes" : "No")</td>
                                     @if (hasFinalists)
@@ -242,6 +257,13 @@ else
 
 @code {
     /// <summary>The Stage whose output shows.</summary>
+    /// <summary>The standings that replace the position table once the Placement Round is Official.</summary>
+    [Parameter]
+    public RenderFragment? OfficialPlacement { get; set; }
+
+    [Parameter]
+    public bool FinaleOfficial { get; set; }
+
     [Parameter, EditorRequired]
     public StageAdvancementViewModel Stage { get; set; } = default!;
 

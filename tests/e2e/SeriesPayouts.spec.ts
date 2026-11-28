@@ -126,6 +126,13 @@ test.describe('Series payouts at Mark official', () => {
     const sent = await page.request.get(
       `${MOCK_API}/__mock/last-request?method=PUT&path=${encodeURIComponent(`/series/${seriesId}/stages/${placementId}/official`)}`);
     expect(await sent.text()).toMatch(/"position":3,"amount":175\}.*"position":4,"amount":175\}/);
+
+    // Then one amount is corrected from the Placement card.
+    await page.getByRole('button', { name: 'Edit payouts' }).click();
+    await page.getByLabel(/^Amount for 3rd,/).fill('180');
+    await page.getByTestId('edit-payouts-save').click();
+    await expect(toast(page).filter({ hasText: 'Payouts saved.' })).toBeVisible();
+    await expect(page.locator('.series-detail__sum')).toContainText('$355');
   });
 });
 
