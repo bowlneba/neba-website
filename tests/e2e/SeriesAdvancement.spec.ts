@@ -136,8 +136,9 @@ test.describe('Series advancement: all Stages Pending, and who sees it', () => {
     await expect(page.getByTestId('series-progress')).toBeVisible();
     await expect(page.locator('.series-stage-list')).toHaveCount(0);
     await expect(cards(page)).toHaveCount(4);
-    await expect(page.getByTestId('series-strip').locator('.series-strip__seg')).toHaveCount(4);
-    await expect(page.getByTestId('series-progress-line')).toContainText('0 of 4 tournaments computed or official (0 official). Bowler of the Year point list not used yet.');
+    await expect(page.getByTestId('series-strip').locator('.series-strip__seg')).toHaveCount(5); // four tournaments and the point list
+    await expect(page.getByTestId('series-points-list-card')).toBeVisible();
+    await expect(page.getByTestId('series-progress-line')).toContainText('0 of 5 steps computed or official (0 official).');
 
     for (let order = 1; order <= 4; order++) {
       await expect(status(page, order)).toHaveText('Pending');
@@ -195,13 +196,13 @@ test.describe('Series advancement: season under way (mid-season)', () => {
     await expect(page.getByTestId('stage-make-official')).toHaveCount(0); // a stale Stage is not ready
 
     await expect(status(page, 2)).toHaveText('Pending');
-    // The Backfill date shows only once the Backfill ran.
-    await expect(page.getByTestId('stage-flag-backfill')).toHaveCount(0);
+    // The point list waits for every Qualifying tournament.
+    await expect(page.getByTestId('points-list-status')).toHaveText('Pending');
 
     await expect(status(page, 3)).toHaveText('Pending');
     await expect(card(page, 3).getByTestId('stage-flag-needs-squad')).toHaveText('Needs squad');
     await expect(status(page, 4)).toHaveText('Pending');
-    await expect(page.getByTestId('series-progress-line')).toContainText('1 of 4 tournaments computed or official (0 official).');
+    await expect(page.getByTestId('series-progress-line')).toContainText('1 of 5 steps computed or official (0 official).');
   });
 
   test('expanding a Computed Qualifying Stage shows its slots, entries and the stale note', async ({ page }, testInfo) => {
@@ -449,20 +450,21 @@ test.describe('Series advancement: complete season', () => {
     await expect(stages.first().getByTestId('series-stage-results')).toBeVisible();
   });
 
-  test('the rail shows Official Stages, the Backfill date and a Computed Placement Stage', async ({ page }, testInfo) => {
+  test('the rail shows Official Stages, the point list and a Computed Placement Stage', async ({ page }, testInfo) => {
     await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_COMPLETE_ID, testInfo), MANAGER);
 
     await expect(status(page, 1)).toHaveText('Official');
     await expect(status(page, 2)).toHaveText('Official');
     await expect(status(page, 3)).toHaveText('Official');
     await expect(status(page, 4)).toHaveText('Computed');
-    await expect(card(page, 2).getByTestId('stage-flag-backfill')).toHaveText('Bowler of the Year point list as of 4/18/2026');
-    await expect(page.getByTestId('stage-flag-backfill')).toHaveCount(1);
+    const pointsList = page.getByTestId('series-points-list-card');
+    await expect(pointsList).toContainText('Points as of 4/18/2026');
+    await expect(pointsList.getByTestId('points-list-status')).toHaveText('Official');
     await expect(card(page, 2).getByTestId('stage-headline')).toHaveText('3 of 4 slots filled');
     await expect(card(page, 3).getByTestId('stage-headline')).toHaveText('4 advance');
     await expect(card(page, 4).getByTestId('stage-headline')).toHaveText('4 ranked');
     await expect(page.getByTestId('series-progress-line')).toContainText(
-      '4 of 4 tournaments computed or official (3 official). Bowler of the Year point list used as of 4/18/2026.'
+      '5 of 5 steps computed or official (4 official).'
     );
   });
 
@@ -470,8 +472,11 @@ test.describe('Series advancement: complete season', () => {
     await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_COMPLETE_ID, testInfo), MANAGER);
 
     const qualifying = await expand(page, 2);
-    await expect(qualifying.getByTestId('stage-entries').locator('tbody tr')).toHaveCount(4); // 3 qualifiers and 1 Backfill
-    await expect(qualifying.getByTestId('stage-entries').locator('tbody tr', { hasText: 'Bowler of the Year point list' })).toContainText('520');
+    await expect(qualifying.getByTestId('stage-entries').locator('tbody tr')).toHaveCount(3);
+
+    const pointsList = page.getByTestId('series-points-list-card');
+    await pointsList.locator('.series-expander').click();
+    await expect(pointsList.getByTestId('points-list-entries').locator('tbody tr')).toContainText('520');
     await expect(qualifying.getByTestId('stage-slots')).toContainText('1 vacant slot');
 
     const survivor = await expand(page, 3);
@@ -491,7 +496,7 @@ test.describe('Series advancement: complete season', () => {
     await card(page, 1).getByTestId('stage-recompute').click();
 
     await expect(page.getByText('Recompute from the 1st tournament?')).toBeVisible();
-    await expect(page.getByText('The 1st, 2nd and 3rd tournaments are official. Recomputing resets them to Computed.')).toBeVisible();
+    await expect(page.getByText('The point list and the 1st, 2nd and 3rd tournaments are official. Recomputing resets them to Computed.')).toBeVisible();
     await visibleCancel(page).click();
 
     await expect(page.getByText('Recompute from the 1st tournament?')).toHaveCount(0);
@@ -515,6 +520,7 @@ test.describe('Series advancement: complete season', () => {
     await expect(status(page, 1)).toHaveText('Computed');
     await expect(status(page, 2)).toHaveText('Computed');
     await expect(status(page, 3)).toHaveText('Computed');
+    await expect(page.getByTestId('points-list-status')).toHaveText('Computed');
     await expect(page.getByTestId('series-progress-line')).toContainText('(0 official)');
 
     const sent = await lastRequest(page, 'POST', `/series/${id}/stages/${stageId}/recomputations`);

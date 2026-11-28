@@ -328,6 +328,8 @@ function mockSeriesDetail(id: string): Record<string, unknown> | null {
       seasonStartDate: `${year}-01-01`,
       seasonEndDate: `${year + 1}-12-31`,
       isLocked: false,
+      canChangePointsListTournament: true,
+      pointsListStatus: 'Pending',
       finale: MOCK_SERIES_FINALE,
       logoUrl: logoFor(MOCK_SERIES_LOGO_URL),
       stages: mockSeriesStages(),
@@ -343,6 +345,8 @@ function mockSeriesDetail(id: string): Record<string, unknown> | null {
       seasonStartDate: `${year}-01-01`,
       seasonEndDate: `${year + 1}-12-31`,
       isLocked: false,
+      canChangePointsListTournament: true,
+      pointsListStatus: 'Pending',
       finale: null,
       logoUrl: logoFor(null),
       stages: mockSeriesStages(SERIES_STAGE_ROWS.slice(0, 3)),
@@ -358,6 +362,8 @@ function mockSeriesDetail(id: string): Record<string, unknown> | null {
       seasonStartDate: '2024-01-01',
       seasonEndDate: '2024-12-31',
       isLocked: true,
+      canChangePointsListTournament: false,
+      pointsListStatus: 'Official',
       finale: null,
       logoUrl: null,
       stages: mockSeriesStages([SERIES_STAGE_ROWS[0], SERIES_STAGE_ROWS[5], SERIES_STAGE_ROWS[8], SERIES_STAGE_ROWS[10]]),
@@ -466,8 +472,13 @@ interface AdvFieldEntry {
   bowlerName: string;
   sourceStageId?: string;
   place?: number;
-  backfillPoints?: number;
   viaOverride: boolean;
+}
+
+// The Bowler of the Year point list: its own step between Qualifying and the Survivor Round.
+interface AdvPointsList {
+  status: AdvStage['status'];
+  entries: { bowlerId: string; bowlerName: string; points: number }[];
 }
 
 interface AdvOverride {
@@ -534,7 +545,7 @@ interface AdvSquad {
 interface AdvState {
   series3: string;
   version: number;
-  backfillAsOf: string | null;
+  pointsList: AdvPointsList;
   stages: AdvStage[];
   positions: AdvPosition[];
   results: Record<string, AdvResultRow[]>;
@@ -572,7 +583,7 @@ const ADV_STAGE_ROWS: [string, string, AdvStage['kind'], number | null, string |
 const ADV_SLOTS = 4;
 const ADV_COMPUTED_AT = '2026-03-23T18:00:00+00:00';
 const ADV_OFFICIAL_AT = '2026-03-24T18:15:00+00:00';
-const ADV_BACKFILL_AS_OF = '2026-04-18';
+const ADV_POINTS_AS_OF = '2026-04-18';
 
 const ADV_BOWLER_NAMES = [
   'Marcus Alvarez', 'Dana Brennan', 'Priya Castellano', 'Tom Doyle', 'Elena Ferreira', 'Jorge Gallagher', 'Ruth Hartwell',
@@ -628,7 +639,7 @@ function advPendingState(series3: string): AdvState {
     ],
   };
 
-  return { series3, version: 0, backfillAsOf: null, stages, positions: [], results, squads, nextOverride: 1 };
+  return { series3, version: 0, pointsList: { status: 'Pending', entries: [] }, stages, positions: [], results, squads, nextOverride: 1 };
 }
 
 // An all-Pending state built from a Series detail's own Stages (the fallback for every other Series).
@@ -655,12 +666,11 @@ function advFallbackState(detail: Record<string, unknown>): AdvState {
 }
 
 // Mirrors the API: a Computed, non-stale Qualifying or Survivor Stage can be marked Official once every earlier one is Official
-// and, for the last Qualifying Stage, the Backfill ran.
+// and, for a Survivor or Placement Stage, the point list is Official.
 function advCanMakeOfficial(state: AdvState, stage: AdvStage): boolean {
-  const lastQualifying = state.stages.findLast((s) => s.kind === 'Qualifying');
-  const awaitsBackfill = stage === lastQualifying && state.backfillAsOf === null;
+  const awaitsPointsList = stage.kind !== 'Qualifying' && state.pointsList.status !== 'Official';
   const earlierReady = state.stages.every((s) => s.order >= stage.order || s.status === 'Official');
-  return stage.status === 'Computed' && !stage.isStale && !awaitsBackfill && earlierReady;
+  return stage.status === 'Computed' && !stage.isStale && !awaitsPointsList && earlierReady;
 }
 
 function advSetComputed(_state: AdvState, stage: AdvStage, official: boolean): void {
@@ -679,14 +689,14 @@ function advFillQualifying(state: AdvState, order: number, official: boolean, va
   advSetComputed(state, stage, official);
 }
 
-function advAddBackfill(state: AdvState, bowlerIndex: number, points: number): void {
+// The computed point list, with the same status as the last Qualifying Stage.
+function advAddPointsList(state: AdvState, bowlerIndex: number, points: number): void {
   const lastQualifying = state.stages.findLast((s) => s.kind === 'Qualifying') as AdvStage;
-  lastQualifying.entries.push({ ...advBowler(bowlerIndex), backfillPoints: points, viaOverride: false });
-  state.backfillAsOf = ADV_BACKFILL_AS_OF;
+  state.pointsList = { status: lastQualifying.status, entries: [{ ...advBowler(bowlerIndex), points }] };
 }
 
 function advComputeSurvivor(state: AdvState, stage: AdvStage, official: boolean, squadId?: string): void {
-  const field = state.stages.filter((s) => s.kind === 'Qualifying').flatMap((s) => s.entries);
+  const field = [...state.stages.filter((s) => s.kind === 'Qualifying').flatMap((s) => s.entries), ...state.pointsList.entries];
   // Invented block totals; the last bowler bowled no full block.
   stage.survivorOutcomes = field.map((entry, k) => {
     const blockTotal = k === field.length - 1 ? undefined : 1480 - k * 11;
@@ -721,7 +731,7 @@ function advBuildFixture(baseId: string): AdvState {
     case MOCK_ADVANCEMENT_COMPLETE_ID:
       advFillQualifying(state, 1, true);
       advFillQualifying(state, 2, true, 1);
-      advAddBackfill(state, 8, 520);
+      advAddPointsList(state, 8, 520);
       advComputeSurvivor(state, survivor, true);
       advComputePlacement(state, placement);
       state.version = 31;
@@ -738,7 +748,7 @@ function advBuildFixture(baseId: string): AdvState {
     case MOCK_ADVANCEMENT_SQUAD_ID:
       advFillQualifying(state, 1, true);
       advFillQualifying(state, 2, true, 1);
-      advAddBackfill(state, 8, 520);
+      advAddPointsList(state, 8, 520);
       survivor.tournamentStatus = 'Completed';
       survivor.needsSquad = true;
       state.version = 20;
@@ -746,13 +756,13 @@ function advBuildFixture(baseId: string): AdvState {
     case MOCK_ADVANCEMENT_REVIEW_ID:
       advFillQualifying(state, 1, false);
       advFillQualifying(state, 2, false, 1);
-      advAddBackfill(state, 8, 520);
+      advAddPointsList(state, 8, 520);
       state.version = 9;
       break;
     case MOCK_ADVANCEMENT_FINALE_ID: {
       advFillQualifying(state, 1, true);
       advFillQualifying(state, 2, true, 1);
-      advAddBackfill(state, 8, 520);
+      advAddPointsList(state, 8, 520);
       advComputeSurvivor(state, survivor, true);
       advComputePlacement(state, placement);
       // The first Stage's winner also places in the second Stage, so that row shows as already advanced.
@@ -767,7 +777,7 @@ function advBuildFixture(baseId: string): AdvState {
     case MOCK_NO_FINALE_ID:
       advFillQualifying(state, 1, true);
       advFillQualifying(state, 2, true, 1);
-      advAddBackfill(state, 8, 520);
+      advAddPointsList(state, 8, 520);
       advComputeSurvivor(state, survivor, true);
       advComputePlacement(state, placement);
       placement.status = 'Official';
@@ -791,7 +801,7 @@ function advBuildFixture(baseId: string): AdvState {
     case MOCK_PAYOUTS_ID:
       advFillQualifying(state, 1, true);
       advFillQualifying(state, 2, true, 1);
-      advAddBackfill(state, 8, 520);
+      advAddPointsList(state, 8, 520);
       advComputeSurvivor(state, survivor, true);
       advComputePlacement(state, placement);
       state.prizeFund = { 1: 1000, 2: 600 };
@@ -894,6 +904,8 @@ function mockAdvancementSeriesDetail(id: string, baseId: string): Record<string,
     seasonStartDate: `${year}-01-01`,
     seasonEndDate: `${year + 1}-12-31`,
     isLocked: state.stages.some((stage) => stage.status !== 'Pending'),
+    canChangePointsListTournament: !state.stages.some((stage) => stage.kind === 'Survivor' && stage.status === 'Official'),
+    pointsListStatus: state.pointsList.status,
     finale: state.noFinale ? null : { ...MOCK_SERIES_FINALE, finalistCount: 2 },
     logoUrl: null,
     stages: state.stages.map((stage) => {
@@ -922,7 +934,7 @@ function mockAdvancementResponse(state: AdvState): object {
 
   return {
     version: state.version,
-    backfillAsOf: state.backfillAsOf,
+    pointsList: mockPointsList(state),
     targetField,
     stages: state.stages.map((s) => ({ ...s, canMakeOfficial: advCanMakeOfficial(state, s) })),
     positions: state.positions.map((p) => ({
@@ -934,6 +946,31 @@ function mockAdvancementResponse(state: AdvState): object {
       paidAmount: state.payouts?.[p.finalePosition ?? p.position] ?? null,
     })),
     finale: mockAdvancementFinale(state),
+  };
+}
+
+function mockPointsList(state: AdvState): object | null {
+  const last = state.stages.findLast((s) => s.kind === 'Qualifying') as AdvStage;
+  const qualifying = state.stages.filter((s) => s.kind === 'Qualifying');
+  if (qualifying.length === 0) return null;
+
+  const computed = state.pointsList.status !== 'Pending';
+
+  return {
+    tournamentId: last.tournamentId,
+    tournamentName: ADV_STAGE_ROWS[last.order - 1]?.[0] ?? 'Series Qualifier',
+    tournamentEndDate: ADV_POINTS_AS_OF,
+    isChosenTournament: false,
+    status: state.pointsList.status,
+    isStale: false,
+    problem: null,
+    asOf: computed ? ADV_POINTS_AS_OF : null,
+    vacancyCount: qualifying.every((s) => s.slotCount !== undefined) ? qualifying.reduce((sum, s) => sum + (s.vacantSlotCount ?? 0), 0) : null,
+    computedAt: computed ? ADV_COMPUTED_AT : null,
+    officialAt: state.pointsList.status === 'Official' ? ADV_OFFICIAL_AT : null,
+    canMakeOfficial: state.pointsList.status === 'Computed' && qualifying.every((s) => s.status === 'Official'),
+    entries: state.pointsList.entries,
+    overrides: [],
   };
 }
 
@@ -967,7 +1004,11 @@ function mockAdvancersResponse(state: AdvState): object {
     }))
     .filter((s) => s.advancers.length > 0);
 
-  return { stages, champion: mockChampion(state), prizeFund: mockUnpaidPrizeFund(state) };
+  const pointsList = state.pointsList.status === 'Official'
+    ? { asOf: ADV_POINTS_AS_OF, bowlers: state.pointsList.entries }
+    : null;
+
+  return { stages, pointsList, champion: mockChampion(state), prizeFund: mockUnpaidPrizeFund(state) };
 }
 
 // Every row until the Placement Round is Official, then the Finale positions (2 here), then none once paid.
@@ -990,23 +1031,19 @@ function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
       bowlerName: e.bowlerName,
       place: e.place ?? null,
       blockTotal: null,
-      isBackfill: e.sourceStageId === undefined,
       advanced: true,
       alreadyAdvancedFromOrder: null,
-      backfillPoints: e.backfillPoints ?? null,
     }));
     const already = (s.alreadyAdvanced as { bowlerId: string; bowlerName: string; place: number; earlierStageOrder: number }[]).map((a) => ({
       bowlerId: a.bowlerId,
       bowlerName: a.bowlerName,
       place: a.place,
       blockTotal: null,
-      isBackfill: false,
       advanced: false,
       alreadyAdvancedFromOrder: a.earlierStageOrder,
-      backfillPoints: null,
     }));
-    // Placed bowlers by place, then the Bowler of the Year point list, high to low.
-    return [...entries, ...already].sort((a, b) => (a.place ?? 999) - (b.place ?? 999) || (b.backfillPoints ?? 0) - (a.backfillPoints ?? 0));
+    // Placed bowlers by place, then added bowlers.
+    return [...entries, ...already].sort((a, b) => (a.place ?? 999) - (b.place ?? 999));
   }
 
   if (s.kind === 'Survivor') {
@@ -1015,7 +1052,6 @@ function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
       bowlerName: o.bowlerName,
       place: null,
       blockTotal: o.blockTotal ?? null,
-      isBackfill: false,
       advanced: o.advanced,
       alreadyAdvancedFromOrder: null,
     }));
@@ -1036,7 +1072,6 @@ function mockPlacementAdvancers(state: AdvState): object[] {
     bowlerName: p.bowlerName,
     place: null,
     blockTotal: null,
-    isBackfill: false,
     advanced: p.isFinalist === true,
     alreadyAdvancedFromOrder: null,
     position: hidden(p) ? null : standing(p),
@@ -1381,6 +1416,12 @@ function handleRecompute(res: ServerResponse, state: AdvState, stage: AdvStage, 
   }
 
   let changed = false;
+  // A recompute that reaches the last Qualifying tournament runs the point list too.
+  const lastQualifying = state.stages.findLast((s) => s.kind === 'Qualifying');
+  if (lastQualifying && stage.order <= lastQualifying.order && state.pointsList.status === 'Official') {
+    state.pointsList.status = 'Computed';
+    changed = true;
+  }
   for (const target of inRange) {
     if (target.status === 'Official') {
       // Resetting the Official Placement Round clears what hangs off it.
@@ -1481,6 +1522,7 @@ function seriesStageSeasonItem(id: string, name: string, startDate: string, seri
     tournamentType: 'Singles',
     status: 'Completed',
     titleEligible: true,
+    statsEligible: true,
     entryFee: 75,
     registrationUrl: null,
     addedMoney: null,
@@ -1506,6 +1548,7 @@ function seriesStageDetail(id: string, name: string, startDate: string, series: 
     statsEligible: true,
     status: 'Completed',
     titleEligible: true,
+    statsEligible: true,
     tournamentType: 'Singles',
     entryFee: 60,
     registrationUrl: null,
@@ -1534,6 +1577,7 @@ export const MOCK_SEASON_TOURNAMENTS = {
       tournamentType: 'Singles',
       status: 'Completed',
       titleEligible: true,
+      statsEligible: true,
       entryFee: 75,
       registrationUrl: null,
       addedMoney: 500,
@@ -1718,6 +1762,7 @@ export const MOCK_TOURNAMENT_DETAIL = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
+  statsEligible: true,
   tournamentType: 'Open',
   entryFee: 75,
   registrationUrl: null,
@@ -1774,6 +1819,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_PENDING = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
+  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -1801,6 +1847,7 @@ const MOCK_TOURNAMENT_OIL_REVEALED = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
+  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -1829,6 +1876,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_MGMT = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
+  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -1860,6 +1908,7 @@ const MOCK_TOURNAMENT_SPONSOR_MGMT = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
+  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -1890,6 +1939,7 @@ const MOCK_TOURNAMENT_STATUS_ACTIONS = {
   statsEligible: true,
   status: 'Scheduled',
   titleEligible: false,
+  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -3114,6 +3164,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       statsEligible: tournament.statsEligible ?? true,
       status: 'Scheduled',
       titleEligible: false,
+      statsEligible: true,
       tournamentType: tournament.tournamentType ?? 'Singles',
       entryFee: tournament.entryFee ?? null,
       registrationUrl: tournament.externalRegistrationUrl ?? null,
