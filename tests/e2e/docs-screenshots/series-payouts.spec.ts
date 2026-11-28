@@ -49,6 +49,21 @@ test.describe('series-payouts help screenshots', () => {
     await page.screenshot({ path: shot('prize-fund'), animations: 'disabled' });
   });
 
+  test('the prize fund card visitors see', async ({ page }) => {
+    await open(page, MOCK_PAYOUTS_ID, '/prize-fund');
+    for (const [position, value] of [['3rd', '200'], ['4th', '150'], ['5th', '100'], ['6th', '100']]) {
+      const input = page.getByLabel(`Amount for ${position}`);
+      // The page offers four rows for this Series; the rest are added.
+      if (!(await input.count())) await page.getByRole('button', { name: 'Add position' }).click();
+      await input.fill(value);
+    }
+    await page.getByRole('button', { name: 'Save prize fund' }).click();
+    const card = page.getByTestId('series-prize-fund');
+    await expect(card).toContainText('5th to 6th');
+    await page.mouse.move(0, 0);
+    await card.screenshot({ path: shot('public-prize-fund'), animations: 'disabled' });
+  });
+
   test('Mark the Placement round official, with amounts', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 900 });
     // The fixture has no amounts below the cut yet, so set them first.

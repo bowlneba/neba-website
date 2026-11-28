@@ -1688,9 +1688,10 @@ A Series Prize Fund is not a tournament's prize fund (the money a tournament pay
 - A position with no entry is "not set", which differs from zero
 - Editable at any time and saved as a whole. Changing it never changes a saved Series Payout
 - Entries beyond the Placement Round field are ignored
-- Needs `Series.ManagePayouts` to change; anyone who can see the admin season view sees the amounts
+- Needs `Series.ManagePayouts` to change
+- Public from the first saved amount until it is paid: every entry until the Placement Round is Official, then the Finale positions only, and nothing once the Finale is Official (or the Placement Round, with no Finale)
 
-**In Code**: `Series.PrizeFund`, `Series.SetPrizeFund`, `series_prizes` table; `GET`/`PUT /series/{id}/prize-fund`.
+**In Code**: `Series.PrizeFund`, `Series.SetPrizeFund`, `series_prizes` table; `GET`/`PUT /series/{id}/prize-fund`; `SeriesAdvancersResponse.PrizeFund` (public).
 
 ---
 

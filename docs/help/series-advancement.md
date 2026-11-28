@@ -109,7 +109,7 @@ If someone finds a mistake after that, an Admin, Webmaster or Manager runs **Rec
 
 ## What visitors see
 
-A visitor sees every tournament of the Series on its page, grouped by kind. The public page calls a tournament by its place in the season: **1st tournament**, **2nd tournament**, and so on. Each tournament is a card that opens and closes. An Official tournament starts open, with its results. A tournament that is not yet official has no results and no expander.
+A visitor sees the prize fund, once staff have saved amounts ([`series-payouts.md`](series-payouts.md)), and every tournament of the Series on its page, grouped by kind. The public page calls a tournament by its place in the season: **1st tournament**, **2nd tournament**, and so on. Each tournament is a card that opens and closes. An Official tournament starts open, with its results. A tournament that is not yet official has no results and no expander.
 
 - **Qualifying.** Each bowler with their place. Bowlers who took a vacant slot show **Bowler of the Year point list** and their points, highest first, then by last name and first name. A bowler who already advanced from an earlier tournament keeps their place, dimmed, with **Advanced in 1st tournament** (or the matching tournament).
 - **Survivor Round.** The full standings by block total, in a scrollable box. A column says who advanced, and a dashed line marks the cut.

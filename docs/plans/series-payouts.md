@@ -129,7 +129,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 25. Add the prize fund to the public standings read
 - [x] 26. Show the prize fund on the Series page
 - [x] 27. Warn about gaps on the Prize Fund page
-- [ ] 28. Document the public prize fund
+- [x] 28. Document the public prize fund
 
 ### Public prize fund (commits 25 to 28, agreed 2026-11-28)
 

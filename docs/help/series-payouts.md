@@ -1,6 +1,6 @@
 # Series payouts and the Finale
 
-Set what each Series Position pays, run the Finale, and correct what bowlers were paid. Visitors see the standings, the amounts and the Series Champion once they are official.
+Set what each Series Position pays, run the Finale, and correct what bowlers were paid. Visitors see the prize fund as soon as it is saved, and the standings, payouts and Series Champion once they are official.
 
 ## What it is
 
@@ -31,6 +31,8 @@ See [`docs/policies/README.md`](../policies/README.md).
 4. Click **Save prize fund**.
 
 ![The Prize Fund page](images/series-payouts/prize-fund.png)
+
+Saved amounts show on the public Series page right away. If a position has no amount but a later one does, the page warns you, for example "No amount for 2nd". You can still save. Visitors see **TBA** for that position.
 
 The **Paid to** column shows who already has a saved payout. If someone else changed the Series while you typed, the page keeps what you typed and offers **Reload prize fund**.
 
@@ -113,10 +115,22 @@ A Recompute that reaches an official Placement Round clears its saved payouts, f
 
 | State | Series page |
 | --- | --- |
-| Before the Placement Round is official | No standings |
-| Placement Round official, with a Finale | Positions and amounts below the cut. Finalists show "In the Finale" with no order or amount |
+| Before the Placement Round is official | The prize fund. No standings |
+| Placement Round official, with a Finale | Positions and amounts below the cut. Finalists show "In the Finale" with no order or amount. The prize fund shows the Finale positions only |
 | Finishing order entered, not official | No change |
-| Finale official, or no Finale and the Placement Round official | Full final standings, amounts and the Series Champion |
+| Finale official, or no Finale and the Placement Round official | Full final standings, amounts and the Series Champion. No prize fund |
+
+### The prize fund card
+
+Everyone, staff included, sees a **Prize fund** card with the note "Prize fund is subject to change until results are official."
+
+![The prize fund card on the Series page](images/series-payouts/public-prize-fund.png)
+
+- With a Finale, the amounts split into **Finale** and **Placement**.
+- Neighboring positions that pay the same share one line, such as "5th to 6th, $100 each".
+- Every position up to the last one with an amount is listed. One with no amount shows **TBA**.
+- The total shows only when no listed position is TBA.
+- The card is not there until an amount is saved.
 
 ![The public Series page with a Champion](images/series-payouts/public-final.png)
 
