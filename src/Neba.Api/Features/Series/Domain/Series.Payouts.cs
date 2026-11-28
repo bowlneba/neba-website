@@ -1,5 +1,7 @@
 using ErrorOr;
 
+using Neba.Api.Features.Bowlers.Domain;
+
 namespace Neba.Api.Features.Series.Domain;
 
 public sealed partial class Series
@@ -77,5 +79,76 @@ public sealed partial class Series
         }
 
         return Finish(new FoldTrace { Changed = true, PayoutOnly = true });
+    }
+
+    private SeriesStage? FindPlacementStage()
+        => _stages.Find(s => s.Kind == StageKind.Placement);
+
+    // All or nothing: nothing is added unless every payee's position has an amount.
+    private ErrorOr<Success> SavePayouts(IReadOnlyList<(int Position, BowlerId BowlerId)> payees, FoldTrace trace)
+    {
+        var missing = payees.Where(p => !_prizeFund.Exists(a => a.Position == p.Position))
+            .Select(p => p.Position).Order().ToArray();
+        if (missing.Length > 0)
+        {
+            return SeriesPayoutErrors.AmountsMissing(missing);
+        }
+
+        var created = payees
+            .Select(p => SeriesPayout.Create(p.Position, p.BowlerId, _prizeFund.Single(a => a.Position == p.Position).Amount))
+            .ToList();
+
+        var errors = created.Where(c => c.IsError).SelectMany(c => c.Errors).ToList();
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        _payouts.AddRange(created.Select(c => c.Value));
+        trace.PayoutsSaved += created.Count;
+
+        return Result.Success;
+    }
+
+    // What an Official Placement Stage carries. A Recompute names these before it clears them.
+    private List<string> PlacementCommitments()
+    {
+        List<string> commitments = [];
+
+        if (_payouts.Count > 0)
+        {
+            commitments.Add(_payouts.Count == 1 ? "1 saved payout" : $"{_payouts.Count} saved payouts");
+        }
+
+        if (_positions.Exists(p => p.Position != p.ComputedPosition))
+        {
+            commitments.Add("the finalist replacements");
+        }
+
+        if (_positions.Exists(p => p.FinalePosition is not null))
+        {
+            commitments.Add("the Finale finishing order");
+        }
+
+        if (FinaleOfficialAt is not null)
+        {
+            commitments.Add("the Finale's Official mark");
+        }
+
+        return commitments;
+    }
+
+    private void ClearPlacementCommitments(FoldTrace trace)
+    {
+        trace.PayoutsCleared += _payouts.Count;
+        trace.PayoutsOrStandingsChanged = true;
+
+        _payouts.Clear();
+        FinaleOfficialAt = null;
+
+        foreach (var position in _positions)
+        {
+            position.ResetToComputed(Finale?.FinalistCount);
+        }
     }
 }

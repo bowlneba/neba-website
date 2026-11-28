@@ -101,26 +101,100 @@ public sealed class MakeStageOfficialCommandHandlerTests(AppDbContextFixture fix
         run.Saves.Saves.ShouldBe(0);
     }
 
-    [Fact(DisplayName = "HandleAsync should mark the Placement Stage Official once the earlier Stages are Official")]
-    public async Task HandleAsync_ShouldMarkPlacementOfficial_WhenEarlierStagesAreOfficial()
+    // Computes every Stage and marks the Qualifying and Survivor Stages Official, so only the Placement Stage is left.
+    private async Task ReadyPlacementAsync(CancellationToken ct)
     {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
         await _context.AdvanceAllAsync(ct);
         for (var order = 1; order <= 2; order++)
         {
             var current = (await _context.StoredAsync(ct)).Version;
             (await new MakeStageOfficialCommandHandler(_context.Run().Run).HandleAsync(Command(order, current), ct)).IsError.ShouldBeFalse();
         }
+    }
 
-        var version = (await _context.StoredAsync(ct)).Version;
+    [Fact(DisplayName = "HandleAsync should mark the Placement Stage Official, save a payout per position and clear the payout caches")]
+    public async Task HandleAsync_ShouldMarkPlacementOfficialAndSavePayouts()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await ReadyPlacementAsync(ct);
+        await _context.SetPrizeFundAsync(ct, 125m);
+        var before = await _context.StoredAsync(ct);
+        var cache = SeriesCache.Evicting();
 
         // Act
-        var result = await new MakeStageOfficialCommandHandler(_context.Run().Run).HandleAsync(Command(3, version), ct);
+        var result = await new MakeStageOfficialCommandHandler(_context.Run(cache: cache).Run).HandleAsync(Command(3, before.Version), ct);
 
         // Assert
         result.IsError.ShouldBeFalse();
-        (await _context.StoredAsync(ct)).Stages.Single(s => s.Order == 3).Status.ShouldBe(StageStatus.Official);
+        var stored = await _context.StoredAsync(ct);
+        stored.Stages.Single(s => s.Order == 3).Status.ShouldBe(StageStatus.Official);
+        stored.Payouts.Select(p => (p.Position, p.BowlerId))
+            .ShouldBe(stored.Positions.Select(p => (p.Position, p.BowlerId)), ignoreOrder: true);
+        stored.Payouts.ShouldAllBe(p => p.Amount == 125m);
+        SeriesCache.VerifyPayoutCachesEvictedOnce(cache, stored.SeasonId);
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse the Placement Stage when a position has no prize amount, and save neither the mark nor a payout")]
+    public async Task HandleAsync_ShouldSaveNothing_WhenAmountsAreMissing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await ReadyPlacementAsync(ct);
+        var before = await _context.StoredAsync(ct);
+        var run = _context.Run(cache: SeriesCache.Untouched());
+
+        // Act
+        var result = await new MakeStageOfficialCommandHandler(run.Run).HandleAsync(Command(3, before.Version), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Series.PrizeFund.Missing");
+        result.FirstError.Type.ShouldBe(ErrorType.Conflict);
+        run.Saves.Saves.ShouldBe(0);
+        var stored = await _context.StoredAsync(ct);
+        stored.Stages.Single(s => s.Order == 3).Status.ShouldBe(StageStatus.Computed);
+        stored.Payouts.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "HandleAsync should save neither the mark nor a payout when a job moves Version before the save")]
+    public async Task HandleAsync_ShouldSaveNeither_WhenSaveConflicts()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await ReadyPlacementAsync(ct);
+        await _context.SetPrizeFundAsync(ct);
+        var before = await _context.StoredAsync(ct);
+        var racing = new BeforeSaveInterceptor(token => _context.BumpVersionAsync(token));
+        var run = _context.Run(cache: SeriesCache.Untouched(), interceptor: racing);
+
+        // Act
+        var result = await new MakeStageOfficialCommandHandler(run.Run).HandleAsync(Command(3, before.Version), ct);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.ConcurrentChange);
+        var stored = await _context.StoredAsync(ct);
+        stored.Stages.Single(s => s.Order == 3).Status.ShouldBe(StageStatus.Computed);
+        stored.Payouts.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "HandleAsync should succeed when a cache eviction fails after the save")]
+    public async Task HandleAsync_ShouldSucceed_WhenEvictionFails()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await ReadyPlacementAsync(ct);
+        await _context.SetPrizeFundAsync(ct);
+        var before = await _context.StoredAsync(ct);
+        var cache = SeriesCache.Evicting();
+        cache.Setup(c => c.RemoveByTagAsync(It.IsAny<string>(), null, CancellationToken.None))
+            .Throws(new InvalidOperationException("The cache is down."));
+
+        // Act
+        var result = await new MakeStageOfficialCommandHandler(_context.Run(cache: cache).Run).HandleAsync(Command(3, before.Version), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await _context.StoredAsync(ct)).Payouts.ShouldNotBeEmpty();
     }
 
     [Fact(DisplayName = "HandleAsync should return the Stage-not-computed Conflict for a Pending Stage")]

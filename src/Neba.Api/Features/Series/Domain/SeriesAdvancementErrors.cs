@@ -77,10 +77,21 @@ internal static class SeriesAdvancementErrors
         code: "Series.Override.Reason.TooLong",
         description: $"The reason must be {maxLength} characters or fewer.");
 
-    public static Error ConfirmationRequired(IReadOnlyCollection<int> officialOrders) => Error.Conflict(
-        code: "Series.Recompute.ConfirmationRequired",
-        description: $"{(officialOrders.Count == 1 ? "Tournament" : "Tournaments")} {string.Join(", ", officialOrders)} {(officialOrders.Count == 1 ? "is" : "are")} official. Recomputing resets {(officialOrders.Count == 1 ? "it" : "them")} to Computed. Confirm to continue.",
-        metadata: new Dictionary<string, object> { { OfficialStageOrdersKey, officialOrders.ToArray() } });
+    public static Error ConfirmationRequired(IReadOnlyCollection<int> officialOrders, IReadOnlyList<string>? alsoCleared = null)
+    {
+        var one = officialOrders.Count == 1;
+        var cleared = alsoCleared switch
+        {
+            null or { Count: 0 } => string.Empty,
+            { Count: 1 } => $" This also clears {alsoCleared[0]}.",
+            _ => $" This also clears {string.Join(", ", alsoCleared.Take(alsoCleared.Count - 1))} and {alsoCleared[^1]}.",
+        };
+
+        return Error.Conflict(
+            code: "Series.Recompute.ConfirmationRequired",
+            description: $"{(one ? "Tournament" : "Tournaments")} {string.Join(", ", officialOrders)} {(one ? "is" : "are")} official. Recomputing resets {(one ? "it" : "them")} to Computed.{cleared} Confirm to continue.",
+            metadata: new Dictionary<string, object> { { OfficialStageOrdersKey, officialOrders.ToArray() } });
+    }
 
     public static readonly Error StageNotSurvivor = Error.Validation(
         code: "Series.Squad.StageNotSurvivor",

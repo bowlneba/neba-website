@@ -86,7 +86,11 @@ public sealed partial class Series
 
         if (officialOrders.Count > 0 && !confirmResetOfficial)
         {
-            return SeriesAdvancementErrors.ConfirmationRequired(officialOrders);
+            var reachesOfficialPlacement = _stages.Exists(s => s.Order >= stage.Order
+                && s.Kind == StageKind.Placement && s.Status == StageStatus.Official);
+
+            return SeriesAdvancementErrors.ConfirmationRequired(
+                officialOrders, reachesOfficialPlacement ? PlacementCommitments() : []);
         }
 
         var trace = new FoldTrace();
@@ -123,9 +127,25 @@ public sealed partial class Series
             return blocker;
         }
 
-        stage.MarkOfficial(now);
-
         var trace = new FoldTrace { Changed = true, StatusChanged = true };
+
+        if (stage.Kind == StageKind.Placement)
+        {
+            var payees = _positions
+                .Where(p => SeriesPayoutRules.SettledBy(p.Position, Finale?.FinalistCount) == PayoutStep.Placement)
+                .Select(p => (p.Position, p.BowlerId))
+                .ToList();
+
+            var saved = SavePayouts(payees, trace);
+            if (saved.IsError)
+            {
+                return saved.Errors;
+            }
+
+            trace.PayoutsOrStandingsChanged = true; // standings go public even when nothing is paid
+        }
+
+        stage.MarkOfficial(now);
         trace.Official.Add(stage.Id);
 
         return Finish(trace);
@@ -388,6 +408,11 @@ public sealed partial class Series
             {
                 // The admin confirmed the reset, so the Stage stops being Official. With nothing to recompute from, its
                 // stored output stays and the Stage is Stale.
+                if (stage.Kind == StageKind.Placement)
+                {
+                    ClearPlacementCommitments(trace);
+                }
+
                 stage.MarkComputed(now);
                 trace.Changed = true;
                 trace.StatusChanged = true;
@@ -413,6 +438,12 @@ public sealed partial class Series
         if (stage.Status == StageStatus.Pending || !same || (mode == FoldMode.ResetOfficial && stage.Status == StageStatus.Official))
         {
             var statusBefore = stage.Status;
+
+            // Official reaches here only in ResetOfficial mode, so jobs never clear.
+            if (statusBefore == StageStatus.Official && stage.Kind == StageKind.Placement)
+            {
+                ClearPlacementCommitments(trace);
+            }
 
             ApplyComputation(stage, computation);
             stage.MarkComputed(now);

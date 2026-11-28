@@ -42,6 +42,9 @@ internal sealed class AdvancementHarness
     public IReadOnlyList<BowlerId> Field { get; }
 
     public static AdvancementHarness Create(params StageKind[] kinds)
+        => CreateWithFinale(null, kinds);
+
+    public static AdvancementHarness CreateWithFinale(SeriesFinaleDefinition? finale, params StageKind[] kinds)
     {
         var seasonId = SeasonId.New();
         var qualifiers = new Dictionary<int, List<BowlerId>>();
@@ -96,7 +99,7 @@ internal sealed class AdvancementHarness
             members[start] = bowlers.ToHashSet();
         }
 
-        var series = SeriesFactory.Create(seasonId: seasonId, stages: definitions, tournaments: stageFacts);
+        var series = SeriesFactory.Create(seasonId: seasonId, stages: definitions, finale: finale, tournaments: stageFacts);
 
         return new AdvancementHarness(series, AdvancementFactsFactory.Create(tournaments, members), qualifiers, field);
     }
