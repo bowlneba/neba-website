@@ -83,10 +83,18 @@ test.describe('series-advancement help screenshots', () => {
     await page.locator('.confirm-action-modal-cancel:visible').click();
   });
 
-  test('a Qualifying Stage with a Backfill entry', async ({ page }) => {
+  test('a Qualifying Stage', async ({ page }) => {
     await open(page, MOCK_ADVANCEMENT_COMPLETE_ID, MANAGER);
     await expand(page, 2);
-    await card(page, 2).screenshot({ path: shot('qualifying-output-backfill') });
+    await card(page, 2).screenshot({ path: shot('qualifying-output') });
+  });
+
+  test('the point list card', async ({ page }) => {
+    await open(page, MOCK_ADVANCEMENT_COMPLETE_ID, MANAGER);
+    const pointsList = page.getByTestId('series-points-list-card');
+    await pointsList.locator('.series-expander').click();
+    await expect(pointsList.getByTestId('points-list-entries')).toBeVisible();
+    await pointsList.screenshot({ path: shot('points-list') });
   });
 
   test('the Recompute confirmation', async ({ page }) => {

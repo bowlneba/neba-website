@@ -7,13 +7,29 @@ Shows who advances through each tournament of a Series. Staff review each result
 A Series is a chain of tournaments. Each tournament has a job: Qualifying, Survivor or Placement. When a tournament in the Series completes, the website works out who advances. You do not enter results by hand.
 
 - **Qualifying.** The top finishers of the tournament take that tournament's slots. A bowler must be a member on the tournament's end date. If a slot goes to a non-member, or to a bowler who already qualified, the slot is vacant.
-- **Bowler of the Year point list.** Vacant slots in the last Qualifying tournament go to the next bowlers in Open Bowler of the Year points. A bowler needs more than zero points and must be a member on the point list date. The point list date is the end date of the last Qualifying tournament. The point list is used after the season's stats are generated.
+- **Bowler of the Year point list.** This step comes after the last Qualifying tournament. The vacant slots of all the Qualifying tournaments go to the next bowlers in Open Bowler of the Year points. See [The point list](#the-point-list).
 - **Survivor Round.** The Series cuts the field by the score of one squad. Each bowler gets a block total, and the best totals advance.
 - **Placement Round.** Bowlers are ranked by their place in the tournament. A bowler who bowled but has no place ranks after those with one. If the Series has a Finale, the top finishers are the finalists.
 
-**Tournaments before 2026.** The website uses their historical results. A bowler with no recorded place ranks after those with one. The website does not use the point list when the last Qualifying tournament is before 2026: vacant slots stay vacant. A Survivor Round before 2026 has no squad scores, so it does not compute.
+**Tournaments before 2026.** The website uses their historical results. A bowler with no recorded place ranks after those with one. It does not work out a point list from points when the points date is before 2026: the list computes with nobody on it, and an Admin or Webmaster adds each bowler by hand. A Survivor Round before 2026 has no squad scores, so it does not compute.
 
-A tournament in a Series computes only when it is completed (or truncated), it has results, and the tournament before it has computed. Until then it stays Pending.
+A tournament in a Series computes only when it is completed (or truncated), it has results, and the step before it has computed. Until then it stays Pending.
+
+## The point list
+
+The point list has its own status, Mark official and Recompute.
+
+**The points date.** Points and memberships are taken as of the end date of one tournament. That is the last Qualifying tournament unless the Series picks another with **Points as of** (see [`edit-series.md`](edit-series.md#points-as-of)).
+
+**Who gets a spot.** A bowler needs more than zero points, must be a member on the points date, and must not already be in the field. Ties at the cutoff all advance.
+
+**When it computes.** Every Qualifying tournament has computed, and either there are no vacancies, or the points tournament is finished with results and so is every stats-eligible tournament in the season up to its date.
+
+**When the points tournament stops being valid** (cancelled, or its dates move), the list does not compute. A list that already computed is marked **Stale**. The card says why.
+
+Open the list's card to see each bowler and their points.
+
+![The point list card, open](images/series-advancement/points-list.png)
 
 ## Prerequisites
 
@@ -31,7 +47,7 @@ See [`docs/policies/README.md`](../policies/README.md).
 
 ## The season rail
 
-Go to a Series' page (`/series/{id}`). The **Season progress** section lists every tournament in season order. A bar at the top has one segment per tournament. A line under it counts the tournaments done and says whether the point list was used.
+Go to a Series' page (`/series/{id}`). The **Season progress** section lists every step in season order: the Qualifying tournaments, the point list, the Survivor Rounds and the Placement Round. A bar at the top has one segment per step. A line under it counts the steps done.
 
 ![Season progress for a complete Series](images/series-advancement/rail.png)
 
@@ -39,11 +55,11 @@ Each tournament shows a status:
 
 | Status | What it means |
 | --- | --- |
-| Pending | The tournament has not computed. |
+| Pending | The step has not computed. |
 | Computed | The tournament has a result. It can still change. |
 | Official | Staff reviewed the result and marked it official. It changes only when staff run a confirmed Recompute. Visitors see its names. |
 
-A tournament never becomes Official on its own. Someone reviews a Computed tournament, a Placement tournament included, and marks it official (see [Mark a tournament official](#mark-a-tournament-official)). An earlier tournament must be official first. The last Qualifying tournament can become Official only after the point list was used.
+A tournament never becomes Official on its own. Someone reviews a Computed tournament, a Placement tournament included, and marks it official (see [Mark a tournament official](#mark-a-tournament-official)). An earlier tournament must be official first. A Survivor or Placement tournament also needs the point list to be official first.
 
 ### Indicators
 
@@ -55,7 +71,6 @@ A tournament can also show these labels.
 | --- | --- |
 | Needs squad | A Survivor tournament cannot find its squad. Use **Pick squad**. |
 | Stale | An earlier tournament changed after this tournament was official. This tournament's result has not changed. Use **Recompute from here** to refresh it. |
-| Bowler of the Year point list as of 4/18/2026 | The point list date. It shows on the last Qualifying tournament. |
 | Tournament cancelled: remove it from the Series | The tournament was cancelled. See [Remove a cancelled tournament](#remove-a-cancelled-tournament). |
 
 On a phone, the rail stacks into one column.
@@ -68,11 +83,10 @@ Click the arrow at the right of a tournament to open its result. A Pending tourn
 
 ### Qualifying
 
-![An open Qualifying tournament with a point-list entry](images/series-advancement/qualifying-output-backfill.png)
+![An open Qualifying tournament](images/series-advancement/qualifying-output.png)
 
 - The top line gives the number of slots and how many are vacant.
-- **Field entries** lists each bowler, their place, and where the entry came from: **Qualifier**, **Bowler of the Year point list** or **Added by admin**.
-- **Bowler of the Year points** shows the Open Bowler of the Year points of each point-list entry.
+- **Field entries** lists each bowler, their place, and where the entry came from: **Qualifier** or **Added by admin**.
 - **Admin overrides** lists each override with its reason, the date and whether it still applies. An override reads **No longer applies** when it no longer has an effect on the field.
 
 The field can be larger than the number of slots. Ties at the cut all advance, and an added bowler adds one more.
@@ -101,7 +115,9 @@ The button shows only on a tournament that is ready:
 
 - The tournament is Computed and not Stale.
 - Every earlier tournament is Official. Mark them in order.
-- For the last Qualifying tournament, the point list was used.
+- For a Survivor or Placement tournament, the point list is official.
+
+The point list has its own **Mark official** button. It shows when the list is Computed and not Stale, and every Qualifying tournament is Official.
 
 Marking a tournament official does nothing if it is already official.
 
@@ -113,7 +129,8 @@ If someone finds a mistake after that, an Admin, Webmaster or Manager runs **Rec
 
 A visitor sees the prize fund, once staff have saved amounts ([`series-payouts.md`](series-payouts.md)), and every tournament of the Series on its page, grouped by kind. The public page calls a tournament by its place in the season: **1st tournament**, **2nd tournament**, and so on. Each tournament is a card that opens and closes. An Official tournament starts open, with its results. A tournament that is not yet official has no results and no expander.
 
-- **Qualifying.** Each bowler with their place. Bowlers who took a vacant slot show **Bowler of the Year point list** and their points, highest first, then by last name and first name. A bowler who already advanced from an earlier tournament keeps their place, dimmed, with **Advanced in 1st tournament** (or the matching tournament).
+- **Qualifying.** Each bowler with their place. A bowler who already advanced from an earlier tournament keeps their place, dimmed, with **Advanced in 1st tournament** (or the matching tournament).
+- **Bowler of the Year point list.** Its own section after the Qualifying tournaments, shown once the list is official. It gives the points date and each bowler's points, highest first, then by last name and first name. A hand-picked bowler reads like any other.
 - **Survivor Round.** The full standings by block total, in a scrollable box. A column says who advanced, and a dashed line marks the cut.
 - **Placement Round.** Every position, in a scrollable box, with the bowler's tournament place and whether they bowled. When the Series has a Finale, a column marks the finalists and a dashed line marks the cut. Until the Finale is official, finalists show **In the Finale**, with no position, tournament place or amount.
 
@@ -126,10 +143,12 @@ The results have no status labels, no override reasons and no buttons.
 Use **Recompute from here** to rebuild a tournament and every tournament after it. Use it after you fix a tournament's data, or to catch up a tournament that completed before this feature went live.
 
 1. Click **Recompute from here** on the tournament.
-2. If no Official tournament comes after it, the Recompute runs at once. A message says "Recomputed from the Nth tournament."
-3. If Official tournaments come after it, a confirmation lists them and says they reset to Computed. Click **Recompute** to go on or **Cancel** to stop.
+2. If nothing Official is in range, the Recompute runs at once. A message says "Recomputed from the Nth tournament."
+3. If the point list or a tournament in range is Official, a confirmation lists them and says they reset to Computed. Click **Recompute** to go on or **Cancel** to stop.
 
 ![Confirmation before a Recompute resets Official tournaments](images/series-advancement/recompute-confirm.png)
+
+A Recompute from a Qualifying tournament includes the point list. The point list also has its own **Recompute from here**.
 
 Overrides stay through every Recompute. A Recompute that reaches an official Placement Round also clears its payouts and Finale results; the confirmation lists them. See [Series payouts and the Finale](series-payouts.md#recompute).
 
@@ -144,6 +163,14 @@ A Survivor tournament needs one squad. The website matches the squad by the date
 ![The Pick squad dialog](images/series-advancement/pick-squad.png)
 
 The tournament computes once the squad has scores. You can also pick a squad on an Official Survivor tournament. That can mark the tournament Stale. It does not change the result.
+
+## Change the point list (Admin and Webmaster)
+
+These work while the list is Computed. An Official list rejects them: run a confirmed Recompute first. Each change needs a reason of up to 500 characters, shows in the list's **Admin overrides** table, and lasts until someone removes it.
+
+- **Add bowler.** Search by name for any bowler who is not already in the field, and type their points. An added bowler fills a vacancy, so the website adds only enough others to fill what is left. You can add more than there are vacancies.
+- **Clear.** Takes a bowler off the list and bars them from it. The next bowler in points takes the spot.
+- **Remove override.** Undoes either change.
 
 ## Change the Qualifying field (Admin and Webmaster)
 
@@ -214,7 +241,7 @@ If someone else changed the Series after you opened the page, your change does n
 | Pick squad | Yes | Yes | Yes | No |
 | Recompute from a tournament | Yes | Yes | Yes | No |
 | Remove a cancelled tournament (Edit Series) | Yes | Yes | Yes | No |
-| Add bowler, Clear slot, Remove override | Yes | Yes | No | No |
+| Add bowler, Clear slot, Remove override (tournaments and point list) | Yes | Yes | No | No |
 
 ## If something looks wrong
 
@@ -222,6 +249,8 @@ If someone else changed the Series after you opened the page, your change does n
 | --- | --- |
 | A Survivor tournament says **Needs squad** | Click **Pick squad** and choose the squad the round used. |
 | A tournament says **Stale** | An earlier tournament changed. Click **Recompute from here** on that tournament. |
+| The point list is Pending | A Qualifying tournament has not computed, or the points tournament, or an earlier stats-eligible one, is not finished with results. |
+| The point list says why its tournament is not valid | Pick another with **Points as of** on the Edit Series page. |
 | A tournament is Pending after it completed | The tournament waits for the tournament before it, for results, or for a squad. Check the tournament before it first. |
 | A tournament completed before this feature went live | It was not picked up. Click **Recompute from here** on the first tournament. |
 | "Tournament status could not load" | Click **Retry**. |
@@ -229,7 +258,7 @@ If someone else changed the Series after you opened the page, your change does n
 | A tournament shows **Tournament cancelled: remove it from the Series** | See [Remove a cancelled tournament](#remove-a-cancelled-tournament). |
 | You cannot add an override to a tournament | The tournament may be Official, or not a Qualifying tournament. Run a confirmed Recompute to reset an Official tournament. |
 | No Season progress section | You hold none of `Series.EditSeries`, `Series.MakeStageOfficial` or `Series.ManageFinale`. |
-| A tournament has no **Mark official** button | The tournament may be Pending, Stale or Official, an earlier tournament may not be official yet, or the Bowler of the Year point list may not have run. You may also lack `Series.MakeStageOfficial`. |
+| A tournament has no **Mark official** button | The tournament may be Pending, Stale or Official, an earlier tournament may not be official yet, or a Survivor or Placement tournament may be waiting for the point list to be official. You may also lack `Series.MakeStageOfficial`. |
 | Visitors do not see a tournament's names | The tournament is not official yet. Review it and click **Mark official**. |
 | You found a mistake in an Official tournament | Run a confirmed **Recompute from here**, fix the field, then mark the tournament official again. |
 

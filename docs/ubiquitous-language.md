@@ -1247,7 +1247,7 @@ Phase 1 stores the configuration, phase 2 computes the field and each Stage's ou
 
 - `Series`, `SeriesId` (`Neba.Api.Features.Series.Domain`), `series` table
 - `Series.Logo` (`StoredFile?`, presentation only), `Series.Finale`, `Series.HasFinale`, `Series.IsLocked`
-- `Series.BackfillAsOf`, `Series.Version`, `Series.FieldEntries`, `Series.Positions` (phase 2), `Series.PrizeFund`, `Series.Payouts`, `Series.FinaleOfficialAt` (phase 3)
+- `Series.BackfillAsOf`, `Series.PointsListTournamentId`, `Series.PointsListStatus`, `Series.PointsListOverrides`, `Series.Version`, `Series.FieldEntries`, `Series.Positions` (phase 2), `Series.PrizeFund`, `Series.Payouts`, `Series.FinaleOfficialAt` (phase 3)
 - Inside `Neba.Api.Features.Series.*` the simple name `Series` resolves to the namespace, so use `Domain.Series`
 
 ---
@@ -1301,7 +1301,7 @@ Phase 1 stores the configuration, phase 2 computes the field and each Stage's ou
 1. Each Qualifying Event takes every Slot: the rows with Place at or below the Stage's advancing count. In team events the count is teams, so the slots are N times the team size
 2. A slot that would go to a non-member, to a bowler already in the field, or that an admin cleared is a Vacant Slot. It is not passed down the finish list; it stays vacant for the Backfill
 3. Membership is judged on the tournament's end date, so a bowler who joins during the event still takes the slot
-4. After the last Qualifying Event is computed, the Backfill fills the vacant slots
+4. After every Qualifying Event is computed, the Backfill (the point list) fills the vacant slots
 5. The Target Field is the sum of all Qualifying slots. The field can exceed it (Backfill ties, an override Add)
 6. A Qualifying Stage computes only when its tournament is Completed or Truncated with results recorded, and the previous Stage is Computed or Official
 
@@ -1388,7 +1388,7 @@ Phase 1 stores the configuration, phase 2 computes the field and each Stage's ou
 - A person with `Series.MakeStageOfficial` (Admin, Webmaster, Manager, Tournament Director) marks a Computed Stage Official after reviewing its output. Nothing makes a Stage Official on its own
 - A Stage can be marked Official only while it is Computed and not Stale. Marking an Official Stage again does nothing
 - The public Series page shows a Stage's results only once it is Official, so the review window is the time the Stage stays Computed. An Official Stage opens with its results showing, and a visitor can collapse it.
-- The last Qualifying Stage becomes Official only after the Backfill ran, and that makes the Backfill official too
+- The point list has the same three statuses and its own Official mark; it needs every Qualifying Stage to be Official. No Qualifying Stage waits for it. A Survivor or Placement Stage can be marked Official only after it
 - A Stage becomes Official only after every earlier Stage is Official
 - Marking the Placement Round Official also saves its payouts, and is refused when a position it settles has no prize amount. The mark and the payouts save together or not at all. A Recompute that reaches an Official Placement Round needs confirmation and clears the saved payouts, finalist replacements, Finale Finishing Order and the Finale's Official mark
 - The Finale is not a Stage; it records only when it became Official (`Series.FinaleOfficialAt`)
@@ -1415,20 +1415,54 @@ Phase 1 stores the configuration, phase 2 computes the field and each Stage's ou
 
 ### Backfill
 
-**Definition**: Filling vacant Qualifying slots from open-category Bowler of the Year points.
+**Definition**: The Bowler of the Year point list: the step between the Qualifying Stages and the Survivor Stages that fills the vacant Qualifying slots from open-category Bowler of the Year points. Every Series with a Qualifying Stage has one; with no vacancies it is empty.
 
 **Rules**:
 
-- The as-of date is the last Qualifying tournament's end date. It is stored as `BackfillAsOf` and reused by every recompute, never "now"
-- A candidate has more than zero open Bowler of the Year points as of that date, is a member on that date, is not already in the field, and was not Cleared by a Stage Override
-- Ties at the cutoff all advance
-- Open points come from website results of Completed and Truncated stats-eligible tournaments through the as-of date, with the Tournament of Champions double-dip exclusion. The legacy side-cut bonus is not reproduced (see Rules Gaps)
-- Triggers: (1) the Stats context publishes an event when season stats are generated and Series subscribes (Stats does not call Series); (2) it runs when all Qualifying Stages are computed and stats exist through the last qualifier; (3) it reads points as of the stored date; (4) a re-sent stats event must not change an Official field
-- An override Add does not fill a vacant slot
+- It has its own status (see Stage Status), Official mark, Recompute and Stale mark
+- The points date is the end date of the Points Tournament. It is stored as `BackfillAsOf` and reused by every recompute, never "now"
+- A candidate has more than zero open Bowler of the Year points as of that date, is a member on that date, is not already in the field, and was not cleared by an override
+- Ties at the cutoff all advance. The vacancies are the total across all Qualifying Stages
+- Open points come from website results of Completed and Truncated stats-eligible tournaments through the points date, with the Tournament of Champions double-dip exclusion. The legacy side-cut bonus is not reproduced (see Rules Gaps)
+- It computes once every Qualifying Stage has computed, and either there are no vacancies, or the Points Tournament is finished with results and so is every stats-eligible tournament in the season up to its end
+- A points date before 2026 is picked by hand: the website adds nobody
+- An override Add counts toward the vacancies. It may exceed them. An override Clear bars the bowler from the list
+- A Qualifying Stage override Add does not fill a vacant slot
 
-**In the UI**: the Backfill shows as the *Bowler of the Year point list*, and `BackfillPoints` as "Bowler of the Year points". The code, the API and this document keep "Backfill".
+**In the UI**: the *Bowler of the Year point list*, and `BackfillPoints` as "Bowler of the Year points". The code and this document keep "Backfill" for the calculation and "point list" (`PointsList`) for the step.
 
-**In Code**: `Series.BackfillAsOf`; Backfill entries are `SeriesFieldEntry` rows with no source Stage, no place, and `BackfillPoints` set.
+**In Code**: `Series.BackfillAsOf`, `Series.PointsListStatus`; Backfill entries are `SeriesFieldEntry` rows with no source Stage, no place, and `BackfillPoints` set. The two advancement reads return them as the `PointsList` object.
+
+---
+
+### Points Tournament
+
+**Definition**: The tournament whose end date the point list uses for points and memberships. The last Qualifying tournament unless the Series chooses another.
+
+**Rules**:
+
+- A chosen tournament is in the Series' season, counts toward stats, is not Cancelled, is the last Qualifying tournament or ends on or after it, and ends before the first Survivor tournament starts (else the Placement tournament)
+- It need not be a Stage of the Series, and may belong to another Series
+- The choice stays editable on a locked Series until the first Survivor Stage (else the Placement Stage) is Official. A change recalculates the list at once; changing an Official list needs confirmation
+- If it stops being valid, the list does not compute, and a computed list is marked Stale
+- It cannot be deleted while a Series uses it
+
+**In Code**: `Series.PointsListTournamentId` (null means the last Qualifying tournament), `Series.SetPointsListTournament`, `Series.RecalculatePointsList`.
+
+---
+
+### Point List Override
+
+**Definition**: An admin change to the point list: **Add bowler** or **Clear**.
+
+**Rules**:
+
+- **Add**: any bowler not already in the field, with points above zero and a reason
+- **Clear**: removes a calculated bowler and bars them from the list
+- Only while the list is Computed, with `Series.ManageAdvancement`. It survives every recompute until removed
+- The public page does not tell a picked bowler from a calculated one
+
+**In Code**: `PointsListOverride` (`BowlerId`, `Kind`, `Points`, `Reason`, `CreatedBy`, `CreatedAt`, `Applied`), `series_points_list_overrides` table.
 
 ---
 

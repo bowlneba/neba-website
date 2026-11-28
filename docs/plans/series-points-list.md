@@ -1,6 +1,6 @@
 # Series: the point list as its own step
 
-Status: **reviewed**, with the answers under [Decisions](#decisions). Ships in 1.4.0, built on the Series payouts branch. Domain rules and database are built (build steps 2 and 3); API, website and docs are not.
+Status: **reviewed**, with the answers under [Decisions](#decisions). Ships in 1.4.0, built on the Series payouts branch. Built: domain, database, API, website and docs. Left: the pre-2026 load.
 
 ## Why
 
