@@ -27,9 +27,15 @@ public sealed record AdvancerViewModel(
 /// <summary>The Series Champion.</summary>
 public sealed record SeriesChampionViewModel(string BowlerId, string BowlerName);
 
-/// <summary>The public read: each settled Stage and the Champion.</summary>
+/// <summary>The prize amount for one Series Position.</summary>
+public sealed record SeriesPrizeViewModel(int Position, decimal Amount);
+
+/// <summary>The public read: each settled Stage, the Champion and the unpaid prize fund.</summary>
 public sealed record SeriesAdvancersViewModel(IReadOnlyList<StageAdvancersViewModel> Stages, SeriesChampionViewModel? Champion)
 {
+    /// <summary>The prize fund rows not yet paid; a position left out has no amount.</summary>
+    public IReadOnlyList<SeriesPrizeViewModel> PrizeFund { get; init; } = [];
+
     /// <summary>The Placement Round's standings; empty until it is Official.</summary>
     public IReadOnlyList<SeriesStandingViewModel> Standings
         => [.. Stages.Where(s => s.Kind == StageKinds.Placement)

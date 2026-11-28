@@ -96,6 +96,11 @@ else
                                OnMarkOfficial="OpenFinalePayouts" />
         }
 
+        @if (_advancers.PrizeFund.Count > 0)
+        {
+            <SeriesPrizeCard Prizes="@_advancers.PrizeFund" FinalistCount="@_model.Finale?.FinalistCount" />
+        }
+
         @if (ShowRail)
         {
             <section aria-labelledby="series-progress-title" data-testid="series-progress">

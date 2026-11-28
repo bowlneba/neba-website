@@ -237,6 +237,38 @@ test.describe('Series standings for visitors', () => {
   });
 });
 
+test.describe('Series prize fund for visitors', () => {
+  const card = (page: Page) => page.getByTestId('series-prize-fund');
+
+  async function openAs(page: Page, testInfo: TestInfo, baseId: string) {
+    const seriesId = perProjectAdvancementSeriesId(baseId, testInfo.project.name);
+    await resetSeries(page, seriesId);
+    await gotoInteractive(page, `/series/${seriesId}`);
+  }
+
+  test('before anything is official, lists every amount with the subject-to-change note', async ({ page }, testInfo) => {
+    await openAs(page, testInfo, MOCK_PAYOUTS_ID);
+
+    await expect(card(page)).toContainText('Prize fund is subject to change until results are official.');
+    await expect(card(page)).toContainText('$1,000');
+    await expect(card(page)).toContainText('$600');
+  });
+
+  test('with only the Placement Round Official, lists the Finale amounts only', async ({ page }, testInfo) => {
+    await openAs(page, testInfo, MOCK_FINALE_RUN_ID);
+
+    await expect(card(page)).toContainText('$600');
+    await expect(card(page)).not.toContainText('$200');
+  });
+
+  test('is gone once the Finale is Official', async ({ page }, testInfo) => {
+    await openAs(page, testInfo, MOCK_FINALE_DONE_ID);
+
+    await expect(page.getByTestId('series-champion')).toBeVisible();
+    await expect(card(page)).toHaveCount(0);
+  });
+});
+
 test.describe('Series Recompute with payouts', () => {
   test('lists what it clears before clearing it', async ({ page }, testInfo) => {
     const seriesId = perProjectAdvancementSeriesId(MOCK_FINALE_DONE_ID, testInfo.project.name);

@@ -122,7 +122,10 @@ internal static class SeriesMappingExtensions
                     s.StageId, s.Order, s.Kind,
                     [.. s.Advancers.Select(a => new AdvancerViewModel(a.BowlerId, a.BowlerName, a.Place, a.BlockTotal, a.IsBackfill, a.Advanced, a.AlreadyAdvancedFromOrder,
                         a.BackfillPoints, a.Position, a.Bowled, a.IsFinalist, a.Amount))]))],
-                response.Champion is { } champion ? new SeriesChampionViewModel(champion.BowlerId, champion.BowlerName) : null);
+                response.Champion is { } champion ? new SeriesChampionViewModel(champion.BowlerId, champion.BowlerName) : null)
+            {
+                PrizeFund = [.. response.PrizeFund.Select(p => new SeriesPrizeViewModel(p.Position, p.Amount))],
+            };
     }
 
     extension(StageResultSummaryResponse response)

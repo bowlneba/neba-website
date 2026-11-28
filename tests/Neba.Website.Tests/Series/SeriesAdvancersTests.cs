@@ -379,4 +379,52 @@ public sealed class SeriesAdvancersTests : IDisposable
         champion.ShouldContain("Dave Smith");
         cut.FindAll("[data-group='fin'] table").ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "Should show the prize fund card with its note and total to an anonymous visitor")]
+    public void PrizeFund_ShouldShow_ForAnonymous()
+    {
+        // Arrange
+        SetupPage();
+        _host.SetupAdvancers(SeriesAdvancersResponseFactory.Create([], prizeFund:
+            [SeriesPrizeResponseFactory.Create(1, 500m), SeriesPrizeResponseFactory.Create(2, 250m)]));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        var card = cut.Find("[data-testid='series-prize-fund']");
+        card.TextContent.ShouldContain("Prize fund is subject to change until results are official.");
+        card.TextContent.ShouldContain("1st");
+        card.TextContent.ShouldContain("$250");
+        cut.Find("[data-testid='series-prize-total']").TextContent.ShouldContain("$750");
+    }
+
+    [Fact(DisplayName = "Should show signed-in staff the same prize fund card")]
+    public void PrizeFund_ShouldShow_ForStaff()
+    {
+        // Arrange
+        SetupPage();
+        _host.SignInAsManager();
+        _host.SetupAdvancers(SeriesAdvancersResponseFactory.Create([], prizeFund: [SeriesPrizeResponseFactory.Create(1, 500m)]));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        cut.Find("[data-testid='series-prize-fund']").TextContent.ShouldContain("$500");
+    }
+
+    [Fact(DisplayName = "Should show no prize fund card when there is nothing to show")]
+    public void PrizeFund_ShouldBeAbsent_WhenEmpty()
+    {
+        // Arrange
+        SetupPage();
+        _host.SetupAdvancers(SeriesAdvancersResponseFactory.Create([]));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        cut.FindAll("[data-testid='series-prize-fund']").ShouldBeEmpty();
+    }
 }
