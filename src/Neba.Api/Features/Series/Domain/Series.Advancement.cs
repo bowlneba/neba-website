@@ -39,7 +39,7 @@ public sealed partial class Series
     // ---------- entry points ----------
 
     /// <summary>
-    /// Event entry. Re-evaluates the Stage linked to the tournament and every later Stage in order: it resolves a Survivor
+    /// Event entry. Re-evaluates the Stage linked to the tournament (or the point list it dates) and every later Stage in order: it resolves a Survivor
     /// squad, computes a Pending Stage that may compute, replaces a Computed Stage's output when it changed, and marks an
     /// Official Stage Stale when a dry compute differs (it never rewrites it). Writing nothing leaves <see cref="Version"/> alone.
     /// </summary>
@@ -48,13 +48,22 @@ public sealed partial class Series
         ArgumentNullException.ThrowIfNull(facts);
 
         var stage = _stages.Find(s => s.TournamentId == tournamentId);
-        if (stage is null)
+        if (stage is null && PointsListTournamentId != tournamentId)
         {
             return AdvanceResult.None;
         }
 
         var trace = new FoldTrace();
-        Fold(stage.Order, FoldMode.KeepOfficial, facts, now, trace);
+
+        // A chosen points tournament is checked against the later Stages' dates, so a change to one of them reaches the list.
+        if (PointsListTournamentId is not null && (stage is null || stage.Order > (LastQualifyingStage?.Order ?? 0)))
+        {
+            FoldFromPointsList(FoldMode.KeepOfficial, facts, now, trace);
+        }
+        else if (stage is not null)
+        {
+            Fold(stage.Order, FoldMode.KeepOfficial, facts, now, trace);
+        }
 
         return Finish(trace);
     }
@@ -401,9 +410,9 @@ public sealed partial class Series
                 return; // a Pending Stage that cannot compute leaves every later Stage Pending
             }
 
-            if (stage.Id == LastQualifyingStage?.Id && !EvaluatePointsList(mode, facts, now, trace))
+            if (stage.Id == LastQualifyingStage?.Id)
             {
-                return;
+                EvaluatePointsList(mode, facts, now, trace);
             }
 
             previous = stage;

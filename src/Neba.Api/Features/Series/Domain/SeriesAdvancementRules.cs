@@ -1,5 +1,8 @@
 using ErrorOr;
 
+using Neba.Api.Features.Seasons.Domain;
+using Neba.Api.Features.Tournaments.Domain;
+
 namespace Neba.Api.Features.Series.Domain;
 
 internal static class SeriesAdvancementRules
@@ -37,4 +40,57 @@ internal static class SeriesAdvancementRules
 
         return awaitingPointsList ? SeriesAdvancementErrors.OfficialAwaitingPointsList : null;
     }
+
+    /// <summary>
+    /// Why a chosen tournament cannot date the point list, or null when it can. Shared by the Series write, the
+    /// calculation and the admin read.
+    /// </summary>
+    /// <param name="seasonId">The Series' season.</param>
+    /// <param name="chosen">The chosen tournament.</param>
+    /// <param name="lastQualifyingId">The last Qualifying Stage's tournament.</param>
+    /// <param name="lastQualifyingEnd">When that tournament ends.</param>
+    /// <param name="finalsStart">When the first Survivor (else Placement) tournament starts, if the Series has one.</param>
+    public static Error? PointsTournamentProblem(
+        SeasonId seasonId,
+        StageTournamentFacts chosen,
+        TournamentId lastQualifyingId,
+        DateOnly lastQualifyingEnd,
+        DateOnly? finalsStart)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+
+        if (chosen.SeasonId != seasonId)
+        {
+            return SeriesAdvancementErrors.PointsTournamentNotInSeason;
+        }
+
+        if (!chosen.StatsEligible)
+        {
+            return SeriesAdvancementErrors.PointsTournamentNotStatsEligible;
+        }
+
+        if (chosen.Status == TournamentStatus.Cancelled)
+        {
+            return SeriesAdvancementErrors.PointsTournamentCancelled;
+        }
+
+        if (chosen.TournamentId != lastQualifyingId && chosen.EndDate < lastQualifyingEnd)
+        {
+            return SeriesAdvancementErrors.PointsTournamentBeforeLastQualifying;
+        }
+
+        return finalsStart is { } start && chosen.EndDate >= start
+            ? SeriesAdvancementErrors.PointsTournamentNotBeforeFinals
+            : null;
+    }
+
+    /// <summary>
+    /// True once the points tournament can no longer change: the first Survivor Stage is Official, or, with no Survivor
+    /// Stage, the Placement Stage is.
+    /// </summary>
+    public static bool PointsTournamentClosed(IEnumerable<(int Order, StageKind Kind, StageStatus Status)> stages)
+        => stages.Where(s => s.Kind != StageKind.Qualifying)
+            .OrderBy(s => s.Order)
+            .Select(s => s.Status == StageStatus.Official)
+            .FirstOrDefault();
 }

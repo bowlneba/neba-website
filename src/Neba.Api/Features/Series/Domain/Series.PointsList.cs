@@ -28,6 +28,93 @@ public sealed partial class Series
     public IReadOnlyCollection<PointsListOverride> PointsListOverrides
         => _pointsListOverrides.AsReadOnly();
 
+    /// <summary>False once the first Survivor Stage (with none, the Placement Stage) is Official.</summary>
+    public bool CanChangePointsListTournament
+        => !SeriesAdvancementRules.PointsTournamentClosed(_stages.Select(s => (s.Order, s.Kind, s.Status)));
+
+    /// <summary>
+    /// Sets the tournament that dates the point list; null means the last Qualifying tournament. Returns true when it
+    /// changed, in which case the caller then calls <see cref="RecalculatePointsList"/> with facts read for the new value.
+    /// While the Series is unlocked the choice is checked again even when unchanged, because the Stages may have moved.
+    /// </summary>
+    public ErrorOr<bool> SetPointsListTournament(
+        TournamentId? tournamentId,
+        IReadOnlyDictionary<TournamentId, StageTournamentFacts> tournaments,
+        bool confirmResetOfficial)
+    {
+        ArgumentNullException.ThrowIfNull(tournaments);
+
+        var changed = tournamentId != PointsListTournamentId;
+        if (!changed && (IsLocked || tournamentId is null))
+        {
+            return false;
+        }
+
+        if (changed && !CanChangePointsListTournament)
+        {
+            return SeriesAdvancementErrors.PointsTournamentClosed;
+        }
+
+        if (tournamentId is { } id && CheckPointsTournament(id, tournaments) is { } problem)
+        {
+            return problem;
+        }
+
+        if (changed && PointsListStatus == StageStatus.Official && !confirmResetOfficial)
+        {
+            return SeriesAdvancementErrors.PointsListConfirmationRequired;
+        }
+
+        PointsListTournamentId = tournamentId;
+
+        return changed;
+    }
+
+    /// <summary>
+    /// Starts the point list again after its tournament changed. It ends Computed, to be marked Official again, or Pending
+    /// when the new tournament is not ready. Computed later Stages follow; one that cannot be recalculated is marked Stale.
+    /// </summary>
+    public AdvanceResult RecalculatePointsList(AdvancementFacts facts, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(facts);
+
+        var trace = new FoldTrace { Changed = true, StatusChanged = PointsListStatus != StageStatus.Pending };
+
+        PointsListStatus = StageStatus.Pending;
+        PointsListComputedAt = null;
+        PointsListOfficialAt = null;
+        PointsListIsStale = false;
+
+        FoldFromPointsList(FoldMode.KeepOfficial, facts, now, trace);
+
+        return Finish(trace);
+    }
+
+    private Error? CheckPointsTournament(
+        TournamentId tournamentId, IReadOnlyDictionary<TournamentId, StageTournamentFacts> tournaments)
+    {
+        if (LastQualifyingStage is not { } last)
+        {
+            return SeriesAdvancementErrors.NoPointsList;
+        }
+
+        if (!tournaments.TryGetValue(tournamentId, out var chosen) || !tournaments.TryGetValue(last.TournamentId, out var lastFacts))
+        {
+            return SeriesAdvancementErrors.PointsTournamentNotFound;
+        }
+
+        var finalsStart = FirstFinalsStage is { } finals && tournaments.TryGetValue(finals.TournamentId, out var finalsFacts)
+            ? finalsFacts.StartDate
+            : (DateOnly?)null;
+
+        return SeriesAdvancementRules.PointsTournamentProblem(
+            SeasonId, chosen, last.TournamentId, lastFacts.EndDate, finalsStart);
+    }
+
+    // The first Survivor Stage, else the Placement Stage.
+    private SeriesStage? FirstFinalsStage
+        => Ordered().FirstOrDefault(stage => stage.Kind != StageKind.Qualifying);
+
     /// <summary>Why the point list cannot be made Official, or null when it can.</summary>
     public Error? MakePointsListOfficialBlocker()
     {
@@ -205,14 +292,16 @@ public sealed partial class Series
 
     private void FoldFromPointsList(FoldMode mode, AdvancementFacts facts, DateTimeOffset now, FoldTrace trace)
     {
-        if (LastQualifyingStage is { } last && EvaluatePointsList(mode, facts, now, trace))
+        if (LastQualifyingStage is { } last)
         {
+            EvaluatePointsList(mode, facts, now, trace);
             Fold(last.Order + 1, mode, facts, now, trace);
         }
     }
 
-    // Returns false when the walk must stop.
-    private bool EvaluatePointsList(FoldMode mode, AdvancementFacts facts, DateTimeOffset now, FoldTrace trace)
+    // The walk goes on past a Pending list: a later Stage that was already computed must then be marked Stale, and a
+    // Pending one stops the walk itself.
+    private void EvaluatePointsList(FoldMode mode, AdvancementFacts facts, DateTimeOffset now, FoldTrace trace)
     {
         var computation = ComputePointsList(facts);
 
@@ -220,7 +309,15 @@ public sealed partial class Series
         {
             if (PointsListStatus == StageStatus.Pending)
             {
-                return false;
+                // A list that was reset and cannot be calculated holds nobody.
+                if (_fieldEntries.RemoveAll(e => e.IsBackfill) > 0)
+                {
+                    trace.Changed = true;
+                }
+
+                BackfillAsOf = null;
+
+                return;
             }
 
             // The list cannot be rebuilt: its entries stay, minus anyone who now qualifies outright.
@@ -239,7 +336,7 @@ public sealed partial class Series
 
             MarkPointsListStale(trace);
 
-            return true;
+            return;
         }
 
         var same = BackfillAsOf == computation.AsOf
@@ -254,7 +351,7 @@ public sealed partial class Series
                 MarkPointsListStale(trace);
             }
 
-            return true;
+            return;
         }
 
         if (PointsListStatus == StageStatus.Pending || !same
@@ -279,20 +376,26 @@ public sealed partial class Series
             PointsListIsStale = false;
             trace.Changed = true;
         }
-
-        return true;
     }
 
     private sealed record PointsListComputation(
         DateOnly AsOf, IReadOnlyList<FieldEntryDraft> Entries, IReadOnlyList<OverrideEffect> Effects);
 
-    // Null when the list cannot be calculated: a Qualifying Stage is pending, or the points are not ready.
+    // Null when the list cannot be calculated: a Qualifying Stage is pending, the chosen tournament is no longer valid, or
+    // the points are not ready.
     private PointsListComputation? ComputePointsList(AdvancementFacts facts)
     {
         var qualifying = Ordered().Where(s => s.Kind == StageKind.Qualifying).ToList();
 
         if (qualifying.Count == 0 || qualifying.Exists(s => s.Status == StageStatus.Pending)
             || !facts.Tournaments.TryGetValue(qualifying[^1].TournamentId, out var lastTournament))
+        {
+            return null;
+        }
+
+        if (facts.Backfill?.ChosenTournament is { } chosen
+            && SeriesAdvancementRules.PointsTournamentProblem(
+                SeasonId, chosen, qualifying[^1].TournamentId, lastTournament.EndDate, FinalsStart(facts)) is not null)
         {
             return null;
         }
@@ -331,6 +434,11 @@ public sealed partial class Series
 
         return new PointsListComputation(asOf, entries, effects);
     }
+
+    private DateOnly? FinalsStart(AdvancementFacts facts)
+        => FirstFinalsStage is { } finals && facts.Tournaments.TryGetValue(finals.TournamentId, out var tournament)
+            ? tournament.StartDate
+            : null;
 
     private void SetPointsListComputed(DateTimeOffset now)
     {

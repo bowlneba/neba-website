@@ -21,6 +21,10 @@ internal sealed class EditSeriesRequestValidator
             .NotEmpty().WithErrorCode("EditSeriesRequest.NameRequired").WithMessage("Series name is required.")
             .MaximumLength(SeriesAggregate.NameMaxLength).WithErrorCode("EditSeriesRequest.NameTooLong").WithMessage($"Series name must be {SeriesAggregate.NameMaxLength} characters or fewer.");
 
+        RuleFor(r => r.Series.PointsListTournamentId!)
+            .IsUlid("Points tournament ID", "EditSeriesRequest.PointsListTournamentId")
+            .When(r => r.Series.PointsListTournamentId is not null);
+
         RuleForEach(r => r.Series.Stages).SetValidator(new SeriesStageInputValidator());
 
         RuleFor(r => r.Series.Finale!).SetValidator(new SeriesFinaleInputValidator())

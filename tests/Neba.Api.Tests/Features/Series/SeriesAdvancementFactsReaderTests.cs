@@ -265,6 +265,31 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
             ]);
     }
 
+    [Fact(DisplayName = "ReadAsync should date the point list from the chosen tournament and carry it for the domain to check")]
+    public async Task ReadAsync_ShouldUseTheChosenPointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var series = await SeriesSeed.AddSeriesAsync(_dbContext, season, new DateOnly(2025, 2, 1), ct);
+        var chosen = await SeriesSeed.AddTournamentAsync(_dbContext, season, "Points Open", new DateOnly(2025, 2, 20), null, ct);
+        await _dbContext.Series.Where(s => s.Id == series.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.PointsListTournamentId, (TournamentId?)chosen.Id), ct);
+
+        // Act
+        var facts = await ReadAsync(series.Id);
+
+        // Assert
+        var backfill = facts.Backfill.ShouldNotBeNull();
+        backfill.AsOf.ShouldBe(chosen.EndDate);
+        var carried = backfill.ChosenTournament.ShouldNotBeNull();
+        carried.TournamentId.ShouldBe(chosen.Id);
+        carried.SeasonId.ShouldBe(season.Id);
+        carried.StatsEligible.ShouldBe(chosen.StatsEligible);
+        carried.Status.ShouldBe(chosen.Status);
+        carried.EndDate.ShouldBe(chosen.EndDate);
+    }
+
     [Fact(DisplayName = "ReadAsync should return null Backfill and no tournaments, members or names for a Series without Stages")]
     public async Task ReadAsync_ShouldReturnNullBackfill_WhenSeriesHasNoStages()
     {

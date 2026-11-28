@@ -29,7 +29,10 @@ internal sealed class CreateSeriesCommandHandler(AppDbContext appDbContext, IFus
         }
 
         var tournaments = await StageTournamentFactsReader.ReadAsync(
-            appDbContext, [.. command.Stages.Select(s => s.TournamentId).Distinct()], excludingSeriesId: null, cancellationToken);
+            appDbContext,
+            [.. command.Stages.Select(s => s.TournamentId).Concat(command.PointsListTournamentId is { } points ? [points] : []).Distinct()],
+            excludingSeriesId: null,
+            cancellationToken);
 
         var logoClaim = await StoredFileClaim.EnsureClaimableAsync(
             appDbContext, command.Logo, current: null, SeriesErrors.LogoNotUploaded, cancellationToken);
@@ -42,6 +45,12 @@ internal sealed class CreateSeriesCommandHandler(AppDbContext appDbContext, IFus
         if (series.IsError)
         {
             return series.Errors;
+        }
+
+        var pointsList = series.Value.SetPointsListTournament(command.PointsListTournamentId, tournaments, confirmResetOfficial: false);
+        if (pointsList.IsError)
+        {
+            return pointsList.Errors;
         }
 
         await appDbContext.Series.AddAsync(series.Value, cancellationToken);

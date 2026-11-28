@@ -17,7 +17,8 @@ public static class StageTournamentFactsFactory
         DateOnly? startDate = null,
         DateOnly? endDate = null,
         string? otherSeriesName = null,
-        TournamentStatus? status = null)
+        TournamentStatus? status = null,
+        bool? statsEligible = null)
     {
         var start = startDate ?? ValidStartDate;
 
@@ -30,6 +31,7 @@ public static class StageTournamentFactsFactory
             StartDate = start,
             EndDate = endDate ?? (startDate is null ? ValidEndDate : start),
             OtherSeriesName = otherSeriesName,
+            StatsEligible = statsEligible ?? true,
         };
     }
 }

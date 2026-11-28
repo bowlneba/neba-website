@@ -67,9 +67,46 @@ internal static class SeriesAdvancementErrors
             ? "The point list is official. Recompute it from the Series page before changing it."
             : "The point list has not been computed yet.");
 
+    public static readonly Error PointsListBowlerNotFound = Error.Validation(
+        code: "Series.PointsList.BowlerNotFound",
+        description: "The selected bowler does not exist.");
+
     public static readonly Error PointsRequired = Error.Validation(
         code: "Series.PointsList.PointsRequired",
         description: "Enter the bowler's points, above zero.");
+
+    public static Error PointsTournamentNotFound => PointsTournament(
+        "Series.PointsList.TournamentNotFound", "The selected points tournament does not exist.");
+
+    public static Error PointsTournamentNotInSeason => PointsTournament(
+        "Series.PointsList.TournamentNotInSeason", "The points tournament must be in the Series' season.");
+
+    public static Error PointsTournamentNotStatsEligible => PointsTournament(
+        "Series.PointsList.TournamentNotStatsEligible", "The points tournament must count toward season stats.");
+
+    public static Error PointsTournamentCancelled => PointsTournament(
+        "Series.PointsList.TournamentCancelled", "The points tournament is cancelled.");
+
+    public static Error PointsTournamentBeforeLastQualifying => PointsTournament(
+        "Series.PointsList.TournamentBeforeLastQualifying",
+        "The points tournament cannot end before the last Qualifying tournament ends.");
+
+    public static Error PointsTournamentNotBeforeFinals => PointsTournament(
+        "Series.PointsList.TournamentNotBeforeFinals",
+        "The points tournament must end before the first Survivor or Placement tournament starts.");
+
+    public static readonly Error PointsTournamentClosed = Error.Conflict(
+        code: "Series.PointsList.TournamentClosed",
+        description: "The points tournament can no longer change: a later tournament is official.");
+
+    public static readonly Error PointsListConfirmationRequired = Error.Conflict(
+        code: "Series.PointsList.ConfirmationRequired",
+        description: "The point list is official. Changing its date resets it to Computed, and visitors stop seeing it. Confirm to continue.");
+
+    private static Error PointsTournament(string code, string description) => Error.Validation(
+        code: code,
+        description: description,
+        metadata: new Dictionary<string, object> { { SeriesErrors.PropertyKey, "Series.PointsListTournamentId" } });
 
     public static Error OfficialEarlierStageNotOfficial(int order) => Error.Conflict(
         code: "Series.Official.EarlierStageNotOfficial",

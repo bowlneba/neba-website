@@ -16,4 +16,7 @@ public sealed record SeriesInput
 
     /// <summary>The Finale, or null for a Series with none.</summary>
     public SeriesFinaleInput? Finale { get; init; }
+
+    /// <summary>The tournament whose end date the Bowler of the Year point list uses, or null for the last Qualifying tournament.</summary>
+    public string? PointsListTournamentId { get; init; }
 }

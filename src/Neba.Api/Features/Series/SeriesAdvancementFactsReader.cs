@@ -141,7 +141,11 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
             .Where(tournament => tournament.Id == pointsTournamentId)
             .Select(tournament => new
             {
+                tournament.Name,
+                tournament.SeasonId,
+                tournament.StatsEligible,
                 tournament.Status,
+                tournament.StartDate,
                 tournament.EndDate,
                 HasResults = tournament.Results.Any(),
             })
@@ -151,6 +155,20 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
             return null;
         }
 
+        // Carried only for a chosen tournament, so the Series can tell when it stops being a valid choice.
+        var chosen = series.PointsListTournamentId is null
+            ? null
+            : new StageTournamentFacts
+            {
+                TournamentId = pointsTournamentId,
+                TournamentName = pointsTournament.Name,
+                SeasonId = pointsTournament.SeasonId,
+                StatsEligible = pointsTournament.StatsEligible,
+                Status = pointsTournament.Status,
+                StartDate = pointsTournament.StartDate,
+                EndDate = pointsTournament.EndDate,
+            };
+
         var finished = pointsTournament.Status == TournamentStatus.Completed
             || pointsTournament.Status == TournamentStatus.Truncated;
 
@@ -159,7 +177,7 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
                 .AnyAsync(result => result.Tournament.Id == pointsTournamentId, cancellationToken);
         if (historical)
         {
-            return new BackfillFacts(pointsTournament.EndDate, false, []) { IsHistorical = true };
+            return new BackfillFacts(pointsTournament.EndDate, false, []) { IsHistorical = true, ChosenTournament = chosen };
         }
 
         var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(
@@ -168,7 +186,10 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
         return new BackfillFacts(
             pointsTournament.EndDate,
             finished && pointsTournament.HasResults && points.IsReady,
-            [.. points.Points.Select(row => new BowlerPointsFact(row.BowlerId, row.Points))]);
+            [.. points.Points.Select(row => new BowlerPointsFact(row.BowlerId, row.Points))])
+        {
+            ChosenTournament = chosen,
+        };
     }
 
     private async Task<IReadOnlyDictionary<BowlerId, BowlerSortName>> ReadSortNamesAsync(

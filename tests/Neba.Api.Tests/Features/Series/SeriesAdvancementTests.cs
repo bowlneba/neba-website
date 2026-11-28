@@ -567,6 +567,34 @@ public sealed class SeriesAdvancementTests(AppDbContextFixture fixture)
         (await StoredAsync(scenario)).Stages.ShouldAllBe(stage => stage.Status == StageStatus.Computed);
     }
 
+    [Fact(DisplayName = "RunForTournamentAsync should find a Series by the tournament that dates its point list")]
+    public async Task RunForTournamentAsync_ShouldFindASeries_ByItsPointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (scenario, script) = await SeedAsync();
+        var season = await _dbContext.Seasons.SingleAsync(ct);
+        var pointsTournament = await SeriesSeed.AddTournamentAsync(_dbContext, season, "Points Open", new DateOnly(2025, 2, 20), null, ct);
+        await _dbContext.Series.Where(s => s.Id == scenario.SeriesId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.PointsListTournamentId, (TournamentId?)pointsTournament.Id), ct);
+        var run = _harness.CreateRun(FactsReaderDoubles.Reading(script.Build));
+        var found = new List<SeriesId>();
+
+        // Act
+        await run.Run.RunForTournamentAsync(
+            pointsTournament.Id,
+            (series, _, _) =>
+            {
+                found.Add(series.Id);
+
+                return AdvanceResult.None;
+            },
+            ct);
+
+        // Assert
+        found.ShouldBe([scenario.SeriesId]);
+    }
+
     [Fact(DisplayName = "RunForTournamentAsync should throw so the job retries when the Series lock is busy")]
     public async Task RunForTournamentAsync_ShouldThrow_WhenLockIsBusy()
     {

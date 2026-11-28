@@ -70,6 +70,9 @@ public sealed record BackfillFacts(DateOnly AsOf, bool Ready, IReadOnlyList<Bowl
 {
     /// <summary>True for a pre-2026 points date. The list is then picked by hand.</summary>
     public bool IsHistorical { get; init; }
+
+    /// <summary>The chosen points tournament, or null when the list uses the last Qualifying tournament.</summary>
+    public StageTournamentFacts? ChosenTournament { get; init; }
 }
 
 /// <summary>A bowler's open Bowler of the Year points.</summary>
