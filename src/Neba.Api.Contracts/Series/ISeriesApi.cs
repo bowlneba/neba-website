@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.Series.CreatePointsListOverride;
 using Neba.Api.Contracts.Series.CreateSeries;
 using Neba.Api.Contracts.Series.CreateStageOverride;
 using Neba.Api.Contracts.Series.EditPayouts;
@@ -13,8 +14,10 @@ using Neba.Api.Contracts.Series.ListSeriesFinales;
 using Neba.Api.Contracts.Series.ListStageResults;
 using Neba.Api.Contracts.Series.ListStageSquads;
 using Neba.Api.Contracts.Series.MakeFinaleOfficial;
+using Neba.Api.Contracts.Series.MakePointsListOfficial;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
+using Neba.Api.Contracts.Series.RecomputePointsList;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
 using Neba.Api.Contracts.Series.ReplaceFinalist;
 using Neba.Api.Contracts.Series.SetFinaleOrder;
@@ -89,6 +92,22 @@ public interface ISeriesApi
     /// <summary>Removes an override. Requires Series.ManageAdvancement.</summary>
     [Delete("/series/{seriesId}/stages/{stageId}/overrides/{overrideId}")]
     Task<IApiResponse> RemoveStageOverrideAsync(string seriesId, string stageId, string overrideId, [Query] int version, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks the Bowler of the Year point list Official. Requires Series.MakeStageOfficial.</summary>
+    [Put("/series/{seriesId}/points-list/official")]
+    Task<IApiResponse> MakePointsListOfficialAsync(string seriesId, MakePointsListOfficialRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Recomputes from the Bowler of the Year point list to the end. Requires Series.EditSeries.</summary>
+    [Post("/series/{seriesId}/points-list/recomputations")]
+    Task<IApiResponse> RecomputePointsListAsync(string seriesId, RecomputePointsListRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds a bowler to the point list or clears one. Requires Series.ManageAdvancement.</summary>
+    [Post("/series/{seriesId}/points-list/overrides")]
+    Task<IApiResponse<CreatedStageOverrideResponse>> CreatePointsListOverrideAsync(string seriesId, CreatePointsListOverrideRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes a point list override. Requires Series.ManageAdvancement.</summary>
+    [Delete("/series/{seriesId}/points-list/overrides/{overrideId}")]
+    Task<IApiResponse> RemovePointsListOverrideAsync(string seriesId, string overrideId, [Query] int version, CancellationToken cancellationToken = default);
 
     /// <summary>Lists the result rows of the Series tournament, for the add-bowler picker. Requires Series.ManageAdvancement.</summary>
     [Get("/series/{seriesId}/stages/{stageId}/results")]

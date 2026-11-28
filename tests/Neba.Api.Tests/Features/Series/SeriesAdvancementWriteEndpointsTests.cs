@@ -11,8 +11,11 @@ using Microsoft.Extensions.Time.Testing;
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series;
+using Neba.Api.Contracts.Series.CreatePointsListOverride;
 using Neba.Api.Contracts.Series.CreateStageOverride;
+using Neba.Api.Contracts.Series.MakePointsListOfficial;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
+using Neba.Api.Contracts.Series.RecomputePointsList;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series;
@@ -251,6 +254,92 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
             StageUrl(seriesId, stageId, $"overrides/{overrideId}") + (version is null ? string.Empty : $"?version={version}"),
             token);
 
+    private Task<HttpResponseMessage> PointsListOfficialAsync(string seriesId, string? token, int version)
+        => SendAsync(
+            HttpMethod.Put,
+            $"/series/{seriesId}/points-list/official",
+            token,
+            new MakePointsListOfficialRequest { Id = seriesId, Official = new PointsListVersionInput { Version = version } });
+
+    private Task<HttpResponseMessage> PointsListRecomputeAsync(string seriesId, string? token, int version, bool confirm = false)
+        => SendAsync(
+            HttpMethod.Post,
+            $"/series/{seriesId}/points-list/recomputations",
+            token,
+            new RecomputePointsListRequest { Id = seriesId, Recomputation = RecomputeSeriesAdvancementInputFactory.Create(version, confirm) });
+
+    private Task<HttpResponseMessage> PointsListAddAsync(string seriesId, string? token, string bowlerId, int version, int? points = 250)
+        => SendAsync(
+            HttpMethod.Post,
+            $"/series/{seriesId}/points-list/overrides",
+            token,
+            new CreatePointsListOverrideRequest
+            {
+                Id = seriesId,
+                PointsListOverride = new CreatePointsListOverrideInput
+                {
+                    Kind = OverrideKindValues.Add,
+                    BowlerId = bowlerId,
+                    Points = points,
+                    Reason = "From the printed list.",
+                    Version = version,
+                },
+            });
+
+    private Task<HttpResponseMessage> PointsListRemoveAsync(string seriesId, string? token, string overrideId, int version)
+        => SendAsync(HttpMethod.Delete, $"/series/{seriesId}/points-list/overrides/{overrideId}?version={version}", token);
+
+    // ---- the point list ----
+
+    [Fact(DisplayName = "The point list routes should add and remove a pick, mark the list Official and recompute it after confirmation")]
+    public async Task PointsListEndpoints_ShouldChangeTheStoredList()
+    {
+        // Arrange
+        var scenario = await SeedAsync();
+        var token = Token("Webmaster");
+
+        // Act
+        using var added = await PointsListAddAsync(scenario.Id, token, scenario.Ninth.Value.ToString(), await VersionAsync(scenario.Series.Id));
+        var created = await added.Content.ReadFromJsonAsync<CreatedStageOverrideResponse>(TestContext.Current.CancellationToken);
+        var listedAfterAdd = (await StoredAsync(scenario.Series.Id)).FieldEntries.Where(e => e.IsBackfill).Select(e => e.BowlerId).ToList();
+        using var removed = await PointsListRemoveAsync(scenario.Id, token, created!.OverrideId, created.Version);
+        var listedAfterRemove = (await StoredAsync(scenario.Series.Id)).FieldEntries.Count(e => e.IsBackfill);
+        await MakeQualifyingStageOfficialAsync(scenario);
+        using var official = await PointsListOfficialAsync(scenario.Id, token, await VersionAsync(scenario.Series.Id));
+        var statusAfterOfficial = (await StoredAsync(scenario.Series.Id)).PointsListStatus;
+        using var unconfirmed = await PointsListRecomputeAsync(scenario.Id, token, await VersionAsync(scenario.Series.Id));
+        using var confirmed = await PointsListRecomputeAsync(scenario.Id, token, await VersionAsync(scenario.Series.Id), confirm: true);
+
+        // Assert
+        added.StatusCode.ShouldBe(HttpStatusCode.Created);
+        listedAfterAdd.ShouldBe([scenario.Ninth]);
+        removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        listedAfterRemove.ShouldBe(0);
+        official.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        statusAfterOfficial.ShouldBe(StageStatus.Official);
+        unconfirmed.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        confirmed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await StoredAsync(scenario.Series.Id)).PointsListStatus.ShouldBe(StageStatus.Computed);
+    }
+
+    [Theory(DisplayName = "Adding to the point list should refuse an unknown bowler with 422 and missing points with 400")]
+    [InlineData(true, 250, 422)]
+    [InlineData(false, null, 400)]
+    public async Task PointsListAdd_ShouldRefuseBadInput(bool unknownBowler, int? points, int expected)
+    {
+        // Arrange
+        var scenario = await SeedAsync();
+        var bowlerId = unknownBowler ? BowlerId.New().Value.ToString() : scenario.Ninth.Value.ToString();
+        var version = await VersionAsync(scenario.Series.Id);
+
+        // Act
+        using var response = await PointsListAddAsync(scenario.Id, Token("Webmaster"), bowlerId, version, points);
+
+        // Assert
+        ((int)response.StatusCode).ShouldBe(expected);
+        (await VersionAsync(scenario.Series.Id)).ShouldBe(version);
+    }
+
     // One valid call per endpoint, for the authentication and authorization matrix.
     private async Task<HttpResponseMessage> CallAsync(string endpoint, WriteScenario scenario, string? token)
     {
@@ -262,6 +351,10 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
             "PickSquad" => await PickSquadAsync(scenario.Id, scenario.StageId(2), token, scenario.OtherSquad.Value.ToString(), version),
             "CreateOverride" => await CreateOverrideAsync(scenario.Id, scenario.StageId(1), token, OverrideKindValues.Add, scenario.Ninth.Value.ToString(), version),
             "RemoveOverride" => await RemoveOverrideAsync(scenario.Id, scenario.StageId(1), token, scenario.OverrideId!.Value.Value.ToString(), version),
+            "PointsListOfficial" => await PointsListOfficialAsync(scenario.Id, token, version),
+            "PointsListRecompute" => await PointsListRecomputeAsync(scenario.Id, token, version),
+            "PointsListAdd" => await PointsListAddAsync(scenario.Id, token, scenario.Ninth.Value.ToString(), version),
+            "PointsListRemove" => await PointsListRemoveAsync(scenario.Id, token, Ulid.NewUlid().ToString(), version),
             _ => throw new ArgumentOutOfRangeException(nameof(endpoint), endpoint, "Unknown endpoint."),
         };
     }
@@ -290,6 +383,10 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
     [InlineData("PickSquad")]
     [InlineData("CreateOverride")]
     [InlineData("RemoveOverride")]
+    [InlineData("PointsListOfficial")]
+    [InlineData("PointsListRecompute")]
+    [InlineData("PointsListAdd")]
+    [InlineData("PointsListRemove")]
     public async Task Endpoint_ShouldReturn401_WhenAnonymous(string endpoint)
     {
         // Arrange
@@ -307,6 +404,10 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
     [InlineData("PickSquad")]
     [InlineData("CreateOverride")]
     [InlineData("RemoveOverride")]
+    [InlineData("PointsListOfficial")]
+    [InlineData("PointsListRecompute")]
+    [InlineData("PointsListAdd")]
+    [InlineData("PointsListRemove")]
     public async Task Endpoint_ShouldReturn403_ForMember(string endpoint)
     {
         // Arrange
