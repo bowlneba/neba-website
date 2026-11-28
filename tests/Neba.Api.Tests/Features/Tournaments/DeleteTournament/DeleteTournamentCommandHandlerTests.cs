@@ -186,6 +186,28 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         (await _dbContext.Tournaments.CountAsync(ct)).ShouldBe(1);
     }
 
+    [Fact(DisplayName = "HandleAsync returns a conflict error when a Series takes its points date from the tournament")]
+    public async Task HandleAsync_ShouldReturnConflictError_WhenTournamentIsAPointsDate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct);
+        var season = await _dbContext.Seasons.SingleAsync(ct);
+        var series = SeriesFactory.CreateFor(season, [], name: "Vincent Hall");
+        await _dbContext.Series.AddAsync(series, ct);
+        _dbContext.Entry(series).Property(s => s.PointsListTournamentId).CurrentValue = tournament.Id;
+        await _dbContext.SaveChangesAsync(ct);
+
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Tournament.IsSeriesStage");
+        (await _dbContext.Tournaments.CountAsync(ct)).ShouldBe(1);
+    }
+
     [Fact(DisplayName = "HandleAsync deletes the tournament once it is removed from its Series")]
     public async Task HandleAsync_ShouldDeleteTournament_AfterItIsRemovedFromItsSeries()
     {
