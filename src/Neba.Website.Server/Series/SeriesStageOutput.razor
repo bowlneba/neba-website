@@ -230,7 +230,11 @@ else
                                     <td class="series-output__num">@SeriesDisplay.OrdinalPlace(position.Position)</td>
                                     <td>@position.BowlerName</td>
                                     <td class="series-output__amount">
-                                        @if (position.PrizeAmount is { } prize)
+                                        @if (position.IsFinalist == true)
+                                        {
+                                            @SeriesDisplay.InTheFinale
+                                        }
+                                        else if (position.PrizeAmount is { } prize)
                                         {
                                             @SeriesDisplay.Money(prize)
                                         }

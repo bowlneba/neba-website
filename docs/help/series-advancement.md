@@ -81,7 +81,7 @@ A summary line says how many bowlers advance and how many bowled. The table list
 
 ### Placement Round
 
-A summary line says how many bowlers are ranked. The table lists each position, its prize amount and whether the bowler bowled. If the Series has a Finale, a **Finalist** column shows who is in. Finalist positions are provisional until the Finale is recorded. The card opens on its own while the round waits for review, and after the result is decided. Once the round is official, the card shows the standings and what was paid instead.
+A summary line says how many bowlers are ranked. The table lists each position, its prize amount and whether the bowler bowled. If the Series has a Finale, a **Finalist** column shows who is in. Finalist positions are provisional until the Finale is recorded, and finalists show **In the Finale** in place of an amount. The card opens on its own while the round waits for review, and after the result is decided. Once the round is official, the card shows the standings and what was paid instead.
 
 ## Mark a tournament official
 

@@ -375,11 +375,31 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         table.ClassList.ShouldContain("neba-data-table");
         table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Amount", "Tournament place", "Bowled", "Finalist"]);
         var rows = table.QuerySelectorAll("tbody tr").ToList();
-        Cells(rows[0]).ShouldBe(["1st", "Alice Adams", "Not set", "3rd", "Yes", "Yes"]);
+        Cells(rows[0]).ShouldBe(["1st", "Alice Adams", "In the Finale", "3rd", "Yes", "Yes"]);
         Cells(rows[1]).ShouldBe(["2nd", "Bea Brown", "Not set", "—", "No", "No"]);
         rows[0].ClassList.ShouldContain("series-output__in");
         rows[1].ClassList.ShouldContain("series-output__out");
         rows[1].ClassList.ShouldContain("series-output__cut");
+    }
+
+    [Fact(DisplayName = "Should show no prize amount for a finalist, and the prize amount below the cut")]
+    public async Task Placement_ShouldHidePrizeAmount_WhenFinalist()
+    {
+        // Arrange
+        var stage = StageAdvancementResponseFactory.Create(stageId: "p1", kind: "Placement", status: "Computed");
+        SeriesPositionResponse[] positions =
+        [
+            SeriesPositionResponseFactory.Create(bowlerId: "b1", position: 1, isFinalist: true, prizeAmount: 2000m),
+            SeriesPositionResponseFactory.Create(bowlerId: "b2", position: 2, isFinalist: false, prizeAmount: 500m),
+        ];
+
+        // Act
+        var cut = await RenderExpandedAsync("p1", [stage], positions);
+
+        // Assert
+        var rows = Output(cut, "p1").QuerySelectorAll("[data-testid='stage-positions'] tbody tr").ToList();
+        Cells(rows[0])[2].ShouldBe("In the Finale");
+        Cells(rows[1])[2].ShouldBe("$500");
     }
 
     [Fact(DisplayName = "Should omit the Finalist column but keep the phone table class when no position has a Finalist flag")]
