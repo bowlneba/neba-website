@@ -2,13 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Database;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
+using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Stats.GetSeasonStats;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
+using Neba.TestFactory.Series;
 using Neba.TestFactory.Stats;
 using Neba.TestFactory.Tournaments;
 
@@ -388,5 +391,55 @@ statsEligible: true, seasonId: season.Id);
         // Assert
         secondResult.IsError.ShouldBeFalse();
         secondResult.Value.BowlerStats.Single().BowlerOfTheYearPoints.ShouldBe(999);
+    }
+
+    [Fact(DisplayName = "HandleAsync adds each bowler's saved Series payouts of the season to tournament winnings, and no other season's")]
+    public async Task HandleAsync_ShouldAddSeriesPayoutsOfTheSeason_ToTournamentWinnings()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var paid = BowlerFactory.Create();
+        var unpaid = BowlerFactory.Create();
+        var season = SeasonFactory.Create(startDate: new DateOnly(2025, 1, 1), endDate: new DateOnly(2025, 12, 31));
+        var otherSeason = SeasonFactory.Create(startDate: new DateOnly(2024, 1, 1), endDate: new DateOnly(2024, 12, 31));
+        _dbContext.Bowlers.AddRange(paid, unpaid);
+        _dbContext.Seasons.AddRange(season, otherSeason);
+        _dbContext.BowlerSeasonStats.AddRange(
+            BowlerSeasonStatsFactory.Create(seasonId: season.Id, bowlerId: paid.Id, tournamentWinnings: 1000m),
+            BowlerSeasonStatsFactory.Create(seasonId: season.Id, bowlerId: unpaid.Id, tournamentWinnings: 200m));
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Two Series in the season and one in another season.
+        await AddSeriesWithPayoutAsync(season, "First", paid.Id, 175.50m, ct);
+        await AddSeriesWithPayoutAsync(season, "Second", paid.Id, 25m, ct);
+        await AddSeriesWithPayoutAsync(otherSeason, "Earlier", paid.Id, 900m, ct);
+
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.HandleAsync(new GetSeasonStatsQuery { SeasonYear = 2025 }, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var winnings = result.Value.BowlerStats.ToDictionary(stat => stat.BowlerId, stat => stat.TournamentWinnings);
+        winnings[paid.Id].ShouldBe(1200.50m);
+        winnings[unpaid.Id].ShouldBe(200m);
+    }
+
+    // Payouts are written only by marking a Stage Official, so this seeds the row directly.
+    private async Task AddSeriesWithPayoutAsync(Season season, string name, BowlerId bowlerId, decimal amount, CancellationToken ct)
+    {
+        var tournament = TournamentFactory.Create(name: name, seasonId: season.Id, startDate: season.StartDate, endDate: season.StartDate);
+        var series = SeriesFactory.CreateFor(season, [(tournament, StageKind.Placement, null, null, null)], name: name);
+        _dbContext.Tournaments.Add(tournament);
+        _dbContext.Series.Add(series);
+        await _dbContext.SaveChangesAsync(ct);
+
+        await _dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO app.series_payouts (series_id, position, bowler_id, amount)
+            SELECT s.id, 1, {bowlerId.ToString()}, {amount} FROM app.series s WHERE s.domain_id = {series.Id.ToString()}
+            """,
+            ct);
     }
 }
