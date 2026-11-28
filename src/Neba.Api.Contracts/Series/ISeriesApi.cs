@@ -1,5 +1,6 @@
 using Neba.Api.Contracts.Series.CreateSeries;
 using Neba.Api.Contracts.Series.CreateStageOverride;
+using Neba.Api.Contracts.Series.EditPayouts;
 using Neba.Api.Contracts.Series.EditPrizeFund;
 using Neba.Api.Contracts.Series.EditSeries;
 using Neba.Api.Contracts.Series.EditSeriesLogo;
@@ -101,4 +102,8 @@ public interface ISeriesApi
     /// <summary>Replaces the prize fund. Requires Series.ManagePayouts.</summary>
     [Put("/series/{seriesId}/prize-fund")]
     Task<IApiResponse> EditPrizeFundAsync(string seriesId, EditPrizeFundRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Corrects saved payouts. Requires Series.ManagePayouts.</summary>
+    [Put("/series/{seriesId}/payouts")]
+    Task<IApiResponse> EditPayoutsAsync(string seriesId, EditPayoutsRequest request, CancellationToken cancellationToken = default);
 }

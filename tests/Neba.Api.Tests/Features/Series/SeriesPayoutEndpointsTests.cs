@@ -154,4 +154,28 @@ public sealed class SeriesPayoutEndpointsTests(AppDbContextFixture fixture, Secu
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
+
+    [Theory(DisplayName = "PUT payouts should return 401 anonymous, 403 without Series.ManagePayouts and 409 for a position with no payout")]
+    [InlineData("anonymous", HttpStatusCode.Unauthorized)]
+    [InlineData("director", HttpStatusCode.Forbidden)]
+    [InlineData("manager", HttpStatusCode.Conflict)]
+    public async Task EditPayouts_ShouldEnforceAccessAndState(string caller, HttpStatusCode expected)
+    {
+        // Arrange
+        var series = await SeedAsync();
+        var id = series.Id.Value.ToString();
+        var token = caller switch
+        {
+            "director" => TournamentDirectorToken(),
+            "manager" => SeriesApiHost.ManagerToken(),
+            _ => null,
+        };
+        var request = EditPayoutsRequestFactory.Create(id, EditPayoutsInputFactory.Create(series.Version));
+
+        // Act
+        using var response = await SendAsync(HttpMethod.Put, $"/series/{id}/payouts", token, request);
+
+        // Assert
+        response.StatusCode.ShouldBe(expected);
+    }
 }

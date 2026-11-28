@@ -81,6 +81,51 @@ public sealed partial class Series
         return Finish(new FoldTrace { Changed = true, PayoutOnly = true });
     }
 
+    /// <summary>Corrects saved payouts, for example to split a tie. The prize fund does not change.</summary>
+    public ErrorOr<AdvanceResult> SetPayoutAmounts(IReadOnlyList<SeriesPayoutAmountDefinition> amounts, int expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(amounts);
+
+        var invalid = ValidatePayoutAmounts(amounts);
+        if (invalid.Count > 0)
+        {
+            return invalid;
+        }
+
+        var unpaid = amounts.Where(a => !_payouts.Exists(p => p.Position == a.Position))
+            .Select(a => a.Position).Order().ToArray();
+        var changed = amounts.Where(a => _payouts.Exists(p => p.Position == a.Position && p.Amount != a.Amount)).ToList();
+
+        if (unpaid.Length == 0 && changed.Count == 0)
+        {
+            return AdvanceResult.None; // before the version check, so a retry never conflicts
+        }
+
+        var version = EnsureVersion(expectedVersion);
+        if (version.IsError)
+        {
+            return version.Errors;
+        }
+
+        if (unpaid.Length > 0)
+        {
+            return SeriesPayoutErrors.NotPaid(unpaid);
+        }
+
+        foreach (var amount in changed)
+        {
+            _ = _payouts.Single(p => p.Position == amount.Position).ChangeAmount(amount.Amount).Value;
+        }
+
+        return Finish(new FoldTrace
+        {
+            Changed = true,
+            PayoutOnly = true,
+            PayoutsOrStandingsChanged = true,
+            PayoutsSaved = changed.Count,
+        });
+    }
+
     private static List<Error> ValidatePayoutAmounts(IReadOnlyList<SeriesPayoutAmountDefinition> amounts)
     {
         List<Error> invalid = [];

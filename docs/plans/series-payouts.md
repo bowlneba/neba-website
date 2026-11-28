@@ -110,7 +110,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 6. Pay positions when the Placement Round is Official
 - [x] 7. Count Series payouts in season winnings
 - [x] 8. Allow overriding amounts at Mark official
-- [ ] 9. Add correcting saved payouts
+- [x] 9. Add correcting saved payouts
 - [ ] 10. Add finalist replacement
 - [ ] 11. Add the Finale finishing order
 - [ ] 12. Add marking the Finale official
