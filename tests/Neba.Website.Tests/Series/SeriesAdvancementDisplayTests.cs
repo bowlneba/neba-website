@@ -57,16 +57,22 @@ public sealed class SeriesAdvancementDisplayTests
         css.ShouldBe(expected);
     }
 
-    [Fact(DisplayName = "SegmentTitle should name the Stage and its status")]
-    public void SegmentTitle_ShouldNameStageAndStatus()
+    [Fact(DisplayName = "Steps should put the point list after the last Qualifying tournament")]
+    public void Steps_ShouldPlaceThePointListAfterQualifying()
     {
         // Arrange
+        IReadOnlyList<StageAdvancementViewModel> stages =
+        [
+            StageAdvancementViewModelFactory.Create(id: "q", order: 1),
+            StageAdvancementViewModelFactory.Create(id: "s", order: 2, kind: "Survivor"),
+        ];
 
         // Act
-        var title = SeriesDisplay.SegmentTitle(3, "Official");
+        var steps = SeriesDisplay.Steps(stages, PointsListViewModelFactory.Create(status: "Computed"));
 
         // Assert
-        title.ShouldBe("3rd tournament: Official");
+        steps.Select(s => s.Title).ShouldBe(["1st tournament", "Bowler of the Year point list", "2nd tournament"]);
+        steps[1].Status.ShouldBe("Computed");
     }
 
     [Fact(DisplayName = "StageChip should name the kind and the Stage")]
@@ -200,77 +206,35 @@ public sealed class SeriesAdvancementDisplayTests
 
     // ---- Backfill label, Progress ----
 
-    [Fact(DisplayName = "BackfillLabel should show the date")]
-    public void BackfillLabel_ShouldShowDate()
-    {
-        // Arrange
-
-        // Act
-        var label = SeriesDisplay.BackfillLabel(new DateOnly(2025, 6, 14));
-
-        // Assert
-        label.ShouldBe("Bowler of the Year point list as of 6/14/2025");
-    }
-
-    [Fact(DisplayName = "BackfillLabel should be null for a missing date")]
-    public void BackfillLabel_ShouldBeNull_WhenMissing()
-    {
-        // Arrange & Act
-        var label = SeriesDisplay.BackfillLabel(null);
-
-        // Assert
-        label.ShouldBeNull();
-    }
-
-    [Fact(DisplayName = "Progress should count done and official Stages and say the Backfill has not run")]
-    public void Progress_ShouldCountStages_WhenBackfillNotRun()
+    [Fact(DisplayName = "Progress should count done and official steps, including the point list")]
+    public void Progress_ShouldCountSteps()
     {
         // Arrange
         IReadOnlyList<StageAdvancementViewModel> stages =
         [
             StageAdvancementViewModelFactory.Create(id: "a", order: 1, status: "Official"),
-            StageAdvancementViewModelFactory.Create(id: "b", order: 2, status: "Computed"),
-            StageAdvancementViewModelFactory.Create(id: "c", order: 3, status: "Pending"),
+            StageAdvancementViewModelFactory.Create(id: "b", order: 2, kind: "Survivor", status: "Pending"),
         ];
 
         // Act
-        var line = SeriesDisplay.Progress(stages, null);
+        var line = SeriesDisplay.Progress(SeriesDisplay.Steps(stages, PointsListViewModelFactory.Create(status: "Computed")));
 
         // Assert
-        line.Lead.ShouldBe("2 of 3 tournaments");
-        line.Detail.ShouldBe(" computed or official (1 official). Bowler of the Year point list not used yet.");
+        line.Lead.ShouldBe("2 of 3 steps");
+        line.Detail.ShouldBe(" computed or official (1 official).");
     }
 
-    [Fact(DisplayName = "Progress should show the Backfill date and a singular Stage")]
-    public void Progress_ShouldShowBackfillDate_ForOneStage()
+    [Fact(DisplayName = "Progress should use a singular step and count only the tournaments with no point list")]
+    public void Progress_ShouldUseSingular_ForOneStep()
     {
         // Arrange
         IReadOnlyList<StageAdvancementViewModel> stages = [StageAdvancementViewModelFactory.Create(status: "Official")];
 
         // Act
-        var line = SeriesDisplay.Progress(stages, new DateOnly(2025, 6, 14));
+        var line = SeriesDisplay.Progress(SeriesDisplay.Steps(stages, null));
 
         // Assert
-        line.Lead.ShouldBe("1 of 1 tournament");
-        line.Detail.ShouldBe(" computed or official (1 official). Bowler of the Year point list used as of 6/14/2025.");
-    }
-
-    [Fact(DisplayName = "Progress should use the plural for eleven Stages")]
-    public void Progress_ShouldUsePlural_ForElevenStages()
-    {
-        // Arrange
-        IReadOnlyList<StageAdvancementViewModel> stages =
-        [
-            .. Enumerable.Range(1, 4).Select(order => StageAdvancementViewModelFactory.Create(id: $"c{order}", order: order, status: "Computed")),
-            .. Enumerable.Range(5, 7).Select(order => StageAdvancementViewModelFactory.Create(id: $"p{order}", order: order, status: "Pending")),
-        ];
-
-        // Act
-        var line = SeriesDisplay.Progress(stages, null);
-
-        // Assert
-        line.Lead.ShouldBe("4 of 11 tournaments");
-        line.Detail.ShouldBe(" computed or official (0 official). Bowler of the Year point list not used yet.");
+        line.Lead.ShouldBe("1 of 1 step");
     }
 
     // ---- Expand label and pending reason ----
@@ -374,20 +338,6 @@ public sealed class SeriesAdvancementDisplayTests
         label.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "EntriesHeading should mention the Backfill only for the last Qualifying Stage")]
-    [InlineData(true, "Field entries from this tournament, then the Bowler of the Year point list", TestDisplayName = "last Qualifying tournament mentions the point list")]
-    [InlineData(false, "Field entries from this tournament", TestDisplayName = "other tournaments do not")]
-    public void EntriesHeading_ShouldReflectLastQualifying(bool isLastQualifying, string expected)
-    {
-        // Arrange
-
-        // Act
-        var heading = SeriesDisplay.EntriesHeading(isLastQualifying);
-
-        // Assert
-        heading.ShouldBe(expected);
-    }
-
     [Theory(DisplayName = "OrdinalPlace should ordinalize a place and show an em dash for none")]
     [InlineData(null, "—")]
     [InlineData(1, "1st")]
@@ -406,10 +356,10 @@ public sealed class SeriesAdvancementDisplayTests
         label.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "ClearPlace should say the ordinal place and Backfill for none")]
+    [Theory(DisplayName = "ClearPlace should say the ordinal place, or that an admin added the bowler")]
     [InlineData(7, "7th place", TestDisplayName = "a place of 7")]
     [InlineData(22, "22nd place", TestDisplayName = "a place of 22")]
-    [InlineData(null, "Bowler of the Year point list", TestDisplayName = "no place")]
+    [InlineData(null, "Added by admin", TestDisplayName = "no place")]
     public void ClearPlace_ShouldDescribePlace(int? place, string expected)
     {
         // Arrange
@@ -421,7 +371,7 @@ public sealed class SeriesAdvancementDisplayTests
         label.ShouldBe(expected);
     }
 
-    [Fact(DisplayName = "EntrySource should say Added by admin for an override entry, even a Backfill-shaped one")]
+    [Fact(DisplayName = "EntrySource should say Added by admin for an override entry")]
     public void EntrySource_ShouldSayAdmin_ForOverride()
     {
         // Arrange
@@ -432,19 +382,6 @@ public sealed class SeriesAdvancementDisplayTests
 
         // Assert
         source.ShouldBe("Added by admin");
-    }
-
-    [Fact(DisplayName = "EntrySource should say Backfill for a Backfill entry")]
-    public void EntrySource_ShouldSayBackfill()
-    {
-        // Arrange
-        var entry = FieldEntryViewModelFactory.Create(isBackfill: true);
-
-        // Act
-        var source = SeriesDisplay.EntrySource(entry);
-
-        // Assert
-        source.ShouldBe("Bowler of the Year point list");
     }
 
     [Fact(DisplayName = "EntrySource should say Qualifier for a Stage entry")]
@@ -471,19 +408,6 @@ public sealed class SeriesAdvancementDisplayTests
 
         // Assert
         css.ShouldBe("series-src--admin");
-    }
-
-    [Fact(DisplayName = "SourceClass should name the Backfill class for a Backfill entry")]
-    public void SourceClass_ShouldNameBackfill()
-    {
-        // Arrange
-        var entry = FieldEntryViewModelFactory.Create(isBackfill: true);
-
-        // Act
-        var css = SeriesDisplay.SourceClass(entry);
-
-        // Assert
-        css.ShouldBe("series-src--backfill");
     }
 
     [Fact(DisplayName = "SourceClass should be empty for a Qualifier entry")]

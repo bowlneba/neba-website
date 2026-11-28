@@ -28,6 +28,8 @@ internal sealed class GetSeriesQueryHandler(AppDbContext appDbContext, IFileStor
                     IsLocked = series.Stages.Any(s => s.Status != StageStatus.Pending),
                     series.Logo,
                     series.Finale,
+                    series.PointsListTournamentId,
+                    series.PointsListStatus,
                 })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -91,6 +93,10 @@ internal sealed class GetSeriesQueryHandler(AppDbContext appDbContext, IFileStor
             SeasonStartDate = header.StartDate,
             SeasonEndDate = header.EndDate,
             IsLocked = header.IsLocked,
+            PointsListTournamentId = header.PointsListTournamentId,
+            PointsListStatus = header.PointsListStatus.Name,
+            CanChangePointsListTournament = !SeriesAdvancementRules.PointsTournamentClosed(
+                stages.Select(s => (s.Order, s.Kind, s.Status))),
             Finale = finale,
             LogoUrl = header.Logo is null ? null : fileStorageService.GetBlobUri(header.Logo.Container, header.Logo.Path),
             LogoContainer = header.Logo?.Container,

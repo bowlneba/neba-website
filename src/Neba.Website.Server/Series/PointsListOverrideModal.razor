@@ -1,0 +1,128 @@
+@using Neba.Api.Contracts.Bowlers
+@using Neba.Website.Server.Services
+@implements IDisposable
+
+@inject ApiExecutor ApiExecutor
+@inject IBowlersApi BowlersApi
+
+@* The point list's Add and Clear dialog. Any bowler may be added, so this one searches by name. *@
+<StageOverrideModal IsOpen="IsOpen"
+                    Kind="@Kind"
+                    Lead="@SeriesDisplay.PointsListOverrideLead(Kind)"
+                    AskPoints="true"
+                    BowlerId="@Entry?.BowlerId"
+                    BowlerName="@(Entry?.BowlerName ?? string.Empty)"
+                    ClearDetail="@SeriesDisplay.PointsCount(Entry?.Points ?? 0)"
+                    Choices="@_choices"
+                    FilterTextChanged="@SearchAsync"
+                    NoResultsText="@NoResultsText"
+                    OnClose="OnClose"
+                    OnSubmitRequestedAsync="OnSubmitRequestedAsync" />
+
+@code {
+    private const int MinimumSearchLength = 3;
+    private const int DebounceMilliseconds = 300;
+
+    private IReadOnlyList<StageResultViewModel> _choices = [];
+    private string _searchText = string.Empty;
+    private bool _searchFailed;
+    private bool _wasOpen;
+    private CancellationTokenSource? _debounce;
+
+    /// <summary>True when the dialog shows.</summary>
+    [Parameter, EditorRequired]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Add or Clear (<see cref="OverrideKinds"/>).</summary>
+    [Parameter, EditorRequired]
+    public string Kind { get; set; } = OverrideKinds.Add;
+
+    /// <summary>Clear only: the bowler to clear.</summary>
+    [Parameter]
+    public PointsListEntryViewModel? Entry { get; set; }
+
+    /// <summary>Narrows search results to bowlers who can still be added.</summary>
+    [Parameter, EditorRequired]
+    public Func<IReadOnlyList<StageResultViewModel>, IReadOnlyList<StageResultViewModel>> Candidates { get; set; } = default!;
+
+    /// <summary>Raised when the dialog asks to close.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Sends the change; see <see cref="StageOverrideModal.OnSubmitRequestedAsync"/>.</summary>
+    [Parameter, EditorRequired]
+    public Func<StageOverrideSubmission, Task<ErrorOr.ErrorOr<ErrorOr.Success>>> OnSubmitRequestedAsync { get; set; } = default!;
+
+    private string NoResultsText
+    {
+        get
+        {
+            if (_searchFailed)
+            {
+                return "Search is unavailable right now. Try again in a moment.";
+            }
+
+            return _searchText.Length < MinimumSearchLength
+                ? "Type at least 3 letters to search."
+                : "No bowler found. Bowlers already in the field are not listed.";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _choices = []; // each open starts clean
+            _searchText = string.Empty;
+            _searchFailed = false;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SearchAsync(string text)
+    {
+        _searchText = text.Trim();
+
+        if (_debounce is not null)
+        {
+            await _debounce.CancelAsync();
+            _debounce.Dispose();
+            _debounce = null;
+        }
+
+        if (_searchText.Length < MinimumSearchLength)
+        {
+            // The chosen bowler stays among the choices, so the picker can still show the name.
+            _searchFailed = false;
+            return;
+        }
+
+        var search = _debounce = new CancellationTokenSource();
+
+        try
+        {
+            await Task.Delay(DebounceMilliseconds, search.Token);
+            var result = await ApiExecutor.ExecuteAsync("BowlersApi", "SearchBowlers",
+                ct => BowlersApi.SearchBowlersAsync(_searchText, ct), search.Token);
+
+            if (search.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _searchFailed = result.IsError;
+            _choices = result.IsError ? [] : Candidates([.. result.Value.Items.Select(bowler => bowler.ToChoice())]);
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer keystroke replaced this search.
+        }
+    }
+
+    public void Dispose()
+    {
+        _debounce?.Cancel();
+        _debounce?.Dispose();
+    }
+}

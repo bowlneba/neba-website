@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
+using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.CreateStageOverride;
@@ -62,6 +63,7 @@ internal sealed class SeriesDetailHost : IDisposable
         SetupAdvancers(SeriesAdvancersResponseFactory.Create([]));
 
         Ctx.Services.AddSingleton(Api.Object);
+        Ctx.Services.AddSingleton(Bowlers.Object);
         Ctx.Services.AddSingleton(TimeZone.Object);
         Ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         Ctx.Services.AddSingleton(Toasts);
@@ -75,6 +77,8 @@ internal sealed class SeriesDetailHost : IDisposable
     public Mock<ISeriesApi> Api { get; } = new(MockBehavior.Strict);
 
     public Mock<IClientTimeZoneService> TimeZone { get; } = new(MockBehavior.Strict);
+
+    public Mock<IBowlersApi> Bowlers { get; } = new(MockBehavior.Strict);
 
     public ToastService Toasts { get; } = new();
 

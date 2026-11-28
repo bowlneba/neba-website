@@ -2,6 +2,7 @@ using ErrorOr;
 
 using FastEndpoints;
 
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.GetSeriesAdvancement;
 using Neba.Api.Features.Tournaments.Domain;
@@ -41,7 +42,23 @@ public sealed class GetSeriesAdvancementEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var dto = SeriesAdvancementDtoFactory.Bogus(1, 101).Single();
+        var dto = SeriesAdvancementDtoFactory.Bogus(1, 101).Single() with
+        {
+            PointsList = new AdvancementPointsListDto
+            {
+                TournamentId = new TournamentId("01000000000000000000000031"),
+                TournamentName = "Points Open",
+                TournamentEndDate = new DateOnly(2025, 6, 28),
+                IsChosenTournament = false,
+                Status = "Computed",
+                IsStale = false,
+                AsOf = new DateOnly(2025, 6, 28),
+                VacancyCount = 1,
+                CanMakeOfficial = true,
+                Entries = [new PointsListEntryDto(new BowlerId("01000000000000000000000032"), "Pat Point", 412)],
+                Overrides = [],
+            },
+        };
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancementQuery>(), ct)).ReturnsAsync(dto);
         var endpoint = Factory.Create<GetSeriesAdvancementEndpoint>(handler.Object);
@@ -80,8 +97,32 @@ public sealed class GetSeriesAdvancementEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var stageId = SeriesStageId.New();
-        var entry = FieldEntryDtoFactory.Create(bowlerName: "Entry Name", sourceStageId: stageId, place: 3, backfillPoints: 12, viaOverride: true);
-        var backfill = FieldEntryDtoFactory.Create(bowlerName: "Backfill Name");
+        var entry = FieldEntryDtoFactory.Create(bowlerName: "Entry Name", sourceStageId: stageId, place: 3, viaOverride: true);
+        var listBowler = BowlerId.New();
+        var overrideId = StageOverrideId.New();
+        var pointsTournament = TournamentId.New();
+        var pointsList = new AdvancementPointsListDto
+        {
+            TournamentId = pointsTournament,
+            TournamentName = "Points Open",
+            TournamentEndDate = new DateOnly(2025, 6, 28),
+            IsChosenTournament = true,
+            Status = "Official",
+            IsStale = true,
+            Problem = "The points tournament is cancelled.",
+            AsOf = new DateOnly(2025, 6, 28),
+            VacancyCount = 3,
+            ComputedAt = new DateTimeOffset(2025, 6, 29, 1, 0, 0, TimeSpan.Zero),
+            OfficialAt = new DateTimeOffset(2025, 6, 29, 2, 0, 0, TimeSpan.Zero),
+            CanMakeOfficial = true,
+            Entries = [new PointsListEntryDto(listBowler, "List Name", 412)],
+            Overrides =
+            [
+                new PointsListOverrideDto(
+                    overrideId, listBowler, "List Name", "Add", 412, "Printed list.", "admin-2",
+                    new DateTimeOffset(2025, 6, 29, 3, 0, 0, TimeSpan.Zero), true),
+            ],
+        };
         var stageOverride = StageOverrideDtoFactory.Create(
             bowlerName: "Override Name", kind: "Clear", reason: "Moved.", createdBy: "admin-1",
             createdAt: new DateTimeOffset(2025, 4, 1, 8, 0, 0, TimeSpan.Zero), applied: false);
@@ -94,9 +135,9 @@ public sealed class GetSeriesAdvancementEndpointTests
             canMakeOfficial: true,
             officialAt: new DateTimeOffset(2025, 3, 3, 12, 0, 0, TimeSpan.Zero),
             slotCount: 9, vacantSlotCount: 2, tournamentStatus: "Truncated", resolvedSquadId: squadId,
-            entries: [entry, backfill], overrides: [stageOverride], survivorOutcomes: [outcome]);
+            entries: [entry], overrides: [stageOverride], survivorOutcomes: [outcome]);
         var dto = SeriesAdvancementDtoFactory.Create(
-            version: 7, backfillAsOf: new DateOnly(2025, 6, 28), targetField: 11, stages: [stage], positions: [position]);
+            version: 7, targetField: 11, stages: [stage], positions: [position], pointsList: pointsList);
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancementQuery>(), ct)).ReturnsAsync(dto);
         var endpoint = Factory.Create<GetSeriesAdvancementEndpoint>(handler.Object);
@@ -107,8 +148,35 @@ public sealed class GetSeriesAdvancementEndpointTests
         // Assert
         var response = endpoint.Response;
         response.Version.ShouldBe(7);
-        response.BackfillAsOf.ShouldBe(new DateOnly(2025, 6, 28));
         response.TargetField.ShouldBe(11);
+
+        var list = response.PointsList.ShouldNotBeNull();
+        list.TournamentId.ShouldBe(pointsTournament.Value.ToString());
+        list.TournamentName.ShouldBe("Points Open");
+        list.TournamentEndDate.ShouldBe(new DateOnly(2025, 6, 28));
+        list.IsChosenTournament.ShouldBeTrue();
+        list.Status.ShouldBe("Official");
+        list.IsStale.ShouldBeTrue();
+        list.Problem.ShouldBe("The points tournament is cancelled.");
+        list.AsOf.ShouldBe(new DateOnly(2025, 6, 28));
+        list.VacancyCount.ShouldBe(3);
+        list.ComputedAt.ShouldBe(pointsList.ComputedAt);
+        list.OfficialAt.ShouldBe(pointsList.OfficialAt);
+        list.CanMakeOfficial.ShouldBeTrue();
+        var listEntry = list.Entries.Single();
+        listEntry.BowlerId.ShouldBe(listBowler.Value.ToString());
+        listEntry.BowlerName.ShouldBe("List Name");
+        listEntry.Points.ShouldBe(412);
+        var pick = list.Overrides.Single();
+        pick.OverrideId.ShouldBe(overrideId.Value.ToString());
+        pick.BowlerId.ShouldBe(listBowler.Value.ToString());
+        pick.BowlerName.ShouldBe("List Name");
+        pick.Kind.ShouldBe("Add");
+        pick.Points.ShouldBe(412);
+        pick.Reason.ShouldBe("Printed list.");
+        pick.CreatedBy.ShouldBe("admin-2");
+        pick.CreatedAt.ShouldBe(new DateTimeOffset(2025, 6, 29, 3, 0, 0, TimeSpan.Zero));
+        pick.Applied.ShouldBeTrue();
 
         var mappedStage = response.Stages.Single();
         mappedStage.StageId.ShouldBe(stageId.Value.ToString());
@@ -126,18 +194,12 @@ public sealed class GetSeriesAdvancementEndpointTests
         mappedStage.TournamentStatus.ShouldBe("Truncated");
         mappedStage.ResolvedSquadId.ShouldBe(squadId.Value.ToString());
 
-        mappedStage.Entries.Count.ShouldBe(2);
-        var mappedEntry = mappedStage.Entries[0];
+        var mappedEntry = mappedStage.Entries.Single();
         mappedEntry.BowlerId.ShouldBe(entry.BowlerId.Value.ToString());
         mappedEntry.BowlerName.ShouldBe("Entry Name");
         mappedEntry.SourceStageId.ShouldBe(stageId.Value.ToString());
         mappedEntry.Place.ShouldBe(3);
-        mappedEntry.BackfillPoints.ShouldBe(12);
         mappedEntry.ViaOverride.ShouldBeTrue();
-        var mappedBackfill = mappedStage.Entries[1];
-        mappedBackfill.SourceStageId.ShouldBeNull();
-        mappedBackfill.Place.ShouldBeNull();
-        mappedBackfill.BackfillPoints.ShouldBe(backfill.BackfillPoints);
 
         var mappedOverride = mappedStage.Overrides.Single();
         mappedOverride.OverrideId.ShouldBe(stageOverride.OverrideId.Value.ToString());
@@ -177,7 +239,7 @@ public sealed class GetSeriesAdvancementEndpointTests
         await endpoint.HandleAsync(new GetSeriesAdvancementRequest { SeriesId = ValidId }, ct);
 
         // Assert
-        endpoint.Response.BackfillAsOf.ShouldBeNull();
+        endpoint.Response.PointsList.ShouldBeNull();
         endpoint.Response.Positions.ShouldBeEmpty();
         var stage = endpoint.Response.Stages.Single();
         stage.ComputedAt.ShouldBeNull();

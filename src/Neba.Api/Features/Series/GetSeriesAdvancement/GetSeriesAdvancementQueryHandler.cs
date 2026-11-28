@@ -19,17 +19,12 @@ internal sealed class GetSeriesAdvancementQueryHandler(
             return SeriesErrors.NotFound(query.SeriesId);
         }
 
-        var lastQualifying = rows.Stages.Where(s => s.Kind == StageKind.Qualifying).MaxBy(s => s.Order);
-
         var ordered = rows.Stages.OrderBy(s => s.Order).ToList();
 
         var stages = ordered.ConvertAll(stage =>
         {
-            var isLastQualifying = stage.StageId == lastQualifying?.StageId;
-
-            // The Backfill belongs to the last Qualifying Stage.
             var entries = rows.FieldEntries
-                .Where(e => e.SourceStageId == stage.StageId || (isLastQualifying && e.SourceStageId is null))
+                .Where(e => e.SourceStageId == stage.StageId)
                 .InFieldOrder(
                     e => e.Place,
                     e => e.BackfillPoints,
@@ -37,7 +32,7 @@ internal sealed class GetSeriesAdvancementQueryHandler(
                     e => e.BowlerName.FirstName,
                     e => e.BowlerId.Value)
                 .Select(e => new FieldEntryDto(
-                    e.BowlerId, e.BowlerName.ToDisplayName(), e.SourceStageId, e.Place, e.BackfillPoints, e.ViaOverride))
+                    e.BowlerId, e.BowlerName.ToDisplayName(), stage.StageId, e.Place, e.ViaOverride))
                 .ToList();
 
             int? vacant = stage.SlotCount is { } slots
@@ -143,9 +138,68 @@ internal sealed class GetSeriesAdvancementQueryHandler(
                         finalists.Count > 0 && finalists.TrueForAll(p => p.FinalePosition is not null)) is null);
         }
 
-        return new SeriesAdvancementDto(rows.Header.Version, rows.Header.BackfillAsOf, targetField, stages, positions)
+        return new SeriesAdvancementDto(rows.Header.Version, targetField, stages, positions)
         {
             Finale = finale,
+            PointsList = PointsListOf(rows),
         };
     }
+
+    private static AdvancementPointsListDto? PointsListOf(SeriesAdvancementRows rows)
+    {
+        if (rows.PointsTournament is not { } tournament)
+        {
+            return null;
+        }
+
+        var qualifying = rows.Stages.Where(s => s.Kind == StageKind.Qualifying).OrderBy(s => s.Order).ToList();
+        var last = qualifying[^1];
+        var header = rows.Header;
+
+        var problem = header.PointsListIsChosen
+            ? SeriesAdvancementRules.PointsTournamentProblem(
+                header.SeasonId, tournament, last.TournamentId, LastQualifyingEnd(rows, last, tournament), rows.FinalsStartDate)
+            : null;
+
+        int? vacancies = qualifying.TrueForAll(s => s.SlotCount is not null)
+            ? qualifying.Sum(s => s.SlotCount!.Value - rows.FieldEntries.Count(e => e.SourceStageId == s.StageId && !e.ViaOverride))
+            : null;
+
+        return new AdvancementPointsListDto
+        {
+            TournamentId = tournament.TournamentId,
+            TournamentName = tournament.TournamentName,
+            TournamentEndDate = tournament.EndDate,
+            IsChosenTournament = header.PointsListIsChosen,
+            Status = header.PointsListStatus.Name,
+            IsStale = header.PointsListIsStale,
+            Problem = problem?.Description,
+            AsOf = header.BackfillAsOf,
+            VacancyCount = vacancies,
+            ComputedAt = header.PointsListComputedAt,
+            OfficialAt = header.PointsListOfficialAt,
+            CanMakeOfficial = header.PointsListStatus == StageStatus.Computed
+                && !header.PointsListIsStale
+                && qualifying.TrueForAll(s => s.Status == StageStatus.Official),
+            Entries = [.. rows.FieldEntries
+                .Where(e => e.SourceStageId is null)
+                .InFieldOrder(
+                    e => e.Place,
+                    e => e.BackfillPoints,
+                    e => e.BowlerName.LastName,
+                    e => e.BowlerName.FirstName,
+                    e => e.BowlerId.Value)
+                .Select(e => new PointsListEntryDto(e.BowlerId, e.BowlerName.ToDisplayName(), e.BackfillPoints ?? 0))],
+            Overrides = [.. rows.PointsOverrides
+                .OrderBy(o => o.CreatedAt)
+                .ThenBy(o => o.OverrideId.Value)
+                .Select(o => new PointsListOverrideDto(
+                    o.OverrideId, o.BowlerId, o.BowlerName.ToDisplayName(), o.Kind.Name, o.Points,
+                    o.Reason, o.CreatedBy, o.CreatedAt, o.Applied))],
+        };
+    }
+
+    private static DateOnly LastQualifyingEnd(
+        SeriesAdvancementRows rows, AdvancementStageRow last, StageTournamentFacts chosen)
+        => chosen.TournamentId == last.TournamentId ? chosen.EndDate : rows.LastQualifyingEndDate!.Value;
 }

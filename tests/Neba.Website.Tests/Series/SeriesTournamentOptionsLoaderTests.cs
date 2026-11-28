@@ -63,6 +63,7 @@ public sealed class SeriesTournamentOptionsLoaderTests : IDisposable
             TournamentType = "Singles",
             Status = status,
             TitleEligible = true,
+            StatsEligible = true,
             TeamSize = teamSize,
         };
 

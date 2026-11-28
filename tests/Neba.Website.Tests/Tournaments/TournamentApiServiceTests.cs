@@ -168,6 +168,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Singles",
             Status = "Completed",
             TitleEligible = true,
+            StatsEligible = true,
         };
         SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
 
@@ -206,6 +207,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Doubles",
             Status = "Scheduled",
             TitleEligible = false,
+            StatsEligible = true,
             TeamSize = 2,
             DefendingChampions =
             [
@@ -249,6 +251,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Doubles",
             Status = "Scheduled",
             TitleEligible = false,
+            StatsEligible = true,
             TeamSize = 2,
             NextTournamentId = "01000000000000000000000003",
             DefendingChampions = [DefendingTeamResponseFactory.Create(consecutiveTitles: 3)],
@@ -287,6 +290,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Singles",
             Status = "Scheduled",
             TitleEligible = false,
+            StatsEligible = true,
         };
         SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
 
@@ -322,6 +326,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Singles",
             Status = status,
             TitleEligible = titleEligible,
+            StatsEligible = true,
         };
         SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
 
@@ -394,6 +399,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Singles",
             Status = "Scheduled",
             TitleEligible = false,
+            StatsEligible = true,
         };
         SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
 
@@ -417,8 +423,8 @@ public sealed class TournamentApiServiceTests
         };
         SetupUpcomingSuccess(
         [
-            new SeasonTournamentResponse { Id = "t1", Name = "December Singles", StartDate = new DateOnly(2026, 12, 12), EndDate = new DateOnly(2026, 12, 12), TournamentType = "Singles", Status = "Scheduled", TitleEligible = false },
-            new SeasonTournamentResponse { Id = "t2", Name = "January Doubles", StartDate = new DateOnly(2027, 1, 16), EndDate = new DateOnly(2027, 1, 17), TournamentType = "Doubles", Status = "Scheduled", TitleEligible = false },
+            new SeasonTournamentResponse { Id = "t1", Name = "December Singles", StartDate = new DateOnly(2026, 12, 12), EndDate = new DateOnly(2026, 12, 12), TournamentType = "Singles", Status = "Scheduled", TitleEligible = false, StatsEligible = true },
+            new SeasonTournamentResponse { Id = "t2", Name = "January Doubles", StartDate = new DateOnly(2027, 1, 16), EndDate = new DateOnly(2027, 1, 17), TournamentType = "Doubles", Status = "Scheduled", TitleEligible = false, StatsEligible = true },
         ]);
 
         // Act
@@ -436,7 +442,7 @@ public sealed class TournamentApiServiceTests
         // Arrange
         SetupUpcomingSuccess(
         [
-            new SeasonTournamentResponse { Id = "t1", Name = "Orphan", StartDate = new DateOnly(2028, 3, 4), EndDate = new DateOnly(2028, 3, 4), TournamentType = "Singles", Status = "Scheduled", TitleEligible = false },
+            new SeasonTournamentResponse { Id = "t1", Name = "Orphan", StartDate = new DateOnly(2028, 3, 4), EndDate = new DateOnly(2028, 3, 4), TournamentType = "Singles", Status = "Scheduled", TitleEligible = false, StatsEligible = true },
         ]);
 
         // Act

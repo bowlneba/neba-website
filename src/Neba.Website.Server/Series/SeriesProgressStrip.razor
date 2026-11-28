@@ -1,7 +1,7 @@
 <div class="series-strip" aria-hidden="true" data-testid="series-strip">
-    @foreach (var stage in Stages)
+    @foreach (var step in Steps)
     {
-        <span @key="stage.Id" class="@SeriesDisplay.SegmentClass(stage.Status)" title="@SeriesDisplay.SegmentTitle(stage.Order, stage.Status)"></span>
+        <span @key="step.Key" class="@SeriesDisplay.SegmentClass(step.Status)" title="@(step.Title + ": " + step.Status)"></span>
     }
 </div>
 <div class="series-strip-legend">
@@ -16,9 +16,11 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<StageAdvancementViewModel> Stages { get; set; } = [];
 
-    /// <summary>The Backfill as-of date; null until the Backfill ran.</summary>
+    /// <summary>The point list, counted as a step; null when the Series has none.</summary>
     [Parameter]
-    public DateOnly? BackfillAsOf { get; set; }
+    public PointsListViewModel? PointsList { get; set; }
 
-    private SummaryLine Progress => SeriesDisplay.Progress(Stages, BackfillAsOf);
+    private IReadOnlyList<(string Key, string Title, string Status)> Steps => SeriesDisplay.Steps(Stages, PointsList);
+
+    private SummaryLine Progress => SeriesDisplay.Progress(Steps);
 }

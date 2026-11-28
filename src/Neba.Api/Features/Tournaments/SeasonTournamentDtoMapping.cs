@@ -17,6 +17,7 @@ internal static class SeasonTournamentDtoMapping
                 TournamentType = tournament.TournamentType,
                 Status = tournament.Status,
                 TitleEligible = tournament.TitleEligible,
+                StatsEligible = tournament.StatsEligible,
                 EntryFee = tournament.EntryFee,
                 RegistrationUrl = tournament.RegistrationUrl,
                 AddedMoney = tournament.AddedMoney,

@@ -6,6 +6,8 @@
   SeasonStartDate: Date_1,
   SeasonEndDate: Date_2,
   IsLocked: true,
+  PointsListStatus: Pending,
+  CanChangePointsListTournament: true,
   Stages: [
     {
       Id: <ulid>,

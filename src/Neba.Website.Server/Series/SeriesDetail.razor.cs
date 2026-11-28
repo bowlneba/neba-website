@@ -29,7 +29,8 @@ public partial class SeriesDetail
 
     private sealed record MakeOfficialTarget(string StageId, int Order);
 
-    private sealed record RecomputeTarget(string StageId, int Order, IReadOnlyList<int> OfficialOrders);
+    // A null StageId means the point list.
+    private sealed record RecomputeTarget(string? StageId, int Order, IReadOnlyList<int> OfficialOrders, bool IncludesPointsList = false);
 
     private sealed record RemoveTarget(string StageId, int Order, StageOverrideViewModel Override);
 
@@ -70,15 +71,25 @@ public partial class SeriesDetail
 
     private SeriesStageViewModel? OverrideDetail => _overrideTarget is { } target ? _model?.Stages.FirstOrDefault(s => s.Id == target.StageId) : null;
 
+    private string OverrideLead => SeriesDisplay.OverrideLead(
+        _overrideTarget?.Kind ?? OverrideKinds.Add, OverrideStage?.Order ?? 0, OverrideDetail?.TournamentName ?? string.Empty);
+
     private string RemoveMessage => _removeTarget is { } target ? SeriesDisplay.RemoveOverrideMessage(target.Override, target.Order) : string.Empty;
 
     private string MakeOfficialTitle => _makeOfficialTarget is { } target ? SeriesDisplay.MakeOfficialTitle(target.Order) : string.Empty;
 
     private string MakeOfficialMessage => _makeOfficialTarget is { } target ? SeriesDisplay.MakeOfficialMessage(target.Order) : string.Empty;
 
-    private string RecomputeTitle => _recomputeTarget is { } target ? SeriesDisplay.RecomputeTitle(target.Order) : string.Empty;
+    private string RecomputeTitle => _recomputeTarget switch
+    {
+        null => string.Empty,
+        { StageId: null } => SeriesDisplay.PointsListRecomputeTitle,
+        var target => SeriesDisplay.RecomputeTitle(target.Order),
+    };
 
-    private string RecomputeMessage => _recomputeTarget is { } target ? SeriesDisplay.OfficialResetMessage(target.OfficialOrders) : string.Empty;
+    private string RecomputeMessage => _recomputeTarget is { } target
+        ? SeriesDisplay.OfficialResetMessage(target.OfficialOrders, target.IncludesPointsList)
+        : string.Empty;
 
     private void ResetAdvancementFor(string seriesId)
     {
@@ -105,6 +116,7 @@ public partial class SeriesDetail
         _removeTarget = null;
         _stageResults.Clear();
         _addChoices = [];
+        ResetPointsListState();
     }
 
     /// <summary>Checks the two permissions in code (an AuthorizeView cannot gate a fetch), then loads once.</summary>
@@ -177,6 +189,11 @@ public partial class SeriesDetail
             foreach (var stage in _advancers.Stages)
             {
                 _expandedStageIds.Add(stage.Id);
+            }
+
+            if (_advancers.PointsList is not null)
+            {
+                _expandedStageIds.Add(SeriesDisplay.PointsListKey);
             }
         }
     }
@@ -518,19 +535,22 @@ public partial class SeriesDetail
         }
 
         var official = _advancement.OfficialOrdersFrom(stage.Order);
-        if (official.Count == 0)
+        var includesList = _advancement.ResetsPointsList(stage.Order);
+        if (official.Count == 0 && !includesList)
         {
             await RecomputeAsync(stage.Id, stage.Order, RecomputeMode.Run);
             return;
         }
 
-        _recomputeTarget = new RecomputeTarget(stage.Id, stage.Order, official);
+        _recomputeTarget = new RecomputeTarget(stage.Id, stage.Order, official, includesList);
     }
 
-    private Task ConfirmRecomputeAsync()
-        => _recomputeTarget is { } target
-            ? RecomputeAsync(target.StageId, target.Order, RecomputeMode.ConfirmResetOfficial)
-            : Task.CompletedTask;
+    private Task ConfirmRecomputeAsync() => _recomputeTarget switch
+    {
+        null => Task.CompletedTask,
+        { StageId: null } => RecomputePointsListAsync(RecomputeMode.ConfirmResetOfficial),
+        var target => RecomputeAsync(target.StageId, target.Order, RecomputeMode.ConfirmResetOfficial),
+    };
 
     private void CancelRecompute()
     {
@@ -578,9 +598,10 @@ public partial class SeriesDetail
                 // A Stage became official since the page loaded: ask again with the fresh list. ApiExecutor drops the
                 // API's OfficialStageOrders metadata, so the list comes from the reloaded data.
                 var official = _advancement.OfficialOrdersFrom(order);
-                if (official.Count > 0)
+                var includesList = _advancement.ResetsPointsList(order);
+                if (official.Count > 0 || includesList)
                 {
-                    _recomputeTarget = new RecomputeTarget(stageId, order, official);
+                    _recomputeTarget = new RecomputeTarget(stageId, order, official, includesList);
                 }
             }
         }

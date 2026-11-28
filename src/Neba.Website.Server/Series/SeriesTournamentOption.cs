@@ -8,3 +8,12 @@ namespace Neba.Website.Server.Series;
 /// <param name="TeamSize">Bowlers per team; 1 for singles.</param>
 public sealed record SeriesTournamentOption(
     string Id, string Label, DateOnly StartDate, DateOnly EndDate, int TeamSize);
+
+/// <summary>The season's tournaments the Series editor offers.</summary>
+/// <param name="Options">For the Stage grid.</param>
+/// <param name="HeldElsewhere">How many tournaments another Series holds, for the grid's note.</param>
+/// <param name="StatsEligible">Every tournament that could date the point list, before the Stage dates narrow them.</param>
+public sealed record SeriesTournamentOptions(
+    IReadOnlyList<SeriesTournamentOption> Options,
+    int HeldElsewhere,
+    IReadOnlyList<SeriesTournamentOption> StatsEligible);

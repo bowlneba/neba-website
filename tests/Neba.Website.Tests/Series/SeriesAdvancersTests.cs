@@ -4,6 +4,7 @@ using Bunit;
 
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
 using Neba.TestFactory.Attributes;
+using Neba.Api.Contracts.Series.GetSeriesAdvancers;
 using Neba.TestFactory.Series;
 using Neba.Website.Server.Series;
 
@@ -43,7 +44,7 @@ public sealed class SeriesAdvancersTests : IDisposable
             StageAdvancersResponseFactory.Create("q1", 1, "Qualifying",
             [
                 AdvancerResponseFactory.Create("b1", "Dave Smith", place: 1),
-                AdvancerResponseFactory.Create("b2", "Pat Plain", place: null, isBackfill: true, backfillPoints: 410),
+                AdvancerResponseFactory.Create("b2", "Pat Plain", place: null),
             ]),
             StageAdvancersResponseFactory.Create("s1", 2, "Survivor",
                 [AdvancerResponseFactory.Create("b3", "Mia Alpha", place: null, blockTotal: 1500)]),
@@ -58,8 +59,6 @@ public sealed class SeriesAdvancersTests : IDisposable
         results[0].TextContent.ShouldContain("Dave Smith");
         results[0].TextContent.ShouldContain("1st");
         results[0].TextContent.ShouldContain("Pat Plain");
-        results[0].TextContent.ShouldContain("Bowler of the Year point list");
-        results[0].TextContent.ShouldContain("410");
         results[0].TextContent.ShouldNotContain("Backfill");
         results[1].TextContent.ShouldContain("Mia Alpha");
         results[1].TextContent.ShouldContain("1500");
@@ -69,7 +68,31 @@ public sealed class SeriesAdvancersTests : IDisposable
         cut.Markup.ShouldNotContain("Computed");
     }
 
-    [Fact(DisplayName = "Should give the Qualifying table the phone layout class only when it shows the point list, and always give it to the Placement table")]
+    [Fact(DisplayName = "Should show the Official point list as its own section after Qualifying, with points")]
+    public void Advancers_ShouldShowThePointsList()
+    {
+        // Arrange
+        SetupPage();
+        _host.SetupAdvancers(SeriesAdvancersResponseFactory.Create(
+            [StageAdvancersResponseFactory.Create("q1", 1, "Qualifying", [AdvancerResponseFactory.Create("b1", "Dave Smith", place: 1)])],
+            pointsList: new SeriesPointsListResponse
+            {
+                AsOf = new DateOnly(2025, 6, 28),
+                Bowlers = [new PointsListBowlerResponse { BowlerId = "b2", BowlerName = "Pat Point", Points = 410 }],
+            }));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        var section = cut.Find("[data-testid='series-points-list']");
+        section.TextContent.ShouldContain("Points as of 6/28/2025");
+        section.TextContent.ShouldContain("Pat Point");
+        section.TextContent.ShouldContain("410");
+        cut.Find("[data-testid='series-stage-results']").TextContent.ShouldNotContain("Pat Point");
+    }
+
+    [Fact(DisplayName = "Should give the three-column Qualifying table no phone layout class, and give it to the Placement table")]
     public async Task Advancers_ShouldUsePhoneTableClass_WhenTableHasMoreThanThreeColumns()
     {
         // Arrange
@@ -84,7 +107,7 @@ public sealed class SeriesAdvancersTests : IDisposable
             StageAdvancersResponseFactory.Create("q1", 1, "Qualifying",
             [
                 AdvancerResponseFactory.Create("b1", "Dave Smith", place: 1),
-                AdvancerResponseFactory.Create("b2", "Pat Plain", place: null, isBackfill: true, backfillPoints: 410),
+                AdvancerResponseFactory.Create("b2", "Pat Plain", place: null),
             ]),
             StageAdvancersResponseFactory.Create("q2", 2, "Qualifying",
                 [AdvancerResponseFactory.Create("b3", "Mia Alpha", place: 1)]),
@@ -99,7 +122,7 @@ public sealed class SeriesAdvancersTests : IDisposable
         // Assert
         var tables = cut.FindAll("[data-testid='series-stage-results'] table");
         tables.Count.ShouldBe(3);
-        tables[0].ClassList.ShouldContain("neba-data-table");
+        tables[0].ClassList.ShouldNotContain("neba-data-table");
         tables[1].ClassList.ShouldNotContain("neba-data-table");
         tables[2].ClassList.ShouldContain("neba-data-table");
     }

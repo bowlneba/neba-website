@@ -62,16 +62,26 @@ internal sealed class GetSeriesAdvancersEndpoint(
                     BowlerName = a.BowlerName,
                     Place = a.Place,
                     BlockTotal = a.BlockTotal,
-                    IsBackfill = a.IsBackfill,
                     Advanced = a.Advanced,
                     AlreadyAdvancedFromOrder = a.AlreadyAdvancedFromOrder,
-                    BackfillPoints = a.BackfillPoints,
                     Position = a.Position,
                     Bowled = a.Bowled,
                     IsFinalist = a.IsFinalist,
                     Amount = a.Amount,
                 })],
             })],
+            PointsList = result.Value.PointsList is { } list
+                ? new SeriesPointsListResponse
+                {
+                    AsOf = list.AsOf,
+                    Bowlers = [.. list.Bowlers.Select(b => new PointsListBowlerResponse
+                    {
+                        BowlerId = b.BowlerId.Value.ToString(),
+                        BowlerName = b.BowlerName,
+                        Points = b.Points,
+                    })],
+                }
+                : null,
             Champion = result.Value.Champion is { } champion
                 ? new SeriesChampionResponse { BowlerId = champion.BowlerId.Value.ToString(), BowlerName = champion.BowlerName }
                 : null,

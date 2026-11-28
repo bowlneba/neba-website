@@ -121,7 +121,7 @@ else
                 }
                 else
                 {
-                    <SeriesProgressStrip Stages="@_advancement.Stages" BackfillAsOf="@_advancement.BackfillAsOf" />
+                    <SeriesProgressStrip Stages="@_advancement.Stages" PointsList="@PointsList" />
 
                     <ol class="series-rail">
                         @foreach (var stage in _advancement.Stages)
@@ -138,7 +138,6 @@ else
                                                  TournamentHref="@TournamentHref(detail)"
                                                  Meta="@SeriesDisplay.RailMeta(detail, _model.Finale?.FinalistCount)"
                                                  PositionCount="@_advancement.Positions.Count"
-                                                 BackfillLabel="@(stage.IsLastQualifying ? SeriesDisplay.BackfillLabel(_advancement.BackfillAsOf) : null)"
                                                  EditHref="@EditHref"
                                                  IsExpanded="@_expandedStageIds.Contains(stage.Id)"
                                                  IsBusy="@_isWriting"
@@ -157,6 +156,26 @@ else
                                                        OnRemoveOverride="@(item => OpenRemoveOverride(stage, item))" />
                                 </SeriesStageCard>
                             </li>
+
+                            @* The point list sits between the last Qualifying tournament and the Survivor Rounds. *@
+                            if (stage.Order == _advancement.LastQualifyingOrder && PointsList is { } list)
+                            {
+                                <li @key="SeriesDisplay.PointsListKey" class="@SeriesDisplay.NodeClass(list.Status, false)">
+                                    <SeriesPointsListCard PointsList="@list"
+                                                          IsExpanded="@_expandedStageIds.Contains(SeriesDisplay.PointsListKey)"
+                                                          IsBusy="@_isWriting"
+                                                          OnToggle="@(() => ToggleStage(SeriesDisplay.PointsListKey))"
+                                                          OnMakeOfficial="@OpenPointsOfficial"
+                                                          OnRecompute="@StartPointsRecomputeAsync">
+                                        <SeriesStageOutput PointsList="@list"
+                                                           CanManage="@_canManage"
+                                                           IsBusy="@_isWriting"
+                                                           OnAddBowler="@OpenAddToPointsList"
+                                                           OnClearPointsEntry="@OpenClearFromPointsList"
+                                                           OnRemoveOverride="@OpenRemovePointsOverride" />
+                                    </SeriesPointsListCard>
+                                </li>
+                            }
                         }
                     </ol>
                 }
@@ -178,7 +197,7 @@ else
                 </section>
             }
 
-            <SeriesPublicStages Stages="@PublicStages" ExpandedIds="@_expandedStageIds" OnToggle="@ToggleStageById" />
+            <SeriesPublicStages Stages="@PublicStages" PointsList="@_advancers.PointsList" ExpandedIds="@_expandedStageIds" OnToggle="@ToggleStageById" />
         }
 
         @if (_model.Finale is { } finale && !ShowFinaleControls && !ShowFinaleNote)
@@ -224,8 +243,7 @@ else
         {
             <StageOverrideModal IsOpen="@(_overrideTarget is not null)"
                                 Kind="@(_overrideTarget?.Kind ?? OverrideKinds.Add)"
-                                StageOrder="@(OverrideStage?.Order ?? 0)"
-                                TournamentName="@(OverrideDetail?.TournamentName ?? string.Empty)"
+                                Lead="@OverrideLead"
                                 BowlerId="@_overrideTarget?.Entry?.BowlerId"
                                 BowlerName="@(_overrideTarget?.Entry?.BowlerName ?? string.Empty)"
                                 Place="@_overrideTarget?.Entry?.Place"
@@ -243,6 +261,37 @@ else
                                 IsBusy="@_isWriting"
                                 OnConfirm="ConfirmRemoveAsync"
                                 OnCancel="CancelRemove" />
+
+            @if (PointsList is not null)
+            {
+                <PointsListOverrideModal IsOpen="@(_pointsOverrideTarget is not null)"
+                                         Kind="@(_pointsOverrideTarget?.Kind ?? OverrideKinds.Add)"
+                                         Entry="@_pointsOverrideTarget?.Entry"
+                                         Candidates="@PointsListCandidates"
+                                         OnClose="ClosePointsOverride"
+                                         OnSubmitRequestedAsync="SubmitPointsOverrideAsync" />
+
+                <ConfirmActionModal IsOpen="@(_pointsRemoveTarget is not null)"
+                                    Title="Remove this point list override?"
+                                    Message="@PointsRemoveMessage"
+                                    ConfirmLabel="Remove override"
+                                    BusyLabel="Removing..."
+                                    IsBusy="@_isWriting"
+                                    OnConfirm="ConfirmPointsRemoveAsync"
+                                    OnCancel="CancelPointsRemove" />
+            }
+        }
+
+        @if (PointsList is not null)
+        {
+            <ConfirmActionModal IsOpen="@_isPointsOfficialOpen"
+                                Title="@SeriesDisplay.PointsListMakeOfficialTitle"
+                                Message="@SeriesDisplay.PointsListMakeOfficialMessage"
+                                ConfirmLabel="Mark official"
+                                BusyLabel="Saving..."
+                                IsBusy="@_isWriting"
+                                OnConfirm="ConfirmPointsOfficialAsync"
+                                OnCancel="CancelPointsOfficial" />
         }
 
         <ConfirmActionModal IsOpen="@(_makeOfficialTarget is not null)"

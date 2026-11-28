@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 
@@ -10,7 +11,21 @@ namespace Neba.Api.Features.Series;
 internal sealed record AdvancementHeaderRow(int Version, DateOnly? BackfillAsOf, int? FinalistCount = null, DateTimeOffset? FinaleOfficialAt = null)
 {
     public StageStatus PointsListStatus { get; init; } = StageStatus.Pending;
+
+    public SeasonId SeasonId { get; init; }
+
+    public bool PointsListIsChosen { get; init; }
+
+    public bool PointsListIsStale { get; init; }
+
+    public DateTimeOffset? PointsListComputedAt { get; init; }
+
+    public DateTimeOffset? PointsListOfficialAt { get; init; }
 }
+
+internal sealed record AdvancementPointsOverrideRow(
+    StageOverrideId OverrideId, BowlerId BowlerId, Name BowlerName,
+    OverrideKind Kind, int? Points, string Reason, string CreatedBy, DateTimeOffset CreatedAt, bool Applied);
 
 internal sealed record AdvancementPayoutRow(BowlerId BowlerId, decimal Amount);
 
@@ -67,7 +82,20 @@ internal sealed record SeriesAdvancementRows(
     IReadOnlyList<AdvancementPositionRow> Positions,
     IReadOnlyList<AdvancementOverrideRow> Overrides,
     IReadOnlyList<AdvancementPayoutRow> Payouts,
-    IReadOnlyList<AdvancementPrizeRow> PrizeFund);
+    IReadOnlyList<AdvancementPrizeRow> PrizeFund)
+{
+    /// <summary>The tournament that dates the point list: the chosen one, else the last Qualifying one. Null with no Qualifying Stage.</summary>
+    public StageTournamentFacts? PointsTournament { get; init; }
+
+    /// <summary>Admin only: the public read leaves it empty.</summary>
+    public IReadOnlyList<AdvancementPointsOverrideRow> PointsOverrides { get; init; } = [];
+
+    /// <summary>When the first Survivor (else Placement) tournament starts.</summary>
+    public DateOnly? FinalsStartDate { get; init; }
+
+    /// <summary>When the last Qualifying tournament ends.</summary>
+    public DateOnly? LastQualifyingEndDate { get; init; }
+}
 
 internal static class SeriesAdvancementReader
 {
@@ -76,7 +104,7 @@ internal static class SeriesAdvancementReader
     /// <summary>Null when the Series does not exist. Retries when a write lands between the queries.</summary>
     public static Task<SeriesAdvancementRows?> ReadAsync(
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
-        => ReadCoreAsync(appDbContext, seriesId, ReadOverridesAsync, MaxAttempts, cancellationToken);
+        => ReadCoreAsync(appDbContext, seriesId, ReadOverridesAsync, ReadPointsOverridesAsync, MaxAttempts, cancellationToken);
 
     /// <summary>
     /// The same read for the public page. Skips the admin-only overrides (reason and author).
@@ -84,12 +112,13 @@ internal static class SeriesAdvancementReader
     /// </summary>
     public static Task<SeriesAdvancementRows?> ReadPublicAsync(
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
-        => ReadCoreAsync(appDbContext, seriesId, NoOverridesAsync, 2, cancellationToken);
+        => ReadCoreAsync(appDbContext, seriesId, NoOverridesAsync, NoPointsOverridesAsync, 2, cancellationToken);
 
     private static async Task<SeriesAdvancementRows?> ReadCoreAsync(
         AppDbContext appDbContext,
         SeriesId seriesId,
         Func<AppDbContext, SeriesId, CancellationToken, Task<IReadOnlyList<AdvancementOverrideRow>>> readOverrides,
+        Func<AppDbContext, SeriesId, CancellationToken, Task<IReadOnlyList<AdvancementPointsOverrideRow>>> readPointsOverrides,
         int maxAttempts,
         CancellationToken cancellationToken)
     {
@@ -115,7 +144,13 @@ internal static class SeriesAdvancementReader
                 await ReadPositionsAsync(appDbContext, seriesId, stages, cancellationToken),
                 await readOverrides(appDbContext, seriesId, cancellationToken),
                 await ReadPayoutsAsync(appDbContext, seriesId, cancellationToken),
-                await ReadPrizesAsync(appDbContext, seriesId, cancellationToken));
+                await ReadPrizesAsync(appDbContext, seriesId, cancellationToken))
+            {
+                PointsTournament = await ReadPointsTournamentAsync(appDbContext, seriesId, stages, cancellationToken),
+                PointsOverrides = await readPointsOverrides(appDbContext, seriesId, cancellationToken),
+                FinalsStartDate = await ReadFinalsStartAsync(appDbContext, stages, cancellationToken),
+                LastQualifyingEndDate = await ReadLastQualifyingEndAsync(appDbContext, stages, cancellationToken),
+            };
 
             if (maxAttempts == 1)
             {
@@ -145,8 +180,83 @@ internal static class SeriesAdvancementReader
                 series.FinaleOfficialAt)
             {
                 PointsListStatus = series.PointsListStatus,
+                SeasonId = series.SeasonId,
+                PointsListIsChosen = series.PointsListTournamentId != null,
+                PointsListIsStale = series.PointsListIsStale,
+                PointsListComputedAt = series.PointsListComputedAt,
+                PointsListOfficialAt = series.PointsListOfficialAt,
             })
             .SingleOrDefaultAsync(cancellationToken);
+
+    private static async Task<StageTournamentFacts?> ReadPointsTournamentAsync(
+        AppDbContext appDbContext, SeriesId seriesId, IReadOnlyList<AdvancementStageRow> stages, CancellationToken cancellationToken)
+    {
+        var lastQualifying = stages.Where(stage => stage.Kind == StageKind.Qualifying).MaxBy(stage => stage.Order);
+        if (lastQualifying is null)
+        {
+            return null;
+        }
+
+        var chosen = await appDbContext.Series.AsNoTracking()
+            .Where(series => series.Id == seriesId)
+            .Select(series => series.PointsListTournamentId)
+            .SingleOrDefaultAsync(cancellationToken);
+        var tournamentId = chosen ?? lastQualifying.TournamentId;
+
+        return await appDbContext.Tournaments.AsNoTracking()
+            .Where(tournament => tournament.Id == tournamentId)
+            .Select(tournament => new StageTournamentFacts
+            {
+                TournamentId = tournament.Id,
+                TournamentName = tournament.Name,
+                SeasonId = tournament.SeasonId,
+                StatsEligible = tournament.StatsEligible,
+                Status = tournament.Status,
+                StartDate = tournament.StartDate,
+                EndDate = tournament.EndDate,
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private static async Task<DateOnly?> ReadFinalsStartAsync(
+        AppDbContext appDbContext, IReadOnlyList<AdvancementStageRow> stages, CancellationToken cancellationToken)
+    {
+        var finals = stages.Where(stage => stage.Kind != StageKind.Qualifying).MinBy(stage => stage.Order);
+
+        return finals is null
+            ? null
+            : await appDbContext.Tournaments.AsNoTracking()
+                .Where(tournament => tournament.Id == finals.TournamentId)
+                .Select(tournament => (DateOnly?)tournament.StartDate)
+                .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private static async Task<DateOnly?> ReadLastQualifyingEndAsync(
+        AppDbContext appDbContext, IReadOnlyList<AdvancementStageRow> stages, CancellationToken cancellationToken)
+    {
+        var last = stages.Where(stage => stage.Kind == StageKind.Qualifying).MaxBy(stage => stage.Order);
+
+        return last is null
+            ? null
+            : await appDbContext.Tournaments.AsNoTracking()
+                .Where(tournament => tournament.Id == last.TournamentId)
+                .Select(tournament => (DateOnly?)tournament.EndDate)
+                .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private static Task<IReadOnlyList<AdvancementPointsOverrideRow>> NoPointsOverridesAsync(
+        AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<AdvancementPointsOverrideRow>>([]);
+
+    private static async Task<IReadOnlyList<AdvancementPointsOverrideRow>> ReadPointsOverridesAsync(
+        AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
+        => await appDbContext.Series.AsNoTracking()
+            .Where(series => series.Id == seriesId)
+            .SelectMany(series => series.PointsListOverrides)
+            .Select(pick => new AdvancementPointsOverrideRow(
+                pick.Id, pick.BowlerId, pick.Bowler.Name,
+                pick.Kind, pick.Points, pick.Reason, pick.CreatedBy, pick.CreatedAt, pick.Applied))
+            .ToListAsync(cancellationToken);
 
     private static async Task<IReadOnlyList<AdvancementStageRow>> ReadStagesAsync(
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)

@@ -119,6 +119,7 @@ public sealed class SeriesEditorTests : IDisposable
             TournamentType = "Singles",
             Status = "Scheduled",
             TitleEligible = true,
+            StatsEligible = true,
             TeamSize = 1,
         };
 

@@ -24,6 +24,8 @@ internal sealed class GetSeriesSummary : Summary<GetSeriesEndpoint>
                 SeasonStartDate = new DateOnly(2025, 1, 1),
                 SeasonEndDate = new DateOnly(2025, 12, 31),
                 IsLocked = false,
+                CanChangePointsListTournament = true,
+                PointsListStatus = "Pending",
                 Finale = new SeriesFinaleResponse
                 {
                     FinalistCount = 4,

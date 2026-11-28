@@ -29,6 +29,7 @@
 .series-pub-card__kind.kind-qualifying { color: var(--neba-blue-600); }
 .series-pub-card__kind.kind-survivor { color: var(--neba-gold-deep); }
 .series-pub-card__kind.kind-placement { color: var(--neba-blue-brand); }
+.series-pub-card__kind.kind-points { color: var(--neba-gold-deep); }
 .dark .series-pub-card__kind.kind-qualifying,
 .dark .series-pub-card__kind.kind-placement { color: var(--neba-blue-300); }
 

@@ -22,8 +22,6 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
             return SeriesErrors.NotFound(query.SeriesId);
         }
 
-        var lastQualifying = rows.Stages.Where(s => s.Kind == StageKind.Qualifying).MaxBy(s => s.Order);
-
         var stages = rows.Stages
             .Where(s => s.Status == StageStatus.Official)
             .OrderBy(s => s.Order)
@@ -31,7 +29,7 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
                 stage.StageId,
                 stage.Order,
                 stage.Kind.Name,
-                AdvancersOf(rows, stage, isLastQualifying: stage.StageId == lastQualifying?.StageId)))
+                AdvancersOf(rows, stage)))
             .ToList();
 
         var finaleOfficial = rows.Header.FinaleOfficialAt is not null;
@@ -44,39 +42,48 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
 
         return new SeriesAdvancersDto(stages)
         {
+            PointsList = PointsListOf(rows),
             PrizeFund = UnpaidPrizeFund(rows, placementOfficial, finaleOfficial),
             Champion = champion is null ? null : new SeriesChampionDto(champion.BowlerId, champion.BowlerName.ToDisplayName()),
         };
     }
 
-    private static List<AdvancerDto> AdvancersOf(SeriesAdvancementRows rows, AdvancementStageRow stage, bool isLastQualifying)
+    private static PublicPointsListDto? PointsListOf(SeriesAdvancementRows rows)
+        => rows.Header is { PointsListStatus: var status, BackfillAsOf: { } asOf } && status == StageStatus.Official
+            ? new PublicPointsListDto(asOf, [.. rows.FieldEntries
+                .Where(e => e.SourceStageId is null)
+                .InFieldOrder(
+                    e => e.Place,
+                    e => e.BackfillPoints,
+                    e => e.BowlerName.LastName,
+                    e => e.BowlerName.FirstName,
+                    e => e.BowlerId.Value)
+                .Select(e => new PointsListBowlerDto(e.BowlerId, e.BowlerName.ToDisplayName(), e.BackfillPoints ?? 0))])
+            : null;
+
+    private static List<AdvancerDto> AdvancersOf(SeriesAdvancementRows rows, AdvancementStageRow stage)
     {
         if (stage.Kind == StageKind.Qualifying)
         {
-            // The Backfill belongs to the last Qualifying Stage. A bowler who already advanced from an earlier Stage sits
-            // in place, marked, as in the admin view.
+            // A bowler who already advanced from an earlier Stage sits in place, marked, as in the admin view.
             var entries = rows.FieldEntries
-                .Where(e => e.SourceStageId == stage.StageId
-                    || (isLastQualifying && e.SourceStageId is null && rows.Header.PointsListStatus == StageStatus.Official))
+                .Where(e => e.SourceStageId == stage.StageId)
                 .Select(e => (
                     Name: e.BowlerName,
-                    Advancer: new AdvancerDto(e.BowlerId, e.BowlerName.ToDisplayName(), e.Place, null, e.SourceStageId is null, true, null)
-                    {
-                        BackfillPoints = e.BackfillPoints,
-                    }));
+                    Advancer: new AdvancerDto(e.BowlerId, e.BowlerName.ToDisplayName(), e.Place, null, true, null)));
 
             var alreadyAdvanced = rows.AlreadyAdvanced
                 .Where(a => a.StageId == stage.StageId)
                 .Select(a => (
                     Name: a.BowlerName,
                     Advancer: new AdvancerDto(
-                        a.BowlerId, a.BowlerName.ToDisplayName(), a.Place, null, false, false,
+                        a.BowlerId, a.BowlerName.ToDisplayName(), a.Place, null, false,
                         rows.Stages.Single(s => s.StageId == a.EarlierStageId).Order)));
 
             return [.. entries.Concat(alreadyAdvanced)
                 .InFieldOrder(
                     x => x.Advancer.Place,
-                    x => x.Advancer.BackfillPoints,
+                    _ => null,
                     x => x.Name.LastName,
                     x => x.Name.FirstName,
                     x => x.Advancer.BowlerId.Value)
@@ -88,7 +95,7 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
             // The full standings, as in the admin view.
             return [.. rows.SurvivorOutcomes
                 .Where(o => o.StageId == stage.StageId)
-                .Select(o => new AdvancerDto(o.BowlerId, o.BowlerName.ToDisplayName(), null, o.BlockTotal, false, o.Advanced, null))
+                .Select(o => new AdvancerDto(o.BowlerId, o.BowlerName.ToDisplayName(), null, o.BlockTotal, o.Advanced, null))
                 .OrderByDescending(a => a.BlockTotal ?? int.MinValue)
                 .ThenBy(a => a.BowlerName, StringComparer.Ordinal)
                 .ThenBy(a => a.BowlerId.Value)];
@@ -124,7 +131,7 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
             .OrderBy(p => p.BowlerName.LastName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(p => p.BowlerName.FirstName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(p => p.BowlerId.Value)
-            .Select(p => new AdvancerDto(p.BowlerId, p.BowlerName.ToDisplayName(), null, null, false, true, null)
+            .Select(p => new AdvancerDto(p.BowlerId, p.BowlerName.ToDisplayName(), null, null, true, null)
             {
                 IsFinalist = true,
             });
@@ -134,7 +141,7 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
             .Select(p => (Row: p, Standing: finaleOfficial ? p.FinalePosition ?? p.Position : p.Position))
             .OrderBy(x => x.Standing)
             .ThenBy(x => x.Row.BowlerId.Value)
-            .Select(x => new AdvancerDto(x.Row.BowlerId, x.Row.BowlerName.ToDisplayName(), x.Row.TournamentPlace, null, false, x.Row.IsFinalist == true, null)
+            .Select(x => new AdvancerDto(x.Row.BowlerId, x.Row.BowlerName.ToDisplayName(), x.Row.TournamentPlace, null, x.Row.IsFinalist == true, null)
             {
                 Position = x.Standing,
                 Bowled = x.Row.Bowled,

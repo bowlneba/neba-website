@@ -30,6 +30,7 @@ internal sealed class ListTournamentsInSeasonSummary
                         TournamentType = "Singles",
                         Status = "Completed",
                         TitleEligible = true,
+                        StatsEligible = true,
                         EntryFee = 75.00m,
                         RegistrationUrl = null,
                         AddedMoney = 500m,

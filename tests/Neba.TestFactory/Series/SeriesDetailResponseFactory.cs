@@ -22,7 +22,10 @@ public static class SeriesDetailResponseFactory
         string? logoPath = null,
         string? logoContentType = null,
         long? logoSizeInBytes = null,
-        IReadOnlyCollection<SeriesStageResponse>? stages = null)
+        IReadOnlyCollection<SeriesStageResponse>? stages = null,
+        string? pointsListTournamentId = null,
+        string? pointsListStatus = null,
+        bool? canChangePointsListTournament = null)
         => new()
         {
             Id = id ?? ValidId,
@@ -32,6 +35,9 @@ public static class SeriesDetailResponseFactory
             SeasonStartDate = seasonStartDate ?? SeriesSummaryResponseFactory.ValidSeasonStartDate,
             SeasonEndDate = seasonEndDate ?? SeriesSummaryResponseFactory.ValidSeasonEndDate,
             IsLocked = isLocked ?? false,
+            PointsListTournamentId = pointsListTournamentId,
+            PointsListStatus = pointsListStatus ?? "Pending",
+            CanChangePointsListTournament = canChangePointsListTournament ?? true,
             Finale = finale,
             LogoUrl = logoUrl,
             LogoContainer = logoContainer,

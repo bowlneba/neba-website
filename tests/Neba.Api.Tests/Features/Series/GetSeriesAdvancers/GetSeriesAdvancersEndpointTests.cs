@@ -47,8 +47,8 @@ public sealed class GetSeriesAdvancersEndpointTests
         [
             new StageAdvancersDto(stageId, 2, "Qualifying",
             [
-                new AdvancerDto(bowlerId, "Dave Smith", 3, 1234, false, false, 1),
-                new AdvancerDto(backfillId, "Pat Plain", null, null, true, true, null),
+                new AdvancerDto(bowlerId, "Dave Smith", 3, 1234, false, 1),
+                new AdvancerDto(backfillId, "Pat Plain", null, null, true, null),
             ]),
         ]);
         GetSeriesAdvancersQuery? captured = null;
@@ -75,12 +75,10 @@ public sealed class GetSeriesAdvancersEndpointTests
         stage.Advancers[0].BowlerName.ShouldBe("Dave Smith");
         stage.Advancers[0].Place.ShouldBe(3);
         stage.Advancers[0].BlockTotal.ShouldBe(1234);
-        stage.Advancers[0].IsBackfill.ShouldBeFalse();
         stage.Advancers[1].Place.ShouldBeNull();
         stage.Advancers[1].BlockTotal.ShouldBeNull();
         stage.Advancers[0].Advanced.ShouldBeFalse();
         stage.Advancers[0].AlreadyAdvancedFromOrder.ShouldBe(1);
-        stage.Advancers[1].IsBackfill.ShouldBeTrue();
         stage.Advancers[1].Advanced.ShouldBeTrue();
         stage.Advancers[1].AlreadyAdvancedFromOrder.ShouldBeNull();
     }
@@ -94,17 +92,17 @@ public sealed class GetSeriesAdvancersEndpointTests
         [
             new StageAdvancersDto(new SeriesStageId("01000000000000000000000011"), 1, "Qualifying",
             [
-                new AdvancerDto(new BowlerId("01000000000000000000000021"), "Dave Smith", 1, null, false, true, null),
-                new AdvancerDto(new BowlerId("01000000000000000000000025"), "Ann Early", 3, null, false, false, 1),
-                new AdvancerDto(new BowlerId("01000000000000000000000022"), "Pat Plain", null, null, true, true, null) { BackfillPoints = 80 },
+                new AdvancerDto(new BowlerId("01000000000000000000000021"), "Dave Smith", 1, null, true, null),
+                new AdvancerDto(new BowlerId("01000000000000000000000025"), "Ann Early", 3, null, false, 1),
+                new AdvancerDto(new BowlerId("01000000000000000000000022"), "Pat Plain", null, null, true, null),
             ]),
             new StageAdvancersDto(new SeriesStageId("01000000000000000000000012"), 2, "Survivor",
             [
-                new AdvancerDto(new BowlerId("01000000000000000000000023"), "Kyle Wilks", null, 1500, false, true, null),
+                new AdvancerDto(new BowlerId("01000000000000000000000023"), "Kyle Wilks", null, 1500, true, null),
             ]),
             new StageAdvancersDto(new SeriesStageId("01000000000000000000000013"), 3, "Placement",
             [
-                new AdvancerDto(new BowlerId("01000000000000000000000024"), "Lee Park", 2, null, false, true, null)
+                new AdvancerDto(new BowlerId("01000000000000000000000024"), "Lee Park", 2, null, true, null)
                 {
                     Position = 1,
                     Bowled = true,
@@ -114,6 +112,9 @@ public sealed class GetSeriesAdvancersEndpointTests
         ])
         {
             PrizeFund = [SeriesPrizeDtoFactory.Create(1, 1000m), SeriesPrizeDtoFactory.Create(3, 125m)],
+            PointsList = new PublicPointsListDto(
+                new DateOnly(2025, 6, 28),
+                [new PointsListBowlerDto(new BowlerId("01000000000000000000000026"), "Pat Point", 80)]),
         };
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancersQuery>(), ct)).ReturnsAsync(dto);
@@ -169,7 +170,7 @@ public sealed class GetSeriesAdvancersEndpointTests
         var dto = new SeriesAdvancersDto(
         [
             new StageAdvancersDto(SeriesStageId.New(), 1, "Placement",
-                [new AdvancerDto(champion.BowlerId, champion.BowlerName, null, null, false, true, null) { Amount = 175.50m }]),
+                [new AdvancerDto(champion.BowlerId, champion.BowlerName, null, null, true, null) { Amount = 175.50m }]),
         ])
         {
             Champion = champion,

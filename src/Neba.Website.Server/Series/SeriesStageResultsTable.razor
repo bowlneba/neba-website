@@ -1,22 +1,45 @@
-@if (Stage.Advancers.Count == 0)
+@if (PointsList is { } list)
+{
+    if (list.Bowlers.Count == 0)
+    {
+        <p class="series-results__empty">No bowlers advanced on points.</p>
+    }
+    else
+    {
+        <div class="series-results__scroll">
+            <table class="neba-table" aria-label="Point list">
+                <thead>
+                    <tr>
+                        <th scope="col">Bowler</th>
+                        <th scope="col">Bowler of the Year points</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in list.Bowlers)
+                    {
+                        <tr @key="row.BowlerId" data-testid="series-points-bowler">
+                            <td>@row.BowlerName</td>
+                            <td class="series-results__num">@SeriesDisplay.Points(row.Points)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else if (Stage?.Advancers.Count == 0)
 {
     <p class="series-results__empty">@SeriesDisplay.NoFieldEntries</p>
 }
-else if (Stage.Kind == StageKinds.Qualifying)
+else if (Stage?.Kind == StageKinds.Qualifying)
 {
-    var showPoints = Stage.Advancers.Any(a => a.BackfillPoints is not null);
-
     <div class="series-results__scroll">
-        <table class="@(showPoints ? "neba-table neba-data-table" : "neba-table")" aria-label="@SeriesDisplay.ResultsTableLabel(Stage.Kind, Stage.Order)">
+        <table class="neba-table" aria-label="@SeriesDisplay.ResultsTableLabel(Stage.Kind, Stage.Order)">
             <thead>
                 <tr>
                     <th scope="col">Place</th>
                     <th scope="col">Bowler</th>
                     <th scope="col">Source</th>
-                    @if (showPoints)
-                    {
-                        <th scope="col">Bowler of the Year points</th>
-                    }
                 </tr>
             </thead>
             <tbody>
@@ -26,17 +49,13 @@ else if (Stage.Kind == StageKinds.Qualifying)
                         <td class="series-results__num">@SeriesDisplay.OrdinalPlace(row.Place)</td>
                         <td>@row.BowlerName</td>
                         <td class="@SeriesDisplay.AdvancerSourceClass(row)">@SeriesDisplay.AdvancerSource(row)</td>
-                        @if (showPoints)
-                        {
-                            <td class="series-results__num">@SeriesDisplay.Points(row.BackfillPoints)</td>
-                        }
                     </tr>
                 }
             </tbody>
         </table>
     </div>
 }
-else if (Stage.Kind == StageKinds.Survivor)
+else if (Stage?.Kind == StageKinds.Survivor)
 {
     var cutDrawn = false;
 
@@ -64,7 +83,7 @@ else if (Stage.Kind == StageKinds.Survivor)
         </table>
     </div>
 }
-else
+else if (Stage is not null)
 {
     var hasFinalists = Stage.Advancers.Any(a => a.IsFinalist is not null);
     var cutDrawn = false;
@@ -115,6 +134,10 @@ else
 
 @code {
     /// <summary>The Stage whose results show. The table keeps every row; the box scrolls.</summary>
-    [Parameter, EditorRequired]
-    public StageAdvancersViewModel Stage { get; set; } = default!;
+    [Parameter]
+    public StageAdvancersViewModel? Stage { get; set; }
+
+    /// <summary>The point list to show in place of a Stage.</summary>
+    [Parameter]
+    public PublicPointsListViewModel? PointsList { get; set; }
 }

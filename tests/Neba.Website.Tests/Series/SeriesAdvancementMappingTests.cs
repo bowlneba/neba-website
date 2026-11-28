@@ -54,24 +54,46 @@ public sealed class SeriesAdvancementMappingTests
         model.Positions.Select(p => p.BowlerId).ShouldBe(["first", "second", "third"]);
     }
 
-    [Fact(DisplayName = "Advancement should carry the version, the Backfill date and the target field")]
+    [Fact(DisplayName = "Advancement should carry the version and the target field")]
     public void AdvancementToViewModel_ShouldCarryScalars()
     {
         // Arrange
-        var backfillAsOf = new DateOnly(2025, 6, 14);
-        var response = SeriesAdvancementResponseFactory.Create(version: 31, backfillAsOf: backfillAsOf, targetField: 24);
+        var response = SeriesAdvancementResponseFactory.Create(version: 31, targetField: 24);
 
         // Act
         var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
 
         // Assert
         model.Version.ShouldBe(31);
-        model.BackfillAsOf.ShouldBe(backfillAsOf);
         model.TargetField.ShouldBe(24);
     }
 
-    [Fact(DisplayName = "Advancement should keep a missing Backfill date null")]
-    public void AdvancementToViewModel_ShouldKeepBackfillAsOfNull()
+    [Theory(DisplayName = "Advancement should let a manager clear a calculated point list bowler only, and only while Computed")]
+    [InlineData(true, "Computed", true)]
+    [InlineData(false, "Computed", false)]
+    [InlineData(true, "Official", false)]
+    public void AdvancementToViewModel_ShouldMapThePointsList(bool canManage, string status, bool canClear)
+    {
+        // Arrange
+        var response = SeriesAdvancementResponseFactory.Create(pointsList: PointsListResponseFactory.Create(
+            status: status,
+            entries: [PointsListEntryResponseFactory.Create("calculated"), PointsListEntryResponseFactory.Create("picked")],
+            overrides: [PointsListOverrideResponseFactory.Create(bowlerId: "picked")]));
+
+        // Act
+        var list = response.ToViewModel(new AdvancementAccess(CanView: true, CanEdit: true, canManage, CanMakeOfficial: false), NoLocalTimes).PointsList;
+
+        // Assert
+        list.ShouldNotBeNull();
+        list.CanChange.ShouldBe(canClear);
+        list.Entries.Single(e => e.BowlerId == "calculated").CanClear.ShouldBe(canClear);
+        list.Entries.Single(e => e.BowlerId == "picked").CanClear.ShouldBeFalse();
+        list.CanRecompute.ShouldBeTrue();
+        list.Overrides.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Advancement should keep a missing point list null")]
+    public void AdvancementToViewModel_ShouldKeepPointsListNull()
     {
         // Arrange
         var response = SeriesAdvancementResponseFactory.Create();
@@ -80,7 +102,7 @@ public sealed class SeriesAdvancementMappingTests
         var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
 
         // Assert
-        model.BackfillAsOf.ShouldBeNull();
+        model.PointsList.ShouldBeNull();
     }
 
     [Fact(DisplayName = "Advancement should map empty lists to empty lists")]
@@ -118,42 +140,6 @@ public sealed class SeriesAdvancementMappingTests
         stage.Overrides.ShouldBeEmpty();
         stage.Outcomes.ShouldNotBeNull();
         stage.Outcomes.ShouldBeEmpty();
-    }
-
-    [Fact(DisplayName = "Advancement should flag only the last Qualifying Stage")]
-    public void AdvancementToViewModel_ShouldFlagLastQualifyingStage()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages:
-        [
-            StageAdvancementResponseFactory.Create(stageId: "placement", order: 4, kind: "Placement"),
-            StageAdvancementResponseFactory.Create(stageId: "q2", order: 2),
-            StageAdvancementResponseFactory.Create(stageId: "survivor", order: 3, kind: "Survivor"),
-            StageAdvancementResponseFactory.Create(stageId: "q1", order: 1),
-        ]);
-
-        // Act
-        var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
-
-        // Assert
-        model.Stages.Where(s => s.IsLastQualifying).Select(s => s.Id).ShouldBe(["q2"]);
-    }
-
-    [Fact(DisplayName = "Advancement should flag no Stage as last Qualifying when there is no Qualifying Stage")]
-    public void AdvancementToViewModel_ShouldFlagNoStage_WhenNoQualifyingStage()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages:
-        [
-            StageAdvancementResponseFactory.Create(stageId: "survivor", order: 1, kind: "Survivor"),
-            StageAdvancementResponseFactory.Create(stageId: "placement", order: 2, kind: "Placement"),
-        ]);
-
-        // Act
-        var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
-
-        // Assert
-        model.Stages.ShouldAllBe(s => !s.IsLastQualifying);
     }
 
     [Theory(DisplayName = "Advancement should set CanRecompute from CanEdit")]
@@ -231,42 +217,6 @@ public sealed class SeriesAdvancementMappingTests
         entry.CanClear.ShouldBeTrue();
     }
 
-    [Fact(DisplayName = "Advancement should not let a manager clear a Backfill entry")]
-    public void AdvancementToViewModel_ShouldNotAllowClear_ForBackfillEntry()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages:
-        [
-            StageAdvancementResponseFactory.Create(stageId: "q1", status: "Computed",
-                entries: [FieldEntryResponseFactory.Create(sourceStageId: null)]),
-        ]);
-
-        // Act
-        var entry = response.ToViewModel(ViewAndManage, NoLocalTimes).Stages.Single().Entries.Single();
-
-        // Assert
-        entry.CanClear.ShouldBeFalse();
-        entry.IsBackfill.ShouldBeTrue();
-    }
-
-    [Fact(DisplayName = "Advancement should not let a manager clear an entry another Stage produced")]
-    public void AdvancementToViewModel_ShouldNotAllowClear_ForEntryFromAnotherStage()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages:
-        [
-            StageAdvancementResponseFactory.Create(stageId: "q2", status: "Computed",
-                entries: [FieldEntryResponseFactory.Create(sourceStageId: "q1")]),
-        ]);
-
-        // Act
-        var entry = response.ToViewModel(ViewAndManage, NoLocalTimes).Stages.Single().Entries.Single();
-
-        // Assert
-        entry.CanClear.ShouldBeFalse();
-        entry.IsBackfill.ShouldBeFalse();
-    }
-
     [Fact(DisplayName = "Advancement should not let a manager clear an entry an override added")]
     public void AdvancementToViewModel_ShouldNotAllowClear_ForOverrideEntry()
     {
@@ -313,7 +263,7 @@ public sealed class SeriesAdvancementMappingTests
         [
             StageAdvancementResponseFactory.Create(entries:
             [
-                FieldEntryResponseFactory.Create(bowlerId: "b1", bowlerName: "Ann Lee", sourceStageId: null, backfillPoints: 77),
+                FieldEntryResponseFactory.Create(bowlerId: "b1", bowlerName: "Ann Lee", sourceStageId: "q1", place: 4),
             ]),
         ]);
 
@@ -323,9 +273,8 @@ public sealed class SeriesAdvancementMappingTests
         // Assert
         entry.BowlerId.ShouldBe("b1");
         entry.BowlerName.ShouldBe("Ann Lee");
-        entry.SourceStageId.ShouldBeNull();
-        entry.Place.ShouldBeNull();
-        entry.BackfillPoints.ShouldBe(77);
+        entry.SourceStageId.ShouldBe("q1");
+        entry.Place.ShouldBe(4);
         entry.ViaOverride.ShouldBeFalse();
     }
 

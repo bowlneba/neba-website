@@ -8,11 +8,13 @@ public static class SeriesAdvancersResponseFactory
     public static SeriesAdvancersResponse Create(
         IReadOnlyList<StageAdvancersResponse>? stages = null,
         SeriesChampionResponse? champion = null,
-        IReadOnlyList<SeriesPrizeResponse>? prizeFund = null)
+        IReadOnlyList<SeriesPrizeResponse>? prizeFund = null,
+        SeriesPointsListResponse? pointsList = null)
         => new()
         {
             Stages = stages ?? [StageAdvancersResponseFactory.Create()],
             Champion = champion,
+            PointsList = pointsList,
             PrizeFund = prizeFund ?? [],
         };
 

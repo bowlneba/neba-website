@@ -151,7 +151,7 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         // Assert
         var rows = Output(cut, "q2").QuerySelectorAll("[data-testid='stage-entries'] tbody tr").ToList();
         rows.Count.ShouldBe(2);
-        Cells(rows[1]).ShouldBe(["2nd", "Kyle Wilks", "Advanced in 1st tournament", "—"]);
+        Cells(rows[1]).ShouldBe(["2nd", "Kyle Wilks", "Advanced in 1st tournament"]);
         rows[1].GetAttribute("data-testid").ShouldBe("stage-already-advanced");
         rows[1].QuerySelector("button").ShouldBeNull();
     }
@@ -172,7 +172,7 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
 
     // ---- Group 4: Qualifying output ----
 
-    [Fact(DisplayName = "Should list field entries with place, bowler, source and Backfill points")]
+    [Fact(DisplayName = "Should list field entries with place, bowler and source")]
     public async Task Qualifying_ShouldListEntries()
     {
         // Arrange
@@ -180,7 +180,7 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         [
             FieldEntryResponseFactory.Create(bowlerId: "b1", bowlerName: "Alice Adams", sourceStageId: "q1", place: 3),
             FieldEntryResponseFactory.Create(bowlerId: "b2", bowlerName: "Bea Brown", sourceStageId: "q1", place: 5, viaOverride: true),
-            FieldEntryResponseFactory.Create(bowlerId: "b3", bowlerName: "Cara Cole", backfillPoints: 250),
+            FieldEntryResponseFactory.Create(bowlerId: "b3", bowlerName: "Cara Cole", sourceStageId: "q1", place: 7),
         ]);
 
         // Act
@@ -190,13 +190,12 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         var table = Output(cut, "q1").QuerySelector("[data-testid='stage-entries']")!;
         table.GetAttribute("aria-label").ShouldBe("Field entries");
         table.ClassList.ShouldContain("neba-data-table");
-        table.QuerySelectorAll("thead th").Length.ShouldBe(4);
+        table.QuerySelectorAll("thead th").Length.ShouldBe(3);
         var rows = table.QuerySelectorAll("tbody tr").ToList();
-        Cells(rows[0]).ShouldBe(["3rd", "Alice Adams", "Qualifier", "—"]);
-        Cells(rows[1]).ShouldBe(["5th", "Bea Brown", "Added by admin", "—"]);
-        Cells(rows[2]).ShouldBe(["—", "Cara Cole", "Bowler of the Year point list", "250"]);
+        Cells(rows[0]).ShouldBe(["3rd", "Alice Adams", "Qualifier"]);
+        Cells(rows[1]).ShouldBe(["5th", "Bea Brown", "Added by admin"]);
+        Cells(rows[2]).ShouldBe(["7th", "Cara Cole", "Qualifier"]);
         rows[1].QuerySelectorAll("td")[2].ClassList.ShouldContain("series-src--admin");
-        rows[2].QuerySelectorAll("td")[2].ClassList.ShouldContain("series-src--backfill");
         rows[0].QuerySelectorAll("td")[2].ClassList.ShouldNotContain("series-src--admin");
     }
 

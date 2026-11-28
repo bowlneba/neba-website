@@ -24,4 +24,3 @@
 .series-advancers__out td { color: var(--neba-text-muted); }
 .series-advancers__cut td { border-top: 2px dashed var(--neba-text-muted); }
 .series-advancers__already { color: var(--neba-text-muted); font-style: italic; }
-.series-advancers__backfill { color: var(--neba-gold-deep); font-weight: 600; }

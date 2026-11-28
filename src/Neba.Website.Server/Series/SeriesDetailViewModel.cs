@@ -13,6 +13,15 @@ internal sealed record SeriesDetailViewModel
     /// <summary>The season's start year, for "2025 Series Champion".</summary>
     public int SeasonYear { get; init; }
     public required bool IsLocked { get; init; }
+
+    /// <summary>The chosen points tournament; null means the last Qualifying tournament.</summary>
+    public string? PointsListTournamentId { get; init; }
+
+    /// <summary>True while that choice can still change, even on a locked Series.</summary>
+    public bool CanChangePointsListTournament { get; init; } = true;
+
+    /// <summary>True when changing the choice resets an Official point list.</summary>
+    public bool IsPointsListOfficial { get; init; }
     public SeriesFinaleViewModel? Finale { get; init; }
     public Uri? LogoUrl { get; init; }
 

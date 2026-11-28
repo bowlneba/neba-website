@@ -11,14 +11,28 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
     public GetSeriesAdvancementSummary()
     {
         Summary = "Gets a Series' advancement.";
-        Description = "Returns each tournament's status, output and markers (including whether a person can mark it Official), the Bowler of the Year point list date, the target field size, the positions with their prize and paid amounts, the Finale's state and the Version that writes must send. Kind, status and tournament status are names. Requires the Series.EditSeries, Series.MakeStageOfficial or Series.ManageFinale permission.";
+        Description = "Returns each tournament's status, output and markers (including whether a person can mark it Official), the Bowler of the Year point list (its tournament, date, status, vacancies, bowlers and picks), the target field size, the positions with their prize and paid amounts, the Finale's state and the Version that writes must send. Kind, status and tournament status are names. Requires the Series.EditSeries, Series.MakeStageOfficial or Series.ManageFinale permission.";
 
         Response(200, "The Series' advancement.",
             contentType: MediaTypeNames.Application.Json,
             example: new SeriesAdvancementResponse
             {
                 Version = 4,
-                BackfillAsOf = new DateOnly(2025, 6, 28),
+                PointsList = new PointsListResponse
+                {
+                    TournamentId = "01JSTX1234567890ABCDEFGHIM",
+                    TournamentName = "Westgate Lanes",
+                    TournamentEndDate = new DateOnly(2025, 6, 28),
+                    IsChosenTournament = false,
+                    Status = "Computed",
+                    IsStale = false,
+                    AsOf = new DateOnly(2025, 6, 28),
+                    VacancyCount = 1,
+                    ComputedAt = new DateTimeOffset(2025, 6, 29, 15, 0, 0, TimeSpan.Zero),
+                    CanMakeOfficial = false,
+                    Entries = [new PointsListEntryResponse { BowlerId = "01JSTX1234567890ABCDEFGHIP", BowlerName = "Pat Jones", Points = 412 }],
+                    Overrides = [],
+                },
                 TargetField = 8,
                 Stages =
                 [

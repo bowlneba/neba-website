@@ -116,7 +116,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         result.IsError.ShouldBeFalse();
         var dto = result.Value;
         dto.Version.ShouldBe(0);
-        dto.BackfillAsOf.ShouldBeNull();
+        dto.PointsList!.AsOf.ShouldBeNull();
         dto.TargetField.ShouldBe(8);
         dto.Positions.ShouldBeEmpty();
         dto.Stages.Select(s => s.StageId).ShouldBe([.. series.Stages.OrderBy(s => s.Order).Select(s => s.Id)]);
@@ -257,17 +257,22 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         // Assert
         result.IsError.ShouldBeFalse();
         var dto = result.Value;
-        dto.BackfillAsOf.ShouldBe(second.EndDate);
+        var list = dto.PointsList.ShouldNotBeNull();
+        list.AsOf.ShouldBe(second.EndDate);
+        list.TournamentId.ShouldBe(second.Id);
+        list.IsChosenTournament.ShouldBeFalse();
+        list.Problem.ShouldBeNull();
+        list.Entries.Select(e => e.Points).ShouldBe([60]);
         dto.TargetField.ShouldBe(4);
         var firstDto = dto.Stages[0];
         firstDto.Entries.Select(e => e.BowlerId).ShouldBe([bowlers[0].Id]);
         firstDto.Entries.ShouldAllBe(e => e.SourceStageId == firstStage.Id);
         firstDto.VacantSlotCount.ShouldBe(1);
         var secondDto = dto.Stages[1];
-        secondDto.Entries.Select(e => e.BowlerId).ShouldBe([bowlers[2].Id, bowlers[3].Id, bowlers[4].Id]);
-        secondDto.Entries.Select(e => e.SourceStageId).ShouldBe([secondStage.Id, secondStage.Id, null]);
-        secondDto.Entries.Select(e => e.Place).ShouldBe([1, 2, null]);
-        secondDto.Entries.Select(e => e.BackfillPoints).ShouldBe([null, null, 60]);
+        secondDto.Entries.Select(e => e.BowlerId).ShouldBe([bowlers[2].Id, bowlers[3].Id]);
+        secondDto.Entries.Select(e => e.SourceStageId).ShouldBe([secondStage.Id, secondStage.Id]);
+        secondDto.Entries.Select(e => e.Place).ShouldBe([1, 2]);
+        list.Entries.Select(e => e.BowlerId).ShouldBe([bowlers[4].Id]);
         secondDto.VacantSlotCount.ShouldBe(0);
     }
 
@@ -285,13 +290,18 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         result.IsError.ShouldBeFalse();
         var entries = result.Value.Stages[0].Entries;
         entries.Select(e => e.BowlerId).ShouldBe(
-            [scenario.Id(0), scenario.Id(2), scenario.Id(1), scenario.Id(3), scenario.Id(4), scenario.Id(5), scenario.Id(11), scenario.Id(9), scenario.Id(10), scenario.Id(8)]);
-        entries.Select(e => e.Place).ShouldBe([1, 2, 2, 4, 4, 6, 9, null, null, null]);
-        entries.Select(e => e.SourceStageId).ShouldBe([stageId, stageId, stageId, stageId, stageId, stageId, stageId, null, null, null]);
-        entries.Select(e => e.BackfillPoints).ShouldBe([null, null, null, null, null, null, null, 90, 50, 50]);
-        entries.Select(e => e.ViaOverride).ShouldBe([false, false, false, false, false, false, true, false, false, false]);
+            [scenario.Id(0), scenario.Id(2), scenario.Id(1), scenario.Id(3), scenario.Id(4), scenario.Id(5), scenario.Id(11)]);
+        entries.Select(e => e.Place).ShouldBe([1, 2, 2, 4, 4, 6, 9]);
+        entries.ShouldAllBe(e => e.SourceStageId == stageId);
+        entries.Select(e => e.ViaOverride).ShouldBe([false, false, false, false, false, false, true]);
         entries.Select(e => e.BowlerName).ShouldBe(
-            ["Zed Zulu", "Mia Alpha", "Mia Zeta", "Sam Same", "Sam Same", "Pat Plain", "Fay Last", "Dan Alpha", "Dan Alpha", "Dan Zulu"]);
+            ["Zed Zulu", "Mia Alpha", "Mia Zeta", "Sam Same", "Sam Same", "Pat Plain", "Fay Last"]);
+
+        // The point list is its own object: points high to low, then name.
+        var listed = result.Value.PointsList.ShouldNotBeNull().Entries;
+        listed.Select(e => e.BowlerId).ShouldBe([scenario.Id(9), scenario.Id(10), scenario.Id(8)]);
+        listed.Select(e => e.Points).ShouldBe([90, 50, 50]);
+        listed.Select(e => e.BowlerName).ShouldBe(["Dan Alpha", "Dan Alpha", "Dan Zulu"]);
     }
 
     [Fact(DisplayName = "HandleAsync should count vacant slots without the entries an Add override put in, and leave the other Stages without entries")]
@@ -350,7 +360,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         var dto = result.Value;
         dto.Version.ShouldBe(scenario.Series.Version);
         dto.Version.ShouldBeGreaterThan(0);
-        dto.BackfillAsOf.ShouldBe(scenario.Qualifier.EndDate);
+        dto.PointsList!.AsOf.ShouldBe(scenario.Qualifier.EndDate);
         dto.Positions.Select(p => p.Position).ShouldBe([1, 2, 3, 4, 5, 6]);
         dto.Positions.Select(p => p.BowlerId).ShouldBe([scenario.Id(0), scenario.Id(1), scenario.Id(2), scenario.Id(3), scenario.Id(4), scenario.Id(5)]);
         dto.Positions.Select(p => p.BowlerName).ShouldBe(["Zed Zulu", "Mia Zeta", "Mia Alpha", "Sam Same", "Sam Same", "Pat Plain"]);
@@ -529,7 +539,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Value.BackfillAsOf.ShouldBeNull();
+        result.Value.PointsList!.AsOf.ShouldBeNull();
         var qualifying = result.Value.Stages[0];
         qualifying.Status.ShouldBe("Computed");
         qualifying.IsStale.ShouldBeFalse();

@@ -110,12 +110,13 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
 
         // Assert
         var advancers = dto.Stages.Single().Advancers;
-        advancers.Where(a => a.IsBackfill).Select(a => a.BowlerId).ShouldBe([scenario.Id(8), scenario.Id(9)], ignoreOrder: true);
-        advancers.Take(advancers.Count(a => !a.IsBackfill)).ShouldAllBe(a => !a.IsBackfill && a.Place != null);
-        advancers.Where(a => a.IsBackfill).ShouldAllBe(a => a.Place == null);
+        advancers.ShouldAllBe(a => a.Place != null);
+        var list = dto.PointsList.ShouldNotBeNull();
+        list.Bowlers.Select(b => b.BowlerId).ShouldBe([scenario.Id(8), scenario.Id(9)], ignoreOrder: true);
+        advancers.Select(a => a.BowlerId).ShouldNotContain(scenario.Id(8));
     }
 
-    [Fact(DisplayName = "HandleAsync should sort Backfill entries by Bowler of the Year points, high to low, and return the points")]
+    [Fact(DisplayName = "HandleAsync should sort the point list by points, high to low, and return the points")]
     public async Task HandleAsync_ShouldSortBackfillEntries_ByPointsDescending()
     {
         // Arrange
@@ -134,9 +135,9 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
         var dto = await ReadAsync(scenario.Series.Id);
 
         // Assert
-        var backfill = dto.Stages.Single().Advancers.Where(a => a.IsBackfill).ToList();
-        backfill.Select(a => a.BowlerId).ShouldBe([scenario.Id(9), scenario.Id(8)]);
-        backfill.Select(a => a.BackfillPoints).ShouldBe([90, 50]);
+        var listed = dto.PointsList.ShouldNotBeNull().Bowlers;
+        listed.Select(b => b.BowlerId).ShouldBe([scenario.Id(9), scenario.Id(8)]);
+        listed.Select(b => b.Points).ShouldBe([90, 50]);
     }
 
     [Fact(DisplayName = "HandleAsync should list the full standings of an Official Survivor Stage, best total first, flagging who advanced")]
@@ -158,7 +159,7 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
         survivor.Order.ShouldBe(2);
         survivor.Advancers.Count.ShouldBe(outcomes.Count);
         survivor.Advancers.Count(a => a.Advanced).ShouldBe(outcomes.Count(o => o.Advanced));
-        survivor.Advancers.ShouldAllBe(a => a.Place == null && !a.IsBackfill && a.AlreadyAdvancedFromOrder == null);
+        survivor.Advancers.ShouldAllBe(a => a.Place == null && a.AlreadyAdvancedFromOrder == null);
         survivor.Advancers.Where(a => a.BlockTotal != null).Select(a => a.BlockTotal!.Value)
             .ShouldBe(survivor.Advancers.Where(a => a.BlockTotal != null).Select(a => a.BlockTotal!.Value).OrderDescending());
     }
@@ -297,7 +298,7 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
         // Assert
         var placement = dto.Stages.Single(s => s.Kind == "Placement");
         placement.Advancers.Count(a => a.IsFinalist == true).ShouldBe(3);
-        placement.Advancers.ShouldAllBe(a => !a.IsBackfill && a.BlockTotal == null && a.IsFinalist != null && a.Advanced == a.IsFinalist);
+        placement.Advancers.ShouldAllBe(a => a.BlockTotal == null && a.IsFinalist != null && a.Advanced == a.IsFinalist);
         placement.Advancers.Take(3).ShouldAllBe(a => a.IsFinalist == true);
     }
 

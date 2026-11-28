@@ -6,10 +6,21 @@ namespace Neba.Website.Server.Series;
 internal static class SeriesInputMapping
 {
     public static SeriesInput ToCreateInput(SeriesFormModel model)
-        => new() { Name = model.Name.Trim(), SeasonId = model.SeasonId!, Logo = model.Logo, Stages = ToStageInputs(model), Finale = ToFinaleInput(model.Finale) };
+        => new() { Name = model.Name.Trim(), SeasonId = model.SeasonId!, Logo = model.Logo, Stages = ToStageInputs(model), Finale = ToFinaleInput(model.Finale), PointsListTournamentId = PointsTournament(model) };
 
     public static EditSeriesInput ToEditInput(SeriesFormModel model)
-        => new() { Name = model.Name.Trim(), Logo = model.Logo, Stages = ToStageInputs(model), Finale = ToFinaleInput(model.Finale) };
+        => new()
+        {
+            Name = model.Name.Trim(),
+            Logo = model.Logo,
+            Stages = ToStageInputs(model),
+            Finale = ToFinaleInput(model.Finale),
+            PointsListTournamentId = PointsTournament(model),
+            ConfirmResetPointsList = model.ConfirmResetPointsList,
+        };
+
+    private static string? PointsTournament(SeriesFormModel model)
+        => string.IsNullOrWhiteSpace(model.PointsListTournamentId) ? null : model.PointsListTournamentId;
 
     private static SeriesFinaleInput? ToFinaleInput(SeriesFinaleFormModel? finale)
     {
@@ -48,6 +59,7 @@ internal static class SeriesInputMapping
             SeasonId = detail.SeasonId,
             Logo = detail.Logo,
             LogoUrl = detail.LogoUrl,
+            PointsListTournamentId = detail.PointsListTournamentId,
             Finale = detail.Finale is { } finale
                 ? new SeriesFinaleFormModel
                 {
@@ -79,6 +91,7 @@ internal static class SeriesInputMapping
         }
 
         model.Finale?.Errors.Clear();
+        model.PointsListErrors.Clear();
 
         var general = new List<string>();
 
@@ -87,6 +100,10 @@ internal static class SeriesInputMapping
             if (TryRowIndex(error.Name, out var index) && index < model.Stages.Count)
             {
                 model.Stages[index].Errors.Add(error.Reason);
+            }
+            else if (error.Name.EndsWith("PointsListTournamentId", StringComparison.OrdinalIgnoreCase))
+            {
+                model.PointsListErrors.Add(error.Reason);
             }
             else if (model.Finale is not null && error.Name.StartsWith("Series.Finale", StringComparison.OrdinalIgnoreCase))
             {

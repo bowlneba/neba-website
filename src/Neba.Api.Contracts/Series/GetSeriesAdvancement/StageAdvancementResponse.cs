@@ -24,7 +24,7 @@ public sealed record StageAdvancementResponse
     /// <summary>When the tournament last computed.</summary>
     public DateTimeOffset? ComputedAt { get; init; }
 
-    /// <summary>True when the tournament is Computed, not stale, and every earlier tournament is Official (and the Bowler of the Year point list ran, for the last Qualifying tournament). A person can mark it Official.</summary>
+    /// <summary>True when the tournament is Computed, not stale, and every earlier tournament is Official (and, for a Survivor or Placement tournament, the Bowler of the Year point list is Official). A person can mark it Official.</summary>
     public required bool CanMakeOfficial { get; init; }
 
     /// <summary>When the tournament became Official.</summary>
@@ -45,7 +45,7 @@ public sealed record StageAdvancementResponse
     /// <summary>The squad the Survivor tournament uses, if resolved.</summary>
     public string? ResolvedSquadId { get; init; }
 
-    /// <summary>Field entries. The last Qualifying tournament's list includes the Bowler of the Year point list (null SourceStageId).</summary>
+    /// <summary>The bowlers who qualified in this tournament. The Bowler of the Year point list is separate.</summary>
     public required IReadOnlyList<FieldEntryResponse> Entries { get; init; }
 
     /// <summary>Bowlers inside the cut who already advanced from an earlier tournament. Their slots are vacant.</summary>

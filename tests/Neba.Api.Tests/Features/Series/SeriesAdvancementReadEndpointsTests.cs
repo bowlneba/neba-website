@@ -176,7 +176,7 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         body.ShouldNotBeNull();
         body.Version.ShouldBe(scenario.Series.Version);
-        body.BackfillAsOf.ShouldBe(scenario.Qualifier.EndDate);
+        body.PointsList.ShouldNotBeNull().AsOf.ShouldBe(scenario.Qualifier.EndDate);
         body.TargetField.ShouldBe(8);
         body.Stages.Select(s => s.StageId).ShouldBe([Id(scenario.Stage(1).Id), Id(scenario.Stage(2).Id), Id(scenario.Stage(3).Id)]);
         body.Stages.Select(s => s.Kind).ShouldBe(["Qualifying", "Survivor", "Placement"]);
