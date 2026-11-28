@@ -12,6 +12,7 @@ using Neba.Api.Contracts.Series.ListSeries;
 using Neba.Api.Contracts.Series.ListSeriesFinales;
 using Neba.Api.Contracts.Series.ListStageResults;
 using Neba.Api.Contracts.Series.ListStageSquads;
+using Neba.Api.Contracts.Series.MakeFinaleOfficial;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
@@ -116,4 +117,8 @@ public interface ISeriesApi
     /// <summary>Saves the Finale finishing order. Requires Series.ManageFinale.</summary>
     [Put("/series/{seriesId}/finale/finishing-order")]
     Task<IApiResponse> SetFinaleOrderAsync(string seriesId, SetFinaleOrderRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks the Finale Official and saves finalist payouts. Requires Series.MakeStageOfficial.</summary>
+    [Put("/series/{seriesId}/finale/official")]
+    Task<IApiResponse> MakeFinaleOfficialAsync(string seriesId, MakeFinaleOfficialRequest request, CancellationToken cancellationToken = default);
 }

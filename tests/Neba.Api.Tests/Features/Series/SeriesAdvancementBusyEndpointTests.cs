@@ -45,6 +45,7 @@ public sealed class SeriesAdvancementBusyEndpointTests(AppDbContextFixture fixtu
     [InlineData("RemoveOverride")]
     [InlineData("EditPrizeFund")]
     [InlineData("EditPayouts")]
+    [InlineData("MakeFinaleOfficial")]
     [InlineData("SetFinaleOrder")]
     [InlineData("ReplaceFinalist")]
     public async Task Endpoint_ShouldReturn409Busy_WhenLockIsHeld(string endpoint)
@@ -82,6 +83,9 @@ public sealed class SeriesAdvancementBusyEndpointTests(AppDbContextFixture fixtu
             "SetFinaleOrder" => SeriesApiHost.Request(
                 HttpMethod.Put, $"/series/{seriesId}/finale/finishing-order", token,
                 SetFinaleOrderRequestFactory.Create(seriesId)),
+            "MakeFinaleOfficial" => SeriesApiHost.Request(
+                HttpMethod.Put, $"/series/{seriesId}/finale/official", token,
+                MakeFinaleOfficialRequestFactory.Create(seriesId)),
             _ => SeriesApiHost.Request(
                 HttpMethod.Delete, StageUrl(seriesId, stageId, $"overrides/{other}") + "?version=0", token),
         };

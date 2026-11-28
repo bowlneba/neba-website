@@ -248,6 +248,50 @@ public sealed partial class Series
         return Finish(trace);
     }
 
+    /// <summary>Marks the Finale Official and saves the finalists' payouts; <c>amounts</c> overrides the prize fund. Doing it again does nothing.</summary>
+    public ErrorOr<AdvanceResult> MakeFinaleOfficial(
+        int expectedVersion, DateTimeOffset now, IReadOnlyList<SeriesPayoutAmountDefinition>? amounts = null)
+    {
+        if (Finale is null)
+        {
+            return SeriesPayoutErrors.NoFinale;
+        }
+
+        if (FinaleOfficialAt is not null)
+        {
+            return RepeatedMark(amounts ?? []); // before the version check
+        }
+
+        var version = EnsureVersion(expectedVersion);
+        if (version.IsError)
+        {
+            return version.Errors;
+        }
+
+        var placement = FindPlacementStage();
+        var finalists = _positions.Where(p => p.IsFinalist == true).ToList();
+
+        if (SeriesPayoutRules.MakeFinaleOfficialBlocker(
+                placement?.Status == StageStatus.Official,
+                placement?.IsStale == true,
+                finalists.Count > 0 && finalists.TrueForAll(p => p.FinalePosition is not null)) is { } blocker)
+        {
+            return blocker;
+        }
+
+        var trace = new FoldTrace { Changed = true, PayoutOnly = true, PayoutsOrStandingsChanged = true };
+
+        var saved = SavePayouts([.. finalists.Select(p => (p.FinalePosition!.Value, p.BowlerId))], amounts ?? [], trace);
+        if (saved.IsError)
+        {
+            return saved.Errors;
+        }
+
+        FinaleOfficialAt = now;
+
+        return Finish(trace);
+    }
+
     private static List<Error> ValidatePayoutAmounts(IReadOnlyList<SeriesPayoutAmountDefinition> amounts)
     {
         List<Error> invalid = [];
