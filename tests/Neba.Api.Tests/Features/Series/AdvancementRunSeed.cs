@@ -103,7 +103,8 @@ internal sealed class AdvancementFactsScript(AdvancementScenario scenario)
 
 internal static class AdvancementRunSeed
 {
-    public static async Task<AdvancementScenario> SeedAsync(AppDbContext dbContext, CancellationToken ct, int year = 2025)
+    public static async Task<AdvancementScenario> SeedAsync(
+        AppDbContext dbContext, CancellationToken ct, int year = 2025, bool withFinale = false)
     {
         var season = await SeriesSeed.AddSeasonAsync(dbContext, year, ct);
         var bowlers = await AdvancementReaderSeed.AddBowlersAsync(dbContext, 12, ct);
@@ -115,7 +116,8 @@ internal static class AdvancementRunSeed
         var placement = await AdvancementReaderSeed.AddTournamentAsync(
             dbContext, season, "Run Placement", new DateOnly(year, 4, 5), null, ct);
 
-        var series = await AdvancementReaderSeed.AddSeriesAsync(dbContext, season, qualifier, survivor, placement, ct);
+        var finale = withFinale ? SeriesFinaleDefinitionFactory.Create(date: new DateOnly(year, 12, 1)) : null;
+        var series = await AdvancementReaderSeed.AddSeriesAsync(dbContext, season, qualifier, survivor, placement, ct, finale: finale);
 
         var scenario = new AdvancementScenario(
             series, [.. bowlers.Select(bowler => bowler.Id)], qualifier, survivor, placement, SquadId.New());

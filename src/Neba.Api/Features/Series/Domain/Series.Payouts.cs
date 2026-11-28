@@ -126,6 +126,63 @@ public sealed partial class Series
         });
     }
 
+    /// <summary>Swaps a finalist with a bowler below the cut. Swapping the same two back undoes it.</summary>
+    public ErrorOr<AdvanceResult> ReplaceFinalist(BowlerId outgoingBowlerId, BowlerId incomingBowlerId, int expectedVersion)
+    {
+        if (Finale is null)
+        {
+            return SeriesPayoutErrors.NoFinale;
+        }
+
+        var version = EnsureVersion(expectedVersion);
+        if (version.IsError)
+        {
+            return version.Errors;
+        }
+
+        if (FindPlacementStage()?.Status != StageStatus.Official)
+        {
+            return SeriesPayoutErrors.PlacementNotOfficial;
+        }
+
+        if (FinaleOfficialAt is not null)
+        {
+            return SeriesPayoutErrors.FinaleAlreadyOfficial;
+        }
+
+        var outgoing = _positions.Find(p => p.BowlerId == outgoingBowlerId);
+        var incoming = _positions.Find(p => p.BowlerId == incomingBowlerId);
+        if (outgoing is null || incoming is null)
+        {
+            return SeriesPayoutErrors.BowlerNotPositioned;
+        }
+
+        if (outgoing.IsFinalist != true)
+        {
+            return SeriesPayoutErrors.OutgoingNotFinalist;
+        }
+
+        if (incoming.IsFinalist == true)
+        {
+            return SeriesPayoutErrors.IncomingAlreadyFinalist;
+        }
+
+        var finalistPosition = outgoing.Position;
+        var belowCutPosition = incoming.Position;
+        var payout = _payouts.Find(p => p.Position == belowCutPosition);
+
+        outgoing.TakePlace(belowCutPosition, isFinalist: false);
+        incoming.TakePlace(finalistPosition, isFinalist: true);
+        payout?.MoveTo(outgoing.BowlerId); // the payout stays with its position
+
+        foreach (var position in _positions)
+        {
+            position.SetFinalePosition(null);
+        }
+
+        return Finish(new FoldTrace { Changed = true, PayoutOnly = true, PayoutsOrStandingsChanged = true });
+    }
+
     private static List<Error> ValidatePayoutAmounts(IReadOnlyList<SeriesPayoutAmountDefinition> amounts)
     {
         List<Error> invalid = [];

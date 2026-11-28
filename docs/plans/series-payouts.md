@@ -111,7 +111,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 7. Count Series payouts in season winnings
 - [x] 8. Allow overriding amounts at Mark official
 - [x] 9. Add correcting saved payouts
-- [ ] 10. Add finalist replacement
+- [x] 10. Add finalist replacement
 - [ ] 11. Add the Finale finishing order
 - [ ] 12. Add marking the Finale official
 - [ ] 13. Show payouts and the Finale on the admin advancement read

@@ -31,9 +31,9 @@ internal sealed class AdvancementWriteContext(AppDbContextFixture fixture) : IAs
 
     public SeriesId SeriesId => Scenario.SeriesId;
 
-    public async Task SeedAsync(CancellationToken ct)
+    public async Task SeedAsync(CancellationToken ct, bool withFinale = false)
     {
-        Scenario = await AdvancementRunSeed.SeedAsync(_seedDb, ct);
+        Scenario = await AdvancementRunSeed.SeedAsync(_seedDb, ct, withFinale: withFinale);
         Script = new AdvancementFactsScript(Scenario);
     }
 
