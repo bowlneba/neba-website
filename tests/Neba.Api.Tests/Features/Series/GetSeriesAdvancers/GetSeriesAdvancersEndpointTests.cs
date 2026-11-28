@@ -111,7 +111,10 @@ public sealed class GetSeriesAdvancersEndpointTests
                     IsFinalist = true,
                 },
             ]),
-        ]);
+        ])
+        {
+            PrizeFund = [SeriesPrizeDtoFactory.Create(1, 1000m), SeriesPrizeDtoFactory.Create(3, 125m)],
+        };
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancersQuery>(), ct)).ReturnsAsync(dto);
         var endpoint = Factory.Create<GetSeriesAdvancersEndpoint>(handler.Object);

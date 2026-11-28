@@ -60,5 +60,15 @@
         }
       ]
     }
+  ],
+  PrizeFund: [
+    {
+      Position: 1,
+      Amount: 1000.0
+    },
+    {
+      Position: 3,
+      Amount: 125.0
+    }
   ]
 }

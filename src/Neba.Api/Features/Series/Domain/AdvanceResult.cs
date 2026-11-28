@@ -27,7 +27,7 @@ public sealed record AdvanceResult
     /// <summary>The Series' version after the call. Zero for <see cref="None"/>.</summary>
     public int Version { get; init; }
 
-    /// <summary>True when saved payouts or public standings changed. Evicts the season stats and Series caches.</summary>
+    /// <summary>True when the prize fund, saved payouts or public standings changed. Evicts the season stats and Series caches.</summary>
     public bool PayoutsOrStandingsChanged { get; init; }
 
     /// <summary>True for a prize fund or Finale write, which computes nothing.</summary>

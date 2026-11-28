@@ -399,4 +399,44 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
         dto.Champion!.BowlerId.ShouldBe(advancers[0].BowlerId);
         dto.Champion.BowlerName.ShouldBe("Pat L");
     }
+
+    [Theory(DisplayName = "HandleAsync should return the prize fund positions not yet paid")]
+    [InlineData(true, false, false, 1, TestDisplayName = "Placement not Official: every row")]
+    [InlineData(true, true, false, 3, TestDisplayName = "Placement Official: the Finale positions")]
+    [InlineData(true, true, true, 0, TestDisplayName = "Finale Official: none")]
+    [InlineData(false, true, false, 0, TestDisplayName = "No Finale, Placement Official: none")]
+    public async Task HandleAsync_ShouldReturnUnpaidPrizeFund(bool withFinale, bool placementOfficial, bool finaleOfficial, int expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        ReadScenario scenario;
+        if (placementOfficial)
+        {
+            scenario = await SeedPaidAsync(withFinale, finaleOfficial: finaleOfficial);
+        }
+        else
+        {
+            scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct, new ReadScenarioOptions
+            {
+                Finale = SeriesFinaleDefinitionFactory.Create(finalistCount: 3, date: new DateOnly(2025, 12, 1)),
+            });
+            // Saved out of order, with a gap.
+            scenario.Series.SetPrizeFund(
+                [SeriesPrizeDefinitionFactory.Create(5, 0m), SeriesPrizeDefinitionFactory.Create(1, 100m)],
+                scenario.Series.Version).IsError.ShouldBeFalse();
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        // Act
+        var dto = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        if (!placementOfficial)
+        {
+            dto.PrizeFund.ShouldBe([new SeriesPrizeDto(1, 100m), new SeriesPrizeDto(5, 0m)]);
+            return;
+        }
+
+        dto.PrizeFund.ShouldBe(Enumerable.Range(1, expected).Select(position => new SeriesPrizeDto(position, 100m * position)));
+    }
 }

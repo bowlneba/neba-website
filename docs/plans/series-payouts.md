@@ -126,7 +126,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 22. Show final standings and the Champion
 - [x] 23. Show standings in the admin Placement card and edit payouts
 - [x] 24. Add Series payouts help
-- [ ] 25. Add the prize fund to the public standings read
+- [x] 25. Add the prize fund to the public standings read
 - [ ] 26. Show the prize fund on the Series page
 - [ ] 27. Warn about gaps on the Prize Fund page
 - [ ] 28. Document the public prize fund

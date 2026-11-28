@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.Caching;
 using Neba.Api.Features.Series;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.EditPrizeFund;
@@ -48,14 +49,15 @@ public sealed class EditPrizeFundCommandHandlerTests(AppDbContextFixture fixture
             version,
             [.. rows.Select(row => SeriesPrizeDefinitionFactory.Create(row.Position, row.Amount))]);
 
-    [Fact(DisplayName = "HandleAsync should lock the Series, read no facts, save the fund, evict nothing and log the row count")]
+    [Fact(DisplayName = "HandleAsync should lock the Series, read no facts, save the fund, evict the public read and log the row count")]
     public async Task HandleAsync_ShouldSaveFund()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var version = (await StoredFundAsync(ct)).Version;
         var (locks, handle) = KeyedLockDoubles.Granting(_context.SeriesId, SeriesAdvancement.AdminLockWait);
-        var run = _context.Run(FactsReaderDoubles.Untouched(), locks, SeriesCache.Untouched());
+        var cache = SeriesCache.Evicting();
+        var run = _context.Run(FactsReaderDoubles.Untouched(), locks, cache);
         var handler = new EditPrizeFundCommandHandler(run.Run, _logger);
 
         // Act
@@ -64,6 +66,7 @@ public sealed class EditPrizeFundCommandHandlerTests(AppDbContextFixture fixture
         // Assert
         result.IsError.ShouldBeFalse();
         handle.Verify(h => h.Dispose(), Times.Once);
+        cache.Verify(c => c.RemoveByTagAsync(CacheDescriptors.Series.Tag, null, CancellationToken.None), Times.Once);
         var stored = await StoredFundAsync(ct);
         stored.Version.ShouldBe(version + 1);
         stored.PrizeFund.Select(prize => (prize.Position, prize.Amount)).ShouldBe([(1, 500m), (2, 250.50m)], ignoreOrder: true);
@@ -76,9 +79,9 @@ public sealed class EditPrizeFundCommandHandlerTests(AppDbContextFixture fixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var version = (await StoredFundAsync(ct)).Version;
-        var first = new EditPrizeFundCommandHandler(_context.Run(cache: SeriesCache.Untouched()).Run, _logger);
+        var first = new EditPrizeFundCommandHandler(_context.Run(cache: SeriesCache.Evicting()).Run, _logger);
         (await first.HandleAsync(Command(version, (1, 500m), (2, 300m)), ct)).IsError.ShouldBeFalse();
-        var handler = new EditPrizeFundCommandHandler(_context.Run(cache: SeriesCache.Untouched()).Run, _logger);
+        var handler = new EditPrizeFundCommandHandler(_context.Run(cache: SeriesCache.Evicting()).Run, _logger);
 
         // Act
         var result = await handler.HandleAsync(Command(version + 1, (1, 600m), (3, 100m)), ct);

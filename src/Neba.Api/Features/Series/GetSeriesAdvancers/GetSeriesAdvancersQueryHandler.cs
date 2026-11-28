@@ -8,7 +8,7 @@ namespace Neba.Api.Features.Series.GetSeriesAdvancers;
 
 /// <summary>
 /// The public view of advancement: names, saved payouts and the Champion, for each Official Stage (entries, standings or
-/// positions by kind). Finalists carry no order, place or amount until the Finale is Official.
+/// positions by kind), and the prize fund not yet paid. Finalists carry no order, place or amount until the Finale is Official.
 /// </summary>
 internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
     : IQueryHandler<GetSeriesAdvancersQuery, ErrorOr<SeriesAdvancersDto>>
@@ -44,6 +44,7 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
 
         return new SeriesAdvancersDto(stages)
         {
+            PrizeFund = UnpaidPrizeFund(rows, placementOfficial, finaleOfficial),
             Champion = champion is null ? null : new SeriesChampionDto(champion.BowlerId, champion.BowlerName.ToDisplayName()),
         };
     }
@@ -93,6 +94,22 @@ internal sealed class GetSeriesAdvancersQueryHandler(AppDbContext appDbContext)
         }
 
         return PlacementAdvancers(rows);
+    }
+
+    // A step that has paid shows its payouts in the standings, so its prize fund rows drop out.
+    private static List<SeriesPrizeDto> UnpaidPrizeFund(SeriesAdvancementRows rows, bool placementOfficial, bool finaleOfficial)
+    {
+        if (finaleOfficial)
+        {
+            return [];
+        }
+
+        var finalistCount = rows.Header.FinalistCount;
+
+        return [.. rows.PrizeFund
+            .Where(p => !placementOfficial || SeriesPayoutRules.SettledBy(p.Position, finalistCount) == PayoutStep.Finale)
+            .OrderBy(p => p.Position)
+            .Select(p => new SeriesPrizeDto(p.Position, p.Amount))];
     }
 
     // Until the Finale is Official, finalists carry no order, place or amount, and are listed by name so row order says nothing.

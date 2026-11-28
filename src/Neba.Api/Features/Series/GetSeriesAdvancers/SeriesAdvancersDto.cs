@@ -6,7 +6,12 @@ namespace Neba.Api.Features.Series.GetSeriesAdvancers;
 internal sealed record SeriesAdvancersDto(IReadOnlyList<StageAdvancersDto> Stages)
 {
     public SeriesChampionDto? Champion { get; init; }
+
+    /// <summary>The prize fund rows not yet paid, by position.</summary>
+    public IReadOnlyList<SeriesPrizeDto> PrizeFund { get; init; } = [];
 }
+
+internal sealed record SeriesPrizeDto(int Position, decimal Amount);
 
 internal sealed record SeriesChampionDto(BowlerId BowlerId, string BowlerName);
 

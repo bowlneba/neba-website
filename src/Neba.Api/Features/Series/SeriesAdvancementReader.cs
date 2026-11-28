@@ -73,21 +73,20 @@ internal static class SeriesAdvancementReader
     /// <summary>Null when the Series does not exist. Retries when a write lands between the queries.</summary>
     public static Task<SeriesAdvancementRows?> ReadAsync(
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
-        => ReadCoreAsync(appDbContext, seriesId, ReadOverridesAsync, ReadPrizesAsync, MaxAttempts, cancellationToken);
+        => ReadCoreAsync(appDbContext, seriesId, ReadOverridesAsync, MaxAttempts, cancellationToken);
 
     /// <summary>
-    /// The same read for the public page. Skips the admin-only overrides (reason and author) and prize fund, which the public view never shows.
+    /// The same read for the public page. Skips the admin-only overrides (reason and author).
     /// It retries once when a write lands between the queries; if the retry also sees a change it still returns the rows, and tag invalidation clears the cache entry.
     /// </summary>
     public static Task<SeriesAdvancementRows?> ReadPublicAsync(
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
-        => ReadCoreAsync(appDbContext, seriesId, NoOverridesAsync, NoPrizesAsync, 2, cancellationToken);
+        => ReadCoreAsync(appDbContext, seriesId, NoOverridesAsync, 2, cancellationToken);
 
     private static async Task<SeriesAdvancementRows?> ReadCoreAsync(
         AppDbContext appDbContext,
         SeriesId seriesId,
         Func<AppDbContext, SeriesId, CancellationToken, Task<IReadOnlyList<AdvancementOverrideRow>>> readOverrides,
-        Func<AppDbContext, SeriesId, CancellationToken, Task<IReadOnlyList<AdvancementPrizeRow>>> readPrizes,
         int maxAttempts,
         CancellationToken cancellationToken)
     {
@@ -113,7 +112,7 @@ internal static class SeriesAdvancementReader
                 await ReadPositionsAsync(appDbContext, seriesId, stages, cancellationToken),
                 await readOverrides(appDbContext, seriesId, cancellationToken),
                 await ReadPayoutsAsync(appDbContext, seriesId, cancellationToken),
-                await readPrizes(appDbContext, seriesId, cancellationToken));
+                await ReadPrizesAsync(appDbContext, seriesId, cancellationToken));
 
             if (maxAttempts == 1)
             {
@@ -304,8 +303,4 @@ internal static class SeriesAdvancementReader
             .SelectMany(series => series.PrizeFund)
             .Select(row => new AdvancementPrizeRow(row.Position, row.Amount))
             .ToListAsync(cancellationToken);
-
-    private static Task<IReadOnlyList<AdvancementPrizeRow>> NoPrizesAsync(
-        AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
-        => Task.FromResult<IReadOnlyList<AdvancementPrizeRow>>([]);
 }

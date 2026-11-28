@@ -37,7 +37,7 @@ public sealed class SeriesPrizeFundTests
         result.IsError.ShouldBeFalse();
         result.Value.Changed.ShouldBeTrue();
         result.Value.PayoutOnly.ShouldBeTrue();
-        result.Value.PayoutsOrStandingsChanged.ShouldBeFalse();
+        result.Value.PayoutsOrStandingsChanged.ShouldBeTrue();
         series.Version.ShouldBe(version + 1);
         series.PrizeFund.Select(prize => (prize.Position, prize.Amount)).ShouldBe([(1, 500m), (2, 0m)], ignoreOrder: true);
     }

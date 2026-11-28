@@ -75,6 +75,7 @@ internal sealed class GetSeriesAdvancersEndpoint(
             Champion = result.Value.Champion is { } champion
                 ? new SeriesChampionResponse { BowlerId = champion.BowlerId.Value.ToString(), BowlerName = champion.BowlerName }
                 : null,
+            PrizeFund = [.. result.Value.PrizeFund.Select(p => new SeriesPrizeResponse { Position = p.Position, Amount = p.Amount })],
         }, ct);
     }
 }

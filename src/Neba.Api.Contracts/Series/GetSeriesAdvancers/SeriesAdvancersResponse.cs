@@ -8,4 +8,7 @@ public sealed record SeriesAdvancersResponse
 
     /// <summary>The Series Champion, or null until decided.</summary>
     public SeriesChampionResponse? Champion { get; init; }
+
+    /// <summary>The prize fund not yet paid, by position. Empty when there is nothing to show. A position left out has no amount yet.</summary>
+    public required IReadOnlyList<SeriesPrizeResponse> PrizeFund { get; init; }
 }

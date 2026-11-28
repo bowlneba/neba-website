@@ -528,8 +528,8 @@ public sealed class SeriesAdvancementReaderTests(AppDbContextFixture fixture)
         advanced.EarlierStageId.ShouldBe(stageOne.Id);
     }
 
-    [Fact(DisplayName = "ReadAsync should return the prize fund, which ReadPublicAsync leaves out")]
-    public async Task ReadPublicAsync_ShouldSkipPrizeFund()
+    [Fact(DisplayName = "ReadAsync and ReadPublicAsync should both return the prize fund")]
+    public async Task ReadPublicAsync_ShouldReturnPrizeFund()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -544,6 +544,6 @@ public sealed class SeriesAdvancementReaderTests(AppDbContextFixture fixture)
 
         // Assert
         full!.PrizeFund.ShouldBe([new AdvancementPrizeRow(3, 75m)]);
-        publicRows!.PrizeFund.ShouldBeEmpty();
+        publicRows!.PrizeFund.ShouldBe([new AdvancementPrizeRow(3, 75m)]);
     }
 }

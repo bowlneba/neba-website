@@ -967,7 +967,20 @@ function mockAdvancersResponse(state: AdvState): object {
     }))
     .filter((s) => s.advancers.length > 0);
 
-  return { stages, champion: mockChampion(state) };
+  return { stages, champion: mockChampion(state), prizeFund: mockUnpaidPrizeFund(state) };
+}
+
+// Every row until the Placement Round is Official, then the Finale positions (2 here), then none once paid.
+function mockUnpaidPrizeFund(state: AdvState): object[] {
+  if (state.finaleOfficialAt) return [];
+
+  const placementOfficial = state.stages.some((s) => s.kind === 'Placement' && s.status === 'Official');
+  const finalistCount = state.noFinale ? 0 : 2;
+
+  return Object.entries(state.prizeFund ?? {})
+    .map(([position, amount]) => ({ position: Number(position), amount }))
+    .filter((row) => !placementOfficial || row.position <= finalistCount)
+    .sort((a, b) => a.position - b.position);
 }
 
 function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
