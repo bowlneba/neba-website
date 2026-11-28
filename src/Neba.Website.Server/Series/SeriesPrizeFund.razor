@@ -26,7 +26,7 @@
 
         <div class="prize-fund">
             @* A button, not a link: a link leaves through enhanced navigation, which the unsaved-changes guard never sees. *@
-            <button type="button" class="neba-link" @onclick="BackToSeries">Back to the Series</button>
+            <button type="button" class="prize-fund__back" @onclick="BackToSeries">Back to the Series</button>
 
             @if (_notFound)
             {

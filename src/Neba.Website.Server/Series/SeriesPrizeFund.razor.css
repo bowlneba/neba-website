@@ -1,4 +1,7 @@
 .prize-fund { max-width: 45rem; margin: 0 auto; padding: 1rem; }
+.prize-fund__back { display: block; background: none; border: 0; padding: 0.375rem 0; margin-bottom: 0.5rem; font: 600 0.875rem var(--neba-font-base); color: var(--neba-blue-600); cursor: pointer; }
+.prize-fund__back:hover { text-decoration: underline; }
+.dark .prize-fund__back { color: var(--neba-blue-300); }
 .prize-fund__group { margin: 2rem 0 0.75rem; font: 700 1.125rem var(--neba-font-display); }
 .prize-fund__table { table-layout: fixed; }
 .prize-fund__table th:nth-child(1) { width: 20%; }

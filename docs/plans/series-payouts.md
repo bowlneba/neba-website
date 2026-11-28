@@ -125,7 +125,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 21. Enter the finishing order and mark the Finale official
 - [x] 22. Show final standings and the Champion
 - [x] 23. Show standings in the admin Placement card and edit payouts
-- [ ] 24. Add Series payouts help
+- [x] 24. Add Series payouts help
 
 ## Decisions locked in during scoping
 

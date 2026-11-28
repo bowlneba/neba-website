@@ -15,7 +15,7 @@ A tournament in a Series computes only when it is completed (or truncated), it h
 
 ## Prerequisites
 
-You need the `Series.EditSeries` or the `Series.MakeStageOfficial` permission to see the season rail. Without either, the Series page shows the public view.
+You need the `Series.EditSeries`, `Series.MakeStageOfficial` or `Series.ManageFinale` permission to see the season rail. Without one, the Series page shows the public view.
 
 | Permission | Who holds it | What it allows |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ A summary line says how many bowlers advance and how many bowled. The table list
 
 ### Placement Round
 
-A summary line says how many bowlers are ranked. The table lists each position and whether the bowler bowled. If the Series has a Finale, a **Finalist** column shows who is in. Finalist positions are provisional until the Finale is recorded.
+A summary line says how many bowlers are ranked. The table lists each position, its prize amount and whether the bowler bowled. If the Series has a Finale, a **Finalist** column shows who is in. Finalist positions are provisional until the Finale is recorded. The card opens on its own while the round waits for review, and after the result is decided. Once the round is official, the card shows the standings and what was paid instead.
 
 ## Mark a tournament official
 
@@ -103,6 +103,8 @@ The button shows only on a tournament that is ready:
 
 Marking a tournament official does nothing if it is already official.
 
+Marking the **Placement Round** official also saves payouts. Its confirmation lists them. See [Series payouts and the Finale](series-payouts.md).
+
 If someone finds a mistake after that, an Admin, Webmaster or Manager runs **Recompute from here** on the tournament and confirms. The tournament goes back to Computed and visitors stop seeing its names until it is marked official again.
 
 ## What visitors see
@@ -111,7 +113,9 @@ A visitor sees every tournament of the Series on its page, grouped by kind. The 
 
 - **Qualifying.** Each bowler with their place. Bowlers who took a vacant slot show **Bowler of the Year point list** and their points, highest first, then by last name and first name. A bowler who already advanced from an earlier tournament keeps their place, dimmed, with **Advanced in 1st tournament** (or the matching tournament).
 - **Survivor Round.** The full standings by block total, in a scrollable box. A column says who advanced, and a dashed line marks the cut.
-- **Placement Round.** Every position, in a scrollable box, with the bowler's tournament place and whether they bowled. When the Series has a Finale, a column marks the finalists and a dashed line marks the cut.
+- **Placement Round.** Every position, in a scrollable box, with the bowler's tournament place and whether they bowled. When the Series has a Finale, a column marks the finalists and a dashed line marks the cut. Until the Finale is official, finalists show **In the Finale**, with no position, tournament place or amount.
+
+Once the Placement Round is official, a **Standings** section with amounts sits above the tournaments, and the tournament cards start closed. When the result is decided it reads **Final standings** and names the Series Champion.
 
 The results have no status labels, no override reasons and no buttons.
 
@@ -125,7 +129,7 @@ Use **Recompute from here** to rebuild a tournament and every tournament after i
 
 ![Confirmation before a Recompute resets Official tournaments](images/series-advancement/recompute-confirm.png)
 
-Overrides stay through every Recompute.
+Overrides stay through every Recompute. A Recompute that reaches an official Placement Round also clears its payouts and Finale results; the confirmation lists them. See [Series payouts and the Finale](series-payouts.md#recompute).
 
 ## Pick a squad for a Survivor tournament
 
@@ -203,6 +207,8 @@ If someone else changed the Series after you opened the page, your change does n
 | --- | --- | --- | --- | --- |
 | See tournament status and results | Yes | Yes | Yes | Yes |
 | Mark a tournament official | Yes | Yes | Yes | Yes |
+| Replace a finalist, enter the finishing order | Yes | Yes | Yes | Yes |
+| Set the prize fund, change and edit payouts | Yes | Yes | Yes | No |
 | Pick squad | Yes | Yes | Yes | No |
 | Recompute from a tournament | Yes | Yes | Yes | No |
 | Remove a cancelled tournament (Edit Series) | Yes | Yes | Yes | No |
@@ -220,13 +226,14 @@ If someone else changed the Series after you opened the page, your change does n
 | "The tournament status could not refresh" | Reload the page. |
 | A tournament shows **Tournament cancelled: remove it from the Series** | See [Remove a cancelled tournament](#remove-a-cancelled-tournament). |
 | You cannot add an override to a tournament | The tournament may be Official, or not a Qualifying tournament. Run a confirmed Recompute to reset an Official tournament. |
-| No Season progress section | You hold neither `Series.EditSeries` nor `Series.MakeStageOfficial`. |
+| No Season progress section | You hold none of `Series.EditSeries`, `Series.MakeStageOfficial` or `Series.ManageFinale`. |
 | A tournament has no **Mark official** button | The tournament may be Pending, Stale or Official, an earlier tournament may not be official yet, or the Bowler of the Year point list may not have run. You may also lack `Series.MakeStageOfficial`. |
 | Visitors do not see a tournament's names | The tournament is not official yet. Review it and click **Mark official**. |
 | You found a mistake in an Official tournament | Run a confirmed **Recompute from here**, fix the field, then mark the tournament official again. |
 
 ## Related
 
+- [`series-payouts.md`](series-payouts.md): the prize fund, the Finale and payouts.
 - [`edit-series.md`](edit-series.md): change a Series' name, logo, tournaments and Finale.
 - [`create-series.md`](create-series.md): set up a Series.
 - [`docs/policies/README.md`](../policies/README.md): the `Series.EditSeries` and `Series.ManageAdvancement` policies.

@@ -44,7 +44,7 @@ async function open(page: Page, baseId: string, permissions: string) {
 
 async function expand(page: Page, order: number): Promise<Locator> {
   const toggle = card(page, order).locator('.series-expander');
-  await toggle.click();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   return card(page, order).getByTestId('stage-output');
 }
@@ -78,7 +78,7 @@ test.describe('series-advancement help screenshots', () => {
   test('the Mark official confirmation', async ({ page }) => {
     await open(page, MOCK_ADVANCEMENT_REVIEW_ID, MANAGER);
     await card(page, 1).getByTestId('stage-make-official').click();
-    await expect(page.getByText('Mark Stage 1 official?')).toBeVisible();
+    await expect(page.getByText('Mark the 1st tournament official?')).toBeVisible();
     await page.screenshot({ path: shot('mark-official-confirm') });
     await page.locator('.confirm-action-modal-cancel:visible').click();
   });
@@ -92,7 +92,7 @@ test.describe('series-advancement help screenshots', () => {
   test('the Recompute confirmation', async ({ page }) => {
     await open(page, MOCK_ADVANCEMENT_COMPLETE_ID, MANAGER);
     await card(page, 1).getByTestId('stage-recompute').click();
-    await expect(page.getByText('Recompute from Stage 1?')).toBeVisible();
+    await expect(page.getByText('Recompute from the 1st tournament?')).toBeVisible();
     await page.screenshot({ path: shot('recompute-confirm') });
     await page.locator('.confirm-action-modal-cancel:visible').click();
   });
