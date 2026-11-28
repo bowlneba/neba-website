@@ -126,6 +126,17 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 22. Show final standings and the Champion
 - [x] 23. Show standings in the admin Placement card and edit payouts
 - [x] 24. Add Series payouts help
+- [ ] 25. Add the prize fund to the public standings read
+- [ ] 26. Show the prize fund on the Series page
+- [ ] 27. Warn about gaps on the Prize Fund page
+- [ ] 28. Document the public prize fund
+
+### Public prize fund (commits 25 to 28, agreed 2026-11-28)
+
+- `GET /series/{id}/advancers` gains `prizeFund: [{ position, amount }]`. The API sends only what shows: every saved amount until the Placement Round is Official; then the Finale positions only; nothing once the Finale is Official, or once the Placement Round is Official on a Series with no Finale. No new route or permission.
+- Saving the prize fund evicts the public cache.
+- The Series page shows one "Prize fund" card to everyone, above the tournament cards, with the line "Prize fund is subject to change until results are official." Finale and Placement columns; equal neighbors group into a range; every position up to the highest saved one is listed, holes as "TBA"; the total shows only with no holes.
+- The Prize Fund page warns about gaps and does not block saving.
 
 ## Decisions locked in during scoping
 
@@ -137,7 +148,7 @@ Dated 2026-11-27. Where these differ from issues #257 and #260, `vincent-hall-se
 - **No feature flag.** Supersedes the `series-payouts` flag in #257 and #260. Phase 2 shipped without a flag as well.
 - **No 1099 export.** Supersedes the CSV export in #260. The website has no 1099 report yet. Phase 3 only stores payouts per bowler and season so a later report can match them.
 - **Earnings are added when read.** The season stats query adds saved Series payouts to winnings for the season. Supersedes "requests the season stats recompute" and "at the next stats recompute" in #260. No change to `GenerateSeasonStatsJob` or `bowler_season_stats`.
-- **Nothing is public until Official.** Supersedes #260's deferral of public pages for payouts and the Series Champion.
+- **No result or payout is public until Official.** The prize fund is public from the first saved amount (decided 2026-11-28). Supersedes #260's deferral of public pages for payouts and the Series Champion.
 - **No payment status** and no sponsor funding tracking (as in #260).
 - **Finale without a Placement Round is not supported** for replacement, order entry or payouts, because no Series Positions exist. The Finale panel shows a note.
 - Branch `260-feature-series-payouts-payout-schedule-finale-positions-and-earnings-phase-3`, from `release/v1.4.0`. `Directory.Build.props` already says 1.4.0.
@@ -166,8 +177,8 @@ Dated 2026-11-27. Where these differ from issues #257 and #260, `vincent-hall-se
 
 | State | Public Series page |
 |---|---|
-| Before the Placement Round is Official | As today |
-| Placement Official, with a Finale | Standings and amounts below the cut. Finalists show "In the Finale" with no order or amount |
+| Before the Placement Round is Official | As today, plus the prize fund |
+| Placement Official, with a Finale | Standings and amounts below the cut. Finalists show "In the Finale" with no order or amount. The prize fund shows the Finale positions only |
 | Finale entered, not Official | No change |
 | Finale Official, or Placement Official with no Finale | Full final standings, amounts and the Series Champion |
 
