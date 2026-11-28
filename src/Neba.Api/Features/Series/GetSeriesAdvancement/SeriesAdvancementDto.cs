@@ -9,7 +9,13 @@ internal sealed record SeriesAdvancementDto(
     DateOnly? BackfillAsOf,
     int TargetField,
     IReadOnlyList<StageAdvancementDto> Stages,
-    IReadOnlyList<SeriesPositionDto> Positions);
+    IReadOnlyList<SeriesPositionDto> Positions)
+{
+    public AdvancementFinaleDto? Finale { get; init; }
+}
+
+internal sealed record AdvancementFinaleDto(
+    int FinalistCount, DateTimeOffset? OfficialAt, bool CanReplace, bool CanEnterOrder, bool CanMarkOfficial);
 
 internal sealed record StageAdvancementDto(
     SeriesStageId StageId,
@@ -49,4 +55,15 @@ internal sealed record StageOverrideDto(
 
 internal sealed record SurvivorOutcomeDto(BowlerId BowlerId, string BowlerName, int? BlockTotal, bool Advanced);
 
-internal sealed record SeriesPositionDto(BowlerId BowlerId, string BowlerName, int Position, bool Bowled, bool? IsFinalist, int? TournamentPlace = null);
+internal sealed record SeriesPositionDto(BowlerId BowlerId, string BowlerName, int Position, bool Bowled, bool? IsFinalist, int? TournamentPlace = null)
+{
+    public required int ComputedPosition { get; init; }
+
+    public int? FinalePosition { get; init; }
+
+    public required string SettledBy { get; init; }
+
+    public decimal? PrizeAmount { get; init; }
+
+    public decimal? PaidAmount { get; init; }
+}

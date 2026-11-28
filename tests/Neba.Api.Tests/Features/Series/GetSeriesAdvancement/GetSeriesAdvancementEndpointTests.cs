@@ -206,4 +206,56 @@ public sealed class GetSeriesAdvancementEndpointTests
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(404);
     }
+
+    [Fact(DisplayName = "HandleAsync should map the payout fields of each position and the Finale's state")]
+    public async Task HandleAsync_ShouldMapPayoutsAndFinale()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var officialAt = new DateTimeOffset(2025, 9, 27, 20, 0, 0, TimeSpan.Zero);
+        var dto = SeriesAdvancementDtoFactory.Create(
+            positions:
+            [
+                SeriesPositionDtoFactory.Create(
+                    position: 4, isFinalist: true, computedPosition: 5, finalePosition: 2,
+                    settledBy: PayoutStep.Finale, prizeAmount: 500m, paidAmount: 475m),
+            ],
+            finale: AdvancementFinaleDtoFactory.Create(6, officialAt, canReplace: false, canEnterOrder: true, canMarkOfficial: false));
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancementQuery>(), ct)).ReturnsAsync(dto);
+        var endpoint = Factory.Create<GetSeriesAdvancementEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(new GetSeriesAdvancementRequest { SeriesId = ValidId }, ct);
+
+        // Assert
+        var position = endpoint.Response.Positions.Single();
+        position.ComputedPosition.ShouldBe(5);
+        position.FinalePosition.ShouldBe(2);
+        position.SettledBy.ShouldBe("Finale");
+        position.PrizeAmount.ShouldBe(500m);
+        position.PaidAmount.ShouldBe(475m);
+        var finale = endpoint.Response.Finale!;
+        finale.FinalistCount.ShouldBe(6);
+        finale.OfficialAt.ShouldBe(officialAt);
+        finale.CanReplace.ShouldBeFalse();
+        finale.CanEnterOrder.ShouldBeTrue();
+        finale.CanMarkOfficial.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "HandleAsync should send no Finale for a Series with none")]
+    public async Task HandleAsync_ShouldSendNoFinale()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancementQuery>(), ct)).ReturnsAsync(SeriesAdvancementDtoFactory.Create());
+        var endpoint = Factory.Create<GetSeriesAdvancementEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(new GetSeriesAdvancementRequest { SeriesId = ValidId }, ct);
+
+        // Assert
+        endpoint.Response.Finale.ShouldBeNull();
+    }
 }

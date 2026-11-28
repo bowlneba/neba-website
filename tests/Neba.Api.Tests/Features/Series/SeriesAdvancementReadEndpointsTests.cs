@@ -54,6 +54,7 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
             "Manager" => SeriesApiHost.ManagerToken(),
             "Webmaster" => WebmasterToken(),
             "Admin" => SeriesApiHost.AdminToken(),
+            "FinaleOnly" => TestAccessTokenFactory.Create(roles: [SecurityRoles.TournamentDirector], permissions: [Permissions.ManageFinale]),
             _ => throw new ArgumentOutOfRangeException(nameof(who), who, "Unknown caller."),
         };
 
@@ -119,10 +120,11 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Theory(DisplayName = "GET /series/{id}/advancement returns 200 for a Manager, a Webmaster and an Admin")]
+    [Theory(DisplayName = "GET /series/{id}/advancement returns 200 for a Manager, a Webmaster, an Admin and a Series.ManageFinale holder")]
     [InlineData("Manager")]
     [InlineData("Webmaster")]
     [InlineData("Admin")]
+    [InlineData("FinaleOnly")]
     public async Task GetAdvancement_ShouldReturn200_ForCallersWithEditSeries(string who)
     {
         // Arrange
@@ -375,7 +377,7 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Theory(DisplayName = "GET /series/{id}/stages/{stageId}/squads returns 200 for a Manager, a Webmaster and an Admin")]
+    [Theory(DisplayName = "GET /series/{id}/stages/{stageId}/squads returns 200 for a Manager, a Webmaster, an Admin and a Series.ManageFinale holder")]
     [InlineData("Manager")]
     [InlineData("Webmaster")]
     [InlineData("Admin")]

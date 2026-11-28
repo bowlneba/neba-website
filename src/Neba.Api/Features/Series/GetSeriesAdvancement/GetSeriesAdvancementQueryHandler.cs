@@ -106,14 +106,46 @@ internal sealed class GetSeriesAdvancementQueryHandler(
             .Where(s => s.Kind == StageKind.Qualifying)
             .Sum(s => s.SlotCount ?? (s.AdvancingCount ?? 0) * s.TournamentType.TeamSize);
 
-        return new SeriesAdvancementDto(
-            rows.Header.Version,
-            rows.Header.BackfillAsOf,
-            targetField,
-            stages,
-            [.. rows.Positions
-                .Select(p => new SeriesPositionDto(p.BowlerId, p.BowlerName.ToDisplayName(), p.Position, p.Bowled, p.IsFinalist, p.TournamentPlace))
-                .OrderBy(p => p.Position)
-                .ThenBy(p => p.BowlerId.Value)]);
+        var finalistCount = rows.Header.FinalistCount;
+        var prizes = rows.PrizeFund.ToDictionary(a => a.Position, a => a.Amount);
+        var paid = rows.Payouts.ToDictionary(p => p.BowlerId, p => p.Amount); // one payout per bowler
+
+        var positions = rows.Positions
+            .OrderBy(p => p.Position)
+            .ThenBy(p => p.BowlerId.Value)
+            .Select(p => new SeriesPositionDto(p.BowlerId, p.BowlerName.ToDisplayName(), p.Position, p.Bowled, p.IsFinalist, p.TournamentPlace)
+            {
+                ComputedPosition = p.ComputedPosition,
+                FinalePosition = p.FinalePosition,
+                SettledBy = SeriesPayoutRules.SettledBy(p.Position, finalistCount).ToString(),
+                PrizeAmount = prizes.TryGetValue(p.FinalePosition ?? p.Position, out var amount) ? amount : (decimal?)null,
+                PaidAmount = paid.TryGetValue(p.BowlerId, out var paidAmount) ? paidAmount : (decimal?)null,
+            })
+            .ToList();
+
+        AdvancementFinaleDto? finale = null;
+        if (finalistCount is { } count)
+        {
+            var placement = rows.Stages.FirstOrDefault(s => s.Kind == StageKind.Placement);
+            var placementOfficial = placement?.Status == StageStatus.Official;
+            var finalists = rows.Positions.Where(p => p.IsFinalist == true).ToList();
+            var officialAt = rows.Header.FinaleOfficialAt;
+
+            finale = new AdvancementFinaleDto(
+                count,
+                officialAt,
+                CanReplace: placementOfficial && officialAt is null && finalists.Count > 0 && finalists.Count < rows.Positions.Count,
+                CanEnterOrder: placementOfficial && finalists.Count > 0,
+                CanMarkOfficial: officialAt is null
+                    && SeriesPayoutRules.MakeFinaleOfficialBlocker(
+                        placementOfficial,
+                        placement?.IsStale == true,
+                        finalists.Count > 0 && finalists.TrueForAll(p => p.FinalePosition is not null)) is null);
+        }
+
+        return new SeriesAdvancementDto(rows.Header.Version, rows.Header.BackfillAsOf, targetField, stages, positions)
+        {
+            Finale = finale,
+        };
     }
 }

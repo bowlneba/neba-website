@@ -120,7 +120,22 @@ internal sealed class GetSeriesAdvancementEndpoint(
                 Bowled = p.Bowled,
                 IsFinalist = p.IsFinalist,
                 TournamentPlace = p.TournamentPlace,
+                ComputedPosition = p.ComputedPosition,
+                FinalePosition = p.FinalePosition,
+                SettledBy = p.SettledBy,
+                PrizeAmount = p.PrizeAmount,
+                PaidAmount = p.PaidAmount,
             })],
+            Finale = dto.Finale is { } finale
+                ? new AdvancementFinaleResponse
+                {
+                    FinalistCount = finale.FinalistCount,
+                    OfficialAt = finale.OfficialAt,
+                    CanReplace = finale.CanReplace,
+                    CanEnterOrder = finale.CanEnterOrder,
+                    CanMarkOfficial = finale.CanMarkOfficial,
+                }
+                : null,
         }, ct);
     }
 }

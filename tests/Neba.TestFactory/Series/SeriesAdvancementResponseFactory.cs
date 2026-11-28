@@ -13,7 +13,8 @@ public static class SeriesAdvancementResponseFactory
         DateOnly? backfillAsOf = null,
         int? targetField = null,
         IReadOnlyList<StageAdvancementResponse>? stages = null,
-        IReadOnlyList<SeriesPositionResponse>? positions = null)
+        IReadOnlyList<SeriesPositionResponse>? positions = null,
+        AdvancementFinaleResponse? finale = null)
         => new()
         {
             Version = version ?? ValidVersion,
@@ -21,6 +22,7 @@ public static class SeriesAdvancementResponseFactory
             TargetField = targetField ?? ValidTargetField,
             Stages = stages ?? [StageAdvancementResponseFactory.Create()],
             Positions = positions ?? [SeriesPositionResponseFactory.Create()],
+            Finale = finale,
         };
 
     internal static IReadOnlyList<SeriesAdvancementResponse> Bogus(int count, Faker faker)

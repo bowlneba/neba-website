@@ -17,4 +17,7 @@ public sealed record SeriesAdvancementResponse
 
     /// <summary>The Placement Round's positions. Empty until it computes.</summary>
     public required IReadOnlyList<SeriesPositionResponse> Positions { get; init; }
+
+    /// <summary>The Finale's state, or null with no Finale.</summary>
+    public AdvancementFinaleResponse? Finale { get; init; }
 }

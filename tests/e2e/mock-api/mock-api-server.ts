@@ -875,7 +875,29 @@ function mockAdvancementResponse(state: AdvState): object {
     backfillAsOf: state.backfillAsOf,
     targetField,
     stages: state.stages.map((s) => ({ ...s, canMakeOfficial: advCanMakeOfficial(state, s) })),
-    positions: state.positions,
+    positions: state.positions.map((p) => ({
+      ...p,
+      computedPosition: p.position,
+      finalePosition: null,
+      settledBy: p.isFinalist === true ? 'Finale' : 'Placement',
+      prizeAmount: null,
+      paidAmount: null,
+    })),
+    finale: mockAdvancementFinale(state),
+  };
+}
+
+// The Finale block of the advancement response. Every advancement fixture's Series has a two-bowler Finale.
+function mockAdvancementFinale(state: AdvState): object {
+  const placementOfficial = state.stages.some((s) => s.kind === 'Placement' && s.status === 'Official');
+  const hasFinalists = state.positions.some((p) => p.isFinalist === true);
+
+  return {
+    finalistCount: 2,
+    officialAt: null,
+    canReplace: placementOfficial && hasFinalists && state.positions.some((p) => p.isFinalist === false),
+    canEnterOrder: placementOfficial && hasFinalists,
+    canMarkOfficial: false,
   };
 }
 

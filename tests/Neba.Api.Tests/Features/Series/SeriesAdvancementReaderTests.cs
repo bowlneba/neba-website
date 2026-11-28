@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
@@ -524,5 +526,24 @@ public sealed class SeriesAdvancementReaderTests(AppDbContextFixture fixture)
         advanced.BowlerName.ShouldBe(bowlers[1].Name);
         advanced.Place.ShouldBe(1);
         advanced.EarlierStageId.ShouldBe(stageOne.Id);
+    }
+
+    [Fact(DisplayName = "ReadAsync should return the prize fund, which ReadPublicAsync leaves out")]
+    public async Task ReadPublicAsync_ShouldSkipPrizeFund()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await SeedAdvancedSeriesAsync();
+        var seeded = await _readContext.Series.Include(s => s.PrizeFund).SingleAsync(s => s.Id == scenario.Series.Id, ct);
+        seeded.SetPrizeFund([SeriesPrizeDefinitionFactory.Create(3, 75m)], seeded.Version).IsError.ShouldBeFalse();
+        await _readContext.SaveChangesAsync(ct);
+
+        // Act
+        var full = await SeriesAdvancementReader.ReadAsync(_readContext, scenario.Series.Id, ct);
+        var publicRows = await SeriesAdvancementReader.ReadPublicAsync(_readContext, scenario.Series.Id, ct);
+
+        // Assert
+        full!.PrizeFund.ShouldBe([new AdvancementPrizeRow(3, 75m)]);
+        publicRows!.PrizeFund.ShouldBeEmpty();
     }
 }

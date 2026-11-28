@@ -107,13 +107,17 @@
       BowlerName: Amelia Quigley,
       Position: 1,
       Bowled: true,
-      IsFinalist: false
+      IsFinalist: false,
+      ComputedPosition: 1,
+      SettledBy: Placement
     },
     {
       BowlerId: 01J1TJTRR6TXH60ZFGMSS80M0G,
       BowlerName: Cordell Strosin,
       Position: 2,
-      Bowled: true
+      Bowled: true,
+      ComputedPosition: 2,
+      SettledBy: Placement
     }
   ]
 }

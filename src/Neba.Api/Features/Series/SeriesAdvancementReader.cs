@@ -7,7 +7,11 @@ using Neba.Api.Features.Tournaments.Domain;
 
 namespace Neba.Api.Features.Series;
 
-internal sealed record AdvancementHeaderRow(int Version, DateOnly? BackfillAsOf);
+internal sealed record AdvancementHeaderRow(int Version, DateOnly? BackfillAsOf, int? FinalistCount = null, DateTimeOffset? FinaleOfficialAt = null);
+
+internal sealed record AdvancementPayoutRow(BowlerId BowlerId, decimal Amount);
+
+internal sealed record AdvancementPrizeRow(int Position, decimal Amount);
 
 internal sealed record AdvancementStageRow(
     SeriesStageId StageId,
@@ -40,7 +44,12 @@ internal sealed record AdvancementSurvivorOutcomeRow(
     SeriesStageId StageId, BowlerId BowlerId, Name BowlerName, int? BlockTotal, bool Advanced);
 
 internal sealed record AdvancementPositionRow(
-    BowlerId BowlerId, Name BowlerName, int Position, bool Bowled, bool? IsFinalist, int? TournamentPlace = null);
+    BowlerId BowlerId, Name BowlerName, int Position, bool Bowled, bool? IsFinalist, int? TournamentPlace = null)
+{
+    public int ComputedPosition { get; init; }
+
+    public int? FinalePosition { get; init; }
+}
 
 internal sealed record AdvancementOverrideRow(
     StageOverrideId OverrideId, SeriesStageId StageId, BowlerId BowlerId, Name BowlerName,
@@ -53,7 +62,9 @@ internal sealed record SeriesAdvancementRows(
     IReadOnlyList<AdvancementAlreadyAdvancedRow> AlreadyAdvanced,
     IReadOnlyList<AdvancementSurvivorOutcomeRow> SurvivorOutcomes,
     IReadOnlyList<AdvancementPositionRow> Positions,
-    IReadOnlyList<AdvancementOverrideRow> Overrides);
+    IReadOnlyList<AdvancementOverrideRow> Overrides,
+    IReadOnlyList<AdvancementPayoutRow> Payouts,
+    IReadOnlyList<AdvancementPrizeRow> PrizeFund);
 
 internal static class SeriesAdvancementReader
 {
@@ -62,20 +73,21 @@ internal static class SeriesAdvancementReader
     /// <summary>Null when the Series does not exist. Retries when a write lands between the queries.</summary>
     public static Task<SeriesAdvancementRows?> ReadAsync(
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
-        => ReadCoreAsync(appDbContext, seriesId, ReadOverridesAsync, MaxAttempts, cancellationToken);
+        => ReadCoreAsync(appDbContext, seriesId, ReadOverridesAsync, ReadPrizesAsync, MaxAttempts, cancellationToken);
 
     /// <summary>
-    /// The same read for the public page. Skips the admin-only overrides (reason and author), which the public view never shows.
+    /// The same read for the public page. Skips the admin-only overrides (reason and author) and prize fund, which the public view never shows.
     /// It retries once when a write lands between the queries; if the retry also sees a change it still returns the rows, and tag invalidation clears the cache entry.
     /// </summary>
     public static Task<SeriesAdvancementRows?> ReadPublicAsync(
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
-        => ReadCoreAsync(appDbContext, seriesId, NoOverridesAsync, 2, cancellationToken);
+        => ReadCoreAsync(appDbContext, seriesId, NoOverridesAsync, NoPrizesAsync, 2, cancellationToken);
 
     private static async Task<SeriesAdvancementRows?> ReadCoreAsync(
         AppDbContext appDbContext,
         SeriesId seriesId,
         Func<AppDbContext, SeriesId, CancellationToken, Task<IReadOnlyList<AdvancementOverrideRow>>> readOverrides,
+        Func<AppDbContext, SeriesId, CancellationToken, Task<IReadOnlyList<AdvancementPrizeRow>>> readPrizes,
         int maxAttempts,
         CancellationToken cancellationToken)
     {
@@ -99,7 +111,9 @@ internal static class SeriesAdvancementReader
                 await ReadAlreadyAdvancedAsync(appDbContext, stages, fieldEntries, cancellationToken),
                 await ReadSurvivorOutcomesAsync(appDbContext, seriesId, cancellationToken),
                 await ReadPositionsAsync(appDbContext, seriesId, stages, cancellationToken),
-                await readOverrides(appDbContext, seriesId, cancellationToken));
+                await readOverrides(appDbContext, seriesId, cancellationToken),
+                await ReadPayoutsAsync(appDbContext, seriesId, cancellationToken),
+                await readPrizes(appDbContext, seriesId, cancellationToken));
 
             if (maxAttempts == 1)
             {
@@ -122,7 +136,11 @@ internal static class SeriesAdvancementReader
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
         => appDbContext.Series.AsNoTracking()
             .Where(series => series.Id == seriesId)
-            .Select(series => new AdvancementHeaderRow(series.Version, series.BackfillAsOf))
+            .Select(series => new AdvancementHeaderRow(
+                series.Version,
+                series.BackfillAsOf,
+                series.Finale == null ? null : (int?)series.Finale.FinalistCount,
+                series.FinaleOfficialAt))
             .SingleOrDefaultAsync(cancellationToken);
 
     private static async Task<IReadOnlyList<AdvancementStageRow>> ReadStagesAsync(
@@ -229,7 +247,11 @@ internal static class SeriesAdvancementReader
             .SelectMany(series => series.Positions)
             .OrderBy(position => position.Position)
             .Select(position => new AdvancementPositionRow(
-                position.BowlerId, position.Bowler.Name, position.Position, position.Bowled, position.IsFinalist))
+                position.BowlerId, position.Bowler.Name, position.Position, position.Bowled, position.IsFinalist, null)
+            {
+                ComputedPosition = position.ComputedPosition,
+                FinalePosition = position.FinalePosition,
+            })
             .ToListAsync(cancellationToken);
 
         var placementTournamentId = stages.FirstOrDefault(stage => stage.Kind == StageKind.Placement)?.TournamentId;
@@ -266,4 +288,24 @@ internal static class SeriesAdvancementReader
                 stageOverride.Kind, stageOverride.Reason, stageOverride.CreatedBy, stageOverride.CreatedAt,
                 stageOverride.Applied))
             .ToListAsync(cancellationToken);
+
+    private static async Task<IReadOnlyList<AdvancementPayoutRow>> ReadPayoutsAsync(
+        AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
+        => await appDbContext.Series.AsNoTracking()
+            .Where(series => series.Id == seriesId)
+            .SelectMany(series => series.Payouts)
+            .Select(payout => new AdvancementPayoutRow(payout.BowlerId, payout.Amount))
+            .ToListAsync(cancellationToken);
+
+    private static async Task<IReadOnlyList<AdvancementPrizeRow>> ReadPrizesAsync(
+        AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
+        => await appDbContext.Series.AsNoTracking()
+            .Where(series => series.Id == seriesId)
+            .SelectMany(series => series.PrizeFund)
+            .Select(row => new AdvancementPrizeRow(row.Position, row.Amount))
+            .ToListAsync(cancellationToken);
+
+    private static Task<IReadOnlyList<AdvancementPrizeRow>> NoPrizesAsync(
+        AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<AdvancementPrizeRow>>([]);
 }

@@ -583,4 +583,97 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         survivor.ResolvedSquadId.ShouldBe(vanished);
         result.Value.Stages.Where(s => s.Kind != "Survivor").ShouldAllBe(s => !s.NeedsSquad);
     }
+
+    // A Series with a two-bowler Finale whose three Stages are Official, with a prize of 100 times the position for each position.
+    private async Task<ReadScenario> SeedPaidFinaleScenarioAsync(bool official = true)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct, new ReadScenarioOptions
+        {
+            Finale = SeriesFinaleDefinitionFactory.Create(finalistCount: 2, date: new DateOnly(2025, 12, 1)),
+        });
+
+        scenario.Series.SetPrizeFund(
+            [.. scenario.Series.Positions.Select(p => SeriesPrizeDefinitionFactory.Create(p.Position, 100m * p.Position))],
+            scenario.Series.Version).IsError.ShouldBeFalse();
+
+        if (official)
+        {
+            _ = scenario.Series.MakeReadyStagesOfficial(Now.AddDays(2));
+        }
+
+        await _dbContext.SaveChangesAsync(ct);
+
+        return scenario;
+    }
+
+    [Fact(DisplayName = "HandleAsync should return each position's computed position, paying step, prize and paid amounts, and allow replacement and order entry")]
+    public async Task HandleAsync_ShouldReturnPayoutsAndFinaleState()
+    {
+        // Arrange
+        var scenario = await SeedPaidFinaleScenarioAsync();
+
+        // Act
+        var result = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        var dto = result.Value;
+        var positions = dto.Positions;
+        positions.Select(p => p.ComputedPosition).ShouldBe(positions.Select(p => p.Position));
+        positions.Select(p => p.SettledBy).Take(3).ShouldBe(["Finale", "Finale", "Placement"]);
+        positions.Select(p => p.PrizeAmount).ShouldBe(positions.Select(p => (decimal?)(100m * p.Position)));
+        positions.Where(p => p.Position <= 2).ShouldAllBe(p => p.PaidAmount == null);
+        positions.Where(p => p.Position > 2).ShouldAllBe(p => p.PaidAmount == 100m * p.Position);
+        dto.Finale!.FinalistCount.ShouldBe(2);
+        dto.Finale.OfficialAt.ShouldBeNull();
+        dto.Finale.CanReplace.ShouldBeTrue();
+        dto.Finale.CanEnterOrder.ShouldBeTrue();
+        dto.Finale.CanMarkOfficial.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "HandleAsync should price a finalist by the entered finishing position and allow the Finale to be marked Official, then not replaced")]
+    public async Task HandleAsync_ShouldFollowTheFinishingOrder()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await SeedPaidFinaleScenarioAsync();
+        var order = scenario.Series.Positions.Where(p => p.IsFinalist == true).OrderByDescending(p => p.Position).Select(p => p.BowlerId).ToList();
+        scenario.Series.SetFinaleOrder(order, false, scenario.Series.Version).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+        var entered = (await ReadAsync(scenario.Series.Id)).Value;
+        scenario.Series.MakeFinaleOfficial(scenario.Series.Version, Now.AddDays(3)).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var official = (await ReadAsync(scenario.Series.Id)).Value;
+
+        // Assert
+        var winner = entered.Positions.Single(p => p.BowlerId == order[0]);
+        winner.Position.ShouldBe(2);
+        winner.FinalePosition.ShouldBe(1);
+        winner.PrizeAmount.ShouldBe(100m);
+        entered.Finale!.CanMarkOfficial.ShouldBeTrue();
+        official.Finale!.OfficialAt.ShouldBe(Now.AddDays(3));
+        official.Finale.CanReplace.ShouldBeFalse();
+        official.Finale.CanEnterOrder.ShouldBeTrue();
+        official.Finale.CanMarkOfficial.ShouldBeFalse();
+        official.Positions.Single(p => p.BowlerId == order[0]).PaidAmount.ShouldBe(100m);
+    }
+
+    [Fact(DisplayName = "HandleAsync should allow nothing in the Finale before the Placement Round is Official")]
+    public async Task HandleAsync_ShouldAllowNothing_BeforePlacementIsOfficial()
+    {
+        // Arrange
+        var scenario = await SeedPaidFinaleScenarioAsync(official: false);
+
+        // Act
+        var result = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        var finale = result.Value.Finale!;
+        finale.CanReplace.ShouldBeFalse();
+        finale.CanEnterOrder.ShouldBeFalse();
+        finale.CanMarkOfficial.ShouldBeFalse();
+        result.Value.Positions.ShouldAllBe(p => p.PaidAmount == null);
+    }
 }

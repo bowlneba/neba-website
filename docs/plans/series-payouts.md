@@ -114,7 +114,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 10. Add finalist replacement
 - [x] 11. Add the Finale finishing order
 - [x] 12. Add marking the Finale official
-- [ ] 13. Show payouts and the Finale on the admin advancement read
+- [x] 13. Show payouts and the Finale on the admin advancement read
 - [ ] 14. Add amounts and the Champion to public standings
 - [ ] 15. Describe payouts in the ubiquitous language
 - [ ] 16. Add payout view models, mapping and text

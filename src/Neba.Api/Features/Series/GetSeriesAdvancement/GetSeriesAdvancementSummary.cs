@@ -11,7 +11,7 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
     public GetSeriesAdvancementSummary()
     {
         Summary = "Gets a Series' advancement.";
-        Description = "Returns each tournament's status, output and markers (including whether a person can mark it Official), the Bowler of the Year point list date, the target field size, the positions and the Version that writes must send. Kind, status and tournament status are names. Requires the Series.EditSeries or Series.MakeStageOfficial permission.";
+        Description = "Returns each tournament's status, output and markers (including whether a person can mark it Official), the Bowler of the Year point list date, the target field size, the positions with their prize and paid amounts, the Finale's state and the Version that writes must send. Kind, status and tournament status are names. Requires the Series.EditSeries, Series.MakeStageOfficial or Series.ManageFinale permission.";
 
         Response(200, "The Series' advancement.",
             contentType: MediaTypeNames.Application.Json,
@@ -52,12 +52,34 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
                         SurvivorOutcomes = [],
                     },
                 ],
-                Positions = [],
+                Positions =
+                [
+                    new SeriesPositionResponse
+                    {
+                        BowlerId = "01JSTX1234567890ABCDEFGHIN",
+                        BowlerName = "Dave Smith",
+                        Position = 5,
+                        Bowled = true,
+                        IsFinalist = false,
+                        TournamentPlace = 3,
+                        ComputedPosition = 5,
+                        SettledBy = "Placement",
+                        PrizeAmount = 200m,
+                        PaidAmount = 175m,
+                    },
+                ],
+                Finale = new AdvancementFinaleResponse
+                {
+                    FinalistCount = 4,
+                    CanReplace = true,
+                    CanEnterOrder = true,
+                    CanMarkOfficial = false,
+                },
             });
 
         Response(400, "The request is structurally invalid.");
         Response(401, "The caller is not authenticated.");
-        Response(403, "The caller lacks Series.EditSeries and Series.MakeStageOfficial.");
+        Response(403, "The caller lacks Series.EditSeries, Series.MakeStageOfficial and Series.ManageFinale.");
         Response(404, "Series not found.");
     }
 }

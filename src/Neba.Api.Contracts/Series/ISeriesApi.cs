@@ -62,7 +62,7 @@ public interface ISeriesApi
     [Put("/series/{seriesId}/logo")]
     Task<IApiResponse> EditSeriesLogoAsync(string seriesId, EditSeriesLogoRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>Gets each tournament's status, output and markers, and the Version writes must send. Requires Series.EditSeries or Series.MakeStageOfficial.</summary>
+    /// <summary>Gets each tournament's status, output and markers, with amounts and the Finale's state, and the Version writes must send. Requires Series.EditSeries, Series.MakeStageOfficial or Series.ManageFinale.</summary>
     [Get("/series/{seriesId}/advancement")]
     Task<IApiResponse<SeriesAdvancementResponse>> GetSeriesAdvancementAsync(string seriesId, CancellationToken cancellationToken = default);
 
@@ -74,7 +74,7 @@ public interface ISeriesApi
     [Post("/series/{seriesId}/stages/{stageId}/recomputations")]
     Task<IApiResponse> RecomputeSeriesAdvancementAsync(string seriesId, string stageId, RecomputeSeriesAdvancementRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>Marks a reviewed tournament Official. Requires Series.MakeStageOfficial.</summary>
+    /// <summary>Marks a reviewed tournament Official; the Placement tournament saves payouts. Requires Series.MakeStageOfficial.</summary>
     [Put("/series/{seriesId}/stages/{stageId}/official")]
     Task<IApiResponse> MakeStageOfficialAsync(string seriesId, string stageId, MakeStageOfficialRequest request, CancellationToken cancellationToken = default);
 

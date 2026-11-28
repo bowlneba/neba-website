@@ -13,13 +13,17 @@ internal static class SeriesAdvancementDtoFactory
         DateOnly? backfillAsOf = null,
         int? targetField = null,
         IReadOnlyList<StageAdvancementDto>? stages = null,
-        IReadOnlyList<SeriesPositionDto>? positions = null)
+        IReadOnlyList<SeriesPositionDto>? positions = null,
+        AdvancementFinaleDto? finale = null)
         => new(
             version ?? ValidVersion,
             backfillAsOf,
             targetField ?? ValidTargetField,
             stages ?? [],
-            positions ?? []);
+            positions ?? [])
+        {
+            Finale = finale,
+        };
 
     internal static IReadOnlyList<SeriesAdvancementDto> Bogus(int count, Faker faker)
     {
