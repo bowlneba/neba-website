@@ -447,6 +447,8 @@ export const MOCK_ADVANCEMENT_REVIEW_ID = '01JX0000000000000000000526'; // both 
 export const MOCK_ADVANCEMENT_FINALE_ID = '01JX0000000000000000000527'; // Qualifying and Survivor Stages Official, Placement Computed and ready to mark Official, a bowler who already advanced
 export const MOCK_PAYOUTS_ID = '01JX0000000000000000000528'; // every Stage computed and the Placement Round ready; used by the prize fund and payout specs
 export const MOCK_FINALE_RUN_ID = '01JX0000000000000000000529'; // every Stage Official with the positions below the cut paid: the Finale can be run
+export const MOCK_FINALE_DONE_ID = '01JX0000000000000000000530'; // the Finale is Official: final standings and a Champion
+export const MOCK_NO_FINALE_ID = '01JX0000000000000000000531'; // no Finale and the Placement Round Official: every position paid
 export const MOCK_ADVANCEMENT_ADMIN_ID = '01JX0000000000000000000001'; // the createdBy of the fixture overrides
 
 // perProjectTournamentId keeps only the last digit of the base id, so 502 and 522 would collide: this one keeps all three.
@@ -541,6 +543,7 @@ interface AdvState {
   prizeFund?: Record<number, number>;
   payouts?: Record<number, number>;
   finaleOfficialAt?: string;
+  noFinale?: boolean;
 }
 
 const ADV_FIXTURE_NAMES: Record<string, string> = {
@@ -554,6 +557,8 @@ const ADV_FIXTURE_NAMES: Record<string, string> = {
   [MOCK_ADVANCEMENT_FINALE_ID]: 'Advancement Finale Series',
   [MOCK_PAYOUTS_ID]: 'Payouts Series',
   [MOCK_FINALE_RUN_ID]: 'Finale Series',
+  [MOCK_FINALE_DONE_ID]: 'Finished Series',
+  [MOCK_NO_FINALE_ID]: 'No Finale Series',
 };
 
 // Name, start date, kind, advancing count, squad date. Every Stage is singles; a Qualifying Stage has 4 slots.
@@ -758,6 +763,8 @@ function advBuildFixture(baseId: string): AdvState {
       break;
     }
     case MOCK_FINALE_RUN_ID:
+    case MOCK_FINALE_DONE_ID:
+    case MOCK_NO_FINALE_ID:
       advFillQualifying(state, 1, true);
       advFillQualifying(state, 2, true, 1);
       advAddBackfill(state, 8, 520);
@@ -768,6 +775,18 @@ function advBuildFixture(baseId: string): AdvState {
       state.prizeFund = { 1: 1000, 2: 600, 3: 200, 4: 150 };
       state.payouts = { 3: 200, 4: 150 };
       state.version = 50;
+      if (baseId === MOCK_FINALE_DONE_ID) {
+        // The second seed won the Finale.
+        state.positions[0].finalePosition = 2;
+        state.positions[1].finalePosition = 1;
+        state.payouts = { 1: 1000, 2: 600, 3: 200, 4: 150 };
+        state.finaleOfficialAt = ADV_OFFICIAL_AT;
+      }
+      if (baseId === MOCK_NO_FINALE_ID) {
+        for (const position of state.positions) position.isFinalist = undefined;
+        state.payouts = { 1: 1000, 2: 600, 3: 200, 4: 150 };
+        state.noFinale = true;
+      }
       break;
     case MOCK_PAYOUTS_ID:
       advFillQualifying(state, 1, true);
@@ -875,7 +894,7 @@ function mockAdvancementSeriesDetail(id: string, baseId: string): Record<string,
     seasonStartDate: `${year}-01-01`,
     seasonEndDate: `${year + 1}-12-31`,
     isLocked: state.stages.some((stage) => stage.status !== 'Pending'),
-    finale: { ...MOCK_SERIES_FINALE, finalistCount: 2 },
+    finale: state.noFinale ? null : { ...MOCK_SERIES_FINALE, finalistCount: 2 },
     logoUrl: null,
     stages: state.stages.map((stage) => {
       const [name, start, kind, count, squad] = ADV_STAGE_ROWS[stage.order - 1];
@@ -919,7 +938,9 @@ function mockAdvancementResponse(state: AdvState): object {
 }
 
 // The Finale block of the advancement response. Every advancement fixture's Series has a two-bowler Finale.
-function mockAdvancementFinale(state: AdvState): object {
+function mockAdvancementFinale(state: AdvState): object | null {
+  if (state.noFinale) return null;
+
   const placementOfficial = state.stages.some((s) => s.kind === 'Placement' && s.status === 'Official');
   const hasFinalists = state.positions.some((p) => p.isFinalist === true);
 
@@ -946,7 +967,7 @@ function mockAdvancersResponse(state: AdvState): object {
     }))
     .filter((s) => s.advancers.length > 0);
 
-  return { stages, champion: null };
+  return { stages, champion: mockChampion(state) };
 }
 
 function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
@@ -987,9 +1008,15 @@ function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
     }));
   }
 
-  // The Finale is never Official here, so finalists come first by name with no position, place or amount.
-  const finalists = state.positions.filter((p) => p.isFinalist === true).sort((a, b) => a.bowlerName.localeCompare(b.bowlerName));
-  const rest = state.positions.filter((p) => p.isFinalist !== true);
+  return mockPlacementAdvancers(state);
+}
+
+// Until the Finale is Official, finalists come first by name with no position, place or amount.
+function mockPlacementAdvancers(state: AdvState): object[] {
+  const hidden = (p: AdvPosition) => p.isFinalist === true && !state.finaleOfficialAt;
+  const standing = (p: AdvPosition) => (state.finaleOfficialAt ? p.finalePosition ?? p.position : p.position);
+  const finalists = state.positions.filter(hidden).sort((a, b) => a.bowlerName.localeCompare(b.bowlerName));
+  const rest = state.positions.filter((p) => !hidden(p)).sort((a, b) => standing(a) - standing(b));
 
   return [...finalists, ...rest].map((p) => ({
     bowlerId: p.bowlerId,
@@ -999,11 +1026,22 @@ function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
     isBackfill: false,
     advanced: p.isFinalist === true,
     alreadyAdvancedFromOrder: null,
-    position: p.isFinalist === true ? null : p.position,
-    bowled: p.isFinalist === true ? null : p.bowled,
+    position: hidden(p) ? null : standing(p),
+    bowled: hidden(p) ? null : p.bowled,
     isFinalist: p.isFinalist ?? null,
-    amount: null,
+    amount: hidden(p) ? null : state.payouts?.[standing(p)] ?? null,
   }));
+}
+
+// Finale position 1 once the Finale is Official; with no Finale, Placement position 1 once that Round is Official.
+function mockChampion(state: AdvState): object | null {
+  if (!state.stages.some((s) => s.kind === 'Placement' && s.status === 'Official')) return null;
+
+  const winner = state.noFinale
+    ? state.positions.find((p) => p.position === 1)
+    : state.finaleOfficialAt ? state.positions.find((p) => p.finalePosition === 1) : undefined;
+
+  return winner ? { bowlerId: winner.bowlerId, bowlerName: winner.bowlerName } : null;
 }
 
 const ADV_PATH = /^\/series\/([^/]+)\/(advancement|advancers|prize-fund|stages\/([^/]+)\/(results|squads|recomputations|squad|overrides|official)(?:\/([^/]+))?)$/;

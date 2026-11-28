@@ -906,10 +906,16 @@ test.describe('Series advancement: marking a Stage official', () => {
 
     await page.context().clearCookies();
     await page.goto(`/series/${seriesId}`);
-    await page.waitForSelector('[data-testid="series-stage-results"]');
-    await expect(page.getByTestId('series-stage-results')).toHaveCount(4);
+    // With standings on the page the tournament cards start closed.
+    await expect(page.getByTestId('series-standings')).toBeVisible();
+    await expect(page.getByTestId('series-stage-results')).toHaveCount(0);
+    const toggles = page.getByTestId('series-stage-toggle');
+    await expect(async () => {
+      await toggles.last().click();
+      await expect(page.getByTestId('series-stage-results')).toHaveCount(1, { timeout: 1000 });
+    }).toPass();
     // The Placement Stage lists every position, not only the finalists.
-    const placement = page.getByTestId('series-stage-results').nth(3);
+    const placement = page.getByTestId('series-stage-results');
     await expect(placement.getByRole('columnheader', { name: 'Finalist' })).toBeVisible();
     await expect(placement.getByRole('cell', { name: 'No', exact: true }).first()).toBeVisible();
   });

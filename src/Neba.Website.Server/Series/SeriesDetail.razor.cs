@@ -40,7 +40,7 @@ public partial class SeriesDetail
     private bool _canMakeOfficial;
     private AdvancementState _advancementState = AdvancementState.Hidden;
     private SeriesAdvancementViewModel? _advancement;
-    private IReadOnlyList<StageAdvancersViewModel> _advancers = [];
+    private SeriesAdvancersViewModel _advancers = new([], null);
     private int _version; // set by every successful advancement GET; every write sends it
     private bool _isWriting;
     private readonly HashSet<string> _expandedStageIds = [];
@@ -89,7 +89,7 @@ public partial class SeriesDetail
 
         _advancementSeriesId = seriesId;
         _advancement = null;
-        _advancers = [];
+        _advancers = new([], null);
         _advancementState = AdvancementState.Hidden;
         _canView = false;
         _canEdit = false;
@@ -153,19 +153,28 @@ public partial class SeriesDetail
         }
 
         await LoadAdvancementAsync();
+        await LoadAdvancersAsync(); // the Champion; also the public view after a 403
     }
 
     /// <summary>The public view: names from Official Stages only. A failed load shows nothing, as the page works without it.</summary>
     private async Task LoadAdvancersAsync()
     {
         var result = await ApiExecutor.ExecuteAsync(ApiName, "GetSeriesAdvancers", ct => SeriesApi.GetSeriesAdvancersAsync(Id, ct));
-        var firstLoad = _advancers.Count == 0;
-        _advancers = result.IsError ? [] : result.Value.ToViewModel().Stages;
+        var firstLoad = _advancers.Stages.Count == 0;
+        _advancers = result.IsError ? new([], null) : result.Value.ToViewModel();
 
-        // Official Stages open with their results showing on the first load only, so a stage the visitor collapsed stays closed.
-        if (firstLoad)
+        if (_canView && _advancementState != AdvancementState.Failed)
         {
-            foreach (var stage in _advancers)
+            return; // the rail owns its own expansion
+        }
+
+        var standings = _advancers.Standings;
+        SyncStandingsGroups(standings);
+
+        // Stages open with their results showing on the first load only, and only while there are no standings to show.
+        if (firstLoad && standings.Count == 0)
+        {
+            foreach (var stage in _advancers.Stages)
             {
                 _expandedStageIds.Add(stage.Id);
             }
@@ -261,6 +270,7 @@ public partial class SeriesDetail
         {
             ToastService.Show(successTitle, successMessage, NotifySeverity.Success);
             await LoadAdvancementAsync();
+            await LoadAdvancersAsync();
             return WriteOutcome.Saved;
         }
 
@@ -268,6 +278,7 @@ public partial class SeriesDetail
         {
             ToastService.Show("Series Changed", result.FirstError.Description, NotifySeverity.Warning);
             await LoadAdvancementAsync();
+            await LoadAdvancersAsync();
             return WriteOutcome.Conflict;
         }
 

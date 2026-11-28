@@ -1,7 +1,13 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 
 import { gotoInteractive } from './blazor';
-import { MOCK_FINALE_RUN_ID, MOCK_PAYOUTS_ID, perProjectAdvancementSeriesId } from './mock-api/mock-api-server';
+import {
+  MOCK_FINALE_DONE_ID,
+  MOCK_FINALE_RUN_ID,
+  MOCK_NO_FINALE_ID,
+  MOCK_PAYOUTS_ID,
+  perProjectAdvancementSeriesId,
+} from './mock-api/mock-api-server';
 
 // The prize fund and payout screens. The three Playwright projects share one mock server and the writes change the
 // fixture, so every test uses its project's copy of the Series id and resets it first. The file runs in serial.
@@ -172,5 +178,70 @@ test.describe('Series Finale', () => {
     await expect(page.getByText('Change an official result?')).toBeVisible();
     await confirm.click();
     await expect(page.getByTestId('finale-status')).toHaveText('Order entered, not public');
+  });
+});
+
+test.describe('Series standings for visitors', () => {
+  async function visit(page: Page, baseId: string, testInfo: TestInfo) {
+    const seriesId = perProjectAdvancementSeriesId(baseId, testInfo.project.name);
+    await resetSeries(page, seriesId);
+    await page.context().clearCookies();
+    await gotoInteractive(page, `/series/${seriesId}`);
+  }
+
+  const group = (page: Page, key: string) => page.locator(`[data-testid="standings-group"][data-group="${key}"]`);
+
+  test('with only the Placement Round Official, hides the finalists and names no Champion', async ({ page }, testInfo) => {
+    await visit(page, MOCK_FINALE_RUN_ID, testInfo);
+
+    await expect(page.getByTestId('series-standings')).toContainText('Total paid so far');
+    await expect(page.getByTestId('series-champion')).toHaveCount(0);
+    await expect(group(page, 'below').getByRole('table')).toBeVisible();
+    await group(page, 'fin').getByRole('button').click();
+    await expect(group(page, 'fin')).toContainText('In the Finale');
+    await group(page, 'fin').getByRole('button').click();
+    await expect(group(page, 'fin').getByRole('table')).toHaveCount(0);
+  });
+
+  test('with the Finale Official, names the Champion with the final standings', async ({ page }, testInfo) => {
+    await visit(page, MOCK_FINALE_DONE_ID, testInfo);
+
+    await expect(page.getByTestId('series-champion')).toContainText('Series Champion');
+    await expect(page.getByTestId('series-champion')).toContainText('$1,000');
+    await expect(page.getByTestId('series-standings')).toContainText('Final standings');
+    await expect(group(page, 'fin').getByRole('row')).toHaveCount(3);
+  });
+
+  test('with no Finale, lists all positions under one group with a Champion', async ({ page }, testInfo) => {
+    await visit(page, MOCK_NO_FINALE_ID, testInfo);
+
+    await expect(page.getByTestId('series-champion')).toBeVisible();
+    await expect(group(page, 'all')).toContainText('All positions');
+    await expect(group(page, 'all').getByRole('table')).toBeVisible();
+  });
+
+  test('on a phone width, the page does not scroll sideways', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await visit(page, MOCK_FINALE_DONE_ID, testInfo);
+    await expect(page.getByTestId('series-standings')).toBeVisible();
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('Series Recompute with payouts', () => {
+  test('lists what it clears before clearing it', async ({ page }, testInfo) => {
+    const seriesId = perProjectAdvancementSeriesId(MOCK_FINALE_DONE_ID, testInfo.project.name);
+    await resetSeries(page, seriesId);
+    await page.request.post(`/__test/login?permissions=${PAYOUT_ADMIN}`);
+    await gotoInteractive(page, `/series/${seriesId}`);
+
+    await page.getByTestId('series-stage-card').nth(3).getByTestId('stage-recompute').click();
+
+    await expect(page.getByText('4 saved payouts, $1,950 in all')).toBeVisible();
+    await expect(page.getByText("The Finale's official mark and the Champion")).toBeVisible();
+    await page.locator('.confirm-action-modal-confirm:visible').click();
+    await expect(page.getByTestId('series-champion')).toHaveCount(0);
   });
 });

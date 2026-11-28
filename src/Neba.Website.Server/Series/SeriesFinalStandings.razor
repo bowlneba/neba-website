@@ -1,0 +1,59 @@
+<div class="series-standings">
+    @foreach (var group in SeriesDisplay.StandingsGroups(Rows, ListedByLastName))
+    {
+        var isOpen = OpenGroups.Contains(group.Key);
+        var panelId = "series-standings-" + group.Key;
+        <div class="series-standings__group" @key="group.Key" data-testid="standings-group" data-group="@group.Key">
+            <button type="button" class="series-standings__header" aria-expanded="@(isOpen ? "true" : "false")"
+                    aria-controls="@(isOpen ? panelId : null)" @onclick="@(() => OnToggle.InvokeAsync(group.Key))">
+                <svg class="series-standings__chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span><b>@group.Title</b><small>@group.Note</small></span>
+                <span class="series-standings__sum">@group.Sum</span>
+            </button>
+            @if (isOpen)
+            {
+                <div class="series-standings__body" id="@panelId">
+                    <table class="neba-table neba-data-table" aria-label="@group.Title">
+                        <thead>
+                            <tr>
+                                <th scope="col">Position</th>
+                                <th scope="col">Bowler</th>
+                                <th scope="col" class="series-standings__amt">Amount</th>
+                                <th scope="col">Tournament place</th>
+                                <th scope="col">Bowled</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in group.Rows)
+                            {
+                                <tr @key="row.BowlerId" class="@(row.BowlerId == ChampionBowlerId ? "series-standings__champ" : null)">
+                                    <td class="series-standings__num">@SeriesDisplay.OrdinalPlace(row.Position)</td>
+                                    <td>
+                                        @row.BowlerName
+                                        @if (row.Position is null)
+                                        {
+                                            <span class="series-standings__in-finale">@SeriesDisplay.InTheFinale</span>
+                                        }
+                                    </td>
+                                    <td class="series-standings__amt">@SeriesDisplay.PublicMoney(row.Amount)</td>
+                                    <td class="series-standings__num">@SeriesDisplay.OrdinalPlace(row.TournamentPlace)</td>
+                                    <td>@SeriesDisplay.YesNo(row.Bowled)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SeriesStandingViewModel> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlySet<string> OpenGroups { get; set; } = new HashSet<string>();
+    [Parameter, EditorRequired] public EventCallback<string> OnToggle { get; set; }
+    [Parameter] public string? ChampionBowlerId { get; set; }
+
+    /// <summary>The public read lists hidden finalists by last name.</summary>
+    [Parameter] public bool ListedByLastName { get; set; }
+}

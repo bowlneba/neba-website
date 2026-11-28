@@ -24,6 +24,15 @@ public sealed class SeriesAdvancersTests : IDisposable
             StageAdvancementResponseFactory.Create(stageId: "s1", order: 2, kind: "Survivor"),
         ]));
 
+    /// <summary>With standings on the page the tournament cards start closed, so a test opens them.</summary>
+    private static async Task OpenAllAsync(IRenderedComponent<SeriesDetail> cut)
+    {
+        for (var index = 0; index < cut.FindAll("[data-testid='series-stage-toggle']").Count; index++)
+        {
+            await cut.FindAll("[data-testid='series-stage-toggle']")[index].ClickAsync();
+        }
+    }
+
     [Fact(DisplayName = "Should show each settled Stage's names to an anonymous visitor, open, with no status badge or action button")]
     public void Advancers_ShouldShowNames_ForAnonymous()
     {
@@ -61,7 +70,7 @@ public sealed class SeriesAdvancersTests : IDisposable
     }
 
     [Fact(DisplayName = "Should give the Qualifying table the phone layout class only when it shows the point list, and always give it to the Placement table")]
-    public void Advancers_ShouldUsePhoneTableClass_WhenTableHasMoreThanThreeColumns()
+    public async Task Advancers_ShouldUsePhoneTableClass_WhenTableHasMoreThanThreeColumns()
     {
         // Arrange
         _host.SetupDetailFor(SeriesAdvancementResponseFactory.Create(stages:
@@ -85,6 +94,7 @@ public sealed class SeriesAdvancersTests : IDisposable
 
         // Act
         var cut = _host.Render();
+        await OpenAllAsync(cut);
 
         // Assert
         var tables = cut.FindAll("[data-testid='series-stage-results'] table");
@@ -174,7 +184,7 @@ public sealed class SeriesAdvancersTests : IDisposable
     }
 
     [Fact(DisplayName = "Should list every Placement position, marking the finalists, not only the finalists")]
-    public void Advancers_ShouldListEveryPlacementPosition()
+    public async Task Advancers_ShouldListEveryPlacementPosition()
     {
         // Arrange
         _host.SetupDetailFor(SeriesAdvancementResponseFactory.Create(stages:
@@ -190,6 +200,7 @@ public sealed class SeriesAdvancersTests : IDisposable
 
         // Act
         var cut = _host.Render();
+        await OpenAllAsync(cut);
 
         // Assert
         var rows = cut.FindAll("[data-testid='series-stage-results'] [data-testid='series-advancer']");
@@ -202,7 +213,7 @@ public sealed class SeriesAdvancersTests : IDisposable
     }
 
     [Fact(DisplayName = "Should say a finalist with no position is in the Finale, with dashes for the hidden tournament place and Bowled")]
-    public void Advancers_ShouldHideFinalistDetails_WhenPositionIsHidden()
+    public async Task Advancers_ShouldHideFinalistDetails_WhenPositionIsHidden()
     {
         // Arrange
         _host.SetupDetailFor(SeriesAdvancementResponseFactory.Create(stages:
@@ -218,6 +229,7 @@ public sealed class SeriesAdvancersTests : IDisposable
 
         // Act
         var cut = _host.Render();
+        await OpenAllAsync(cut);
 
         // Assert
         var rows = cut.FindAll("[data-testid='series-stage-results'] [data-testid='series-advancer']");
@@ -272,8 +284,8 @@ public sealed class SeriesAdvancersTests : IDisposable
         cut.FindAll("[data-testid='series-stage-results']").Count.ShouldBe(1);
     }
 
-    [Fact(DisplayName = "Should make no advancers call for a Series.EditSeries holder, who sees the season rail instead")]
-    public void Advancers_ShouldNotLoad_ForEditSeriesHolder()
+    [Fact(DisplayName = "Should read the advancers once for a Series.EditSeries holder, for the Champion, and show the season rail instead of their results")]
+    public void Advancers_ShouldLoadForChampionOnly_ForEditSeriesHolder()
     {
         // Arrange
         _host.SetupDetailFor(SeriesAdvancementResponseFactory.Create());
@@ -284,8 +296,9 @@ public sealed class SeriesAdvancersTests : IDisposable
         var cut = _host.Render();
 
         // Assert
-        _host.Api.Verify(x => x.GetSeriesAdvancersAsync(SeriesDetailHost.SeriesId, It.IsAny<CancellationToken>()), Times.Never);
+        _host.Api.Verify(x => x.GetSeriesAdvancersAsync(SeriesDetailHost.SeriesId, It.IsAny<CancellationToken>()), Times.Once);
         cut.FindAll("[data-testid='series-stage-results']").ShouldBeEmpty();
+        cut.FindAll("[data-testid='series-standings']").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Should map advancers to the view model in Stage order")]
@@ -303,5 +316,67 @@ public sealed class SeriesAdvancersTests : IDisposable
 
         // Assert
         model.Stages.Select(s => s.Id).ShouldBe(["a", "b"]);
+    }
+
+    // ---- Standings and the Champion ----
+
+    private void SetupStandings(bool decided)
+    {
+        _host.SetupDetailFor(SeriesAdvancementResponseFactory.Create(stages:
+            [StageAdvancementResponseFactory.Create(stageId: "p1", order: 1, kind: "Placement")]));
+        _host.SetupAdvancers(SeriesAdvancersResponseFactory.Create(
+            [
+                StageAdvancersResponseFactory.Create("p1", 1, "Placement",
+                [
+                    AdvancerResponseFactory.Create(
+                        "b1", "Dave Smith", place: decided ? 2 : null, position: decided ? 1 : null, bowled: decided ? true : null,
+                        isFinalist: true, amount: decided ? 1000m : null),
+                    AdvancerResponseFactory.Create("b2", "Pat Plain", place: 4, advanced: false, position: 2, bowled: true, isFinalist: false, amount: 250m),
+                ]),
+            ],
+            decided ? SeriesChampionResponseFactory.Create("b1", "Dave Smith") : null));
+    }
+
+    [Fact(DisplayName = "While only the Placement Round is Official the standings show the paid group open, the total so far and no Champion")]
+    public void Standings_ShouldShowSoFar_BeforeTheFinale()
+    {
+        // Arrange
+        SetupStandings(decided: false);
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        var section = cut.Find("[data-testid='series-standings']");
+        section.QuerySelector("h2")!.TextContent.ShouldContain("Standings");
+        section.QuerySelector("h2")!.TextContent.ShouldContain("Total paid so far$250");
+        cut.FindAll("[data-testid='standings-group']").Count.ShouldBe(2);
+        cut.Find("[data-group='below'] table").TextContent.ShouldContain("Pat Plain");
+        cut.FindAll("[data-group='fin'] table").ShouldBeEmpty();
+        cut.FindAll("[data-testid='series-champion']").ShouldBeEmpty();
+        cut.FindAll("[data-testid='series-stage-results']").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Once decided the page names the Champion with the amount and opens the Finale group")]
+    public async Task Standings_ShouldNameChampion_WhenDecided()
+    {
+        // Arrange
+        SetupStandings(decided: true);
+        var cut = _host.Render();
+        var banner = cut.Find("[data-testid='series-champion']").TextContent;
+        var heading = cut.Find("[data-testid='series-standings'] h2").TextContent;
+        var champion = cut.Find(".series-standings__champ").TextContent;
+
+        // Act
+        await cut.Find("[data-group='fin'] button").ClickAsync();
+
+        // Assert
+        banner.ShouldContain("Series Champion");
+        banner.ShouldContain("Dave Smith");
+        banner.ShouldContain("$1,000");
+        heading.ShouldContain("Final standings");
+        heading.ShouldContain("Total paid$1,250");
+        champion.ShouldContain("Dave Smith");
+        cut.FindAll("[data-group='fin'] table").ShouldBeEmpty();
     }
 }

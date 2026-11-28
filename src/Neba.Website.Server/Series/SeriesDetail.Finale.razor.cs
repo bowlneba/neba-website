@@ -23,6 +23,13 @@ public partial class SeriesDetail
     private bool _isDiscardPayoutsOpen;
     private PositionViewModel? _replaceTarget;
     private bool _isOrderOpen;
+    private string? _defaultGroup;
+    private readonly HashSet<string> _openGroups = [];
+
+    private SeriesChampionViewModel? Champion => _advancers.Champion;
+
+    private decimal? ChampionAmount
+        => _advancers.Standings.FirstOrDefault(r => r.BowlerId == Champion?.BowlerId)?.Amount;
 
     /// <summary>The admin Finale panel shows once the Placement Round is Official.</summary>
     private bool ShowFinaleControls
@@ -72,6 +79,28 @@ public partial class SeriesDetail
         _isDiscardPayoutsOpen = false;
         _replaceTarget = null;
         _isOrderOpen = false;
+        _defaultGroup = null;
+        _openGroups.Clear();
+    }
+
+    // Opens the group that matters when the state changes, and keeps whatever the viewer already opened.
+    private void SyncStandingsGroups(IReadOnlyList<SeriesStandingViewModel> rows)
+    {
+        var key = rows.Count == 0 ? null : SeriesDisplay.DefaultStandingsGroup(rows);
+        if (key is not null && key != _defaultGroup)
+        {
+            _openGroups.Add(key);
+        }
+
+        _defaultGroup = key;
+    }
+
+    private void ToggleGroup(string key)
+    {
+        if (!_openGroups.Remove(key))
+        {
+            _openGroups.Add(key);
+        }
     }
 
     // ---- Mark official with payouts ----

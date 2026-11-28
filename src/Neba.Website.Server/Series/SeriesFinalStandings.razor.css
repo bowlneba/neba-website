@@ -1,0 +1,17 @@
+.series-standings__group + .series-standings__group { border-top: 1px solid var(--neba-border); }
+.series-standings__header { width: 100%; display: grid; grid-template-columns: 2rem 1fr auto; gap: 0.75rem; align-items: center; text-align: left; background: transparent; border: 0; padding: 0.75rem 1.125rem; cursor: pointer; color: var(--neba-text); }
+.series-standings__header:focus-visible { outline: 2px solid var(--neba-blue-500); outline-offset: -2px; }
+.series-standings__header b { display: block; font: 700 1rem var(--neba-font-display); }
+.series-standings__header small { display: block; font-size: 0.8125rem; color: var(--neba-text-muted); }
+.series-standings__chev { justify-self: center; color: var(--neba-text-muted); transition: transform 0.15s; }
+.series-standings__header[aria-expanded="true"] .series-standings__chev { transform: rotate(90deg); }
+.series-standings__sum { font-weight: 600; font-variant-numeric: tabular-nums; }
+.series-standings__body { padding: 0 1.125rem 1rem; }
+.series-standings__num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.series-standings__amt, th.series-standings__amt { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.series-standings__champ td { background: color-mix(in srgb, var(--neba-gold) 16%, transparent); }
+.series-standings__champ td:first-child { box-shadow: inset 3px 0 0 var(--neba-gold-deep); }
+.series-standings__in-finale { display: block; font-size: 0.78125rem; font-weight: 600; color: var(--neba-blue-600); }
+.dark .series-standings__in-finale { color: var(--neba-blue-300); }
+@media (max-width: 767px) { .series-standings__header, .series-standings__body { padding-left: 0.75rem; padding-right: 0.75rem; } }
+@media (prefers-reduced-motion: reduce) { .series-standings__chev { transition: none; } }

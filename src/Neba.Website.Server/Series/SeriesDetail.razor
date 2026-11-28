@@ -75,6 +75,11 @@ else
             </section>
         }
 
+        @if (Champion is { } champion)
+        {
+            <SeriesChampionBanner Year="@_model.SeasonYear" Name="@champion.BowlerName" Amount="@ChampionAmount" />
+        }
+
         @if (ShowFinaleControls || ShowFinaleNote)
         {
             <SeriesFinalePanel Finale="@(_advancement!.Finale!)"
@@ -152,6 +157,20 @@ else
         }
         else
         {
+            if (_advancers.Standings.Count > 0)
+            {
+                <section aria-labelledby="series-standings-title" data-testid="series-standings">
+                    <h2 class="series-group-title" id="series-standings-title">
+                        @(Champion is null ? "Standings" : "Final standings")
+                        <span class="series-detail__total">@SeriesDisplay.TotalLabel(Champion is not null)<b>@SeriesDisplay.TotalPaid(_advancers.Standings)</b></span>
+                    </h2>
+                    <div class="neba-card series-detail__standings">
+                        <SeriesFinalStandings Rows="@_advancers.Standings" OpenGroups="@_openGroups" OnToggle="ToggleGroup"
+                                              ChampionBowlerId="@Champion?.BowlerId" ListedByLastName="true" />
+                    </div>
+                </section>
+            }
+
             <SeriesPublicStages Stages="@PublicStages" ExpandedIds="@_expandedStageIds" OnToggle="@ToggleStageById" />
         }
 
@@ -385,7 +404,7 @@ else
     {
         get
         {
-            var results = _advancers.ToDictionary(stage => stage.Id);
+            var results = _advancers.Stages.ToDictionary(stage => stage.Id);
             return [.. _model!.Stages.Select(stage =>
             {
                 var advancing = SeriesDisplay.Advancing(stage.Kind, stage.AdvancingCount, stage.TeamSize, _model.Finale?.FinalistCount);
