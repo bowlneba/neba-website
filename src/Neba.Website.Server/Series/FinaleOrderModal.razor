@@ -1,0 +1,185 @@
+@using ErrorOr
+
+<DirtyFormGuard IsDirty="@(IsOpen && HasChanged)" />
+
+<ConfirmActionModal IsOpen="@_isDiscardOpen"
+                    Title="Discard changes?"
+                    Message="You have not saved this change. Closing now loses what you typed."
+                    ConfirmLabel="Discard"
+                    CancelLabel="Keep editing"
+                    OnConfirm="ConfirmDiscardAsync"
+                    OnCancel="@(() => _isDiscardOpen = false)" />
+
+<NebaModal IsOpen="@IsOpen" OnClose="@HandleCloseAsync" Title="@(HadOrder ? "Change the finishing order" : "Enter the finishing order")" MaxWidth="480px" CompactSize="true">
+    <ChildContent>
+        <p>Pick who finished in each place. Choosing a bowler who is already placed moves them.</p>
+        @if (_error is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Couldn't save the order" Message="@_error" />
+        }
+        @for (var i = 0; i < _chosen.Length; i++)
+        {
+            var index = i;
+            var place = index + 1;
+            <div class="finale-order__field" @key="place">
+                <div class="finale-order__label">
+                    <FormLabel TValue="string" TargetId="@("finale-place-" + place)" Required="true">@(place.ToOrdinal() + " place")</FormLabel>
+                    <span class="finale-order__prize">@SeriesDisplay.AdminMoney(PrizeFor(place))</span>
+                </div>
+                <select id="@("finale-place-" + place)" class="neba-select" value="@_chosen[index]" @onchange="@(e => Choose(index, e))">
+                    <option value="">Choose a finalist</option>
+                    @foreach (var finalist in Finalists)
+                    {
+                        <option value="@finalist.BowlerId">@finalist.BowlerName</option>
+                    }
+                </select>
+            </div>
+        }
+    </ChildContent>
+    <FooterContent>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="neba-btn neba-btn-secondary" disabled="@_isSubmitting" @onclick="HandleCloseAsync">Cancel</button>
+            <button type="button" class="neba-btn neba-btn-primary" data-testid="order-save" disabled="@(!CanSave)" @onclick="RequestSaveAsync">
+                @(_isSubmitting ? "Saving..." : "Save order")
+            </button>
+        </div>
+    </FooterContent>
+</NebaModal>
+
+<ConfirmActionModal IsOpen="@_isConfirming"
+                    Title="Change an official result?"
+                    Message="The Finale goes back to not official, the Champion leaves the public page and these payouts are cleared."
+                    ConfirmLabel="Change order"
+                    BusyLabel="Saving..."
+                    ConfirmButtonClass="neba-btn-primary"
+                    IsBusy="@_isSubmitting"
+                    OnConfirm="@(() => SaveAsync(true))"
+                    OnCancel="@(() => _isConfirming = false)">
+    @if (_isConfirming)
+    {
+        <SeriesPayoutList Model="@PayoutAmountsFormModel.FromPaid(Finalists.Where(f => f.PaidAmount is not null))" Label="Payouts to be cleared" />
+    }
+</ConfirmActionModal>
+
+@code {
+    [Parameter, EditorRequired]
+    public bool IsOpen { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PositionViewModel> Finalists { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public bool IsOfficial { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Bowler IDs, first place first, and whether an Official order change is confirmed.</summary>
+    [Parameter, EditorRequired]
+    public Func<IReadOnlyList<string>, bool, Task<ErrorOr<Success>>> OnSubmitRequestedAsync { get; set; } = default!;
+
+    private string[] _chosen = [];
+    private string[] _initial = [];
+    private bool _wasOpen;
+    private bool _isSubmitting;
+    private bool _isConfirming;
+    private string? _error;
+
+    private bool HadOrder => _initial.Any(id => id.Length > 0);
+
+    private bool HasChanged => !_chosen.SequenceEqual(_initial);
+
+    private bool CanSave => !_isSubmitting && HasChanged && _chosen.All(id => id.Length > 0);
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _initial = [.. Enumerable.Range(1, Finalists.Count)
+                .Select(place => Finalists.FirstOrDefault(f => f.FinalePosition == place)?.BowlerId ?? string.Empty)];
+            _chosen = [.. _initial];
+            _error = null;
+            _isConfirming = false;
+            _isDiscardOpen = false;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    // Finalist pay positions are 1 to N both before and after an order, so each place has one prize.
+    private decimal? PrizeFor(int place) => Finalists.FirstOrDefault(f => f.PayPosition == place)?.PrizeAmount;
+
+    private void Choose(int index, ChangeEventArgs e)
+    {
+        var id = e.Value?.ToString() ?? string.Empty;
+        var was = Array.IndexOf(_chosen, id);
+        if (id.Length > 0 && was >= 0)
+        {
+            _chosen[was] = string.Empty;
+        }
+
+        _chosen[index] = id;
+    }
+
+    private bool _isDiscardOpen;
+
+    private Task HandleCloseAsync()
+    {
+        if (_isSubmitting)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (IsOpen && HasChanged)
+        {
+            _isDiscardOpen = true;
+            return Task.CompletedTask;
+        }
+
+        return OnClose.InvokeAsync();
+    }
+
+    private Task ConfirmDiscardAsync()
+    {
+        _isDiscardOpen = false;
+        return OnClose.InvokeAsync();
+    }
+
+    private Task RequestSaveAsync()
+    {
+        if (!CanSave)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (IsOfficial)
+        {
+            _isConfirming = true;
+            return Task.CompletedTask;
+        }
+
+        return SaveAsync(false);
+    }
+
+    private async Task SaveAsync(bool confirmChangeOfficial)
+    {
+        if (_isSubmitting)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        _error = null;
+        var result = await OnSubmitRequestedAsync([.. _chosen], confirmChangeOfficial);
+        _isSubmitting = false;
+        _isConfirming = false;
+
+        if (result.IsError)
+        {
+            _error = result.FirstError.Description;
+            return;
+        }
+
+        await OnClose.InvokeAsync();
+    }
+}

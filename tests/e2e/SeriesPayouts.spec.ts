@@ -1,7 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 
 import { gotoInteractive } from './blazor';
-import { MOCK_PAYOUTS_ID, perProjectAdvancementSeriesId } from './mock-api/mock-api-server';
+import { MOCK_FINALE_RUN_ID, MOCK_PAYOUTS_ID, perProjectAdvancementSeriesId } from './mock-api/mock-api-server';
 
 // The prize fund and payout screens. The three Playwright projects share one mock server and the writes change the
 // fixture, so every test uses its project's copy of the Series id and resets it first. The file runs in serial.
@@ -120,5 +120,57 @@ test.describe('Series payouts at Mark official', () => {
     const sent = await page.request.get(
       `${MOCK_API}/__mock/last-request?method=PUT&path=${encodeURIComponent(`/series/${seriesId}/stages/${placementId}/official`)}`);
     expect(await sent.text()).toMatch(/"position":3,"amount":175\}.*"position":4,"amount":175\}/);
+  });
+});
+
+test.describe('Series Finale', () => {
+  const finaleIdFor = (testInfo: TestInfo) => perProjectAdvancementSeriesId(MOCK_FINALE_RUN_ID, testInfo.project.name);
+
+  async function openFinale(page: Page, seriesId: string) {
+    await resetSeries(page, seriesId);
+    await page.request.post(`/__test/login?permissions=${PAYOUT_ADMIN},Series.ManageFinale`);
+    await gotoInteractive(page, `/series/${seriesId}`);
+    await expect(page.getByTestId('series-finale-panel')).toBeVisible();
+  }
+
+  // Picks the finalist at the given list index for a place, with the keyboard.
+  async function pickByKeyboard(page: Page, place: string, index: number) {
+    const select = page.getByLabel(`${place} place`);
+    const value = await select.locator('option').nth(index).getAttribute('value');
+    await select.focus();
+    await select.selectOption(value as string);
+    await expect(select).toHaveValue(value as string);
+  }
+
+  test('replaces a finalist, enters the order, marks the Finale official, then changes the official order', async ({ page }, testInfo) => {
+    const seriesId = finaleIdFor(testInfo);
+    await openFinale(page, seriesId);
+    const panel = page.getByTestId('series-finale-panel');
+    const confirm = page.locator('.confirm-action-modal-confirm:visible');
+
+    await panel.getByRole('button', { name: /^Replace / }).first().click();
+    await expect(page.getByTestId('replace-effect')).toBeVisible();
+    await page.getByTestId('replace-save').click();
+    await expect(toast(page)).toContainText('Finalist replaced.');
+    await expect(panel).toContainText('Replacement');
+
+    await page.getByTestId('finale-order').click();
+    await pickByKeyboard(page, '1st', 2);
+    await pickByKeyboard(page, '2nd', 1);
+    await page.getByTestId('order-save').click();
+    await expect(page.getByTestId('finale-status')).toHaveText('Order entered, not public');
+
+    await page.getByTestId('finale-mark-official').click();
+    await confirm.click();
+    await expect(page.getByTestId('finale-status')).toHaveText('Official');
+
+    // The list now runs in finishing order, so the second finalist listed is the one to move up.
+    await page.getByTestId('finale-order').click();
+    await pickByKeyboard(page, '1st', 2);
+    await pickByKeyboard(page, '2nd', 1);
+    await page.getByTestId('order-save').click();
+    await expect(page.getByText('Change an official result?')).toBeVisible();
+    await confirm.click();
+    await expect(page.getByTestId('finale-status')).toHaveText('Order entered, not public');
   });
 });

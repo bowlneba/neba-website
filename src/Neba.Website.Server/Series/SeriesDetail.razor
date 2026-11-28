@@ -84,8 +84,11 @@ else
                                HasPlacementStage="@(_advancement.PlacementStage is not null)"
                                IsPlacementStale="@(_advancement.PlacementStage?.IsStale == true)"
                                CanManageFinale="@_canManageFinale"
+                               CanMakeOfficial="@_canMakeOfficial"
                                IsBusy="@_isWriting"
-                               OnReplace="OpenReplace" />
+                               OnReplace="OpenReplace"
+                               OnEnterOrder="OpenOrder"
+                               OnMarkOfficial="OpenFinalePayouts" />
         }
 
         @if (ShowRail)
@@ -267,10 +270,16 @@ else
                             OnClose="@(() => _replaceTarget = null)"
                             OnSubmitRequestedAsync="SubmitReplaceAsync" />
 
+        <FinaleOrderModal IsOpen="@_isOrderOpen"
+                          Finalists="@(_advancement?.Finalists ?? [])"
+                          IsOfficial="@(_advancement?.IsFinaleOfficial == true)"
+                          OnClose="@(() => _isOrderOpen = false)"
+                          OnSubmitRequestedAsync="SubmitOrderAsync" />
+
         <DirtyFormGuard IsDirty="@(_payoutDialog?.Amounts.IsChanged == true)" />
 
         <ConfirmActionModal IsOpen="@(_payoutDialog is not null)"
-                            Title="@SeriesDisplay.MarkPlacementTitle"
+                            Title="@(_payoutDialog?.IsFinale == true ? SeriesDisplay.MarkFinaleTitle : SeriesDisplay.MarkPlacementTitle)"
                             Message="@PayoutDialogMessage"
                             ConfirmLabel="Mark official"
                             BusyLabel="Saving..."

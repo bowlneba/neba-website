@@ -1,8 +1,10 @@
 using ErrorOr;
 
 using Neba.Api.Contracts.Series;
+using Neba.Api.Contracts.Series.MakeFinaleOfficial;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.ReplaceFinalist;
+using Neba.Api.Contracts.Series.SetFinaleOrder;
 using Neba.Website.Server.Notifications;
 
 using Refit;
@@ -12,7 +14,7 @@ namespace Neba.Website.Server.Series;
 /// <summary>The Series page's payout and Finale actions.</summary>
 public partial class SeriesDetail
 {
-    private sealed record PayoutDialog(string StageId, PayoutAmountsFormModel Amounts);
+    private sealed record PayoutDialog(bool IsFinale, string? StageId, PayoutAmountsFormModel Amounts);
 
     private bool _canManageFinale;
     private bool _canManagePayouts;
@@ -20,6 +22,7 @@ public partial class SeriesDetail
     private string? _payoutDialogError;
     private bool _isDiscardPayoutsOpen;
     private PositionViewModel? _replaceTarget;
+    private bool _isOrderOpen;
 
     /// <summary>The admin Finale panel shows once the Placement Round is Official.</summary>
     private bool ShowFinaleControls
@@ -34,10 +37,14 @@ public partial class SeriesDetail
                 return string.Empty;
             }
 
-            // With no Finale, the first position this mark pays is the Champion.
-            var champion = _advancement?.Finale is null && dialog.Amounts.Rows.Count > 0 ? dialog.Amounts.Rows[0].BowlerName : null;
+            // The first position a mark pays is the Champion: of the Finale, or of the Placement Round with no Finale.
+            var first = dialog.Amounts.Rows.Count > 0 ? dialog.Amounts.Rows[0].BowlerName : string.Empty;
+            if (dialog.IsFinale)
+            {
+                return SeriesDisplay.MarkFinaleMessage(first);
+            }
 
-            return SeriesDisplay.MarkPlacementMessage(champion, _canManagePayouts);
+            return SeriesDisplay.MarkPlacementMessage(_advancement?.Finale is null ? first : null, _canManagePayouts);
         }
     }
 
@@ -64,6 +71,7 @@ public partial class SeriesDetail
         _payoutDialog = null;
         _isDiscardPayoutsOpen = false;
         _replaceTarget = null;
+        _isOrderOpen = false;
     }
 
     // ---- Mark official with payouts ----
@@ -71,8 +79,19 @@ public partial class SeriesDetail
     private void OpenPlacementPayouts(StageAdvancementViewModel stage)
     {
         _payoutDialogError = null;
-        _payoutDialog = new PayoutDialog(stage.Id, PayoutAmountsFormModel.FromPrizes(
+        _payoutDialog = new PayoutDialog(false, stage.Id, PayoutAmountsFormModel.FromPrizes(
             _advancement!.Positions.Where(p => p.SettledBy == PayoutSteps.Placement)));
+    }
+
+    private void OpenFinalePayouts()
+    {
+        if (_isWriting || !_canMakeOfficial || _advancement is null)
+        {
+            return;
+        }
+
+        _payoutDialogError = null;
+        _payoutDialog = new PayoutDialog(true, null, PayoutAmountsFormModel.FromPrizes(_advancement.Finalists));
     }
 
     private void CancelPayoutDialog()
@@ -106,12 +125,18 @@ public partial class SeriesDetail
 
         var amounts = _canManagePayouts ? dialog.Amounts.ChangedAmounts() : null;
         var count = dialog.Amounts.Rows.Count;
+        var placementId = _advancement?.PlacementStage?.Id;
         _payoutDialogError = null;
         _isWriting = true;
         try
         {
-            var result = await MakePlacementOfficialAsync(dialog.StageId, amounts);
-            var outcome = await SettleWriteAsync(result, "Tournament Official", SeriesDisplay.PlacementMarkedMessage(count));
+            var result = dialog.IsFinale
+                ? await MakeFinaleOfficialAsync(amounts)
+                : await MakePlacementOfficialAsync(dialog.StageId!, amounts);
+
+            var outcome = await SettleWriteAsync(result,
+                dialog.IsFinale ? "Finale Official" : "Tournament Official",
+                dialog.IsFinale ? SeriesDisplay.FinaleMarkedMessage(count) : SeriesDisplay.PlacementMarkedMessage(count));
 
             if (outcome == WriteOutcome.Failed && result.FirstError.Type == ErrorType.Validation)
             {
@@ -123,9 +148,9 @@ public partial class SeriesDetail
             {
                 ToastService.Show("Mark Official Failed", result.FirstError.Description, NotifySeverity.Error);
             }
-            else if (outcome == WriteOutcome.Saved)
+            else if (outcome == WriteOutcome.Saved && placementId is not null)
             {
-                _expandedStageIds.Add(dialog.StageId);
+                _expandedStageIds.Add(placementId);
             }
 
             _payoutDialog = null;
@@ -144,8 +169,17 @@ public partial class SeriesDetail
             StageId = stageId,
             Official = new MakeStageOfficialInput { Version = _version, Amounts = amounts },
         };
-
         return ApiExecutor.ExecuteAsync(ApiName, "MakeStageOfficial", ct => SeriesApi.MakeStageOfficialAsync(Id, stageId, request, ct));
+    }
+
+    private Task<ErrorOr<Success>> MakeFinaleOfficialAsync(IReadOnlyList<SeriesPayoutAmountInput>? amounts)
+    {
+        var request = new MakeFinaleOfficialRequest
+        {
+            Id = Id,
+            Official = new MakeFinaleOfficialInput { Version = _version, Amounts = amounts },
+        };
+        return ApiExecutor.ExecuteAsync(ApiName, "MakeFinaleOfficial", ct => SeriesApi.MakeFinaleOfficialAsync(Id, request, ct));
     }
 
     // ---- Dialog writes: a 422 stays in the dialog; a 409 toasts, reloads and closes ----
@@ -206,5 +240,26 @@ public partial class SeriesDetail
         };
         return SubmitDialogAsync("ReplaceFinalist", ct => SeriesApi.ReplaceFinalistAsync(Id, request, ct),
             "Finalist Replaced", SeriesDisplay.FinalistReplacedMessage, "Replace Failed");
+    }
+
+    // ---- Finale finishing order ----
+
+    private void OpenOrder()
+    {
+        if (!_isWriting && _canManageFinale)
+        {
+            _isOrderOpen = true;
+        }
+    }
+
+    private Task<ErrorOr<Success>> SubmitOrderAsync(IReadOnlyList<string> bowlerIds, bool confirmChangeOfficial)
+    {
+        var request = new SetFinaleOrderRequest
+        {
+            Id = Id,
+            FinishingOrder = new SetFinaleOrderInput { Version = _version, BowlerIds = bowlerIds, ConfirmChangeOfficial = confirmChangeOfficial },
+        };
+        return SubmitDialogAsync("SetFinaleOrder", ct => SeriesApi.SetFinaleOrderAsync(Id, request, ct),
+            "Order Saved", SeriesDisplay.OrderSavedMessage, "Save Order Failed");
     }
 }

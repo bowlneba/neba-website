@@ -446,6 +446,7 @@ export const MOCK_ADVANCEMENT_CANCELLED_ID = '01JX0000000000000000000525'; // lo
 export const MOCK_ADVANCEMENT_REVIEW_ID = '01JX0000000000000000000526'; // both Qualifying Stages Computed, Backfill ran: Stage 1 is ready to mark Official
 export const MOCK_ADVANCEMENT_FINALE_ID = '01JX0000000000000000000527'; // Qualifying and Survivor Stages Official, Placement Computed and ready to mark Official, a bowler who already advanced
 export const MOCK_PAYOUTS_ID = '01JX0000000000000000000528'; // every Stage computed and the Placement Round ready; used by the prize fund and payout specs
+export const MOCK_FINALE_RUN_ID = '01JX0000000000000000000529'; // every Stage Official with the positions below the cut paid: the Finale can be run
 export const MOCK_ADVANCEMENT_ADMIN_ID = '01JX0000000000000000000001'; // the createdBy of the fixture overrides
 
 // perProjectTournamentId keeps only the last digit of the base id, so 502 and 522 would collide: this one keeps all three.
@@ -511,6 +512,8 @@ interface AdvPosition {
   position: number;
   bowled: boolean;
   isFinalist?: boolean;
+  finalePosition?: number;
+  computedPosition?: number;
 }
 
 interface AdvResultRow {
@@ -537,6 +540,7 @@ interface AdvState {
   nextOverride: number;
   prizeFund?: Record<number, number>;
   payouts?: Record<number, number>;
+  finaleOfficialAt?: string;
 }
 
 const ADV_FIXTURE_NAMES: Record<string, string> = {
@@ -549,6 +553,7 @@ const ADV_FIXTURE_NAMES: Record<string, string> = {
   [MOCK_ADVANCEMENT_REVIEW_ID]: 'Advancement Review Series',
   [MOCK_ADVANCEMENT_FINALE_ID]: 'Advancement Finale Series',
   [MOCK_PAYOUTS_ID]: 'Payouts Series',
+  [MOCK_FINALE_RUN_ID]: 'Finale Series',
 };
 
 // Name, start date, kind, advancing count, squad date. Every Stage is singles; a Qualifying Stage has 4 slots.
@@ -752,6 +757,18 @@ function advBuildFixture(baseId: string): AdvState {
       state.version = 33;
       break;
     }
+    case MOCK_FINALE_RUN_ID:
+      advFillQualifying(state, 1, true);
+      advFillQualifying(state, 2, true, 1);
+      advAddBackfill(state, 8, 520);
+      advComputeSurvivor(state, survivor, true);
+      advComputePlacement(state, placement);
+      placement.status = 'Official';
+      placement.officialAt = ADV_OFFICIAL_AT;
+      state.prizeFund = { 1: 1000, 2: 600, 3: 200, 4: 150 };
+      state.payouts = { 3: 200, 4: 150 };
+      state.version = 50;
+      break;
     case MOCK_PAYOUTS_ID:
       advFillQualifying(state, 1, true);
       advFillQualifying(state, 2, true, 1);
@@ -891,11 +908,11 @@ function mockAdvancementResponse(state: AdvState): object {
     stages: state.stages.map((s) => ({ ...s, canMakeOfficial: advCanMakeOfficial(state, s) })),
     positions: state.positions.map((p) => ({
       ...p,
-      computedPosition: p.position,
-      finalePosition: null,
+      computedPosition: p.computedPosition ?? p.position,
+      finalePosition: p.finalePosition ?? null,
       settledBy: p.isFinalist === true ? 'Finale' : 'Placement',
-      prizeAmount: state.prizeFund?.[p.position] ?? null,
-      paidAmount: state.payouts?.[p.position] ?? null,
+      prizeAmount: state.prizeFund?.[p.finalePosition ?? p.position] ?? null,
+      paidAmount: state.payouts?.[p.finalePosition ?? p.position] ?? null,
     })),
     finale: mockAdvancementFinale(state),
   };
@@ -908,10 +925,11 @@ function mockAdvancementFinale(state: AdvState): object {
 
   return {
     finalistCount: 2,
-    officialAt: null,
-    canReplace: placementOfficial && hasFinalists && state.positions.some((p) => p.isFinalist === false),
+    officialAt: state.finaleOfficialAt ?? null,
+    canReplace: placementOfficial && !state.finaleOfficialAt && hasFinalists && state.positions.some((p) => p.isFinalist === false),
     canEnterOrder: placementOfficial && hasFinalists,
-    canMarkOfficial: false,
+    canMarkOfficial: placementOfficial && !state.finaleOfficialAt && hasFinalists
+      && state.positions.filter((p) => p.isFinalist === true).every((p) => p.finalePosition !== undefined),
   };
 }
 
@@ -1045,7 +1063,7 @@ async function handlePrizeFundWrite(req: IncomingMessage, res: ServerResponse, p
   sendNoContent(res);
 }
 
-const FINALE_PATH = /^\/series\/([^/]+)\/finale\/(replacements)$/;
+const FINALE_PATH = /^\/series\/([^/]+)\/finale\/(replacements|finishing-order|official)$/;
 
 // The Finale writes. A stale Version is 409; success is 204.
 async function handleFinaleWrite(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
@@ -1056,8 +1074,52 @@ async function handleFinaleWrite(req: IncomingMessage, res: ServerResponse, path
 
   const body = await readRequestBody(req);
   lastRequestBodies.set(req.method + ' ' + pathname, body);
-  handleReplaceFinalist(res, state, advBodyProp<Record<string, unknown>>(body, 'replacement'));
+  const action = match?.[2];
+  if (action === 'replacements') handleReplaceFinalist(res, state, advBodyProp<Record<string, unknown>>(body, 'replacement'));
+  else if (action === 'finishing-order') handleFinishingOrder(res, state, advBodyProp<Record<string, unknown>>(body, 'finishingOrder'));
+  else handleFinaleOfficial(res, state, advBodyProp<Record<string, unknown>>(body, 'official'));
   return true;
+}
+
+// Sets finishing positions 1 to N; changing an Official order needs confirmation and clears the finalist payouts.
+function handleFinishingOrder(res: ServerResponse, state: AdvState, input: Record<string, unknown> | undefined): void {
+  if (advField<number>(input, 'version') !== state.version) return sendAdvancementStale(res);
+
+  const finalists = state.positions.filter((p) => p.isFinalist === true);
+  if (state.finaleOfficialAt) {
+    if (advField<boolean>(input, 'confirmChangeOfficial') !== true) {
+      return sendAdvancementError(res, 409, 'Series.Finale', 'The Finale is official. Confirm to continue.');
+    }
+
+    state.finaleOfficialAt = undefined;
+    for (const finalist of finalists) delete state.payouts?.[finalist.finalePosition ?? finalist.position];
+  }
+
+  const ids = advField<string[]>(input, 'bowlerIds') ?? [];
+  for (const finalist of finalists) finalist.finalePosition = ids.indexOf(finalist.bowlerId) + 1;
+  state.version++;
+  sendNoContent(res);
+}
+
+// Pays each finalist by finishing position; a missing prize amount is 409.
+function handleFinaleOfficial(res: ServerResponse, state: AdvState, input: Record<string, unknown> | undefined): void {
+  if (advField<number>(input, 'version') !== state.version) return sendAdvancementStale(res);
+
+  const places = state.positions.filter((p) => p.isFinalist === true).map((p) => p.finalePosition ?? 0);
+  const missing = places.filter((place) => state.prizeFund?.[place] === undefined);
+  if (missing.length > 0) {
+    return sendAdvancementError(res, 409, 'Series.PrizeFund', `Set a payout amount for position(s) ${missing.join(', ')} first.`);
+  }
+
+  const overrides = advField<Record<string, unknown>[]>(input, 'amounts') ?? [];
+  state.payouts ??= {};
+  for (const place of places) {
+    const override = overrides.find((row) => advField<number>(row, 'position') === place);
+    state.payouts[place] = override ? (advField<number>(override, 'amount') ?? 0) : (state.prizeFund?.[place] ?? 0);
+  }
+  state.finaleOfficialAt = ADV_OFFICIAL_AT;
+  state.version++;
+  sendNoContent(res);
 }
 
 // The two swap Series Position and finalist status; a saved payout stays with its position.
@@ -1068,6 +1130,8 @@ function handleReplaceFinalist(res: ServerResponse, state: AdvState, input: Reco
   const incoming = state.positions.find((p) => p.bowlerId === advField<string>(input, 'incomingBowlerId'));
   if (!outgoing || !incoming) return sendAdvancementError(res, 422, 'Series.Finale', 'A bowler has no Series Position.');
 
+  outgoing.computedPosition ??= outgoing.position;
+  incoming.computedPosition ??= incoming.position;
   [outgoing.position, incoming.position] = [incoming.position, outgoing.position];
   [outgoing.isFinalist, incoming.isFinalist] = [incoming.isFinalist, outgoing.isFinalist];
   state.positions.sort((a, b) => a.position - b.position);
@@ -1242,7 +1306,11 @@ function handleRecompute(res: ServerResponse, state: AdvState, stage: AdvStage, 
   for (const target of inRange) {
     if (target.status === 'Official') {
       // Resetting the Official Placement Round clears what hangs off it.
-      if (target.kind === 'Placement') state.payouts = undefined;
+      if (target.kind === 'Placement') {
+        state.payouts = undefined;
+        state.finaleOfficialAt = undefined;
+        for (const position of state.positions) position.finalePosition = undefined;
+      }
       target.status = 'Computed';
       target.officialAt = undefined;
       changed = true;

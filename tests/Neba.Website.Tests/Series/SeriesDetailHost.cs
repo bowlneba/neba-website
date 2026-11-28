@@ -16,10 +16,12 @@ using Neba.Api.Contracts.Series.GetSeriesAdvancement;
 using Neba.Api.Contracts.Series.GetSeriesAdvancers;
 using Neba.Api.Contracts.Series.ListStageResults;
 using Neba.Api.Contracts.Series.ListStageSquads;
+using Neba.Api.Contracts.Series.MakeFinaleOfficial;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
 using Neba.Api.Contracts.Series.ReplaceFinalist;
+using Neba.Api.Contracts.Series.SetFinaleOrder;
 using Neba.TestFactory.Series;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
@@ -306,6 +308,32 @@ internal sealed class SeriesDetailHost : IDisposable
         var requests = new List<ReplaceFinalistRequest>();
         Api.Setup(x => x.ReplaceFinalistAsync(SeriesId, It.IsAny<ReplaceFinalistRequest>(), It.IsAny<CancellationToken>()))
             .Returns((string _, ReplaceFinalistRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return Task.FromResult(response);
+            });
+        return requests;
+    }
+
+    /// <summary>Sets up the finishing order write; returns the requests it receives.</summary>
+    public List<SetFinaleOrderRequest> SetupFinaleOrder(IApiResponse response)
+    {
+        var requests = new List<SetFinaleOrderRequest>();
+        Api.Setup(x => x.SetFinaleOrderAsync(SeriesId, It.IsAny<SetFinaleOrderRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, SetFinaleOrderRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return Task.FromResult(response);
+            });
+        return requests;
+    }
+
+    /// <summary>Sets up the Mark Finale official write; returns the requests it receives.</summary>
+    public List<MakeFinaleOfficialRequest> SetupMakeFinaleOfficial(IApiResponse response)
+    {
+        var requests = new List<MakeFinaleOfficialRequest>();
+        Api.Setup(x => x.MakeFinaleOfficialAsync(SeriesId, It.IsAny<MakeFinaleOfficialRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, MakeFinaleOfficialRequest request, CancellationToken _) =>
             {
                 requests.Add(request);
                 return Task.FromResult(response);
