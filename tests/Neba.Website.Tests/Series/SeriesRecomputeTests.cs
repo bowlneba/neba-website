@@ -250,4 +250,59 @@ public sealed class SeriesRecomputeTests : IDisposable
         _host.VerifyAdvancementCalls(Times.Once());
         _host.Toasts.Current.ShouldBeNull();
     }
+
+    // ---- What the Placement Round carries ----
+
+    // The Placement Round (stage 2) is Official with two payouts, one finalist swapped in and a Finale order entered.
+    private static SeriesAdvancementResponse WithPlacementCommitments()
+        => SeriesAdvancementResponseFactory.Create(
+            version: 7,
+            stages:
+            [
+                StageAdvancementResponseFactory.Create(stageId: "q1", order: 1, status: "Computed"),
+                StageAdvancementResponseFactory.Create(stageId: "p1", order: 2, kind: "Placement", status: "Official"),
+            ],
+            positions:
+            [
+                SeriesPositionResponseFactory.Create(
+                    bowlerId: "f1", bowlerName: "Swapped In", position: 1, isFinalist: true, computedPosition: 2, finalePosition: 1,
+                    settledBy: "Finale", paidAmount: 900m),
+                SeriesPositionResponseFactory.Create(bowlerId: "b2", bowlerName: "Ann Two", position: 2, isFinalist: false, paidAmount: 200m),
+            ],
+            finale: AdvancementFinaleResponseFactory.Create(1, new DateTimeOffset(2025, 9, 27, 0, 0, 0, TimeSpan.Zero)));
+
+    [Fact(DisplayName = "A Recompute that reaches the Official Placement Round should list what it clears, with the payouts")]
+    public async Task Recompute_ShouldListWhatItClears()
+    {
+        // Arrange
+        var cut = RenderPage(WithPlacementCommitments());
+
+        // Act
+        await RecomputeAsync(cut, "q1");
+
+        // Assert
+        cut.FindAll(".series-detail__cleared li").Select(li => li.TextContent.Trim()).ShouldBe(
+        [
+            "2 saved payouts, $1,100 in all",
+            "Finalist replacements: Swapped In",
+            "The Finale finishing order",
+            "The Finale's official mark and the Champion",
+        ]);
+        cut.FindAll("table[aria-label='Payouts to be cleared'] tbody tr").Count.ShouldBe(2);
+        cut.FindAll(".payout-list input").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A Recompute that stops short of the Placement Round, or one with nothing to clear, should list nothing")]
+    public async Task Recompute_ShouldListNothing_WhenPlacementCarriesNothing()
+    {
+        // Arrange
+        var cut = RenderPage(WithOfficialStages());
+
+        // Act
+        await RecomputeAsync(cut, "q2");
+
+        // Assert
+        cut.FindAll(".series-detail__cleared").ShouldBeEmpty();
+        cut.FindAll(".payout-list").ShouldBeEmpty();
+    }
 }

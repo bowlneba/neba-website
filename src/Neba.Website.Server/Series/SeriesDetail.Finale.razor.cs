@@ -33,6 +33,18 @@ public partial class SeriesDetail
         }
     }
 
+    /// <summary>The recompute would reset the Official Placement Round, which clears what hangs off it.</summary>
+    private bool RecomputeClearsPlacement
+        => _recomputeTarget is { } target
+            && _advancement?.PlacementStage is { Status: StageStatuses.Official } placement
+            && placement.Order >= target.Order;
+
+    private bool HasPlacementCommitments
+        => _advancement is { } advancement
+            && (advancement.Paid.Count > 0
+                || advancement.IsFinaleOfficial
+                || advancement.Positions.Any(p => p.IsReplaced || p.FinalePosition is not null));
+
     private void ResetPayoutState()
     {
         _canManageFinale = false;

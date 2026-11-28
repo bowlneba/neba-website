@@ -219,7 +219,34 @@ else
                             BusyLabel="Recomputing..."
                             IsBusy="@_isWriting"
                             OnConfirm="ConfirmRecomputeAsync"
-                            OnCancel="CancelRecompute" />
+                            OnCancel="CancelRecompute">
+            @if (RecomputeClearsPlacement && HasPlacementCommitments)
+            {
+                <p><strong>This also clears:</strong></p>
+                <ul class="series-detail__cleared">
+                    @if (_advancement!.Paid.Count > 0)
+                    {
+                        <li>@SeriesDisplay.ClearedPayouts(_advancement.Paid.Count, _advancement.Paid.Sum(p => p.PaidAmount ?? 0))</li>
+                    }
+                    @if (_advancement.Positions.Any(p => p.IsReplaced))
+                    {
+                        <li>Finalist replacements: @string.Join(", ", _advancement.Positions.Where(p => p.IsReplaced).Select(p => p.BowlerName))</li>
+                    }
+                    @if (_advancement.Positions.Any(p => p.FinalePosition is not null))
+                    {
+                        <li>The Finale finishing order</li>
+                    }
+                    @if (_advancement.IsFinaleOfficial)
+                    {
+                        <li>The Finale's official mark and the Champion</li>
+                    }
+                </ul>
+                @if (_advancement.Paid.Count > 0)
+                {
+                    <SeriesPayoutList Model="@PayoutAmountsFormModel.FromPaid(_advancement.Paid)" Label="Payouts to be cleared" />
+                }
+            }
+        </ConfirmActionModal>
 
         <DirtyFormGuard IsDirty="@(_payoutDialog?.Amounts.IsChanged == true)" />
 

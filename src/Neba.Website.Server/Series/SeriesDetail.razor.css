@@ -156,3 +156,4 @@
 .series-detail__warn { background: color-mix(in srgb, var(--neba-warning) 12%, transparent); color: color-mix(in srgb, var(--neba-warning) 75%, black); border-radius: var(--neba-radius); padding: 0.625rem 0.75rem; font-size: 0.875rem; }
 .series-detail__warn a { color: inherit; font-weight: 600; text-decoration: underline; }
 .dark .series-detail__warn { color: color-mix(in srgb, var(--neba-warning) 55%, white); }
+.series-detail__cleared { padding-left: 1.25rem; list-style: disc; }

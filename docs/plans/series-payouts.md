@@ -120,7 +120,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 16. Add payout view models, mapping and text
 - [x] 17. Add the Prize Fund page
 - [x] 18. Confirm and override payouts at Mark official
-- [ ] 19. List what Recompute clears
+- [x] 19. List what Recompute clears
 - [ ] 20. Add the Finale panel with finalist replacement
 - [ ] 21. Enter the finishing order and mark the Finale official
 - [ ] 22. Show final standings and the Champion

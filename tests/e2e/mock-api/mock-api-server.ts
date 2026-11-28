@@ -1209,6 +1209,8 @@ function handleRecompute(res: ServerResponse, state: AdvState, stage: AdvStage, 
   let changed = false;
   for (const target of inRange) {
     if (target.status === 'Official') {
+      // Resetting the Official Placement Round clears what hangs off it.
+      if (target.kind === 'Placement') state.payouts = undefined;
       target.status = 'Computed';
       target.officialAt = undefined;
       changed = true;
