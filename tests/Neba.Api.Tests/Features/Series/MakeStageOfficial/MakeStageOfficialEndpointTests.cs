@@ -1,7 +1,10 @@
+using System.Security.Claims;
+
 using ErrorOr;
 
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.MakeStageOfficial;
 using Neba.TestFactory.Attributes;
@@ -81,5 +84,46 @@ public sealed class MakeStageOfficialEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "HandleAsync should map the override amounts and the caller's permissions to the command")]
+    public async Task HandleAsync_ShouldMapAmountsAndCallerPermissions()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var request = MakeStageOfficialRequestFactory.Create(
+            official: MakeStageOfficialInputFactory.Create(amounts: [SeriesPayoutAmountInputFactory.Create(7, 175m)]));
+        MakeStageOfficialCommand? captured = null;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<MakeStageOfficialCommand>(), ct))
+            .Callback<MakeStageOfficialCommand, CancellationToken>((c, _) => captured = c)
+            .ReturnsAsync(Result.Updated);
+        var endpoint = Factory.Create<MakeStageOfficialEndpoint>(handler.Object);
+        endpoint.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(Permissions.ClaimType, Permissions.ManagePayouts.Value)]));
+
+        // Act
+        await endpoint.HandleAsync(request, ct);
+
+        // Assert
+        captured.ShouldNotBeNull();
+        captured.Amounts.Select(a => (a.Position, a.Amount)).ShouldBe([(7, 175m)]);
+        captured.CallerPermissions.ShouldBe([Permissions.ManagePayouts.Value]);
+    }
+
+    [Fact(DisplayName = "HandleAsync should return 403 when the caller may not change amounts")]
+    public async Task HandleAsync_ShouldReturn403_WhenAmountsAreNotAllowed()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<MakeStageOfficialCommand>(), ct)).ReturnsAsync(SeriesPayoutErrors.AmountsNotAllowed);
+        var endpoint = Factory.Create<MakeStageOfficialEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(MakeStageOfficialRequestFactory.Create(), ct);
+
+        // Assert
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(403);
     }
 }

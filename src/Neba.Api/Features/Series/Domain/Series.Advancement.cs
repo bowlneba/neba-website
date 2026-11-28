@@ -100,10 +100,12 @@ public sealed partial class Series
     }
 
     /// <summary>
-    /// Marks a reviewed Stage Official. A Stage that is already Official is left alone. See
-    /// <see cref="SeriesAdvancementRules.MakeOfficialBlocker"/> for when a Stage cannot be made Official.
+    /// Marks a reviewed Stage Official. The Placement Stage also saves its payouts; <paramref name="amounts"/> overrides the
+    /// prize fund. A Stage that is already Official is left alone, and refused when the amounts differ from what was paid.
+    /// See <see cref="SeriesAdvancementRules.MakeOfficialBlocker"/> for when a Stage cannot be made Official.
     /// </summary>
-    public ErrorOr<AdvanceResult> MakeOfficial(SeriesStageId stageId, int expectedVersion, DateTimeOffset now)
+    public ErrorOr<AdvanceResult> MakeOfficial(
+        SeriesStageId stageId, int expectedVersion, DateTimeOffset now, IReadOnlyList<SeriesPayoutAmountDefinition>? amounts = null)
     {
         var stage = _stages.Find(s => s.Id == stageId);
         if (stage is null)
@@ -113,7 +115,7 @@ public sealed partial class Series
 
         if (stage.Status == StageStatus.Official)
         {
-            return AdvanceResult.None; // before the version check, so a retry never conflicts
+            return RepeatedMark(amounts ?? []); // before the version check, so a retry never conflicts
         }
 
         var version = EnsureVersion(expectedVersion);
@@ -127,6 +129,11 @@ public sealed partial class Series
             return blocker;
         }
 
+        if (stage.Kind != StageKind.Placement && amounts is { Count: > 0 })
+        {
+            return SeriesPayoutErrors.NotSettledHere([.. amounts.Select(a => a.Position).Order()]);
+        }
+
         var trace = new FoldTrace { Changed = true, StatusChanged = true };
 
         if (stage.Kind == StageKind.Placement)
@@ -136,7 +143,7 @@ public sealed partial class Series
                 .Select(p => (p.Position, p.BowlerId))
                 .ToList();
 
-            var saved = SavePayouts(payees, trace);
+            var saved = SavePayouts(payees, amounts ?? [], trace);
             if (saved.IsError)
             {
                 return saved.Errors;

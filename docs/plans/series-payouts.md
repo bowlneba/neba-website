@@ -109,7 +109,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 5. Add prize fund read and save
 - [x] 6. Pay positions when the Placement Round is Official
 - [x] 7. Count Series payouts in season winnings
-- [ ] 8. Allow overriding amounts at Mark official
+- [x] 8. Allow overriding amounts at Mark official
 - [ ] 9. Add correcting saved payouts
 - [ ] 10. Add finalist replacement
 - [ ] 11. Add the Finale finishing order
@@ -1816,7 +1816,7 @@ if (command.Amounts.Count > 0
   Check the member that holds a `Permissions` value's claim string when you write this; `CallerPermissions` is a list of claim strings.
 - `SeriesAdvancementResultSender` or the endpoint maps `ErrorType.Forbidden` to `Send.ForbiddenAsync`, as `EditSeriesEndpoint` does. Add `ProducesProblemDetails(422)` to `MakeStageOfficial`.
 - `MakeStageOfficial` handler calls `series.MakeOfficial(command.StageId, command.Version, now, command.Amounts)`.
-- Validators: when `Amounts` is present, the same row and duplicate rules.
+- Validators: when `Amounts` is present, the same row and duplicate rules. The row rules are the `ValidPayoutAmount` extension in `Features/Series/SeriesPayoutAmountRules.cs`; `EditPayouts` and `MakeFinaleOfficial` use it too.
 
 ---
 

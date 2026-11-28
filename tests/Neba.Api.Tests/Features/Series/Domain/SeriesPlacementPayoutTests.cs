@@ -199,4 +199,110 @@ public sealed class SeriesPlacementPayoutTests
         harness.Stage(2).IsStale.ShouldBeTrue();
         harness.Series.Payouts.Count.ShouldBe(4);
     }
+
+    private static ErrorOr<AdvanceResult> MarkPlacementWith(AdvancementHarness harness, int? version, params (int Position, decimal Amount)[] amounts)
+        => harness.Series.MakeOfficial(
+            harness.Stage(2).Id,
+            version ?? harness.Series.Version,
+            Later,
+            [.. amounts.Select(a => SeriesPayoutAmountDefinitionFactory.Create(a.Position, a.Amount))]);
+
+    [Fact(DisplayName = "Override amounts should be paid in place of the prize fund, which does not change, and need not add up to it")]
+    public void MakeOfficial_ShouldPayOverrides()
+    {
+        // Arrange
+        var harness = Ready(withFinale: true);
+        SetFund(harness, Enumerable.Range(5, 4));
+
+        // Act
+        var result = MarkPlacementWith(harness, null, (7, 175m), (8, 175m));
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        harness.Series.Payouts.Select(p => (p.Position, p.Amount))
+            .ShouldBe([(5, 500m), (6, 600m), (7, 175m), (8, 175m)], ignoreOrder: true);
+        harness.Series.PrizeFund.Single(prize => prize.Position == 7).Amount.ShouldBe(700m);
+    }
+
+    [Fact(DisplayName = "Every settled position should still need a prize amount when it has an override")]
+    public void MakeOfficial_ShouldStillNeedPrizeAmount_WithOverride()
+    {
+        // Arrange
+        var harness = Ready(withFinale: true);
+        SetFund(harness, [5, 6, 7]);
+
+        // Act
+        var result = MarkPlacementWith(harness, null, (8, 100m));
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Series.PrizeFund.Missing");
+        harness.Series.Payouts.ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "An override that breaks a rule or names a position this mark does not pay should be refused")]
+    [InlineData(1, 10, "Series.Payouts.NotSettledHere", TestDisplayName = "a finalist position")]
+    [InlineData(5, -1, "Series.PrizeFund.AmountInvalid", TestDisplayName = "a negative amount")]
+    [InlineData(0, 10, "Series.PrizeFund.PositionInvalid", TestDisplayName = "position zero")]
+    public void MakeOfficial_ShouldRefuseBadOverride(int position, int amount, string code)
+    {
+        // Arrange
+        var harness = Ready(withFinale: true);
+        SetFund(harness, Enumerable.Range(1, Field));
+
+        // Act
+        var result = MarkPlacementWith(harness, null, (position, amount));
+
+        // Assert
+        result.FirstError.Code.ShouldBe(code);
+        result.FirstError.Type.ShouldBe(ErrorType.Validation);
+        harness.Stage(2).Status.ShouldBe(StageStatus.Computed);
+        harness.Series.Payouts.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Amounts on a Stage that pays nothing should be refused")]
+    public void MakeOfficial_ShouldRefuseAmounts_ForQualifyingStage()
+    {
+        // Arrange
+        var harness = AdvancementHarness.Create(StageKind.Qualifying, StageKind.Placement).Advanced();
+
+        // Act
+        var result = harness.Series.MakeOfficial(
+            harness.Stage(1).Id, harness.Series.Version, Later, [SeriesPayoutAmountDefinitionFactory.Create()]);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Series.Payouts.NotSettledHere");
+        harness.Stage(1).Status.ShouldBe(StageStatus.Computed);
+    }
+
+    [Fact(DisplayName = "Repeating a mark with the amounts that were paid should do nothing, even with a stale Version")]
+    public void MakeOfficial_ShouldDoNothing_WhenRepeatedWithPaidAmounts()
+    {
+        // Arrange
+        var harness = Ready(withFinale: true);
+        SetFund(harness, Enumerable.Range(5, 4));
+        MarkPlacementWith(harness, null, (7, 175m)).IsError.ShouldBeFalse();
+
+        // Act
+        var result = MarkPlacementWith(harness, version: 0, (7, 175m), (5, 500m));
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.Changed.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "Repeating a mark with different amounts should be refused, naming the positions")]
+    public void MakeOfficial_ShouldRefuse_WhenRepeatedWithDifferentAmounts()
+    {
+        // Arrange
+        var harness = Paid(withFinale: true);
+
+        // Act
+        var result = MarkPlacementWith(harness, null, (7, 1m), (5, 500m));
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Series.Payouts.AlreadySaved");
+        result.FirstError.Type.ShouldBe(ErrorType.Conflict);
+        ((int[])result.FirstError.Metadata![SeriesPayoutErrors.PayoutPositionsKey]).ShouldBe([7]);
+        harness.Series.Payouts.Single(p => p.Position == 7).Amount.ShouldBe(700m);
+    }
 }

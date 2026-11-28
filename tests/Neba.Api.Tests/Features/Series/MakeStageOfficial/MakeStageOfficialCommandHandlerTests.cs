@@ -1,5 +1,6 @@
 using ErrorOr;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Series;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.MakeStageOfficial;
@@ -175,6 +176,52 @@ public sealed class MakeStageOfficialCommandHandlerTests(AppDbContextFixture fix
         var stored = await _context.StoredAsync(ct);
         stored.Stages.Single(s => s.Order == 3).Status.ShouldBe(StageStatus.Computed);
         stored.Payouts.ShouldBeEmpty();
+    }
+
+    private MakeStageOfficialCommand OverrideCommand(int version, decimal amount, params string[] permissions)
+        => MakeStageOfficialCommandFactory.Create(
+            seriesId: _context.SeriesId,
+            stageId: _context.Scenario.Stage(3).Id,
+            version: version,
+            amounts: [SeriesPayoutAmountDefinitionFactory.Create(2, amount)],
+            callerPermissions: permissions);
+
+    [Fact(DisplayName = "HandleAsync should return the Forbidden error, before locking, for amounts without Series.ManagePayouts")]
+    public async Task HandleAsync_ShouldRefuseAmounts_WithoutManagePayouts()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var run = _context.Run(locks: KeyedLockDoubles.Untouched(), cache: SeriesCache.Untouched());
+
+        // Act
+        var result = await new MakeStageOfficialCommandHandler(run.Run)
+            .HandleAsync(OverrideCommand(0, 175m, Permissions.MakeStageOfficial.Value), ct);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesPayoutErrors.AmountsNotAllowed);
+        result.FirstError.Type.ShouldBe(ErrorType.Forbidden);
+        run.Saves.Saves.ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "HandleAsync should pay the override for the named position and the prize fund for the rest")]
+    public async Task HandleAsync_ShouldPayOverride()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await ReadyPlacementAsync(ct);
+        await _context.SetPrizeFundAsync(ct, 200m);
+        var version = (await _context.StoredAsync(ct)).Version;
+
+        // Act
+        var result = await new MakeStageOfficialCommandHandler(_context.Run().Run)
+            .HandleAsync(OverrideCommand(version, 175m, Permissions.ManagePayouts.Value), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var stored = await _context.StoredAsync(ct);
+        stored.Payouts.Single(p => p.Position == 2).Amount.ShouldBe(175m);
+        stored.Payouts.Where(p => p.Position != 2).ShouldAllBe(p => p.Amount == 200m);
+        stored.PrizeFund.ShouldAllBe(prize => prize.Amount == 200m);
     }
 
     [Fact(DisplayName = "HandleAsync should succeed when a cache eviction fails after the save")]

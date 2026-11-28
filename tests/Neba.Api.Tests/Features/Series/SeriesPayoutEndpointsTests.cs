@@ -136,4 +136,22 @@ public sealed class SeriesPayoutEndpointsTests(AppDbContextFixture fixture, Secu
         // Assert
         response.StatusCode.ShouldBe(expected);
     }
+
+    [Fact(DisplayName = "MakeStageOfficial should return 403 for override amounts from a caller without Series.ManagePayouts")]
+    public async Task MakeStageOfficial_ShouldReturn403_ForAmountsWithoutManagePayouts()
+    {
+        // Arrange
+        var series = await SeedAsync();
+        var id = series.Id.Value.ToString();
+        var stageId = series.Stages.First().Id.Value.ToString();
+        var request = MakeStageOfficialRequestFactory.Create(
+            id, stageId, MakeStageOfficialInputFactory.Create(series.Version, [SeriesPayoutAmountInputFactory.Create()]));
+
+        // Act
+        using var response = await SendAsync(
+            HttpMethod.Put, $"/series/{id}/stages/{stageId}/official", TournamentDirectorToken(), request);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
 }

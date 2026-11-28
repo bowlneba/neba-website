@@ -81,12 +81,58 @@ public sealed partial class Series
         return Finish(new FoldTrace { Changed = true, PayoutOnly = true });
     }
 
+    private static List<Error> ValidatePayoutAmounts(IReadOnlyList<SeriesPayoutAmountDefinition> amounts)
+    {
+        List<Error> invalid = [];
+        if (amounts.Any(a => !SeriesPayoutRules.IsValidPosition(a.Position)))
+        {
+            invalid.Add(SeriesPayoutErrors.PositionInvalid);
+        }
+
+        if (amounts.Any(a => !SeriesPayoutRules.IsValidAmount(a.Amount)))
+        {
+            invalid.Add(SeriesPayoutErrors.AmountInvalid);
+        }
+
+        if (amounts.DistinctBy(a => a.Position).Count() != amounts.Count)
+        {
+            invalid.Add(SeriesPayoutErrors.DuplicatePosition);
+        }
+
+        return invalid;
+    }
+
+    // Overrides on a mark that already happened: the same amounts are a retry, different ones must not vanish.
+    private ErrorOr<AdvanceResult> RepeatedMark(IReadOnlyList<SeriesPayoutAmountDefinition> amounts)
+    {
+        var different = amounts.Where(a => !_payouts.Exists(p => p.Position == a.Position && p.Amount == a.Amount))
+            .Select(a => a.Position).Order().ToArray();
+
+        return different.Length > 0 ? SeriesPayoutErrors.AlreadySaved(different) : AdvanceResult.None;
+    }
+
     private SeriesStage? FindPlacementStage()
         => _stages.Find(s => s.Kind == StageKind.Placement);
 
     // All or nothing: nothing is added unless every payee's position has an amount.
-    private ErrorOr<Success> SavePayouts(IReadOnlyList<(int Position, BowlerId BowlerId)> payees, FoldTrace trace)
+    private ErrorOr<Success> SavePayouts(
+        IReadOnlyList<(int Position, BowlerId BowlerId)> payees,
+        IReadOnlyList<SeriesPayoutAmountDefinition> overrides,
+        FoldTrace trace)
     {
+        var invalid = ValidatePayoutAmounts(overrides);
+        if (invalid.Count > 0)
+        {
+            return invalid;
+        }
+
+        var notSettled = overrides.Where(o => !payees.Any(p => p.Position == o.Position))
+            .Select(o => o.Position).Order().ToArray();
+        if (notSettled.Length > 0)
+        {
+            return SeriesPayoutErrors.NotSettledHere(notSettled);
+        }
+
         var missing = payees.Where(p => !_prizeFund.Exists(a => a.Position == p.Position))
             .Select(p => p.Position).Order().ToArray();
         if (missing.Length > 0)
@@ -95,7 +141,11 @@ public sealed partial class Series
         }
 
         var created = payees
-            .Select(p => SeriesPayout.Create(p.Position, p.BowlerId, _prizeFund.Single(a => a.Position == p.Position).Amount))
+            .Select(p => SeriesPayout.Create(
+                p.Position,
+                p.BowlerId,
+                overrides.FirstOrDefault(o => o.Position == p.Position)?.Amount
+                    ?? _prizeFund.Single(a => a.Position == p.Position).Amount))
             .ToList();
 
         var errors = created.Where(c => c.IsError).SelectMany(c => c.Errors).ToList();
