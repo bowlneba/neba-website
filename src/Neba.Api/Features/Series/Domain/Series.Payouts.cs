@@ -183,6 +183,71 @@ public sealed partial class Series
         return Finish(new FoldTrace { Changed = true, PayoutOnly = true, PayoutsOrStandingsChanged = true });
     }
 
+    /// <summary>Records the finalists' finishing order. It is not public until the Finale is Official.</summary>
+    public ErrorOr<AdvanceResult> SetFinaleOrder(
+        IReadOnlyList<BowlerId> bowlerIds, bool confirmChangeOfficial, int expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(bowlerIds);
+
+        if (Finale is null)
+        {
+            return SeriesPayoutErrors.NoFinale;
+        }
+
+        var current = _positions.Where(p => p.FinalePosition is not null)
+            .OrderBy(p => p.FinalePosition)
+            .Select(p => p.BowlerId);
+
+        if (bowlerIds.Count > 0 && current.SequenceEqual(bowlerIds))
+        {
+            return AdvanceResult.None; // before the version check, so a retry never conflicts
+        }
+
+        var version = EnsureVersion(expectedVersion);
+        if (version.IsError)
+        {
+            return version.Errors;
+        }
+
+        if (FindPlacementStage()?.Status != StageStatus.Official)
+        {
+            return SeriesPayoutErrors.PlacementNotOfficial;
+        }
+
+        if (bowlerIds.Any(id => !_positions.Exists(p => p.BowlerId == id)))
+        {
+            return SeriesPayoutErrors.BowlerNotPositioned;
+        }
+
+        var finalists = _positions.Where(p => p.IsFinalist == true).Select(p => p.BowlerId).ToHashSet();
+        if (bowlerIds.Count != finalists.Count || !finalists.SetEquals(bowlerIds))
+        {
+            return SeriesPayoutErrors.NotCurrentFinalists;
+        }
+
+        var trace = new FoldTrace { Changed = true, PayoutOnly = true };
+
+        if (FinaleOfficialAt is not null)
+        {
+            if (!confirmChangeOfficial)
+            {
+                return SeriesPayoutErrors.OrderConfirmationRequired;
+            }
+
+            var finalistCount = Finale.FinalistCount;
+            trace.PayoutsCleared = _payouts.RemoveAll(p => p.Position <= finalistCount);
+            trace.PayoutsOrStandingsChanged = true;
+            FinaleOfficialAt = null;
+        }
+
+        for (var index = 0; index < bowlerIds.Count; index++)
+        {
+            _positions.Single(p => p.BowlerId == bowlerIds[index]).SetFinalePosition(index + 1);
+        }
+
+        return Finish(trace);
+    }
+
     private static List<Error> ValidatePayoutAmounts(IReadOnlyList<SeriesPayoutAmountDefinition> amounts)
     {
         List<Error> invalid = [];

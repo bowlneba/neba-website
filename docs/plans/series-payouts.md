@@ -112,7 +112,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 8. Allow overriding amounts at Mark official
 - [x] 9. Add correcting saved payouts
 - [x] 10. Add finalist replacement
-- [ ] 11. Add the Finale finishing order
+- [x] 11. Add the Finale finishing order
 - [ ] 12. Add marking the Finale official
 - [ ] 13. Show payouts and the Finale on the admin advancement read
 - [ ] 14. Add amounts and the Champion to public standings

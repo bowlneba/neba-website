@@ -16,6 +16,7 @@ using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
 using Neba.Api.Contracts.Series.ReplaceFinalist;
+using Neba.Api.Contracts.Series.SetFinaleOrder;
 using Neba.Api.Contracts.Uploads;
 
 using Refit;
@@ -111,4 +112,8 @@ public interface ISeriesApi
     /// <summary>Swaps a finalist with a bowler below the cut. Requires Series.ManageFinale.</summary>
     [Post("/series/{seriesId}/finale/replacements")]
     Task<IApiResponse> ReplaceFinalistAsync(string seriesId, ReplaceFinalistRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves the Finale finishing order. Requires Series.ManageFinale.</summary>
+    [Put("/series/{seriesId}/finale/finishing-order")]
+    Task<IApiResponse> SetFinaleOrderAsync(string seriesId, SetFinaleOrderRequest request, CancellationToken cancellationToken = default);
 }

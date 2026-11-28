@@ -202,4 +202,28 @@ public sealed class SeriesPayoutEndpointsTests(AppDbContextFixture fixture, Secu
         // Assert
         response.StatusCode.ShouldBe(expected);
     }
+
+    [Theory(DisplayName = "SetFinaleOrder should return 401 anonymous, 403 without the permission and 409 or 422 for the Series' state")]
+    [InlineData("anonymous", HttpStatusCode.Unauthorized)]
+    [InlineData("member", HttpStatusCode.Forbidden)]
+    [InlineData("manager", HttpStatusCode.UnprocessableEntity)]
+    public async Task SetFinaleOrder_ShouldEnforceAccessAndState(string caller, HttpStatusCode expected)
+    {
+        // Arrange
+        var series = await SeedAsync();
+        var id = series.Id.Value.ToString();
+        var token = caller switch
+        {
+            "member" => SeriesApiHost.MemberToken(),
+            "manager" => SeriesApiHost.ManagerToken(),
+            _ => null,
+        };
+        var request = SetFinaleOrderRequestFactory.Create(id, SetFinaleOrderInputFactory.Create(series.Version));
+
+        // Act
+        using var response = await SendAsync(HttpMethod.Put, $"/series/{id}/finale/finishing-order", token, request);
+
+        // Assert
+        response.StatusCode.ShouldBe(expected);
+    }
 }
