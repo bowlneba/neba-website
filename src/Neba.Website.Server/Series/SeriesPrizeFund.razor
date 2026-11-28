@@ -1,0 +1,373 @@
+@page "/series/{Id}/prize-fund"
+@using Neba.Api.Contracts.Security
+@using Neba.Api.Contracts.Series
+@using Neba.Api.Contracts.Series.EditPrizeFund
+@using Neba.Api.Contracts.Series.GetPrizeFund
+@using Neba.Website.Server.Services
+@implements IDisposable
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@inject ApiExecutor ApiExecutor
+@inject ISeriesApi SeriesApi
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+
+<PageTitle>Prize Fund - BowlNEBA</PageTitle>
+
+<AuthorizeView Policy="@Permissions.ManagePayouts.PolicyName" Context="authContext">
+    <Authorized>
+        <div class="page-title-bar">
+            <div class="page-title-inner">
+                <h1>Prize fund</h1>
+                <p>@_seriesName</p>
+            </div>
+            <div class="page-title-help"><HelpButton DocName="series-payouts" Light="true" /></div>
+        </div>
+
+        <div class="prize-fund">
+            @* A button, not a link: a link leaves through enhanced navigation, which the unsaved-changes guard never sees. *@
+            <button type="button" class="neba-link" @onclick="BackToSeries">Back to the Series</button>
+
+            @if (_notFound)
+            {
+                <p>This Series doesn't exist. It may have been deleted.</p>
+            }
+            else if (_loadError is not null)
+            {
+                <NebaAlert Severity="NotifySeverity.Error" Title="Unable to load the prize fund" Message="@_loadError" />
+                <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Retry</button>
+            }
+            else if (_editContext is null)
+            {
+                <NebaSkeletonLoader Type="SkeletonType.Card" />
+            }
+            else
+            {
+                <p>Set what each position pays. A blank amount is not set. Enter 0 to pay nothing. Changes here do not change saved payouts; correct those with Edit payouts on the Series page.</p>
+
+                @if (_saveError is not null)
+                {
+                    <div data-testid="prize-fund-error">
+                        <NebaAlert Severity="NotifySeverity.Warning" Title="The prize fund was not saved" Message="@_saveError" />
+                        @if (_isConflict)
+                        {
+                            <p>Your amounts are still here.</p>
+                            <button type="button" class="neba-btn neba-btn-secondary" @onclick="RequestReloadAsync">Reload prize fund</button>
+                        }
+                    </div>
+                }
+
+                <EditForm EditContext="_editContext" OnSubmit="SaveAsync">
+                    @if (_model.Rows.Count == 0)
+                    {
+                        <p>No positions yet.</p>
+                    }
+
+                    @foreach (var group in Groups)
+                    {
+                        @if (group.Title is not null)
+                        {
+                            <h2 class="prize-fund__group">@group.Title</h2>
+                        }
+                        <table class="neba-table prize-fund__table" aria-label="@(group.Title ?? "Prize fund")">
+                            <thead><tr><th scope="col">Position</th><th scope="col">Amount</th><th scope="col">Paid to</th></tr></thead>
+                            <tbody>
+                                @foreach (var row in group.Rows)
+                                {
+                                    var position = row.Position;
+                                    <tr @key="position">
+                                        <td>@position.ToOrdinal()</td>
+                                        <td>
+                                            <span class="prize-fund__money">
+                                                $<input @ref="_inputs[position]" class="neba-input" inputmode="decimal" placeholder="Not set"
+                                                        value="@row.Text" aria-label="@("Amount for " + position.ToOrdinal())"
+                                                        aria-invalid="@(row.Error is null ? "false" : "true")"
+                                                        @oninput="@(e => HandleInput(row, e))" />
+                                            </span>
+                                            @if (row.Error is not null)
+                                            {
+                                                <span class="prize-fund__error">@row.Error</span>
+                                            }
+                                            @if (IsBeyondField(position))
+                                            {
+                                                <span class="prize-fund__hint">Beyond the Placement field; ignored.</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (row.PaidAmount is { } paid)
+                                            {
+                                                @row.PaidTo
+                                                <span class="prize-fund__paid">Paid @SeriesDisplay.Money(paid)</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="prize-fund__hint">Not paid yet</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+
+                    <button type="button" class="neba-btn neba-btn-secondary prize-fund__add" disabled="@(NextPosition > PrizeFundFormModel.MaxPosition)" @onclick="AddPosition">Add position</button>
+
+                    <div class="prize-fund__foot">
+                        <span class="prize-fund__sum" data-testid="prize-fund-sum">@Summary</span>
+                        <button type="button" class="neba-btn neba-btn-secondary" @onclick="BackToSeries">Cancel</button>
+                        <button type="submit" class="neba-btn neba-btn-primary" disabled="@_isSaving">@(_isSaving ? "Saving..." : "Save prize fund")</button>
+                    </div>
+                </EditForm>
+
+                <DirtyFormGuard IsDirty="@_isDirty" />
+
+                <ConfirmActionModal IsOpen="@_isReloadConfirmOpen" Title="Discard unsaved changes?"
+                                    Message="Reloading replaces what you typed with the saved prize fund."
+                                    ConfirmLabel="Reload" BusyLabel="Reloading..."
+                                    OnConfirm="LoadAsync" OnCancel="@(() => _isReloadConfirmOpen = false)" />
+            }
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <p class="neba-content-wrapper">You don't have permission to manage this prize fund.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private sealed record RowGroup(string? Title, IReadOnlyList<PrizeFundRowModel> Rows);
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    private PrizeFundFormModel _model = new();
+    private EditContext? _editContext;
+    private readonly Dictionary<int, ElementReference> _inputs = [];
+    private string? _loadedId;
+    private string _seriesName = string.Empty;
+    private int _version;
+    private int _expected;
+    private int? _finalistCount;
+    private int? _focusPosition;
+    private bool _notFound;
+    private bool _isDirty;
+    private bool _isSaving;
+    private bool _isConflict;
+    private bool _isReloadConfirmOpen;
+    private string? _loadError;
+    private string? _saveError;
+
+    private string SeriesHref => "/series/" + Id;
+    private int NextPosition => _model.Rows.Count == 0 ? 1 : _model.Rows.Max(r => r.Position) + 1;
+
+    private string Summary
+    {
+        get
+        {
+            var set = _model.Rows.Where(r => PayoutAmountText.Parse(r.Text) is not null).ToList();
+            return set.Count.ToString(DisplayCulture.English) + " of " + _model.Rows.Count.ToString(DisplayCulture.English)
+                + " set, " + SeriesDisplay.Money(set.Sum(r => PayoutAmountText.Parse(r.Text)!.Value));
+        }
+    }
+
+    private IEnumerable<RowGroup> Groups
+    {
+        get
+        {
+            if (_model.Rows.Count == 0)
+            {
+                return [];
+            }
+
+            if (_finalistCount is not { } count)
+            {
+                return [new RowGroup(null, [.. _model.Rows])];
+            }
+
+            RowGroup[] groups =
+            [
+                new("Finalists, paid when the Finale is Official", [.. _model.Rows.Where(r => r.Position <= count)]),
+                new("Paid when the Placement round is Official", [.. _model.Rows.Where(r => r.Position > count)]),
+            ];
+            return groups.Where(g => g.Rows.Count > 0);
+        }
+    }
+
+    private bool IsBeyondField(int position) => _expected > 0 && position > _expected;
+
+    private void BackToSeries() => Navigation.NavigateTo(SeriesHref);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId != Id)
+        {
+            _loadedId = Id;
+            await LoadAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPosition is { } position && _inputs.TryGetValue(position, out var input))
+        {
+            _focusPosition = null;
+            await input.FocusAsync();
+        }
+    }
+
+    public void Dispose() => Unsubscribe();
+
+    private void Unsubscribe()
+    {
+        if (_editContext is not null)
+        {
+            _editContext.OnFieldChanged -= HandleFieldChanged;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        Unsubscribe();
+        _editContext = null;
+        _notFound = false;
+        _loadError = null;
+        _saveError = null;
+        _isConflict = false;
+        _isDirty = false;
+        _isReloadConfirmOpen = false;
+
+        var series = await ApiExecutor.ExecuteAsync("SeriesApi", "GetSeries", ct => SeriesApi.GetSeriesAsync(Id, ct));
+        if (series.IsError)
+        {
+            SetLoadError(series.FirstError);
+            return;
+        }
+
+        var fund = await ApiExecutor.ExecuteAsync("SeriesApi", "GetPrizeFund", ct => SeriesApi.GetPrizeFundAsync(Id, ct));
+        if (fund.IsError)
+        {
+            SetLoadError(fund.FirstError);
+            return;
+        }
+
+        _seriesName = series.Value.Name;
+        _version = fund.Value.Version;
+        _expected = fund.Value.ExpectedPositionCount;
+        _finalistCount = fund.Value.FinalistCount;
+        _model = BuildModel(fund.Value);
+        _editContext = new EditContext(_model);
+        _editContext.OnFieldChanged += HandleFieldChanged;
+    }
+
+    private void SetLoadError(ErrorOr.Error error)
+    {
+        _notFound = error.Type == ErrorOr.ErrorType.NotFound;
+        _loadError = _notFound ? null : error.Description;
+    }
+
+    private static PrizeFundFormModel BuildModel(PrizeFundResponse response)
+    {
+        var saved = response.Positions.ToDictionary(r => r.Position);
+        var last = Math.Max(response.ExpectedPositionCount, saved.Count == 0 ? 0 : saved.Keys.Max());
+        var model = new PrizeFundFormModel();
+        foreach (var position in Enumerable.Range(1, last))
+        {
+            var row = saved.GetValueOrDefault(position);
+            model.Rows.Add(new PrizeFundRowModel
+            {
+                Position = position,
+                Text = PayoutAmountText.Format(row?.Amount),
+                PaidTo = row?.Payout?.BowlerName,
+                PaidAmount = row?.Payout?.Amount,
+            });
+        }
+
+        return model;
+    }
+
+    private void HandleFieldChanged(object? sender, FieldChangedEventArgs e) => _isDirty = true;
+
+    private void HandleInput(PrizeFundRowModel row, ChangeEventArgs e)
+    {
+        row.Text = e.Value?.ToString() ?? string.Empty;
+        _editContext!.NotifyFieldChanged(new FieldIdentifier(row, nameof(PrizeFundRowModel.Text)));
+    }
+
+    private void AddPosition()
+    {
+        var position = NextPosition;
+        if (position > PrizeFundFormModel.MaxPosition)
+        {
+            return;
+        }
+
+        _model.Rows.Add(new PrizeFundRowModel { Position = position });
+        _focusPosition = position;
+        _isDirty = true;
+    }
+
+    private Task RequestReloadAsync()
+    {
+        if (_isDirty)
+        {
+            _isReloadConfirmOpen = true;
+            return Task.CompletedTask;
+        }
+
+        return LoadAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        if (_model.Rows.FirstOrDefault(r => r.Error is not null) is { } invalid)
+        {
+            _focusPosition = invalid.Position;
+            return;
+        }
+
+        _isSaving = true;
+        _saveError = null;
+        _isConflict = false;
+
+        var request = new EditPrizeFundRequest
+        {
+            Id = Id,
+            PrizeFund = new EditPrizeFundInput
+            {
+                Version = _version,
+                Amounts = [.. _model.Rows.Where(r => PayoutAmountText.Parse(r.Text) is not null)
+                    .Select(r => new SeriesPrizeInput { Position = r.Position, Amount = PayoutAmountText.Parse(r.Text)!.Value })],
+            },
+        };
+
+        var result = await ApiExecutor.ExecuteAsync("SeriesApi", "EditPrizeFund", ct => SeriesApi.EditPrizeFundAsync(Id, request, ct));
+        _isSaving = false;
+
+        if (result.IsError)
+        {
+            if (result.FirstError.Type is ErrorOr.ErrorType.Conflict or ErrorOr.ErrorType.Validation)
+            {
+                _isConflict = result.FirstError.Type == ErrorOr.ErrorType.Conflict;
+                _saveError = result.FirstError.Description;
+            }
+            else
+            {
+                ToastService.Show("Save Failed", result.FirstError.Description, NotifySeverity.Error);
+            }
+
+            return;
+        }
+
+        ToastService.Show("Prize Fund Saved", "Prize fund saved.", NotifySeverity.Success);
+
+        // Let the guard see IsDirty=false before navigating.
+        _isDirty = false;
+        StateHasChanged();
+        await Task.Yield();
+        Navigation.NavigateTo(SeriesHref);
+    }
+}

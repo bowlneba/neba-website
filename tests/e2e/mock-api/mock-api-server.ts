@@ -445,6 +445,7 @@ export const MOCK_ADVANCEMENT_SQUAD_ID = '01JX0000000000000000000524'; // Surviv
 export const MOCK_ADVANCEMENT_CANCELLED_ID = '01JX0000000000000000000525'; // locked, one Pending Stage with a Cancelled tournament
 export const MOCK_ADVANCEMENT_REVIEW_ID = '01JX0000000000000000000526'; // both Qualifying Stages Computed, Backfill ran: Stage 1 is ready to mark Official
 export const MOCK_ADVANCEMENT_FINALE_ID = '01JX0000000000000000000527'; // Qualifying and Survivor Stages Official, Placement Computed and ready to mark Official, a bowler who already advanced
+export const MOCK_PAYOUTS_ID = '01JX0000000000000000000528'; // every Stage computed and the Placement Round ready; used by the prize fund and payout specs
 export const MOCK_ADVANCEMENT_ADMIN_ID = '01JX0000000000000000000001'; // the createdBy of the fixture overrides
 
 // perProjectTournamentId keeps only the last digit of the base id, so 502 and 522 would collide: this one keeps all three.
@@ -534,6 +535,7 @@ interface AdvState {
   results: Record<string, AdvResultRow[]>;
   squads: Record<string, AdvSquad[]>;
   nextOverride: number;
+  prizeFund?: Record<number, number>;
 }
 
 const ADV_FIXTURE_NAMES: Record<string, string> = {
@@ -545,6 +547,7 @@ const ADV_FIXTURE_NAMES: Record<string, string> = {
   [MOCK_ADVANCEMENT_CANCELLED_ID]: 'Advancement Cancelled Series',
   [MOCK_ADVANCEMENT_REVIEW_ID]: 'Advancement Review Series',
   [MOCK_ADVANCEMENT_FINALE_ID]: 'Advancement Finale Series',
+  [MOCK_PAYOUTS_ID]: 'Payouts Series',
 };
 
 // Name, start date, kind, advancing count, squad date. Every Stage is singles; a Qualifying Stage has 4 slots.
@@ -747,6 +750,15 @@ function advBuildFixture(baseId: string): AdvState {
       state.version = 33;
       break;
     }
+    case MOCK_PAYOUTS_ID:
+      advFillQualifying(state, 1, true);
+      advFillQualifying(state, 2, true, 1);
+      advAddBackfill(state, 8, 520);
+      advComputeSurvivor(state, survivor, true);
+      advComputePlacement(state, placement);
+      state.prizeFund = { 1: 1000, 2: 600 };
+      state.version = 40;
+      break;
     case MOCK_ADVANCEMENT_CANCELLED_ID:
       advFillQualifying(state, 1, true);
       q2.tournamentStatus = 'Cancelled';
@@ -974,7 +986,7 @@ function mockAdvancersOf(state: AdvState, s: AdvStage): object[] {
   }));
 }
 
-const ADV_PATH = /^\/series\/([^/]+)\/(advancement|advancers|stages\/([^/]+)\/(results|squads|recomputations|squad|overrides|official)(?:\/([^/]+))?)$/;
+const ADV_PATH = /^\/series\/([^/]+)\/(advancement|advancers|prize-fund|stages\/([^/]+)\/(results|squads|recomputations|squad|overrides|official)(?:\/([^/]+))?)$/;
 
 function resolveAdvancementRoute(pathname: string): object | null {
   const match = ADV_PATH.exec(pathname);
@@ -985,6 +997,7 @@ function resolveAdvancementRoute(pathname: string): object | null {
 
   if (match[2] === 'advancement') return mockAdvancementResponse(state);
   if (match[2] === 'advancers') return mockAdvancersResponse(state);
+  if (match[2] === 'prize-fund') return mockPrizeFund(state);
 
   const stage = state.stages.find((s) => s.stageId === match[3]);
   if (!stage) return null;
@@ -1000,6 +1013,34 @@ function resolveAdvancementRoute(pathname: string): object | null {
   }
 
   return null;
+}
+
+// GET /series/{id}/prize-fund: a row for each position with an amount; nothing is paid in these fixtures.
+function mockPrizeFund(state: AdvState): object {
+  return {
+    version: state.version,
+    expectedPositionCount: state.positions.length,
+    finalistCount: 2,
+    positions: Object.entries(state.prizeFund ?? {}).map(([position, amount]) => ({ position: Number(position), amount, payout: null })),
+  };
+}
+
+// PUT /series/{id}/prize-fund replaces the whole grid; a stale Version is 409.
+async function handlePrizeFundWrite(req: IncomingMessage, res: ServerResponse, pathname: string, state: AdvState): Promise<void> {
+  if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+  const body = await readRequestBody(req);
+  lastRequestBodies.set('PUT ' + pathname, body);
+  const prizeFund = advBodyProp<Record<string, unknown>>(body, 'prizeFund');
+  if (advField<number>(prizeFund, 'version') !== state.version) {
+    sendAdvancementStale(res);
+    return;
+  }
+
+  const rows = advField<Record<string, unknown>[]>(prizeFund, 'amounts') ?? [];
+  state.prizeFund = Object.fromEntries(rows.map((row) => [advField<number>(row, 'position'), advField<number>(row, 'amount')]));
+  state.version++;
+  sendNoContent(res);
 }
 
 function sendAdvancementError(res: ServerResponse, status: number, name: string, reason: string): void {
@@ -1024,6 +1065,13 @@ function advField<T>(wrapper: Record<string, unknown> | undefined, name: string)
 async function handleAdvancementWrite(req: IncomingMessage, res: ServerResponse, pathname: string, requestUrl: URL): Promise<boolean> {
   const match = ADV_PATH.exec(pathname);
   if (!match || match[2] === 'advancement' || match[2] === 'advancers') return false;
+
+  if (match[2] === 'prize-fund') {
+    const fundState = req.method === 'PUT' ? getAdvancementState(match[1]) : null;
+    if (!fundState) return false;
+    await handlePrizeFundWrite(req, res, pathname, fundState);
+    return true;
+  }
 
   const action = match[4];
   const overrideId = match[5];

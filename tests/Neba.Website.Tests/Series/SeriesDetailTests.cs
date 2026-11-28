@@ -288,6 +288,25 @@ public sealed class SeriesDetailTests : IDisposable
         editor.FindAll("button.logo-edit-button").Count.ShouldBe(1);
     }
 
+    [Fact(DisplayName = "Should link to the prize fund only for a Series.ManagePayouts holder")]
+    public void Render_ShouldLinkPrizeFund_OnlyWithManagePayouts()
+    {
+        // Arrange
+        SetupDetail(Config());
+        SetupAdvancement(SeriesAdvancementResponseFactory.Create());
+        _authContext.SetAuthorized("test-user");
+        _authContext.SetPolicies(Permissions.EditSeries.PolicyName);
+        var without = _ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
+        _authContext.SetPolicies(Permissions.ManagePayouts.PolicyName);
+
+        // Act
+        var with = _ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
+
+        // Assert
+        without.FindAll("a[href$='/prize-fund']").ShouldBeEmpty();
+        with.Find("a[href$='/prize-fund']").GetAttribute("href").ShouldBe("/series/" + SeriesId + "/prize-fund");
+    }
+
     [Fact(DisplayName = "Should disable Delete and show the note when the Series is locked")]
     public void Render_ShouldDisableDelete_WhenLocked()
     {

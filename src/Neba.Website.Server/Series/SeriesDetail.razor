@@ -44,6 +44,9 @@ else
                 {
                     <HelpButton DocName="series-advancement" Light="true" />
                 }
+                <AuthorizeView Policy="@Permissions.ManagePayouts.PolicyName">
+                    <a href="@PrizeFundHref" class="neba-btn neba-btn-secondary">Prize fund</a>
+                </AuthorizeView>
                 <AuthorizeView Policy="@Permissions.EditSeries.PolicyName">
                     <a href="@EditHref" class="neba-btn neba-btn-secondary">Edit</a>
                 </AuthorizeView>
@@ -244,6 +247,7 @@ else
 
     private string PageTitleText => _model?.Name ?? "Series";
     private string EditHref => "/series/" + Id + "/edit";
+    private string PrizeFundHref => "/series/" + Id + "/prize-fund";
     private string DeleteMessage => "\"" + (_model?.Name ?? string.Empty) + "\" will be deleted. Its tournaments stay on the schedule.";
 
     protected override async Task OnParametersSetAsync()

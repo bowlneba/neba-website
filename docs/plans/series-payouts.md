@@ -118,7 +118,7 @@ In `docs/plans/mockups/series-payouts/`; the bar at the top of each switches sta
 - [x] 14. Add amounts and the Champion to public standings
 - [x] 15. Describe payouts in the ubiquitous language
 - [x] 16. Add payout view models, mapping and text
-- [ ] 17. Add the Prize Fund page
+- [x] 17. Add the Prize Fund page
 - [ ] 18. Confirm and override payouts at Mark official
 - [ ] 19. List what Recompute clears
 - [ ] 20. Add the Finale panel with finalist replacement
@@ -4779,6 +4779,7 @@ Also accepted from the mockups: a subtotal on each standings group header, and a
 - `FinaleReplaceModal` also has a `DirtyFormGuard`.
 - Mockup differs from today's page: the Placement table in `public-option-1.html` has no Finalist column. The code leaves today's table.
 - `admin.html` has no state for "Finale but no Placement tournament"; the code follows the plan's note.
+- Prize Fund "Back to the Series" is a button, not the drafted link: a link leaves without the unsaved-changes prompt (found by E2).
 - Edit payouts counts a removed prize amount as zero in the difference warning, as the mockup does.
 - Files not in the plan's list: `SeriesStandingViewModel.cs`, `SeriesDetailViewModel.cs` (`SeasonYear`).
 
