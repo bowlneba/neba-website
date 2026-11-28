@@ -97,6 +97,7 @@ public partial class SeriesDetail
         _canMakeOfficial = false;
         _version = 0;
         _expandedStageIds.Clear();
+        ResetPayoutState();
         _squadStageId = null;
         _makeOfficialTarget = null;
         _recomputeTarget = null;
@@ -122,6 +123,8 @@ public partial class SeriesDetail
             _canEdit = false;
             _canManage = false;
             _canMakeOfficial = false;
+            _canManageFinale = false;
+            _canManagePayouts = false;
             _advancementState = AdvancementState.Hidden;
             StateHasChanged(); // advancers are optional, so show the page without waiting for them
             await LoadAdvancersAsync();
@@ -136,6 +139,12 @@ public partial class SeriesDetail
 
         var makeOfficial = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.MakeStageOfficial.PolicyName);
         _canMakeOfficial = makeOfficial.Succeeded;
+
+        var manageFinale = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.ManageFinale.PolicyName);
+        _canManageFinale = manageFinale.Succeeded;
+
+        var managePayouts = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.ManagePayouts.PolicyName);
+        _canManagePayouts = managePayouts.Succeeded;
 
         if (_advancement is null)
         {
@@ -199,7 +208,8 @@ public partial class SeriesDetail
             localTimes[utc] = await ClientTimeZoneService.ToLocalAsync(utc);
         }
 
-        _advancement = response.ToViewModel(new AdvancementAccess(_canView, _canEdit, _canManage, _canMakeOfficial), localTimes);
+        _advancement = response.ToViewModel(
+            new AdvancementAccess(_canView, _canEdit, _canManage, _canMakeOfficial, _canManageFinale, _canManagePayouts), localTimes);
         _version = _advancement.Version;
         _advancementState = AdvancementState.Loaded;
     }
@@ -213,6 +223,8 @@ public partial class SeriesDetail
             _canEdit = false;
             _canManage = false;
             _canMakeOfficial = false;
+            _canManageFinale = false;
+            _canManagePayouts = false;
             _advancement = null;
             _advancementState = AdvancementState.Hidden;
             return;
@@ -426,10 +438,19 @@ public partial class SeriesDetail
 
     private void OpenMakeOfficial(StageAdvancementViewModel stage)
     {
-        if (!_isWriting && _canMakeOfficial)
+        if (_isWriting || !_canMakeOfficial)
         {
-            _makeOfficialTarget = new MakeOfficialTarget(stage.Id, stage.Order);
+            return;
         }
+
+        // The Placement Round pays, so its confirmation lists the payouts.
+        if (stage.Kind == StageKinds.Placement)
+        {
+            OpenPlacementPayouts(stage);
+            return;
+        }
+
+        _makeOfficialTarget = new MakeOfficialTarget(stage.Id, stage.Order);
     }
 
     private void CancelMakeOfficial()

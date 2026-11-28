@@ -1,0 +1,75 @@
+<div class="payout-list__scroll">
+    <table class="neba-table payout-list" aria-label="@Label">
+        <thead>
+            <tr><th scope="col">Position</th><th scope="col">Bowler</th><th scope="col" class="payout-list__amt">Amount</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr @key="row.Position">
+                    <td class="payout-list__num">@row.Position.ToOrdinal()</td>
+                    <td>@row.BowlerName</td>
+                    <td class="payout-list__amt">
+                        @if (row.BaseAmount is null)
+                        {
+                            <span class="payout-list__unset">@SeriesDisplay.NotSet</span>
+                        }
+                        else if (Editable)
+                        {
+                            <input class="neba-input payout-list__input" inputmode="decimal" value="@row.Text"
+                                   aria-label="@("Amount for " + row.Position.ToOrdinal() + ", " + row.BowlerName)"
+                                   aria-required="true" aria-invalid="@(row.IsInvalid ? "true" : "false")"
+                                   @oninput="@(e => HandleInputAsync(row, e))" />
+                            @if (row.IsInvalid)
+                            {
+                                <span class="payout-list__error">@(PayoutAmountText.Error(row.Text) ?? "Enter an amount.")</span>
+                            }
+                            else if (row.IsChanged)
+                            {
+                                <span class="payout-list__was">@BaseLabel @SeriesDisplay.Money(row.BaseAmount.Value)</span>
+                            }
+                        }
+                        else
+                        {
+                            @SeriesDisplay.AdminMoney(row.Amount)
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="payout-list__sum">
+    <span>@SeriesDisplay.BowlerCountTotal(Model.Rows.Count)</span>
+    <span data-testid="payout-total">@SeriesDisplay.Money(Model.Total)</span>
+</div>
+@if (ShowDifference && !Model.HasInvalid && Model.Total != Model.PrizeTotal)
+{
+    <p class="payout-list__warn" role="status">@SeriesDisplay.PrizeDifference(Model.PrizeTotal, Model.Total)</p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public PayoutAmountsFormModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Editable { get; set; }
+
+    [Parameter]
+    public string BaseLabel { get; set; } = "Prize";
+
+    [Parameter]
+    public bool ShowDifference { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private Task HandleInputAsync(PayoutAmountRowModel row, ChangeEventArgs e)
+    {
+        row.Text = e.Value?.ToString() ?? string.Empty;
+        return OnChanged.InvokeAsync();
+    }
+}

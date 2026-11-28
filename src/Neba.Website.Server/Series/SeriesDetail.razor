@@ -220,6 +220,50 @@ else
                             IsBusy="@_isWriting"
                             OnConfirm="ConfirmRecomputeAsync"
                             OnCancel="CancelRecompute" />
+
+        <DirtyFormGuard IsDirty="@(_payoutDialog?.Amounts.IsChanged == true)" />
+
+        <ConfirmActionModal IsOpen="@(_payoutDialog is not null)"
+                            Title="@SeriesDisplay.MarkPlacementTitle"
+                            Message="@PayoutDialogMessage"
+                            ConfirmLabel="Mark official"
+                            BusyLabel="Saving..."
+                            ConfirmButtonClass="neba-btn-primary"
+                            ConfirmDisabled="@(_payoutDialog?.Amounts.IsBlocked != false)"
+                            IsBusy="@_isWriting"
+                            OnConfirm="ConfirmPayoutDialogAsync"
+                            OnCancel="CancelPayoutDialog">
+            @if (_payoutDialog is { } dialog)
+            {
+                @if (_payoutDialogError is not null)
+                {
+                    <NebaAlert Severity="NotifySeverity.Error" Title="Couldn't mark it official" Message="@_payoutDialogError" />
+                }
+                @if (dialog.Amounts.MissingPositions.Count > 0)
+                {
+                    <p class="series-detail__warn" data-testid="payout-missing">
+                        No amount is set for @SeriesDisplay.Ordinals(dialog.Amounts.MissingPositions).
+                        @if (_canManagePayouts)
+                        {
+                            <a href="@PrizeFundHref">Set it in the prize fund.</a>
+                        }
+                        else
+                        {
+                            <text>Ask an Admin, Webmaster or Manager to set it.</text>
+                        }
+                    </p>
+                }
+                <SeriesPayoutList Model="@dialog.Amounts" Label="Payout amounts" Editable="@_canManagePayouts" ShowDifference="true" />
+            }
+        </ConfirmActionModal>
+
+        <ConfirmActionModal IsOpen="@_isDiscardPayoutsOpen"
+                            Title="Discard changes?"
+                            Message="You have not saved this change. Closing now loses what you typed."
+                            ConfirmLabel="Discard"
+                            CancelLabel="Keep editing"
+                            OnConfirm="DiscardPayoutDialog"
+                            OnCancel="@(() => _isDiscardPayoutsOpen = false)" />
     }
 }
 

@@ -536,6 +536,7 @@ interface AdvState {
   squads: Record<string, AdvSquad[]>;
   nextOverride: number;
   prizeFund?: Record<number, number>;
+  payouts?: Record<number, number>;
 }
 
 const ADV_FIXTURE_NAMES: Record<string, string> = {
@@ -747,6 +748,7 @@ function advBuildFixture(baseId: string): AdvState {
       // The first Stage's winner also places in the second Stage, so that row shows as already advanced.
       const winner = q1.entries[0];
       q2.alreadyAdvanced = [{ bowlerId: winner.bowlerId, bowlerName: winner.bowlerName, place: 1, earlierStageId: q1.stageId, earlierStageOrder: 1 }];
+      state.prizeFund = { 3: 200, 4: 150 }; // the positions below the cut, so the Placement Round can be marked Official
       state.version = 33;
       break;
     }
@@ -892,8 +894,8 @@ function mockAdvancementResponse(state: AdvState): object {
       computedPosition: p.position,
       finalePosition: null,
       settledBy: p.isFinalist === true ? 'Finale' : 'Placement',
-      prizeAmount: null,
-      paidAmount: null,
+      prizeAmount: state.prizeFund?.[p.position] ?? null,
+      paidAmount: state.payouts?.[p.position] ?? null,
     })),
     finale: mockAdvancementFinale(state),
   };
@@ -1221,8 +1223,8 @@ function handleRecompute(res: ServerResponse, state: AdvState, stage: AdvStage, 
   sendNoContent(res);
 }
 
-// PUT /series/{id}/stages/{stageId}/official. A stale Version is 409, a Placement Stage is 422, a Stage that is not ready is 409,
-// and a Stage that is already Official is a no-op 204.
+// PUT /series/{id}/stages/{stageId}/official. A stale Version is 409, a Stage that is not ready is 409, and a Stage that is
+// already Official is a no-op 204. The Placement Stage saves a payout per position below the cut, or 409s on a missing amount.
 function handleMakeOfficial(res: ServerResponse, state: AdvState, stage: AdvStage, body: string): void {
   const input = (JSON.parse(body || '{}') as Record<string, unknown>);
   const wrapper = (input.official ?? input.Official) as Record<string, unknown> | undefined;
@@ -1230,6 +1232,20 @@ function handleMakeOfficial(res: ServerResponse, state: AdvState, stage: AdvStag
   if (stage.status === 'Official') return sendNoContent(res);
   if (!advCanMakeOfficial(state, stage)) {
     return sendAdvancementError(res, 409, 'Series.Stage', 'This Stage is not ready to be made official.');
+  }
+
+  if (stage.kind === 'Placement') {
+    const paid = state.positions.filter((position) => position.isFinalist !== true).map((position) => position.position);
+    const missing = paid.filter((position) => state.prizeFund?.[position] === undefined);
+    if (missing.length > 0) {
+      return sendAdvancementError(res, 409, 'Series.PrizeFund', `Set a payout amount for position(s) ${missing.join(', ')} first.`);
+    }
+
+    const overrides = advField<Record<string, unknown>[]>(wrapper, 'amounts') ?? [];
+    state.payouts = Object.fromEntries(paid.map((position) => {
+      const override = overrides.find((row) => advField<number>(row, 'position') === position);
+      return [position, override ? advField<number>(override, 'amount') : state.prizeFund?.[position]];
+    }));
   }
 
   stage.status = 'Official';

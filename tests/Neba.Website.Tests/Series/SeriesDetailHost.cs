@@ -86,11 +86,13 @@ internal sealed class SeriesDetailHost : IDisposable
 
     public IRenderedComponent<SeriesDetail> Render() => Ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
 
-    /// <summary>Holds Series.EditSeries and Series.MakeStageOfficial.</summary>
+    /// <summary>Holds Series.EditSeries, Series.MakeStageOfficial, Series.ManageFinale and Series.ManagePayouts.</summary>
     public void SignInAsManager()
     {
         Auth.SetAuthorized("test-user");
-        Auth.SetPolicies(Permissions.CanViewSeriesAdvancementPolicyName, Permissions.EditSeries.PolicyName, Permissions.MakeStageOfficial.PolicyName);
+        Auth.SetPolicies(
+            Permissions.CanViewSeriesAdvancementPolicyName, Permissions.EditSeries.PolicyName, Permissions.MakeStageOfficial.PolicyName,
+            Permissions.ManageFinale.PolicyName, Permissions.ManagePayouts.PolicyName);
     }
 
     /// <summary>Holds Series.EditSeries only: sees the rail and can Recompute, but cannot mark a Stage Official.</summary>
@@ -100,11 +102,12 @@ internal sealed class SeriesDetailHost : IDisposable
         Auth.SetPolicies(Permissions.CanViewSeriesAdvancementPolicyName, Permissions.EditSeries.PolicyName);
     }
 
-    /// <summary>Holds Series.MakeStageOfficial only: sees the rail and can mark a Stage Official, but not Recompute or Pick squad.</summary>
+    /// <summary>Holds Series.MakeStageOfficial and Series.ManageFinale: sees the rail, but cannot Recompute, Pick squad or change amounts.</summary>
     public void SignInAsTournamentDirector()
     {
         Auth.SetAuthorized("test-user");
-        Auth.SetPolicies(Permissions.CanViewSeriesAdvancementPolicyName, Permissions.MakeStageOfficial.PolicyName);
+        Auth.SetPolicies(
+            Permissions.CanViewSeriesAdvancementPolicyName, Permissions.MakeStageOfficial.PolicyName, Permissions.ManageFinale.PolicyName);
     }
 
     /// <summary>Holds Series.EditSeries, Series.ManageAdvancement and Series.MakeStageOfficial.</summary>
@@ -113,7 +116,8 @@ internal sealed class SeriesDetailHost : IDisposable
         Auth.SetAuthorized("test-user");
         Auth.SetPolicies(
             Permissions.CanViewSeriesAdvancementPolicyName, Permissions.EditSeries.PolicyName,
-            Permissions.ManageAdvancement.PolicyName, Permissions.MakeStageOfficial.PolicyName);
+            Permissions.ManageAdvancement.PolicyName, Permissions.MakeStageOfficial.PolicyName,
+            Permissions.ManageFinale.PolicyName, Permissions.ManagePayouts.PolicyName);
     }
 
     /// <summary>Signed in, with a Series permission that is not Series.EditSeries.</summary>

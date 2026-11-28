@@ -85,3 +85,40 @@ test.describe('Series prize fund', () => {
     await expect(page.getByText("You don't have permission to manage this prize fund.")).toBeVisible();
   });
 });
+
+test.describe('Series payouts at Mark official', () => {
+  test('is refused for missing amounts, then saves a tie split', async ({ page }, testInfo) => {
+    const seriesId = seriesIdFor(testInfo);
+    await resetSeries(page, seriesId);
+    await page.request.post(`/__test/login?permissions=${PAYOUT_ADMIN}`);
+    await gotoInteractive(page, `/series/${seriesId}`);
+    const placement = page.getByTestId('series-stage-card').nth(3);
+    const confirm = page.locator('.confirm-action-modal-confirm:visible');
+
+    await placement.getByTestId('stage-make-official').click();
+
+    await expect(page.getByTestId('payout-missing')).toContainText('No amount is set for 3rd, 4th.');
+    await expect(confirm).toBeDisabled();
+
+    await page.getByRole('link', { name: 'Set it in the prize fund.' }).click();
+    await amount(page, '3rd').fill('200');
+    await amount(page, '4th').fill('150');
+    await save(page).click();
+    await expect(page).toHaveURL(new RegExp(`/series/${seriesId}$`));
+
+    await page.getByTestId('series-stage-card').nth(3).getByTestId('stage-make-official').click();
+    await page.getByLabel(/^Amount for 3rd,/).fill('175');
+    await page.getByLabel(/^Amount for 4th,/).fill('175');
+    await expect(page.getByTestId('payout-total')).toHaveText('$350');
+    const placementId = await page.getByTestId('series-stage-card').nth(3).getAttribute('data-stage-id');
+    await confirm.click();
+
+    await expect(toast(page)).toContainText('Placement round marked official. 2 payouts saved.');
+    await expect(page.getByTestId('series-stage-card').nth(3).getByTestId('stage-status')).toContainText('Official');
+
+    // Only the two changed amounts are sent.
+    const sent = await page.request.get(
+      `${MOCK_API}/__mock/last-request?method=PUT&path=${encodeURIComponent(`/series/${seriesId}/stages/${placementId}/official`)}`);
+    expect(await sent.text()).toMatch(/"position":3,"amount":175\}.*"position":4,"amount":175\}/);
+  });
+});

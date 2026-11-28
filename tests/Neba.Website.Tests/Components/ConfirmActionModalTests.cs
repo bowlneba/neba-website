@@ -93,6 +93,42 @@ public sealed class ConfirmActionModalTests : IDisposable
         cut.Find("button.confirm-action-modal-confirm").TextContent.Trim().ShouldBe("Deleting...");
     }
 
+    [Fact(DisplayName = "Should show child content under the message, and use the given button class")]
+    public void Render_ShouldShowChildContentAndButtonClass()
+    {
+        // Arrange & Act
+        var cut = _ctx.Render<ConfirmActionModal>(p => p
+            .Add(x => x.IsOpen, true)
+            .Add(x => x.Title, "Mark official?")
+            .Add(x => x.Message, "These are saved.")
+            .Add(x => x.ConfirmButtonClass, "neba-btn-primary")
+            .AddChildContent("<span class=\"extra\">Amounts</span>")
+            .Add(x => x.OnConfirm, EventCallback.Factory.Create(this, () => { }))
+            .Add(x => x.OnCancel, EventCallback.Factory.Create(this, () => { })));
+
+        // Assert
+        cut.Find(".extra").TextContent.ShouldBe("Amounts");
+        cut.Find("button.confirm-action-modal-confirm").ClassList.ShouldContain("neba-btn-primary");
+        cut.Find("button.confirm-action-modal-confirm").ClassList.ShouldNotContain("neba-btn-danger");
+    }
+
+    [Fact(DisplayName = "Should disable only the confirm button when ConfirmDisabled is true")]
+    public void Render_ShouldDisableConfirm_WhenConfirmDisabled()
+    {
+        // Arrange & Act
+        var cut = _ctx.Render<ConfirmActionModal>(p => p
+            .Add(x => x.IsOpen, true)
+            .Add(x => x.Title, "Mark official?")
+            .Add(x => x.Message, "These are saved.")
+            .Add(x => x.ConfirmDisabled, true)
+            .Add(x => x.OnConfirm, EventCallback.Factory.Create(this, () => { }))
+            .Add(x => x.OnCancel, EventCallback.Factory.Create(this, () => { })));
+
+        // Assert
+        cut.Find("button.confirm-action-modal-confirm").HasAttribute("disabled").ShouldBeTrue();
+        cut.Find("button.confirm-action-modal-cancel").HasAttribute("disabled").ShouldBeFalse();
+    }
+
     private IRenderedComponent<ConfirmActionModal> RenderModal(
         bool isOpen,
         string title = "Delete item?",
