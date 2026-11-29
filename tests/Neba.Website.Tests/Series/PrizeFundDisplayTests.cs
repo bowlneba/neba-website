@@ -1,4 +1,5 @@
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Series;
 using Neba.Website.Server.Series;
 
 namespace Neba.Website.Tests.Series;
@@ -8,7 +9,7 @@ namespace Neba.Website.Tests.Series;
 public sealed class PrizeFundDisplayTests
 {
     private static IReadOnlyList<SeriesPrizeViewModel> Prizes(params (int Position, int Amount)[] rows)
-        => [.. rows.Select(r => new SeriesPrizeViewModel(r.Position, r.Amount))];
+        => [.. rows.Select(r => SeriesPrizeViewModelFactory.Create(r.Position, r.Amount))];
 
     private static IEnumerable<string> Text(PrizeColumn column)
         => column.Lines.Select(l => l.Positions + ": " + l.Pays);

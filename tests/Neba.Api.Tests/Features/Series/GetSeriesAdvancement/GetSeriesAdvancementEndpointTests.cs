@@ -44,7 +44,7 @@ public sealed class GetSeriesAdvancementEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var dto = SeriesAdvancementDtoFactory.Bogus(1, 101).Single() with
         {
-            PointsList = new AdvancementPointsListDto
+            PointsList = AdvancementPointsListDtoFactory.Create() with
             {
                 TournamentId = new TournamentId("01000000000000000000000031"),
                 TournamentName = "Points Open",
@@ -55,7 +55,7 @@ public sealed class GetSeriesAdvancementEndpointTests
                 AsOf = new DateOnly(2025, 6, 28),
                 VacancyCount = 1,
                 CanMakeOfficial = true,
-                Entries = [new PointsListEntryDto(new BowlerId("01000000000000000000000032"), "Pat Point", 412)],
+                Entries = [PointsListEntryDtoFactory.Create(new BowlerId("01000000000000000000000032"), "Pat Point", 412)],
                 Overrides = [],
             },
         };
@@ -101,7 +101,7 @@ public sealed class GetSeriesAdvancementEndpointTests
         var listBowler = BowlerId.New();
         var overrideId = StageOverrideId.New();
         var pointsTournament = TournamentId.New();
-        var pointsList = new AdvancementPointsListDto
+        var pointsList = AdvancementPointsListDtoFactory.Create() with
         {
             TournamentId = pointsTournament,
             TournamentName = "Points Open",
@@ -115,7 +115,7 @@ public sealed class GetSeriesAdvancementEndpointTests
             ComputedAt = new DateTimeOffset(2025, 6, 29, 1, 0, 0, TimeSpan.Zero),
             OfficialAt = new DateTimeOffset(2025, 6, 29, 2, 0, 0, TimeSpan.Zero),
             CanMakeOfficial = true,
-            Entries = [new PointsListEntryDto(listBowler, "List Name", 412)],
+            Entries = [PointsListEntryDtoFactory.Create(listBowler, "List Name", 412)],
             Overrides =
             [
                 new PointsListOverrideDto(

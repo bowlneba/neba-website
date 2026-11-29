@@ -112,9 +112,9 @@ public sealed class GetSeriesAdvancersEndpointTests
         ])
         {
             PrizeFund = [SeriesPrizeDtoFactory.Create(1, 1000m), SeriesPrizeDtoFactory.Create(3, 125m)],
-            PointsList = new PublicPointsListDto(
+            PointsList = PublicPointsListDtoFactory.Create(
                 new DateOnly(2025, 6, 28),
-                [new PointsListBowlerDto(new BowlerId("01000000000000000000000026"), "Pat Point", 80)]),
+                [PointsListBowlerDtoFactory.Create(new BowlerId("01000000000000000000000026"), "Pat Point", 80)]),
         };
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancersQuery>(), ct)).ReturnsAsync(dto);

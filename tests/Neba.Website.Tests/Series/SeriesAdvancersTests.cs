@@ -75,10 +75,10 @@ public sealed class SeriesAdvancersTests : IDisposable
         SetupPage();
         _host.SetupAdvancers(SeriesAdvancersResponseFactory.Create(
             [StageAdvancersResponseFactory.Create("q1", 1, "Qualifying", [AdvancerResponseFactory.Create("b1", "Dave Smith", place: 1)])],
-            pointsList: new SeriesPointsListResponse
+            pointsList: SeriesPointsListResponseFactory.Create() with
             {
                 AsOf = new DateOnly(2025, 6, 28),
-                Bowlers = [new PointsListBowlerResponse { BowlerId = "b2", BowlerName = "Pat Point", Points = 410 }],
+                Bowlers = [PointsListBowlerResponseFactory.Create("b2", "Pat Point", 410)],
             }));
 
         // Act
