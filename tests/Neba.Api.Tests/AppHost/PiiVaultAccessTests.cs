@@ -44,4 +44,19 @@ public sealed class PiiVaultAccessTests
         referencing.ShouldBe(["api"]);
         holdingRoles.ShouldBe(["api"]);
     }
+
+    [Fact(DisplayName = "Use of the PII vault should be audited when publishing")]
+    public async Task AppModel_ShouldAuditThePiiVault_WhenPublishing()
+    {
+        // Arrange
+        await using var builder = await BuildPublishModelAsync();
+
+        // Act
+        var audit = builder.Resources.OfType<AzureBicepResource>().SingleOrDefault(r => r.Name == "piivaultaudit");
+
+        // Assert
+        audit.ShouldNotBeNull();
+        audit.Parameters["keyVaultName"].ShouldBeOfType<BicepOutputReference>().Resource.Name.ShouldBe(PiiVault);
+        audit.Parameters.Keys.ShouldContain("workspaceId");
+    }
 }

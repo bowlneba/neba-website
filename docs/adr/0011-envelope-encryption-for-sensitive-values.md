@@ -28,6 +28,8 @@ The website must hold bowler SSNs, starting with those the management software s
 
 `piivault` is referenced by `api` only, with Secrets User and Crypto Service Encryption User (read, wrap and unwrap; it cannot change keys). It holds the RSA 2048 wrapping key (`wrapKey` and `unwrapKey` only), the HMAC hash key and the legacy passphrase. Purge protection is on in production, because losing the key loses the data, and off in staging so the environment can be destroyed.
 
+The deploy principal holds no role on `piivault`; the deploy writes its secrets through ARM. The vault sends its `AuditEvent` log to the `logs` workspace, so each secret read, wrap and unwrap is recorded with its caller.
+
 ### Envelope encryption
 
 Each value gets a new AES-256 key and nonce, is encrypted with AES-GCM, and the AES key is wrapped with RSA-OAEP (SHA-256). Stored and browser values are Base64 of:

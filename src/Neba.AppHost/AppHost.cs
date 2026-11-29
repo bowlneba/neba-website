@@ -158,14 +158,11 @@ if (builder.ExecutionContext.IsPublishMode)
 
     var keyVault = builder.AddAzureKeyVault("keyvault");
 
-    // The CD pipeline's "Seed Key Vault secrets" step (cd.yml) writes secrets directly into this
-    // vault via `az keyvault secret set`, using the same service principal that runs the deploy.
-    // That principal only holds subscription-level Contributor/User Access Administrator,
-    // neither of which grants Key Vault data-plane access on an RBAC-authorized vault - so
-    // without an explicit data role here, the seed step fails with 403 Forbidden.
+    // Secrets Officer for the deploy principal on this vault only. `aspire deploy` writes secrets
+    // through ARM and does not need it, so the role and the parameter can go in a later change.
     var deployPrincipalId = builder.AddParameter("deployPrincipalId");
 
-    void GrantDeployPrincipalSecretsOfficer(AzureResourceInfrastructure infra)
+    keyVault.ConfigureInfrastructure(infra =>
     {
         var vault = infra.GetProvisionableResources().OfType<KeyVaultService>().Single();
         var roleAssignment = vault.CreateRoleAssignment(
@@ -174,18 +171,15 @@ if (builder.ExecutionContext.IsPublishMode)
             new BicepValue<Guid>(((BicepValue<string>)deployPrincipalId.AsProvisioningParameter(infra, "deployPrincipalId")).Compile()),
             "deploy_pipeline");
         infra.Add(roleAssignment);
-    }
-
-    keyVault.ConfigureInfrastructure(GrantDeployPrincipalSecretsOfficer);
+    });
 
     // A second vault for encryption keys of sensitive data (docs/adr/0011). Only api references it:
     // web holds Crypto User and Secrets User on the whole "keyvault" and loads every secret there,
-    // so anything in that vault is readable by web.
+    // so anything in that vault is readable by web. The deploy principal gets no role on it, so it
+    // cannot read the hash key or the passphrase back.
     var piiVault = builder.AddAzureKeyVault("piivault");
     piiVault.ConfigureInfrastructure(infra =>
     {
-        GrantDeployPrincipalSecretsOfficer(infra);
-
         // Losing the key loses the data, so production cannot purge the vault. Staging must, so
         // that destroy-staging.yml can free the vault name. Azure cannot turn this off again.
         if (builder.Environment.IsProduction())
@@ -209,6 +203,11 @@ if (builder.ExecutionContext.IsPublishMode)
 
     var bowlerPiiKey = builder.AddBicepTemplate("bowlerpiikey", "bowlerpii-key.bicep")
         .WithParameter("keyVaultName", piiVault.Resource.NameOutputReference);
+
+    // Only piivault is audited: it guards the keys for sensitive data.
+    builder.AddBicepTemplate("piivaultaudit", "piivault-audit.bicep")
+        .WithParameter("keyVaultName", piiVault.Resource.NameOutputReference)
+        .WithParameter("workspaceId", workspace.Resource.WorkspaceId);
 
     // App secrets, written to the vault by the deploy (the Key Vault secret names are what the
     // apps read as configuration keys, so they must not change). Each value arrives as a secret
