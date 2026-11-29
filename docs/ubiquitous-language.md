@@ -1330,17 +1330,19 @@ Phase 1 stores the configuration, phase 2 computes the field and each Stage's ou
 
 ### Placement Round
 
-**Definition**: The final Stage. It uses the whole tournament and has no designated squad. Remaining Series bowlers are ranked by tournament position. With a Finale, the top finishers go to it and the rest are paid by Series Position. Without one, these positions are the final standings.
+**Definition**: The final Stage. It uses the whole tournament and has no designated squad. Remaining Series bowlers are ranked by how far they got in the tournament. With a Finale, the top finishers go to it and the rest are paid by Series Position. Without one, these positions are the final standings.
 
-**Rules** (proposed):
+**Rules**:
 
-1. Series bowlers are ranked by finishing position. A bowler who does not make match play is ranked by best qualifying block total, behind everyone who made match play. Standard NEBA tie-breaking applies
-2. A Series bowler who advanced and does not bowl is ranked after every Series bowler who bowled, alphabetically by last name then first name, and still receives a Series Position
-3. With a Finale, the top N Series bowlers go to it and the rest are paid by Series Position in that order; without one, every Series bowler is paid by Series Position
-4. Everyone who advanced to the Placement Round receives a Series Position and its payout, which may be zero
-5. Marking the Placement Round Official saves the payouts it settles: every position below the finalist cut, or every position when there is no Finale
-6. A Placement Stage has no advancing count; the Finale's finalist count belongs to the Finale
-7. Ties in place break by bowler ID
+1. Match play bowlers rank first, by their elimination round: the champion, then the loser of the final, then those who lost in the round of 4, 8, 16, 32 and so on. Within one round, the higher score in the lost match ranks first
+2. Bowlers who did not make match play rank next, by finishing place; those with no place by highest qualifying block, then that block's high game
+3. A Series bowler who advanced and does not bowl is ranked after every Series bowler who bowled, alphabetically by last name then first name, and still receives a Series Position
+4. With a Finale, the top N Series bowlers go to it and the rest are paid by Series Position in that order; without one, every Series bowler is paid by Series Position
+5. Everyone who advanced to the Placement Round receives a Series Position and its payout, which may be zero
+6. Marking the Placement Round Official saves the payouts it settles: every position below the finalist cut, or every position when there is no Finale
+7. A Placement Stage has no advancing count; the Finale's finalist count belongs to the Finale
+8. Remaining ties fall back to finishing place, then bowler ID. Positions are unique; staff settle tied money in the prize amounts
+9. Match play is read from the Software until the website records it. If it cannot be read, nothing is calculated or saved
 
 **In Code**: `StageKind.Placement`, `SeriesPosition` (`Position`, `ComputedPosition`, `Bowled`, `IsFinalist`), `Series.Positions`.
 

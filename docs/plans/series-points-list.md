@@ -115,8 +115,21 @@ A schema change means this ships in a release, not a hotfix.
 2. Recompute from the first Stage. Qualifying calculates, and so does the point list, empty.
 3. Check the qualifiers and mark the Qualifying Stages Official.
 4. Take the points list as of the date, add each bowler to the point list, and mark it Official.
-5. Load **only the Survivor Rounds** with LINQPad ([prompt](series-survivor-load-prompt.md)). They load as Computed; mark each Official on the website.
-6. Enter the prize fund, Recompute from the Placement Stage, review and mark Official.
+5. Load the **Survivor Rounds and the Placement Round** with LINQPad (`data-migration/Series Survivor Port.linq`). They load as Computed; mark each Survivor Round Official on the website.
+6. Enter the prize fund, review the Placement Round and mark it Official.
+
+Never Recompute a Survivor Round of a pre-2026 Series: the website has no squad scores for it. Until the website release with the match play ordering ships, do not Recompute its Placement Round either.
+
+## Match play stop-gap
+
+**Temporary.** The website does not record match play, so the Placement Round reads it from the Software's database (`Stats`, `Stats_MatchPlayStats`, `Stats_QualifyingStats`), matching tournaments and bowlers on legacy ids only.
+
+- The rules see only `IPlacementPlaySource`. The legacy implementation is `LegacyPlacementPlaySource`.
+- Qualifying blocks come from website squad scores when the tournament has any, else from the Software.
+- Unreadable data (no connection, no legacy id, unknown tournament, unsupported round code, or an unlinked field bowler alongside an unmatched match play row) saves nothing. It is never treated as "no match play".
+- Masters (double elimination) and Invitational (round robin) round codes are unsupported until a real Series needs them.
+
+**To remove:** once match play records are in the website, implement `IPlacementPlaySource` from the website's tables and delete `LegacyPlacementPlaySource` and its legacy queries.
 
 ## Build order
 

@@ -9,11 +9,31 @@ A Series is a chain of tournaments. Each tournament has a job: Qualifying, Survi
 - **Qualifying.** The top finishers of the tournament take that tournament's slots. A bowler must be a member on the tournament's end date. If a slot goes to a non-member, or to a bowler who already qualified, the slot is vacant.
 - **Bowler of the Year point list.** This step comes after the last Qualifying tournament. The vacant slots of all the Qualifying tournaments go to the next bowlers in Open Bowler of the Year points. See [The point list](#the-point-list).
 - **Survivor Round.** The Series cuts the field by the score of one squad. Each bowler gets a block total, and the best totals advance.
-- **Placement Round.** Bowlers are ranked by their place in the tournament. A bowler who bowled but has no place ranks after those with one. If the Series has a Finale, the top finishers are the finalists.
+- **Placement Round.** Bowlers are ranked by how far they got in the tournament. See [How the Placement Round ranks bowlers](#how-the-placement-round-ranks-bowlers). If the Series has a Finale, the top positions are the finalists.
 
-**Tournaments before 2026.** The website uses their historical results. A bowler with no recorded place ranks after those with one. It does not work out a point list from points when the points date is before 2026: the list computes with nobody on it, and an Admin or Webmaster adds each bowler by hand. A Survivor Round before 2026 has no squad scores, so it does not compute.
+**Tournaments before 2026.** The website uses their historical results. It does not work out a point list from points when the points date is before 2026: the list computes with nobody on it, and an Admin or Webmaster adds each bowler by hand. A Survivor Round before 2026 has no squad scores, so it does not compute.
 
 A tournament in a Series computes only when it is completed (or truncated), it has results, and the step before it has computed. Until then it stays Pending.
+
+## How the Placement Round ranks bowlers
+
+1. **Match play bowlers** come first: the champion, then the loser of the final, then those who lost in the round of 4, 8, 16, 32 and so on.
+2. **Bowlers who lost in the same round** are ordered by their score in that match, highest first. A match with no score ranks last in its round. Finishing place and Bowler of the Year points do not decide this.
+3. **Bowlers who did not make match play** come next, by finishing place. Those with no place are ordered by their highest qualifying block, then that block's high game.
+4. **Bowlers who did not bowl** come last, by last name, then first name.
+
+Any tie left falls back to finishing place. Positions never tie, so settle tied money in the prize amounts when you mark the round official.
+
+**Match play comes from the Software** for now. The website reads it when the Placement Round computes. A change to match play in the Software does not reach the website by itself: use **Recompute from here** on the Placement Round.
+
+If the website cannot read match play, **nothing is saved**, including changes to earlier tournaments in the same run. You see "Match play results for the Placement tournament could not be read" and the reason:
+
+| Reason | What to do |
+| --- | --- |
+| The Software's database could not be read | Try again later. If it keeps failing, tell the Webmaster. |
+| The tournament is not linked to the Software, or was not found there | Tell the Webmaster. |
+| Its finals format is not supported | Masters and round-robin finals cannot be ranked yet. Tell the Webmaster. |
+| Not linked to the Software: (names) | Tell the Webmaster, who links those bowlers. |
 
 ## The point list
 
@@ -248,6 +268,7 @@ If someone else changed the Series after you opened the page, your change does n
 | What you see | What to do |
 | --- | --- |
 | A Survivor tournament says **Needs squad** | Click **Pick squad** and choose the squad the round used. |
+| "Match play results for the Placement tournament could not be read" | Nothing was saved. See [How the Placement Round ranks bowlers](#how-the-placement-round-ranks-bowlers). |
 | A tournament says **Stale** | An earlier tournament changed. Click **Recompute from here** on that tournament. |
 | The point list is Pending | A Qualifying tournament has not computed, or the points tournament, or an earlier stats-eligible one, is not finished with results. |
 | The point list says why its tournament is not valid | Pick another with **Points as of** on the Edit Series page. |
