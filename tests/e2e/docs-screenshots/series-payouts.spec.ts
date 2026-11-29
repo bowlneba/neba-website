@@ -130,4 +130,43 @@ test.describe('series-payouts help screenshots', () => {
     await expect(page.getByTestId('series-champion')).toBeVisible();
     await page.screenshot({ path: shot('public-final'), animations: 'disabled' });
   });
+
+  test('changing an official finishing order', async ({ page }) => {
+    await open(page, MOCK_FINALE_DONE_ID);
+    await page.getByTestId('finale-order').click();
+    for (const [place, index] of [['1st', 2], ['2nd', 1]] as const) {
+      const select = page.getByLabel(`${place} place`);
+      await select.selectOption((await select.locator('option').nth(index).getAttribute('value')) as string);
+    }
+    await page.getByTestId('order-save').click();
+    await expect(page.getByText('Change an official result?')).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: shot('change-order-confirm'), animations: 'disabled' });
+  });
+
+  test('Mark official with amounts missing', async ({ page }) => {
+    await open(page, MOCK_PAYOUTS_ID);
+    await page.getByTestId('series-stage-card').nth(3).getByTestId('stage-make-official').click();
+    await expect(page.getByTestId('payout-missing')).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: shot('mark-missing'), animations: 'disabled' });
+    await cancel(page).click();
+  });
+
+  test('the gap warning and a refused save on the Prize Fund page', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 1300 });
+    await open(page, MOCK_PAYOUTS_ID, '/prize-fund');
+    await page.getByLabel('Amount for 4th').fill('150');
+    await expect(page.getByTestId('prize-fund-gaps')).toBeVisible();
+    await page.screenshot({ path: shot('prize-fund-gap'), animations: 'disabled' });
+
+    const failPath = `/series/${seriesId(MOCK_PAYOUTS_ID)}/prize-fund`;
+    await page.request.post(
+      `${MOCK_API}/__mock/fail?path=${failPath}&status=409&detail=This Series changed after you loaded it.`);
+    await page.getByRole('button', { name: 'Save prize fund' }).click();
+    await expect(page.getByTestId('prize-fund-error')).toBeVisible();
+    await page.screenshot({ path: shot('prize-fund-conflict'), animations: 'disabled' });
+    await page.request.post(`${MOCK_API}/__mock/reset?path=${failPath}`);
+  });
 });
+

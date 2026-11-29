@@ -89,7 +89,27 @@ You cannot mark the Finale official while the Placement Round is out of date. Re
 
 ### Change an official finishing order
 
-Click **Change finishing order**, pick the new order and click **Save order**. A second confirmation lists the finalist payouts it clears. The Finale goes back to not official and the Champion leaves the public page. Mark it official again when the order is right.
+1. Click **Change finishing order**.
+2. Pick the new order and click **Save order**.
+3. A second confirmation lists the finalist payouts it clears. Click **Change order**.
+
+![The confirmation before an official order changes](images/series-payouts/change-order-confirm.png)
+
+The Finale goes back to not official and the Champion leaves the public page. Mark it official again when the order is right.
+
+## Warnings you may see
+
+**A position with no amount.** The Prize Fund page warns when a position between others has no amount. You can still save; the public page shows **TBA** for it.
+
+![The warning for a gap in the prize fund](images/series-payouts/prize-fund-gap.png)
+
+**Someone else changed the Series.** The save is refused and what you typed stays on screen. Note your amounts, click **Reload prize fund**, then enter them again.
+
+![A refused save on the Prize Fund page](images/series-payouts/prize-fund-conflict.png)
+
+**Amounts missing at Mark official.** You cannot mark the round official until every position it pays has an amount. Click **Set it in the prize fund** to add them.
+
+![Mark official with amounts missing](images/series-payouts/mark-missing.png)
 
 ## Edit saved payouts
 
