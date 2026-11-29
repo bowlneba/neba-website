@@ -115,7 +115,7 @@ A schema change means this ships in a release, not a hotfix.
 2. Recompute from the first Stage. Qualifying calculates, and so does the point list, empty.
 3. Check the qualifiers and mark the Qualifying Stages Official.
 4. Take the points list as of the date, add each bowler to the point list, and mark it Official.
-5. Load **only the Survivor results** with LINQPad, for every Survivor Round.
+5. Load **only the Survivor Rounds** with LINQPad ([prompt](series-survivor-load-prompt.md)). They load as Computed; mark each Official on the website.
 6. Enter the prize fund, Recompute from the Placement Stage, review and mark Official.
 
 ## Build order

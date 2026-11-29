@@ -1,52 +1,77 @@
-# Prompt: load pre-2026 Survivor results
+# Prompt: load pre-2026 Survivor Rounds
 
 Paste everything below the line into a new session in this repository. Run the script only after steps 1 to 4 of [the pre-2026 load](series-points-list.md#the-pre-2026-load): each past Series has its points date set, its Qualifying tournaments Official and its point list filled and Official.
 
 ---
 
-Write a LINQPad query, `data-migration/Series Survivor Port.linq`, that loads the Survivor results of pre-2026 Series into the website database. It loads **only** Survivor results, for every Survivor Round. It does not touch Qualifying entries, the point list, the Placement Round, prizes or payouts.
+Write a LINQPad query, `data-migration/Series Survivor Port.linq`, that loads **every Survivor Round of one pre-2026 Series** into the website database, as if the website had calculated them. It reads scores from the legacy Software database. It does not touch Qualifying entries, the point list, the Placement Round, prizes, payouts or squad scores.
 
-**Before writing anything, ask me where the results come from** (a file, the legacy Software database, something else) and for a sample. Do not guess the source or its columns.
+The only input is the Series id (`series.domain_id`, the id in the website URL), plus two flags: `Commit` (default `false`: check and dump only) and `Replace` (default `false`).
 
-Follow the other queries in `data-migration/`: the LINQPad EF Core PostgreSQL connection, and a `Commit` flag where `false` (the default) validates and dumps only. Do all writes in one transaction.
+Follow `data-migration/Website Port.linq` for the connections: the LINQPad EF Core PostgreSQL connection for the website and `QuerySoftwareDatabaseAsync` for the legacy database. Do all writes in one transaction.
 
-## Tables (schema `app`)
+## Matching the two databases
 
-- `series`: `id`, `domain_id`, `name`, `season_id`, `version`, `points_list_status`.
-- `series_stages`: `id`, `series_id`, `stage_order`, `kind` (1 Qualifying, 2 Survivor, 3 Placement), `status` (0 Pending, 1 Computed, 2 Official), `advancing_count`, `tournament_id`, `squad_date`, `squad_start_time` (Eastern), `squad_id`, `computed_at_utc`, `official_at_utc`, `is_stale`. A check constraint needs both timestamps when `status` is 2.
-- `series_survivor_outcomes`: `series_stage_id`, `bowler_id`, `block_total`, `advanced`. The key is (stage, bowler).
-- `series_field_entries`: the field from the Qualifying tournaments and the point list.
+Match on legacy ids only, never on names:
 
-Check the column types and what `bowler_id`, `tournament_id` and `squad_id` refer to against `src/Neba.Api/Database/Configurations/` before writing.
+- squad: `app.squads.legacy_id` = legacy `Stats_QualifyingStats.SquadId`
+- bowler: `app.bowlers.legacy_id` = legacy `Stats.BowlerId`
 
-## What to write
+For each Survivor Round, find its website squad: the squad of the stage's `tournament_id` whose `bowling_date_time_utc`, in Eastern time, matches the stage's `squad_date` and `squad_start_time` to the minute. If the stage already has a `squad_id`, use that squad. Then read the legacy records for that squad's `legacy_id`:
 
-For each Survivor Round, in `stage_order`:
+```sql
+SELECT s.BowlerId, q.Score, q.Games, q.HighGame
+FROM Stats s
+INNER JOIN Stats_QualifyingStats q ON s.Id = q.Id
+WHERE q.SquadId = @squadLegacyId
+```
 
-1. One outcome row for **every bowler in the field entering that round**: for the first Survivor Round, every `series_field_entries` bowler of the Series; for a later one, the bowlers who advanced from the round before. A field bowler with no result gets `block_total` null and `advanced` false.
-2. `block_total`: the bowler's total on the Series squad. **A bowler who advanced must have one.** The domain refuses an advancing bowler without a total (`SurvivorOutcome.Update`), and the pages show "No full block" for a blank. If the source lacks a total for anyone who advanced, stop and list them.
-3. On the stage row: `status` 2, `computed_at_utc` and `official_at_utc` (same UTC time), `is_stale` false, and `squad_id` set to the tournament's squad that matches `squad_date` and `squad_start_time` in Eastern time. If no squad matches, stop and report it: without `squad_id` the admin page shows "Needs squad".
+`Score` is the bowler's block total for the squad. Use it exactly as the website uses the sum of a bowler's games today. Add no handicap or bonus pins.
 
-Then add 1 to `series.version`, once per changed Series.
+## Calculating each round
 
-## Checks (all in the dry run)
+Work through the Survivor stages in `stage_order`. Copy the rules in `src/Neba.Api/Features/Series/Domain/SurvivorComputation.cs`, and read that file first:
 
-Refuse the whole run, listing every failure, when:
+- The field of the first Survivor Round is every `series_field_entries` bowler of the Series. The field of a later round is the bowlers who advanced from the round before, as calculated in this run.
+- Only field bowlers can advance. A record with `Games` of 0 counts as not bowled. A partial block counts.
+- The top `advancing_count` totals advance, and every tie at the cut advances. If no more than `advancing_count` bowled, all who bowled advance.
+- A field bowler with no record is out. No one takes their spot.
 
-- a Series' `points_list_status` is not 2, or a Qualifying stage is not Official;
-- a source bowler cannot be matched to exactly one website bowler;
-- a source bowler is not in the field entering that round;
-- a bowler advanced without a block total;
-- a Survivor stage has no squad designation or no matching squad;
-- a Survivor stage already has outcome rows, unless I set `Replace = true`.
+## What to write (schema `app`)
 
-Warn, but do not refuse, when the number advancing differs from `advancing_count` (ties can exceed it), or when someone who did not advance outscored someone who did.
+Check column types and what each id refers to against `src/Neba.Api/Database/Configurations/` before writing.
 
-Dump, for each Series and round: the stage, the squad matched, the field size, how many bowled, how many advanced, the cut score, and the rows to be written.
+For each Survivor Round:
+
+1. `series_survivor_outcomes`: one row for **every field bowler**, with `series_stage_id`, `bowler_id`, `block_total` (null when they did not bowl) and `advanced`.
+2. `series_stages`: `status` 1 (**Computed**, not Official), `computed_at_utc` now (UTC), `official_at_utc` null, `is_stale` false, `squad_id` set to the squad above. Leave `slot_count` alone.
+
+Then add 1 to `series.version`, once.
+
+## Refuse the run, listing every failure, when
+
+- the Series is not found or has no Survivor stage;
+- `points_list_status` is not 2, or any Qualifying stage is not Official;
+- a Survivor stage has no squad date and time, or matches no squad or more than one;
+- the matched squad has no `legacy_id`, or the legacy database has no records for it;
+- a bowler in the field has no `legacy_id` (they would be dropped as if they had not bowled);
+- the legacy query returns two records for one bowler on one squad;
+- a Survivor stage already has outcome rows and `Replace` is false;
+- the Placement stage is Official.
+
+## Report, but do not refuse
+
+- legacy records whose bowler is not in the field entering that round, or matches no website bowler (list the legacy bowler id and score; they are ignored);
+- a round where the number advancing differs from `advancing_count`.
+
+For each round, dump the stage, the squad and its legacy id, the field size, how many bowled, the cut score, how many advance, and the rows to be written with bowler names, highest total first.
 
 ## After it commits
 
-Tell me to restart the API (it caches these reads), then:
+Tell me to:
 
-- enter the prize fund, run **Recompute from here** on the Placement Round, review it and mark it official;
-- never Recompute from a Qualifying tournament or the point list afterwards. These rounds have no squad scores to recalculate from, so that resets them to Computed and marks them Stale.
+1. restart the API (it caches these reads);
+2. mark each Survivor Round official on the website, in order;
+3. never use **Recompute** on a Survivor Round, a Qualifying tournament or the point list of this Series. The website has no game scores for these squads, so a round cannot be calculated again and turns Stale.
+
+A change to a Survivor Round's tournament, squads or results can also turn these rounds Stale, and a Stale Computed round cannot be marked official. Running this query again with `Replace` set to `true` clears that.
