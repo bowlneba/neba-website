@@ -86,14 +86,10 @@ public sealed class PayoutAmountsFormModel
     /// <summary>The sum of the prize amounts.</summary>
     public decimal PrizeTotal => Rows.Sum(r => r.PrizeAmount ?? 0);
 
-    /// <summary>Only the amounts that differ; null when none do.</summary>
-    public IReadOnlyList<SeriesPayoutAmountInput>? ChangedAmounts()
-    {
-        List<SeriesPayoutAmountInput> changed =
-            [.. Rows.Where(r => r.IsChanged && r.Amount is not null)
-                .Select(r => new SeriesPayoutAmountInput { Position = r.Position, Amount = r.Amount!.Value })];
-        return changed.Count == 0 ? null : changed;
-    }
+    /// <summary>Only the amounts that differ.</summary>
+    public IReadOnlyList<SeriesPayoutAmountInput> ChangedAmounts()
+        => [.. Rows.Where(r => r.IsChanged && r.Amount is not null)
+            .Select(r => new SeriesPayoutAmountInput { Position = r.Position, Amount = r.Amount!.Value })];
 
     /// <summary>Lines that start from the prize amount (Mark official).</summary>
     public static PayoutAmountsFormModel FromPrizes(IEnumerable<PositionViewModel> positions)

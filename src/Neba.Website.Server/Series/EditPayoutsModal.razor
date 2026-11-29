@@ -88,7 +88,7 @@
 
     private async Task SaveAsync()
     {
-        if (!CanSave || Model!.ChangedAmounts() is not { } amounts)
+        if (!CanSave || Model!.ChangedAmounts() is not { Count: > 0 } amounts)
         {
             return;
         }

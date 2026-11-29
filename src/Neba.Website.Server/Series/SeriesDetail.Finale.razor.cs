@@ -175,7 +175,8 @@ public partial class SeriesDetail
             return;
         }
 
-        var amounts = _canManagePayouts ? dialog.Amounts.ChangedAmounts() : null;
+        // Null in the request means "pay the prize fund as it stands".
+        var amounts = _canManagePayouts && dialog.Amounts.ChangedAmounts() is { Count: > 0 } changed ? changed : null;
         var count = dialog.Amounts.Rows.Count;
         var placementId = _advancement?.PlacementStage?.Id;
         _payoutDialogError = null;

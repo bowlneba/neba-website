@@ -665,7 +665,7 @@ public sealed class SeriesAdvancementDisplayTests
         var changed = form.ChangedAmounts();
 
         // Assert
-        changed!.Select(a => (a.Position, a.Amount)).ShouldBe([(7, 175m)]);
+        changed.Select(a => (a.Position, a.Amount)).ShouldBe([(7, 175m)]);
         form.Total.ShouldBe(325m);
         form.PrizeTotal.ShouldBe(350m);
         form.IsBlocked.ShouldBeFalse();
@@ -687,7 +687,7 @@ public sealed class SeriesAdvancementDisplayTests
         blocked.ShouldBe([true, true, false]);
         missing.MissingPositions.ShouldBe([6]);
         invalid.HasInvalid.ShouldBeTrue();
-        unchanged.ChangedAmounts().ShouldBeNull();
+        unchanged.ChangedAmounts().ShouldBeEmpty();
     }
 
     // ---- Recompute ----
