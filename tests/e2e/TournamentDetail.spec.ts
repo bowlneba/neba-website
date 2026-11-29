@@ -105,6 +105,11 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
   });
 
 
+  // The modal takes focus through a JS call after it opens. Typing before that can lose the input.
+  async function dialogHasFocus(page: import('@playwright/test').Page) {
+    await expect(page.locator('[role="dialog"]:focus-within').first()).toBeVisible();
+  }
+
   // Attaches Acme through the mock API so the edit specs don't depend on the add spec having run.
   async function attachAcme(page: import('@playwright/test').Page) {
     await page.request.delete(
@@ -129,6 +134,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();
     await expect(page.locator('.neba-modal-backdrop')).toBeVisible();
+    await dialogHasFocus(page);
 
     await page.locator('#sponsor-pick').selectOption({ label: 'Acme Bowling Supply' });
     await page.locator('#sponsor-amount').fill('750');
@@ -152,6 +158,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     const row = page.locator('.mts-row', { hasText: 'Acme Bowling Supply' });
     await row.getByRole('button', { name: 'Edit added money for Acme Bowling Supply' }).click();
     await expect(page.locator('.neba-modal-backdrop')).toBeVisible();
+    await dialogHasFocus(page);
 
     await page.locator('#sponsor-edit-amount').fill('1200');
     await page.locator('.mts-modal-actions button.neba-btn-primary', { hasText: 'Save' }).click();
@@ -170,6 +177,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     await page.waitForSelector('.td-hero');
 
     await page.getByRole('button', { name: 'Edit added money for Acme Bowling Supply' }).click();
+    await dialogHasFocus(page);
     await page.locator('#sponsor-edit-amount').fill('300');
     await page.locator('.mts-modal-actions button.neba-btn-primary', { hasText: 'Save' }).click();
 
@@ -198,6 +206,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     await page.waitForSelector('.td-hero');
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();
+    await dialogHasFocus(page);
     await page.locator('#sponsor-pick').selectOption({ label: 'Acme Bowling Supply' });
 
     await page.locator('.mts-modal-actions button.neba-btn-secondary', { hasText: 'Cancel' }).click();
@@ -220,6 +229,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     await page.waitForSelector('.td-hero');
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();
+    await dialogHasFocus(page);
     await page.locator('#sponsor-pick').selectOption({ label: 'Acme Bowling Supply' });
     await page.locator('#sponsor-amount').fill('500');
     await page.locator('.mts-modal-actions button.neba-btn-primary', { hasText: 'Add Sponsor' }).click();
