@@ -167,6 +167,24 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     await expect(row).toContainText('$1,200');
   });
 
+  test('keeps Save off for an empty or out-of-range added money amount', async ({ page }) => {
+    await attachAcme(page);
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await page.waitForSelector('.td-hero');
+
+    await page.getByRole('button', { name: 'Edit added money for Acme Bowling Supply' }).click();
+    await dialogHasFocus(page);
+    const amount = page.locator('#sponsor-edit-amount');
+    const save = page.locator('.mts-modal-actions button.neba-btn-primary', { hasText: 'Save' });
+
+    await amount.fill('1200');
+    await expect(save).toBeEnabled();
+    await amount.fill('100000');
+    await expect(save).toBeDisabled();
+    await amount.fill('');
+    await expect(save).toBeDisabled();
+  });
+
   test('shows an error alert and keeps the modal open when editing a sponsor\'s added money fails', async ({ page }) => {
     await attachAcme(page);
     await page.request.post(

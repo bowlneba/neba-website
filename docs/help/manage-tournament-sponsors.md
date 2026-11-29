@@ -24,6 +24,10 @@ You need the `Tournaments.ManageSponsors` permission, enforced via the dynamic `
 1. In the **Manage Sponsors** panel, click the dollar amount shown next to the sponsor (for example, **$1,000**).
 2. In the **Edit Added Money** dialog, enter the new amount and click **Save**, or **Cancel** to back out. If you've changed the amount and try to cancel or close the dialog, you're asked to confirm discarding it.
 
+![Edit Added Money dialog with the sponsor's current amount](images/manage-tournament-sponsors/edit-added-money-dialog.png)
+
+**Save** stays off until the amount differs from the current one and is between $0 and $99,999.99.
+
 This changes only the amount. The sponsor stays attached and keeps its title sponsor setting, so you don't need to remove and re-add it.
 
 ### Remove a sponsor
