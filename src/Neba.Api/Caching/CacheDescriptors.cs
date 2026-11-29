@@ -516,7 +516,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"neba:series:{id}:advancers",
-                Tags = ["neba", Tournaments.Tag, Tag, $"{Tag}:{id}"]
+                Tags = ["neba", Tournaments.Tag, "neba:bowlers", Tag, $"{Tag}:{id}"]
             };
 
         /// <summary>
