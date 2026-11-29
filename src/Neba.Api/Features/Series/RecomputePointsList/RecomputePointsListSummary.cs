@@ -1,7 +1,6 @@
 using FastEndpoints;
 
 using Neba.Api.Contracts.Series.RecomputePointsList;
-using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
 
 namespace Neba.Api.Features.Series.RecomputePointsList;
 
@@ -15,7 +14,7 @@ internal sealed class RecomputePointsListSummary : Summary<RecomputePointsListEn
         ExampleRequest = new RecomputePointsListRequest
         {
             Id = "01JSTX1234567890ABCDEFGHIJ",
-            Recomputation = new RecomputeSeriesAdvancementInput { Version = 3, ConfirmResetOfficial = false },
+            Recomputation = new RecomputePointsListInput { Version = 3, ConfirmResetOfficial = false },
         };
 
         Response(204, "The Series was recomputed (or nothing changed).");

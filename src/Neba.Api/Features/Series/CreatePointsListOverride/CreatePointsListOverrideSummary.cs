@@ -4,7 +4,6 @@ using FastEndpoints;
 
 using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.CreatePointsListOverride;
-using Neba.Api.Contracts.Series.CreateStageOverride;
 
 namespace Neba.Api.Features.Series.CreatePointsListOverride;
 
@@ -28,9 +27,9 @@ internal sealed class CreatePointsListOverrideSummary : Summary<CreatePointsList
             },
         };
 
-        Response<CreatedStageOverrideResponse>(201, "The override was saved and the Series recomputed.",
+        Response<CreatedPointsListOverrideResponse>(201, "The override was saved and the Series recomputed.",
             contentType: MediaTypeNames.Application.Json,
-            example: new CreatedStageOverrideResponse { OverrideId = "01JSTX1234567890ABCDEFGHIO", Version = 4 });
+            example: new CreatedPointsListOverrideResponse { OverrideId = "01JSTX1234567890ABCDEFGHIO", Version = 4 });
 
         Response(400, "The request is structurally invalid.");
         Response(401, "The caller is not authenticated.");

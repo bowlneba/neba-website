@@ -4,7 +4,6 @@ using FastEndpoints;
 using FastEndpoints.AspVersioning;
 
 using Neba.Api.Contracts.Series.CreatePointsListOverride;
-using Neba.Api.Contracts.Series.CreateStageOverride;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Security;
@@ -14,7 +13,7 @@ using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
 namespace Neba.Api.Features.Series.CreatePointsListOverride;
 
 internal sealed class CreatePointsListOverrideEndpoint(Messaging.ICommandHandler<CreatePointsListOverrideCommand, CreatedPointsListOverride> commandHandler)
-    : Endpoint<CreatePointsListOverrideRequest, CreatedStageOverrideResponse>
+    : Endpoint<CreatePointsListOverrideRequest, CreatedPointsListOverrideResponse>
 {
     private readonly Messaging.ICommandHandler<CreatePointsListOverrideCommand, CreatedPointsListOverride> _commandHandler = commandHandler;
 
@@ -32,7 +31,7 @@ internal sealed class CreatePointsListOverrideEndpoint(Messaging.ICommandHandler
         Description(description => description
             .WithName("CreatePointsListOverride")
             .WithTags("Admin")
-            .Produces<CreatedStageOverrideResponse>(StatusCodes.Status201Created)
+            .Produces<CreatedPointsListOverrideResponse>(StatusCodes.Status201Created)
             .ProducesProblemDetails(StatusCodes.Status400BadRequest)
             .ProducesProblemDetails(StatusCodes.Status401Unauthorized)
             .ProducesProblemDetails(StatusCodes.Status403Forbidden)
@@ -75,7 +74,7 @@ internal sealed class CreatePointsListOverrideEndpoint(Messaging.ICommandHandler
         await Send.CreatedAtAsync(
             "GetSeriesAdvancement",
             routeValues: new { id = req.Id },
-            responseBody: new CreatedStageOverrideResponse
+            responseBody: new CreatedPointsListOverrideResponse
             {
                 OverrideId = result.Value.OverrideId.ToString(),
                 Version = result.Value.Version,

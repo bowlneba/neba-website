@@ -4,7 +4,6 @@ using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.CreatePointsListOverride;
 using Neba.Api.Contracts.Series.MakePointsListOfficial;
 using Neba.Api.Contracts.Series.RecomputePointsList;
-using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
 using Neba.Website.Server.Notifications;
 
 namespace Neba.Website.Server.Series;
@@ -131,7 +130,7 @@ public partial class SeriesDetail
             var request = new RecomputePointsListRequest
             {
                 Id = Id,
-                Recomputation = new RecomputeSeriesAdvancementInput { Version = _version, ConfirmResetOfficial = mode == RecomputeMode.ConfirmResetOfficial },
+                Recomputation = new RecomputePointsListInput { Version = _version, ConfirmResetOfficial = mode == RecomputeMode.ConfirmResetOfficial },
             };
 
             var result = await ApiExecutor.ExecuteAsync(ApiName, "RecomputePointsList",

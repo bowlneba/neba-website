@@ -266,7 +266,7 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
             HttpMethod.Post,
             $"/series/{seriesId}/points-list/recomputations",
             token,
-            new RecomputePointsListRequest { Id = seriesId, Recomputation = RecomputeSeriesAdvancementInputFactory.Create(version, confirm) });
+            new RecomputePointsListRequest { Id = seriesId, Recomputation = RecomputePointsListInputFactory.Create(version, confirm) });
 
     private Task<HttpResponseMessage> PointsListAddAsync(string seriesId, string? token, string bowlerId, int version, int? points = 250)
         => SendAsync(
