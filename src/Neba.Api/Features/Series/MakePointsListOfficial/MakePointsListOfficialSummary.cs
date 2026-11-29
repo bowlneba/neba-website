@@ -1,4 +1,5 @@
 using FastEndpoints;
+
 using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.MakePointsListOfficial;
 

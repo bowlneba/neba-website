@@ -58,15 +58,15 @@ public sealed class PointsListOverride
         }
 
         return new PointsListOverride
-            {
-                Id = StageOverrideId.New(),
-                BowlerId = bowlerId,
-                Kind = kind,
-                Points = kind == OverrideKind.Add ? points : null,
-                Reason = trimmed,
-                CreatedBy = createdBy,
-                CreatedAt = createdAt,
-                Applied = true,
-            };
+        {
+            Id = StageOverrideId.New(),
+            BowlerId = bowlerId,
+            Kind = kind,
+            Points = kind == OverrideKind.Add ? points : null,
+            Reason = trimmed,
+            CreatedBy = createdBy,
+            CreatedAt = createdAt,
+            Applied = true,
+        };
     }
 }

@@ -1,4 +1,5 @@
 using FastEndpoints;
+
 using Neba.Api.Contracts.Series.RecomputePointsList;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
 

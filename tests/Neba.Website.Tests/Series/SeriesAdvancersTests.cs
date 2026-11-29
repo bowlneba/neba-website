@@ -3,8 +3,8 @@ using System.Net;
 using Bunit;
 
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
-using Neba.TestFactory.Attributes;
 using Neba.Api.Contracts.Series.GetSeriesAdvancers;
+using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Series;
 using Neba.Website.Server.Series;
 

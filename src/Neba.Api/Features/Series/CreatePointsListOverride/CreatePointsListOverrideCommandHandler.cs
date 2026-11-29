@@ -1,5 +1,7 @@
 using ErrorOr;
+
 using Microsoft.EntityFrameworkCore;
+
 using Neba.Api.Database;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Messaging;

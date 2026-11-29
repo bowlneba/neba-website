@@ -1,4 +1,5 @@
 using ErrorOr;
+
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Messaging;
 

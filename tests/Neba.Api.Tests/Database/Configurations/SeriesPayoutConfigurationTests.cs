@@ -6,8 +6,8 @@ using Neba.Api.Database.Configurations;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.TestFactory.Attributes;
-using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Series;
 
 using SeriesAggregate = Neba.Api.Features.Series.Domain.Series;

@@ -1,4 +1,5 @@
 using ErrorOr;
+
 using Neba.Api.Messaging;
 
 namespace Neba.Api.Features.Series.RecomputePointsList;
