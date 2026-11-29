@@ -52,6 +52,12 @@ jobs:
       - name: Test check-hash-key.sh
         run: .github/scripts/check-hash-key.test.sh
 
+      - name: Test check-latest-revision.sh
+        run: .github/scripts/check-latest-revision.test.sh
+
+      - name: Test check-ssn-passphrase.sh
+        run: .github/scripts/check-ssn-passphrase.test.sh
+
   format-check:
     name: Code Format Check
     runs-on: ubuntu-latest

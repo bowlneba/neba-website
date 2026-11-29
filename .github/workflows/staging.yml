@@ -98,6 +98,11 @@ jobs:
           BOWLER_PII_HASH_KEY: ${{ secrets.BOWLER_PII_HASH_KEY }}
         run: .github/scripts/check-hash-key.sh
 
+      - name: Check the legacy SSN passphrase
+        env:
+          LEGACY_SSN_PASSPHRASE: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
+        run: .github/scripts/check-ssn-passphrase.sh
+
       # Same read-only check as production runs before it deploys. A new staging environment has
       # nothing yet, so creating Postgres and storage is allowed here (ALLOW_CREATE).
       - name: What-if guard
@@ -181,6 +186,24 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           client-id: ${{ vars.AZURE_CLIENT_ID }}
+
+      # Staging scales to zero, and a revision that never started can still be listed as ready. A
+      # request starts it. /alive rather than /health: staging has no real legacy database.
+      - name: Check the apps answer
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          set -euo pipefail
+          for app in api web; do
+            fqdn="$(az resource show --resource-group "$AZURE_RESOURCE_GROUP" --resource-type Microsoft.App/containerApps --name "$app" --query properties.configuration.ingress.fqdn --output tsv)"
+            curl --fail --silent --show-error --max-time 30 --retry 6 --retry-delay 10 --retry-all-errors "https://$fqdn/alive" > /dev/null
+            echo "OK: $app"
+          done
+
+      - name: Check the latest revisions are ready
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: .github/scripts/check-latest-revision.sh api web
 
       # Lists what the run created, to compare names and types with production.
       - name: List staging resources
