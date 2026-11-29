@@ -201,6 +201,27 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
         dto.Winners.ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "HandleAsync reports a tournament that does not count toward season stats")]
+    public async Task HandleAsync_ShouldReportStatsEligibility()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = SeasonFactory.Create();
+        await _dbContext.Seasons.AddAsync(season, ct);
+        await _dbContext.Tournaments.AddAsync(TournamentFactory.Create(statsEligible: false, seasonId: season.Id), ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
+        var handler = new ListTournamentsInSeasonQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+
+        // Act
+        var result = await handler.HandleAsync(
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+
+        // Assert
+        result.ShouldHaveSingleItem().StatsEligible.ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "HandleAsync sets LogoUrl when tournament has a logo")]
     public async Task HandleAsync_ShouldSetLogoUrl_WhenTournamentHasLogo()
     {

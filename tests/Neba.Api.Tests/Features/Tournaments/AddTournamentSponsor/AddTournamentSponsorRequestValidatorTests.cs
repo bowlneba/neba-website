@@ -115,8 +115,8 @@ public sealed class AddTournamentSponsorRequestValidatorTests
     }
 
     [Theory(DisplayName = "Validate should fail with SponsorshipAmountInvalid error when SponsorshipAmount exceeds the maximum or has more than two decimals")]
-    [InlineData(100_000)]
-    [InlineData(10.123)]
+    [InlineData(100_000, TestDisplayName = "just above the maximum")]
+    [InlineData(10.123, TestDisplayName = "three decimals")]
     public void Validate_ShouldFail_WhenSponsorshipAmountIsOutOfRange(double amount)
     {
         // Arrange

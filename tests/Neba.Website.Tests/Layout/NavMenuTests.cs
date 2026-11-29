@@ -156,6 +156,8 @@ public sealed class NavMenuTests : IDisposable
     [Fact(DisplayName = "The Series link should read Vincent Hall Memorial Series")]
     public void Render_ShouldNameTheSeriesLink()
     {
+        // Arrange
+
         // Act
         var cut = _ctx.Render<NavMenu>();
 

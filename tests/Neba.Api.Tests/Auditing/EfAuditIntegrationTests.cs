@@ -197,7 +197,9 @@ public sealed class EfAuditIntegrationTests(AppDbContextFixture appDbContextFixt
             await seed.SaveChangesAsync(ct);
         }
 
-        // Capture the events themselves, to read the action and the old value. InitializeAsync restores the provider.
+        // Capture the events themselves, to read the action and the old value. The provider is process-wide, so it goes back below.
+        var previousProvider = Audit.Core.Configuration.DataProvider;
+        var previousPolicy = Audit.Core.Configuration.CreationPolicy;
         var entries = new List<EventEntry>();
         Audit.Core.Configuration.Setup()
             .UseDynamicProvider(provider => provider.OnInsert(auditEvent =>
@@ -221,13 +223,21 @@ public sealed class EfAuditIntegrationTests(AppDbContextFixture appDbContextFixt
         entry.Property("series_id").CurrentValue = dbContext.Entry(stored).Property(ShadowIdConfiguration.DefaultPropertyName).CurrentValue;
 
         // Act
-        await dbContext.SaveChangesAsync(ct);
+        try
+        {
+            await dbContext.SaveChangesAsync(ct);
 
-        entry.Property(column == "position" ? "Position" : "Amount").CurrentValue = column == "position" ? 9 : (object)300.50m;
-        await dbContext.SaveChangesAsync(ct);
+            entry.Property(column == "position" ? "Position" : "Amount").CurrentValue = column == "position" ? 9 : (object)300.50m;
+            await dbContext.SaveChangesAsync(ct);
 
-        dbContext.Remove(row);
-        await dbContext.SaveChangesAsync(ct);
+            dbContext.Remove(row);
+            await dbContext.SaveChangesAsync(ct);
+        }
+        finally
+        {
+            Audit.Core.Configuration.DataProvider = previousProvider;
+            Audit.Core.Configuration.CreationPolicy = previousPolicy;
+        }
 
         // Assert
         var rowEntries = entries.Where(e => e.Table == table).ToList();
