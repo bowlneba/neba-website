@@ -21,6 +21,6 @@ internal static class SeriesAdvancersDtoFactory
     {
         var faker = new Faker();
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
-        return [.. Enumerable.Range(1, count).Select(index => Create(StageAdvancersDtoFactory.Bogus(1, faker.Random.Int())))];
+        return [.. Enumerable.Range(0, count).Select(_ => Create(StageAdvancersDtoFactory.Bogus(1, faker.Random.Int())))];
     }
 }

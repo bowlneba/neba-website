@@ -652,19 +652,17 @@ public sealed partial class Series
         => stored.OrderBy(key).SequenceEqual(computed.OrderBy(key));
 
     private bool SameOutput(SeriesStage stage, StageComputation computed)
-    {
-        if (stage.Kind == StageKind.Survivor)
+        => stage.Kind switch
         {
-            return SameSet(stage.SurvivorOutcomes.Select(o => o.ToDraft()), computed.Outcomes, d => d.BowlerId);
-        }
-
-        return stage.Kind == StageKind.Placement
-            ? SameSet(_positions.Select(p => p.ToDraft(Finale?.FinalistCount)), computed.Positions, d => d.BowlerId)
-            : stage.SlotCount == computed.SlotCount
+            var kind when kind == StageKind.Survivor
+                => SameSet(stage.SurvivorOutcomes.Select(o => o.ToDraft()), computed.Outcomes, d => d.BowlerId),
+            var kind when kind == StageKind.Placement
+                => SameSet(_positions.Select(p => p.ToDraft(Finale?.FinalistCount)), computed.Positions, d => d.BowlerId),
+            _ => stage.SlotCount == computed.SlotCount
                 && SameSet(StoredDrafts(stage.Id), computed.Entries, d => d.BowlerId)
                 && stage.Overrides.OrderBy(o => o.Id).Select(o => new OverrideEffect(o.Id, o.Applied))
-                    .SequenceEqual(computed.OverrideEffects.OrderBy(e => e.OverrideId));
-    }
+                    .SequenceEqual(computed.OverrideEffects.OrderBy(e => e.OverrideId)),
+        };
 
     private void ApplyComputation(SeriesStage stage, StageComputation computed)
     {

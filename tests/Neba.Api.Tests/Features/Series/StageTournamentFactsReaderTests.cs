@@ -86,7 +86,7 @@ public sealed class StageTournamentFactsReaderTests(AppDbContextFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
-        var tournament = TournamentFactory.Create(seasonId: season.Id, statsEligible: false);
+        var tournament = TournamentFactory.Create(statsEligible: false, seasonId: season.Id);
         _dbContext.Tournaments.Add(tournament);
         await _dbContext.SaveChangesAsync(ct);
 

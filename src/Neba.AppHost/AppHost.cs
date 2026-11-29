@@ -45,6 +45,9 @@ var database = postgres.AddDatabase("bowlneba");
 // .github/workflows/cd.yml for how these are triggered as Azure Container App Jobs.
 const string migrationServiceDirectory = "../Neba.MigrationService/";
 
+// The vault name parameter every handwritten Bicep template that touches a Key Vault declares.
+const string keyVaultNameParameter = "keyVaultName";
+
 var appMigrations = builder.AddDotnetProject(MigrationPipelineStep.AppMigrationsJob, migrationServiceDirectory)
     .WithArgs("app")
     .WithReference(database)
@@ -202,11 +205,11 @@ if (builder.ExecutionContext.IsPublishMode)
     }
 
     var bowlerPiiKey = builder.AddBicepTemplate("bowlerpiikey", "bowlerpii-key.bicep")
-        .WithParameter("keyVaultName", piiVault.Resource.NameOutputReference);
+        .WithParameter(keyVaultNameParameter, piiVault.Resource.NameOutputReference);
 
     // Only piivault is audited: it guards the keys for sensitive data.
     builder.AddBicepTemplate("piivaultaudit", "piivault-audit.bicep")
-        .WithParameter("keyVaultName", piiVault.Resource.NameOutputReference)
+        .WithParameter(keyVaultNameParameter, piiVault.Resource.NameOutputReference)
         .WithParameter("workspaceId", workspace.Resource.WorkspaceId);
 
     // App secrets, written to the vault by the deploy (the Key Vault secret names are what the
@@ -255,7 +258,7 @@ if (builder.ExecutionContext.IsPublishMode)
     // resource exists for Key Vault keys (only secrets), so - same as maps.bicep below - this
     // is a handwritten Bicep template.
     var dataProtectionKey = builder.AddBicepTemplate("dataprotectionkey", "dataprotectionkey.bicep")
-        .WithParameter("keyVaultName", keyVault.Resource.NameOutputReference);
+        .WithParameter(keyVaultNameParameter, keyVault.Resource.NameOutputReference);
 
     api
         .WithReference(appInsights)
@@ -271,7 +274,7 @@ if (builder.ExecutionContext.IsPublishMode)
     // account is provisioned via a handwritten Bicep template. See maps.bicep and issue #28
     // for why this stays on subscription-key auth (via Key Vault) instead of managed identity.
     var maps = builder.AddBicepTemplate("maps", "maps.bicep")
-        .WithParameter("keyVaultName", keyVault.Resource.NameOutputReference);
+        .WithParameter(keyVaultNameParameter, keyVault.Resource.NameOutputReference);
 
     web
         .WithReference(appInsights)

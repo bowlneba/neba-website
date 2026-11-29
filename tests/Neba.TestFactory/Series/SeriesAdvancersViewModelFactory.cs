@@ -13,6 +13,6 @@ public static class SeriesAdvancersViewModelFactory
     {
         var faker = new Faker();
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
-        return [.. Enumerable.Range(1, count).Select(index => Create(StageAdvancersViewModelFactory.Bogus(1, faker.Random.Int())))];
+        return [.. Enumerable.Range(0, count).Select(_ => Create(StageAdvancersViewModelFactory.Bogus(1, faker.Random.Int())))];
     }
 }

@@ -206,7 +206,7 @@
             await _module.InvokeVoidAsync("focusDialog", _dialogElement);
             await _module.InvokeVoidAsync("enableFocusTrap", _dialogElement);
         }
-        else if (!isOpen && wasOpen)
+        else if (!isOpen)
         {
             await _module.InvokeVoidAsync("disableFocusTrap");
         }

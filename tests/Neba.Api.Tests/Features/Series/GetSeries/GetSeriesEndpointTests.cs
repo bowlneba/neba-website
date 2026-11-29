@@ -41,7 +41,6 @@ public sealed class GetSeriesEndpointTests
         var pointsTournament = TournamentId.New();
         var dto = SeriesDetailDtoFactory.Create(
             name: "VH",
-            pointsListTournamentId: pointsTournament,
             isLocked: true,
             finale: SeriesFinaleDtoFactory.Create(bowlingCenterName: "Callahan's"),
             logoUrl: new Uri("https://example.com/l.png"),
@@ -49,7 +48,8 @@ public sealed class GetSeriesEndpointTests
             logoPath: "l.png",
             logoContentType: "image/png",
             logoSizeInBytes: 5,
-            stages: [stage]);
+            stages: [stage],
+            pointsListTournamentId: pointsTournament);
 
         var handler = Handler();
         GetSeriesQuery? captured = null;
