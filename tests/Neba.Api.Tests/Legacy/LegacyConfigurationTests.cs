@@ -7,7 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Features.Series;
 using Neba.Api.Legacy;
+using Neba.Api.Legacy.Tournaments;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Legacy;
@@ -34,6 +36,22 @@ public sealed class LegacyConfigurationTests
         using var serviceProvider = builder.Services.BuildServiceProvider();
         using var scope = serviceProvider.CreateScope();
         scope.ServiceProvider.GetRequiredService<IDbConnection>().ShouldBeOfType<SqlConnection>();
+    }
+
+    [Fact(DisplayName = "AddLegacy should register the legacy match play source as the Placement Round's source")]
+    public void AddLegacy_ShouldRegisterPlacementPlaySource()
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder();
+
+        // Act
+        builder.AddLegacy();
+
+        // Assert
+        builder.Services.ShouldContain(sd =>
+            sd.ServiceType == typeof(IPlacementPlaySource) &&
+            sd.ImplementationType == typeof(LegacyPlacementPlaySource) &&
+            sd.Lifetime == ServiceLifetime.Scoped);
     }
 
     [Fact(DisplayName = "AddLegacy should register LegacyDecryptor as a singleton")]
