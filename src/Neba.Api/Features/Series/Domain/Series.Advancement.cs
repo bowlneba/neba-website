@@ -37,6 +37,10 @@ public sealed partial class Series
     public bool HasStageResolvedTo(SquadId squadId)
         => _stages.Exists(stage => stage.Kind == StageKind.Survivor && stage.SquadDesignation?.SquadId == squadId);
 
+    /// <summary>True when the tournament is the Placement Stage's, which orders bowlers by their squad scores.</summary>
+    public bool HasPlacementStageFor(TournamentId tournamentId)
+        => _stages.Exists(stage => stage.Kind == StageKind.Placement && stage.TournamentId == tournamentId);
+
     // ---------- entry points ----------
 
     /// <summary>
