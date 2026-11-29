@@ -136,7 +136,8 @@ internal static class SeriesAdvancementReader
 
             var stages = await ReadStagesAsync(appDbContext, seriesId, cancellationToken);
             var fieldEntries = await ReadFieldEntriesAsync(appDbContext, seriesId, cancellationToken);
-            var dates = await ReadDatingTournamentsAsync(appDbContext, header, stages, cancellationToken);
+            var (pointsTournament, finalsStart, lastQualifyingEnd) =
+                await ReadDatingTournamentsAsync(appDbContext, header, stages, cancellationToken);
 
             rows = new SeriesAdvancementRows(
                 header,
@@ -149,10 +150,10 @@ internal static class SeriesAdvancementReader
                 await ReadPayoutsAsync(appDbContext, seriesId, cancellationToken),
                 await ReadPrizesAsync(appDbContext, seriesId, cancellationToken))
             {
-                PointsTournament = dates.Points,
+                PointsTournament = pointsTournament,
                 PointsOverrides = await readPointsOverrides(appDbContext, seriesId, cancellationToken),
-                FinalsStartDate = dates.FinalsStart,
-                LastQualifyingEndDate = dates.LastQualifyingEnd,
+                FinalsStartDate = finalsStart,
+                LastQualifyingEndDate = lastQualifyingEnd,
             };
 
             if (maxAttempts == 1)

@@ -47,19 +47,12 @@ internal static class SeriesAdvancementRules
     /// </summary>
     public static Error? MakePointsListOfficialBlocker(StageStatus status, bool isStale, int? firstUnofficialEarlierOrder)
     {
-        if (status != StageStatus.Computed)
+        return (status != StageStatus.Computed, isStale) switch
         {
-            return SeriesAdvancementErrors.PointsListNotComputed;
-        }
-
-        if (isStale)
-        {
-            return SeriesAdvancementErrors.PointsListStale;
-        }
-
-        return firstUnofficialEarlierOrder is { } order
-            ? SeriesAdvancementErrors.OfficialEarlierStageNotOfficial(order)
-            : null;
+            (true, _) => SeriesAdvancementErrors.PointsListNotComputed,
+            (_, true) => SeriesAdvancementErrors.PointsListStale,
+            _ => firstUnofficialEarlierOrder is { } order ? SeriesAdvancementErrors.OfficialEarlierStageNotOfficial(order) : null,
+        };
     }
 
     /// <summary>The slots a Qualifying tournament left open. A bowler added by override takes none of them.</summary>
@@ -99,14 +92,14 @@ internal static class SeriesAdvancementRules
             return SeriesAdvancementErrors.PointsTournamentCancelled;
         }
 
-        if (chosen.TournamentId != lastQualifyingId && chosen.EndDate < lastQualifyingEnd)
+        return (
+            chosen.TournamentId != lastQualifyingId && chosen.EndDate < lastQualifyingEnd,
+            finalsStart is { } start && chosen.EndDate >= start) switch
         {
-            return SeriesAdvancementErrors.PointsTournamentBeforeLastQualifying;
-        }
-
-        return finalsStart is { } start && chosen.EndDate >= start
-            ? SeriesAdvancementErrors.PointsTournamentNotBeforeFinals
-            : null;
+            (true, _) => SeriesAdvancementErrors.PointsTournamentBeforeLastQualifying,
+            (_, true) => SeriesAdvancementErrors.PointsTournamentNotBeforeFinals,
+            _ => null,
+        };
     }
 
     /// <summary>

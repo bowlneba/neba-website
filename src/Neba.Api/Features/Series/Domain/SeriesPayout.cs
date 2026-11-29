@@ -24,12 +24,10 @@ public sealed class SeriesPayout
     internal static ErrorOr<SeriesPayout> Create(int position, BowlerId bowlerId, decimal amount)
     {
         var problems = Problems(position, amount);
-        if (problems.Count > 0)
-        {
-            return problems;
-        }
 
-        return new SeriesPayout { Position = position, BowlerId = bowlerId, Amount = amount };
+        return problems.Count > 0
+            ? problems
+            : new SeriesPayout { Position = position, BowlerId = bowlerId, Amount = amount };
     }
 
     /// <summary>What is wrong with the position and amount. Empty when both are valid.</summary>

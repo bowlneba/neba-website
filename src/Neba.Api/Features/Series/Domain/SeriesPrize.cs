@@ -17,12 +17,10 @@ public sealed class SeriesPrize
     internal static ErrorOr<SeriesPrize> Create(int position, decimal amount)
     {
         var problems = Problems(position, amount);
-        if (problems.Count > 0)
-        {
-            return problems;
-        }
 
-        return new SeriesPrize { Position = position, Amount = amount };
+        return problems.Count > 0
+            ? problems
+            : new SeriesPrize { Position = position, Amount = amount };
     }
 
     /// <summary>What is wrong with the position and amount. Empty when both are valid.</summary>

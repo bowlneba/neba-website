@@ -52,21 +52,20 @@ public sealed class PointsListOverride
             return SeriesAdvancementErrors.OverrideReasonTooLong(StageOverride.ReasonMaxLength);
         }
 
-        if (kind == OverrideKind.Add && points is not > 0)
-        {
-            return SeriesAdvancementErrors.PointsRequired;
-        }
+        var storedPoints = kind == OverrideKind.Add ? points : null;
 
-        return new PointsListOverride
-        {
-            Id = StageOverrideId.New(),
-            BowlerId = bowlerId,
-            Kind = kind,
-            Points = kind == OverrideKind.Add ? points : null,
-            Reason = trimmed,
-            CreatedBy = createdBy,
-            CreatedAt = createdAt,
-            Applied = true,
-        };
+        return kind == OverrideKind.Add && points is not > 0
+            ? SeriesAdvancementErrors.PointsRequired
+            : new PointsListOverride
+            {
+                Id = StageOverrideId.New(),
+                BowlerId = bowlerId,
+                Kind = kind,
+                Points = storedPoints,
+                Reason = trimmed,
+                CreatedBy = createdBy,
+                CreatedAt = createdAt,
+                Applied = true,
+            };
     }
 }

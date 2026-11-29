@@ -62,11 +62,12 @@ public sealed partial class Series
         var trace = new FoldTrace();
 
         // A chosen points tournament is checked against the later Stages' dates, so a change to one of them reaches the list.
-        if (PointsListTournamentId is not null && (stage is null || stage.Order > (LastQualifyingStage?.Order ?? 0)))
+        // Past the guard above, a null stage means the points tournament is the one that changed.
+        if (stage is null || (PointsListTournamentId is not null && stage.Order > (LastQualifyingStage?.Order ?? 0)))
         {
             FoldFromPointsList(FoldMode.KeepOfficial, facts, now, trace);
         }
-        else if (stage is not null)
+        else
         {
             Fold(stage.Order, FoldMode.KeepOfficial, facts, now, trace);
         }
@@ -444,40 +445,12 @@ public sealed partial class Series
 
         if (!MayCompute(stage, previous, tournament))
         {
-            if (stage.Status == StageStatus.Pending)
-            {
-                return false;
-            }
-
-            if (mode == FoldMode.ResetOfficial && stage.Status == StageStatus.Official)
-            {
-                // The admin confirmed the reset, so the Stage stops being Official. With nothing to recompute from, its
-                // stored output stays and the Stage is Stale.
-                if (stage.Kind == StageKind.Placement)
-                {
-                    ClearPlacementCommitments(trace);
-                }
-
-                stage.MarkComputed(now);
-                trace.Changed = true;
-                trace.StatusChanged = true;
-            }
-
-            MarkStale(stage, trace); // stored output can no longer be reproduced; it stays as it is
-            return true;
+            return EvaluateUncomputable(stage, mode, now, trace);
         }
 
         if (stage.Kind == StageKind.Placement && facts.Placement.Problem is { } problem)
         {
-            // An event never rewrites an Official Stage, so without match play the comparison is skipped rather than
-            // blocking the earlier changes this walk carries.
-            if (mode == FoldMode.KeepOfficial && stage.Status == StageStatus.Official)
-            {
-                return true;
-            }
-
-            trace.PlacementPlayProblem = problem; // never fall back to place order
-            return false;
+            return EvaluatePlacementProblem(stage, mode, problem, trace);
         }
 
         var computation = ComputeStage(stage, facts, tournament!);
@@ -495,20 +468,7 @@ public sealed partial class Series
 
         if (stage.Status == StageStatus.Pending || !same || (mode == FoldMode.ResetOfficial && stage.Status == StageStatus.Official))
         {
-            var statusBefore = stage.Status;
-
-            // Official reaches here only in ResetOfficial mode, so jobs never clear.
-            if (statusBefore == StageStatus.Official && stage.Kind == StageKind.Placement)
-            {
-                ClearPlacementCommitments(trace);
-            }
-
-            ApplyComputation(stage, computation);
-            stage.MarkComputed(now);
-
-            trace.Changed = true;
-            trace.StatusChanged |= statusBefore != StageStatus.Computed;
-            trace.Computed.Add(stage.Id);
+            ReplaceComputed(stage, computation, now, trace);
         }
         else if (stage.IsStale)
         {
@@ -517,6 +477,63 @@ public sealed partial class Series
         }
 
         return true;
+    }
+
+    // A Pending Stage that cannot compute stops the walk. Any other Stage keeps its stored output and goes Stale.
+    private bool EvaluateUncomputable(SeriesStage stage, FoldMode mode, DateTimeOffset now, FoldTrace trace)
+    {
+        if (stage.Status == StageStatus.Pending)
+        {
+            return false;
+        }
+
+        if (mode == FoldMode.ResetOfficial && stage.Status == StageStatus.Official)
+        {
+            // The admin confirmed the reset, so the Stage stops being Official. With nothing to recompute from, its
+            // stored output stays and the Stage is Stale.
+            if (stage.Kind == StageKind.Placement)
+            {
+                ClearPlacementCommitments(trace);
+            }
+
+            stage.MarkComputed(now);
+            trace.Changed = true;
+            trace.StatusChanged = true;
+        }
+
+        MarkStale(stage, trace); // stored output can no longer be reproduced; it stays as it is
+        return true;
+    }
+
+    // A placement problem stops the walk. An event never rewrites an Official Stage, so it skips the comparison instead,
+    // rather than blocking the earlier changes this walk carries.
+    private static bool EvaluatePlacementProblem(SeriesStage stage, FoldMode mode, string problem, FoldTrace trace)
+    {
+        if (mode == FoldMode.KeepOfficial && stage.Status == StageStatus.Official)
+        {
+            return true;
+        }
+
+        trace.PlacementPlayProblem = problem; // never fall back to place order
+        return false;
+    }
+
+    private void ReplaceComputed(SeriesStage stage, StageComputation computation, DateTimeOffset now, FoldTrace trace)
+    {
+        var statusBefore = stage.Status;
+
+        // Official reaches here only in ResetOfficial mode, so jobs never clear.
+        if (statusBefore == StageStatus.Official && stage.Kind == StageKind.Placement)
+        {
+            ClearPlacementCommitments(trace);
+        }
+
+        ApplyComputation(stage, computation);
+        stage.MarkComputed(now);
+
+        trace.Changed = true;
+        trace.StatusChanged |= statusBefore != StageStatus.Computed;
+        trace.Computed.Add(stage.Id);
     }
 
     // A Stage may compute when its tournament is Completed or Truncated with at least one result row, the previous Stage is
@@ -644,15 +661,12 @@ public sealed partial class Series
             return SameSet(stage.SurvivorOutcomes.Select(o => o.ToDraft()), computed.Outcomes, d => d.BowlerId);
         }
 
-        if (stage.Kind == StageKind.Placement)
-        {
-            return SameSet(_positions.Select(p => p.ToDraft(Finale?.FinalistCount)), computed.Positions, d => d.BowlerId);
-        }
-
-        return stage.SlotCount == computed.SlotCount
-            && SameSet(StoredDrafts(stage.Id), computed.Entries, d => d.BowlerId)
-            && stage.Overrides.OrderBy(o => o.Id).Select(o => new OverrideEffect(o.Id, o.Applied))
-                .SequenceEqual(computed.OverrideEffects.OrderBy(e => e.OverrideId));
+        return stage.Kind == StageKind.Placement
+            ? SameSet(_positions.Select(p => p.ToDraft(Finale?.FinalistCount)), computed.Positions, d => d.BowlerId)
+            : stage.SlotCount == computed.SlotCount
+                && SameSet(StoredDrafts(stage.Id), computed.Entries, d => d.BowlerId)
+                && stage.Overrides.OrderBy(o => o.Id).Select(o => new OverrideEffect(o.Id, o.Applied))
+                    .SequenceEqual(computed.OverrideEffects.OrderBy(e => e.OverrideId));
     }
 
     private void ApplyComputation(SeriesStage stage, StageComputation computed)

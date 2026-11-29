@@ -191,14 +191,12 @@ public sealed partial class Series
             return target.Errors;
         }
 
-        if (_fieldEntries.Exists(e => e.BowlerId == bowlerId))
+        return (_fieldEntries.Exists(e => e.BowlerId == bowlerId), _pointsListOverrides.Exists(o => o.BowlerId == bowlerId)) switch
         {
-            return SeriesAdvancementErrors.BowlerAlreadyInField;
-        }
-
-        return _pointsListOverrides.Exists(o => o.BowlerId == bowlerId)
-            ? SeriesAdvancementErrors.OverrideExists
-            : ApplyPointsListOverride(OverrideKind.Add, bowlerId, points, reason, createdBy, facts, now);
+            (true, _) => SeriesAdvancementErrors.BowlerAlreadyInField,
+            (_, true) => SeriesAdvancementErrors.OverrideExists,
+            _ => ApplyPointsListOverride(OverrideKind.Add, bowlerId, points, reason, createdBy, facts, now),
+        };
     }
 
     /// <summary>Removes a bowler the calculation put on the point list and bars them from it, then recomputes inline.</summary>
@@ -214,14 +212,12 @@ public sealed partial class Series
             return target.Errors;
         }
 
-        if (_pointsListOverrides.Exists(o => o.BowlerId == bowlerId))
+        return (_pointsListOverrides.Exists(o => o.BowlerId == bowlerId), _fieldEntries.Exists(e => e.IsBackfill && e.BowlerId == bowlerId)) switch
         {
-            return SeriesAdvancementErrors.OverrideExists;
-        }
-
-        return _fieldEntries.Exists(e => e.IsBackfill && e.BowlerId == bowlerId)
-            ? ApplyPointsListOverride(OverrideKind.Clear, bowlerId, null, reason, createdBy, facts, now)
-            : SeriesAdvancementErrors.BowlerNotInSlot;
+            (true, _) => SeriesAdvancementErrors.OverrideExists,
+            (_, false) => SeriesAdvancementErrors.BowlerNotInSlot,
+            _ => ApplyPointsListOverride(OverrideKind.Clear, bowlerId, null, reason, createdBy, facts, now),
+        };
     }
 
     /// <summary>Removes a pick and recomputes inline. A missing pick returns success, so a retry never conflicts.</summary>
@@ -259,14 +255,13 @@ public sealed partial class Series
     private ErrorOr<Success> PointsListOverrideTarget(int expectedVersion)
     {
         var version = EnsureVersion(expectedVersion);
-        if (version.IsError)
-        {
-            return version.Errors;
-        }
 
-        return PointsListStatus == StageStatus.Computed
-            ? Result.Success
-            : SeriesAdvancementErrors.PointsListNotEditable(PointsListStatus);
+        return (version.IsError, PointsListStatus == StageStatus.Computed) switch
+        {
+            (true, _) => version.Errors,
+            (_, false) => SeriesAdvancementErrors.PointsListNotEditable(PointsListStatus),
+            _ => Result.Success,
+        };
     }
 
     private ErrorOr<AdvanceResult> ApplyPointsListOverride(
@@ -311,46 +306,13 @@ public sealed partial class Series
 
         if (computation is null)
         {
-            if (PointsListStatus == StageStatus.Pending)
-            {
-                // A list that was reset and cannot be calculated holds nobody.
-                if (_fieldEntries.RemoveAll(e => e.IsBackfill) > 0)
-                {
-                    trace.Changed = true;
-                }
-
-                BackfillAsOf = null;
-
-                return;
-            }
-
-            // The list cannot be rebuilt: its entries stay, minus anyone who now qualifies outright.
-            var qualified = BowlersQualifiedBefore(int.MaxValue);
-            if (_fieldEntries.RemoveAll(e => e.IsBackfill && qualified.Contains(e.BowlerId)) > 0)
-            {
-                trace.Changed = true;
-            }
-
-            if (mode == FoldMode.ResetOfficial && PointsListStatus == StageStatus.Official)
-            {
-                SetPointsListComputed(now);
-                trace.Changed = true;
-                trace.StatusChanged = true;
-            }
-
-            MarkPointsListStale(trace);
-
+            EvaluateUncomputablePointsList(mode, now, trace);
             return;
         }
 
-        var same = BackfillAsOf == computation.AsOf
-            && SameSet(StoredDrafts(null), computation.Entries, d => d.BowlerId)
-            && _pointsListOverrides.OrderBy(o => o.Id).Select(o => new OverrideEffect(o.Id, o.Applied))
-                .SequenceEqual(computation.Effects.OrderBy(e => e.OverrideId));
-
         if (PointsListStatus == StageStatus.Official && mode == FoldMode.KeepOfficial)
         {
-            if (!same)
+            if (!SameAsStored(computation))
             {
                 MarkPointsListStale(trace);
             }
@@ -358,28 +320,72 @@ public sealed partial class Series
             return;
         }
 
-        if (PointsListStatus == StageStatus.Pending || !same
+        if (PointsListStatus == StageStatus.Pending || !SameAsStored(computation)
             || (mode == FoldMode.ResetOfficial && PointsListStatus == StageStatus.Official))
         {
-            var statusBefore = PointsListStatus;
-
-            BackfillAsOf = computation.AsOf;
-            SyncEntries(null, computation.Entries);
-
-            foreach (var effect in computation.Effects)
-            {
-                _pointsListOverrides.Single(o => o.Id == effect.OverrideId).Applied = effect.Applied;
-            }
-
-            SetPointsListComputed(now);
-            trace.Changed = true;
-            trace.StatusChanged |= statusBefore != StageStatus.Computed;
+            ReplacePointsList(computation, now, trace);
         }
         else if (PointsListIsStale)
         {
             PointsListIsStale = false;
             trace.Changed = true;
         }
+    }
+
+    // A list that cannot be calculated. A Pending list holds nobody; otherwise its entries stay, minus anyone who now qualifies.
+    private void EvaluateUncomputablePointsList(FoldMode mode, DateTimeOffset now, FoldTrace trace)
+    {
+        if (PointsListStatus == StageStatus.Pending)
+        {
+            // A list that was reset and cannot be calculated holds nobody.
+            if (_fieldEntries.RemoveAll(e => e.IsBackfill) > 0)
+            {
+                trace.Changed = true;
+            }
+
+            BackfillAsOf = null;
+
+            return;
+        }
+
+        // The list cannot be rebuilt: its entries stay, minus anyone who now qualifies outright.
+        var qualified = BowlersQualifiedBefore(int.MaxValue);
+        if (_fieldEntries.RemoveAll(e => e.IsBackfill && qualified.Contains(e.BowlerId)) > 0)
+        {
+            trace.Changed = true;
+        }
+
+        if (mode == FoldMode.ResetOfficial && PointsListStatus == StageStatus.Official)
+        {
+            SetPointsListComputed(now);
+            trace.Changed = true;
+            trace.StatusChanged = true;
+        }
+
+        MarkPointsListStale(trace);
+    }
+
+    private bool SameAsStored(PointsListComputation computation)
+        => BackfillAsOf == computation.AsOf
+            && SameSet(StoredDrafts(null), computation.Entries, d => d.BowlerId)
+            && _pointsListOverrides.OrderBy(o => o.Id).Select(o => new OverrideEffect(o.Id, o.Applied))
+                .SequenceEqual(computation.Effects.OrderBy(e => e.OverrideId));
+
+    private void ReplacePointsList(PointsListComputation computation, DateTimeOffset now, FoldTrace trace)
+    {
+        var statusBefore = PointsListStatus;
+
+        BackfillAsOf = computation.AsOf;
+        SyncEntries(null, computation.Entries);
+
+        foreach (var effect in computation.Effects)
+        {
+            _pointsListOverrides.Single(o => o.Id == effect.OverrideId).Applied = effect.Applied;
+        }
+
+        SetPointsListComputed(now);
+        trace.Changed = true;
+        trace.StatusChanged |= statusBefore != StageStatus.Computed;
     }
 
     private sealed record PointsListComputation(
@@ -408,9 +414,7 @@ public sealed partial class Series
         var inField = BowlersQualifiedBefore(int.MaxValue);
 
         var adds = _pointsListOverrides.Where(o => o.Kind == OverrideKind.Add && !inField.Contains(o.BowlerId)).ToList();
-        var effects = _pointsListOverrides
-            .Select(o => new OverrideEffect(o.Id, !inField.Contains(o.BowlerId)))
-            .ToList();
+        var effects = _pointsListOverrides.ConvertAll(o => new OverrideEffect(o.Id, !inField.Contains(o.BowlerId)));
         var entries = adds.ConvertAll(o => new FieldEntryDraft(o.BowlerId, null, null, o.Points, true));
 
         var open = qualifying.Sum(VacanciesOf) - adds.Count;

@@ -40,16 +40,12 @@ internal static class SeriesPayoutRules
 
     public static Error? MakeFinaleOfficialBlocker(bool placementOfficial, bool placementStale, bool orderEntered)
     {
-        if (!placementOfficial)
+        return (placementOfficial, placementStale, orderEntered) switch
         {
-            return SeriesPayoutErrors.PlacementNotOfficial;
-        }
-
-        if (placementStale)
-        {
-            return SeriesPayoutErrors.PlacementStale;
-        }
-
-        return orderEntered ? null : SeriesPayoutErrors.OrderNotEntered;
+            (false, _, _) => SeriesPayoutErrors.PlacementNotOfficial,
+            (_, true, _) => SeriesPayoutErrors.PlacementStale,
+            (_, _, false) => SeriesPayoutErrors.OrderNotEntered,
+            _ => null,
+        };
     }
 }
