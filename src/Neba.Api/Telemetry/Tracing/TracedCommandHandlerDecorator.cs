@@ -3,6 +3,7 @@ using System.Diagnostics;
 using ErrorOr;
 
 using Neba.Api.Clock;
+using Neba.Api.Domain;
 using Neba.Api.Messaging;
 
 namespace Neba.Api.Telemetry.Tracing;
@@ -46,7 +47,9 @@ internal sealed class TracedCommandHandlerDecorator<TCommand, TResponse>(
                 activity?.SetTag("command.success", false);
                 activity?.SetTag("error.count", result.Errors.Count);
                 activity?.SetTag("error.codes", string.Join(",", result.Errors.Select(e => e.Code)));
-                activity?.SetStatus(ActivityStatusCode.Error, result.FirstError.Description);
+                var first = result.FirstError;
+                var namesPeople = first.Metadata?.ContainsKey(ErrorMetadataKeys.ContainsPersonalData) == true;
+                activity?.SetStatus(ActivityStatusCode.Error, namesPeople ? first.Code : first.Description);
 
                 _logger.LogCommandExecutionReturnedErrors(
                     _commandType,

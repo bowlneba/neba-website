@@ -1,5 +1,8 @@
 using ErrorOr;
 
+using Neba.Api.Contracts.Series;
+using Neba.Api.Domain;
+
 namespace Neba.Api.Features.Series.Domain;
 
 internal static class SeriesAdvancementErrors
@@ -23,12 +26,16 @@ internal static class SeriesAdvancementErrors
         description: "Advancement for this Series is running. Try again in a moment.");
 
     /// <summary>The field name a client matches: the Series did not change, so it must not treat this as a stale page.</summary>
-    public const string PlacementPlayKey = "Series.PlacementPlay";
+    public const string PlacementPlayKey = SeriesFieldNames.PlacementPlay;
 
     public static Error PlacementPlayUnavailable(string problem) => Error.Conflict(
         code: "Series.Placement.MatchPlayUnavailable",
         description: $"Match play results for the Placement tournament could not be read, so nothing was changed. {problem}",
-        metadata: new Dictionary<string, object> { { SeriesErrors.PropertyKey, PlacementPlayKey } });
+        metadata: new Dictionary<string, object>
+        {
+            { SeriesErrors.PropertyKey, PlacementPlayKey },
+            { ErrorMetadataKeys.ContainsPersonalData, true },
+        });
 
     public static Error StageNotFound(SeriesStageId id) => Error.NotFound(
         code: "Series.Advancement.StageNotFound",

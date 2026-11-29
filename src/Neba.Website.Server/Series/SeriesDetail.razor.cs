@@ -5,6 +5,7 @@ using ErrorOr;
 using Microsoft.AspNetCore.Authorization;
 
 using Neba.Api.Contracts.Security;
+using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.CreateStageOverride;
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
@@ -295,7 +296,7 @@ public partial class SeriesDetail
 
         // Match play that cannot be read is also a 409, but the page is not out of date: the caller shows it as a failure.
         if (result.FirstError.Type == ErrorType.Conflict
-            && !result.FirstError.GetFieldErrors().Any(error => error.Name == "Series.PlacementPlay"))
+            && !result.FirstError.GetFieldErrors().Any(error => error.Name == SeriesFieldNames.PlacementPlay))
         {
             ToastService.Show("Series Changed", result.FirstError.Description, NotifySeverity.Warning);
             await LoadAdvancementAsync();
