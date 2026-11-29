@@ -588,7 +588,8 @@ public sealed partial class Series
     }
 
     private int VacanciesOf(SeriesStage stage)
-        => (stage.SlotCount ?? 0) - _fieldEntries.Count(e => e.SourceStageId == stage.Id && !e.ViaOverride);
+        => SeriesAdvancementRules.Vacancies(
+            stage.SlotCount ?? 0, _fieldEntries.Count(e => e.SourceStageId == stage.Id && !e.ViaOverride));
 
     private HashSet<BowlerId> BowlersQualifiedBefore(int order)
     {

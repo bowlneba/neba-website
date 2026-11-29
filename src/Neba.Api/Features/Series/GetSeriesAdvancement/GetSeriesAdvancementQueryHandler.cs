@@ -162,7 +162,8 @@ internal sealed class GetSeriesAdvancementQueryHandler(
             : null;
 
         int? vacancies = qualifying.TrueForAll(s => s.SlotCount is not null)
-            ? qualifying.Sum(s => s.SlotCount!.Value - rows.FieldEntries.Count(e => e.SourceStageId == s.StageId && !e.ViaOverride))
+            ? qualifying.Sum(s => SeriesAdvancementRules.Vacancies(
+                s.SlotCount!.Value, rows.FieldEntries.Count(e => e.SourceStageId == s.StageId && !e.ViaOverride)))
             : null;
 
         return new AdvancementPointsListDto
@@ -178,9 +179,11 @@ internal sealed class GetSeriesAdvancementQueryHandler(
             VacancyCount = vacancies,
             ComputedAt = header.PointsListComputedAt,
             OfficialAt = header.PointsListOfficialAt,
-            CanMakeOfficial = header.PointsListStatus == StageStatus.Computed
-                && !header.PointsListIsStale
-                && qualifying.TrueForAll(s => s.Status == StageStatus.Official),
+            CanMakeOfficial = SeriesAdvancementRules.MakePointsListOfficialBlocker(
+                header.PointsListStatus,
+                header.PointsListIsStale,
+                SeriesAdvancementRules.FirstUnofficialEarlierOrder(
+                    rows.Stages.Select(s => (s.Order, s.Status)), last.Order + 1)) is null,
             Entries = [.. rows.FieldEntries
                 .Where(e => e.SourceStageId is null)
                 .InFieldOrder(

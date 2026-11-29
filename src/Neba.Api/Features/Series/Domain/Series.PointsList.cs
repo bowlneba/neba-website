@@ -118,20 +118,11 @@ public sealed partial class Series
     /// <summary>Why the point list cannot be made Official, or null when it can.</summary>
     public Error? MakePointsListOfficialBlocker()
     {
-        if (PointsListStatus != StageStatus.Computed)
-        {
-            return SeriesAdvancementErrors.PointsListNotComputed;
-        }
-
-        if (PointsListIsStale)
-        {
-            return SeriesAdvancementErrors.PointsListStale;
-        }
-
-        var unofficial = SeriesAdvancementRules.FirstUnofficialEarlierOrder(
-            _stages.Select(s => (s.Order, s.Status)), (LastQualifyingStage?.Order ?? 0) + 1);
-
-        return unofficial is { } order ? SeriesAdvancementErrors.OfficialEarlierStageNotOfficial(order) : null;
+        return SeriesAdvancementRules.MakePointsListOfficialBlocker(
+            PointsListStatus,
+            PointsListIsStale,
+            SeriesAdvancementRules.FirstUnofficialEarlierOrder(
+                _stages.Select(s => (s.Order, s.Status)), (LastQualifyingStage?.Order ?? 0) + 1));
     }
 
     /// <summary>Marks the point list Official. A list that is already Official is left alone.</summary>

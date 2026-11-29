@@ -42,6 +42,31 @@ internal static class SeriesAdvancementRules
     }
 
     /// <summary>
+    /// Why the point list cannot be made Official, or null when it can. Shared by the make-official write and the
+    /// advancement read. An Official list is not checked here.
+    /// </summary>
+    public static Error? MakePointsListOfficialBlocker(StageStatus status, bool isStale, int? firstUnofficialEarlierOrder)
+    {
+        if (status != StageStatus.Computed)
+        {
+            return SeriesAdvancementErrors.PointsListNotComputed;
+        }
+
+        if (isStale)
+        {
+            return SeriesAdvancementErrors.PointsListStale;
+        }
+
+        return firstUnofficialEarlierOrder is { } order
+            ? SeriesAdvancementErrors.OfficialEarlierStageNotOfficial(order)
+            : null;
+    }
+
+    /// <summary>The slots a Qualifying tournament left open. A bowler added by override takes none of them.</summary>
+    public static int Vacancies(int slotCount, int filledSlots)
+        => slotCount - filledSlots;
+
+    /// <summary>
     /// Why a chosen tournament cannot date the point list, or null when it can. Shared by the Series write, the
     /// calculation and the admin read.
     /// </summary>
