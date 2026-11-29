@@ -10,6 +10,7 @@ public sealed record FieldEntryResponse
     public required string BowlerName { get; init; }
 
     /// <summary>The Series tournament the bowler came from.</summary>
+    /// <example>01JSTX1234567890ABCDEFGHIL</example>
     public required string SourceStageId { get; init; }
 
     /// <summary>The place in the source tournament.</summary>

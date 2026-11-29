@@ -1,5 +1,7 @@
 using FastEndpoints;
 
+using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount;
+
 namespace Neba.Api.Features.Tournaments.EditTournamentSponsorAmount;
 
 internal sealed class EditTournamentSponsorAmountSummary : Summary<EditTournamentSponsorAmountEndpoint>
@@ -8,6 +10,13 @@ internal sealed class EditTournamentSponsorAmountSummary : Summary<EditTournamen
     {
         Summary = "Changes a tournament sponsor's amount.";
         Description = "Updates the sponsorship amount of a sponsor already attached to a tournament, without removing and re-adding it. Requires the Tournaments.ManageSponsors permission.";
+
+        ExampleRequest = new EditTournamentSponsorAmountRequest
+        {
+            Id = "01JSTX1234567890ABCDEFGHIK",
+            SponsorId = "01JSTX1234567890ABCDEFGHIM",
+            Sponsor = new EditTournamentSponsorAmountInput { SponsorshipAmount = 750m },
+        };
 
         Response(204, "Sponsorship amount updated.");
         Response(400, "Tournament ID, sponsor ID or sponsorship amount failed structural validation.");

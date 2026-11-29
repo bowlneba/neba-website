@@ -13,6 +13,8 @@ internal sealed class GetPrizeFundSummary : Summary<GetPrizeFundEndpoint>
         Summary = "Gets a Series' prize fund and saved payouts.";
         Description = "Lists each Series Position that has a prize amount or a saved payout, with the Version to send on writes and the number of positions to offer. Requires the Series.ManagePayouts permission.";
 
+        ExampleRequest = new GetPrizeFundRequest { SeriesId = "01JSTX1234567890ABCDEFGHIK" };
+
         Response(200, "The prize fund.",
             contentType: MediaTypeNames.Application.Json,
             example: new PrizeFundResponse

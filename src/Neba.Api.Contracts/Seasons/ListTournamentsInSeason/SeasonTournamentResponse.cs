@@ -45,6 +45,7 @@ public sealed record SeasonTournamentResponse
     /// <summary>
     /// True when the tournament counts toward season stats.
     /// </summary>
+    /// <example>true</example>
     public required bool StatsEligible { get; init; }
 
     /// <summary>

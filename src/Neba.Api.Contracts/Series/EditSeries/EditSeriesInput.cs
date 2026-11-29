@@ -17,8 +17,10 @@ public sealed record EditSeriesInput
     public SeriesFinaleInput? Finale { get; init; }
 
     /// <summary>The tournament whose end date the Bowler of the Year point list uses, or null for the last Qualifying tournament.</summary>
+    /// <example>01JSTX1234567890ABCDEFGHIL</example>
     public string? PointsListTournamentId { get; init; }
 
     /// <summary>True to change that tournament although the point list is Official; the list returns to Computed.</summary>
+    /// <example>false</example>
     public bool ConfirmResetPointsList { get; init; }
 }

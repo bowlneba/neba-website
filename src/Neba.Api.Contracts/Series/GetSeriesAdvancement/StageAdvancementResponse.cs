@@ -25,6 +25,7 @@ public sealed record StageAdvancementResponse
     public DateTimeOffset? ComputedAt { get; init; }
 
     /// <summary>True when the tournament is Computed, not stale, and every earlier tournament is Official (and, for a Survivor or Placement tournament, the Bowler of the Year point list is Official). A person can mark it Official.</summary>
+    /// <example>true</example>
     public required bool CanMakeOfficial { get; init; }
 
     /// <summary>When the tournament became Official.</summary>

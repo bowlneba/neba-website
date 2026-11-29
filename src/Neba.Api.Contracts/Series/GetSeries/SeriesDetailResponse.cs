@@ -19,12 +19,15 @@ public sealed record SeriesDetailResponse
     public required bool IsLocked { get; init; }
 
     /// <summary>The tournament whose end date the Bowler of the Year point list uses. Null means the last Qualifying tournament.</summary>
+    /// <example>01JSTX1234567890ABCDEFGHIL</example>
     public string? PointsListTournamentId { get; init; }
 
     /// <summary>The point list's status name: Pending, Computed or Official. Changing the tournament of an Official list needs confirmation.</summary>
+    /// <example>Computed</example>
     public required string PointsListStatus { get; init; }
 
     /// <summary>True while that tournament can still change, even on a locked Series.</summary>
+    /// <example>true</example>
     public required bool CanChangePointsListTournament { get; init; }
 
     /// <summary>The Finale, or null when the Series has none.</summary>
