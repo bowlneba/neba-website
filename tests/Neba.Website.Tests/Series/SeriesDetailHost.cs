@@ -245,7 +245,7 @@ internal sealed class SeriesDetailHost : IDisposable
 
     /// <summary>A 201 for Create point list override.</summary>
     public IApiResponse<CreatedPointsListOverrideResponse> CreatedPointsListOverride(string overrideId = "ov-new", int version = 99)
-        => Track(Stub(HttpStatusCode.Created, new CreatedPointsListOverrideResponse { OverrideId = overrideId, Version = version }));
+        => Track(Stub(HttpStatusCode.Created, CreatedPointsListOverrideResponseFactory.Create(overrideId, version)));
 
     private static async Task<ApiException> RejectionAsync(HttpStatusCode status, string message, string name = "generalErrors")
     {

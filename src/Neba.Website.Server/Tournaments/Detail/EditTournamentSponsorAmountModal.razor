@@ -93,6 +93,12 @@
 
     private Task HandleCancelRequestedAsync()
     {
+        // Escape, X and the backdrop still reach here during a save; closing then would lose its result.
+        if (_isSubmitting)
+        {
+            return Task.CompletedTask;
+        }
+
         if (_isDirty)
         {
             _isCancelConfirmOpen = true;

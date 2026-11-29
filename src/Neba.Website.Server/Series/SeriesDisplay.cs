@@ -15,6 +15,16 @@ internal sealed record SquadSlot(DateOnly? Date, TimeOnly? StartTime);
 /// <summary>What a Placement Stage says about the Finale.</summary>
 internal sealed record FinaleSlot(int? Count, DateOnly? Date, TimeOnly? StartTime);
 
+/// <summary>How the finalists are listed before the Finale is decided, so the group note can say so.</summary>
+public enum StandingsListing
+{
+    /// <summary>In position order.</summary>
+    ByPosition,
+
+    /// <summary>By last name, because their order is not decided.</summary>
+    ByLastName,
+}
+
 /// <summary>One bar in the "How the field narrows" chart.</summary>
 /// <param name="Label">The step name, such as "Qualifiers" or a tournament name.</param>
 /// <param name="Detail">The line under the name.</param>
@@ -612,7 +622,7 @@ internal static class SeriesDisplay
         };
     }
 
-    public static IReadOnlyList<SeriesStandingsGroup> StandingsGroups(IReadOnlyList<SeriesStandingViewModel> rows, bool listedByLastName)
+    public static IReadOnlyList<SeriesStandingsGroup> StandingsGroups(IReadOnlyList<SeriesStandingViewModel> rows, StandingsListing listing)
     {
         var finalists = rows.Where(r => r.IsFinalist).ToList();
         var rest = rows.Where(r => !r.IsFinalist).ToList();
@@ -622,7 +632,7 @@ internal static class SeriesDisplay
         }
 
         var decided = finalists.TrueForAll(r => r.Position is not null);
-        var order = listedByLastName ? ", listed by last name" : string.Empty;
+        var order = listing == StandingsListing.ByLastName ? ", listed by last name" : string.Empty;
         List<SeriesStandingsGroup> groups =
         [
             decided

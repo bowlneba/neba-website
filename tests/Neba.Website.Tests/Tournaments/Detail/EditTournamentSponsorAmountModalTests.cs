@@ -116,8 +116,8 @@ public sealed class EditTournamentSponsorAmountModalTests : IDisposable
     }
 
     [Theory(DisplayName = "Should disable Save when the amount is empty or above the maximum")]
-    [InlineData("")]
-    [InlineData("100000")]
+    [InlineData("", TestDisplayName = "empty")]
+    [InlineData("100000", TestDisplayName = "above the maximum")]
     public void Save_ShouldBeDisabled_WhenAmountInvalid(string value)
     {
         // Arrange
@@ -142,5 +142,59 @@ public sealed class EditTournamentSponsorAmountModalTests : IDisposable
 
         // Assert
         cut.Find("#sponsor-edit-amount").GetAttribute("max").ShouldBe("99999.99");
+    }
+
+#pragma warning disable VSTHRD003 // The test starts both tasks and holds the save open on purpose.
+    [Fact(DisplayName = "Should stay open when closed during a save")]
+    public async Task Close_ShouldBeIgnored_WhileSaving()
+    {
+        // Arrange
+        var save = new TaskCompletionSource<ErrorOr<Success>>();
+        var closed = false;
+        var cut = _ctx.Render<EditTournamentSponsorAmountModal>(p =>
+        {
+            p.Add(x => x.IsOpen, true);
+            p.Add(x => x.Sponsor, TournamentDetailSponsorViewModelFactory.Create(sponsorshipAmount: 500m));
+            p.Add(x => x.OnSubmitRequestedAsync, (_, _, _) => save.Task);
+            p.Add(x => x.OnClose, () => closed = true);
+        });
+        await cut.Find("#sponsor-edit-amount").InputAsync("900");
+        var submit = cut.Find("button.neba-btn-primary").ClickAsync();
+
+        // Act
+        await cut.Find("button.neba-modal-close").ClickAsync();
+
+        // Assert
+        closed.ShouldBeFalse();
+        cut.Markup.ShouldNotContain("Discard unsaved changes?");
+        save.SetResult(Result.Success);
+        await submit;
+    }
+#pragma warning restore VSTHRD003
+
+    [Fact(DisplayName = "Cancel should close at once when unchanged, and ask before discarding a typed amount")]
+    public async Task Cancel_ShouldCloseOrConfirm()
+    {
+        // Arrange
+        var closes = 0;
+        var cut = _ctx.Render<EditTournamentSponsorAmountModal>(p =>
+        {
+            p.Add(x => x.IsOpen, true);
+            p.Add(x => x.Sponsor, TournamentDetailSponsorViewModelFactory.Create(sponsorshipAmount: 500m));
+            p.Add(x => x.OnClose, () => closes++);
+        });
+        await cut.Find("button.neba-modal-close").ClickAsync();
+        var closedAtOnce = closes;
+        await cut.Find("#sponsor-edit-amount").InputAsync("900");
+        await cut.Find("button.neba-modal-close").ClickAsync();
+        var closedBeforeConfirm = closes;
+
+        // Act
+        await cut.Find(".confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        closedAtOnce.ShouldBe(1);
+        closedBeforeConfirm.ShouldBe(1);
+        closes.ShouldBe(2);
     }
 }

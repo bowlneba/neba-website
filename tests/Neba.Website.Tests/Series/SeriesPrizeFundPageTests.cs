@@ -155,4 +155,33 @@ public sealed class SeriesPrizeFundPageTests : IDisposable
         cut.Markup.ShouldContain("Unable to load the prize fund");
         cut.FindAll("button").ShouldContain(b => b.TextContent.Trim() == "Retry");
     }
+
+    [Fact(DisplayName = "Should show the permission message and call nothing for a visitor who may not manage payouts")]
+    public void Load_ShouldNotCallTheApi_WithoutPermission()
+    {
+        // Arrange
+        _host.Auth.SetPolicies(); // signed in, with no policy
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        cut.Find("p.neba-content-wrapper").TextContent.ShouldContain("permission to manage this prize fund");
+        _host.Api.VerifyNoOtherCalls();
+    }
+
+    [Fact(DisplayName = "Should offer Retry when only the prize fund fails to load")]
+    public void Load_ShouldOfferRetry_WhenTheFundFails()
+    {
+        // Arrange
+        _host.SetupSeries();
+        _host.SetupFundStatus(HttpStatusCode.InternalServerError);
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to load the prize fund");
+        cut.FindAll("button").ShouldContain(b => b.TextContent.Trim() == "Retry");
+    }
 }

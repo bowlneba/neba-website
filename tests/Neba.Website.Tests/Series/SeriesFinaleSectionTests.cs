@@ -150,4 +150,17 @@ public sealed class SeriesFinaleSectionTests : IDisposable
         // Assert
         cut.Find(".series-editor__row-error").TextContent.ShouldBe("The Finale must follow every Stage.");
     }
+
+    [Fact(DisplayName = "The finalist count hint should name the rounds it comes from and its limit")]
+    public void CountHint_ShouldExplainTheLimit()
+    {
+        // Arrange
+        var model = WithFinale();
+
+        // Act
+        var cut = Render(model);
+
+        // Assert
+        cut.FindAll(".series-editor__hint").Select(h => h.TextContent).ShouldContain("Top finishers of the Placement Round. No more than the last Survivor Round's count.");
+    }
 }

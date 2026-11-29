@@ -72,6 +72,11 @@
 
     protected override void OnParametersSet()
     {
+        if (IsOpen != _wasOpen)
+        {
+            _debounce?.Cancel(); // a search from the last opening must not fill this one
+        }
+
         if (IsOpen && !_wasOpen)
         {
             _choices = []; // each open starts clean

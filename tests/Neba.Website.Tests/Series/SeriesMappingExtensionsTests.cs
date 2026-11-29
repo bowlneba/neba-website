@@ -154,4 +154,24 @@ public sealed class SeriesMappingExtensionsTests
         logo.SizeInBytes.ShouldBe(2048);
         partialModel.Logo.ShouldBeNull();
     }
+
+    [Fact(DisplayName = "Detail should map the point list tournament, whether it can change and whether the list is Official")]
+    public void DetailToViewModel_ShouldMapPointsList()
+    {
+        // Arrange
+        var response = SeriesDetailResponseFactory.Create() with
+        {
+            PointsListTournamentId = "t-points",
+            CanChangePointsListTournament = false,
+            PointsListStatus = StageStatuses.Official,
+        };
+
+        // Act
+        var model = response.ToViewModel();
+
+        // Assert
+        model.PointsListTournamentId.ShouldBe("t-points");
+        model.CanChangePointsListTournament.ShouldBeFalse();
+        model.IsPointsListOfficial.ShouldBeTrue();
+    }
 }

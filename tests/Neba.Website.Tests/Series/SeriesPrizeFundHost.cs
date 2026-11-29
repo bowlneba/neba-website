@@ -87,6 +87,12 @@ internal sealed class SeriesPrizeFundHost : IDisposable
         Api.Setup(x => x.GetPrizeFundAsync(SeriesId, It.IsAny<CancellationToken>())).ReturnsAsync(response);
     }
 
+    public void SetupFundStatus(HttpStatusCode status)
+    {
+        var response = Track<PrizeFundResponse>(status, null);
+        Api.Setup(x => x.GetPrizeFundAsync(SeriesId, It.IsAny<CancellationToken>())).ReturnsAsync(response);
+    }
+
     /// <summary>Sets up the save; returns the requests it receives.</summary>
     public List<EditPrizeFundRequest> SetupSave(IApiResponse response)
     {

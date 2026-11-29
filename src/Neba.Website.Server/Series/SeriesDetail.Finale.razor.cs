@@ -193,17 +193,13 @@ public partial class SeriesDetail
                 dialog.IsFinale ? "Finale Official" : "Tournament Official",
                 dialog.IsFinale ? SeriesDisplay.FinaleMarkedMessage(count) : SeriesDisplay.PlacementMarkedMessage(count));
 
-            if (outcome == WriteOutcome.Failed && result.FirstError.Type == ErrorType.Validation)
+            if (outcome == WriteOutcome.Failed)
             {
-                _payoutDialogError = result.FirstError.Description;
+                _payoutDialogError = result.FirstError.Description; // typed amounts stay for another try
                 return;
             }
 
-            if (outcome == WriteOutcome.Failed)
-            {
-                ToastService.Show("Mark Official Failed", result.FirstError.Description, NotifySeverity.Error);
-            }
-            else if (outcome == WriteOutcome.Saved && placementId is not null)
+            if (outcome == WriteOutcome.Saved && placementId is not null)
             {
                 _expandedStageIds.Add(placementId);
             }
@@ -237,10 +233,10 @@ public partial class SeriesDetail
         return ApiExecutor.ExecuteAsync(ApiName, "MakeFinaleOfficial", ct => SeriesApi.MakeFinaleOfficialAsync(Id, request, ct));
     }
 
-    // ---- Dialog writes: a 422 stays in the dialog; a 409 toasts, reloads and closes ----
+    // ---- Dialog writes: a failure stays in the dialog; an out-of-date 409 toasts, reloads and closes ----
 
     private async Task<ErrorOr<Success>> SubmitDialogAsync(
-        string operation, Func<CancellationToken, Task<IApiResponse>> call, string title, string message, string failTitle)
+        string operation, Func<CancellationToken, Task<IApiResponse>> call, string title, string message)
     {
         if (_isWriting)
         {
@@ -252,18 +248,7 @@ public partial class SeriesDetail
         try
         {
             var result = await ApiExecutor.ExecuteAsync(ApiName, operation, call);
-            if (await SettleWriteAsync(result, title, message) != WriteOutcome.Failed)
-            {
-                return Result.Success;
-            }
-
-            if (result.FirstError.Type == ErrorType.Validation)
-            {
-                return result;
-            }
-
-            ToastService.Show(failTitle, result.FirstError.Description, NotifySeverity.Error);
-            return Result.Success;
+            return await SettleWriteAsync(result, title, message) == WriteOutcome.Failed ? result : Result.Success;
         }
         finally
         {
@@ -285,7 +270,7 @@ public partial class SeriesDetail
     {
         var request = new EditPayoutsRequest { Id = Id, Payouts = new EditPayoutsInput { Version = _version, Amounts = amounts } };
         return SubmitDialogAsync("EditPayouts", ct => SeriesApi.EditPayoutsAsync(Id, request, ct),
-            "Payouts Saved", SeriesDisplay.PayoutsSavedMessage, "Save Payouts Failed");
+            "Payouts Saved", SeriesDisplay.PayoutsSavedMessage);
     }
 
     // ---- Finalist replacement ----
@@ -311,7 +296,7 @@ public partial class SeriesDetail
             },
         };
         return SubmitDialogAsync("ReplaceFinalist", ct => SeriesApi.ReplaceFinalistAsync(Id, request, ct),
-            "Finalist Replaced", SeriesDisplay.FinalistReplacedMessage, "Replace Failed");
+            "Finalist Replaced", SeriesDisplay.FinalistReplacedMessage);
     }
 
     // ---- Finale finishing order ----
@@ -332,6 +317,6 @@ public partial class SeriesDetail
             FinishingOrder = new SetFinaleOrderInput { Version = _version, BowlerIds = bowlerIds, ConfirmChangeOfficial = change == FinaleOrderChange.ChangeOfficial },
         };
         return SubmitDialogAsync("SetFinaleOrder", ct => SeriesApi.SetFinaleOrderAsync(Id, request, ct),
-            "Order Saved", SeriesDisplay.OrderSavedMessage, "Save Order Failed");
+            "Order Saved", SeriesDisplay.OrderSavedMessage);
     }
 }

@@ -141,4 +141,17 @@ public sealed class AddTournamentSponsorModalTests : IDisposable
         addedCount.ShouldBe(0);
         cut.Find(".neba-alert").ShouldNotBeNull();
     }
+
+    [Fact(DisplayName = "Should limit the amount input to the maximum")]
+    public void Render_ShouldSetMaxOnAmountInput()
+    {
+        // Arrange
+        var sponsor = SponsorSummaryResponseFactory.Create().ToViewModel();
+
+        // Act
+        var cut = Render([sponsor]);
+
+        // Assert
+        cut.Find("input[type=number]").GetAttribute("max").ShouldBe("99999.99");
+    }
 }

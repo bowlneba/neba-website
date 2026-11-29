@@ -127,7 +127,7 @@ public sealed class ManageTournamentSponsorsTests : IDisposable
 
         // Assert
         var link = cut.Find(".mts-row__amount");
-        link.GetAttribute("aria-label").ShouldBe("Edit added money for Kegel");
+        link.GetAttribute("aria-label").ShouldStartWith("Edit added money for Kegel, now $");
         link.TextContent.ShouldBe("$2,500");
     }
 
@@ -239,5 +239,18 @@ public sealed class ManageTournamentSponsorsTests : IDisposable
         // Assert
         changedCount.ShouldBe(0);
         cut.Find(".neba-alert").ShouldNotBeNull();
+    }
+
+    [Fact(DisplayName = "Should show cents when an amount has them")]
+    public void Render_ShouldShowCents()
+    {
+        // Arrange
+        var sponsor = TournamentDetailSponsorViewModelFactory.Create(sponsorshipAmount: 175.50m);
+
+        // Act
+        var cut = Render([sponsor]);
+
+        // Assert
+        cut.Find(".mts-row__amount").TextContent.ShouldBe("$175.50");
     }
 }

@@ -52,7 +52,7 @@
                             }
                         </div>
                         <div class="mts-row__meta">
-                            <button type="button" class="mts-row__amount" aria-label="@("Edit added money for " + sponsor.Name)" @onclick="() => RequestEditAmount(sponsor)">@sponsor.SponsorshipAmount.ToString("C0", CultureInfo.GetCultureInfo("en-US"))</button> added money
+                            <button type="button" class="mts-row__amount" aria-label="@("Edit added money for " + sponsor.Name + ", now " + Money(sponsor.SponsorshipAmount))" @onclick="() => RequestEditAmount(sponsor)">@Money(sponsor.SponsorshipAmount)</button> added money
                         </div>
                     </div>
                     <button type="button" class="mts-row__remove" aria-label="@("Remove " + sponsor.Name)" @onclick="() => RequestRemove(sponsor)">Remove</button>
@@ -121,6 +121,9 @@
     private TournamentDetailSponsorViewModel? _removeTarget;
     private TournamentDetailSponsorViewModel? _editTarget;
     private IReadOnlyCollection<SponsorSummaryViewModel> _availableSponsors = [];
+
+    private static string Money(decimal amount)
+        => amount.ToString(amount == decimal.Truncate(amount) ? "C0" : "C2", CultureInfo.GetCultureInfo("en-US"));
 
     private string RemoveMessage =>
         _removeTarget is null

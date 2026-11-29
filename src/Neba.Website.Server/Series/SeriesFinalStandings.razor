@@ -1,5 +1,5 @@
 <div class="series-standings">
-    @foreach (var group in SeriesDisplay.StandingsGroups(Rows, ListedByLastName))
+    @foreach (var group in SeriesDisplay.StandingsGroups(Rows, Listing))
     {
         var isOpen = OpenGroups.Contains(group.Key);
         var panelId = "series-standings-" + group.Key;
@@ -55,5 +55,5 @@
     [Parameter] public string? ChampionBowlerId { get; set; }
 
     /// <summary>The public read lists hidden finalists by last name.</summary>
-    [Parameter] public bool ListedByLastName { get; set; }
+    [Parameter] public StandingsListing Listing { get; set; }
 }

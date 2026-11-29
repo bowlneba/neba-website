@@ -164,4 +164,54 @@ public sealed class SeriesFinaleOfficialTests : IDisposable
         cut.Markup.ShouldContain("Discard changes?");
         cut.FindAll(OrderSave).Count.ShouldBe(1);
     }
+
+    [Fact(DisplayName = "Discarding a changed order should close the pop-up")]
+    public async Task Order_ShouldClose_AfterDiscard()
+    {
+        // Arrange
+        var cut = RenderAs(_host.SignInAsManager, Finale());
+        await cut.Find(OrderButton).ClickAsync();
+        await ChooseAsync(cut, 1, "f1");
+        await cut.FindAll("button").Last(b => b.TextContent.Trim() == "Cancel").ClickAsync();
+
+        // Act
+        await cut.Find(ConfirmButton).ClickAsync();
+
+        // Assert
+        cut.FindAll(OrderSave).ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A failed save should stay in the order pop-up with the API's reason")]
+    public async Task Order_ShouldKeepModal_OnFailure()
+    {
+        // Arrange
+        _host.SetupFinaleOrder(_host.FailedWrite(System.Net.HttpStatusCode.InternalServerError));
+        var cut = RenderAs(_host.SignInAsManager, Finale());
+        await cut.Find(OrderButton).ClickAsync();
+        await ChooseAsync(cut, 1, "f1");
+        await ChooseAsync(cut, 2, "f2");
+
+        // Act
+        await cut.Find(OrderSave).ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("Couldn't save the order");
+        cut.FindAll(OrderSave).Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A failed Mark Finale official should stay in the confirmation with the reason")]
+    public async Task MarkFinale_ShouldKeepDialog_OnFailure()
+    {
+        // Arrange
+        _host.SetupMakeFinaleOfficial(await _host.RejectedWriteAsync(System.Net.HttpStatusCode.UnprocessableEntity, "Not yet."));
+        var cut = RenderAs(_host.SignInAsManager, Finale(entered: true));
+        await cut.Find(MarkButton).ClickAsync();
+
+        // Act
+        await cut.Find(ConfirmButton).ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("Not yet.");
+        cut.FindAll(ConfirmButton).Count.ShouldBe(1);
+    }
 }

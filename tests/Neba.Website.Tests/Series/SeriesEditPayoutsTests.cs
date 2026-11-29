@@ -126,4 +126,41 @@ public sealed class SeriesEditPayoutsTests : IDisposable
         cut.Markup.ShouldContain("Discard changes?");
         cut.FindAll(Save).Count.ShouldBe(1);
     }
+
+    [Fact(DisplayName = "A failed save should stay in Edit payouts with the typed amount")]
+    public async Task EditPayouts_ShouldKeepModal_OnServerError()
+    {
+        // Arrange
+        _host.SetupEditPayouts(_host.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = RenderAs(_host.SignInAsManager);
+        await cut.Find(EditButton).ClickAsync();
+        await TypeAsync(cut, "175");
+
+        // Act
+        await cut.Find(Save).ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("Couldn't save the payouts");
+        cut.Find("input[aria-label='Amount for 2nd, Bo Two']").GetAttribute("value").ShouldBe("175");
+    }
+
+    [Fact(DisplayName = "Edit payouts should close at once when unchanged, and after Discard when changed")]
+    public async Task EditPayouts_ShouldClose_AfterDiscardOrWhenUnchanged()
+    {
+        // Arrange
+        var cut = RenderAs(_host.SignInAsManager);
+        await cut.Find(EditButton).ClickAsync();
+        await cut.FindAll("button").Last(b => b.TextContent.Trim() == "Cancel").ClickAsync();
+        var closedAtOnce = cut.FindAll(Save).Count == 0;
+        await cut.Find(EditButton).ClickAsync();
+        await TypeAsync(cut, "175");
+        await cut.FindAll("button").Last(b => b.TextContent.Trim() == "Cancel").ClickAsync();
+
+        // Act
+        await cut.Find(".confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        closedAtOnce.ShouldBeTrue();
+        cut.FindAll(Save).ShouldBeEmpty();
+    }
 }

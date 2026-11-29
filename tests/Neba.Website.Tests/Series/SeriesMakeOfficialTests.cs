@@ -398,4 +398,35 @@ public sealed class SeriesMakeOfficialTests : IDisposable
         whileInvalid.ShouldBeTrue();
         cut.Find(ConfirmButton).HasAttribute("disabled").ShouldBeFalse();
     }
+
+    [Fact(DisplayName = "A failed Placement mark should keep the typed amounts in the confirmation")]
+    public async Task Placement_ShouldKeepTypedAmounts_OnServerError()
+    {
+        // Arrange
+        _host.SetupMakeOfficial("p1", _host.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+        await TypeAsync(cut, "5th", "Ann Five", "225");
+
+        // Act
+        await cut.Find(ConfirmButton).ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("An unexpected error occurred.");
+        cut.Find("input[aria-label='Amount for 5th, Ann Five']").GetAttribute("value").ShouldBe("225");
+    }
+
+    [Fact(DisplayName = "Discarding typed amounts should close the confirmation")]
+    public async Task Placement_ShouldClose_AfterDiscard()
+    {
+        // Arrange
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+        await TypeAsync(cut, "5th", "Ann Five", "225");
+        await cut.Find(CancelButton).ClickAsync();
+
+        // Act
+        await cut.FindAll("button").Single(b => b.TextContent.Trim() == "Discard").ClickAsync();
+
+        // Assert
+        cut.FindAll(".payout-list").ShouldBeEmpty();
+    }
 }

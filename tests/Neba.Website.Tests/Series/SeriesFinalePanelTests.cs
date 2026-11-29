@@ -176,4 +176,38 @@ public sealed class SeriesFinalePanelTests : IDisposable
         cut.Markup.ShouldContain("Discard changes?");
         cut.FindAll(ReplaceSave).Count.ShouldBe(1);
     }
+
+    [Fact(DisplayName = "Discarding a chosen replacement should close the pop-up")]
+    public async Task Replace_ShouldClose_AfterDiscard()
+    {
+        // Arrange
+        var cut = RenderAs(_host.SignInAsManager, Finale());
+        await ReplaceAsync(cut, "Fin One");
+        var picker = cut.FindComponent<NebaAutocomplete<string, PositionViewModel>>();
+        await cut.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync("b4"));
+        await cut.FindAll(".finale-replace button").Single(b => b.TextContent.Trim() == "Cancel").ClickAsync();
+
+        // Act
+        await cut.Find(".confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        cut.FindAll(ReplaceSave).ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Once an order is entered, Replace should still open the pop-up for that finalist")]
+    public async Task Replace_ShouldBeOffered_AfterAnOrderIsEntered()
+    {
+        // Arrange
+        var advancement = Finale();
+        var cut = RenderAs(_host.SignInAsManager, advancement with
+        {
+            Positions = [.. advancement.Positions.Select(p => p.IsFinalist == true ? p with { FinalePosition = p.Position } : p)],
+        });
+
+        // Act
+        await cut.FindAll("button.series-finale-panel__link").Single(b => b.TextContent.Trim() == "Replace Fin One").ClickAsync();
+
+        // Assert
+        cut.FindAll(ReplaceSave).Count.ShouldBe(1);
+    }
 }

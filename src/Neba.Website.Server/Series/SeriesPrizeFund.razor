@@ -1,4 +1,5 @@
 @page "/series/{Id}/prize-fund"
+@using Microsoft.AspNetCore.Authorization
 @using Neba.Api.Contracts.Security
 @using Neba.Api.Contracts.Series
 @using Neba.Api.Contracts.Series.EditPrizeFund
@@ -11,6 +12,8 @@
 @inject ISeriesApi SeriesApi
 @inject NavigationManager Navigation
 @inject ToastService ToastService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IAuthorizationService AuthorizationService
 
 <PageTitle>Prize Fund - BowlNEBA</PageTitle>
 
@@ -210,9 +213,18 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_loadedId != Id)
+        if (_loadedId == Id)
         {
-            _loadedId = Id;
+            return;
+        }
+
+        _loadedId = Id;
+
+        // AuthorizeView only hides the markup. An anonymous call would get a 401 and sign the visitor out.
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var manage = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.ManagePayouts.PolicyName);
+        if (manage.Succeeded)
+        {
             await LoadAsync();
         }
     }

@@ -193,7 +193,7 @@ else
                     </h2>
                     <div class="neba-card series-detail__standings">
                         <SeriesFinalStandings Rows="@_advancers.Standings" OpenGroups="@_openGroups" OnToggle="ToggleGroup"
-                                              ChampionBowlerId="@Champion?.BowlerId" ListedByLastName="true" />
+                                              ChampionBowlerId="@Champion?.BowlerId" Listing="@StandingsListing.ByLastName" />
                     </div>
                 </section>
             }

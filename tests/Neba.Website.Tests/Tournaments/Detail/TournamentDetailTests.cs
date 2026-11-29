@@ -986,7 +986,7 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
             .ReturnsAsync(editResponse);
 
         var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        await cut.Find("button[aria-label='Edit added money for Acme Corp']").ClickAsync();
+        await cut.Find("button[aria-label^='Edit added money for Acme Corp']").ClickAsync();
         await cut.Find("#sponsor-edit-amount").InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "750" });
 
         // Act

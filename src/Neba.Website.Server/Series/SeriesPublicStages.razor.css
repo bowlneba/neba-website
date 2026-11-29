@@ -1,3 +1,21 @@
+/* Scoped styles do not reach a child component, so these match .series-group-title in SeriesDetail.razor.css. */
+.series-group-title {
+    font-family: var(--neba-font-display);
+    font-size: 1.125rem;
+    margin: 2.25rem 0 0.75rem;
+    display: flex;
+    gap: 0.625rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+}
+
+.series-group-title span {
+    font-family: var(--neba-font-base);
+    font-weight: 400;
+    font-size: 0.875rem;
+    color: var(--neba-text-muted);
+}
+
 .series-pub-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
 
 .series-pub-card { padding: 0.875rem 1.125rem; }

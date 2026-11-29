@@ -594,7 +594,7 @@ public sealed class SeriesAdvancementDisplayTests
         ];
 
         // Act
-        var groups = SeriesDisplay.StandingsGroups(rows, listedByLastName: true);
+        var groups = SeriesDisplay.StandingsGroups(rows, StandingsListing.ByLastName);
 
         // Assert
         groups.Select(g => g.Title).ShouldBe([SeriesDisplay.InTheFinale, "3rd to 4th"]);
@@ -612,7 +612,7 @@ public sealed class SeriesAdvancementDisplayTests
         var rows = SeriesStandingViewModelFactory.Bogus(3, 160);
 
         // Act
-        var groups = SeriesDisplay.StandingsGroups(rows, listedByLastName: false);
+        var groups = SeriesDisplay.StandingsGroups(rows, StandingsListing.ByPosition);
 
         // Assert
         groups.Single().Title.ShouldBe("All positions");

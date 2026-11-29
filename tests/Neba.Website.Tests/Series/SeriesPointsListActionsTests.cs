@@ -237,4 +237,158 @@ public sealed class SeriesPointsListActionsTests : IDisposable
         await cut.WaitForAssertionAsync(() => cut.Find(".neba-autocomplete-empty").TextContent.ShouldContain("Searching..."));
         cut.Find("label[for='override-points']").TextContent.ShouldContain("(required)");
     }
+
+    [Fact(DisplayName = "A refused recompute should show a toast")]
+    public async Task Recompute_ShouldShowAToast_WhenRefused()
+    {
+        // Arrange
+        var rejected = await _host.RejectedWriteAsync(HttpStatusCode.UnprocessableEntity, "Not now.");
+        _host.Api.Setup(x => x.RecomputePointsListAsync(SeriesDetailHost.SeriesId, It.IsAny<RecomputePointsListRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rejected);
+        var cut = RenderList(PointsListResponseFactory.Create(status: "Computed"));
+
+        // Act
+        await cut.Find("[data-testid='points-list-recompute']").ClickAsync();
+
+        // Assert
+        _host.Toasts.Current!.Title.ShouldBe("Recompute Failed");
+    }
+
+    [Fact(DisplayName = "A recompute that conflicts on an Official list should ask again")]
+    public async Task Recompute_ShouldAskAgain_OnConflict()
+    {
+        // Arrange
+        var rejected = await _host.RejectedWriteAsync(HttpStatusCode.Conflict, "The list became official.");
+        _host.Api.Setup(x => x.RecomputePointsListAsync(SeriesDetailHost.SeriesId, It.IsAny<RecomputePointsListRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rejected);
+        var cut = RenderList(PointsListResponseFactory.Create(status: "Official"));
+        await cut.Find("[data-testid='points-list-recompute']").ClickAsync();
+
+        // Act
+        await cut.Find(".confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        cut.FindAll(".confirm-action-modal-confirm").ShouldHaveSingleItem();
+    }
+
+    [Theory(DisplayName = "A failed Clear should stay in the pop-up for a 422, and close with a toast otherwise")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, true, TestDisplayName = "422")]
+    [InlineData(HttpStatusCode.InternalServerError, false, TestDisplayName = "500")]
+    public async Task Clear_ShouldHandleFailure(HttpStatusCode status, bool staysOpen)
+    {
+        // Arrange
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.com/series");
+        using var body = new HttpResponseMessage(status)
+        {
+            Content = new StringContent("{\"status\":" + (int)status + ",\"title\":\"Error\",\"errors\":[{\"name\":\"generalErrors\",\"reason\":\"Not now.\"}]}"),
+        };
+        using var failed = new StubApiResponse<CreatedPointsListOverrideResponse>
+        {
+            IsSuccessStatusCode = false,
+            StatusCode = status,
+            Error = await ApiException.Create(request, HttpMethod.Post, body, new RefitSettings()),
+        };
+        _host.Api.Setup(x => x.CreatePointsListOverrideAsync(SeriesDetailHost.SeriesId, It.IsAny<CreatePointsListOverrideRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(failed);
+        var cut = RenderList(WithEntryAndPick());
+        await ExpandAsync(cut);
+        await cut.Find("[data-testid='points-list-clear'][data-bowler-id='b1']").ClickAsync();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='stage-override-reason']").Input("Withdrew."));
+
+        // Act
+        await cut.Find("[data-testid='stage-override-save']").ClickAsync();
+
+        // Assert
+        (cut.FindAll("[data-testid='stage-override-save']").Count == 1).ShouldBe(staysOpen);
+        (_host.Toasts.Current is null).ShouldBe(staysOpen);
+    }
+
+    [Fact(DisplayName = "A refused removal of a point list pick should show a toast")]
+    public async Task RemoveOverride_ShouldShowAToast_WhenRefused()
+    {
+        // Arrange
+        _host.Api.Setup(x => x.RemovePointsListOverrideAsync(SeriesDetailHost.SeriesId, "ov-1", 4, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = RenderList(WithEntryAndPick());
+        await ExpandAsync(cut);
+        await cut.Find("[data-testid='override-remove'][data-override-id='ov-1']").ClickAsync();
+
+        // Act
+        await cut.Find(".confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        _host.Toasts.Current!.Title.ShouldBe("Remove Failed");
+    }
+
+    [Fact(DisplayName = "Cancel should close the point list Mark official confirmation without a call")]
+    public async Task MakeOfficial_ShouldSendNothing_WhenCancelled()
+    {
+        // Arrange
+        var cut = RenderList(PointsListResponseFactory.Create(canMakeOfficial: true));
+        await cut.Find("[data-testid='points-list-make-official']").ClickAsync();
+
+        // Act
+        await cut.FindAll("button").Last(b => b.TextContent.Trim() == "Cancel").ClickAsync();
+
+        // Assert
+        cut.FindAll(".confirm-action-modal-confirm").ShouldBeEmpty();
+        _host.Api.Verify(
+            x => x.MakePointsListOfficialAsync(It.IsAny<string>(), It.IsAny<MakePointsListOfficialRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "The picker should ask for three letters, and say when the search fails")]
+    public async Task Add_ShouldExplainShortAndFailedSearches()
+    {
+        // Arrange
+        using var failed = new StubApiResponse<CollectionResponse<BowlerSearchResponse>>
+        {
+            IsSuccessStatusCode = false,
+            StatusCode = HttpStatusCode.InternalServerError,
+        };
+        _host.Bowlers.Setup(x => x.SearchBowlersAsync("Nia", It.IsAny<CancellationToken>())).ReturnsAsync(failed);
+        var cut = RenderList(PointsListResponseFactory.Create(entries: []));
+        await ExpandAsync(cut);
+        await cut.Find("[data-testid='points-list-add-bowler']").ClickAsync();
+        await cut.Find("[data-testid='stage-override-bowler'] input").FocusAsync();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='stage-override-bowler'] input").Input("Ni"));
+        await cut.WaitForAssertionAsync(() => cut.Find(".neba-autocomplete-empty").TextContent.ShouldContain("at least 3 letters"));
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("[data-testid='stage-override-bowler'] input").Input("Nia"));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".neba-autocomplete-empty").TextContent.ShouldContain("Search is unavailable"));
+    }
+
+    [Fact(DisplayName = "A search still running when the pop-up closes should not fill the next one")]
+    public async Task Add_ShouldDropALateSearch_AfterReopening()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<CollectionResponse<BowlerSearchResponse>>>();
+        using var late = new StubApiResponse<CollectionResponse<BowlerSearchResponse>>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = HttpStatusCode.OK,
+            Content = new CollectionResponse<BowlerSearchResponse> { Items = [new BowlerSearchResponse { BowlerId = "b9", Name = "Nia New" }] },
+        };
+        var searched = new TaskCompletionSource();
+        _host.Bowlers.Setup(x => x.SearchBowlersAsync("Nia", It.IsAny<CancellationToken>()))
+            .Callback(() => searched.TrySetResult())
+            .Returns(pending.Task);
+        var cut = RenderList(PointsListResponseFactory.Create(entries: []));
+        await ExpandAsync(cut);
+        await cut.Find("[data-testid='points-list-add-bowler']").ClickAsync();
+        await cut.Find("[data-testid='stage-override-bowler'] input").FocusAsync();
+        await cut.InvokeAsync(() => cut.Find("[data-testid='stage-override-bowler'] input").Input("Nia"));
+        await searched.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.FindAll("button").Last(b => b.TextContent.Trim() == "Cancel").ClickAsync();
+        await cut.Find("[data-testid='points-list-add-bowler']").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => pending.SetResult(late));
+        await cut.Find("[data-testid='stage-override-bowler'] input").FocusAsync();
+
+        // Assert
+        cut.FindAll(".neba-autocomplete-option").ShouldBeEmpty();
+    }
 }
