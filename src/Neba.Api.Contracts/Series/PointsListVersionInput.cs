@@ -4,5 +4,6 @@ namespace Neba.Api.Contracts.Series;
 public sealed record PointsListVersionInput
 {
     /// <summary>The Version from the last GET.</summary>
+    /// <example>3</example>
     public required int Version { get; init; }
 }

@@ -4,6 +4,7 @@ namespace Neba.Api.Contracts.Series.GetSeriesAdvancers;
 public sealed record SeriesPointsListResponse
 {
     /// <summary>The date the points were taken.</summary>
+    /// <example>2026-05-17</example>
     public required DateOnly AsOf { get; init; }
 
     /// <summary>The bowlers who advanced on points, highest first. Empty when there were no vacancies.</summary>
