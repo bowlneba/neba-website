@@ -371,4 +371,24 @@ public sealed class NebaModalTests : IDisposable
         js.Calls.ShouldContain("focusElement");
         js.Calls.ShouldContain("enableFocusTrap");
     }
+
+    [Fact(DisplayName = "Opening should lock page scroll under the dialog's own owner id")]
+    public void OnAfterRender_ShouldLockScrollWithOwnerId()
+    {
+        // Arrange
+        var first = _ctx.Render<NebaModal>(p => p
+            .Add(x => x.IsOpen, true)
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => { })));
+
+        // Act
+        _ctx.Render<NebaModal>(p => p
+            .Add(x => x.IsOpen, true)
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => { })));
+
+        // Assert
+        var calls = _modalModuleInterop.Invocations["setBodyOverflow"];
+        calls.Select(c => c.Arguments[1]).ShouldAllBe(argument => Equals(argument, true));
+        calls.Select(c => c.Arguments[0]).Distinct().Count().ShouldBe(2);
+        first.ShouldNotBeNull();
+    }
 }
