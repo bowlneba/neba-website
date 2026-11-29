@@ -27,8 +27,8 @@ public sealed class AddSeriesPointsListMigrationTests(AppDbContextFixture fixtur
         => ValueTask.CompletedTask;
 
     [Theory(DisplayName = "Up should give a list that already ran the state of the last Qualifying Stage")]
-    [InlineData(true, 2)]
-    [InlineData(false, 0)]
+    [InlineData(true, 2, TestDisplayName = "listRan true, expectedStatus 2")]
+    [InlineData(false, 0, TestDisplayName = "listRan false, expectedStatus 0")]
     public async Task Up_ShouldCopyTheStageState_WhenTheListAlreadyRan(bool listRan, int expectedStatus)
     {
         // Arrange

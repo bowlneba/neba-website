@@ -26,8 +26,8 @@ public sealed class CreatePointsListOverrideRequestValidatorTests
         };
 
     [Theory(DisplayName = "Validate should pass for an Add with points and a Clear without")]
-    [InlineData(OverrideKindValues.Add, 100)]
-    [InlineData(OverrideKindValues.Clear, null)]
+    [InlineData(OverrideKindValues.Add, 100, TestDisplayName = "kind Add, points 100")]
+    [InlineData(OverrideKindValues.Clear, null, TestDisplayName = "kind Clear, points null")]
     public async Task Validate_ShouldPass_ForValidRequest(int kind, int? points)
     {
         // Arrange
@@ -41,11 +41,11 @@ public sealed class CreatePointsListOverrideRequestValidatorTests
     }
 
     [Theory(DisplayName = "Validate should fail for an Add without points above zero, an unknown kind, no reason or a negative Version")]
-    [InlineData(OverrideKindValues.Add, null, "Why.", 0, "PointsRequired")]
-    [InlineData(OverrideKindValues.Add, 0, "Why.", 0, "PointsInvalid")]
-    [InlineData(99, 10, "Why.", 0, "KindInvalid")]
-    [InlineData(OverrideKindValues.Clear, null, "", 0, "ReasonRequired")]
-    [InlineData(OverrideKindValues.Clear, null, "Why.", -1, "VersionInvalid")]
+    [InlineData(OverrideKindValues.Add, null, "Why.", 0, "PointsRequired", TestDisplayName = "kind Add, points null, reason Why., version 0, code PointsRequired")]
+    [InlineData(OverrideKindValues.Add, 0, "Why.", 0, "PointsInvalid", TestDisplayName = "kind Add, points 0, reason Why., version 0, code PointsInvalid")]
+    [InlineData(99, 10, "Why.", 0, "KindInvalid", TestDisplayName = "kind 99, points 10, reason Why., version 0, code KindInvalid")]
+    [InlineData(OverrideKindValues.Clear, null, "", 0, "ReasonRequired", TestDisplayName = "kind Clear, points null, reason empty, version 0, code ReasonRequired")]
+    [InlineData(OverrideKindValues.Clear, null, "Why.", -1, "VersionInvalid", TestDisplayName = "kind Clear, points null, reason Why., version -1, code VersionInvalid")]
     public async Task Validate_ShouldFail_ForBadInput(int kind, int? points, string reason, int version, string code)
     {
         // Arrange

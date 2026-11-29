@@ -59,9 +59,9 @@ public sealed class MakeFinaleOfficialEndpointTests
     }
 
     [Theory(DisplayName = "HandleAsync should map NotFound, Conflict and Validation errors to 404, 409 and 422")]
-    [InlineData("NotFound", 404)]
-    [InlineData("Conflict", 409)]
-    [InlineData("Validation", 422)]
+    [InlineData("NotFound", 404, TestDisplayName = "type NotFound, expected 404")]
+    [InlineData("Conflict", 409, TestDisplayName = "type Conflict, expected 409")]
+    [InlineData("Validation", 422, TestDisplayName = "type Validation, expected 422")]
     public async Task HandleAsync_ShouldMapErrorTypesToStatusCodes(string type, int expected)
     {
         // Arrange

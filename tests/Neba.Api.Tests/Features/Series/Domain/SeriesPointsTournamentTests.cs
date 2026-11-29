@@ -78,12 +78,12 @@ public sealed class SeriesPointsTournamentTests
     }
 
     [Theory(DisplayName = "A chosen points tournament should be refused when it breaks a rule")]
-    [InlineData("season", "Series.PointsList.TournamentNotInSeason")]
-    [InlineData("stats", "Series.PointsList.TournamentNotStatsEligible")]
-    [InlineData("cancelled", "Series.PointsList.TournamentCancelled")]
-    [InlineData("early", "Series.PointsList.TournamentBeforeLastQualifying")]
-    [InlineData("late", "Series.PointsList.TournamentNotBeforeFinals")]
-    [InlineData("missing", "Series.PointsList.TournamentNotFound")]
+    [InlineData("season", "Series.PointsList.TournamentNotInSeason", TestDisplayName = "rule season, expectedCode TournamentNotInSeason")]
+    [InlineData("stats", "Series.PointsList.TournamentNotStatsEligible", TestDisplayName = "rule stats, expectedCode TournamentNotStatsEligible")]
+    [InlineData("cancelled", "Series.PointsList.TournamentCancelled", TestDisplayName = "rule cancelled, expectedCode TournamentCancelled")]
+    [InlineData("early", "Series.PointsList.TournamentBeforeLastQualifying", TestDisplayName = "rule early, expectedCode TournamentBeforeLastQualifying")]
+    [InlineData("late", "Series.PointsList.TournamentNotBeforeFinals", TestDisplayName = "rule late, expectedCode TournamentNotBeforeFinals")]
+    [InlineData("missing", "Series.PointsList.TournamentNotFound", TestDisplayName = "rule missing, expectedCode TournamentNotFound")]
     public void SetPointsListTournament_ShouldRefuse_WhenTournamentBreaksARule(string rule, string expectedCode)
     {
         // Arrange

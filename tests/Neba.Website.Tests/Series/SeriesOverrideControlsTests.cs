@@ -228,8 +228,8 @@ public sealed class SeriesOverrideControlsTests : IDisposable
     // ---- Table shape ----
 
     [Theory(DisplayName = "Should give every row as many cells as the table has headers, with the Actions column only for CanManage")]
-    [InlineData(false, 3, 5)]
-    [InlineData(true, 4, 6)]
+    [InlineData(false, 3, 5, TestDisplayName = "admin false, entryColumns 3, overrideColumns 5")]
+    [InlineData(true, 4, 6, TestDisplayName = "admin true, entryColumns 4, overrideColumns 6")]
     public async Task Tables_ShouldMatchHeaderCounts(bool admin, int entryColumns, int overrideColumns)
     {
         // Arrange

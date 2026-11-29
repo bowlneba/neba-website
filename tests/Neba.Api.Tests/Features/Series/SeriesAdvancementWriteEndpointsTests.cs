@@ -323,8 +323,8 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
     }
 
     [Theory(DisplayName = "Adding to the point list should refuse an unknown bowler with 422 and missing points with 400")]
-    [InlineData(true, 250, 422)]
-    [InlineData(false, null, 400)]
+    [InlineData(true, 250, 422, TestDisplayName = "unknownBowler true, points 250, expected 422")]
+    [InlineData(false, null, 400, TestDisplayName = "unknownBowler false, points null, expected 400")]
     public async Task PointsListAdd_ShouldRefuseBadInput(bool unknownBowler, int? points, int expected)
     {
         // Arrange
@@ -383,10 +383,10 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
     [InlineData("PickSquad")]
     [InlineData("CreateOverride")]
     [InlineData("RemoveOverride")]
-    [InlineData("PointsListOfficial")]
-    [InlineData("PointsListRecompute")]
-    [InlineData("PointsListAdd")]
-    [InlineData("PointsListRemove")]
+    [InlineData("PointsListOfficial", TestDisplayName = "endpoint PointsListOfficial")]
+    [InlineData("PointsListRecompute", TestDisplayName = "endpoint PointsListRecompute")]
+    [InlineData("PointsListAdd", TestDisplayName = "endpoint PointsListAdd")]
+    [InlineData("PointsListRemove", TestDisplayName = "endpoint PointsListRemove")]
     public async Task Endpoint_ShouldReturn401_WhenAnonymous(string endpoint)
     {
         // Arrange
@@ -404,10 +404,10 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
     [InlineData("PickSquad")]
     [InlineData("CreateOverride")]
     [InlineData("RemoveOverride")]
-    [InlineData("PointsListOfficial")]
-    [InlineData("PointsListRecompute")]
-    [InlineData("PointsListAdd")]
-    [InlineData("PointsListRemove")]
+    [InlineData("PointsListOfficial", TestDisplayName = "endpoint PointsListOfficial")]
+    [InlineData("PointsListRecompute", TestDisplayName = "endpoint PointsListRecompute")]
+    [InlineData("PointsListAdd", TestDisplayName = "endpoint PointsListAdd")]
+    [InlineData("PointsListRemove", TestDisplayName = "endpoint PointsListRemove")]
     public async Task Endpoint_ShouldReturn403_ForMember(string endpoint)
     {
         // Arrange

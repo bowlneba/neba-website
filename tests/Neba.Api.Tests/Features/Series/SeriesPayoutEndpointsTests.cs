@@ -156,9 +156,9 @@ public sealed class SeriesPayoutEndpointsTests(AppDbContextFixture fixture, Secu
     }
 
     [Theory(DisplayName = "PUT payouts should return 401 anonymous, 403 without Series.ManagePayouts and 409 for a position with no payout")]
-    [InlineData("anonymous", HttpStatusCode.Unauthorized)]
-    [InlineData("director", HttpStatusCode.Forbidden)]
-    [InlineData("manager", HttpStatusCode.Conflict)]
+    [InlineData("anonymous", HttpStatusCode.Unauthorized, TestDisplayName = "caller anonymous, expected Unauthorized")]
+    [InlineData("director", HttpStatusCode.Forbidden, TestDisplayName = "caller director, expected Forbidden")]
+    [InlineData("manager", HttpStatusCode.Conflict, TestDisplayName = "caller manager, expected Conflict")]
     public async Task EditPayouts_ShouldEnforceAccessAndState(string caller, HttpStatusCode expected)
     {
         // Arrange

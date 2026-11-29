@@ -69,9 +69,9 @@ public sealed class SeriesAdvancementMappingTests
     }
 
     [Theory(DisplayName = "Advancement should let a manager clear a calculated point list bowler only, and only while Computed")]
-    [InlineData(true, "Computed", true)]
-    [InlineData(false, "Computed", false)]
-    [InlineData(true, "Official", false)]
+    [InlineData(true, "Computed", true, TestDisplayName = "canManage true, status Computed, canClear true")]
+    [InlineData(false, "Computed", false, TestDisplayName = "canManage false, status Computed, canClear false")]
+    [InlineData(true, "Official", false, TestDisplayName = "canManage true, status Official, canClear false")]
     public void AdvancementToViewModel_ShouldMapThePointsList(bool canManage, string status, bool canClear)
     {
         // Arrange

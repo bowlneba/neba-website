@@ -554,9 +554,9 @@ public sealed class SeriesAdvancementDisplayTests
     // ---- Money and standings ----
 
     [Theory(DisplayName = "Money should show no cents when the amount is whole, else two decimals")]
-    [InlineData("5000", "$5,000")]
-    [InlineData("175.50", "$175.50")]
-    [InlineData("0", "$0")]
+    [InlineData("5000", "$5,000", TestDisplayName = "amount 5000, expected $5,000")]
+    [InlineData("175.50", "$175.50", TestDisplayName = "amount 175.50, expected $175.50")]
+    [InlineData("0", "$0", TestDisplayName = "amount 0, expected $0")]
     public void Money_ShouldFormat(string amount, string expected)
     {
         // Arrange
@@ -621,8 +621,8 @@ public sealed class SeriesAdvancementDisplayTests
     }
 
     [Theory(DisplayName = "PrizeDifference should say how far the amounts are from the prize fund")]
-    [InlineData(350, 400, "The prize fund has $350 for these positions. This is $50 more.")]
-    [InlineData(350, 300, "The prize fund has $350 for these positions. This is $50 less.")]
+    [InlineData(350, 400, "The prize fund has $350 for these positions. This is $50 more.", TestDisplayName = "prize 350, total 400, expected The prize fund has $350 for these pos...")]
+    [InlineData(350, 300, "The prize fund has $350 for these positions. This is $50 less.", TestDisplayName = "prize 350, total 300, expected The prize fund has $350 for these pos...")]
     public void PrizeDifference_ShouldSayMoreOrLess(int prize, int total, string expected)
     {
         // Arrange & Act
@@ -635,12 +635,12 @@ public sealed class SeriesAdvancementDisplayTests
     // ---- Payout amounts ----
 
     [Theory(DisplayName = "PayoutAmountText should accept a blank or an amount up to 99,999.99 with two decimals")]
-    [InlineData("", null)]
-    [InlineData("175.25", null)]
-    [InlineData("-1", "Enter 0 to 99,999.99.")]
-    [InlineData("100000", "Enter 0 to 99,999.99.")]
-    [InlineData("abc", "Enter 0 to 99,999.99.")]
-    [InlineData("1.005", "Use at most two decimals.")]
+    [InlineData("", null, TestDisplayName = "text empty, error null")]
+    [InlineData("175.25", null, TestDisplayName = "text 175.25, error null")]
+    [InlineData("-1", "Enter 0 to 99,999.99.", TestDisplayName = "text -1, error Enter 0 to 99,999.99.")]
+    [InlineData("100000", "Enter 0 to 99,999.99.", TestDisplayName = "text 100000, error Enter 0 to 99,999.99.")]
+    [InlineData("abc", "Enter 0 to 99,999.99.", TestDisplayName = "text abc, error Enter 0 to 99,999.99.")]
+    [InlineData("1.005", "Use at most two decimals.", TestDisplayName = "text 1.005, error Use at most two decimals.")]
     public void PayoutAmountText_ShouldValidate(string text, string? error)
     {
         // Arrange & Act

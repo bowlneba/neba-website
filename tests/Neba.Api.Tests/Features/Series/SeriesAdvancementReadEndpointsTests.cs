@@ -124,7 +124,7 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
     [InlineData("Manager")]
     [InlineData("Webmaster")]
     [InlineData("Admin")]
-    [InlineData("FinaleOnly")]
+    [InlineData("FinaleOnly", TestDisplayName = "who FinaleOnly")]
     public async Task GetAdvancement_ShouldReturn200_ForCallersWithEditSeries(string who)
     {
         // Arrange
