@@ -1,3 +1,5 @@
+@implements IDisposable
+
 @if (IsLoading || LoadFailed || List is { ListApplies: true })
 {
     <div class="eligible-bowlers">
@@ -19,7 +21,7 @@
                     <label class="sr-only" for="eligible-bowlers-search">Search eligible bowlers by name or USBC ID</label>
                     <input id="eligible-bowlers-search" type="search" class="neba-input eligible-bowlers__search"
                            placeholder="Search by name or USBC ID" autocomplete="off"
-                           @bind="_term" @bind:event="oninput" @bind:after="ApplyFilter" />
+                           @bind="_term" @bind:event="oninput" @bind:after="SearchAsync" />
                 </div>
             }
         </div>
@@ -58,9 +60,9 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var bowler in _shown)
+                                @foreach (var (key, bowler) in _shown)
                                 {
-                                    <tr>
+                                    <tr @key="key">
                                         <td>@bowler.Name</td>
                                         <td>
                                             @if (bowler.UsbcId is null)
@@ -80,7 +82,7 @@
                 }
                 else
                 {
-                    <p class="eligible-bowlers__no-match">No bowlers match “@(_term.Trim())”.</p>
+                    <p class="eligible-bowlers__no-match">No bowlers match “@(_appliedTerm.Trim())”.</p>
                 }
             </div>
 
@@ -90,8 +92,11 @@
 }
 
 @code {
-    private IReadOnlyList<EligibleBowlerViewModel> _shown = [];
+    // The key is the bowler's place in the full list: two bowlers can share a name and have no USBC ID.
+    private IReadOnlyList<(int Key, EligibleBowlerViewModel Bowler)> _shown = [];
     private string _term = string.Empty;
+    private string _appliedTerm = string.Empty;
+    private CancellationTokenSource? _debounce;
 
     /// <summary>The loaded list; null until the first load succeeds.</summary>
     [Parameter]
@@ -105,6 +110,10 @@
 
     [Parameter, EditorRequired]
     public EventCallback OnRetry { get; set; }
+
+    /// <summary>How long typing must pause before the list is filtered.</summary>
+    [Parameter]
+    public int DebounceMilliseconds { get; set; } = 200;
 
     private string Subtitle
         => List?.MinTournamentsCount is { } minimum
@@ -124,7 +133,7 @@
         {
             var total = "bowler".ToQuantity(List!.Bowlers.Count, formatProvider: DisplayCulture.English);
 
-            return string.IsNullOrWhiteSpace(_term)
+            return string.IsNullOrWhiteSpace(_appliedTerm)
                 ? total
                 : _shown.Count + " of " + total;
         }
@@ -132,9 +141,42 @@
 
     protected override void OnParametersSet() => ApplyFilter();
 
+    public void Dispose() => CancelPendingSearch();
+
+    private async Task SearchAsync()
+    {
+        CancelPendingSearch();
+
+        if (DebounceMilliseconds > 0)
+        {
+            var search = _debounce = new CancellationTokenSource();
+
+            try
+            {
+                await Task.Delay(DebounceMilliseconds, search.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return; // A newer keystroke replaced this search.
+            }
+        }
+
+        ApplyFilter();
+    }
+
+    private void CancelPendingSearch()
+    {
+        _debounce?.Cancel();
+        _debounce?.Dispose();
+        _debounce = null;
+    }
+
     private void ApplyFilter()
     {
-        var term = EligibleBowlerSearchTerm.From(_term);
-        _shown = List is null ? [] : [.. List.Bowlers.Where(bowler => bowler.Matches(term))];
+        _appliedTerm = _term;
+        var term = EligibleBowlerSearchTerm.From(_appliedTerm);
+        _shown = List is null
+            ? []
+            : [.. List.Bowlers.Select((bowler, index) => (index, bowler)).Where(row => row.bowler.Matches(term))];
     }
 }

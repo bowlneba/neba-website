@@ -1,119 +1,134 @@
 ﻿{
   Version: 25,
-  BackfillAsOf: Date_1,
-  TargetField: 15,
+  PointsList: {
+    TournamentId: 01000000000000000000000031,
+    TournamentName: Points Open,
+    TournamentEndDate: Date_1,
+    IsChosenTournament: false,
+    Status: Computed,
+    IsStale: false,
+    AsOf: Date_1,
+    VacancyCount: 1,
+    CanMakeOfficial: true,
+    Entries: [
+      {
+        BowlerId: 01000000000000000000000032,
+        BowlerName: Pat Point,
+        Points: 412
+      }
+    ]
+  },
+  TargetField: 19,
   Stages: [
     {
-      StageId: 01FQDAQH2PTAPJ5QCM1HA9NZDN,
+      StageId: 01JWTG148B379AT8PXJG6596QX,
       Order: 1,
       Kind: Qualifying,
-      Status: Computed,
+      Status: Official,
       IsStale: true,
       NeedsSquad: false,
       ComputedAt: DateTimeOffset_1,
       CanMakeOfficial: false,
-      SlotCount: 17,
+      OfficialAt: DateTimeOffset_2,
+      SlotCount: 25,
       VacantSlotCount: 1,
-      TournamentId: 01JB1WD6ATQDZQ599RZC6AP1XZ,
+      TournamentId: 01HFSXKWW726XQYWN573XGSAR7,
       TournamentStatus: Completed,
       Entries: [
         {
-          BowlerId: 01F860EFMDCG9R9ST3BYQ7DV84,
-          BowlerName: Myrtis Price,
-          SourceStageId: 01K81VZ7260VY9S8949VGRN6QP,
-          Place: 21,
+          BowlerId: 01F7WTEHS75N2684W4WX1NZBKP,
+          BowlerName: Maynard Crona,
+          SourceStageId: 01G16XAABM2NQ0DZ4WM4J4XRCA,
+          Place: 16,
           ViaOverride: true
-        },
-        {
-          BowlerId: 01FATP25S0EVBDBSC7DJW52QZV,
-          BowlerName: Wendy Breitenberg,
-          BackfillPoints: 190,
-          ViaOverride: false
-        },
-        {
-          BowlerId: 01G3W2WP81J5QFJ8MD0TQ6P7G3,
-          BowlerName: Roselyn Brakus,
-          BackfillPoints: 23,
-          ViaOverride: false
         }
       ],
       Overrides: [
         {
-          OverrideId: 01GF5F4Q354M36SFHRM0C1W959,
-          BowlerId: 01F4MBVZGCPJET2FB31NZ4C2C7,
-          BowlerName: Maegan Lehner,
-          Kind: Add,
-          Reason: Autem est consequatur est natus dignissimos inventore temporibus.,
-          CreatedBy: 01FWW9QC0WTNEN70HAMDW4ZNBS,
-          CreatedAt: DateTimeOffset_2,
+          OverrideId: 01HZ2Q7XVZTYG7DNPNWP3PSE2H,
+          BowlerId: 01HH44Z741ZDHW0G328J8PXY92,
+          BowlerName: Morris Gaylord,
+          Kind: Clear,
+          Reason: Ut aperiam nulla aut quae.,
+          CreatedBy: 01FZT6ZCT63MJGCV5Y72G1G7H4,
+          CreatedAt: DateTimeOffset_3,
           Applied: false
         },
         {
-          OverrideId: 01G4H76RQTSBG9YWEDEF09BGA7,
-          BowlerId: 01F4Y6SQRM4DR3CR9V3E4BEB2V,
-          BowlerName: Lisette Monahan,
-          Kind: Add,
-          Reason: Id ad suscipit dolore magni eveniet.,
-          CreatedBy: 01H0S1GKWG92VA1NA3JX9RNHXC,
-          CreatedAt: DateTimeOffset_3,
+          OverrideId: 01H83HWB2VKPGKTRRDFS30K1V4,
+          BowlerId: 01GZZ48ZC896DCETNPW8421ZM7,
+          BowlerName: Odessa Jenkins,
+          Kind: Clear,
+          Reason: Incidunt aliquid et cumque facilis non harum quibusdam dolor.,
+          CreatedBy: 01G4H76RQTSBG9YWEDEF09BGA7,
+          CreatedAt: DateTimeOffset_4,
           Applied: false
         }
       ]
     },
     {
-      StageId: 01G4MHZWXGQ9PHC4XSY0FJBDQY,
+      StageId: 01K1N5ZYZKC4XHQ25Q5HDWQQRG,
       Order: 2,
       Kind: Survivor,
       Status: Computed,
-      IsStale: true,
-      NeedsSquad: false,
-      ComputedAt: DateTimeOffset_4,
+      IsStale: false,
+      NeedsSquad: true,
+      ComputedAt: DateTimeOffset_5,
       CanMakeOfficial: false,
-      TournamentId: 01GHWJBPEK61EK20NHVAX9B37R,
+      OfficialAt: DateTimeOffset_6,
+      TournamentId: 01J9RD1W5AHX272J5PM3AM75TK,
       TournamentStatus: Completed,
-      ResolvedSquadId: 01HGPSV8225NJTZDY9VWP9MD3S,
+      ResolvedSquadId: 01K2YHQG9TNGA1AC2YQ9PHC4XS,
       SurvivorOutcomes: [
         {
-          BowlerId: 01HPV2MZQ7AD8J7ZX1TJTB3PNR,
-          BowlerName: Mathew Lakin,
-          BlockTotal: 1268,
+          BowlerId: 01F67VGJXE4PVFW0CFWNWD2C2X,
+          BowlerName: Susie Tremblay,
+          BlockTotal: 1207,
           Advanced: false
         },
         {
-          BowlerId: 01H2DN2FFHGKZXH2GV6PXZ5FR6,
-          BowlerName: Frances Morissette,
-          BlockTotal: 1711,
+          BowlerId: 01JB1RC849JP6FH11N5NJTZDY9,
+          BowlerName: Bud Ritchie,
+          BlockTotal: 1367,
+          Advanced: true
+        },
+        {
+          BowlerId: 01H6FP46Z24KAN6M93ZYGX9D5H,
+          BowlerName: Nikita Lemke,
+          BlockTotal: 1492,
           Advanced: false
         }
       ]
     },
     {
-      StageId: 01JTEDG4S4PRWNSBJZPTXF7DT3,
+      StageId: 01EZG2B9D9FY2FZP4A3CTVQWNZ,
       Order: 3,
       Kind: Placement,
       Status: Official,
-      IsStale: false,
+      IsStale: true,
       NeedsSquad: false,
-      ComputedAt: DateTimeOffset_5,
+      ComputedAt: DateTimeOffset_7,
       CanMakeOfficial: false,
-      OfficialAt: DateTimeOffset_6,
-      TournamentId: 01F6YFKQQ6C3ABCQX8K9EEW2CZ,
-      TournamentStatus: Completed
+      TournamentId: 01F81AN5XYQ3ESVDHSBJQ5ZDNT,
+      TournamentStatus: Truncated
     }
   ],
   Positions: [
     {
-      BowlerId: 01J4ZDZPAFZ1D9R17RZGDXY5C5,
-      BowlerName: Amelia Quigley,
+      BowlerId: 01EY8GC0DZT9D7BKK0TJV5ZA4T,
+      BowlerName: Devyn O'Conner,
       Position: 1,
       Bowled: true,
-      IsFinalist: false
+      ComputedPosition: 1,
+      SettledBy: Placement
     },
     {
-      BowlerId: 01J1TJTRR6TXH60ZFGMSS80M0G,
-      BowlerName: Cordell Strosin,
+      BowlerId: 01H8EAY2D0BXJFGPMW0KWFR6YZ,
+      BowlerName: Joanie Wehner,
       Position: 2,
-      Bowled: true
+      Bowled: true,
+      ComputedPosition: 2,
+      SettledBy: Placement
     }
   ]
 }

@@ -92,6 +92,12 @@
                              ReadOnly="@IsLocked"
                              OnChanged="MarkDirty" />
 
+            <SeriesPointsListPicker Model="@Model"
+                                    Tournaments="@_pointsOptions"
+                                    StageOptions="@_options"
+                                    CanChange="@CanChangePointsList"
+                                    OnChanged="MarkDirty" />
+
             <SeriesFinaleSection Model="@Model"
                                  BowlingCenters="@_bowlingCenters"
                                  CurrentHost="@FinaleHost"
@@ -105,6 +111,15 @@
         </div>
     </EditForm>
 </div>
+
+<ConfirmActionModal IsOpen="@_isResetPointsConfirmOpen"
+                    Title="Reset the official point list?"
+                    Message="The point list is official. Changing its date recalculates it and returns it to Computed, and visitors stop seeing it until it is marked official again."
+                    ConfirmLabel="Save and reset"
+                    BusyLabel="Saving..."
+                    IsBusy="@_isSubmitting"
+                    OnConfirm="ConfirmResetPointsAsync"
+                    OnCancel="@(() => _isResetPointsConfirmOpen = false)" />
 
 <ConfirmActionModal IsOpen="@(_pendingSeasonId is not null)"
                     Title="Change season?"
@@ -138,6 +153,18 @@
     [Parameter]
     public string SeasonLabel { get; set; } = string.Empty;
 
+    /// <summary>Edit only: false once a later tournament is official.</summary>
+    [Parameter]
+    public bool CanChangePointsList { get; set; } = true;
+
+    /// <summary>Edit only: the saved points tournament, to tell whether this save changes it.</summary>
+    [Parameter]
+    public string? SavedPointsListTournamentId { get; set; }
+
+    /// <summary>Edit only: true when a change resets an Official point list.</summary>
+    [Parameter]
+    public bool IsPointsListOfficial { get; set; }
+
     /// <summary>Edit only: the Finale's saved host text, for a center that has left the Open list.</summary>
     [Parameter]
     public string? FinaleHost { get; set; }
@@ -146,6 +173,8 @@
     private bool _isDirty;
     private bool _isSubmitting;
     private IReadOnlyList<SeriesTournamentOption> _options = [];
+    private IReadOnlyList<SeriesTournamentOption> _pointsOptions = [];
+    private bool _isResetPointsConfirmOpen;
     private IReadOnlyCollection<BowlingCenterSummaryResponse> _bowlingCenters = [];
     private int _heldElsewhere;
     private List<string> _generalErrors = [];
@@ -219,17 +248,18 @@
         if (string.IsNullOrEmpty(Model.SeasonId))
         {
             _options = [];
+            _pointsOptions = [];
             return;
         }
 
-        var result = await OptionsLoader.LoadAsync(Model.SeasonId, SeriesId);
+        var result = await OptionsLoader.LoadAsync(Model.SeasonId, SeriesId, Model.PointsListTournamentId);
         if (result.IsError)
         {
             _optionsError = result.FirstError.Description;
             return;
         }
 
-        (_options, _heldElsewhere) = result.Value;
+        (_options, _heldElsewhere, _pointsOptions) = result.Value;
     }
 
     private async Task HandleSeasonChanging(ChangeEventArgs e)
@@ -261,35 +291,62 @@
     {
         Model.SeasonId = _pendingSeasonId;
         Model.Stages.Clear();
+        Model.PointsListTournamentId = null;
         _pendingSeasonId = null;
         MarkDirty();
         await LoadOptionsAsync();
     }
 
-    private async Task HandleSaveAsync()
+    private Task ConfirmResetPointsAsync()
     {
-        _isSubmitting = true;
-        _generalErrors = [];
+        Model.ConfirmResetPointsList = true;
+        _isResetPointsConfirmOpen = false;
+        return HandleSaveAsync();
+    }
 
-        ErrorOr.ErrorOr<string> result;
+    // Creates or edits the Series. Returns the Series id, or the errors the API sent back.
+    private async Task<ErrorOr.ErrorOr<string>> SendSaveAsync()
+    {
         if (IsCreate)
         {
             var request = new CreateSeriesRequest { Series = SeriesInputMapping.ToCreateInput(Model) };
             var created = await ApiExecutor.ExecuteAsync("SeriesApi", "CreateSeries", ct => SeriesApi.CreateSeriesAsync(request, ct));
-            result = created.IsError ? created.Errors : created.Value.SeriesId;
-        }
-        else
-        {
-            var request = new EditSeriesRequest { Id = SeriesId!, Series = SeriesInputMapping.ToEditInput(Model) };
-            var edited = await ApiExecutor.ExecuteAsync("SeriesApi", "EditSeries", ct => SeriesApi.EditSeriesAsync(SeriesId!, request, ct));
-            result = edited.IsError ? edited.Errors : SeriesId!;
+            return created.IsError ? created.Errors : created.Value.SeriesId;
         }
 
+        var editRequest = new EditSeriesRequest { Id = SeriesId!, Series = SeriesInputMapping.ToEditInput(Model) };
+        var edited = await ApiExecutor.ExecuteAsync("SeriesApi", "EditSeries", ct => SeriesApi.EditSeriesAsync(SeriesId!, editRequest, ct));
+        return edited.IsError ? edited.Errors : SeriesId!;
+    }
+
+    private async Task HandleSaveAsync()
+    {
+        var changesPointsDate = !IsCreate && Model.PointsListTournamentId != SavedPointsListTournamentId;
+        if (changesPointsDate && IsPointsListOfficial && !Model.ConfirmResetPointsList)
+        {
+            _isResetPointsConfirmOpen = true;
+            return;
+        }
+
+        _isSubmitting = true;
+        _generalErrors = [];
+
+        var result = await SendSaveAsync();
+
         _isSubmitting = false;
+        Model.ConfirmResetPointsList = false; // each save that resets the list is confirmed on its own
 
         if (result.IsError)
         {
             var fieldErrors = result.FirstError.GetFieldErrors();
+
+            // The list became official after the page loaded: ask now, keeping the edits.
+            if (fieldErrors.Any(error => string.Equals(error.Name, SeriesFieldNames.PointsListConfirmation, StringComparison.OrdinalIgnoreCase)))
+            {
+                _isResetPointsConfirmOpen = true;
+                return;
+            }
+
             _generalErrors = fieldErrors.Count == 0
                 ? [result.FirstError.Description]
                 : [.. SeriesInputMapping.ApplyFieldErrors(Model, fieldErrors)];

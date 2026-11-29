@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
@@ -524,5 +526,84 @@ public sealed class SeriesAdvancementReaderTests(AppDbContextFixture fixture)
         advanced.BowlerName.ShouldBe(bowlers[1].Name);
         advanced.Place.ShouldBe(1);
         advanced.EarlierStageId.ShouldBe(stageOne.Id);
+    }
+
+    [Fact(DisplayName = "ReadAsync and ReadPublicAsync should both return the prize fund")]
+    public async Task ReadPublicAsync_ShouldReturnPrizeFund()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await SeedAdvancedSeriesAsync();
+        var seeded = await _readContext.Series.Include(s => s.PrizeFund).SingleAsync(s => s.Id == scenario.Series.Id, ct);
+        seeded.SetPrizeFund([SeriesPrizeDefinitionFactory.Create(3, 75m)], seeded.Version).IsError.ShouldBeFalse();
+        await _readContext.SaveChangesAsync(ct);
+
+        // Act
+        var full = await SeriesAdvancementReader.ReadAsync(_readContext, scenario.Series.Id, ct);
+        var publicRows = await SeriesAdvancementReader.ReadPublicAsync(_readContext, scenario.Series.Id, ct);
+
+        // Assert
+        full!.PrizeFund.ShouldBe([new AdvancementPrizeRow(3, 75m)]);
+        publicRows!.PrizeFund.ShouldBe([new AdvancementPrizeRow(3, 75m)]);
+    }
+
+    [Fact(DisplayName = "ReadAsync should take already advanced bowlers and tournament places from historical results")]
+    public async Task ReadAsync_ShouldUseHistoricalResults_ForAlreadyAdvancedAndTournamentPlace()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2022, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 3, ct);
+        var first = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "First Qualifier", new DateOnly(2022, 2, 1), null, ct, status: TournamentStatus.Completed);
+        var second = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Second Qualifier", new DateOnly(2022, 3, 1), null, ct, status: TournamentStatus.Completed);
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Placement", new DateOnly(2022, 4, 1), null, ct, status: TournamentStatus.Completed);
+        var series = SeriesFactory.CreateFor(
+            season,
+            [
+                (first, StageKind.Qualifying, 2, null, null),
+                (second, StageKind.Qualifying, 2, null, null),
+                (placement, StageKind.Placement, null, null, null),
+            ]);
+        _dbContext.Series.Add(series);
+        _dbContext.HistoricalTournamentResults.AddRange(
+            HistoricalTournamentResultFactory.Create(bowlers[0], first, place: 1),
+            HistoricalTournamentResultFactory.Create(bowlers[0], second, place: 1),
+            HistoricalTournamentResultFactory.Create(bowlers[1], second, place: 2),
+            HistoricalTournamentResultFactory.Create(bowlers[0], placement, place: 4));
+        await _dbContext.SaveChangesAsync(ct);
+
+        var members = bowlers.Select(bowler => bowler.Id).ToHashSet();
+        var facts = AdvancementFactsFactory.Create(
+            tournaments: new Dictionary<TournamentId, StageTournamentResults>
+            {
+                [first.Id] = StageTournamentResultsFactory.Create(
+                    first.Id, TournamentStatus.Completed, first.StartDate, first.EndDate,
+                    results: [StageResultRowFactory.Create(bowlers[0].Id, 1)]),
+                [second.Id] = StageTournamentResultsFactory.Create(
+                    second.Id, TournamentStatus.Completed, second.StartDate, second.EndDate,
+                    results: [StageResultRowFactory.Create(bowlers[0].Id, 1), StageResultRowFactory.Create(bowlers[1].Id, 2)]),
+                [placement.Id] = StageTournamentResultsFactory.Create(
+                    placement.Id, TournamentStatus.Completed, placement.StartDate, placement.EndDate,
+                    results: [StageResultRowFactory.Create(bowlers[0].Id, 4)]),
+            },
+            membersOnDate: new Dictionary<DateOnly, IReadOnlySet<BowlerId>>
+            {
+                [first.EndDate] = members,
+                [second.EndDate] = members,
+            },
+            backfill: BackfillFactsFactory.Create(second.EndDate, false, []) with { IsHistorical = true });
+        _ = series.Advance(first.Id, facts, Now);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var rows = await SeriesAdvancementReader.ReadAsync(_readContext, series.Id, ct);
+
+        // Assert
+        rows.ShouldNotBeNull();
+        rows.AlreadyAdvanced.ShouldHaveSingleItem().BowlerId.ShouldBe(bowlers[0].Id);
+        rows.Positions.Single(position => position.BowlerId == bowlers[0].Id).TournamentPlace.ShouldBe(4);
     }
 }

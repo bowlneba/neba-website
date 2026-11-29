@@ -157,6 +157,37 @@ public sealed class TournamentDomainEventTests
         tournament.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<TournamentChanged>().TournamentId.ShouldBe(tournament.Id);
     }
 
+    [Theory(DisplayName = "Update raises one TournamentChanged when the season or stats eligibility changes")]
+    [InlineData(true, TestDisplayName = "season")]
+    [InlineData(false, TestDisplayName = "stats eligibility")]
+    public void Update_ShouldRaiseTournamentChanged_WhenPointsEligibilityChanges(bool changesSeason)
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+
+        // Act
+        var result = tournament.Update(
+            tournament.Name,
+            tournament.TournamentType,
+            tournament.StartDate,
+            tournament.EndDate,
+            changesSeason ? Neba.Api.Features.Seasons.Domain.SeasonId.New() : tournament.SeasonId,
+            changesSeason ? tournament.StatsEligible : !tournament.StatsEligible,
+            tournament.EntryFee,
+            tournament.NebaAddedMoney,
+            tournament.BowlingCenterId,
+            tournament.ExternalRegistrationUrl,
+            tournament.Logo,
+            tournament.PatternLengthCategory,
+            tournament.PatternRatioCategory,
+            tournament.OilPatternRevealDateTime,
+            previousTournament: null);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        tournament.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<TournamentChanged>();
+    }
+
     [Fact(DisplayName = "Update raises nothing when the start date, end date and type stay the same")]
     public void Update_ShouldRaiseNothing_WhenScheduleAndTypeAreUnchanged()
     {

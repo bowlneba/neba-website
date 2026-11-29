@@ -151,7 +151,7 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         // Assert
         var rows = Output(cut, "q2").QuerySelectorAll("[data-testid='stage-entries'] tbody tr").ToList();
         rows.Count.ShouldBe(2);
-        Cells(rows[1]).ShouldBe(["2nd", "Kyle Wilks", "Advanced in 1st tournament", "—"]);
+        Cells(rows[1]).ShouldBe(["2nd", "Kyle Wilks", "Advanced in 1st tournament"]);
         rows[1].GetAttribute("data-testid").ShouldBe("stage-already-advanced");
         rows[1].QuerySelector("button").ShouldBeNull();
     }
@@ -172,7 +172,7 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
 
     // ---- Group 4: Qualifying output ----
 
-    [Fact(DisplayName = "Should list field entries with place, bowler, source and Backfill points")]
+    [Fact(DisplayName = "Should list field entries with place, bowler and source")]
     public async Task Qualifying_ShouldListEntries()
     {
         // Arrange
@@ -180,7 +180,7 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         [
             FieldEntryResponseFactory.Create(bowlerId: "b1", bowlerName: "Alice Adams", sourceStageId: "q1", place: 3),
             FieldEntryResponseFactory.Create(bowlerId: "b2", bowlerName: "Bea Brown", sourceStageId: "q1", place: 5, viaOverride: true),
-            FieldEntryResponseFactory.Create(bowlerId: "b3", bowlerName: "Cara Cole", backfillPoints: 250),
+            FieldEntryResponseFactory.Create(bowlerId: "b3", bowlerName: "Cara Cole", sourceStageId: "q1", place: 7),
         ]);
 
         // Act
@@ -190,13 +190,12 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         var table = Output(cut, "q1").QuerySelector("[data-testid='stage-entries']")!;
         table.GetAttribute("aria-label").ShouldBe("Field entries");
         table.ClassList.ShouldContain("neba-data-table");
-        table.QuerySelectorAll("thead th").Length.ShouldBe(4);
+        table.QuerySelectorAll("thead th").Length.ShouldBe(3);
         var rows = table.QuerySelectorAll("tbody tr").ToList();
-        Cells(rows[0]).ShouldBe(["3rd", "Alice Adams", "Qualifier", "—"]);
-        Cells(rows[1]).ShouldBe(["5th", "Bea Brown", "Added by admin", "—"]);
-        Cells(rows[2]).ShouldBe(["—", "Cara Cole", "Bowler of the Year point list", "250"]);
+        Cells(rows[0]).ShouldBe(["3rd", "Alice Adams", "Qualifier"]);
+        Cells(rows[1]).ShouldBe(["5th", "Bea Brown", "Added by admin"]);
+        Cells(rows[2]).ShouldBe(["7th", "Cara Cole", "Qualifier"]);
         rows[1].QuerySelectorAll("td")[2].ClassList.ShouldContain("series-src--admin");
-        rows[2].QuerySelectorAll("td")[2].ClassList.ShouldContain("series-src--backfill");
         rows[0].QuerySelectorAll("td")[2].ClassList.ShouldNotContain("series-src--admin");
     }
 
@@ -373,13 +372,33 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
         var table = output.QuerySelector("[data-testid='stage-positions']")!;
         table.GetAttribute("aria-label").ShouldBe("Placement positions");
         table.ClassList.ShouldContain("neba-data-table");
-        table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Tournament place", "Bowled", "Finalist"]);
+        table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Amount", "Tournament place", "Bowled", "Finalist"]);
         var rows = table.QuerySelectorAll("tbody tr").ToList();
-        Cells(rows[0]).ShouldBe(["1st", "Alice Adams", "3rd", "Yes", "Yes"]);
-        Cells(rows[1]).ShouldBe(["2nd", "Bea Brown", "—", "No", "No"]);
+        Cells(rows[0]).ShouldBe(["1st", "Alice Adams", "In the Finale", "3rd", "Yes", "Yes"]);
+        Cells(rows[1]).ShouldBe(["2nd", "Bea Brown", "Not set", "—", "No", "No"]);
         rows[0].ClassList.ShouldContain("series-output__in");
         rows[1].ClassList.ShouldContain("series-output__out");
         rows[1].ClassList.ShouldContain("series-output__cut");
+    }
+
+    [Fact(DisplayName = "Should show no prize amount for a finalist, and the prize amount below the cut")]
+    public async Task Placement_ShouldHidePrizeAmount_WhenFinalist()
+    {
+        // Arrange
+        var stage = StageAdvancementResponseFactory.Create(stageId: "p1", kind: "Placement", status: "Computed");
+        SeriesPositionResponse[] positions =
+        [
+            SeriesPositionResponseFactory.Create(bowlerId: "b1", position: 1, isFinalist: true, prizeAmount: 2000m),
+            SeriesPositionResponseFactory.Create(bowlerId: "b2", position: 2, isFinalist: false, prizeAmount: 500m),
+        ];
+
+        // Act
+        var cut = await RenderExpandedAsync("p1", [stage], positions);
+
+        // Assert
+        var rows = Output(cut, "p1").QuerySelectorAll("[data-testid='stage-positions'] tbody tr").ToList();
+        Cells(rows[0])[2].ShouldBe("In the Finale");
+        Cells(rows[1])[2].ShouldBe("$500");
     }
 
     [Fact(DisplayName = "Should omit the Finalist column but keep the phone table class when no position has a Finalist flag")]
@@ -402,8 +421,8 @@ public sealed class SeriesAdvancementOutputTests : IDisposable
             .ShouldBe("2 bowlers ranked. These positions are final.");
         var table = output.QuerySelector("[data-testid='stage-positions']")!;
         table.ClassList.ShouldContain("neba-data-table");
-        table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Tournament place", "Bowled"]);
-        Cells(table.QuerySelectorAll("tbody tr")[0]).ShouldBe(["1st", "Alice Adams", "—", "Yes"]);
+        table.QuerySelectorAll("thead th").Select(th => th.TextContent).ShouldBe(["Position", "Bowler", "Amount", "Tournament place", "Bowled"]);
+        Cells(table.QuerySelectorAll("tbody tr")[0]).ShouldBe(["1st", "Alice Adams", "Not set", "—", "Yes"]);
         table.QuerySelectorAll("tbody tr").ShouldAllBe(row => !row.ClassList.Contains("series-output__in") && !row.ClassList.Contains("series-output__out"));
     }
 

@@ -1,5 +1,8 @@
 using ErrorOr;
 
+using Neba.Api.Contracts.Series;
+using Neba.Api.Domain;
+
 namespace Neba.Api.Features.Series.Domain;
 
 internal static class SeriesAdvancementErrors
@@ -21,6 +24,18 @@ internal static class SeriesAdvancementErrors
     public static readonly Error Busy = Error.Conflict(
         code: "Series.Advancement.Busy",
         description: "Advancement for this Series is running. Try again in a moment.");
+
+    /// <summary>The field name a client matches: the Series did not change, so it must not treat this as a stale page.</summary>
+    public const string PlacementPlayKey = SeriesFieldNames.PlacementPlay;
+
+    public static Error PlacementPlayUnavailable(string problem) => Error.Conflict(
+        code: "Series.Placement.MatchPlayUnavailable",
+        description: $"Match play results for the Placement tournament could not be read, so nothing was changed. {problem}",
+        metadata: new Dictionary<string, object>
+        {
+            { SeriesErrors.PropertyKey, PlacementPlayKey },
+            { ErrorMetadataKeys.ContainsPersonalData, true },
+        });
 
     public static Error StageNotFound(SeriesStageId id) => Error.NotFound(
         code: "Series.Advancement.StageNotFound",
@@ -45,9 +60,78 @@ internal static class SeriesAdvancementErrors
         code: "Series.Official.StageStale",
         description: "An earlier tournament changed after this one was computed. Recompute from that tournament first.");
 
-    public static readonly Error OfficialAwaitingBackfill = Error.Conflict(
-        code: "Series.Official.AwaitingBackfill",
-        description: "The Bowler of the Year point list has not been used, so the last Qualifying tournament cannot become official yet.");
+    public static readonly Error OfficialAwaitingPointsList = Error.Conflict(
+        code: "Series.Official.AwaitingPointsList",
+        description: "The Bowler of the Year point list must be official first.");
+
+    private const string NoPointsListCode = "Series.PointsList.None";
+    private const string NoPointsListDescription = "A Series with no Qualifying tournament has no point list.";
+
+    /// <summary>A recompute of a Series that has no point list: the same request works once it has one.</summary>
+    public static readonly Error NoPointsList = Error.Conflict(NoPointsListCode, NoPointsListDescription);
+
+    /// <summary>A save that names a points tournament but sends no Qualifying tournament: the input itself is wrong.</summary>
+    public static readonly Error PointsTournamentNeedsQualifying = Error.Validation(NoPointsListCode, NoPointsListDescription);
+
+    public static readonly Error PointsListNotComputed = Error.Conflict(
+        code: "Series.PointsList.NotComputed",
+        description: "The point list has not been computed yet.");
+
+    public static readonly Error PointsListStale = Error.Conflict(
+        code: "Series.PointsList.Stale",
+        description: "The point list is out of date. Recompute it first.");
+
+    public static Error PointsListNotEditable(StageStatus status) => Error.Conflict(
+        code: "Series.PointsList.NotEditable",
+        description: status == StageStatus.Official
+            ? "The point list is official. Recompute it from the Series page before changing it."
+            : "The point list has not been computed yet.");
+
+    public static readonly Error PointsListCannotRebuild = Error.Conflict(
+        code: "Series.PointsList.CannotRebuild",
+        description: "The point list cannot be recalculated right now, so it cannot be changed. Check that its points tournament is still valid and that its points are ready.");
+
+    public static readonly Error PointsListBowlerNotFound = Error.Validation(
+        code: "Series.PointsList.BowlerNotFound",
+        description: "The selected bowler does not exist.");
+
+    public static readonly Error PointsRequired = Error.Validation(
+        code: "Series.PointsList.PointsRequired",
+        description: "Enter the bowler's points, above zero.");
+
+    public static Error PointsTournamentNotFound => PointsTournament(
+        "Series.PointsList.TournamentNotFound", "The selected points tournament does not exist.");
+
+    public static Error PointsTournamentNotInSeason => PointsTournament(
+        "Series.PointsList.TournamentNotInSeason", "The points tournament must be in the Series' season.");
+
+    public static Error PointsTournamentNotStatsEligible => PointsTournament(
+        "Series.PointsList.TournamentNotStatsEligible", "The points tournament must count toward season stats.");
+
+    public static Error PointsTournamentCancelled => PointsTournament(
+        "Series.PointsList.TournamentCancelled", "The points tournament is cancelled.");
+
+    public static Error PointsTournamentBeforeLastQualifying => PointsTournament(
+        "Series.PointsList.TournamentBeforeLastQualifying",
+        "The points tournament cannot end before the last Qualifying tournament ends.");
+
+    public static Error PointsTournamentNotBeforeFinals => PointsTournament(
+        "Series.PointsList.TournamentNotBeforeFinals",
+        "The points tournament must end before the first Survivor or Placement tournament starts.");
+
+    public static readonly Error PointsTournamentClosed = Error.Conflict(
+        code: "Series.PointsList.TournamentClosed",
+        description: "The points tournament can no longer change: a later tournament is official.");
+
+    public static readonly Error PointsListConfirmationRequired = Error.Conflict(
+        code: "Series.PointsList.ConfirmationRequired",
+        description: "The point list is official. Changing its date resets it to Computed, and visitors stop seeing it. Confirm to continue.",
+        metadata: new Dictionary<string, object> { { SeriesErrors.PropertyKey, SeriesFieldNames.PointsListConfirmation } });
+
+    private static Error PointsTournament(string code, string description) => Error.Validation(
+        code: code,
+        description: description,
+        metadata: new Dictionary<string, object> { { SeriesErrors.PropertyKey, "Series.PointsListTournamentId" } });
 
     public static Error OfficialEarlierStageNotOfficial(int order) => Error.Conflict(
         code: "Series.Official.EarlierStageNotOfficial",
@@ -77,10 +161,40 @@ internal static class SeriesAdvancementErrors
         code: "Series.Override.Reason.TooLong",
         description: $"The reason must be {maxLength} characters or fewer.");
 
-    public static Error ConfirmationRequired(IReadOnlyCollection<int> officialOrders) => Error.Conflict(
-        code: "Series.Recompute.ConfirmationRequired",
-        description: $"{(officialOrders.Count == 1 ? "Tournament" : "Tournaments")} {string.Join(", ", officialOrders)} {(officialOrders.Count == 1 ? "is" : "are")} official. Recomputing resets {(officialOrders.Count == 1 ? "it" : "them")} to Computed. Confirm to continue.",
-        metadata: new Dictionary<string, object> { { OfficialStageOrdersKey, officialOrders.ToArray() } });
+    public static Error ConfirmationRequired(
+        IReadOnlyCollection<int> officialOrders,
+        IReadOnlyList<string>? alsoCleared = null,
+        PointsListReset pointsList = PointsListReset.NotAffected)
+    {
+        var includesPointsList = pointsList == PointsListReset.Included;
+
+        var cleared = alsoCleared switch
+        {
+            null or { Count: 0 } => string.Empty,
+            { Count: 1 } => $" This also clears {alsoCleared[0]}.",
+            _ => $" This also clears {string.Join(", ", alsoCleared.Take(alsoCleared.Count - 1))} and {alsoCleared[^1]}.",
+        };
+
+        List<string> official = [];
+        if (includesPointsList)
+        {
+            official.Add("The point list");
+        }
+
+        if (officialOrders.Count > 0)
+        {
+            var noun = officialOrders.Count == 1 ? "tournament" : "tournaments";
+            noun = includesPointsList ? noun : char.ToUpperInvariant(noun[0]) + noun[1..];
+            official.Add($"{noun} {string.Join(", ", officialOrders)}");
+        }
+
+        var one = officialOrders.Count + (includesPointsList ? 1 : 0) == 1;
+
+        return Error.Conflict(
+            code: "Series.Recompute.ConfirmationRequired",
+            description: $"{string.Join(" and ", official)} {(one ? "is" : "are")} official. Recomputing resets {(one ? "it" : "them")} to Computed.{cleared} Confirm to continue.",
+            metadata: new Dictionary<string, object> { { OfficialStageOrdersKey, officialOrders.ToArray() } });
+    }
 
     public static readonly Error StageNotSurvivor = Error.Validation(
         code: "Series.Squad.StageNotSurvivor",

@@ -8,17 +8,23 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
+using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series;
+using Neba.Api.Contracts.Series.CreatePointsListOverride;
 using Neba.Api.Contracts.Series.CreateStageOverride;
+using Neba.Api.Contracts.Series.EditPayouts;
 using Neba.Api.Contracts.Series.GetSeries;
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
 using Neba.Api.Contracts.Series.GetSeriesAdvancers;
 using Neba.Api.Contracts.Series.ListStageResults;
 using Neba.Api.Contracts.Series.ListStageSquads;
+using Neba.Api.Contracts.Series.MakeFinaleOfficial;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
+using Neba.Api.Contracts.Series.ReplaceFinalist;
+using Neba.Api.Contracts.Series.SetFinaleOrder;
 using Neba.TestFactory.Series;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
@@ -58,6 +64,7 @@ internal sealed class SeriesDetailHost : IDisposable
         SetupAdvancers(SeriesAdvancersResponseFactory.Create([]));
 
         Ctx.Services.AddSingleton(Api.Object);
+        Ctx.Services.AddSingleton(Bowlers.Object);
         Ctx.Services.AddSingleton(TimeZone.Object);
         Ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         Ctx.Services.AddSingleton(Toasts);
@@ -71,6 +78,8 @@ internal sealed class SeriesDetailHost : IDisposable
     public Mock<ISeriesApi> Api { get; } = new(MockBehavior.Strict);
 
     public Mock<IClientTimeZoneService> TimeZone { get; } = new(MockBehavior.Strict);
+
+    public Mock<IBowlersApi> Bowlers { get; } = new(MockBehavior.Strict);
 
     public ToastService Toasts { get; } = new();
 
@@ -86,11 +95,13 @@ internal sealed class SeriesDetailHost : IDisposable
 
     public IRenderedComponent<SeriesDetail> Render() => Ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
 
-    /// <summary>Holds Series.EditSeries and Series.MakeStageOfficial.</summary>
+    /// <summary>Holds Series.EditSeries, Series.MakeStageOfficial, Series.ManageFinale and Series.ManagePayouts.</summary>
     public void SignInAsManager()
     {
         Auth.SetAuthorized("test-user");
-        Auth.SetPolicies(Permissions.CanViewSeriesAdvancementPolicyName, Permissions.EditSeries.PolicyName, Permissions.MakeStageOfficial.PolicyName);
+        Auth.SetPolicies(
+            Permissions.CanViewSeriesAdvancementPolicyName, Permissions.EditSeries.PolicyName, Permissions.MakeStageOfficial.PolicyName,
+            Permissions.ManageFinale.PolicyName, Permissions.ManagePayouts.PolicyName);
     }
 
     /// <summary>Holds Series.EditSeries only: sees the rail and can Recompute, but cannot mark a Stage Official.</summary>
@@ -100,11 +111,12 @@ internal sealed class SeriesDetailHost : IDisposable
         Auth.SetPolicies(Permissions.CanViewSeriesAdvancementPolicyName, Permissions.EditSeries.PolicyName);
     }
 
-    /// <summary>Holds Series.MakeStageOfficial only: sees the rail and can mark a Stage Official, but not Recompute or Pick squad.</summary>
+    /// <summary>Holds Series.MakeStageOfficial and Series.ManageFinale: sees the rail, but cannot Recompute, Pick squad or change amounts.</summary>
     public void SignInAsTournamentDirector()
     {
         Auth.SetAuthorized("test-user");
-        Auth.SetPolicies(Permissions.CanViewSeriesAdvancementPolicyName, Permissions.MakeStageOfficial.PolicyName);
+        Auth.SetPolicies(
+            Permissions.CanViewSeriesAdvancementPolicyName, Permissions.MakeStageOfficial.PolicyName, Permissions.ManageFinale.PolicyName);
     }
 
     /// <summary>Holds Series.EditSeries, Series.ManageAdvancement and Series.MakeStageOfficial.</summary>
@@ -113,7 +125,8 @@ internal sealed class SeriesDetailHost : IDisposable
         Auth.SetAuthorized("test-user");
         Auth.SetPolicies(
             Permissions.CanViewSeriesAdvancementPolicyName, Permissions.EditSeries.PolicyName,
-            Permissions.ManageAdvancement.PolicyName, Permissions.MakeStageOfficial.PolicyName);
+            Permissions.ManageAdvancement.PolicyName, Permissions.MakeStageOfficial.PolicyName,
+            Permissions.ManageFinale.PolicyName, Permissions.ManagePayouts.PolicyName);
     }
 
     /// <summary>Signed in, with a Series permission that is not Series.EditSeries.</summary>
@@ -215,8 +228,8 @@ internal sealed class SeriesDetailHost : IDisposable
         => Track(new StubApiResponse<object> { IsSuccessStatusCode = false, StatusCode = status });
 
     /// <summary>A failed write whose problem details carry <paramref name="message"/> (409 gives Conflict, 422 gives Validation).</summary>
-    public async Task<IApiResponse> RejectedWriteAsync(HttpStatusCode status, string message)
-        => Track(new StubApiResponse<object> { IsSuccessStatusCode = false, StatusCode = status, Error = await RejectionAsync(status, message) });
+    public async Task<IApiResponse> RejectedWriteAsync(HttpStatusCode status, string message, string name = "generalErrors")
+        => Track(new StubApiResponse<object> { IsSuccessStatusCode = false, StatusCode = status, Error = await RejectionAsync(status, message, name) });
 
     /// <summary>The same rejection for a write that returns a body (Create override).</summary>
     public async Task<IApiResponse<CreatedStageOverrideResponse>> RejectedCreateAsync(HttpStatusCode status, string message)
@@ -230,12 +243,16 @@ internal sealed class SeriesDetailHost : IDisposable
     public IApiResponse<CreatedStageOverrideResponse> Created(string overrideId = "ov-new", int version = 99)
         => Track(Stub(HttpStatusCode.Created, new CreatedStageOverrideResponse { OverrideId = overrideId, Version = version }));
 
-    private static async Task<ApiException> RejectionAsync(HttpStatusCode status, string message)
+    /// <summary>A 201 for Create point list override.</summary>
+    public IApiResponse<CreatedPointsListOverrideResponse> CreatedPointsListOverride(string overrideId = "ov-new", int version = 99)
+        => Track(Stub(HttpStatusCode.Created, new CreatedPointsListOverrideResponse { OverrideId = overrideId, Version = version }));
+
+    private static async Task<ApiException> RejectionAsync(HttpStatusCode status, string message, string name = "generalErrors")
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.com/series");
         using var body = new HttpResponseMessage(status)
         {
-            Content = new StringContent("{\"status\":" + (int)status + ",\"title\":\"Error\",\"errors\":[{\"name\":\"generalErrors\",\"reason\":\"" + message + "\"}]}"),
+            Content = new StringContent("{\"status\":" + (int)status + ",\"title\":\"Error\",\"errors\":[{\"name\":\"" + name + "\",\"reason\":\"" + message + "\"}]}"),
         };
         return await ApiException.Create(request, HttpMethod.Post, body, new RefitSettings());
     }
@@ -288,6 +305,58 @@ internal sealed class SeriesDetailHost : IDisposable
         var requests = new List<MakeStageOfficialRequest>();
         Api.Setup(x => x.MakeStageOfficialAsync(SeriesId, stageId, It.IsAny<MakeStageOfficialRequest>(), It.IsAny<CancellationToken>()))
             .Returns((string _, string _, MakeStageOfficialRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return Task.FromResult(response);
+            });
+        return requests;
+    }
+
+    /// <summary>Sets up the finalist replacement write; returns the requests it receives.</summary>
+    public List<ReplaceFinalistRequest> SetupReplaceFinalist(IApiResponse response)
+    {
+        var requests = new List<ReplaceFinalistRequest>();
+        Api.Setup(x => x.ReplaceFinalistAsync(SeriesId, It.IsAny<ReplaceFinalistRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, ReplaceFinalistRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return Task.FromResult(response);
+            });
+        return requests;
+    }
+
+    /// <summary>Sets up the finishing order write; returns the requests it receives.</summary>
+    public List<SetFinaleOrderRequest> SetupFinaleOrder(IApiResponse response)
+    {
+        var requests = new List<SetFinaleOrderRequest>();
+        Api.Setup(x => x.SetFinaleOrderAsync(SeriesId, It.IsAny<SetFinaleOrderRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, SetFinaleOrderRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return Task.FromResult(response);
+            });
+        return requests;
+    }
+
+    /// <summary>Sets up the Mark Finale official write; returns the requests it receives.</summary>
+    public List<MakeFinaleOfficialRequest> SetupMakeFinaleOfficial(IApiResponse response)
+    {
+        var requests = new List<MakeFinaleOfficialRequest>();
+        Api.Setup(x => x.MakeFinaleOfficialAsync(SeriesId, It.IsAny<MakeFinaleOfficialRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, MakeFinaleOfficialRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return Task.FromResult(response);
+            });
+        return requests;
+    }
+
+    /// <summary>Sets up the payout correction write; returns the requests it receives.</summary>
+    public List<EditPayoutsRequest> SetupEditPayouts(IApiResponse response)
+    {
+        var requests = new List<EditPayoutsRequest>();
+        Api.Setup(x => x.EditPayoutsAsync(SeriesId, It.IsAny<EditPayoutsRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, EditPayoutsRequest request, CancellationToken _) =>
             {
                 requests.Add(request);
                 return Task.FromResult(response);
@@ -407,9 +476,12 @@ internal sealed class SeriesDetailHost : IDisposable
     public static AngleSharp.Dom.IElement Card(IRenderedComponent<SeriesDetail> cut, string stageId)
         => cut.Find($"[data-testid='series-stage-card'][data-stage-id='{stageId}']");
 
-    /// <summary>Presses the expander on a Stage card, so its output panel renders.</summary>
+    /// <summary>Opens a Stage card's output panel. A Computed or decided Placement card is already open.</summary>
     public static Task ExpandAsync(IRenderedComponent<SeriesDetail> cut, string stageId)
-        => Card(cut, stageId).QuerySelector("button.series-expander")!.ClickAsync();
+    {
+        var expander = Card(cut, stageId).QuerySelector("button.series-expander")!;
+        return expander.GetAttribute("aria-expanded") == "true" ? Task.CompletedTask : expander.ClickAsync();
+    }
 
     private static StubApiResponse<T> Stub<T>(HttpStatusCode status, T? content)
         where T : class

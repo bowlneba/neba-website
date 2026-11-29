@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
@@ -31,7 +32,8 @@ internal sealed class AdvancementRunHarness(AppDbContextFixture fixture) : IAsyn
         Mock<IKeyedLockProvider>? locks = null,
         Mock<IFusionCache>? cache = null,
         DateTimeOffset? now = null,
-        IInterceptor? extraInterceptor = null)
+        IInterceptor? extraInterceptor = null,
+        ILogger<SeriesAdvancement>? logger = null)
     {
         var saves = new SaveCounter();
         var db = extraInterceptor is null ? fixture.CreateDbContext(saves) : fixture.CreateDbContext(saves, extraInterceptor);
@@ -43,7 +45,7 @@ internal sealed class AdvancementRunHarness(AppDbContextFixture fixture) : IAsyn
             (locks ?? KeyedLockDoubles.GrantingAny().Provider).Object,
             (cache ?? SeriesCache.Evicting()).Object,
             new FakeTimeProvider(now ?? Now),
-            NullLogger<SeriesAdvancement>.Instance);
+            logger ?? NullLogger<SeriesAdvancement>.Instance);
 
         return new AdvancementRun(run, db, saves);
     }

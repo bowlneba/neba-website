@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 
 namespace Neba.TestFactory.Series;
@@ -6,8 +7,8 @@ public static class MakeStageOfficialInputFactory
 {
     public const int ValidVersion = 3;
 
-    public static MakeStageOfficialInput Create(int? version = null)
-        => new() { Version = version ?? ValidVersion };
+    public static MakeStageOfficialInput Create(int? version = null, IReadOnlyList<SeriesPayoutAmountInput>? amounts = null)
+        => new() { Version = version ?? ValidVersion, Amounts = amounts };
 
     internal static IReadOnlyCollection<MakeStageOfficialInput> Bogus(int count, Faker faker)
     {

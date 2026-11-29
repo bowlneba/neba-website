@@ -1,9 +1,22 @@
+/** Ids of the open dialogs that hold the scroll lock. */
+const scrollLocks = new Set();
+
 /**
- * Sets body overflow to prevent or restore scrolling when a modal is open.
- * @param {boolean} hidden - True to prevent scrolling, false to restore it.
+ * Takes or releases one dialog's hold on page scrolling. The page scrolls again only when no dialog holds it.
+ * A dialog that holds no lock changes nothing, so closed dialogs can call this on every render.
+ * @param {string} owner - Id of the calling dialog.
+ * @param {boolean} hidden - True to prevent scrolling, false to release this dialog's hold.
  */
-export function setBodyOverflow(hidden) {
-    document.body.style.overflow = hidden ? 'hidden' : '';
+export function setBodyOverflow(owner, hidden) {
+    const wasHeld = scrollLocks.delete(owner);
+
+    if (hidden) {
+        scrollLocks.add(owner);
+    } else if (!wasHeld) {
+        return;
+    }
+
+    document.body.style.overflow = scrollLocks.size > 0 ? 'hidden' : '';
 }
 
 const focusableSelector = [
@@ -36,6 +49,19 @@ export function focusElement(element) {
     }
 
     element.focus({ preventScroll: true });
+}
+
+/**
+ * Moves focus into a dialog that just opened. Leaves it alone when it is already inside: this call crosses the
+ * circuit, so the user may have started typing in a field, and taking focus then would lose their input.
+ * @param {HTMLElement | null} dialog - The dialog element.
+ */
+export function focusDialog(dialog) {
+    if (dialog?.contains(document.activeElement)) {
+        return;
+    }
+
+    focusElement(dialog);
 }
 
 /** @type {HTMLElement | null} */

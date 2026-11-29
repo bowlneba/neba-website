@@ -20,6 +20,10 @@ internal sealed class CreateSeriesRequestValidator
         RuleFor(r => r.Series.SeasonId)
             .NotEmpty().Length(26).WithErrorCode("CreateSeriesRequest.SeasonIdInvalid").WithMessage("Season is required.");
 
+        RuleFor(r => r.Series.PointsListTournamentId!)
+            .IsUlid("Points tournament ID", "CreateSeriesRequest.PointsListTournamentId")
+            .When(r => r.Series.PointsListTournamentId is not null);
+
         RuleForEach(r => r.Series.Stages).SetValidator(new SeriesStageInputValidator());
 
         RuleFor(r => r.Series.Finale!).SetValidator(new SeriesFinaleInputValidator())

@@ -66,6 +66,30 @@ public sealed class SeriesAdvancementTests(AppDbContextFixture fixture)
     private Task<SeriesAggregate> StoredAsync(AdvancementScenario scenario)
         => _harness.StoredAsync(scenario.SeriesId, TestContext.Current.CancellationToken);
 
+    [Fact(DisplayName = "RunAsync should refuse the whole run and save nothing when match play cannot be read")]
+    public async Task RunAsync_ShouldSaveNothing_WhenPlacementPlayUnavailable()
+    {
+        // Arrange
+        var (scenario, script) = await SeedAsync();
+        var run = _harness.CreateRun(
+            FactsReaderDoubles.Reading(() => script.Build() with { Placement = PlacementPlay.Unavailable("Down.") }),
+            cache: SeriesCache.Untouched());
+
+        // Act
+        var result = await RunAsync(run, scenario, AdvanceFrom(scenario.Qualifier));
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.FirstError.Code.ShouldBe("Series.Placement.MatchPlayUnavailable");
+        result.FirstError.Type.ShouldBe(ErrorType.Conflict);
+        result.FirstError.Description.ShouldContain("Down.");
+        run.Saves.Saves.ShouldBe(0);
+        var stored = await StoredAsync(scenario);
+        stored.Version.ShouldBe(0);
+        stored.Stages.ShouldAllBe(stage => stage.Status == StageStatus.Pending);
+        stored.FieldEntries.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "RunAsync should leave a Stage Pending and save nothing when its predecessor is not Computed or Official")]
     public async Task RunAsync_ShouldLeaveStagePending_WhenPredecessorIsNotComputed()
     {
@@ -565,6 +589,34 @@ public sealed class SeriesAdvancementTests(AppDbContextFixture fixture)
         FactsReaderDoubles.VerifyReadTimes(reader, Times.Once);
         handle.Verify(h => h.Dispose(), Times.Once);
         (await StoredAsync(scenario)).Stages.ShouldAllBe(stage => stage.Status == StageStatus.Computed);
+    }
+
+    [Fact(DisplayName = "RunForTournamentAsync should find a Series by the tournament that dates its point list")]
+    public async Task RunForTournamentAsync_ShouldFindASeries_ByItsPointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (scenario, script) = await SeedAsync();
+        var season = await _dbContext.Seasons.SingleAsync(ct);
+        var pointsTournament = await SeriesSeed.AddTournamentAsync(_dbContext, season, "Points Open", new DateOnly(2025, 2, 20), null, ct);
+        await _dbContext.Series.Where(s => s.Id == scenario.SeriesId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.PointsListTournamentId, (TournamentId?)pointsTournament.Id), ct);
+        var run = _harness.CreateRun(FactsReaderDoubles.Reading(script.Build));
+        var found = new List<SeriesId>();
+
+        // Act
+        await run.Run.RunForTournamentAsync(
+            pointsTournament.Id,
+            (series, _, _) =>
+            {
+                found.Add(series.Id);
+
+                return AdvanceResult.None;
+            },
+            ct);
+
+        // Assert
+        found.ShouldBe([scenario.SeriesId]);
     }
 
     [Fact(DisplayName = "RunForTournamentAsync should throw so the job retries when the Series lock is busy")]

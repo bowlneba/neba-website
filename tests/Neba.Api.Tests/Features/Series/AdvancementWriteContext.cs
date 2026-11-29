@@ -31,9 +31,9 @@ internal sealed class AdvancementWriteContext(AppDbContextFixture fixture) : IAs
 
     public SeriesId SeriesId => Scenario.SeriesId;
 
-    public async Task SeedAsync(CancellationToken ct)
+    public async Task SeedAsync(CancellationToken ct, bool withFinale = false)
     {
-        Scenario = await AdvancementRunSeed.SeedAsync(_seedDb, ct);
+        Scenario = await AdvancementRunSeed.SeedAsync(_seedDb, ct, withFinale: withFinale);
         Script = new AdvancementFactsScript(Scenario);
     }
 
@@ -75,6 +75,21 @@ internal sealed class AdvancementWriteContext(AppDbContextFixture fixture) : IAs
         result.Value.OfficialStageIds.ShouldBe([Scenario.Stage(1).Id, Scenario.Stage(2).Id, Scenario.Stage(3).Id]);
     }
 
+    /// <summary>Saves a prize amount for each Series Position, as an admin does on the prize fund page.</summary>
+    public async Task SetPrizeFundAsync(CancellationToken ct, decimal amount = 100m)
+    {
+        var stored = await StoredAsync(ct);
+        var run = Harness.CreateRun(FactsReaderDoubles.Untouched());
+        var rows = Enumerable.Range(1, stored.Positions.Count)
+            .Select(position => SeriesPrizeDefinitionFactory.Create(position, amount))
+            .ToList();
+
+        var result = await run.Run.RunWithoutFactsAsync(
+            SeriesId, (series, _, _) => series.SetPrizeFund(rows, series.Version), AdvancementRunHarness.Wait, ct);
+
+        result.IsError.ShouldBeFalse();
+    }
+
     /// <summary>Adds an override through a run, so the Stage holds one the way a stored Series does.</summary>
     public async Task AddOverrideAsync(Neba.Api.Features.Bowlers.Domain.BowlerId bowlerId, CancellationToken ct)
     {
@@ -100,6 +115,8 @@ internal sealed class AdvancementWriteContext(AppDbContextFixture fixture) : IAs
             .Include(series => series.Stages).ThenInclude(stage => stage.Overrides)
             .Include(series => series.FieldEntries)
             .Include(series => series.Positions)
+            .Include(series => series.PrizeFund)
+            .Include(series => series.Payouts)
             .AsSplitQuery()
             .SingleAsync(series => series.Id == SeriesId, ct);
     }

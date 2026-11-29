@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public Series page, option 1 - BowlNEBA mockup</title>
+<link rel="stylesheet" href="../series-management/mockup.css">
+<link rel="stylesheet" href="payouts.css">
+</head>
+<body>
+<div class="mock-switcher">
+  <strong>Public. Option 1: Final standings section above the tournaments</strong>
+  <a href="public-option-2.html">Option 2</a> <a href="admin.html">Admin page</a> <a href="prize-fund.html">Prize fund</a>
+  <label>State
+    <select id="state">
+      <option value="finale">Finale Official (Champion)</option>
+      <option value="placement">Placement Official, Finale not yet</option>
+      <option value="nofinale">Series with no Finale, Placement Official</option>
+      <option value="before">Before the Placement Round is Official</option>
+    </select></label>
+</div>
+<nav class="site-nav"><div class="site-nav-inner"><a class="site-logo" href="#">NEBA</a><div class="site-links"><span class="is-active">Tournaments</span><span>Stats</span><span>About</span><span>News</span><span>History</span></div></div></nav>
+<header class="title-bar"><div class="title-bar-inner">
+  <div style="display:flex;gap:18px;align-items:center">
+    <span class="logo-tile logo-tile--large"><img src="../series-management/vincent-hall-logo.png" alt="2025 Vincent Hall Memorial Series logo"></span>
+    <div><h1>2025 Vincent Hall Memorial Series</h1><p>1/1/2025 to 12/31/2025</p></div>
+  </div>
+</div></header>
+<main class="page">
+  <p class="note">The funnel chart stays above this, unchanged, and is left out here. All names and amounts are invented.</p>
+  <div id="champion"></div>
+  <div id="standings"></div>
+  <div id="stages"></div>
+  <div id="finale"></div>
+</main>
+<script src="payouts-data.js"></script>
+<script>window.LAYOUT = 1;</script>
+<script src="public.js"></script>
+</body>
+</html>

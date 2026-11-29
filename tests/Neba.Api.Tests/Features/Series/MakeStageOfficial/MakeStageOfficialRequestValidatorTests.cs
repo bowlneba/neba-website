@@ -74,4 +74,25 @@ public sealed class MakeStageOfficialRequestValidatorTests
         result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("MakeStageOfficialRequest.OfficialRequired");
     }
 #nullable enable
+
+    [Theory(DisplayName = "Validate should check each override amount, and refuse a position listed twice")]
+    [InlineData(7, 175, 8, null, TestDisplayName = "valid amounts")]
+    [InlineData(0, 175, 8, "MakeStageOfficialRequest.PositionInvalid", TestDisplayName = "position zero")]
+    [InlineData(7, -1, 8, "MakeStageOfficialRequest.AmountInvalid", TestDisplayName = "negative amount")]
+    [InlineData(7, 175, 7, "MakeStageOfficialRequest.DuplicatePosition", TestDisplayName = "position twice")]
+    public async Task Validate_ShouldCheckAmounts(int position, int amount, int secondPosition, string? code)
+    {
+        // Arrange
+        var request = MakeStageOfficialRequestFactory.Create(official: MakeStageOfficialInputFactory.Create(amounts:
+        [
+            SeriesPayoutAmountInputFactory.Create(position, amount),
+            SeriesPayoutAmountInputFactory.Create(secondPosition),
+        ]));
+
+        // Act
+        var result = await new MakeStageOfficialRequestValidator().ValidateAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Errors.Select(e => e.ErrorCode).ShouldBe(code is null ? [] : [code]);
+    }
 }

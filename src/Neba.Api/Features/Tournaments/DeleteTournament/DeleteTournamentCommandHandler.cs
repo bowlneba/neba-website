@@ -30,9 +30,10 @@ internal sealed class DeleteTournamentCommandHandler(
             return Result.Deleted;
         }
 
-        // A Series Stage references the tournament with a foreign key, so deleting it would fail as a 500.
+        // A Series Stage, or a Series' points date, references the tournament with a foreign key, so deleting it would fail as a 500.
         var seriesName = await appDbContext.Series
-            .Where(series => series.Stages.Any(stage => stage.TournamentId == command.TournamentId))
+            .Where(series => series.PointsListTournamentId == command.TournamentId
+                || series.Stages.Any(stage => stage.TournamentId == command.TournamentId))
             .Select(series => series.Name)
             .FirstOrDefaultAsync(cancellationToken);
 

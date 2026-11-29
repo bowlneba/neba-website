@@ -25,14 +25,14 @@ public sealed class SeriesAdvancersResponseFactoryTests
         advancer.BowlerName.ShouldBe(AdvancerResponseFactory.ValidBowlerName);
         advancer.Place.ShouldBe(AdvancerResponseFactory.ValidPlace);
         advancer.BlockTotal.ShouldBeNull();
-        advancer.IsBackfill.ShouldBeFalse();
+        advancer.Advanced.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "SeriesAdvancersResponseFactory Create should use the given values")]
     public void SeriesAdvancersResponseFactory_Create_ShouldUseGivenValues()
     {
         // Arrange
-        var advancer = AdvancerResponseFactory.Create("bowler", "Pat Plain", place: null, blockTotal: 1500, isBackfill: true);
+        var advancer = AdvancerResponseFactory.Create("bowler", "Pat Plain", place: null, blockTotal: 1500, advanced: false);
         var stage = StageAdvancersResponseFactory.Create("stage", 3, "Survivor", [advancer]);
 
         // Act
@@ -48,7 +48,7 @@ public sealed class SeriesAdvancersResponseFactoryTests
         mappedAdvancer.BowlerName.ShouldBe("Pat Plain");
         mappedAdvancer.Place.ShouldBeNull();
         mappedAdvancer.BlockTotal.ShouldBe(1500);
-        mappedAdvancer.IsBackfill.ShouldBeTrue();
+        mappedAdvancer.Advanced.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "SeriesAdvancersResponseFactory Bogus should return the requested count of Stages, ordered from 1")]

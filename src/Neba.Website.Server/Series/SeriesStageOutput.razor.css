@@ -47,7 +47,6 @@
 .series-output__reason { max-width: 46ch; }
 .series-output__inactive { color: var(--series-warn-fg); font-weight: 600; }
 .series-src--admin { color: var(--series-computed-fg); font-weight: 600; }
-.series-src--backfill { color: var(--neba-gold-deep); font-weight: 600; }
 
 .series-act {
     background: none;
@@ -67,3 +66,4 @@
 @media (max-width: 767px) {
     .series-act { min-height: 2.75rem; }
 }
+.series-output__amount { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }

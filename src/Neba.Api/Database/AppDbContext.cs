@@ -101,7 +101,10 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new SeriesFieldEntryConfiguration());
         modelBuilder.ApplyConfiguration(new SeriesSurvivorOutcomeConfiguration());
         modelBuilder.ApplyConfiguration(new SeriesPositionConfiguration());
+        modelBuilder.ApplyConfiguration(new SeriesPrizeConfiguration());
+        modelBuilder.ApplyConfiguration(new SeriesPayoutConfiguration());
         modelBuilder.ApplyConfiguration(new StageOverrideConfiguration());
+        modelBuilder.ApplyConfiguration(new PointsListOverrideConfiguration());
         modelBuilder.ApplyConfiguration(new SideCutConfiguration());
         modelBuilder.ApplyConfiguration(new SideCutCriteriaGroupConfiguration());
         modelBuilder.ApplyConfiguration(new SideCutCriteriaConfiguration());

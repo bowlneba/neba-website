@@ -306,8 +306,50 @@ public sealed class EligibleBowlersTests : IDisposable
         Names(cut).ShouldBe([name]);
     }
 
+    [Fact(DisplayName = "Should filter only after typing pauses, using the last term typed")]
+    public async Task Search_ShouldWaitForPause()
+    {
+        // Arrange
+        var cut = _ctx.Render<EligibleBowlers>(p => p
+            .Add(x => x.List, EligibleBowlersViewModelFactory.Create(bowlers:
+            [
+                EligibleBowlerViewModelFactory.Create(name: "Dave Smith"),
+                EligibleBowlerViewModelFactory.Create(name: "Mary Jones")
+            ]))
+            .Add(x => x.DebounceMilliseconds, 100));
+
+        // Act
+        var first = cut.Find("input.eligible-bowlers__search").InputAsync("smith");
+        var shownWhileTyping = Names(cut);
+        var second = cut.Find("input.eligible-bowlers__search").InputAsync("jones");
+        await Task.WhenAll(first, second);
+
+        // Assert
+        shownWhileTyping.ShouldBe(["Dave Smith", "Mary Jones"]);
+        Names(cut).ShouldBe(["Mary Jones"]);
+    }
+
+    [Fact(DisplayName = "Should list two bowlers who share a name and have no USBC ID")]
+    public void Render_ShouldListNamesakes_WhenNeitherHasUsbcId()
+    {
+        // Arrange
+        var list = EligibleBowlersViewModelFactory.Create(bowlers:
+        [
+            EligibleBowlerViewModelFactory.Create(name: "Dave Smith", usbcId: null),
+            EligibleBowlerViewModelFactory.Create(name: "Dave Smith", usbcId: null)
+        ]);
+
+        // Act
+        var cut = RenderList(list);
+
+        // Assert
+        Names(cut).ShouldBe(["Dave Smith", "Dave Smith"]);
+    }
+
     private IRenderedComponent<EligibleBowlers> RenderList(EligibleBowlersViewModel list)
-        => _ctx.Render<EligibleBowlers>(p => p.Add(x => x.List, list));
+        => _ctx.Render<EligibleBowlers>(p => p
+            .Add(x => x.List, list)
+            .Add(x => x.DebounceMilliseconds, 0));
 
     private IRenderedComponent<EligibleBowlers> RenderSearchableList()
     {

@@ -179,4 +179,22 @@ public sealed class DocumentSectionSlideoverTests : IDisposable
         without.FindAll(".neba-document-slideover-updated").ShouldBeEmpty();
         with.Find(".neba-document-slideover-updated").TextContent.ShouldBe("Last updated: March 5, 2026");
     }
+
+    [Fact(DisplayName = "Opening and closing should lock and release page scroll under the same owner id")]
+    public void IsOpen_ShouldLockAndReleaseScrollWithOneOwnerId()
+    {
+        // Arrange
+        var module = _ctx.JSInterop.SetupModule(ModulePath);
+        module.Mode = JSRuntimeMode.Loose;
+        var cut = RenderSlideover(isOpen: true);
+
+        // Act
+        cut.Render(p => p.Add(x => x.IsOpen, false));
+
+        // Assert
+        var calls = module.Invocations["setBodyOverflow"];
+        calls.Select(c => c.Arguments[1]).ShouldBe([true, false]);
+        calls.Select(c => c.Arguments[0]).Distinct().ShouldHaveSingleItem()
+            .ShouldBeOfType<string>().ShouldStartWith("neba-slideover-");
+    }
 }

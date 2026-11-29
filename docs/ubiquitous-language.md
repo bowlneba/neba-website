@@ -1218,15 +1218,15 @@ The two dates combine to **Eligible**, **Ineligible**, or **Depends on date** (e
 
 ## Series
 
-The **Vincent Hall Memorial Series** (formerly the Paul Forry Memorial Cup) is a sponsor-funded competition that runs across chosen NEBA tournaments in one season. Bowlers qualify by finishing position, are cut down by squad score over one or more Survivor Rounds, and are ranked and paid by tournament position in a Placement Round. A Series may also have a **Finale**, a last event bowled outside the system. If it does, the top finishers of the Placement Round go to it and its result sets their final order. If it does not, the Placement Round positions are the final standings and everyone is paid from them. Earlier Series had no Finale. The system tracks the field at each stage and the payout for each Series position, which the 1099s need.
+The **Vincent Hall Memorial Series** (formerly the Paul Forry Memorial Cup) is a sponsor-funded competition that runs across chosen NEBA tournaments in one season. Bowlers qualify by finishing position, are cut down by squad score over one or more Survivor Rounds, and are ranked and paid by tournament position in a Placement Round. A Series may also have a **Finale**, a last event bowled outside the system. If it does, the top finishers of the Placement Round go to it and its result sets their final order. If it does not, the Placement Round positions are the final standings and everyone is paid from them. Earlier Series had no Finale. The system tracks the field at each stage, the prize amount set for each Series Position and the payout each bowler was awarded.
 
 **Series** here means the Vincent Hall competition only. The chain of editions of one tournament type, used for Defending Champions, is called a **Lineage** and has its own entry with that work. A Series bowler is not the same as a Defending Champion.
 
-**Rules basis**: the posted 2025 Series rules (the reference instance), the special tournament committee (which sets the payouts together with the sponsor), and USBC rules, which outrank tournament rules. The Tournament Rules do not yet cover the Series.
+**Rules basis**: the posted 2025 Series rules (the reference instance), the special tournament committee (which sets the prize amounts together with the sponsor), and USBC rules, which outrank tournament rules. The Tournament Rules do not yet cover the Series.
 
 **Worked example (2025, with a Finale)**: eight Qualifying Events (62 bowlers at most; team events count teams, so a Trios slot is three bowlers), then two Survivor Rounds (62 cut to 40, then 40 cut to 20, each on the 9 AM squad), then a Placement Round that ranks the 20 by tournament position. The top 4 go to the Finale on Saturday 9/27/2025 at 2:00 PM, and positions 5 to 20 are paid in order. **Without a Finale**, the same Stages run, and the Placement Round positions 1 to 20 are the final standings and are paid directly. A Series may also run Qualifying Events straight into a Finale with no Survivor Round, or have no Placement Round yet while it is being set up.
 
-Phase 1 stores the configuration. Phase 2 computes the field and each Stage's output. Paying positions arrives in phase 3.
+Phase 1 stores the configuration, phase 2 computes the field and each Stage's output, and phase 3 adds the Finale, the Prize Fund and payouts.
 
 ---
 
@@ -1238,7 +1238,7 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 
 - Open to NEBA members, judged on the end date of the qualifying tournament; a bowler who joins after that date does not qualify retroactively
 - No entry fee; Series results do not award Bowler of the Year points
-- The payout for each Series Position is set per Series by the special tournament committee with the sponsor, and may be zero
+- The prize amount for each Series Position (the Series Prize Fund) is set per Series by the special tournament committee with the sponsor, and may be zero
 - A Series may be created incomplete (for example with no Placement Stage yet); the rules below apply to the Stages it has
 - The season cannot change after creation; to move a Series, delete it and create it again
 - Name and logo stay editable while the Series is locked; a locked Series cannot be deleted
@@ -1247,7 +1247,7 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 
 - `Series`, `SeriesId` (`Neba.Api.Features.Series.Domain`), `series` table
 - `Series.Logo` (`StoredFile?`, presentation only), `Series.Finale`, `Series.HasFinale`, `Series.IsLocked`
-- `Series.BackfillAsOf`, `Series.Version`, `Series.FieldEntries`, `Series.Positions` (phase 2)
+- `Series.BackfillAsOf`, `Series.PointsListTournamentId`, `Series.PointsListStatus`, `Series.PointsListOverrides`, `Series.Version`, `Series.FieldEntries`, `Series.Positions` (phase 2), `Series.PrizeFund`, `Series.Payouts`, `Series.FinaleOfficialAt` (phase 3)
 - Inside `Neba.Api.Features.Series.*` the simple name `Series` resolves to the namespace, so use `Domain.Series`
 
 ---
@@ -1301,7 +1301,7 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 1. Each Qualifying Event takes every Slot: the rows with Place at or below the Stage's advancing count. In team events the count is teams, so the slots are N times the team size
 2. A slot that would go to a non-member, to a bowler already in the field, or that an admin cleared is a Vacant Slot. It is not passed down the finish list; it stays vacant for the Backfill
 3. Membership is judged on the tournament's end date, so a bowler who joins during the event still takes the slot
-4. After the last Qualifying Event is computed, the Backfill fills the vacant slots
+4. After every Qualifying Event is computed, the Backfill (the point list) fills the vacant slots
 5. The Target Field is the sum of all Qualifying slots. The field can exceed it (Backfill ties, an override Add)
 6. A Qualifying Stage computes only when its tournament is Completed or Truncated with results recorded, and the previous Stage is Computed or Official
 
@@ -1330,18 +1330,50 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 
 ### Placement Round
 
-**Definition**: The final Stage. It uses the whole tournament and has no designated squad. Remaining Series bowlers are ranked by tournament position. With a Finale, the top finishers go to it and the rest are paid by Series Position. Without one, these positions are the final standings.
+**Definition**: The final Stage. It uses the whole tournament and has no designated squad. Remaining Series bowlers are ranked by how far they got in the tournament. With a Finale, the top finishers go to it and the rest are paid by Series Position. Without one, these positions are the final standings.
 
-**Rules** (proposed):
+**Rules**:
 
-1. Series bowlers are ranked by finishing position. A bowler who does not make match play is ranked by best qualifying block total, behind everyone who made match play. Standard NEBA tie-breaking applies
-2. A Series bowler who advanced and does not bowl is ranked after every Series bowler who bowled, alphabetically by last name then first name, and still receives a Series Position
-3. With a Finale, the top N Series bowlers go to it and the rest are paid by Series Position in that order; without one, every Series bowler is paid by Series Position
-4. Everyone who advanced to the Placement Round receives a Series Position and its payout, which may be zero
-5. A Placement Stage has no advancing count; the Finale's finalist count belongs to the Finale
-6. Ties in place break by bowler ID
+1. Match play bowlers rank first, by their elimination round: the champion, then the loser of the final, then those who lost in the round of 4, 8, 16, 32 and so on. Within one round, the higher score in the lost match ranks first
+2. Bowlers who did not make match play rank next, by finishing place; those with no place by highest qualifying block, then that block's high game
+3. A Series bowler who advanced and does not bowl is ranked after every Series bowler who bowled, alphabetically by last name then first name, and still receives a Series Position
+4. With a Finale, the top N Series bowlers go to it and the rest are paid by Series Position in that order; without one, every Series bowler is paid by Series Position
+5. Everyone who advanced to the Placement Round receives a Series Position and its payout, which may be zero
+6. Marking the Placement Round Official saves the payouts it settles: every position below the finalist cut, or every position when there is no Finale
+7. A Placement Stage has no advancing count; the Finale's finalist count belongs to the Finale
+8. Remaining ties fall back to finishing place, then bowler ID. Positions are unique; staff settle tied money in the prize amounts
+9. Match play is read from the Software until the website records it. If it cannot be read, nothing is calculated or saved
 
-**In Code**: `StageKind.Placement`, `SeriesPosition` (`Position`, `Bowled`, `IsFinalist`), `Series.Positions`.
+**In Code**: `StageKind.Placement`, `SeriesPosition` (`Position`, `ComputedPosition`, `Bowled`, `IsFinalist`), `Series.Positions`.
+
+---
+
+### Placement Play
+
+**Definition**: How the bowlers did in the Placement Round's tournament beyond their finishing places: how far each got in match play, and each bowler's highest qualifying block.
+
+**Rules**:
+
+1. It orders the Series Positions; it is not stored
+2. When it cannot be read, nothing is calculated or saved
+
+**In Code**: `PlacementPlay` (`MatchPlay`, `Blocks`, `Problem`).
+
+---
+
+### Match Play Finish
+
+**Definition**: Where a bowler's match play ended: the number of bowlers left at that round, and the score from the match lost (the champion's from the last match won). The score is absent when none was recorded, as in a Baker final.
+
+**In Code**: `MatchPlayFinish` (`Round`, `Score`, `ChampionRound`).
+
+---
+
+### Qualifying Block
+
+**Definition**: A bowler's highest qualifying block in a tournament and that block's high game. It ranks Placement Round bowlers who have no finishing place.
+
+**In Code**: `QualifyingBlock` (`Score`, `HighGame`).
 
 ---
 
@@ -1387,9 +1419,10 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 - A person with `Series.MakeStageOfficial` (Admin, Webmaster, Manager, Tournament Director) marks a Computed Stage Official after reviewing its output. Nothing makes a Stage Official on its own
 - A Stage can be marked Official only while it is Computed and not Stale. Marking an Official Stage again does nothing
 - The public Series page shows a Stage's results only once it is Official, so the review window is the time the Stage stays Computed. An Official Stage opens with its results showing, and a visitor can collapse it.
-- The last Qualifying Stage becomes Official only after the Backfill ran, and that makes the Backfill official too
+- The point list has the same three statuses and its own Official mark; it needs every Qualifying Stage to be Official. No Qualifying Stage waits for it. A Survivor or Placement Stage can be marked Official only after it
 - A Stage becomes Official only after every earlier Stage is Official
-- A Placement Stage is marked Official like any other Stage. Its later commit points are, with a Finale, a replacement or the Finale result, and, without a Finale, recorded payouts (phase 3). A Recompute that reaches the Placement Stage after those needs confirmation and clears them
+- Marking the Placement Round Official also saves its payouts, and is refused when a position it settles has no prize amount. The mark and the payouts save together or not at all. A Recompute that reaches an Official Placement Round needs confirmation and clears the saved payouts, finalist replacements, Finale Finishing Order and the Finale's Official mark
+- The Finale is not a Stage; it records only when it became Official (`Series.FinaleOfficialAt`)
 - A job writes a Stage's output only while the Stage is not Official. A result event for an Official Stage re-runs the computation in memory and only marks the Stage Stale if the output differs
 - A Stale Stage cannot be marked Official until a Recompute clears the mark
 
@@ -1413,20 +1446,54 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 
 ### Backfill
 
-**Definition**: Filling vacant Qualifying slots from open-category Bowler of the Year points.
+**Definition**: The Bowler of the Year point list: the step between the Qualifying Stages and the Survivor Stages that fills the vacant Qualifying slots from open-category Bowler of the Year points. Every Series with a Qualifying Stage has one; with no vacancies it is empty.
 
 **Rules**:
 
-- The as-of date is the last Qualifying tournament's end date. It is stored as `BackfillAsOf` and reused by every recompute, never "now"
-- A candidate has more than zero open Bowler of the Year points as of that date, is a member on that date, is not already in the field, and was not Cleared by a Stage Override
-- Ties at the cutoff all advance
-- Open points come from website results of Completed and Truncated stats-eligible tournaments through the as-of date, with the Tournament of Champions double-dip exclusion. The legacy side-cut bonus is not reproduced (see Rules Gaps)
-- Triggers: (1) the Stats context publishes an event when season stats are generated and Series subscribes (Stats does not call Series); (2) it runs when all Qualifying Stages are computed and stats exist through the last qualifier; (3) it reads points as of the stored date; (4) a re-sent stats event must not change an Official field
-- An override Add does not fill a vacant slot
+- It has its own status (see Stage Status), Official mark, Recompute and Stale mark
+- The points date is the end date of the Points Tournament. It is stored as `BackfillAsOf` and reused by every recompute, never "now"
+- A candidate has more than zero open Bowler of the Year points as of that date, is a member on that date, is not already in the field, and was not cleared by an override
+- Ties at the cutoff all advance. The vacancies are the total across all Qualifying Stages
+- Open points come from website results of Completed and Truncated stats-eligible tournaments through the points date, with the Tournament of Champions double-dip exclusion. The legacy side-cut bonus is not reproduced (see Rules Gaps)
+- It computes once every Qualifying Stage has computed, and either there are no vacancies, or the Points Tournament is finished with results and so is every stats-eligible tournament in the season up to its end
+- A points date before 2026 is picked by hand: the website adds nobody
+- An override Add counts toward the vacancies. It may exceed them. An override Clear bars the bowler from the list
+- A Qualifying Stage override Add does not fill a vacant slot
 
-**In the UI**: the Backfill shows as the *Bowler of the Year point list*, and `BackfillPoints` as "Bowler of the Year points". The code, the API and this document keep "Backfill".
+**In the UI**: the *Bowler of the Year point list*, and `BackfillPoints` as "Bowler of the Year points". The code and this document keep "Backfill" for the calculation and "point list" (`PointsList`) for the step.
 
-**In Code**: `Series.BackfillAsOf`; Backfill entries are `SeriesFieldEntry` rows with no source Stage, no place, and `BackfillPoints` set.
+**In Code**: `Series.BackfillAsOf`, `Series.PointsListStatus`; Backfill entries are `SeriesFieldEntry` rows with no source Stage, no place, and `BackfillPoints` set. The two advancement reads return them as the `PointsList` object.
+
+---
+
+### Points Tournament
+
+**Definition**: The tournament whose end date the point list uses for points and memberships. The last Qualifying tournament unless the Series chooses another.
+
+**Rules**:
+
+- A chosen tournament is in the Series' season, counts toward stats, is not Cancelled, is the last Qualifying tournament or ends on or after it, and ends before the first Survivor tournament starts (else the Placement tournament)
+- It need not be a Stage of the Series, and may belong to another Series
+- The choice stays editable on a locked Series until the first Survivor Stage (else the Placement Stage) is Official. A change recalculates the list at once; changing an Official list needs confirmation
+- If it stops being valid, the list does not compute, and a computed list is marked Stale
+- It cannot be deleted while a Series uses it
+
+**In Code**: `Series.PointsListTournamentId` (null means the last Qualifying tournament), `Series.SetPointsListTournament`, `Series.RecalculatePointsList`.
+
+---
+
+### Point List Override
+
+**Definition**: An admin change to the point list: **Add bowler** or **Clear**.
+
+**Rules**:
+
+- **Add**: any bowler not already in the field, with points above zero and a reason
+- **Clear**: removes a calculated bowler and bars them from the list
+- Only while the list is Computed, with `Series.ManageAdvancement`. It survives every recompute until removed
+- The public page does not tell a picked bowler from a calculated one
+
+**In Code**: `PointsListOverride` (`BowlerId`, `Kind`, `Points`, `Reason`, `CreatedBy`, `CreatedAt`, `Applied`), `series_points_list_overrides` table.
 
 ---
 
@@ -1564,6 +1631,7 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 - Starts from the chosen Stage; a catch-up after the 1.3.0 deploy is Recompute from the first Stage
 - Asks for confirmation when Official Stages in the range would reset to Computed
 - A Recompute of an Official Stage resets it and clears its Stale mark
+- A confirmed Recompute that reaches an Official Placement Round also clears the saved payouts (with their overrides), the finalist replacements, the Finale Finishing Order and the Finale's Official mark. The confirmation says what will be cleared. The Prize Fund is kept. A job never clears any of these
 - Needs `Series.EditSeries`
 
 **In Code**: `Series.Recompute`; the endpoint is `POST /series/{id}/stages/{stageId}/recomputations`.
@@ -1577,7 +1645,7 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 **Rules**:
 
 - Admin writes carry the Version they read. A mismatch is a conflict (409) and the admin reloads
-- It changes on every advancement write and every Stage-list change, not on rename, logo or Finale reschedule
+- It changes on every advancement, Prize Fund, payout and Finale write and every Stage-list change, not on rename, logo or Finale reschedule
 - A recompute that changes nothing writes nothing
 
 **In Code**: `Series.Version`, `Series.EnsureVersion`.
@@ -1586,14 +1654,24 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 
 ### Series Position
 
-**Definition**: A bowler's final rank in the Series. It comes from the Placement Round, or from the Finale for finalists.
+**Definition**: A bowler's rank in the Series. It comes from the Placement Round, or from the Finale Finishing Order for finalists.
 
 **Rules**:
 
 - Series Positions are unique
-- With a Finale, finalists' positions are provisional until the Finale result is recorded; without one, positions are final once the Placement Stage is computed
+- With a Finale, finalists' positions are provisional until the Finale is Official; without one, positions are final once the Placement Round is Official
+- Positions stay distinct when bowlers tie; only the money is split (see Payout Override)
+- A Finalist Replacement swaps two bowlers' positions. The Computed Position does not change
 
-**In Code**: `SeriesPosition` (`BowlerId`, `Position`, `Bowled`, `IsFinalist`), `series_positions` table. Phase 2 stores the Placement Round positions; the Finale result is phase 3.
+**In Code**: `SeriesPosition` (`BowlerId`, `Position`, `ComputedPosition`, `FinalePosition`, `Bowled`, `IsFinalist`), `series_positions` table.
+
+---
+
+### Computed Position
+
+**Definition**: The Series Position the last Placement Round computation gave a bowler. It is kept so a Finalist Replacement does not make the Placement Round look Stale, and so a Recompute can restore it.
+
+**In Code**: `SeriesPosition.ComputedPosition`.
 
 ---
 
@@ -1609,38 +1687,120 @@ Phase 1 stores the configuration. Phase 2 computes the field and each Stage's ou
 - Survivor Rounds and a Placement Round are optional before a Finale
 - A newly chosen host center must exist and be Open; a center already on the Finale stays valid if it later closes
 - Locked once processing begins, except its date, start time and center, so a Finale can be rescheduled
-- If a finalist cannot attend, the next bowler in Series Position replaces them and the two swap Series Position and payout (proposed rule)
+- A finalist who cannot attend can be replaced (see Finalist Replacement)
+- After the Finale is bowled, an admin enters the Finale Finishing Order and marks the Finale Official, which saves the finalists' payouts and makes the order public
+- A Finale without a Placement Round has no replacement, order or payouts, because no Series Positions exist
 - It appears as its own card in the tournament list on both tabs, with the Series logo, date, start time and host (or "Host center to be announced")
 
 **In Code**:
 
 - `SeriesFinale` (value owned by the Series), `SeriesFinaleDefinition` (the submitted Finale; null on a command means no Finale)
 - `Series.Finale`, `Series.HasFinale`; stored in the `finale_*` columns of the `series` table, with a check that the count, date and start time are all set or all empty
-- The Finale's result and positions arrive in phase 3
+- `Series.FinaleOfficialAt`; `Series.ReplaceFinalist`, `Series.SetFinaleOrder`, `Series.MakeFinaleOfficial`
+
+---
+
+### Finalist Replacement
+
+**Definition**: Swapping a finalist who will not bowl the Finale with a bowler below the cut. The two trade Series Position and finalist status.
+
+**Rules**:
+
+- Only with a Finale, after the Placement Round is Official and until the Finale is Official
+- The best-placed non-finalist is the usual choice; a later one can be chosen
+- A saved payout stays with its position, so it moves to the other bowler
+- It clears an entered Finale Finishing Order
+- Swapping the same two back undoes it
+- Needs `Series.ManageFinale`
+
+**In Code**: `Series.ReplaceFinalist`; `POST /series/{id}/finale/replacements`.
+
+---
+
+### Finale Finishing Order
+
+**Definition**: The order the finalists finished the Finale, first place first. It sets Series Positions 1 to the number of finalists.
+
+**Rules**:
+
+- Requires an Official Placement Round and lists exactly the current finalists
+- Saved but not public until the Finale is Official
+- Changing the order of an Official Finale needs confirmation; it clears the finalist payouts and returns the Finale to not Official
+- Needs `Series.ManageFinale`; marking the Finale Official needs `Series.MakeStageOfficial` and is refused while the Placement Round is Stale
+
+**In Code**: `SeriesPosition.FinalePosition`, `Series.SetFinaleOrder`; `PUT /series/{id}/finale/finishing-order` and `PUT /series/{id}/finale/official`.
 
 ---
 
 ### Series Champion
 
-**Definition**: The winner of the Finale, or Position 1 of the Placement Round when the Series has no Finale. This is distinct from the NEBA Title.
+**Definition**: Position 1 of the Finale Finishing Order once the Finale is Official, or Position 1 of the Placement Round once it is Official when the Series has no Finale. This is distinct from the NEBA Title.
 
 **Rules**: the defending Series Champion is shown on the website only and has no other benefit.
 
-**In Code**: phase 3, no code yet.
+**In Code**: `SeriesPayoutRules.IsChampion`; `SeriesAdvancersResponse.Champion`.
+
+---
+
+### Prize Fund
+
+**Definition**: The amounts a Series sets aside by Series Position. Each entry is a Series Prize. The special tournament committee sets them with the sponsor.
+
+A Series Prize Fund is not a tournament's prize fund (the money a tournament pays out, which NEBA Added Money goes into).
+
+**Rules**:
+
+- A position with no entry is "not set", which differs from zero
+- Editable at any time and saved as a whole. Changing it never changes a saved Series Payout
+- Entries beyond the Placement Round field are ignored
+- Needs `Series.ManagePayouts` to change
+- Public from the first saved amount until it is paid: every entry until the Placement Round is Official, then the Finale positions only, and nothing once the Finale is Official (or the Placement Round, with no Finale)
+
+**In Code**: `Series.PrizeFund`, `Series.SetPrizeFund`, `series_prizes` table; `GET`/`PUT /series/{id}/prize-fund`; `SeriesAdvancersResponse.PrizeFund` (public).
+
+---
+
+### Series Prize
+
+**Definition**: What one Series Position is worth. It names no bowler.
+
+**Rules**: zero or more, at most 99,999.99, with at most two decimals. Positions run from 1 to 200.
+
+**In Code**: `SeriesPrize` (`Position`, `Amount`), `SeriesPrizeDefinition` (the submitted row).
 
 ---
 
 ### Series Payout
 
-**Definition**: The amount paid for a Series Position, set per Series by the special tournament committee with the sponsor.
+**Definition**: What a bowler was awarded for a Series Position.
 
 **Rules**:
 
-- Zero or more; zero is valid and a negative amount is rejected
-- Counts in the same earnings figures as tournament winnings, and feeds the 1099s
-- The phase 1 write permissions do not cover payouts; phase 3 adds its own permission
+- Saved when the step that settles the position is marked Official: the Placement Round below the finalist cut (every position with no Finale), the Finale for the finalists
+- Starts from the Series Prize, unless a Payout Override gives another amount. A zero prize saves a zero payout
+- One payout per Series Position and one per bowler in a Series
+- Kept for good. Only a confirmed Recompute, or a confirmed change to an Official Finale Finishing Order, clears payouts
+- A holder of `Series.ManagePayouts` can correct the amount at any time; no position, payee or Official mark changes
+- Counts in the bowler's Tournament Winnings for the season, added when read
+- The record a later 1099 report will read; there is no payment status
 
-**In Code**: phase 3, no code yet.
+**In Code**: `SeriesPayout` (`Position`, `BowlerId`, `Amount`), `Series.Payouts`, `series_payouts` table; `Series.SetPayoutAmounts`; `PUT /series/{id}/payouts`.
+
+---
+
+### Payout Override
+
+**Definition**: An amount given in place of the Series Prize when a step is marked Official, for example to split the money for a tie.
+
+**Rules**:
+
+- Ties split money only: positions stay distinct (7th and 8th), and there is no tied position or "T-7th"
+- Every settled position still needs a Series Prize
+- The overrides need not add up to the Prize Fund amounts
+- Needs `Series.ManagePayouts`. Only changed amounts are sent
+- Marking an already Official step again with different amounts is refused
+
+**In Code**: `SeriesPayoutAmountDefinition`; the `Amounts` input on the two Mark official requests.
 
 ---
 
@@ -1673,7 +1833,7 @@ These are decisions the posted rules do not state. They are recorded here until 
 4. **Ties generally**: standard NEBA tie-breaking applies. Squad cuts include all ties, and standard tie-breaking applies where a unique position is needed (the Placement Round and the Finale order)
 5. **Partial squads**: not posted. NEBA practice: games bowled up to that point count as the score
 6. **Placement Round no-shows**: not posted. NEBA practice: ranked after all who bowled, alphabetically by last name then first name, and they still receive a Series Position
-7. **Payout schedule**: not in the rules. Set per Series by the special tournament committee with the sponsor, and a payout may be zero
+7. **Prize Fund**: not in the rules. Set per Series by the special tournament committee with the sponsor, and an amount may be zero
 8. **Membership**: open to members, judged on the qualifying tournament's end date, with no retroactive membership. This replaces the earlier "start date"
 9. **The Finale is optional**: the 2025 posted rules have one; earlier Series had none. Without a Finale, the Placement Round positions are the final standings and every bowler is paid by Series Position
 10. **The Finale is its own event** with a date, start time and host center, and can be rescheduled after processing begins
@@ -1684,8 +1844,8 @@ These are decisions the posted rules do not state. They are recorded here until 
 15. **An override Add does not fill a vacant slot**; the field may exceed the target
 16. **Bowler of the Year side-cut bonus**: the legacy total adds a side-cut bonus that website results cannot reproduce. The Backfill uses website points without it, and a parity test compares the result with the official total at season end
 17. **No Survivor override**: a future permission can add it
-18. **No bowler merge flow exists yet**. When it does, it must move the `BowlerId` columns of `series_field_entries`, `series_survivor_outcomes`, `series_positions` and `series_stage_overrides`
-19. **Finale replacement, payouts and earnings** are phase 3
+18. **No bowler merge flow exists yet**. When it does, it must move the `BowlerId` columns of `series_field_entries`, `series_survivor_outcomes`, `series_positions`, `series_stage_overrides` and `series_payouts`
+19. **Finalist Replacement** is not posted. NEBA practice: a finalist who cannot attend swaps Series Position and payout with a bowler below the cut
 
 ---
 
@@ -2417,9 +2577,9 @@ The NEBA program that formally recognizes individuals for exceptional competitiv
 
 ### Tournament Winnings
 
-**Definition**: Total cash prize money earned across all tournaments in the Season, excluding Cup earnings.
+**Definition**: Cash prize money earned in the Season: tournament prize money plus saved Series Payouts. Excludes Cup earnings.
 
-**In Code**: `BowlerSeasonStats.TournamentWinnings`
+**In Code**: `BowlerSeasonStats.TournamentWinnings` holds the tournament money; the season stats query adds the Series Payouts when read (`BowlerSeasonStatsDto.TournamentWinnings`)
 
 ---
 

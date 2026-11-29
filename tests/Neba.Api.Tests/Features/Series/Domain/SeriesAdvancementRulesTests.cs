@@ -14,7 +14,7 @@ public sealed class SeriesAdvancementRulesTests
 
         // Act
         var blocker = SeriesAdvancementRules.MakeOfficialBlocker(
-            StageStatus.Computed, isStale: false, awaitingBackfill: false, firstUnofficialEarlierOrder: null);
+            StageStatus.Computed, isStale: false, awaitingPointsList: false, firstUnofficialEarlierOrder: null);
 
         // Assert
         blocker.ShouldBeNull();
@@ -30,7 +30,7 @@ public sealed class SeriesAdvancementRulesTests
 
         // Act
         var blocker = SeriesAdvancementRules.MakeOfficialBlocker(
-            status, isStale: false, awaitingBackfill: false, firstUnofficialEarlierOrder: null);
+            status, isStale: false, awaitingPointsList: false, firstUnofficialEarlierOrder: null);
 
         // Assert
         blocker.ShouldBe(SeriesAdvancementErrors.OfficialStageNotComputed);
@@ -43,7 +43,7 @@ public sealed class SeriesAdvancementRulesTests
 
         // Act
         var blocker = SeriesAdvancementRules.MakeOfficialBlocker(
-            StageStatus.Pending, isStale: true, awaitingBackfill: true, firstUnofficialEarlierOrder: 1);
+            StageStatus.Pending, isStale: true, awaitingPointsList: true, firstUnofficialEarlierOrder: 1);
 
         // Assert
         blocker.ShouldBe(SeriesAdvancementErrors.OfficialStageNotComputed);
@@ -56,7 +56,7 @@ public sealed class SeriesAdvancementRulesTests
 
         // Act
         var blocker = SeriesAdvancementRules.MakeOfficialBlocker(
-            StageStatus.Computed, isStale: true, awaitingBackfill: true, firstUnofficialEarlierOrder: 1);
+            StageStatus.Computed, isStale: true, awaitingPointsList: true, firstUnofficialEarlierOrder: 1);
 
         // Assert
         blocker.ShouldBe(SeriesAdvancementErrors.OfficialStageStale);
@@ -69,7 +69,7 @@ public sealed class SeriesAdvancementRulesTests
 
         // Act
         var blocker = SeriesAdvancementRules.MakeOfficialBlocker(
-            StageStatus.Computed, isStale: false, awaitingBackfill: true, firstUnofficialEarlierOrder: 2);
+            StageStatus.Computed, isStale: false, awaitingPointsList: true, firstUnofficialEarlierOrder: 2);
 
         // Assert
         blocker.ShouldNotBeNull();
@@ -84,10 +84,10 @@ public sealed class SeriesAdvancementRulesTests
 
         // Act
         var blocker = SeriesAdvancementRules.MakeOfficialBlocker(
-            StageStatus.Computed, isStale: false, awaitingBackfill: true, firstUnofficialEarlierOrder: null);
+            StageStatus.Computed, isStale: false, awaitingPointsList: true, firstUnofficialEarlierOrder: null);
 
         // Assert
-        blocker.ShouldBe(SeriesAdvancementErrors.OfficialAwaitingBackfill);
+        blocker.ShouldBe(SeriesAdvancementErrors.OfficialAwaitingPointsList);
     }
 
     [Fact(DisplayName = "FirstUnofficialEarlierOrder should return the lowest earlier order that is not Official")]

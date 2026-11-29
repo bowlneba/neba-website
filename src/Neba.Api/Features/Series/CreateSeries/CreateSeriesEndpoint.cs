@@ -6,6 +6,7 @@ using FastEndpoints.AspVersioning;
 using Neba.Api.Contracts.Series.CreateSeries;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 
 using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
 
@@ -47,6 +48,7 @@ internal sealed class CreateSeriesEndpoint(Messaging.ICommandHandler<CreateSerie
             Logo = SeriesStageInputMapper.ToLogo(req.Series.Logo),
             Stages = SeriesStageInputMapper.ToDefinitions(req.Series.Stages),
             Finale = SeriesStageInputMapper.ToFinale(req.Series.Finale),
+            PointsListTournamentId = req.Series.PointsListTournamentId is { } pointsTournamentId ? new TournamentId(pointsTournamentId) : null,
         };
 
         var result = await _commandHandler.HandleAsync(command, ct);

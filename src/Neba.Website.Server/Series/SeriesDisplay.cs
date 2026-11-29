@@ -216,7 +216,7 @@ internal static class SeriesDisplay
 
     private static string Num(int n) => n.ToString(Culture);
 
-    /// <summary>"series-pill series-pill--computed". A Placement Stage never reaches Official.</summary>
+    /// <summary>"series-pill series-pill--computed".</summary>
     public static string StatusPillClass(string status)
         => status switch
         {
@@ -232,9 +232,6 @@ internal static class SeriesDisplay
             StageStatuses.Computed => "series-strip__seg series-strip__seg--computed",
             _ => "series-strip__seg",
         };
-
-    /// <summary>"3rd tournament: Official".</summary>
-    public static string SegmentTitle(int order, string status) => TournamentOrdinal(order) + ": " + status;
 
     /// <summary>The rail node's class: its status, plus cancelled when the tournament was.</summary>
     public static string NodeClass(string status, bool isCancelled)
@@ -286,23 +283,69 @@ internal static class SeriesDisplay
             : Num(positionCount) + " ranked";
     }
 
-    /// <summary>"Bowler of the Year point list as of 6/14/2025"; null until the list was used.</summary>
-    public static string? BackfillLabel(DateOnly? asOf)
-        => asOf is { } date ? BoyPointList + " as of " + date.ToString(DateFormat, Culture) : null;
+    /// <summary>The point list's key among the expanded cards.</summary>
+    public const string PointsListKey = "points-list";
 
-    /// <summary>"4 of 11 tournaments" + " computed or official (3 official). Bowler of the Year point list not used yet."</summary>
-    public static SummaryLine Progress(IReadOnlyList<StageAdvancementViewModel> stages, DateOnly? backfillAsOf)
+    public const string PointsListStaleHint = "Something the point list depends on changed after it was official.";
+    public const string PointsListStaleNote = "Something the point list depends on changed. The list has not changed. Recompute from here to refresh it.";
+    public const string PointsListPending = "Not computed yet. The list computes once every Qualifying tournament has, and the points are in.";
+    public const string PointsListEmpty = "No bowlers on the point list.";
+    public const string PointsListClearedMessage = "Bowler cleared from the point list.";
+    public const string PointsListOfficialMessage = "The point list is official.";
+    public const string PointsListMakeOfficialTitle = "Mark the point list official?";
+    public const string PointsListMakeOfficialMessage = "The bowlers on the point list will show on the public Series page. Check the list first. If it is wrong, recompute from the point list to reopen it.";
+    public const string PointsListRecomputeTitle = "Recompute from the point list?";
+    public const string PointsListRecomputedMessage = "Recomputed from the point list.";
+
+    /// <summary>The steps of the season in order: each tournament, with the point list after the last Qualifying one.</summary>
+    public static IReadOnlyList<(string Key, string Title, string Status)> Steps(
+        IReadOnlyList<StageAdvancementViewModel> stages, PointsListViewModel? pointsList)
     {
-        var done = stages.Count(s => s.Status != StageStatuses.Pending);
-        var official = stages.Count(s => s.Status == StageStatuses.Official);
-        var backfill = backfillAsOf is { } date
-            ? BoyPointList + " used as of " + date.ToString(DateFormat, Culture) + "."
-            : BoyPointList + " not used yet.";
+        var steps = stages.Select(s => (s.Id, TournamentOrdinal(s.Order), s.Status)).ToList();
+        if (pointsList is not null)
+        {
+            var after = stages.Count(s => s.Kind == StageKinds.Qualifying);
+            steps.Insert(after, (PointsListKey, BoyPointList, pointsList.Status));
+        }
+
+        return steps;
+    }
+
+    /// <summary>"4 of 12 steps" + " computed or official (3 official)."</summary>
+    public static SummaryLine Progress(IReadOnlyList<(string Key, string Title, string Status)> steps)
+    {
+        var done = steps.Count(s => s.Status != StageStatuses.Pending);
+        var official = steps.Count(s => s.Status == StageStatuses.Official);
 
         return new SummaryLine(
-            Num(done) + " of " + "tournament".ToQuantity(stages.Count, formatProvider: DisplayCulture.English),
-            " computed or official (" + Num(official) + " official). " + backfill);
+            Num(done) + " of " + "step".ToQuantity(steps.Count, formatProvider: DisplayCulture.English),
+            " computed or official (" + Num(official) + " official).");
     }
+
+    /// <summary>"Points as of 9/14/2025".</summary>
+    public static string PointsListMeta(DateOnly asOf) => "Points as of " + asOf.ToString(DateFormat, Culture);
+
+    /// <summary>"3 bowlers for 4 vacant slots"; null while Pending.</summary>
+    public static string? PointsListHeadline(PointsListViewModel list)
+    {
+        if (list.Status == StageStatuses.Pending)
+        {
+            return null;
+        }
+
+        var bowlers = Bowler.ToQuantity(list.Entries.Count, formatProvider: DisplayCulture.English);
+
+        return list.VacancyCount is { } vacancies
+            ? bowlers + " for " + "vacant slot".ToQuantity(vacancies, formatProvider: DisplayCulture.English)
+            : bowlers;
+    }
+
+    /// <summary>"3 bowlers on points".</summary>
+    public static string PointsListAdvanceCount(int count)
+        => Bowler.ToQuantity(count, formatProvider: DisplayCulture.English) + " on points";
+
+    public static string PointsListExpandLabel(bool isExpanded)
+        => (isExpanded ? "Hide" : "Show") + " output for the point list";
 
     /// <summary>"Hide output for the 3rd tournament".</summary>
     public static string ExpandLabel(bool isExpanded, int order)
@@ -348,37 +391,24 @@ internal static class SeriesDisplay
     public static string AlreadyAdvancedSource(int earlierStageOrder)
         => "Advanced in " + TournamentOrdinal(earlierStageOrder);
 
-    /// <summary>"Field entries from this tournament, then the Bowler of the Year point list".</summary>
-    public static string EntriesHeading(bool isLastQualifying)
-        => "Field entries from this tournament" + (isLastQualifying ? ", then the Bowler of the Year point list" : string.Empty);
+    public const string EntriesHeading = "Field entries from this tournament";
 
     /// <summary>"3rd", or a dash for a point-list entry.</summary>
     public static string OrdinalPlace(int? place) => place is { } p ? p.ToOrdinal() : "—";
 
-    public static string EntrySource(FieldEntryViewModel entry)
-        => entry switch
-        {
-            { ViaOverride: true } => "Added by admin",
-            { IsBackfill: true } => BoyPointList,
-            _ => "Qualifier",
-        };
+    /// <summary>What a finalist shows in place of a position until the Finale is Official.</summary>
+    public const string InTheFinale = "In the Finale";
 
-    public static string SourceClass(FieldEntryViewModel entry)
-        => entry switch
-        {
-            { ViaOverride: true } => "series-src--admin",
-            { IsBackfill: true } => "series-src--backfill",
-            _ => string.Empty,
-        };
+    /// <summary>"Yes", "No", or a dash when the value is hidden.</summary>
+    public static string YesNo(bool? value) => value switch { true => "Yes", false => "No", _ => "—" };
 
-    /// <summary>"Bowler of the Year point list", "Advanced in 1st tournament" or "Qualifier" for a bowler on the public Qualifying list.</summary>
+    public static string EntrySource(FieldEntryViewModel entry) => entry.ViaOverride ? "Added by admin" : "Qualifier";
+
+    public static string SourceClass(FieldEntryViewModel entry) => entry.ViaOverride ? "series-src--admin" : string.Empty;
+
+    /// <summary>"Advanced in 1st tournament" or "Qualifier" for a bowler on the public Qualifying list.</summary>
     public static string AdvancerSource(AdvancerViewModel advancer)
-        => advancer switch
-        {
-            { AlreadyAdvancedFromOrder: { } order } => "Advanced in " + TournamentOrdinal(order),
-            { IsBackfill: true } => BoyPointList,
-            _ => "Qualifier",
-        };
+        => advancer.AlreadyAdvancedFromOrder is { } order ? "Advanced in " + TournamentOrdinal(order) : "Qualifier";
 
     /// <summary>The public name for the Backfill.</summary>
     public const string BoyPointList = "Bowler of the Year point list";
@@ -394,12 +424,7 @@ internal static class SeriesDisplay
     public static string ResultsTableLabel(string kind, int order) => kind + " results for the " + TournamentOrdinal(order);
 
     public static string AdvancerSourceClass(AdvancerViewModel advancer)
-        => advancer switch
-        {
-            { AlreadyAdvancedFromOrder: not null } => "series-advancers__already",
-            { IsBackfill: true } => "series-advancers__backfill",
-            _ => string.Empty,
-        };
+        => advancer.AlreadyAdvancedFromOrder is not null ? "series-advancers__already" : string.Empty;
 
     /// <summary>Row class for the public lists: dimmed when the bowler did not advance, a dashed line at the Survivor cut.</summary>
     public static string AdvancerRowClass(bool isStanding, AdvancerViewModel advancer, bool isCut)
@@ -433,9 +458,17 @@ internal static class SeriesDisplay
     }
 
     /// <summary>"20 bowlers ranked." + the Finale note.</summary>
-    public static SummaryLine PlacementSummary(int ranked, bool hasFinalists)
-        => new(Bowler.ToQuantity(ranked, formatProvider: DisplayCulture.English) + " ranked.",
-            hasFinalists ? " Finalist positions are provisional until the Finale is recorded." : " These positions are final.");
+    public static SummaryLine PlacementSummary(int ranked, PlacementFinalists finalists)
+    {
+        var detail = finalists switch
+        {
+            PlacementFinalists.Provisional => " Finalist positions are provisional until the Finale is recorded.",
+            PlacementFinalists.Final => string.Empty,
+            _ => " These positions are final.",
+        };
+
+        return new(Bowler.ToQuantity(ranked, formatProvider: DisplayCulture.English) + " ranked.", detail);
+    }
 
     /// <summary>"Recompute from the 3rd tournament?"</summary>
     public static string RecomputeTitle(int order) => "Recompute from the " + TournamentOrdinal(order) + "?";
@@ -453,6 +486,13 @@ internal static class SeriesDisplay
             ? words[0]
             : string.Join(", ", words.Take(words.Count - 1)) + " and " + words[^1];
     }
+
+    /// <summary>The reset warning when the recompute also reaches an Official point list.</summary>
+    public static string OfficialPointsListResetMessage(IReadOnlyList<int> orders)
+        => orders.Count == 0
+            ? "The point list is official. Recomputing resets it to Computed."
+            : "The point list and the " + StageWordList(orders) + " " + "tournament".ToQuantity(orders.Count, ShowQuantityAs.None)
+                + " are official. Recomputing resets them to Computed.";
 
     /// <summary>"The 3rd and 4th tournaments are official. Recomputing resets them to Computed."</summary>
     public static string OfficialResetMessage(IReadOnlyList<int> orders)
@@ -492,11 +532,31 @@ internal static class SeriesDisplay
                 ? "Pick any bowler with a result in this tournament, whatever the place or membership. The field can then be larger than the target."
                 : "The slot goes vacant and the Bowler of the Year point list fills it. This bowler can't come back through that list.");
 
+    /// <summary>The Add and Clear dialog's lead for the point list.</summary>
+    public static string PointsListOverrideLead(string kind)
+        => BoyPointList + ". "
+            + (kind == OverrideKinds.Add
+                ? "Pick any bowler who is not already in the field, and enter their points."
+                : "The next bowler in points takes the spot. This bowler can't come back through this list.");
+
+    /// <summary>"412 points".</summary>
+    public static string PointsCount(int points) => "point".ToQuantity(points, formatProvider: DisplayCulture.English);
+
+    public static string PointsListAddedMessage(string bowlerName) => bowlerName + " added to the point list.";
+
+    public static string PointsListRemoveMessage(StageOverrideViewModel item)
+        => item.Kind == OverrideKinds.Add
+            ? item.BowlerName + " leaves the point list."
+            : item.BowlerName + " can be on the point list again.";
+
+    /// <summary>"Clear Marcus Alvarez from the point list".</summary>
+    public static string ClearFromPointsListLabel(string bowlerName) => "Clear " + bowlerName + " from the point list";
+
     /// <summary>"Marcus Alvarez (12th)".</summary>
     public static string ResultOption(string name, int place) => name + " (" + place.ToOrdinal() + ")";
 
     /// <summary>"7th place".</summary>
-    public static string ClearPlace(int? place) => place is { } p ? p.ToOrdinal() + " place" : BoyPointList;
+    public static string ClearPlace(int? place) => place is { } p ? p.ToOrdinal() + " place" : "Added by admin";
 
     /// <summary>"120 / 500".</summary>
     public static string ReasonCount(int length) => Num(length) + " / " + Num(StageOverrideFormModel.ReasonMaxLength);
@@ -521,4 +581,106 @@ internal static class SeriesDisplay
             + (hasRemovableStage
                 ? " A cancelled tournament can still be removed. After you save, run Recompute from the tournament before it on the Series page."
                 : string.Empty);
+
+    // ---- Payouts and standings ----
+
+    public const string NotSet = "Not set";
+
+    /// <summary>"$5,000", or "$175.50" when there are cents.</summary>
+    public static string Money(decimal amount)
+        => amount.ToString(amount == decimal.Truncate(amount) ? "C0" : "C2", Culture);
+
+    public static string AdminMoney(decimal? amount) => amount is { } value ? Money(value) : NotSet;
+
+    public static string PublicMoney(decimal? amount) => amount is { } value ? Money(value) : "—";
+
+    public static string TotalLabel(bool decided) => decided ? "Total paid" : "Total paid so far";
+
+    public static string TotalPaid(IEnumerable<SeriesStandingViewModel> rows) => Money(rows.Sum(r => r.Amount ?? 0));
+
+    public static string BowlerCountTotal(int count) => "Total, " + Bowler.ToQuantity(count, formatProvider: DisplayCulture.English);
+
+    public static string Ordinals(IEnumerable<int> positions) => string.Join(", ", positions.Select(p => p.ToOrdinal()));
+
+    public static string DefaultStandingsGroup(IReadOnlyList<SeriesStandingViewModel> rows)
+    {
+        return (rows.Any(r => r.IsFinalist), rows.Where(r => r.IsFinalist).All(r => r.Position is not null)) switch
+        {
+            (false, _) => SeriesStandingsGroup.AllKey,
+            (_, true) => SeriesStandingsGroup.FinaleKey,
+            _ => SeriesStandingsGroup.BelowKey,
+        };
+    }
+
+    public static IReadOnlyList<SeriesStandingsGroup> StandingsGroups(IReadOnlyList<SeriesStandingViewModel> rows, bool listedByLastName)
+    {
+        var finalists = rows.Where(r => r.IsFinalist).ToList();
+        var rest = rows.Where(r => !r.IsFinalist).ToList();
+        if (finalists.Count == 0)
+        {
+            return [Group(SeriesStandingsGroup.AllKey, "All positions", rows)];
+        }
+
+        var decided = finalists.TrueForAll(r => r.Position is not null);
+        var order = listedByLastName ? ", listed by last name" : string.Empty;
+        List<SeriesStandingsGroup> groups =
+        [
+            decided
+                ? Group(SeriesStandingsGroup.FinaleKey, "Finale", finalists)
+                : new(SeriesStandingsGroup.FinaleKey, InTheFinale,
+                    Bowler.ToQuantity(finalists.Count, formatProvider: DisplayCulture.English) + order,
+                    "Not decided", finalists),
+        ];
+
+        if (rest.Count > 0)
+        {
+            groups.Add(Group(SeriesStandingsGroup.BelowKey, Range(rest), rest, rangeInNote: false));
+        }
+
+        return groups;
+    }
+
+    private static SeriesStandingsGroup Group(string key, string title, IReadOnlyList<SeriesStandingViewModel> rows, bool rangeInNote = true)
+    {
+        var count = Bowler.ToQuantity(rows.Count, formatProvider: DisplayCulture.English);
+        return new(key, title, rangeInNote ? Range(rows) + ", " + count : count, TotalPaid(rows), rows);
+    }
+
+    private static string Range(IReadOnlyList<SeriesStandingViewModel> rows)
+    {
+        var first = rows.Min(r => r.Position) ?? 0;
+        var last = rows.Max(r => r.Position) ?? 0;
+        return first == last ? first.ToOrdinal() : first.ToOrdinal() + " to " + last.ToOrdinal();
+    }
+
+    // ---- Payout dialogs ----
+    public const string MarkPlacementTitle = "Mark the Placement round official?";
+    public const string MarkFinaleTitle = "Mark the Finale official?";
+    public const string FinalistReplacedMessage = "Finalist replaced.";
+    public const string OrderSavedMessage = "Finishing order saved.";
+    public const string PayoutsSavedMessage = "Payouts saved.";
+
+    public static string MarkPlacementMessage(string? championName)
+        => championName is null
+                ? "These payouts are saved and the standings go public. Finalists show as \"" + InTheFinale + "\"."
+                : "These payouts are saved and the final standings go public. " + championName + " becomes the Series Champion.";
+
+    /// <summary>Added for a caller who may change the amounts.</summary>
+    public const string SplitTieHint = " Change an amount to split a tie.";
+
+    public static string MarkFinaleMessage(string championName)
+        => championName + " becomes the Series Champion. These payouts are saved and the final standings go public.";
+
+    public static string PlacementMarkedMessage(int count)
+        => "Placement round marked official. " + "payout".ToQuantity(count, formatProvider: DisplayCulture.English) + " saved.";
+
+    public static string FinaleMarkedMessage(int count)
+        => "Finale marked official. " + "payout".ToQuantity(count, formatProvider: DisplayCulture.English) + " saved.";
+
+    public static string PrizeDifference(decimal prizeTotal, decimal total)
+        => "The prize fund has " + Money(prizeTotal) + " for these positions. This is "
+            + Money(Math.Abs(total - prizeTotal)) + (total > prizeTotal ? " more." : " less.");
+
+    public static string ClearedPayouts(int count, decimal total)
+        => "saved payout".ToQuantity(count, formatProvider: DisplayCulture.English) + ", " + Money(total) + " in all";
 }

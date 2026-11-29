@@ -1,4 +1,4 @@
-﻿[
+[
   bowler_memberships.bowler_id (BowlerMembership),
   bowler_of_the_year_awards.bowler_id (BowlerOfTheYearAward),
   bowler_season_stats.bowler_id (BowlerSeasonStats),
@@ -6,6 +6,8 @@
   high_average_awards.bowler_id (HighAverageAward),
   high_block_awards.bowler_id (HighBlockAward),
   series_field_entries.bowler_id (SeriesFieldEntry),
+  series_payouts.bowler_id (SeriesPayout),
+  series_points_list_overrides.bowler_id (PointsListOverride),
   series_positions.bowler_id (SeriesPosition),
   series_stage_overrides.bowler_id (StageOverride),
   series_survivor_outcomes.bowler_id (SurvivorOutcome),

@@ -57,12 +57,49 @@
             }
         </ol>
     </section>
+
+    if (kind == StageKinds.Qualifying && PointsList is { } list)
+    {
+        var isListExpanded = ExpandedIds.Contains(SeriesDisplay.PointsListKey);
+
+        <section aria-labelledby="series-group-points" data-testid="series-points-list">
+            <h2 class="series-group-title" id="series-group-points">@SeriesDisplay.BoyPointList <span>Fills the vacant slots</span></h2>
+            <div class="neba-card series-pub-card">
+                <div class="series-pub-card__top">
+                    <div class="series-pub-card__who">
+                        <span class="series-pub-card__kind kind-points">@SeriesDisplay.PointsListMeta(list.AsOf)</span>
+                    </div>
+                    <div class="series-pub-card__facts">
+                        <span class="series-pub-card__advancing">@SeriesDisplay.PointsListAdvanceCount(list.Bowlers.Count)</span>
+                    </div>
+                    <button type="button" class="series-expander" data-testid="series-points-list-toggle"
+                            aria-expanded="@(isListExpanded ? "true" : "false")"
+                            aria-controls="@(isListExpanded ? "series-results-points-list" : null)"
+                            aria-label="@(isListExpanded ? "Hide the point list" : "Show the point list")"
+                            @onclick="@(() => OnToggle.InvokeAsync(SeriesDisplay.PointsListKey))">
+                        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </button>
+                </div>
+
+                @if (isListExpanded)
+                {
+                    <div class="series-pub-card__panel" id="series-results-points-list" data-testid="series-points-list-results">
+                        <SeriesStageResultsTable PointsList="@list" />
+                    </div>
+                }
+            </div>
+        </section>
+    }
 }
 
 @code {
     /// <summary>Every Stage of the Series, with its results when Official.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<PublicStageViewModel> Stages { get; set; } = [];
+
+    /// <summary>The Official point list; null until then.</summary>
+    [Parameter]
+    public PublicPointsListViewModel? PointsList { get; set; }
 
     /// <summary>The IDs of the Stages whose results show.</summary>
     [Parameter, EditorRequired]

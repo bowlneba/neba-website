@@ -11,10 +11,17 @@ using SeriesAggregate = Neba.Api.Features.Series.Domain.Series;
 
 namespace Neba.Api.Features.Series;
 
-internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
+internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext, IPlacementPlaySource placementPlaySource)
     : ISeriesAdvancementFactsReader
 {
-    public async Task<AdvancementFacts> ReadAsync(SeriesAggregate series, CancellationToken cancellationToken)
+    public Task<AdvancementFacts> ReadAsync(SeriesAggregate series, CancellationToken cancellationToken)
+        => ReadCoreAsync(series, [], cancellationToken);
+
+    public Task<AdvancementFacts> ReadAsync(SeriesAggregate series, BowlerId joining, CancellationToken cancellationToken)
+        => ReadCoreAsync(series, [joining], cancellationToken);
+
+    private async Task<AdvancementFacts> ReadCoreAsync(
+        SeriesAggregate series, BowlerId[] joining, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(series);
 
@@ -39,6 +46,9 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
 
         // One query each for results, squads and scores, however many Stages the Series has.
         var resultsByTournament = await StageResultRowsReader.ReadForTournamentsAsync(appDbContext, finalizedIds, cancellationToken);
+        var historicalByTournament = (await StageResultRowsReader.ReadHistoricalAsync(
+                appDbContext, [.. finalizedIds.Where(id => !resultsByTournament.Contains(id))], cancellationToken))
+            .ToLookup(result => result.TournamentId, result => new StageResultRow(result.BowlerId, result.Place));
         var squadsByTournament = await ReadSquadsAsync(survivorTournamentIds, cancellationToken);
 
         var tournaments = new Dictionary<TournamentId, StageTournamentResults>();
@@ -55,34 +65,86 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
                 Status = row.Status,
                 StartDate = row.StartDate,
                 EndDate = row.EndDate,
-                Results = [.. resultsByTournament[stage.TournamentId]],
+                Results = historicalByTournament.Contains(stage.TournamentId)
+                    ? [.. historicalByTournament[stage.TournamentId].OrderBy(result => result.Place)]
+                    : [.. resultsByTournament[stage.TournamentId]],
                 Squads = stage.Kind == StageKind.Survivor
                     ? squadsByTournament.GetValueOrDefault(stage.TournamentId) ?? []
                     : [],
             };
         }
 
+        var backfill = await ReadBackfillAsync(series, tournaments, cancellationToken);
+
         var qualifyingDates = stages
             .Where(stage => stage.Kind == StageKind.Qualifying)
             .Select(stage => tournaments.GetValueOrDefault(stage.TournamentId))
             .OfType<StageTournamentResults>()
             .Select(result => result.EndDate)
+            .Concat(backfill is null ? [] : [backfill.AsOf])
             .Distinct()
             .ToList();
 
         var membersOnDate = await MembersOnDateReader.ReadForDatesAsync(appDbContext, qualifyingDates, cancellationToken);
 
-        var backfill = await ReadBackfillAsync(series, tournaments, cancellationToken);
+        var sortNames = await ReadSortNamesAsync(series, tournaments.Values, backfill, joining, cancellationToken);
 
-        var sortNames = await ReadSortNamesAsync(series, tournaments.Values, backfill, cancellationToken);
+        var placement = await ReadPlacementPlayAsync(series, tournaments, cancellationToken);
 
         return new AdvancementFacts
         {
+            Placement = placement,
             Tournaments = tournaments,
             MembersOnDate = membersOnDate,
             Backfill = backfill,
             SortNames = sortNames,
         };
+    }
+
+    // Read only when the Placement Stage could be calculated, so an unreachable source blocks nothing earlier.
+    private async Task<PlacementPlay> ReadPlacementPlayAsync(
+        SeriesAggregate series,
+        Dictionary<TournamentId, StageTournamentResults> tournaments,
+        CancellationToken cancellationToken)
+    {
+        var stage = series.Stages.FirstOrDefault(s => s.Kind == StageKind.Placement);
+        if (stage is null || !tournaments.TryGetValue(stage.TournamentId, out var tournament) || tournament.Results.Count == 0)
+        {
+            return PlacementPlay.None;
+        }
+
+        var play = await placementPlaySource.ReadAsync(
+            stage.TournamentId, [.. series.FieldEntries.Select(entry => entry.BowlerId)], cancellationToken);
+        if (play.Problem is not null)
+        {
+            return play;
+        }
+
+        // The website's own squad scores win; pre-2026 tournaments have none.
+        var blocks = await ReadBlocksAsync(stage.TournamentId, cancellationToken);
+
+        return blocks.Count == 0 ? play : play with { Blocks = blocks };
+    }
+
+    private async Task<Dictionary<BowlerId, QualifyingBlock>> ReadBlocksAsync(
+        TournamentId tournamentId, CancellationToken cancellationToken)
+    {
+        var squads = await StageSquadsReader.ReadForTournamentsAsync(appDbContext, [tournamentId], cancellationToken);
+        var squadIds = squads[tournamentId].Select(squad => squad.SquadId).ToList();
+
+        var blocks = await appDbContext.SquadScores.AsNoTracking()
+            .Where(score => squadIds.Contains(score.SquadId))
+            .GroupBy(score => new { score.SquadId, score.BowlerId })
+            .Select(group => new { group.Key.BowlerId, Total = group.Sum(score => score.Score), HighGame = group.Max(score => score.Score) })
+            .ToListAsync(cancellationToken);
+
+        return blocks
+            .GroupBy(block => block.BowlerId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderByDescending(b => b.Total).ThenByDescending(b => b.HighGame)
+                    .Select(b => new QualifyingBlock(b.Total, b.HighGame))
+                    .First());
     }
 
     private async Task<Dictionary<TournamentId, IReadOnlyList<StageSquadFact>>> ReadSquadsAsync(
@@ -124,29 +186,80 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
         CancellationToken cancellationToken)
     {
         var lastQualifying = series.LastQualifyingStage;
-        if (lastQualifying is null || !tournaments.TryGetValue(lastQualifying.TournamentId, out var tournament))
+        if (lastQualifying is null || !tournaments.ContainsKey(lastQualifying.TournamentId))
         {
             return null;
         }
 
-        var asOf = tournament.EndDate;
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(appDbContext, series.SeasonId, asOf, cancellationToken);
+        // The chosen points tournament need not be one of the Stages.
+        var pointsTournamentId = series.PointsListTournamentId ?? lastQualifying.TournamentId;
+        var pointsTournament = await appDbContext.Tournaments.AsNoTracking()
+            .Where(tournament => tournament.Id == pointsTournamentId)
+            .Select(tournament => new
+            {
+                tournament.Name,
+                tournament.SeasonId,
+                tournament.StatsEligible,
+                tournament.Status,
+                tournament.StartDate,
+                tournament.EndDate,
+                HasResults = tournament.Results.Any(),
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (pointsTournament is null)
+        {
+            return null;
+        }
+
+        // Carried only for a chosen tournament, so the Series can tell when it stops being a valid choice.
+        var chosen = series.PointsListTournamentId is null
+            ? null
+            : new StageTournamentFacts
+            {
+                TournamentId = pointsTournamentId,
+                TournamentName = pointsTournament.Name,
+                SeasonId = pointsTournament.SeasonId,
+                StatsEligible = pointsTournament.StatsEligible,
+                Status = pointsTournament.Status,
+                StartDate = pointsTournament.StartDate,
+                EndDate = pointsTournament.EndDate,
+            };
+
+        var finished = pointsTournament.Status == TournamentStatus.Completed
+            || pointsTournament.Status == TournamentStatus.Truncated;
+
+        var historical = finished && !pointsTournament.HasResults
+            && await appDbContext.HistoricalTournamentResults.AsNoTracking()
+                .AnyAsync(result => result.Tournament.Id == pointsTournamentId, cancellationToken);
+        if (historical)
+        {
+            return new BackfillFacts(pointsTournament.EndDate, false, []) { IsHistorical = true, ChosenTournament = chosen };
+        }
+
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(
+            appDbContext, series.SeasonId, pointsTournament.EndDate, cancellationToken);
 
         return new BackfillFacts(
-            asOf,
-            points.IsReady,
-            [.. points.Points.Select(row => new BowlerPointsFact(row.BowlerId, row.Points))]);
+            pointsTournament.EndDate,
+            finished && pointsTournament.HasResults && points.IsReady,
+            [.. points.Points.Select(row => new BowlerPointsFact(row.BowlerId, row.Points))])
+        {
+            ChosenTournament = chosen,
+        };
     }
 
     private async Task<IReadOnlyDictionary<BowlerId, BowlerSortName>> ReadSortNamesAsync(
         SeriesAggregate series,
         IEnumerable<StageTournamentResults> tournaments,
         BackfillFacts? backfill,
+        BowlerId[] joining,
         CancellationToken cancellationToken)
     {
         var bowlerIds = tournaments.SelectMany(tournament => tournament.Results.Select(result => result.BowlerId))
             .Concat(backfill?.Points.Select(point => point.BowlerId) ?? [])
             .Concat(series.FieldEntries.Select(entry => entry.BowlerId))
+            .Concat(series.PointsListOverrides.Select(pick => pick.BowlerId))
+            .Concat(joining)
             .Distinct()
             .ToList();
 

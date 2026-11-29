@@ -21,9 +21,29 @@ public sealed record AdvanceResult
     /// <summary>Stages made official.</summary>
     public IReadOnlyList<SeriesStageId> OfficialStageIds { get; init; } = [];
 
+    /// <summary>
+    /// Set when the Placement Round had to be calculated and its match play could not be read. Nothing may be saved.
+    /// </summary>
+    public string? PlacementPlayProblem { get; init; }
+
     /// <summary>The override an Add or Clear created.</summary>
     public StageOverrideId? OverrideId { get; init; }
 
     /// <summary>The Series' version after the call. Zero for <see cref="None"/>.</summary>
     public int Version { get; init; }
+
+    /// <summary>True when saved payouts or public standings changed. Evicts the season stats and Series caches.</summary>
+    public bool PayoutsOrStandingsChanged { get; init; }
+
+    /// <summary>True when the prize fund changed. Evicts the Series caches only; season stats count saved payouts.</summary>
+    public bool PrizeFundChanged { get; init; }
+
+    /// <summary>True for a prize fund or Finale write, which computes nothing.</summary>
+    public bool PayoutOnly { get; init; }
+
+    /// <summary>Payouts added or amended.</summary>
+    public int PayoutsSavedCount { get; init; }
+
+    /// <summary>Payouts deleted.</summary>
+    public int PayoutsClearedCount { get; init; }
 }

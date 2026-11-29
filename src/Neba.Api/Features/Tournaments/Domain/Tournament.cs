@@ -406,7 +406,9 @@ public sealed class Tournament
             return error;
         }
 
-        if (startDate != StartDate || endDate != EndDate || tournamentType != TournamentType)
+        // Season and stats eligibility decide whether the tournament may still date a Series' point list.
+        if (startDate != StartDate || endDate != EndDate || tournamentType != TournamentType
+            || seasonId != SeasonId || statsEligible != StatsEligible)
         {
             RaiseChanged();
         }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
 using Neba.Api.Database;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 
@@ -49,23 +50,68 @@ internal sealed class SeriesAdvancement(
         TimeSpan lockWait,
         Func<SeriesAggregate, bool>? needsRun,
         CancellationToken cancellationToken)
-        => RunCoreAsync(seriesId, operation, lockWait, factsReader.ReadAsync, needsRun, cancellationToken);
+        => RunCoreAsync(seriesId, WithFacts(operation, factsReader.ReadAsync, needsRun), lockWait, cancellationToken);
+
+    /// <summary>Runs an operation that adds <paramref name="joining"/> to the Series, so the facts also name that bowler.</summary>
+    public Task<ErrorOr<AdvanceResult>> RunForJoiningBowlerAsync(
+        SeriesId seriesId, BowlerId joining, AdvancementOperation operation, TimeSpan lockWait, CancellationToken cancellationToken)
+        => RunCoreAsync(
+            seriesId,
+            WithFacts(operation, (series, token) => factsReader.ReadAsync(series, joining, token), null),
+            lockWait,
+            cancellationToken);
 
     /// <summary>Runs an operation that reads no facts. It gets <see cref="AdvancementFacts.Empty"/>, and the reader is never called.</summary>
     public Task<ErrorOr<AdvanceResult>> RunWithoutFactsAsync(
         SeriesId seriesId, AdvancementOperation operation, TimeSpan lockWait, CancellationToken cancellationToken)
-        => RunCoreAsync(seriesId, operation, lockWait, (_, _) => Task.FromResult(AdvancementFacts.Empty), null, cancellationToken);
+        => RunCoreAsync(
+            seriesId, WithFacts(operation, (_, _) => Task.FromResult(AdvancementFacts.Empty), null), lockWait, cancellationToken);
 
-    private async Task<ErrorOr<AdvanceResult>> RunCoreAsync(
+    /// <summary>
+    /// Runs an edit that makes its own checks and changes, some of them before the facts can be read. It gets the loaded
+    /// Series and a way to read facts for it as it then stands. A result with <c>Changed</c> set saves.
+    /// </summary>
+    public Task<ErrorOr<AdvanceResult>> RunEditAsync(
         SeriesId seriesId,
-        AdvancementOperation operation,
+        Func<SeriesAggregate, Func<Task<AdvancementFacts>>, Task<ErrorOr<AdvanceResult>>> edit,
         TimeSpan lockWait,
-        Func<SeriesAggregate, CancellationToken, Task<AdvancementFacts>> loadFacts,
-        Func<SeriesAggregate, bool>? needsRun,
         CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+
+        return RunCoreAsync(
+            seriesId,
+            (series, _) => edit(series, () => factsReader.ReadAsync(series, cancellationToken)),
+            lockWait,
+            cancellationToken);
+    }
+
+    private Func<SeriesAggregate, CancellationToken, Task<ErrorOr<AdvanceResult>>> WithFacts(
+        AdvancementOperation operation,
+        Func<SeriesAggregate, CancellationToken, Task<AdvancementFacts>> loadFacts,
+        Func<SeriesAggregate, bool>? needsRun)
     {
         ArgumentNullException.ThrowIfNull(operation);
 
+        return async (series, cancellationToken) =>
+        {
+            if (needsRun is not null && !needsRun(series))
+            {
+                return AdvanceResult.None;
+            }
+
+            var facts = await loadFacts(series, cancellationToken);
+
+            return operation(series, facts, timeProvider.GetUtcNow());
+        };
+    }
+
+    private async Task<ErrorOr<AdvanceResult>> RunCoreAsync(
+        SeriesId seriesId,
+        Func<SeriesAggregate, CancellationToken, Task<ErrorOr<AdvanceResult>>> run,
+        TimeSpan lockWait,
+        CancellationToken cancellationToken)
+    {
         using var held = await keyedLocks.TryAcquireAsync(LockKey(seriesId), lockWait, cancellationToken);
         if (held is null)
         {
@@ -77,7 +123,10 @@ internal sealed class SeriesAdvancement(
             .Include(s => s.Stages).ThenInclude(stage => stage.SurvivorOutcomes)
             .Include(s => s.Stages).ThenInclude(stage => stage.Overrides)
             .Include(s => s.FieldEntries)
+            .Include(s => s.PointsListOverrides)
             .Include(s => s.Positions)
+            .Include(s => s.PrizeFund)
+            .Include(s => s.Payouts)
             .AsSplitQuery()
             .SingleOrDefaultAsync(s => s.Id == seriesId, cancellationToken);
 
@@ -86,14 +135,12 @@ internal sealed class SeriesAdvancement(
             return SeriesErrors.NotFound(seriesId);
         }
 
-        if (needsRun is not null && !needsRun(series))
+        var outcome = await run(series, cancellationToken);
+        if (!outcome.IsError && outcome.Value.PlacementPlayProblem is { } problem)
         {
-            return AdvanceResult.None;
+            return SeriesAdvancementErrors.PlacementPlayUnavailable(problem); // nothing is saved
         }
 
-        var facts = await loadFacts(series, cancellationToken);
-
-        var outcome = operation(series, facts, timeProvider.GetUtcNow());
         if (outcome.IsError || !outcome.Value.Changed)
         {
             return outcome;
@@ -106,18 +153,60 @@ internal sealed class SeriesAdvancement(
             return saved.Errors;
         }
 
-        if (outcome.Value.StatusChanged)
+        var result = outcome.Value;
+
+        // First, and not tied to the request: the write is already saved.
+        if (result.PayoutsOrStandingsChanged || result.PrizeFundChanged)
+        {
+            await EvictPayoutCachesAsync(series, result.PayoutsOrStandingsChanged);
+        }
+
+        if (result.StatusChanged)
         {
             await cache.RemoveByTagAsync(CacheDescriptors.Tournaments.Tag, token: cancellationToken);
         }
 
-        logger.LogAdvancementApplied(
-            seriesId, outcome.Value.ComputedStageIds.Count, outcome.Value.StaleStageIds.Count, outcome.Value.Version);
+        if (!result.PayoutOnly)
+        {
+            logger.LogAdvancementApplied(seriesId, result.ComputedStageIds.Count, result.StaleStageIds.Count, result.Version);
+        }
+
+        if (result.PayoutsSavedCount > 0)
+        {
+            logger.LogPayoutsSaved(seriesId, result.PayoutsSavedCount, result.Version);
+        }
+
+        if (result.PayoutsClearedCount > 0)
+        {
+            logger.LogPayoutsCleared(seriesId, result.PayoutsClearedCount, result.Version);
+        }
 
         return outcome;
     }
 
-    /// <summary>Job entry. Finds the Series the tournament belongs to (most have none) and runs the operation.</summary>
+    private async Task EvictPayoutCachesAsync(SeriesAggregate series, bool seasonStatsChanged)
+    {
+#pragma warning disable CA1031 // A failed eviction must not fail a saved write.
+        try
+        {
+            if (seasonStatsChanged)
+            {
+                await cache.RemoveByTagAsync(CacheDescriptors.Stats.SeasonTag(series.SeasonId), token: CancellationToken.None);
+            }
+
+            await cache.RemoveByTagAsync(CacheDescriptors.Series.Tag, token: CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogPayoutCacheEvictionFailed(exception, series.Id);
+        }
+#pragma warning restore CA1031
+    }
+
+    /// <summary>
+    /// Job entry. Finds the Series the tournament belongs to or dates the point list of (most tournaments have neither)
+    /// and runs the operation on each.
+    /// </summary>
     public Task RunForTournamentAsync(TournamentId tournamentId, AdvancementOperation operation, CancellationToken cancellationToken)
         => RunForTournamentAsync(tournamentId, operation, null, cancellationToken);
 
@@ -128,14 +217,22 @@ internal sealed class SeriesAdvancement(
         Func<SeriesAggregate, bool>? needsRun,
         CancellationToken cancellationToken)
     {
-        var seriesId = await appDbContext.Series.AsNoTracking()
-            .Where(s => s.Stages.Any(stage => stage.TournamentId == tournamentId))
-            .Select(s => (SeriesId?)s.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+        // One tournament can be a Stage of one Series and date the point list of another.
+        var seriesIds = await appDbContext.Series.AsNoTracking()
+            .Where(s => s.PointsListTournamentId == tournamentId || s.Stages.Any(stage => stage.TournamentId == tournamentId))
+            .OrderBy(s => s.Id)
+            .Select(s => s.Id)
+            .ToListAsync(cancellationToken);
 
-        if (seriesId is { } id)
+        foreach (var id in seriesIds)
         {
             EnsureJobSucceeded(await RunAsync(id, operation, JobLockWait, needsRun, cancellationToken));
+
+            // Each Series must be the first load in its DbContext scope.
+            if (seriesIds.Count > 1)
+            {
+                appDbContext.ChangeTracker.Clear();
+            }
         }
     }
 

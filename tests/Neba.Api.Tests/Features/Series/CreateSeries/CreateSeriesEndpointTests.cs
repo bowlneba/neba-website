@@ -85,4 +85,25 @@ public sealed class CreateSeriesEndpointTests
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(409);
     }
+
+    [Fact(DisplayName = "HandleAsync should map the points tournament to the command")]
+    public async Task HandleAsync_ShouldMapPointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        CreateSeriesCommand? captured = null;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<CreateSeriesCommand>(), ct))
+            .Callback<CreateSeriesCommand, CancellationToken>((c, _) => captured = c)
+            .ReturnsAsync(SeriesErrors.SeasonNotFound("x"));
+        var endpoint = Factory.Create<CreateSeriesEndpoint>(handler.Object);
+        var request = Request();
+        request = request with { Series = request.Series with { PointsListTournamentId = new string('4', 26) } };
+
+        // Act
+        await endpoint.HandleAsync(request, ct);
+
+        // Assert
+        captured!.PointsListTournamentId!.Value.Value.ToString().ShouldBe(new string('4', 26));
+    }
 }

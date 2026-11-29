@@ -52,6 +52,7 @@ public sealed class SeriesDetailTests : IDisposable
         timeZone.Setup(x => x.ToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
 
         _ctx.Services.AddSingleton(_seriesApi.Object);
+        _ctx.Services.AddSingleton(new Mock<Neba.Api.Contracts.Bowlers.IBowlersApi>(MockBehavior.Strict).Object);
         _ctx.Services.AddSingleton(timeZone.Object);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
@@ -286,6 +287,25 @@ public sealed class SeriesDetailTests : IDisposable
         editor.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe("/series/" + SeriesId + "/edit");
         editor.FindAll("button.neba-btn-danger").ShouldBeEmpty();
         editor.FindAll("button.logo-edit-button").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Should link to the prize fund only for a Series.ManagePayouts holder")]
+    public void Render_ShouldLinkPrizeFund_OnlyWithManagePayouts()
+    {
+        // Arrange
+        SetupDetail(Config());
+        SetupAdvancement(SeriesAdvancementResponseFactory.Create());
+        _authContext.SetAuthorized("test-user");
+        _authContext.SetPolicies(Permissions.EditSeries.PolicyName);
+        var without = _ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
+        _authContext.SetPolicies(Permissions.ManagePayouts.PolicyName);
+
+        // Act
+        var with = _ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
+
+        // Assert
+        without.FindAll("a[href$='/prize-fund']").ShouldBeEmpty();
+        with.Find("a[href$='/prize-fund']").GetAttribute("href").ShouldBe("/series/" + SeriesId + "/prize-fund");
     }
 
     [Fact(DisplayName = "Should disable Delete and show the note when the Series is locked")]

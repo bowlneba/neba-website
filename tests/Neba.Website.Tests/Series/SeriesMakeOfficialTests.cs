@@ -229,4 +229,173 @@ public sealed class SeriesMakeOfficialTests : IDisposable
         _host.Toasts.Current.Title.ShouldBe("Mark Official Failed");
         cut.FindAll(ConfirmButton).ShouldBeEmpty();
     }
+
+    // ---- The Placement Round pays ----
+
+    // Stages 1 and 2 Official, the Placement Stage ready, and positions 5 and 6 below the cut.
+    private static SeriesAdvancementResponse PlacementReady(decimal? secondPrize = 150m)
+        => SeriesAdvancementResponseFactory.Create(
+            version: 7,
+            stages:
+            [
+                StageAdvancementResponseFactory.Create(stageId: "q1", order: 1, status: "Official"),
+                StageAdvancementResponseFactory.Create(stageId: "p1", order: 2, kind: "Placement", status: "Computed", canMakeOfficial: true),
+            ],
+            positions:
+            [
+                SeriesPositionResponseFactory.Create(bowlerId: "f1", bowlerName: "Fin Alist", position: 1, isFinalist: true, settledBy: "Finale", prizeAmount: 900m),
+                SeriesPositionResponseFactory.Create(bowlerId: "b5", bowlerName: "Ann Five", position: 5, isFinalist: false, prizeAmount: 200m),
+                SeriesPositionResponseFactory.Create(bowlerId: "b6", bowlerName: "Bo Six", position: 6, isFinalist: false, prizeAmount: secondPrize),
+            ],
+            finale: AdvancementFinaleResponseFactory.Create(finalistCount: 1));
+
+    private async Task<IRenderedComponent<SeriesDetail>> OpenPlacementAsync(Action signIn, SeriesAdvancementResponse? advancement = null)
+    {
+        var cut = RenderAs(signIn, advancement ?? PlacementReady());
+        await MakeOfficialAsync(cut, "p1");
+
+        return cut;
+    }
+
+    private static Task TypeAsync(IRenderedComponent<SeriesDetail> cut, string position, string bowler, string text)
+        => cut.Find($"input[aria-label='Amount for {position}, {bowler}']").InputAsync(new() { Value = text });
+
+    [Fact(DisplayName = "The Placement confirmation should list only the positions this mark pays, with the prize amounts")]
+    public async Task Placement_ShouldListSettledPositions()
+    {
+        // Arrange & Act
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+
+        // Assert
+        cut.Markup.ShouldContain("Mark the Placement round official?");
+        cut.FindAll(".payout-list tbody tr").Count.ShouldBe(2);
+        cut.Find("input[aria-label='Amount for 5th, Ann Five']").GetAttribute("value").ShouldBe("200");
+        cut.Find("[data-testid='payout-total']").TextContent.ShouldBe("$350");
+        cut.FindAll(".payout-list__warn").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Changing amounts should warn that the total differs and send only the changed amounts")]
+    public async Task Placement_ShouldSendChangedAmounts()
+    {
+        // Arrange
+        var requests = _host.SetupMakeOfficial("p1", _host.NoContent());
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+        await TypeAsync(cut, "5th", "Ann Five", "225");
+        var warning = cut.Find(".payout-list__warn").TextContent;
+
+        // Act
+        await cut.Find(ConfirmButton).ClickAsync();
+
+        // Assert
+        warning.ShouldBe("The prize fund has $350 for these positions. This is $25 more.");
+        var request = requests.ShouldHaveSingleItem();
+        request.Official.Version.ShouldBe(7);
+        request.Official.Amounts!.Select(a => (a.Position, a.Amount)).ShouldBe([(5, 225m)]);
+        _host.Toasts.Current!.Message.ShouldBe("Placement round marked official. 2 payouts saved.");
+    }
+
+    [Fact(DisplayName = "An unchanged confirmation should send no amounts")]
+    public async Task Placement_ShouldSendNoAmounts_WhenUnchanged()
+    {
+        // Arrange
+        var requests = _host.SetupMakeOfficial("p1", _host.NoContent());
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+
+        // Act
+        await cut.Find(ConfirmButton).ClickAsync();
+
+        // Assert
+        requests.ShouldHaveSingleItem().Official.Amounts.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "A Tournament Director should see the amounts without being able to change them")]
+    public async Task Placement_ShouldBeReadOnly_ForTournamentDirector()
+    {
+        // Arrange & Act
+        var cut = await OpenPlacementAsync(_host.SignInAsTournamentDirector);
+
+        // Assert
+        cut.FindAll(".payout-list input").ShouldBeEmpty();
+        cut.Find(".payout-list").TextContent.ShouldContain("$200");
+    }
+
+    [Theory(DisplayName = "A missing prize amount should block the mark and say who can set it")]
+    [InlineData(true, "Set it in the prize fund.", TestDisplayName = "payout manager gets the link")]
+    [InlineData(false, "Ask an Admin, Webmaster or Manager to set it.", TestDisplayName = "director is told who to ask")]
+    public async Task Placement_ShouldBlock_WhenAmountsAreMissing(bool canManagePayouts, string expected)
+    {
+        // Arrange
+        Action signIn = canManagePayouts ? _host.SignInAsManager : _host.SignInAsTournamentDirector;
+
+        // Act
+        var cut = await OpenPlacementAsync(signIn, PlacementReady(secondPrize: null));
+
+        // Assert
+        var message = cut.Find("[data-testid='payout-missing']").TextContent;
+        message.ShouldContain("No amount is set for 6th.");
+        message.ShouldContain(expected);
+        cut.Find(ConfirmButton).HasAttribute("disabled").ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "Cancel should ask to discard a changed amount, and keep it when the viewer keeps editing")]
+    public async Task Placement_ShouldAskBeforeDiscarding()
+    {
+        // Arrange
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+        await TypeAsync(cut, "5th", "Ann Five", "225");
+
+        // Act
+        await cut.Find(CancelButton).ClickAsync();
+        var asked = cut.Markup.Contains("Discard changes?", StringComparison.Ordinal);
+        await cut.FindAll(CancelButton).Single(b => b.TextContent.Trim() == "Keep editing").ClickAsync();
+
+        // Assert
+        asked.ShouldBeTrue();
+        cut.Find("input[aria-label='Amount for 5th, Ann Five']").GetAttribute("value").ShouldBe("225");
+    }
+
+    [Fact(DisplayName = "Cancel should close an unchanged confirmation at once")]
+    public async Task Placement_ShouldCloseAtOnce_WhenUnchanged()
+    {
+        // Arrange
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+
+        // Act
+        await cut.Find(CancelButton).ClickAsync();
+
+        // Assert
+        cut.FindAll(ConfirmButton).ShouldBeEmpty();
+        cut.Markup.ShouldNotContain("Discard changes?");
+    }
+
+    [Fact(DisplayName = "A 422 should stay in the confirmation with the API's reason")]
+    public async Task Placement_ShouldKeepDialog_OnValidationError()
+    {
+        // Arrange
+        _host.SetupMakeOfficial("p1", await _host.RejectedWriteAsync(HttpStatusCode.UnprocessableEntity, "Position 5 is not paid here."));
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+
+        // Act
+        await cut.Find(ConfirmButton).ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("Position 5 is not paid here.");
+        cut.FindAll(".payout-list").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "An amount that is not valid should disable Mark official until it is fixed")]
+    public async Task Placement_ShouldDisableConfirm_WhenAmountInvalid()
+    {
+        // Arrange
+        var cut = await OpenPlacementAsync(_host.SignInAsManager);
+        await TypeAsync(cut, "5th", "Ann Five", "abc");
+        var whileInvalid = cut.Find(ConfirmButton).HasAttribute("disabled");
+
+        // Act
+        await TypeAsync(cut, "5th", "Ann Five", "210");
+
+        // Assert
+        whileInvalid.ShouldBeTrue();
+        cut.Find(ConfirmButton).HasAttribute("disabled").ShouldBeFalse();
+    }
 }

@@ -1,6 +1,7 @@
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.GetSeries;
+using Neba.Api.Features.Tournaments.Domain;
 
 namespace Neba.TestFactory.Series;
 
@@ -21,7 +22,10 @@ internal static class SeriesDetailDtoFactory
         string? logoPath = null,
         string? logoContentType = null,
         long? logoSizeInBytes = null,
-        IReadOnlyCollection<SeriesStageDto>? stages = null)
+        IReadOnlyCollection<SeriesStageDto>? stages = null,
+        TournamentId? pointsListTournamentId = null,
+        string? pointsListStatus = null,
+        bool? canChangePointsListTournament = null)
         => new()
         {
             Id = id ?? SeriesId.New(),
@@ -31,6 +35,9 @@ internal static class SeriesDetailDtoFactory
             SeasonStartDate = seasonStartDate ?? SeriesSummaryResponseFactory.ValidSeasonStartDate,
             SeasonEndDate = seasonEndDate ?? SeriesSummaryResponseFactory.ValidSeasonEndDate,
             IsLocked = isLocked ?? false,
+            PointsListTournamentId = pointsListTournamentId,
+            PointsListStatus = pointsListStatus ?? "Pending",
+            CanChangePointsListTournament = canChangePointsListTournament ?? true,
             Finale = finale,
             LogoUrl = logoUrl,
             LogoContainer = logoContainer,

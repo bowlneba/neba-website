@@ -12,4 +12,8 @@ public sealed class StageOverrideFormModel
     [Required(ErrorMessage = "A reason is required.")]
     [StringLength(ReasonMaxLength, ErrorMessage = "The reason must be 500 characters or fewer.")]
     public string Reason { get; set; } = string.Empty;
+
+    /// <summary>An added point list bowler's points.</summary>
+    [Range(1, 100_000, ErrorMessage = "Enter points above zero.")]
+    public int? Points { get; set; }
 }

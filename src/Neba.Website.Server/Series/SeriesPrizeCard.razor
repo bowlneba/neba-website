@@ -1,0 +1,38 @@
+<section aria-labelledby="series-prizes-title" data-testid="series-prize-fund">
+    <h2 class="series-prizes__title" id="series-prizes-title">
+        Prize fund
+        @if (PrizeFundDisplay.Total(Prizes) is { } total)
+        {
+            <span data-testid="series-prize-total">Total <b>@SeriesDisplay.Money(total)</b></span>
+        }
+    </h2>
+    <p class="series-prizes__note">@PrizeFundDisplay.SubjectToChange</p>
+
+    <div class="neba-card series-prizes">
+        @foreach (var column in PrizeFundDisplay.Columns(Prizes, FinalistCount))
+        {
+            <div class="series-prizes__column" data-testid="series-prize-column">
+                @if (column.Title is not null)
+                {
+                    <h3>@column.Title</h3>
+                }
+                <dl>
+                    @foreach (var line in column.Lines)
+                    {
+                        <div class="series-prizes__line" @key="line.First">
+                            <dt>@line.Positions</dt>
+                            <dd class="@(line.Amount is null ? "series-prizes__unset" : null)">@line.Pays</dd>
+                        </div>
+                    }
+                </dl>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SeriesPrizeViewModel> Prizes { get; set; } = [];
+
+    /// <summary>The Finale's finalist count; null when the Series has no Finale.</summary>
+    [Parameter] public int? FinalistCount { get; set; }
+}

@@ -10,6 +10,12 @@ public static class BackfillFactsFactory
     public static BackfillFacts Create(
         DateOnly? asOf = null,
         bool? ready = null,
-        IReadOnlyList<BowlerPointsFact>? points = null)
-        => new(asOf ?? ValidAsOf, ready ?? true, points ?? []);
+        IReadOnlyList<BowlerPointsFact>? points = null,
+        bool isHistorical = false,
+        StageTournamentFacts? chosenTournament = null)
+        => new(asOf ?? ValidAsOf, ready ?? true, points ?? [])
+        {
+            IsHistorical = isHistorical,
+            ChosenTournament = chosenTournament,
+        };
 }

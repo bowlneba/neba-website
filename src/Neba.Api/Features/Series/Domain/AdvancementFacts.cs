@@ -20,12 +20,16 @@ public sealed record AdvancementFacts
     /// <summary>Sort names for the bowlers who could be in the field. Used only to order Placement no-shows; never stored or logged.</summary>
     public required IReadOnlyDictionary<BowlerId, BowlerSortName> SortNames { get; init; }
 
+    /// <summary>Match play and qualifying blocks of the Placement Stage's tournament.</summary>
+    public required PlacementPlay Placement { get; init; }
+
     /// <summary>No facts. For operations that read none.</summary>
     public static AdvancementFacts Empty { get; } = new()
     {
         Tournaments = new Dictionary<TournamentId, StageTournamentResults>(),
         MembersOnDate = new Dictionary<DateOnly, IReadOnlySet<BowlerId>>(),
         SortNames = new Dictionary<BowlerId, BowlerSortName>(),
+        Placement = PlacementPlay.None,
     };
 
     /// <summary>The members on a date, or none when the date was not loaded.</summary>
@@ -66,7 +70,14 @@ public sealed record StageSquadFact(
 public sealed record SquadBowlerTotal(BowlerId BowlerId, int Total, int Games);
 
 /// <summary>Open Bowler of the Year points as of the Backfill date.</summary>
-public sealed record BackfillFacts(DateOnly AsOf, bool Ready, IReadOnlyList<BowlerPointsFact> Points);
+public sealed record BackfillFacts(DateOnly AsOf, bool Ready, IReadOnlyList<BowlerPointsFact> Points)
+{
+    /// <summary>True for a pre-2026 points date. The list is then picked by hand.</summary>
+    public bool IsHistorical { get; init; }
+
+    /// <summary>The chosen points tournament, or null when the list uses the last Qualifying tournament.</summary>
+    public StageTournamentFacts? ChosenTournament { get; init; }
+}
 
 /// <summary>A bowler's open Bowler of the Year points.</summary>
 public sealed record BowlerPointsFact(BowlerId BowlerId, int Points);

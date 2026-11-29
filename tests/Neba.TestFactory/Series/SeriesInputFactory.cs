@@ -13,7 +13,8 @@ public static class SeriesInputFactory
         string? seasonId = null,
         SeriesLogoInput? logo = null,
         IReadOnlyList<SeriesStageInput>? stages = null,
-        SeriesFinaleInput? finale = null)
+        SeriesFinaleInput? finale = null,
+        string? pointsListTournamentId = null)
         => new()
         {
             Name = name ?? ValidName,
@@ -21,6 +22,7 @@ public static class SeriesInputFactory
             Logo = logo,
             Stages = stages ?? [SeriesStageInputFactory.Create()],
             Finale = finale,
+            PointsListTournamentId = pointsListTournamentId,
         };
 
     public static IReadOnlyCollection<SeriesInput> Bogus(int count, int? seed = null)

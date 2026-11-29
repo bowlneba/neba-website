@@ -41,8 +41,11 @@ internal sealed class SeriesApiHost : IAsyncDisposable
 
     public Mock<IBackgroundJobScheduler> Scheduler { get; }
 
-    private SeriesApiHost(WebApplication app, HttpClient client, Mock<IBackgroundJobScheduler> scheduler)
+    private readonly NpgsqlDataSource _securityDataSource;
+
+    private SeriesApiHost(WebApplication app, HttpClient client, Mock<IBackgroundJobScheduler> scheduler, NpgsqlDataSource securityDataSource)
     {
+        _securityDataSource = securityDataSource;
         _app = app;
         Client = client;
         Scheduler = scheduler;
@@ -51,7 +54,7 @@ internal sealed class SeriesApiHost : IAsyncDisposable
     public static string ManagerToken()
         => TestAccessTokenFactory.Create(
             roles: [SecurityRoles.Manager],
-            permissions: [Permissions.CreateSeries, Permissions.EditSeries, Permissions.DeleteSeries, Permissions.EditSeriesLogo, Permissions.MakeStageOfficial]);
+            permissions: [Permissions.CreateSeries, Permissions.EditSeries, Permissions.DeleteSeries, Permissions.EditSeriesLogo, Permissions.MakeStageOfficial, Permissions.ManagePayouts, Permissions.ManageFinale]);
 
     public static string AdminToken()
         => TestAccessTokenFactory.Create(roles: [SecurityRoles.Admin], permissions: [.. Permissions.List]);
@@ -73,7 +76,8 @@ internal sealed class SeriesApiHost : IAsyncDisposable
             ["WebsiteSettings:BaseUrl"] = "https://bowlneba.com",
         });
 
-        builder.Services.AddSingleton(new NpgsqlDataSourceBuilder(securityFixture.ConnectionString).Build());
+        var securityDataSource = new NpgsqlDataSourceBuilder(securityFixture.ConnectionString).Build();
+        builder.Services.AddSingleton(securityDataSource);
         builder.Services.AddScoped(_ => appFixture.CreateDbContext());
         builder.Services.AddSingleton(TimeProvider.System);
 
@@ -104,6 +108,7 @@ internal sealed class SeriesApiHost : IAsyncDisposable
         builder.Services.AddSingleton((keyedLocks ?? KeyedLockDoubles.GrantingAny().Provider).Object);
         builder.Services.AddScoped<SeriesAdvancement>();
         builder.Services.AddScoped<ISeriesAdvancementFactsReader, SeriesAdvancementFactsReader>();
+        builder.Services.AddScoped(_ => PlacementPlaySourceDoubles.NoMatchPlay());
 
         MessagingConfiguration.AddMessaging(builder.Services);
 
@@ -137,7 +142,7 @@ internal sealed class SeriesApiHost : IAsyncDisposable
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         var client = new HttpClient { BaseAddress = new Uri(address) };
 
-        return new SeriesApiHost(app, client, scheduler);
+        return new SeriesApiHost(app, client, scheduler, securityDataSource);
     }
 
     public static HttpRequestMessage Request(HttpMethod method, string url, string? token, object? body = null)
@@ -161,6 +166,9 @@ internal sealed class SeriesApiHost : IAsyncDisposable
     {
         Client.Dispose();
         await _app.StopAsync();
+
+        // Each host has its own pool; left open, a large test class runs Postgres out of connections.
+        await _securityDataSource.DisposeAsync();
 
         // Deliberately not disposing _app: UseFastEndpoints() points FastEndpoints' process-wide static
         // service resolver at this host's provider (see UploadTournamentLogoEndpointAuthorizationTests).

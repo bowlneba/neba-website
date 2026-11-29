@@ -43,6 +43,8 @@ internal static class SecurityRoleSeeder
             Permissions.EditSeriesLogo,
             Permissions.ManageAdvancement,
             Permissions.MakeStageOfficial,
+            Permissions.ManagePayouts,
+            Permissions.ManageFinale,
 
             Permissions.ViewBackgroundJobsDashboard,
 
@@ -70,7 +72,9 @@ internal static class SecurityRoleSeeder
             Permissions.EditSeries,
             Permissions.DeleteSeries,
             Permissions.EditSeriesLogo,
-            Permissions.MakeStageOfficial
+            Permissions.MakeStageOfficial,
+            Permissions.ManagePayouts,
+            Permissions.ManageFinale
         ],
 
         [Roles.TournamentDirector] =
@@ -81,7 +85,8 @@ internal static class SecurityRoleSeeder
             Permissions.ManageTournamentSponsors,
             Permissions.ManageTournamentStatus,
 
-            Permissions.MakeStageOfficial
+            Permissions.MakeStageOfficial,
+            Permissions.ManageFinale
         ],
 
         [Roles.Journalist] =

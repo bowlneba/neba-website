@@ -53,6 +53,8 @@ export default defineConfig({
     },
     {
       name: 'mobile-safari',
+      /* WebKit on Linux CI is slow to paint: single clicks have taken 4-10s there. */
+      timeout: process.env.CI ? 60 * 1000 : undefined,
       use: { ...devices['iPhone 12'] },
     },
   ],

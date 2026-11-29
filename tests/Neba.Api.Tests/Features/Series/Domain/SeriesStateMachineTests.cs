@@ -375,7 +375,7 @@ public sealed class SeriesStateMachineTests
         var harness = AdvancementHarness.Create(StageKind.Qualifying).Advanced();
 
         // Act
-        var result = harness.Series.Recompute(SeriesStageId.New(), false, harness.Series.Version, harness.Facts, Now);
+        var result = harness.Series.Recompute(SeriesStageId.New(), OfficialReset.Refuse, harness.Series.Version, harness.Facts, Now);
 
         // Assert
         result.FirstError.Code.ShouldBe("Series.Advancement.StageNotFound");
@@ -428,38 +428,6 @@ public sealed class SeriesStateMachineTests
         harness.Stage(1).IsStale.ShouldBeTrue();
         result.Changed.ShouldBeFalse();
         harness.Series.Stages.ShouldAllBe(stage => stage.Status == StageStatus.Computed);
-    }
-
-    [Fact(DisplayName = "MakeReadyOfficial should hold the last Qualifying Stage until the Backfill ran")]
-    public void MakeReadyOfficial_ShouldHoldLastQualifyingStage_UntilBackfillRan()
-    {
-        // Arrange
-        var harness = AdvancementHarness.Create(StageKind.Qualifying);
-        var replacement = BowlerId.New();
-        var members = harness.Qualifiers(1).Skip(1).Append(replacement).ToList(); // the place 1 bowler is not a member
-        var points = new[] { BowlerPointsFactFactory.Create(replacement, 50) };
-        harness.SetMembers(1, members).Advanced();
-        var stage = harness.Stage(1);
-
-        // Act
-        var withoutBackfill = harness.MakeReadyOfficial(Now.AddDays(10));
-        var blockedBefore = harness.Series.MakeOfficialBlocker(stage);
-        harness.SetBackfill(BackfillFactsFactory.Create(harness.EndDate(1), ready: false, points: points));
-        _ = harness.Advance(now: Now.AddHours(1));
-        var notReady = harness.MakeReadyOfficial(Now.AddDays(10));
-        harness.SetBackfill(BackfillFactsFactory.Create(harness.EndDate(1), ready: true, points: points));
-        _ = harness.Advance(now: Now.AddHours(2));
-        var blockedAfter = harness.Series.MakeOfficialBlocker(stage);
-        var ready = harness.MakeReadyOfficial(Now.AddHours(2) + Grace);
-
-        // Assert
-        withoutBackfill.Changed.ShouldBeFalse();
-        blockedBefore.ShouldBe(SeriesAdvancementErrors.OfficialAwaitingBackfill);
-        notReady.Changed.ShouldBeFalse();
-        blockedAfter.ShouldBeNull();
-        ready.OfficialStageIds.ShouldBe([stage.Id]);
-        harness.Series.BackfillAsOf.ShouldBe(harness.EndDate(1));
-        harness.Series.FieldEntries.Single(entry => entry.IsBackfill).BowlerId.ShouldBe(replacement);
     }
 
     [Fact(DisplayName = "MakeReadyOfficial should not hold an earlier Qualifying Stage for the Backfill")]

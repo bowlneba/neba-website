@@ -26,6 +26,7 @@ Create the season's tournaments first. A Series can only use a tournament that a
      - **Squad date** and **start time** on Survivor rows only. Describe the squad the way bowlers say it, such as "9:00 AM on 7/12". The date must fall within the tournament's dates.
 
      Use the arrows to move a row up or down. tournaments must follow tournament start dates, so the order has to match the calendar.
+   - **Points as of** (optional). It appears once a Qualifying row has a tournament. Leave it on **Last Qualifying tournament** unless the Series cuts its points later. See [`edit-series.md`](edit-series.md#points-as-of).
    - **Finale** (optional). Turn on **This Series has a Finale**, then enter the number of **finalists**, the **date**, the **start time**, and, if you know it, the **host center**. Leave the host blank until it is announced. The finalist count must be above zero and no larger than the last Survivor tournament's count. Every tournament must end before the Finale date.
    ![Create Series form filled in with three tournaments and a Finale](images/create-series/create-form.png)
 

@@ -42,6 +42,9 @@ internal sealed class AdvancementHarness
     public IReadOnlyList<BowlerId> Field { get; }
 
     public static AdvancementHarness Create(params StageKind[] kinds)
+        => CreateWithFinale(null, kinds);
+
+    public static AdvancementHarness CreateWithFinale(SeriesFinaleDefinition? finale, params StageKind[] kinds)
     {
         var seasonId = SeasonId.New();
         var qualifiers = new Dictionary<int, List<BowlerId>>();
@@ -96,7 +99,7 @@ internal sealed class AdvancementHarness
             members[start] = bowlers.ToHashSet();
         }
 
-        var series = SeriesFactory.Create(seasonId: seasonId, stages: definitions, tournaments: stageFacts);
+        var series = SeriesFactory.Create(seasonId: seasonId, stages: definitions, finale: finale, tournaments: stageFacts);
 
         return new AdvancementHarness(series, AdvancementFactsFactory.Create(tournaments, members), qualifiers, field);
     }
@@ -133,7 +136,7 @@ internal sealed class AdvancementHarness
         => Series.MakeReadyStagesOfficial(now ?? Now + Grace);
 
     public ErrorOr<AdvanceResult> Recompute(int order, bool confirm = false, int? version = null, DateTimeOffset? now = null)
-        => Series.Recompute(Stage(order).Id, confirm, version ?? Series.Version, Facts, now ?? Now);
+        => Series.Recompute(Stage(order).Id, confirm ? OfficialReset.Confirmed : OfficialReset.Refuse, version ?? Series.Version, Facts, now ?? Now);
 
     public ErrorOr<AdvanceResult> PickSquad(int order, SquadId squadId, int? version = null, DateTimeOffset? now = null)
         => Series.PickSquad(Stage(order).Id, squadId, version ?? Series.Version, Facts, now ?? Now);
@@ -193,6 +196,16 @@ internal sealed class AdvancementHarness
     {
         var onDate = Facts.MembersOnDate.ToDictionary(pair => pair.Key, pair => pair.Value);
         onDate[EndDate(order)] = members.ToHashSet();
+        Facts = Facts with { MembersOnDate = onDate };
+
+        return this;
+    }
+
+    /// <summary>Replaces the members on any date, for a points date that is not a Stage's.</summary>
+    public AdvancementHarness SetMembersOn(DateOnly date, IEnumerable<BowlerId> members)
+    {
+        var onDate = Facts.MembersOnDate.ToDictionary(pair => pair.Key, pair => pair.Value);
+        onDate[date] = members.ToHashSet();
         Facts = Facts with { MembersOnDate = onDate };
 
         return this;

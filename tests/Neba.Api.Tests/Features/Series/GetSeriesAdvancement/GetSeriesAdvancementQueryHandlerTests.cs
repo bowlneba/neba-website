@@ -116,7 +116,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         result.IsError.ShouldBeFalse();
         var dto = result.Value;
         dto.Version.ShouldBe(0);
-        dto.BackfillAsOf.ShouldBeNull();
+        dto.PointsList!.AsOf.ShouldBeNull();
         dto.TargetField.ShouldBe(8);
         dto.Positions.ShouldBeEmpty();
         dto.Stages.Select(s => s.StageId).ShouldBe([.. series.Stages.OrderBy(s => s.Order).Select(s => s.Id)]);
@@ -257,17 +257,22 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         // Assert
         result.IsError.ShouldBeFalse();
         var dto = result.Value;
-        dto.BackfillAsOf.ShouldBe(second.EndDate);
+        var list = dto.PointsList.ShouldNotBeNull();
+        list.AsOf.ShouldBe(second.EndDate);
+        list.TournamentId.ShouldBe(second.Id);
+        list.IsChosenTournament.ShouldBeFalse();
+        list.Problem.ShouldBeNull();
+        list.Entries.Select(e => e.Points).ShouldBe([60]);
         dto.TargetField.ShouldBe(4);
         var firstDto = dto.Stages[0];
         firstDto.Entries.Select(e => e.BowlerId).ShouldBe([bowlers[0].Id]);
         firstDto.Entries.ShouldAllBe(e => e.SourceStageId == firstStage.Id);
         firstDto.VacantSlotCount.ShouldBe(1);
         var secondDto = dto.Stages[1];
-        secondDto.Entries.Select(e => e.BowlerId).ShouldBe([bowlers[2].Id, bowlers[3].Id, bowlers[4].Id]);
-        secondDto.Entries.Select(e => e.SourceStageId).ShouldBe([secondStage.Id, secondStage.Id, null]);
-        secondDto.Entries.Select(e => e.Place).ShouldBe([1, 2, null]);
-        secondDto.Entries.Select(e => e.BackfillPoints).ShouldBe([null, null, 60]);
+        secondDto.Entries.Select(e => e.BowlerId).ShouldBe([bowlers[2].Id, bowlers[3].Id]);
+        secondDto.Entries.Select(e => e.SourceStageId).ShouldBe([secondStage.Id, secondStage.Id]);
+        secondDto.Entries.Select(e => e.Place).ShouldBe([1, 2]);
+        list.Entries.Select(e => e.BowlerId).ShouldBe([bowlers[4].Id]);
         secondDto.VacantSlotCount.ShouldBe(0);
     }
 
@@ -285,13 +290,18 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         result.IsError.ShouldBeFalse();
         var entries = result.Value.Stages[0].Entries;
         entries.Select(e => e.BowlerId).ShouldBe(
-            [scenario.Id(0), scenario.Id(2), scenario.Id(1), scenario.Id(3), scenario.Id(4), scenario.Id(5), scenario.Id(11), scenario.Id(9), scenario.Id(10), scenario.Id(8)]);
-        entries.Select(e => e.Place).ShouldBe([1, 2, 2, 4, 4, 6, 9, null, null, null]);
-        entries.Select(e => e.SourceStageId).ShouldBe([stageId, stageId, stageId, stageId, stageId, stageId, stageId, null, null, null]);
-        entries.Select(e => e.BackfillPoints).ShouldBe([null, null, null, null, null, null, null, 90, 50, 50]);
-        entries.Select(e => e.ViaOverride).ShouldBe([false, false, false, false, false, false, true, false, false, false]);
+            [scenario.Id(0), scenario.Id(2), scenario.Id(1), scenario.Id(3), scenario.Id(4), scenario.Id(5), scenario.Id(11)]);
+        entries.Select(e => e.Place).ShouldBe([1, 2, 2, 4, 4, 6, 9]);
+        entries.ShouldAllBe(e => e.SourceStageId == stageId);
+        entries.Select(e => e.ViaOverride).ShouldBe([false, false, false, false, false, false, true]);
         entries.Select(e => e.BowlerName).ShouldBe(
-            ["Zed Zulu", "Mia Alpha", "Mia Zeta", "Sam Same", "Sam Same", "Pat Plain", "Fay Last", "Dan Alpha", "Dan Alpha", "Dan Zulu"]);
+            ["Zed Zulu", "Mia Alpha", "Mia Zeta", "Sam Same", "Sam Same", "Pat Plain", "Fay Last"]);
+
+        // The point list is its own object: points high to low, then name.
+        var listed = result.Value.PointsList.ShouldNotBeNull().Entries;
+        listed.Select(e => e.BowlerId).ShouldBe([scenario.Id(9), scenario.Id(10), scenario.Id(8)]);
+        listed.Select(e => e.Points).ShouldBe([90, 50, 50]);
+        listed.Select(e => e.BowlerName).ShouldBe(["Dan Alpha", "Dan Alpha", "Dan Zulu"]);
     }
 
     [Fact(DisplayName = "HandleAsync should count vacant slots without the entries an Add override put in, and leave the other Stages without entries")]
@@ -350,7 +360,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         var dto = result.Value;
         dto.Version.ShouldBe(scenario.Series.Version);
         dto.Version.ShouldBeGreaterThan(0);
-        dto.BackfillAsOf.ShouldBe(scenario.Qualifier.EndDate);
+        dto.PointsList!.AsOf.ShouldBe(scenario.Qualifier.EndDate);
         dto.Positions.Select(p => p.Position).ShouldBe([1, 2, 3, 4, 5, 6]);
         dto.Positions.Select(p => p.BowlerId).ShouldBe([scenario.Id(0), scenario.Id(1), scenario.Id(2), scenario.Id(3), scenario.Id(4), scenario.Id(5)]);
         dto.Positions.Select(p => p.BowlerName).ShouldBe(["Zed Zulu", "Mia Zeta", "Mia Alpha", "Sam Same", "Sam Same", "Pat Plain"]);
@@ -462,6 +472,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         var ct = TestContext.Current.CancellationToken;
         var scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct);
         scenario.Stage(1).MarkOfficial(Now.AddHours(2));
+        scenario.Series.MakePointsListOfficial(scenario.Series.Version, Now.AddHours(2)).IsError.ShouldBeFalse();
         await _dbContext.SaveChangesAsync(ct);
 
         // Act
@@ -512,8 +523,8 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         official.CanMakeOfficial.ShouldBeFalse();
     }
 
-    [Fact(DisplayName = "HandleAsync should not let the last Qualifying Stage be made Official while it awaits the Backfill")]
-    public async Task HandleAsync_ShouldNotSetCanMakeOfficial_WhenLastQualifyingStageAwaitsBackfill()
+    [Fact(DisplayName = "HandleAsync should let the last Qualifying Stage be made Official while the point list is pending")]
+    public async Task HandleAsync_ShouldSetCanMakeOfficial_ForLastQualifyingStage_WhenPointsListIsPending()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -528,13 +539,13 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Value.BackfillAsOf.ShouldBeNull();
+        result.Value.PointsList!.AsOf.ShouldBeNull();
         var qualifying = result.Value.Stages[0];
         qualifying.Status.ShouldBe("Computed");
         qualifying.IsStale.ShouldBeFalse();
         qualifying.ComputedAt.ShouldBe(Now);
         qualifying.VacantSlotCount.ShouldBe(1);
-        qualifying.CanMakeOfficial.ShouldBeFalse();
+        qualifying.CanMakeOfficial.ShouldBeTrue();
         result.Value.Stages.Skip(1).ShouldAllBe(s => s.Status == "Pending");
     }
 
@@ -582,5 +593,98 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         survivor.NeedsSquad.ShouldBeTrue();
         survivor.ResolvedSquadId.ShouldBe(vanished);
         result.Value.Stages.Where(s => s.Kind != "Survivor").ShouldAllBe(s => !s.NeedsSquad);
+    }
+
+    // A Series with a two-bowler Finale whose three Stages are Official, with a prize of 100 times the position for each position.
+    private async Task<ReadScenario> SeedPaidFinaleScenarioAsync(bool official = true)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct, new ReadScenarioOptions
+        {
+            Finale = SeriesFinaleDefinitionFactory.Create(finalistCount: 2, date: new DateOnly(2025, 12, 1)),
+        });
+
+        scenario.Series.SetPrizeFund(
+            [.. scenario.Series.Positions.Select(p => SeriesPrizeDefinitionFactory.Create(p.Position, 100m * p.Position))],
+            scenario.Series.Version).IsError.ShouldBeFalse();
+
+        if (official)
+        {
+            _ = scenario.Series.MakeReadyStagesOfficial(Now.AddDays(2));
+        }
+
+        await _dbContext.SaveChangesAsync(ct);
+
+        return scenario;
+    }
+
+    [Fact(DisplayName = "HandleAsync should return each position's computed position, paying step, prize and paid amounts, and allow replacement and order entry")]
+    public async Task HandleAsync_ShouldReturnPayoutsAndFinaleState()
+    {
+        // Arrange
+        var scenario = await SeedPaidFinaleScenarioAsync();
+
+        // Act
+        var result = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        var dto = result.Value;
+        var positions = dto.Positions;
+        positions.Select(p => p.ComputedPosition).ShouldBe(positions.Select(p => p.Position));
+        positions.Select(p => p.SettledBy).Take(3).ShouldBe(["Finale", "Finale", "Placement"]);
+        positions.Select(p => p.PrizeAmount).ShouldBe(positions.Select(p => (decimal?)(100m * p.Position)));
+        positions.Where(p => p.Position <= 2).ShouldAllBe(p => p.PaidAmount == null);
+        positions.Where(p => p.Position > 2).ShouldAllBe(p => p.PaidAmount == 100m * p.Position);
+        dto.Finale!.FinalistCount.ShouldBe(2);
+        dto.Finale.OfficialAt.ShouldBeNull();
+        dto.Finale.CanReplace.ShouldBeTrue();
+        dto.Finale.CanEnterOrder.ShouldBeTrue();
+        dto.Finale.CanMarkOfficial.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "HandleAsync should price a finalist by the entered finishing position and allow the Finale to be marked Official, then not replaced")]
+    public async Task HandleAsync_ShouldFollowTheFinishingOrder()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await SeedPaidFinaleScenarioAsync();
+        var order = scenario.Series.Positions.Where(p => p.IsFinalist == true).OrderByDescending(p => p.Position).Select(p => p.BowlerId).ToList();
+        scenario.Series.SetFinaleOrder(order, OfficialReset.Refuse, scenario.Series.Version).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+        var entered = (await ReadAsync(scenario.Series.Id)).Value;
+        scenario.Series.MakeFinaleOfficial(scenario.Series.Version, Now.AddDays(3)).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var official = (await ReadAsync(scenario.Series.Id)).Value;
+
+        // Assert
+        var winner = entered.Positions.Single(p => p.BowlerId == order[0]);
+        winner.Position.ShouldBe(2);
+        winner.FinalePosition.ShouldBe(1);
+        winner.PrizeAmount.ShouldBe(100m);
+        entered.Finale!.CanMarkOfficial.ShouldBeTrue();
+        official.Finale!.OfficialAt.ShouldBe(Now.AddDays(3));
+        official.Finale.CanReplace.ShouldBeFalse();
+        official.Finale.CanEnterOrder.ShouldBeTrue();
+        official.Finale.CanMarkOfficial.ShouldBeFalse();
+        official.Positions.Single(p => p.BowlerId == order[0]).PaidAmount.ShouldBe(100m);
+    }
+
+    [Fact(DisplayName = "HandleAsync should allow nothing in the Finale before the Placement Round is Official")]
+    public async Task HandleAsync_ShouldAllowNothing_BeforePlacementIsOfficial()
+    {
+        // Arrange
+        var scenario = await SeedPaidFinaleScenarioAsync(official: false);
+
+        // Act
+        var result = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        var finale = result.Value.Finale!;
+        finale.CanReplace.ShouldBeFalse();
+        finale.CanEnterOrder.ShouldBeFalse();
+        finale.CanMarkOfficial.ShouldBeFalse();
+        result.Value.Positions.ShouldAllBe(p => p.PaidAmount == null);
     }
 }

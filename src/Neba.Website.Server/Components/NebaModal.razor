@@ -193,11 +193,17 @@
         var wasOpen = _wasOpen;
         _wasOpen = isOpen;
 
-        await _module.InvokeVoidAsync("setBodyOverflow", isOpen);
+        // A dialog that stays closed has nothing to do, and each call crosses the circuit.
+        if (!isOpen && !wasOpen)
+        {
+            return;
+        }
+
+        await _module.InvokeVoidAsync("setBodyOverflow", _bodyId, isOpen);
 
         if (isOpen && !wasOpen)
         {
-            await _module.InvokeVoidAsync("focusElement", _dialogElement);
+            await _module.InvokeVoidAsync("focusDialog", _dialogElement);
             await _module.InvokeVoidAsync("enableFocusTrap", _dialogElement);
         }
         else if (!isOpen && wasOpen)
@@ -239,7 +245,7 @@
             try
             {
                 await _module.InvokeVoidAsync("disableFocusTrap");
-                await _module.InvokeVoidAsync("setBodyOverflow", false);
+                await _module.InvokeVoidAsync("setBodyOverflow", _bodyId, false);
                 await _module.DisposeAsync();
             }
             catch (JSDisconnectedException ex)

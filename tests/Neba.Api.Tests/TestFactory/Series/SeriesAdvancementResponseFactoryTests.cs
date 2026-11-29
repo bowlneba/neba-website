@@ -16,7 +16,7 @@ public sealed class SeriesAdvancementResponseFactoryTests
         // Assert
         response.Version.ShouldBe(SeriesAdvancementResponseFactory.ValidVersion);
         response.TargetField.ShouldBe(SeriesAdvancementResponseFactory.ValidTargetField);
-        response.BackfillAsOf.ShouldBeNull();
+        response.PointsList.ShouldBeNull();
         response.Stages.Count.ShouldBe(1);
         response.Positions.Count.ShouldBe(1);
     }
@@ -25,19 +25,16 @@ public sealed class SeriesAdvancementResponseFactoryTests
     public void SeriesAdvancementResponseFactory_Create_ShouldUseGivenValues()
     {
         // Arrange
-        var backfillAsOf = new DateOnly(2025, 2, 3);
 
         // Act
         var response = SeriesAdvancementResponseFactory.Create(
             version: 7,
-            backfillAsOf: backfillAsOf,
             targetField: 12,
             stages: [],
             positions: []);
 
         // Assert
         response.Version.ShouldBe(7);
-        response.BackfillAsOf.ShouldBe(backfillAsOf);
         response.TargetField.ShouldBe(12);
         response.Stages.ShouldBeEmpty();
         response.Positions.ShouldBeEmpty();
@@ -105,23 +102,18 @@ public sealed class SeriesAdvancementResponseFactoryTests
         stage.Entries.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "FieldEntryResponseFactory Create should return a Backfill entry by default and a Stage entry when given a source Stage")]
-    public void FieldEntryResponseFactory_Create_ShouldReturnBackfillOrStageEntry()
+    [Fact(DisplayName = "FieldEntryResponseFactory Create should return a first-place entry from a Stage")]
+    public void FieldEntryResponseFactory_Create_ShouldReturnStageEntry()
     {
         // Arrange & Act
-        var backfill = FieldEntryResponseFactory.Create();
-        var staged = FieldEntryResponseFactory.Create(sourceStageId: FieldEntryResponseFactory.ValidSourceStageId);
+        var entry = FieldEntryResponseFactory.Create();
 
         // Assert
-        backfill.BowlerId.ShouldBe(FieldEntryResponseFactory.ValidBowlerId);
-        backfill.BowlerName.ShouldBe(FieldEntryResponseFactory.ValidBowlerName);
-        backfill.ViaOverride.ShouldBeFalse();
-        backfill.SourceStageId.ShouldBeNull();
-        backfill.Place.ShouldBeNull();
-        backfill.BackfillPoints.ShouldBe(FieldEntryResponseFactory.ValidBackfillPoints);
-        staged.SourceStageId.ShouldBe(FieldEntryResponseFactory.ValidSourceStageId);
-        staged.Place.ShouldBe(FieldEntryResponseFactory.ValidPlace);
-        staged.BackfillPoints.ShouldBeNull();
+        entry.BowlerId.ShouldBe(FieldEntryResponseFactory.ValidBowlerId);
+        entry.BowlerName.ShouldBe(FieldEntryResponseFactory.ValidBowlerName);
+        entry.SourceStageId.ShouldBe(FieldEntryResponseFactory.ValidSourceStageId);
+        entry.Place.ShouldBe(FieldEntryResponseFactory.ValidPlace);
+        entry.ViaOverride.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "The other advancement response factories Create should return their constants with no arguments")]

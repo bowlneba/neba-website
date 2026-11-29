@@ -13,4 +13,9 @@ internal sealed record MakeStageOfficialCommand
     public required SeriesStageId StageId { get; init; }
 
     public required int Version { get; init; }
+
+    /// <summary>Amounts that override the prize fund; empty to pay the prize fund.</summary>
+    public required IReadOnlyList<SeriesPayoutAmountDefinition> Amounts { get; init; }
+
+    public required IReadOnlyCollection<string> CallerPermissions { get; init; }
 }

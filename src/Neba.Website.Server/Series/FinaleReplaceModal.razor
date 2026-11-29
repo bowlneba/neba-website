@@ -1,0 +1,144 @@
+@using ErrorOr
+
+<DirtyFormGuard IsDirty="@(Outgoing is not null && _incomingId != DefaultId)" />
+
+<ConfirmActionModal IsOpen="@_isDiscardOpen"
+                    Title="Discard changes?"
+                    Message="You have not saved this change. Closing now loses what you typed."
+                    ConfirmLabel="Discard"
+                    CancelLabel="Keep editing"
+                    OnConfirm="ConfirmDiscardAsync"
+                    OnCancel="@(() => _isDiscardOpen = false)" />
+
+<div class="finale-replace">
+    <NebaModal IsOpen="@(Outgoing is not null)" OnClose="@HandleCloseAsync" Title="@("Replace " + Outgoing?.BowlerName)" MaxWidth="480px" CompactSize="true">
+        <ChildContent>
+            <div class="finale-replace__body">
+                @if (Outgoing is { } outgoing)
+                {
+                    @if (_error is not null)
+                    {
+                        <NebaAlert Severity="NotifySeverity.Error" Title="Couldn't replace the finalist" Message="@_error" />
+                    }
+                    <FormLabel TValue="string" TargetId="finale-incoming" Required="true">Replacement bowler</FormLabel>
+                    <NebaAutocomplete Id="finale-incoming" TValue="string" TItem="PositionViewModel"
+                                      Value="@_incomingId"
+                                      ValueChanged="@((string? id) => _incomingId = id)"
+                                      Items="@Candidates"
+                                      DisplayText="@(p => p.BowlerName + " (" + p.Position.ToOrdinal() + ")")"
+                                      ItemValue="@(p => p.BowlerId)"
+                                      Placeholder="Type a name"
+                                      EmptyLabel="Type a name"
+                                      NoResultsText="No bowler matches." />
+                    @if (Incoming is { } incoming)
+                    {
+                        <ul class="finale-replace__effect" data-testid="replace-effect">
+                            <li><strong>@incoming.BowlerName</strong> takes @outgoing.Position.ToOrdinal() and goes to the Finale.</li>
+                            <li><strong>@outgoing.BowlerName</strong> moves to @incoming.Position.ToOrdinal().</li>
+                            @if (incoming.PaidAmount is { } paid)
+                            {
+                                <li>The @SeriesDisplay.Money(paid) saved payout for @incoming.Position.ToOrdinal() moves to @outgoing.BowlerName.</li>
+                            }
+                            @if (HasOrder)
+                            {
+                                <li>The finishing order you entered is cleared.</li>
+                            }
+                            <li>Swap the same two back to undo this.</li>
+                        </ul>
+                    }
+                }
+            </div>
+        </ChildContent>
+        <FooterContent>
+            <div class="flex justify-end gap-2">
+                <button type="button" class="neba-btn neba-btn-secondary" disabled="@_isSubmitting" @onclick="HandleCloseAsync">Cancel</button>
+                <button type="button" class="neba-btn neba-btn-primary" data-testid="replace-save" disabled="@(_isSubmitting || Incoming is null)" @onclick="SaveAsync">
+                    @(_isSubmitting ? "Saving..." : "Replace finalist")
+                </button>
+            </div>
+        </FooterContent>
+    </NebaModal>
+</div>
+
+@code {
+    [Parameter]
+    public PositionViewModel? Outgoing { get; set; }
+
+    /// <summary>Non-finalists, best position first.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PositionViewModel> Candidates { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public bool HasOrder { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<string, Task<ErrorOr<Success>>> OnSubmitRequestedAsync { get; set; } = default!;
+
+    private string? _shownFor;
+    private string? _incomingId;
+    private string? _error;
+    private bool _isSubmitting;
+
+    private string? DefaultId => Candidates.Count > 0 ? Candidates[0].BowlerId : null;
+
+    private PositionViewModel? Incoming => Candidates.FirstOrDefault(p => p.BowlerId == _incomingId);
+
+    protected override void OnParametersSet()
+    {
+        if (Outgoing?.BowlerId != _shownFor)
+        {
+            _shownFor = Outgoing?.BowlerId;
+            _incomingId = DefaultId;
+            _error = null;
+            _isDiscardOpen = false;
+        }
+    }
+
+    private bool _isDiscardOpen;
+
+    private Task HandleCloseAsync()
+    {
+        if (_isSubmitting)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Outgoing is not null && _incomingId != DefaultId)
+        {
+            _isDiscardOpen = true;
+            return Task.CompletedTask;
+        }
+
+        return OnClose.InvokeAsync();
+    }
+
+    private Task ConfirmDiscardAsync()
+    {
+        _isDiscardOpen = false;
+        return OnClose.InvokeAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_isSubmitting || Incoming is not { } incoming)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        _error = null;
+        var result = await OnSubmitRequestedAsync(incoming.BowlerId);
+        _isSubmitting = false;
+
+        if (result.IsError)
+        {
+            _error = result.FirstError.Description;
+            return;
+        }
+
+        await OnClose.InvokeAsync();
+    }
+}

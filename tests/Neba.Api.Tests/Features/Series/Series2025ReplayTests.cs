@@ -40,7 +40,7 @@ public sealed class Series2025ReplayTests(AppDbContextFixture fixture)
     private static SeriesAdvancement CreateAdvancement(AppDbContext db)
         => new(
             db,
-            new SeriesAdvancementFactsReader(db),
+            new SeriesAdvancementFactsReader(db, PlacementPlaySourceDoubles.NoMatchPlay()),
             KeyedLockDoubles.GrantingAny().Provider.Object,
             SeriesCache.Evicting().Object,
             new FakeTimeProvider(AdvancementRunHarness.Now),
@@ -261,7 +261,7 @@ public sealed class Series2025ReplayTests(AppDbContextFixture fixture)
         // Assert
         result.IsError.ShouldBeFalse();
         var stored = await StoredAsync(replay);
-        stored.Version.ShouldBe(14);
+        stored.Version.ShouldBe(16);
         stored.Stages.ShouldAllBe(stage => stage.Status == StageStatus.Official);
     }
 
@@ -276,7 +276,7 @@ public sealed class Series2025ReplayTests(AppDbContextFixture fixture)
         (await MakeOfficialAsync(replay)).IsError.ShouldBeFalse();
 
         // Act
-        var result = await RecomputeAsync(replay, fromOrder, version: 14);
+        var result = await RecomputeAsync(replay, fromOrder, version: 16);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -286,7 +286,7 @@ public sealed class Series2025ReplayTests(AppDbContextFixture fixture)
         ((int[])error.Metadata![SeriesAdvancementErrors.OfficialStageOrdersKey])
             .ShouldBe(Enumerable.Range(fromOrder, officialCount));
         var stored = await StoredAsync(replay);
-        stored.Version.ShouldBe(14);
+        stored.Version.ShouldBe(16);
         stored.Stages.ShouldAllBe(stage => stage.Status == StageStatus.Official);
     }
 
@@ -298,12 +298,12 @@ public sealed class Series2025ReplayTests(AppDbContextFixture fixture)
         (await MakeOfficialAsync(replay)).IsError.ShouldBeFalse();
 
         // Act
-        var result = await RecomputeAsync(replay, 9, version: 14, confirm: true);
+        var result = await RecomputeAsync(replay, 9, version: 16, confirm: true);
 
         // Assert
         result.IsError.ShouldBeFalse();
         var stored = await StoredAsync(replay);
-        stored.Version.ShouldBe(15);
+        stored.Version.ShouldBe(17);
         stored.Stages.Where(stage => stage.Order <= 8).ShouldAllBe(stage => stage.Status == StageStatus.Official);
         stored.Stages.Where(stage => stage.Order >= 9).ShouldAllBe(stage => stage.Status == StageStatus.Computed);
         ShouldHaveOutput(stored, replay, Series2025ReplayExpected.AfterOverrides, withFinale: true);
@@ -317,12 +317,12 @@ public sealed class Series2025ReplayTests(AppDbContextFixture fixture)
         (await MakeOfficialAsync(replay)).IsError.ShouldBeFalse();
 
         // Act
-        var result = await RecomputeAsync(replay, 1, version: 14, confirm: true);
+        var result = await RecomputeAsync(replay, 1, version: 16, confirm: true);
 
         // Assert
         result.IsError.ShouldBeFalse();
         var stored = await StoredAsync(replay);
-        stored.Version.ShouldBe(15);
+        stored.Version.ShouldBe(17);
         stored.Stages.ShouldAllBe(stage => stage.Status == StageStatus.Computed);
         stored.Stages.Single(stage => stage.Order == 5).Overrides.ShouldHaveSingleItem().Applied.ShouldBeTrue();
         stored.Stages.Single(stage => stage.Order == 6).Overrides.ShouldHaveSingleItem().Applied.ShouldBeTrue();

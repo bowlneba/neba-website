@@ -10,12 +10,16 @@ internal static class MakeStageOfficialCommandFactory
     public static MakeStageOfficialCommand Create(
         SeriesId? seriesId = null,
         SeriesStageId? stageId = null,
-        int? version = null)
+        int? version = null,
+        IReadOnlyList<SeriesPayoutAmountDefinition>? amounts = null,
+        IReadOnlyCollection<string>? callerPermissions = null)
         => new()
         {
             SeriesId = seriesId ?? SeriesId.New(),
             StageId = stageId ?? SeriesStageId.New(),
             Version = version ?? ValidVersion,
+            Amounts = amounts ?? [],
+            CallerPermissions = callerPermissions ?? [],
         };
 
     internal static IReadOnlyCollection<MakeStageOfficialCommand> Bogus(int count, Faker faker)

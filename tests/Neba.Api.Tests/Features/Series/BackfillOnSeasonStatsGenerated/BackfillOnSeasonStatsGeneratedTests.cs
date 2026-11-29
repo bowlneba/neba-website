@@ -393,7 +393,7 @@ public sealed class BackfillOnSeasonStatsGeneratedTests(AppDbContextFixture fixt
         sweep.Saves.Saves.ShouldBe(0);
     }
 
-    [Fact(DisplayName = "HandleAsync should mark an Official last Qualifying Stage Stale and keep its output when the dry compute differs")]
+    [Fact(DisplayName = "HandleAsync should mark an Official point list Stale and keep its output when the dry compute differs")]
     public async Task HandleAsync_ShouldMarkOfficialStageStale_WhenResultDiffers()
     {
         // Arrange
@@ -407,9 +407,9 @@ public sealed class BackfillOnSeasonStatsGeneratedTests(AppDbContextFixture fixt
 
         // Assert
         var stored = await StoredAsync(scenario);
-        StageOf(stored, 1).Status.ShouldBe(StageStatus.Official);
-        StageOf(stored, 1).IsStale.ShouldBeTrue();
-        StageOf(stored, 2).IsStale.ShouldBeFalse();
+        stored.PointsListStatus.ShouldBe(StageStatus.Official);
+        stored.PointsListIsStale.ShouldBeTrue();
+        StageOf(stored, 1).IsStale.ShouldBeFalse();
         stored.Version.ShouldBeGreaterThan(before.Version);
         EntriesOf(stored).ShouldBe(EntriesOf(before));
         stored.FieldEntries.Single(entry => entry.IsBackfill).BowlerId.ShouldBe(scenario.Bowlers[8]);
