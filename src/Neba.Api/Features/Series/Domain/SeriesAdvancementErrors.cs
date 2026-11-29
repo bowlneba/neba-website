@@ -64,9 +64,14 @@ internal static class SeriesAdvancementErrors
         code: "Series.Official.AwaitingPointsList",
         description: "The Bowler of the Year point list must be official first.");
 
-    public static readonly Error NoPointsList = Error.Validation(
-        code: "Series.PointsList.None",
-        description: "A Series with no Qualifying tournament has no point list.");
+    private const string NoPointsListCode = "Series.PointsList.None";
+    private const string NoPointsListDescription = "A Series with no Qualifying tournament has no point list.";
+
+    /// <summary>A recompute of a Series that has no point list: the same request works once it has one.</summary>
+    public static readonly Error NoPointsList = Error.Conflict(NoPointsListCode, NoPointsListDescription);
+
+    /// <summary>A save that names a points tournament but sends no Qualifying tournament: the input itself is wrong.</summary>
+    public static readonly Error PointsTournamentNeedsQualifying = Error.Validation(NoPointsListCode, NoPointsListDescription);
 
     public static readonly Error PointsListNotComputed = Error.Conflict(
         code: "Series.PointsList.NotComputed",

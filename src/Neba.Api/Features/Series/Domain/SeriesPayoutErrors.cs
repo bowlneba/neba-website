@@ -41,7 +41,7 @@ internal static class SeriesPayoutErrors
         code: "Series.Payouts.AmountsNotAllowed",
         description: "Changing a payout amount requires Series.ManagePayouts.");
 
-    public static readonly Error NoFinale = Error.Validation(
+    public static readonly Error NoFinale = Error.Conflict(
         code: "Series.Finale.None",
         description: "This Series has no Finale.");
 

@@ -27,7 +27,7 @@ internal sealed class ReplaceFinalistSummary : Summary<ReplaceFinalistEndpoint>
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.ManageFinale.");
         Response(404, "Series not found.");
-        Response(409, "The Version is stale, advancement is running, the Placement tournament is not Official, the Finale is Official, or the two bowlers are not a finalist and a non-finalist.");
-        Response(422, "The Series has no Finale, or a bowler has no Series Position.");
+        Response(409, "The Series has no Finale, the Version is stale, advancement is running, the Placement tournament is not Official, the Finale is Official, or the two bowlers are not a finalist and a non-finalist.");
+        Response(422, "A bowler has no Series Position.");
     }
 }

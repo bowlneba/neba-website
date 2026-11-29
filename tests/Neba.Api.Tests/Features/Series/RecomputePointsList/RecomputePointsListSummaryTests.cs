@@ -16,6 +16,6 @@ public sealed class RecomputePointsListSummaryTests
         // Assert
         summary.Summary.ShouldNotBeNullOrWhiteSpace();
         summary.Description.ShouldContain("Series.EditSeries");
-        summary.Responses.Keys.Order().ShouldBe([204, 400, 401, 403, 404, 409, 422]);
+        summary.Responses.Keys.Order().ShouldBe([204, 400, 401, 403, 404, 409]);
     }
 }

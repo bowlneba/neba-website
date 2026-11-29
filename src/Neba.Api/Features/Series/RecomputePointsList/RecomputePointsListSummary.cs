@@ -23,7 +23,6 @@ internal sealed class RecomputePointsListSummary : Summary<RecomputePointsListEn
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.EditSeries.");
         Response(404, "Series not found.");
-        Response(409, "The Version is stale, advancement is running, or an Official point list or tournament needs confirmation.");
-        Response(422, "The Series has no Qualifying tournament, so it has no point list.");
+        Response(409, "The Series has no Qualifying tournament (so it has no point list), the Version is stale, advancement is running, or an Official point list or tournament needs confirmation.");
     }
 }

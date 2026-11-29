@@ -179,10 +179,10 @@ public sealed class SeriesPayoutEndpointsTests(AppDbContextFixture fixture, Secu
         response.StatusCode.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "ReplaceFinalist should return 401 anonymous, 403 without the permission and 409 or 422 for the Series' state")]
-    [InlineData("anonymous", HttpStatusCode.Unauthorized)]
-    [InlineData("member", HttpStatusCode.Forbidden)]
-    [InlineData("manager", HttpStatusCode.UnprocessableEntity)]
+    [Theory(DisplayName = "ReplaceFinalist should return 401 anonymous, 403 without the permission and 409 for the Series' state")]
+    [InlineData("anonymous", HttpStatusCode.Unauthorized, TestDisplayName = "caller anonymous, expected Unauthorized")]
+    [InlineData("member", HttpStatusCode.Forbidden, TestDisplayName = "caller member, expected Forbidden")]
+    [InlineData("manager", HttpStatusCode.Conflict, TestDisplayName = "caller manager, expected Conflict")]
     public async Task ReplaceFinalist_ShouldEnforceAccessAndState(string caller, HttpStatusCode expected)
     {
         // Arrange
@@ -203,10 +203,10 @@ public sealed class SeriesPayoutEndpointsTests(AppDbContextFixture fixture, Secu
         response.StatusCode.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "SetFinaleOrder should return 401 anonymous, 403 without the permission and 409 or 422 for the Series' state")]
-    [InlineData("anonymous", HttpStatusCode.Unauthorized)]
-    [InlineData("member", HttpStatusCode.Forbidden)]
-    [InlineData("manager", HttpStatusCode.UnprocessableEntity)]
+    [Theory(DisplayName = "SetFinaleOrder should return 401 anonymous, 403 without the permission and 409 for the Series' state")]
+    [InlineData("anonymous", HttpStatusCode.Unauthorized, TestDisplayName = "caller anonymous, expected Unauthorized")]
+    [InlineData("member", HttpStatusCode.Forbidden, TestDisplayName = "caller member, expected Forbidden")]
+    [InlineData("manager", HttpStatusCode.Conflict, TestDisplayName = "caller manager, expected Conflict")]
     public async Task SetFinaleOrder_ShouldEnforceAccessAndState(string caller, HttpStatusCode expected)
     {
         // Arrange
@@ -227,10 +227,10 @@ public sealed class SeriesPayoutEndpointsTests(AppDbContextFixture fixture, Secu
         response.StatusCode.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "MakeFinaleOfficial should return 401 anonymous, 403 without the permission and 409 or 422 for the Series' state")]
-    [InlineData("anonymous", HttpStatusCode.Unauthorized)]
-    [InlineData("member", HttpStatusCode.Forbidden)]
-    [InlineData("manager", HttpStatusCode.UnprocessableEntity)]
+    [Theory(DisplayName = "MakeFinaleOfficial should return 401 anonymous, 403 without the permission and 409 for the Series' state")]
+    [InlineData("anonymous", HttpStatusCode.Unauthorized, TestDisplayName = "caller anonymous, expected Unauthorized")]
+    [InlineData("member", HttpStatusCode.Forbidden, TestDisplayName = "caller member, expected Forbidden")]
+    [InlineData("manager", HttpStatusCode.Conflict, TestDisplayName = "caller manager, expected Conflict")]
     public async Task MakeFinaleOfficial_ShouldEnforceAccessAndState(string caller, HttpStatusCode expected)
     {
         // Arrange

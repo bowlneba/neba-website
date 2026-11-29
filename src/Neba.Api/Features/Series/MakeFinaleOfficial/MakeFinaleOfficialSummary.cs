@@ -27,7 +27,7 @@ internal sealed class MakeFinaleOfficialSummary : Summary<MakeFinaleOfficialEndp
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.MakeStageOfficial, or sent amounts without Series.ManagePayouts.");
         Response(404, "Series not found.");
-        Response(409, "The Version is stale, advancement is running, the Placement tournament is not Official or is stale, no order is entered, a position has no prize amount (listed as Series.PrizeFund[n]), or the Finale was already marked with different amounts.");
-        Response(422, "The Series has no Finale, or an amount breaks a payout rule or names a position this mark does not pay.");
+        Response(409, "The Series has no Finale, the Version is stale, advancement is running, the Placement tournament is not Official or is stale, no order is entered, a position has no prize amount (listed as Series.PrizeFund[n]), or the Finale was already marked with different amounts.");
+        Response(422, "An amount breaks a payout rule or names a position this mark does not pay.");
     }
 }

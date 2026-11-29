@@ -95,7 +95,7 @@ public sealed partial class Series
     {
         if (LastQualifyingStage is not { } last)
         {
-            return SeriesAdvancementErrors.NoPointsList;
+            return SeriesAdvancementErrors.PointsTournamentNeedsQualifying;
         }
 
         if (!tournaments.TryGetValue(tournamentId, out var chosen) || !tournaments.TryGetValue(last.TournamentId, out var lastFacts))
