@@ -49,7 +49,7 @@ public sealed class EditPrizeFundCommandHandlerTests(AppDbContextFixture fixture
             version,
             [.. rows.Select(row => SeriesPrizeDefinitionFactory.Create(row.Position, row.Amount))]);
 
-    [Fact(DisplayName = "HandleAsync should lock the Series, read no facts, save the fund, evict the public read and log the row count")]
+    [Fact(DisplayName = "HandleAsync should lock the Series, read no facts, save the fund, evict the public read but not season stats, and log the row count")]
     public async Task HandleAsync_ShouldSaveFund()
     {
         // Arrange
@@ -67,6 +67,7 @@ public sealed class EditPrizeFundCommandHandlerTests(AppDbContextFixture fixture
         result.IsError.ShouldBeFalse();
         handle.Verify(h => h.Dispose(), Times.Once);
         cache.Verify(c => c.RemoveByTagAsync(CacheDescriptors.Series.Tag, null, CancellationToken.None), Times.Once);
+        cache.Invocations.Count.ShouldBe(1);
         var stored = await StoredFundAsync(ct);
         stored.Version.ShouldBe(version + 1);
         stored.PrizeFund.Select(prize => (prize.Position, prize.Amount)).ShouldBe([(1, 500m), (2, 250.50m)], ignoreOrder: true);

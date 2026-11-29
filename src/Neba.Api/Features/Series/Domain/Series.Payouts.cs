@@ -66,7 +66,7 @@ public sealed partial class Series
         }
 
         // The fund is public, so saving it evicts the public read.
-        return Finish(new FoldTrace { Changed = true, PayoutOnly = true, PayoutsOrStandingsChanged = true });
+        return Finish(new FoldTrace { Changed = true, PayoutOnly = true, PrizeFundChanged = true });
     }
 
     /// <summary>Corrects saved payouts, for example to split a tie. The prize fund does not change.</summary>

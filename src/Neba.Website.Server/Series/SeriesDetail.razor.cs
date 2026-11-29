@@ -8,6 +8,7 @@ using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.CreateStageOverride;
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
+using Neba.Api.Contracts.Series.GetSeriesAdvancers;
 using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
@@ -169,14 +170,25 @@ public partial class SeriesDetail
             StateHasChanged(); // show the skeleton rows while the call runs
         }
 
+        await ReloadAdvancementAndAdvancersAsync(); // the advancers give the Champion, and the public view after a 403
+    }
+
+    // Both calls run at once. The advancers are applied last, because what they open depends on how the rail loaded.
+    private async Task ReloadAdvancementAndAdvancersAsync()
+    {
+        var advancers = FetchAdvancersAsync();
         await LoadAdvancementAsync();
-        await LoadAdvancersAsync(); // the Champion; also the public view after a 403
+        ApplyAdvancers(await advancers);
     }
 
     /// <summary>The public view: names from Official Stages only. A failed load shows nothing, as the page works without it.</summary>
-    private async Task LoadAdvancersAsync()
+    private async Task LoadAdvancersAsync() => ApplyAdvancers(await FetchAdvancersAsync());
+
+    private Task<ErrorOr<SeriesAdvancersResponse>> FetchAdvancersAsync()
+        => ApiExecutor.ExecuteAsync(ApiName, "GetSeriesAdvancers", ct => SeriesApi.GetSeriesAdvancersAsync(Id, ct));
+
+    private void ApplyAdvancers(ErrorOr<SeriesAdvancersResponse> result)
     {
-        var result = await ApiExecutor.ExecuteAsync(ApiName, "GetSeriesAdvancers", ct => SeriesApi.GetSeriesAdvancersAsync(Id, ct));
         var firstLoad = _advancers.Stages.Count == 0;
         _advancers = result.IsError ? new([], null) : result.Value.ToViewModel();
 
@@ -292,8 +304,7 @@ public partial class SeriesDetail
         if (!result.IsError)
         {
             ToastService.Show(successTitle, successMessage, NotifySeverity.Success);
-            await LoadAdvancementAsync();
-            await LoadAdvancersAsync();
+            await ReloadAdvancementAndAdvancersAsync();
             return WriteOutcome.Saved;
         }
 
@@ -302,8 +313,7 @@ public partial class SeriesDetail
             && !result.FirstError.GetFieldErrors().Any(error => error.Name == SeriesFieldNames.PlacementPlay))
         {
             ToastService.Show("Series Changed", result.FirstError.Description, NotifySeverity.Warning);
-            await LoadAdvancementAsync();
-            await LoadAdvancersAsync();
+            await ReloadAdvancementAndAdvancersAsync();
             return WriteOutcome.Conflict;
         }
 

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Features.Series;
 using Neba.Api.Features.Series.Domain;
@@ -79,8 +80,7 @@ public sealed class SeriesAdvancementLoggingTests(AppDbContextFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await _context.AdvanceAllAsync(ct);
         var cache = SeriesCache.Evicting();
-        cache.Setup(c => c.RemoveByTagAsync(
-                It.Is<string>(tag => tag.StartsWith("neba:stats:seasons:", StringComparison.Ordinal)), null, CancellationToken.None))
+        cache.Setup(c => c.RemoveByTagAsync(CacheDescriptors.Series.Tag, null, CancellationToken.None))
             .Throws(new InvalidOperationException("cache down"));
 
         // Act

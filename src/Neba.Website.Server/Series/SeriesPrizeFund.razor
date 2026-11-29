@@ -80,9 +80,9 @@
                                         <td>
                                             <span class="prize-fund__money">
                                                 $<input @ref="_inputs[position]" class="neba-input" inputmode="decimal" placeholder="Not set"
-                                                        value="@row.Text" aria-label="@("Amount for " + position.ToOrdinal())"
-                                                        aria-invalid="@(row.Error is null ? "false" : "true")"
-                                                        @oninput="@(e => HandleInput(row, e))" />
+                                                        @bind="row.Text" @bind:event="oninput" @bind:after="@(() => NotifyAmountChanged(row))"
+                                                        aria-label="@("Amount for " + position.ToOrdinal())"
+                                                        aria-invalid="@(row.Error is null ? "false" : "true")" />
                                             </span>
                                             @if (row.Error is not null)
                                             {
@@ -247,14 +247,17 @@
         _isDirty = false;
         _isReloadConfirmOpen = false;
 
-        var series = await ApiExecutor.ExecuteAsync("SeriesApi", "GetSeries", ct => SeriesApi.GetSeriesAsync(Id, ct));
+        var seriesLoad = ApiExecutor.ExecuteAsync("SeriesApi", "GetSeries", ct => SeriesApi.GetSeriesAsync(Id, ct));
+        var fundLoad = ApiExecutor.ExecuteAsync("SeriesApi", "GetPrizeFund", ct => SeriesApi.GetPrizeFundAsync(Id, ct));
+        var series = await seriesLoad;
+        var fund = await fundLoad;
+
         if (series.IsError)
         {
             SetLoadError(series.FirstError);
             return;
         }
 
-        var fund = await ApiExecutor.ExecuteAsync("SeriesApi", "GetPrizeFund", ct => SeriesApi.GetPrizeFundAsync(Id, ct));
         if (fund.IsError)
         {
             SetLoadError(fund.FirstError);
@@ -298,11 +301,8 @@
 
     private void HandleFieldChanged(object? sender, FieldChangedEventArgs e) => _isDirty = true;
 
-    private void HandleInput(PrizeFundRowModel row, ChangeEventArgs e)
-    {
-        row.Text = e.Value?.ToString() ?? string.Empty;
-        _editContext!.NotifyFieldChanged(new FieldIdentifier(row, nameof(PrizeFundRowModel.Text)));
-    }
+    private void NotifyAmountChanged(PrizeFundRowModel row)
+        => _editContext!.NotifyFieldChanged(new FieldIdentifier(row, nameof(PrizeFundRowModel.Text)));
 
     private void AddPosition()
     {

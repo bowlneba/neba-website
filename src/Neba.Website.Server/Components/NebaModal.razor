@@ -193,6 +193,12 @@
         var wasOpen = _wasOpen;
         _wasOpen = isOpen;
 
+        // A dialog that stays closed has nothing to do, and each call crosses the circuit.
+        if (!isOpen && !wasOpen)
+        {
+            return;
+        }
+
         await _module.InvokeVoidAsync("setBodyOverflow", _bodyId, isOpen);
 
         if (isOpen && !wasOpen)

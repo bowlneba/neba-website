@@ -20,6 +20,7 @@ public sealed partial class Series
         public bool StatusChanged { get; set; }
         public StageOverrideId? OverrideId { get; set; }
         public bool PayoutsOrStandingsChanged { get; set; }
+        public bool PrizeFundChanged { get; set; }
         public bool PayoutOnly { get; set; }
         public int PayoutsSaved { get; set; }
         public int PayoutsCleared { get; set; }
@@ -398,6 +399,7 @@ public sealed partial class Series
             OfficialStageIds = trace.Official,
             OverrideId = trace.OverrideId,
             PayoutsOrStandingsChanged = trace.PayoutsOrStandingsChanged,
+            PrizeFundChanged = trace.PrizeFundChanged,
             PayoutOnly = trace.PayoutOnly,
             PayoutsSavedCount = trace.PayoutsSaved,
             PayoutsClearedCount = trace.PayoutsCleared,

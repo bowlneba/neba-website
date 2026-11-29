@@ -146,9 +146,9 @@ internal sealed class SeriesAdvancement(
         var result = outcome.Value;
 
         // First, and not tied to the request: the write is already saved.
-        if (result.PayoutsOrStandingsChanged)
+        if (result.PayoutsOrStandingsChanged || result.PrizeFundChanged)
         {
-            await EvictPayoutCachesAsync(series);
+            await EvictPayoutCachesAsync(series, result.PayoutsOrStandingsChanged);
         }
 
         if (result.StatusChanged)
@@ -174,12 +174,16 @@ internal sealed class SeriesAdvancement(
         return outcome;
     }
 
-    private async Task EvictPayoutCachesAsync(SeriesAggregate series)
+    private async Task EvictPayoutCachesAsync(SeriesAggregate series, bool seasonStatsChanged)
     {
 #pragma warning disable CA1031 // A failed eviction must not fail a saved write.
         try
         {
-            await cache.RemoveByTagAsync(CacheDescriptors.Stats.SeasonTag(series.SeasonId), token: CancellationToken.None);
+            if (seasonStatsChanged)
+            {
+                await cache.RemoveByTagAsync(CacheDescriptors.Stats.SeasonTag(series.SeasonId), token: CancellationToken.None);
+            }
+
             await cache.RemoveByTagAsync(CacheDescriptors.Series.Tag, token: CancellationToken.None);
         }
         catch (Exception exception)

@@ -29,6 +29,9 @@ internal sealed class LegacyPlacementPlaySource(
     private static readonly HashSet<int> EliminationRounds = [64, 56, 48, 40, 32, 24, 16, 12, 8, 6, 4, 2];
 #pragma warning restore S1135
 
+    // The read runs under the Series' lock, so it gives up before a waiting admin write does (10 seconds).
+    private static readonly TimeSpan ReadTimeLimit = TimeSpan.FromSeconds(5);
+
     public async Task<PlacementPlay> ReadAsync(
         TournamentId tournamentId, IReadOnlyCollection<BowlerId> field, CancellationToken cancellationToken)
     {
@@ -46,7 +49,9 @@ internal sealed class LegacyPlacementPlaySource(
 #pragma warning disable CA1031 // Any failure to read must reach the caller as "unreadable", never as "no match play".
         try
         {
-            rows = await ReadLegacyAsync(legacyTournamentId, cancellationToken);
+            using var limited = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            limited.CancelAfter(ReadTimeLimit);
+            rows = await ReadLegacyAsync(legacyTournamentId, limited.Token);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

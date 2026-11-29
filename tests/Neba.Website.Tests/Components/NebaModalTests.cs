@@ -372,6 +372,21 @@ public sealed class NebaModalTests : IDisposable
         js.Calls.ShouldContain("enableFocusTrap");
     }
 
+    [Fact(DisplayName = "A dialog that stays closed should make no script calls after loading")]
+    public void OnAfterRender_ShouldMakeNoCalls_WhenStaysClosed()
+    {
+        // Arrange
+        var cut = _ctx.Render<NebaModal>(p => p
+            .Add(x => x.IsOpen, false)
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => { })));
+
+        // Act
+        cut.Render(p => p.Add(x => x.Title, "Again"));
+
+        // Assert
+        _modalModuleInterop.Invocations.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "Opening should lock page scroll under the dialog's own owner id")]
     public void OnAfterRender_ShouldLockScrollWithOwnerId()
     {

@@ -325,7 +325,9 @@ internal static class SeriesAdvancementReader
             .ToListAsync(cancellationToken);
 
         var historical = await StageResultRowsReader.ReadHistoricalAsync(
-            appDbContext, await WithoutResultsAsync(appDbContext, tournamentIds, cancellationToken), cancellationToken);
+            appDbContext,
+            await WithoutResultsAsync(appDbContext, [.. tournamentIds.Except(results.Select(result => result.TournamentId))], cancellationToken),
+            cancellationToken);
         results.AddRange(historical
             .Where(row => row.Place > 0 && row.Place <= maxPlace && bowlerIds.Contains(row.BowlerId))
             .Select(row => new { row.TournamentId, row.BowlerId, Name = row.BowlerName, row.Place }));
@@ -379,7 +381,9 @@ internal static class SeriesAdvancementReader
             .Select(result => new { result.BowlerId, result.Place })
             .ToListAsync(cancellationToken);
         var historical = await StageResultRowsReader.ReadHistoricalAsync(
-            appDbContext, await WithoutResultsAsync(appDbContext, [placementTournamentId.Value], cancellationToken), cancellationToken);
+            appDbContext,
+            await WithoutResultsAsync(appDbContext, places.Count > 0 ? [] : [placementTournamentId.Value], cancellationToken),
+            cancellationToken);
         places.AddRange(historical
             .Where(row => row.Place > 0 && bowlerIds.Contains(row.BowlerId))
             .Select(row => new { row.BowlerId, row.Place }));
@@ -394,10 +398,12 @@ internal static class SeriesAdvancementReader
     // Only these may fall back to historical results.
     private static async Task<IReadOnlyCollection<TournamentId>> WithoutResultsAsync(
         AppDbContext appDbContext, IReadOnlyCollection<TournamentId> tournamentIds, CancellationToken cancellationToken)
-        => await appDbContext.Tournaments.AsNoTracking()
-            .Where(tournament => tournamentIds.Contains(tournament.Id) && !tournament.Results.Any())
-            .Select(tournament => tournament.Id)
-            .ToListAsync(cancellationToken);
+        => tournamentIds.Count == 0
+            ? []
+            : await appDbContext.Tournaments.AsNoTracking()
+                .Where(tournament => tournamentIds.Contains(tournament.Id) && !tournament.Results.Any())
+                .Select(tournament => tournament.Id)
+                .ToListAsync(cancellationToken);
 
     private static Task<IReadOnlyList<AdvancementOverrideRow>> NoOverridesAsync(
         AppDbContext appDbContext, SeriesId seriesId, CancellationToken cancellationToken)
