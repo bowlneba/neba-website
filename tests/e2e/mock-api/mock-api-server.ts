@@ -455,6 +455,7 @@ export const MOCK_PAYOUTS_ID = '01JX0000000000000000000528'; // every Stage comp
 export const MOCK_FINALE_RUN_ID = '01JX0000000000000000000529'; // every Stage Official with the positions below the cut paid: the Finale can be run
 export const MOCK_FINALE_DONE_ID = '01JX0000000000000000000530'; // the Finale is Official: final standings and a Champion
 export const MOCK_NO_FINALE_ID = '01JX0000000000000000000531'; // no Finale and the Placement Round Official: every position paid
+export const MOCK_POINTS_LIST_ID = '01JX0000000000000000000532'; // both Qualifying Stages Official, point list Computed
 export const MOCK_ADVANCEMENT_ADMIN_ID = '01JX0000000000000000000001'; // the createdBy of the fixture overrides
 
 // perProjectTournamentId keeps only the last digit of the base id, so 502 and 522 would collide: this one keeps all three.
@@ -479,6 +480,7 @@ interface AdvFieldEntry {
 interface AdvPointsList {
   status: AdvStage['status'];
   entries: { bowlerId: string; bowlerName: string; points: number }[];
+  overrides?: (AdvOverride & { points: number | null })[];
 }
 
 interface AdvOverride {
@@ -570,6 +572,7 @@ const ADV_FIXTURE_NAMES: Record<string, string> = {
   [MOCK_FINALE_RUN_ID]: 'Finale Series',
   [MOCK_FINALE_DONE_ID]: 'Finished Series',
   [MOCK_NO_FINALE_ID]: 'No Finale Series',
+  [MOCK_POINTS_LIST_ID]: 'Point List Series',
 };
 
 // Name, start date, kind, advancing count, squad date. Every Stage is singles; a Qualifying Stage has 4 slots.
@@ -807,6 +810,13 @@ function advBuildFixture(baseId: string): AdvState {
       state.prizeFund = { 1: 1000, 2: 600 };
       state.version = 40;
       break;
+    case MOCK_POINTS_LIST_ID:
+      advFillQualifying(state, 1, true);
+      advFillQualifying(state, 2, true, 1);
+      advAddPointsList(state, 8, 520);
+      state.pointsList.status = 'Computed';
+      state.version = 60;
+      break;
     case MOCK_ADVANCEMENT_CANCELLED_ID:
       advFillQualifying(state, 1, true);
       q2.tournamentStatus = 'Cancelled';
@@ -970,7 +980,7 @@ function mockPointsList(state: AdvState): object | null {
     officialAt: state.pointsList.status === 'Official' ? ADV_OFFICIAL_AT : null,
     canMakeOfficial: state.pointsList.status === 'Computed' && qualifying.every((s) => s.status === 'Official'),
     entries: state.pointsList.entries,
-    overrides: [],
+    overrides: state.pointsList.overrides ?? [],
   };
 }
 
@@ -1169,6 +1179,77 @@ async function handlePayoutsWrite(req: IncomingMessage, res: ServerResponse, pat
   sendNoContent(res);
 }
 
+const POINTS_LIST_PATH = /^\/series\/([^/]+)\/points-list\/(official|recomputations|overrides)(?:\/([^/]+))?$/;
+
+// The point list writes. A stale Version is 409; an add is 201 and everything else 204.
+async function handlePointsListWrite(req: IncomingMessage, res: ServerResponse, pathname: string, requestUrl: URL): Promise<boolean> {
+  const match = POINTS_LIST_PATH.exec(pathname);
+  const state = match ? getAdvancementState(match[1]) : null;
+  if (!match || !state || req.method === 'GET') return false;
+  if (sendMockOverrideErrorIfSet(res, pathname)) return true;
+
+  const [, , action, overrideId] = match;
+  if (req.method === 'DELETE') {
+    const version = Number(requestUrl.searchParams.get('version'));
+    lastRequestBodies.set('DELETE ' + pathname, JSON.stringify({ version }));
+    if (version !== state.version) sendAdvancementStale(res);
+    else handlePointsListRemove(res, state, overrideId);
+    return true;
+  }
+
+  const body = await readRequestBody(req);
+  lastRequestBodies.set(req.method + ' ' + pathname, body);
+  const property = { official: 'official', recomputations: 'recomputation', overrides: 'pointsListOverride' }[action] as string;
+  const input = advBodyProp<Record<string, unknown>>(body, property);
+  if (advField<number>(input, 'version') !== state.version) {
+    sendAdvancementStale(res);
+    return true;
+  }
+
+  if (action === 'overrides') handlePointsListOverride(res, state, input);
+  else if (action === 'official') advSetPointsListStatus(res, state, 'Official');
+  else if (state.pointsList.status === 'Official' && advField<boolean>(input, 'confirmResetOfficial') !== true) {
+    sendAdvancementError(res, 409, 'Series.Recompute', 'The point list is official. Confirm to continue.');
+  } else advSetPointsListStatus(res, state, 'Computed');
+  return true;
+}
+
+function advSetPointsListStatus(res: ServerResponse, state: AdvState, status: AdvStage['status']): void {
+  state.pointsList.status = status;
+  state.version++;
+  sendNoContent(res);
+}
+
+// Kind 1 adds a bowler with points; kind 2 clears one.
+function handlePointsListOverride(res: ServerResponse, state: AdvState, input: Record<string, unknown> | undefined): void {
+  const bowlerId = advField<string>(input, 'bowlerId') ?? '';
+  const isAdd = advField<number>(input, 'kind') === 1;
+  const points = advField<number>(input, 'points') ?? null;
+  const bowlerName = state.pointsList.entries.find((e) => e.bowlerId === bowlerId)?.bowlerName
+    ?? MOCK_BOWLER_SEARCH_RESULTS.find((b) => b.bowlerId === bowlerId)?.name ?? 'Added Bowler';
+  const overrideId = advId(`6${state.series3}${String(state.nextOverride++).padStart(3, '0')}`);
+
+  if (isAdd) state.pointsList.entries.push({ bowlerId, bowlerName, points: points ?? 0 });
+  else state.pointsList.entries = state.pointsList.entries.filter((e) => e.bowlerId !== bowlerId);
+
+  (state.pointsList.overrides ??= []).push({
+    overrideId, bowlerId, bowlerName, kind: isAdd ? 'Add' : 'Clear', points,
+    reason: advField<string>(input, 'reason') ?? '', createdBy: MOCK_ADVANCEMENT_ADMIN_ID, createdAt: ADV_COMPUTED_AT, applied: true,
+  });
+  state.version++;
+  sendJsonResponse(res, { overrideId, version: state.version }, 201);
+}
+
+function handlePointsListRemove(res: ServerResponse, state: AdvState, overrideId: string): void {
+  const removed = state.pointsList.overrides?.find((o) => o.overrideId === overrideId);
+  if (removed) {
+    state.pointsList.overrides = state.pointsList.overrides?.filter((o) => o !== removed);
+    if (removed.kind === 'Add') state.pointsList.entries = state.pointsList.entries.filter((e) => e.bowlerId !== removed.bowlerId);
+    state.version++;
+  }
+  sendNoContent(res);
+}
+
 const FINALE_PATH = /^\/series\/([^/]+)\/finale\/(replacements|finishing-order|official)$/;
 
 // The Finale writes. A stale Version is 409; success is 204.
@@ -1266,6 +1347,7 @@ function advField<T>(wrapper: Record<string, unknown> | undefined, name: string)
 // Recompute is 409 with one failure per Official Stage, a bad request is 422. Returns true when it handled the request.
 async function handleAdvancementWrite(req: IncomingMessage, res: ServerResponse, pathname: string, requestUrl: URL): Promise<boolean> {
   if (await handleFinaleWrite(req, res, pathname)) return true;
+  if (await handlePointsListWrite(req, res, pathname, requestUrl)) return true;
 
   const match = ADV_PATH.exec(pathname);
   if (!match || match[2] === 'advancement' || match[2] === 'advancers') return false;

@@ -9,6 +9,7 @@ import {
   MOCK_ADVANCEMENT_REVIEW_ID,
   MOCK_ADVANCEMENT_FINALE_ID,
   MOCK_ADVANCEMENT_SQUAD_ID,
+  MOCK_POINTS_LIST_ID,
   perProjectAdvancementSeriesId,
 } from './mock-api/mock-api-server';
 
@@ -927,3 +928,101 @@ test.describe('Series advancement: marking a Stage official', () => {
     await expect(placement.getByRole('cell', { name: 'No', exact: true }).first()).toBeVisible();
   });
 });
+
+test.describe('Series advancement: the point list', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  const pointsCard = (page: Page) => page.getByTestId('series-points-list-card');
+
+  async function openList(page: Page, testInfo: TestInfo) {
+    const seriesId = seriesIdFor(MOCK_POINTS_LIST_ID, testInfo);
+    await resetSeries(page, seriesId);
+    await openSeries(page, seriesId, ADMIN);
+    const toggle = pointsCard(page).locator('.series-expander');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    return seriesId;
+  }
+
+  async function clearFirst(page: Page) {
+    const clear = pointsCard(page).getByTestId('points-list-clear').first();
+    if (!(await clear.isVisible())) {
+      await pointsCard(page).locator('tbody tr[data-expandable]', { has: page.getByTestId('points-list-clear') }).first()
+        .click({ position: { x: 5, y: 5 } });
+    }
+    await clear.click();
+  }
+
+  async function giveReason(page: Page, reason: string) {
+    await page.getByTestId('stage-override-reason').fill(reason);
+    await page.getByTestId('stage-override-save').click();
+  }
+
+  test('adds a bowler, then removes that pick', async ({ page }, testInfo) => {
+    const seriesId = await openList(page, testInfo);
+    await page.getByTestId('points-list-add-bowler').click();
+    const picker = page.getByTestId('stage-override-bowler').locator('input');
+    await dialogHasFocus(page);
+    await picker.click();
+    await picker.fill('Nina');
+    await page.getByRole('option', { name: /Nina Newcomer/ }).click();
+    await page.locator('#override-points').fill('300');
+
+    await giveReason(page, 'From the printed list.');
+
+    await expect(toast(page)).toContainText('Bowler Added');
+    await expect(pointsCard(page)).toContainText('Nina Newcomer');
+    const sent = await lastRequest(page, 'POST', `/series/${seriesId}/points-list/overrides`);
+    expect(JSON.stringify(sent)).toContain('From the printed list.');
+
+    const remove = pointsCard(page).getByTestId('override-remove').first();
+    // On a phone, Actions sits with the secondary cells until the row is tapped.
+    if (!(await remove.isVisible())) {
+      await pointsCard(page).locator('tbody tr[data-expandable]', { has: page.getByTestId('override-remove') }).first()
+        .click({ position: { x: 5, y: 5 } });
+    }
+    await remove.click();
+    await visibleConfirm(page).click();
+
+    await expect(toast(page).filter({ hasText: 'Override Removed' })).toBeVisible();
+    await expect(pointsCard(page).getByTestId('override-remove')).toHaveCount(0);
+  });
+
+  test('clears a bowler from the list', async ({ page }, testInfo) => {
+    await openList(page, testInfo);
+
+    await clearFirst(page);
+    await giveReason(page, 'Withdrew.');
+
+    await expect(toast(page)).toContainText('Bowler Cleared');
+    await expect(pointsCard(page).getByTestId('points-list-clear')).toHaveCount(0);
+  });
+
+  test('keeps the dialog open when the server refuses a clear', async ({ page }, testInfo) => {
+    const seriesId = await openList(page, testInfo);
+    const path = `/series/${seriesId}/points-list/overrides`;
+    await page.request.post(`${MOCK_API}/__mock/fail?path=${path}&status=422&detail=Not on the list.`);
+
+    await clearFirst(page);
+    await giveReason(page, 'Withdrew.');
+
+    await expect(page.getByTestId('stage-override-error')).toContainText('Not on the list.');
+    await page.request.post(`${MOCK_API}/__mock/reset?path=${path}`);
+  });
+
+  test('marks the list official, then recomputes it after confirmation', async ({ page }, testInfo) => {
+    const seriesId = await openList(page, testInfo);
+
+    await page.getByTestId('points-list-make-official').click();
+    await visibleConfirm(page).click();
+    await expect(pointsCard(page).getByTestId('points-list-status')).toContainText('Official');
+
+    await page.getByTestId('points-list-recompute').click();
+    await visibleConfirm(page).click();
+
+    await expect(pointsCard(page).getByTestId('points-list-status')).toContainText('Computed');
+    const sent = await lastRequest(page, 'POST', `/series/${seriesId}/points-list/recomputations`);
+    expect(JSON.stringify(sent).toLowerCase()).toContain('"confirmresetofficial":true');
+  });
+});
+
