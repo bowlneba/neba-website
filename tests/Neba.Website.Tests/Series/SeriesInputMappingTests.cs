@@ -254,4 +254,39 @@ public sealed class SeriesInputMappingTests
         // Assert
         general.ShouldBe(["Nope."]);
     }
+
+    [Fact(DisplayName = "ToEditInput should send the points tournament and the reset confirmation, and a blank choice as null")]
+    public void ToEditInput_ShouldCarryPointsTournament()
+    {
+        // Arrange
+        var chosen = NewModel();
+        chosen.PointsListTournamentId = "t9";
+        chosen.ConfirmResetPointsList = true;
+        var blank = NewModel();
+        blank.PointsListTournamentId = " ";
+
+        // Act
+        var sent = SeriesInputMapping.ToEditInput(chosen);
+        var none = SeriesInputMapping.ToCreateInput(blank);
+
+        // Assert
+        sent.PointsListTournamentId.ShouldBe("t9");
+        sent.ConfirmResetPointsList.ShouldBeTrue();
+        none.PointsListTournamentId.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ApplyFieldErrors should put a points tournament error on the points field")]
+    public void ApplyFieldErrors_ShouldPutPointsErrorOnTheField()
+    {
+        // Arrange
+        var model = NewModel();
+
+        // Act
+        var general = SeriesInputMapping.ApplyFieldErrors(
+            model, [new ApiFieldError("Series.PointsListTournamentId", "Not in the season.")]);
+
+        // Assert
+        model.PointsListErrors.ShouldBe(["Not in the season."]);
+        general.ShouldBeEmpty();
+    }
 }

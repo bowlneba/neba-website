@@ -640,4 +640,71 @@ public sealed class SeriesEditorTests : IDisposable
         cut.Markup.ShouldContain("A Stage with results cannot be removed.");
         cut.FindAll(".series-grid__error").ShouldBeEmpty();
     }
+
+    // ── Points tournament ─────────────────────────────────────────────────
+
+    private IRenderedComponent<SeriesEditor> RenderOfficialPointsList(SeriesFormModel model)
+        => _ctx.Render<SeriesEditor>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.IsCreate, false)
+            .Add(x => x.SeriesId, SeriesId)
+            .Add(x => x.SeasonLabel, "2025 Season")
+            .Add(x => x.SavedPointsListTournamentId, null)
+            .Add(x => x.IsPointsListOfficial, true));
+
+    [Fact(DisplayName = "Saving a new points tournament on an Official list should ask first, then send the confirmation")]
+    public async Task Save_ShouldAskThenConfirm_WhenPointsTournamentResetsAnOfficialList()
+    {
+        // Arrange
+        var captured = new List<EditSeriesRequest>();
+        SetupEditCapture(captured.Add);
+        var model = Model(new SeriesStageRowModel { StageId = "stage-1", TournamentId = "t1", AdvancingCount = 8 });
+        model.PointsListTournamentId = "t2";
+        var cut = RenderOfficialPointsList(model);
+        await cut.Find("form").SubmitAsync();
+        captured.ShouldBeEmpty();
+
+        // Act
+        await cut.Find("button.confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        var sent = captured.ShouldHaveSingleItem().Series;
+        sent.PointsListTournamentId.ShouldBe("t2");
+        sent.ConfirmResetPointsList.ShouldBeTrue();
+        model.ConfirmResetPointsList.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "Cancelling the point list reset should send nothing")]
+    public async Task Save_ShouldSendNothing_WhenPointListResetIsCancelled()
+    {
+        // Arrange
+        var model = Model(new SeriesStageRowModel { StageId = "stage-1", TournamentId = "t1", AdvancingCount = 8 });
+        model.PointsListTournamentId = "t2";
+        var cut = RenderOfficialPointsList(model);
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await cut.Find("button.confirm-action-modal-cancel").ClickAsync();
+
+        // Assert
+        _seriesApi.Verify(
+            x => x.EditSeriesAsync(It.IsAny<string>(), It.IsAny<EditSeriesRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Confirming a season change should clear the points tournament")]
+    public async Task Season_ShouldClearPointsTournament()
+    {
+        // Arrange
+        var model = Model(new SeriesStageRowModel { TournamentId = "t1" });
+        model.PointsListTournamentId = "t2";
+        var cut = RenderCreate(model);
+        await cut.Find("#series-season").ChangeAsync(new ChangeEventArgs { Value = SeasonB });
+
+        // Act
+        await cut.Find("button.confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        model.PointsListTournamentId.ShouldBeNull();
+    }
 }

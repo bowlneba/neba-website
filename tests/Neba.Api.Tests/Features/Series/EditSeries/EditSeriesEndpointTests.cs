@@ -118,4 +118,29 @@ public sealed class EditSeriesEndpointTests
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(expected);
     }
+
+    [Fact(DisplayName = "HandleAsync should map the points tournament and the reset confirmation to the command")]
+    public async Task HandleAsync_ShouldMapPointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        EditSeriesCommand? captured = null;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<EditSeriesCommand>(), ct))
+            .Callback<EditSeriesCommand, CancellationToken>((c, _) => captured = c)
+            .ReturnsAsync(Result.Updated);
+        var endpoint = Factory.Create<EditSeriesEndpoint>(AsCaller(), handler.Object);
+        var request = Request();
+        request = request with
+        {
+            Series = request.Series with { PointsListTournamentId = new string('4', 26), ConfirmResetPointsList = true },
+        };
+
+        // Act
+        await endpoint.HandleAsync(request, ct);
+
+        // Assert
+        captured!.PointsListTournamentId!.Value.Value.ToString().ShouldBe(new string('4', 26));
+        captured.ConfirmResetPointsList.ShouldBeTrue();
+    }
 }

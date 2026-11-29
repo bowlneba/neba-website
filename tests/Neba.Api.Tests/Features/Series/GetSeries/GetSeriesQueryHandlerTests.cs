@@ -182,4 +182,31 @@ public sealed class GetSeriesQueryHandlerTests(AppDbContextFixture fixture)
         result.Value.Stages.Single().TeamSize.ShouldBe(3);
         result.Value.Stages.Single().TournamentType.ShouldBe("Trios");
     }
+
+    [Theory(DisplayName = "HandleAsync should return the points tournament, the point list status and whether the choice may change")]
+    [InlineData(false, true, TestDisplayName = "Open while the finals are not Official")]
+    [InlineData(true, false, TestDisplayName = "Closed once the first Survivor tournament is Official")]
+    public async Task HandleAsync_ShouldReturnPointsListState(bool survivorOfficial, bool canChange)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var series = await SeriesSeed.AddSeriesAsync(_dbContext, season, new DateOnly(2025, 2, 1), ct, name: "VH");
+        if (survivorOfficial)
+        {
+            var survivor = series.Stages.Single(s => s.Kind == StageKind.Survivor);
+            var now = new DateTimeOffset(2025, 4, 1, 12, 0, 0, TimeSpan.Zero);
+            survivor.MarkComputed(now);
+            survivor.MarkOfficial(now);
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        // Act
+        var result = await CreateHandler().HandleAsync(new GetSeriesQuery { Id = series.Id }, ct);
+
+        // Assert
+        result.Value.PointsListTournamentId.ShouldBeNull();
+        result.Value.PointsListStatus.ShouldBe("Pending");
+        result.Value.CanChangePointsListTournament.ShouldBe(canChange);
+    }
 }
