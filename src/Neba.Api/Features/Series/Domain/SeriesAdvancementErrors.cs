@@ -87,6 +87,10 @@ internal static class SeriesAdvancementErrors
             ? "The point list is official. Recompute it from the Series page before changing it."
             : "The point list has not been computed yet.");
 
+    public static readonly Error PointsListCannotRebuild = Error.Conflict(
+        code: "Series.PointsList.CannotRebuild",
+        description: "The point list cannot be recalculated right now, so it cannot be changed. Check that its points tournament is still valid and that its points are ready.");
+
     public static readonly Error PointsListBowlerNotFound = Error.Validation(
         code: "Series.PointsList.BowlerNotFound",
         description: "The selected bowler does not exist.");
@@ -121,7 +125,8 @@ internal static class SeriesAdvancementErrors
 
     public static readonly Error PointsListConfirmationRequired = Error.Conflict(
         code: "Series.PointsList.ConfirmationRequired",
-        description: "The point list is official. Changing its date resets it to Computed, and visitors stop seeing it. Confirm to continue.");
+        description: "The point list is official. Changing its date resets it to Computed, and visitors stop seeing it. Confirm to continue.",
+        metadata: new Dictionary<string, object> { { SeriesErrors.PropertyKey, SeriesFieldNames.PointsListConfirmation } });
 
     private static Error PointsTournament(string code, string description) => Error.Validation(
         code: code,

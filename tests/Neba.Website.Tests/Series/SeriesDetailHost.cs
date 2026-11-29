@@ -11,6 +11,7 @@ using Neba.Api.Contracts;
 using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series;
+using Neba.Api.Contracts.Series.CreatePointsListOverride;
 using Neba.Api.Contracts.Series.CreateStageOverride;
 using Neba.Api.Contracts.Series.EditPayouts;
 using Neba.Api.Contracts.Series.GetSeries;
@@ -241,6 +242,10 @@ internal sealed class SeriesDetailHost : IDisposable
     /// <summary>A 201 for Create override.</summary>
     public IApiResponse<CreatedStageOverrideResponse> Created(string overrideId = "ov-new", int version = 99)
         => Track(Stub(HttpStatusCode.Created, new CreatedStageOverrideResponse { OverrideId = overrideId, Version = version }));
+
+    /// <summary>A 201 for Create point list override.</summary>
+    public IApiResponse<CreatedPointsListOverrideResponse> CreatedPointsListOverride(string overrideId = "ov-new", int version = 99)
+        => Track(Stub(HttpStatusCode.Created, new CreatedPointsListOverrideResponse { OverrideId = overrideId, Version = version }));
 
     private static async Task<ApiException> RejectionAsync(HttpStatusCode status, string message, string name = "generalErrors")
     {

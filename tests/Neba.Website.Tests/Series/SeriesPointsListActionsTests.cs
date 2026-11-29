@@ -73,7 +73,7 @@ public sealed class SeriesPointsListActionsTests : IDisposable
         var requests = new List<CreatePointsListOverrideRequest>();
         _host.Api.Setup(x => x.CreatePointsListOverrideAsync(SeriesDetailHost.SeriesId, It.IsAny<CreatePointsListOverrideRequest>(), It.IsAny<CancellationToken>()))
             .Callback<string, CreatePointsListOverrideRequest, CancellationToken>((_, request, _) => requests.Add(request))
-            .ReturnsAsync(_host.Created());
+            .ReturnsAsync(_host.CreatedPointsListOverride());
         var cut = RenderList(PointsListResponseFactory.Create(entries: []));
         await cut.Find("[data-testid='series-points-list-card'] .series-expander").ClickAsync();
         await cut.Find("[data-testid='points-list-add-bowler']").ClickAsync();
@@ -134,7 +134,7 @@ public sealed class SeriesPointsListActionsTests : IDisposable
         var requests = new List<CreatePointsListOverrideRequest>();
         _host.Api.Setup(x => x.CreatePointsListOverrideAsync(SeriesDetailHost.SeriesId, It.IsAny<CreatePointsListOverrideRequest>(), It.IsAny<CancellationToken>()))
             .Callback<string, CreatePointsListOverrideRequest, CancellationToken>((_, request, _) => requests.Add(request))
-            .ReturnsAsync(_host.Created());
+            .ReturnsAsync(_host.CreatedPointsListOverride());
         var cut = RenderList(WithEntryAndPick());
         await ExpandAsync(cut);
         await cut.Find("[data-testid='points-list-clear'][data-bowler-id='b1']").ClickAsync();

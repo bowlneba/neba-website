@@ -692,6 +692,35 @@ public sealed class SeriesEditorTests : IDisposable
         cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "A list made Official after the page loaded should still offer the reset confirmation")]
+    public async Task Save_ShouldAskToConfirm_WhenTheApiSaysTheListIsOfficial()
+    {
+        // Arrange
+        var rejected = Own(await ErrorResponseAsync<object>(
+            System.Net.HttpStatusCode.Conflict,
+            "{\"status\":409,\"title\":\"Error\",\"errors\":[{\"name\":\"" + SeriesFieldNames.PointsListConfirmation + "\",\"reason\":\"Confirm to continue.\"}]}"));
+        var accepted = Own(new StubApiResponse<object> { IsSuccessStatusCode = true, StatusCode = System.Net.HttpStatusCode.NoContent });
+        var sent = new List<bool>();
+        _seriesApi
+            .Setup(x => x.EditSeriesAsync(SeriesId, It.IsAny<EditSeriesRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, EditSeriesRequest request, CancellationToken _) =>
+            {
+                sent.Add(request.Series.ConfirmResetPointsList);
+                return request.Series.ConfirmResetPointsList ? accepted : rejected;
+            });
+        var model = Model(new SeriesStageRowModel { StageId = "stage-1", TournamentId = "t1", AdvancingCount = 8 });
+        model.PointsListTournamentId = "t2";
+        var cut = RenderEdit(model);
+        await cut.Find("form").SubmitAsync();
+        cut.Markup.ShouldNotContain("Unable to save the Series");
+
+        // Act
+        await cut.Find("button.confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        sent.ShouldBe([false, true]);
+    }
+
     [Fact(DisplayName = "Confirming a season change should clear the points tournament")]
     public async Task Season_ShouldClearPointsTournament()
     {

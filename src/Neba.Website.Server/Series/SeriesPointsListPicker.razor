@@ -1,4 +1,5 @@
-@if (LastQualifying is not null)
+@* Stays while a choice or its error is left over, so a rejected save never hides why. *@
+@if (LastQualifying is not null || !string.IsNullOrEmpty(Model.PointsListTournamentId) || Model.PointsListErrors.Count > 0)
 {
     <div class="series-editor__field" data-testid="series-points-picker">
         <FormLabel TargetId="series-points-tournament" For="@(() => Model.PointsListTournamentId)">Points as of</FormLabel>
@@ -57,7 +58,8 @@
     /// </summary>
     private IEnumerable<SeriesTournamentOption> Choices
         => Tournaments.Where(option => option.Id == Model.PointsListTournamentId
-            || ((option.Id == LastQualifying!.Id || option.EndDate >= LastQualifying.EndDate)
+            || (LastQualifying is { } last
+                && (option.Id == last.Id || option.EndDate >= last.EndDate)
                 && (FinalsStart is not { } start || option.EndDate < start)));
 
     private IEnumerable<SeriesTournamentOption> OptionsOf(string kind)

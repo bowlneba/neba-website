@@ -472,6 +472,27 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
         facts.SortNames[pointsOnly.Id].ShouldBe(new BowlerSortName("Last03", "First03"));
     }
 
+    [Fact(DisplayName = "ReadAsync should also return the sort name of a bowler who is about to join the Series")]
+    public async Task ReadAsync_ShouldNameTheJoiningBowler()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 1, ct);
+        var series = SeriesFactory.Create(seasonId: season.Id);
+        _dbContext.Series.Add(series);
+        await _dbContext.SaveChangesAsync(ct);
+        var loaded = await _readContext.Series.Include(s => s.Stages).Include(s => s.FieldEntries)
+            .AsSplitQuery().SingleAsync(s => s.Id == series.Id, ct);
+
+        // Act
+        var facts = await new SeriesAdvancementFactsReader(_readContext, _placementPlaySource.Object)
+            .ReadAsync(loaded, bowlers[0].Id, ct);
+
+        // Assert
+        facts.SortNames[bowlers[0].Id].ShouldBe(new BowlerSortName("Last01", "First01"));
+    }
+
     [Fact(DisplayName = "ReadAsync should use historical results, with a blank place as zero, only when there are no website results")]
     public async Task ReadAsync_ShouldFallBackToHistoricalResults()
     {

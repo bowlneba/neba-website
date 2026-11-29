@@ -14,6 +14,6 @@ internal sealed class RemovePointsListOverrideSummary : Summary<RemovePointsList
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.ManageAdvancement.");
         Response(404, "Series not found.");
-        Response(409, "The Version is stale (checked only when the override exists), advancement is running, or the point list is not Computed.");
+        Response(409, "The Version is stale (checked only when the override exists), advancement is running, or the point list is not Computed or cannot be recalculated.");
     }
 }

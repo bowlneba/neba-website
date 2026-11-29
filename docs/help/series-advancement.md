@@ -26,7 +26,9 @@ Any tie left falls back to finishing place. Positions never tie, so settle tied 
 
 **Match play comes from the Software** for now. The website reads it when the Placement Round computes. A change to match play in the Software does not reach the website by itself: use **Recompute from here** on the Placement Round.
 
-If the website cannot read match play, **nothing is saved**, including changes to earlier tournaments in the same run. You see "Match play results for the Placement tournament could not be read" and the reason:
+An Official Placement Round does not block other changes: when an event cannot read match play, the website saves the rest and does not check that Placement Round. After results change in its tournament, check it once match play can be read again.
+
+Otherwise, if the website cannot read match play, **nothing is saved**, including changes to earlier tournaments in the same run. A **Recompute** that reaches the Placement Round counts here, Official or not. You see "Match play results for the Placement tournament could not be read" and the reason:
 
 | Reason | What to do |
 | --- | --- |
@@ -186,7 +188,7 @@ The tournament computes once the squad has scores. You can also pick a squad on 
 
 ## Change the point list (Admin and Webmaster)
 
-These work while the list is Computed. An Official list rejects them: run a confirmed Recompute first. Each change needs a reason of up to 500 characters, shows in the list's **Admin overrides** table, and lasts until someone removes it.
+These work while the list is Computed. An Official list rejects them: run a confirmed Recompute first. The website also rejects a change when it cannot recalculate the list, for example when the points tournament is no longer valid or the points for open spots are not ready. Each change needs a reason of up to 500 characters, shows in the list's **Admin overrides** table, and lasts until someone removes it.
 
 ![The point list with Add bowler and Clear](images/series-advancement/point-list-controls.png)
 

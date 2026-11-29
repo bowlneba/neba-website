@@ -14,7 +14,14 @@ namespace Neba.Api.Features.Series;
 internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext, IPlacementPlaySource placementPlaySource)
     : ISeriesAdvancementFactsReader
 {
-    public async Task<AdvancementFacts> ReadAsync(SeriesAggregate series, CancellationToken cancellationToken)
+    public Task<AdvancementFacts> ReadAsync(SeriesAggregate series, CancellationToken cancellationToken)
+        => ReadCoreAsync(series, [], cancellationToken);
+
+    public Task<AdvancementFacts> ReadAsync(SeriesAggregate series, BowlerId joining, CancellationToken cancellationToken)
+        => ReadCoreAsync(series, [joining], cancellationToken);
+
+    private async Task<AdvancementFacts> ReadCoreAsync(
+        SeriesAggregate series, BowlerId[] joining, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(series);
 
@@ -80,7 +87,7 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext, IP
 
         var membersOnDate = await MembersOnDateReader.ReadForDatesAsync(appDbContext, qualifyingDates, cancellationToken);
 
-        var sortNames = await ReadSortNamesAsync(series, tournaments.Values, backfill, cancellationToken);
+        var sortNames = await ReadSortNamesAsync(series, tournaments.Values, backfill, joining, cancellationToken);
 
         var placement = await ReadPlacementPlayAsync(series, tournaments, cancellationToken);
 
@@ -245,11 +252,14 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext, IP
         SeriesAggregate series,
         IEnumerable<StageTournamentResults> tournaments,
         BackfillFacts? backfill,
+        BowlerId[] joining,
         CancellationToken cancellationToken)
     {
         var bowlerIds = tournaments.SelectMany(tournament => tournament.Results.Select(result => result.BowlerId))
             .Concat(backfill?.Points.Select(point => point.BowlerId) ?? [])
             .Concat(series.FieldEntries.Select(entry => entry.BowlerId))
+            .Concat(series.PointsListOverrides.Select(pick => pick.BowlerId))
+            .Concat(joining)
             .Distinct()
             .ToList();
 

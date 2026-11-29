@@ -25,7 +25,7 @@ The whole Series saves at once: the name, the logo, the full list of tournaments
 
 **Points as of** sets the tournament whose last day the Bowler of the Year point list uses for points and memberships. Leave it on **Last Qualifying tournament** unless the Series cuts its points later.
 
-The list offers tournaments that are in the Series' season, count toward season stats, are not cancelled, end on or after the last Qualifying tournament, and end before the first Survivor tournament starts (with no Survivor Round, before the Placement tournament). The tournament need not be part of the Series.
+The list offers tournaments that are in the Series' season, count toward season stats, are not cancelled, end on or after the last Qualifying tournament, and end before the first Survivor tournament starts (with no Survivor Round, before the Placement tournament). The tournament need not be part of the Series. A saved choice stays listed even if it is later cancelled or stops counting toward season stats; pick another one.
 
 You can change it even on a locked Series, until the first Survivor tournament is official (with no Survivor Round, until the Placement tournament is). Saving a new date recalculates the point list at once. The list returns to Computed, or Pending if the new tournament has no results yet, and Computed tournaments after it are recalculated. One that cannot be recalculated keeps its result and is marked Stale. If the list was official, the page asks you to confirm first.
 

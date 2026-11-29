@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
 using Neba.Api.Database;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 
@@ -50,6 +51,15 @@ internal sealed class SeriesAdvancement(
         Func<SeriesAggregate, bool>? needsRun,
         CancellationToken cancellationToken)
         => RunCoreAsync(seriesId, WithFacts(operation, factsReader.ReadAsync, needsRun), lockWait, cancellationToken);
+
+    /// <summary>Runs an operation that adds <paramref name="joining"/> to the Series, so the facts also name that bowler.</summary>
+    public Task<ErrorOr<AdvanceResult>> RunForJoiningBowlerAsync(
+        SeriesId seriesId, BowlerId joining, AdvancementOperation operation, TimeSpan lockWait, CancellationToken cancellationToken)
+        => RunCoreAsync(
+            seriesId,
+            WithFacts(operation, (series, token) => factsReader.ReadAsync(series, joining, token), null),
+            lockWait,
+            cancellationToken);
 
     /// <summary>Runs an operation that reads no facts. It gets <see cref="AdvancementFacts.Empty"/>, and the reader is never called.</summary>
     public Task<ErrorOr<AdvanceResult>> RunWithoutFactsAsync(

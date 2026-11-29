@@ -469,6 +469,13 @@ public sealed partial class Series
 
         if (stage.Kind == StageKind.Placement && facts.Placement.Problem is { } problem)
         {
+            // An event never rewrites an Official Stage, so without match play the comparison is skipped rather than
+            // blocking the earlier changes this walk carries.
+            if (mode == FoldMode.KeepOfficial && stage.Status == StageStatus.Official)
+            {
+                return true;
+            }
+
             trace.PlacementPlayProblem = problem; // never fall back to place order
             return false;
         }

@@ -83,6 +83,21 @@ public sealed class SeriesPointsListPickerTests : IDisposable
         cut.Find("select").HasAttribute("disabled").ShouldBeTrue();
     }
 
+    [Fact(DisplayName = "Should stay visible with the saved choice and its errors after every Qualifying row is removed")]
+    public void Picker_ShouldStayVisible_WhenAChoiceIsSetWithNoQualifying()
+    {
+        // Arrange
+        var model = new SeriesFormModel { PointsListTournamentId = "later" };
+        model.PointsListErrors.Add("A Series with no Qualifying tournament has no point list.");
+
+        // Act
+        var cut = Render(model);
+
+        // Assert
+        cut.FindAll("option").Select(o => o.GetAttribute("value")).ShouldBe(["", "later"]);
+        cut.Markup.ShouldContain("A Series with no Qualifying tournament has no point list.");
+    }
+
     [Fact(DisplayName = "Should render nothing until there is a Qualifying tournament")]
     public void Picker_ShouldBeAbsent_WithNoQualifying()
     {

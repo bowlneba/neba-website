@@ -103,7 +103,7 @@ public interface ISeriesApi
 
     /// <summary>Adds a bowler to the point list or clears one. Requires Series.ManageAdvancement.</summary>
     [Post("/series/{seriesId}/points-list/overrides")]
-    Task<IApiResponse<CreatedStageOverrideResponse>> CreatePointsListOverrideAsync(string seriesId, CreatePointsListOverrideRequest request, CancellationToken cancellationToken = default);
+    Task<IApiResponse<CreatedPointsListOverrideResponse>> CreatePointsListOverrideAsync(string seriesId, CreatePointsListOverrideRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Removes a point list override. Requires Series.ManageAdvancement.</summary>
     [Delete("/series/{seriesId}/points-list/overrides/{overrideId}")]

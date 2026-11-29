@@ -70,4 +70,41 @@ public sealed class SeriesPlacementPlayTests
         harness.Series.Positions.Select(p => (p.BowlerId, p.Position)).ShouldBe(before);
         harness.Stage(2).Status.ShouldBe(official ? StageStatus.Official : StageStatus.Computed);
     }
+
+    [Fact(DisplayName = "An Official Placement Round with unreadable match play should not block saving earlier changes")]
+    public void Recompute_ShouldNotBlock_WhenOfficialPlacementCannotBeCompared()
+    {
+        // Arrange
+        var harness = AdvancementHarness.Create(StageKind.Qualifying, StageKind.Placement).Advanced();
+        _ = harness.MakeReadyOfficial();
+        var facts = WithPlay(harness, PlacementPlay.Unavailable("Down."));
+
+        // Act
+        var result = harness.Series.Advance(harness.Stage(1).TournamentId, facts, AdvancementHarness.Now);
+        var fromPlacement = harness.Series.Advance(harness.Stage(2).TournamentId, facts, AdvancementHarness.Now);
+
+        // Assert
+        result.PlacementPlayProblem.ShouldBeNull();
+        fromPlacement.PlacementPlayProblem.ShouldBeNull();
+        harness.Stage(2).IsStale.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "A corrected earlier tournament should turn Stale when the Official Placement Round cannot be compared")]
+    public void Advance_ShouldMarkEarlierStageStale_WhenOfficialPlacementPlayUnavailable()
+    {
+        // Arrange
+        var harness = AdvancementHarness.Create(StageKind.Qualifying, StageKind.Placement).Advanced();
+        _ = harness.MakeReadyOfficial();
+        harness.SetMembers(1, harness.Qualifiers(1).Skip(1));
+        var facts = WithPlay(harness, PlacementPlay.Unavailable("Down."));
+
+        // Act
+        var result = harness.Series.Advance(harness.Stage(1).TournamentId, facts, AdvancementHarness.Now);
+
+        // Assert
+        result.PlacementPlayProblem.ShouldBeNull();
+        result.Changed.ShouldBeTrue();
+        harness.Stage(1).IsStale.ShouldBeTrue();
+        harness.Stage(2).Status.ShouldBe(StageStatus.Official);
+    }
 }

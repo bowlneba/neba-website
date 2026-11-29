@@ -23,8 +23,9 @@ internal sealed class CreatePointsListOverrideCommandHandler(AppDbContext appDbC
 
         var createdBy = command.CallerUserId.ToString();
 
-        var result = await advancement.RunAsync(
+        var result = await advancement.RunForJoiningBowlerAsync(
             command.SeriesId,
+            command.BowlerId,
             (series, facts, now) => command.Kind == OverrideKind.Add
                 ? series.AddToPointsList(command.BowlerId, command.Points ?? 0, command.Reason, createdBy, command.Version, facts, now)
                 : series.ClearFromPointsList(command.BowlerId, command.Reason, createdBy, command.Version, facts, now),

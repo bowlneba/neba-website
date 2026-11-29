@@ -14,7 +14,7 @@ internal sealed class SeriesTournamentOptionsLoader(ApiExecutor apiExecutor, ISe
     /// Also returns how many were left out, for the grid's note.
     /// </summary>
     public async Task<ErrorOr<SeriesTournamentOptions>> LoadAsync(
-        string seasonId, string? editingSeriesId, CancellationToken ct = default)
+        string seasonId, string? editingSeriesId, string? savedPointsTournamentId = null, CancellationToken ct = default)
     {
         var tournaments = await apiExecutor.ExecuteAsync("SeasonsApi", "ListTournamentsInSeason",
             token => seasonsApi.ListTournamentsInSeasonAsync(seasonId, token), ct);
@@ -41,9 +41,10 @@ internal sealed class SeriesTournamentOptionsLoader(ApiExecutor apiExecutor, ISe
             .Where(t => t.Status != "Cancelled" && !held.Contains(t.Id))
             .Select(ToOption)];
 
-        // A points tournament may belong to another Series; it only has to count toward stats.
+        // A points tournament may belong to another Series; it only has to count toward stats. The saved one stays even when
+        // it no longer does, so the admin can see what is chosen.
         IReadOnlyList<SeriesTournamentOption> statsEligible = [.. ordered
-            .Where(t => t.Status != "Cancelled" && t.StatsEligible)
+            .Where(t => t.Id == savedPointsTournamentId || (t.Status != "Cancelled" && t.StatsEligible))
             .Select(ToOption)];
 
         return new SeriesTournamentOptions(options, held.Count, statsEligible);

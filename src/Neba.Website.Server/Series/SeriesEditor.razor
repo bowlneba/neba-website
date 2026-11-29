@@ -252,7 +252,7 @@
             return;
         }
 
-        var result = await OptionsLoader.LoadAsync(Model.SeasonId, SeriesId);
+        var result = await OptionsLoader.LoadAsync(Model.SeasonId, SeriesId, Model.PointsListTournamentId);
         if (result.IsError)
         {
             _optionsError = result.FirstError.Description;
@@ -336,6 +336,14 @@
         if (result.IsError)
         {
             var fieldErrors = result.FirstError.GetFieldErrors();
+
+            // The list became official after the page loaded: ask now, keeping the edits.
+            if (fieldErrors.Any(error => string.Equals(error.Name, SeriesFieldNames.PointsListConfirmation, StringComparison.OrdinalIgnoreCase)))
+            {
+                _isResetPointsConfirmOpen = true;
+                return;
+            }
+
             _generalErrors = fieldErrors.Count == 0
                 ? [result.FirstError.Description]
                 : [.. SeriesInputMapping.ApplyFieldErrors(Model, fieldErrors)];

@@ -244,6 +244,12 @@ public sealed partial class Series
 
         _pointsListOverrides.Remove(existing);
 
+        if (ComputePointsList(facts) is null)
+        {
+            _pointsListOverrides.Add(existing);
+            return SeriesAdvancementErrors.PointsListCannotRebuild;
+        }
+
         var trace = new FoldTrace { Changed = true };
         FoldFromPointsList(FoldMode.KeepOfficial, facts, now, trace);
 
@@ -274,6 +280,13 @@ public sealed partial class Series
         }
 
         _pointsListOverrides.Add(created.Value);
+
+        // Checked with the pick in place: an add that fills the last vacancy needs no points.
+        if (ComputePointsList(facts) is null)
+        {
+            _pointsListOverrides.Remove(created.Value);
+            return SeriesAdvancementErrors.PointsListCannotRebuild;
+        }
 
         var trace = new FoldTrace { Changed = true, OverrideId = created.Value.Id };
         FoldFromPointsList(FoldMode.KeepOfficial, facts, now, trace);

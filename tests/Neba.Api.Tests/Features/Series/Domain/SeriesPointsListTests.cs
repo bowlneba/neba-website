@@ -183,4 +183,83 @@ public sealed class SeriesPointsListTests
         confirmed.IsError.ShouldBeFalse();
         harness.Series.PointsListStatus.ShouldBe(StageStatus.Computed);
     }
+
+    // A list that can no longer be rebuilt: its chosen tournament stopped counting toward stats.
+    private static void BreakPointsTournament(AdvancementHarness harness)
+        => harness.SetBackfill(BackfillFactsFactory.Create(
+            harness.EndDate(1),
+            ready: true,
+            points: [],
+            chosenTournament: StageTournamentFactsFactory.Create(
+                seasonId: harness.Series.SeasonId, startDate: harness.EndDate(1), statsEligible: false)));
+
+    [Fact(DisplayName = "Adding to a point list that cannot be rebuilt should be refused and change nothing")]
+    public void AddToPointsList_ShouldRefuse_WhenTheListCannotBeRebuilt()
+    {
+        // Arrange
+        var harness = OneVacancy(BowlerId.New()).Advanced();
+        BreakPointsTournament(harness);
+        var version = harness.Series.Version;
+
+        // Act
+        var result = harness.Series.AddToPointsList(
+            BowlerId.New(), 40, Reason, "admin-1", version, harness.Facts, Now);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.PointsListCannotRebuild);
+        harness.Series.PointsListOverrides.ShouldBeEmpty();
+        harness.Series.Version.ShouldBe(version);
+    }
+
+    [Fact(DisplayName = "Clearing from a point list that cannot be rebuilt should be refused and change nothing")]
+    public void ClearFromPointsList_ShouldRefuse_WhenTheListCannotBeRebuilt()
+    {
+        // Arrange
+        var best = BowlerId.New();
+        var harness = OneVacancy(best).Advanced();
+        harness.SetBackfill(BackfillFactsFactory.Create(harness.EndDate(1), ready: false, points: []));
+
+        // Act
+        var result = harness.Series.ClearFromPointsList(best, Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.PointsListCannotRebuild);
+        harness.Series.PointsListOverrides.ShouldBeEmpty();
+        ListBowlers(harness).ShouldBe([best]);
+    }
+
+    [Fact(DisplayName = "Removing an override from a point list that cannot be rebuilt should be refused and keep it")]
+    public void RemovePointsListOverride_ShouldRefuse_WhenTheListCannotBeRebuilt()
+    {
+        // Arrange
+        var harness = OneVacancy().Advanced();
+        var picked = BowlerId.New();
+        var added = harness.Series.AddToPointsList(picked, 40, Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+        harness.SetBackfill(BackfillFactsFactory.Create(harness.EndDate(1), ready: false, points: []));
+
+        // Act
+        var result = harness.Series.RemovePointsListOverride(
+            added.Value.OverrideId!.Value, harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.PointsListCannotRebuild);
+        harness.Series.PointsListOverrides.Count.ShouldBe(1);
+        ListBowlers(harness).ShouldBe([picked]);
+    }
+
+    [Fact(DisplayName = "An add that fills the last vacancy should be allowed while the points are not ready")]
+    public void AddToPointsList_ShouldSucceed_WhenTheAddLeavesNoVacancy()
+    {
+        // Arrange
+        var harness = OneVacancy().Advanced();
+        harness.SetBackfill(BackfillFactsFactory.Create(harness.EndDate(1), ready: false, points: []));
+        var picked = BowlerId.New();
+
+        // Act
+        var result = harness.Series.AddToPointsList(picked, 40, Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        ListBowlers(harness).ShouldBe([picked]);
+    }
 }
