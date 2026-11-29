@@ -366,7 +366,7 @@ else if (Stage is not null)
         </div>
     };
 
-    private RenderFragment OverrideStatusCell(StageOverrideViewModel item) => __builder =>
+    private static RenderFragment OverrideStatusCell(StageOverrideViewModel item) => __builder =>
     {
         @if (item.Applied)
         {

@@ -9,6 +9,15 @@ function makeVisible(el) {
     el.getClientRects = () => [{}]; // .length === 1
 }
 
+function buildDialog() {
+    const dialog = document.createElement('div');
+    dialog.tabIndex = -1;
+    const input = document.createElement('input');
+    dialog.appendChild(input);
+    document.body.appendChild(dialog);
+    return { dialog, input };
+}
+
 describe('NebaModal', () => {
     beforeEach(() => {
         document.body.innerHTML = '';
@@ -93,15 +102,6 @@ describe('NebaModal', () => {
     });
 
     describe('focusDialog', () => {
-        function buildDialog() {
-            const dialog = document.createElement('div');
-            dialog.tabIndex = -1;
-            const input = document.createElement('input');
-            dialog.appendChild(input);
-            document.body.appendChild(dialog);
-            return { dialog, input };
-        }
-
         test('should focus the dialog when focus is outside it', () => {
             const { dialog } = buildDialog();
 

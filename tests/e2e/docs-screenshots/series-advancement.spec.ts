@@ -162,13 +162,11 @@ test.describe('series-advancement help screenshots', () => {
     const cancel = () => page.getByTestId('stage-override-cancel').click();
     await list.getByTestId('points-list-add-bowler').click();
     await expect(page.getByTestId('stage-override-modal')).toBeVisible();
-    await page.waitForTimeout(500); // the pop-up fades in
-    await page.screenshot({ path: shot('point-list-add'), animations: 'disabled' });
+    await page.screenshot({ path: shot('point-list-add'), animations: 'disabled' }); // animations: 'disabled' ends the fade-in
     await cancel();
 
     await list.getByTestId('points-list-clear').first().click();
     await expect(page.getByTestId('stage-override-modal')).toBeVisible();
-    await page.waitForTimeout(500);
     await page.screenshot({ path: shot('point-list-clear'), animations: 'disabled' });
     await cancel();
   });

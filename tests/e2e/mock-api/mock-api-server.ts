@@ -1352,20 +1352,23 @@ async function handleAdvancementWrite(req: IncomingMessage, res: ServerResponse,
   const match = ADV_PATH.exec(pathname);
   if (!match || match[2] === 'advancement' || match[2] === 'advancers') return false;
 
-  if (match[2] === 'payouts') {
-    const payoutState = req.method === 'PUT' ? getAdvancementState(match[1]) : null;
-    if (!payoutState) return false;
-    await handlePayoutsWrite(req, res, pathname, payoutState);
-    return true;
-  }
+  if (match[2] === 'payouts' || match[2] === 'prize-fund') return handleFundWrite(req, res, pathname, match);
+  return handleStageWrite(req, res, pathname, requestUrl, match);
+}
 
-  if (match[2] === 'prize-fund') {
-    const fundState = req.method === 'PUT' ? getAdvancementState(match[1]) : null;
-    if (!fundState) return false;
-    await handlePrizeFundWrite(req, res, pathname, fundState);
-    return true;
-  }
+// PUT payouts and prize fund. Returns false when the Series is unknown, so the request falls through.
+async function handleFundWrite(req: IncomingMessage, res: ServerResponse, pathname: string, match: RegExpExecArray): Promise<boolean> {
+  const state = req.method === 'PUT' ? getAdvancementState(match[1]) : null;
+  if (!state) return false;
+  if (match[2] === 'payouts') await handlePayoutsWrite(req, res, pathname, state);
+  else await handlePrizeFundWrite(req, res, pathname, state);
+  return true;
+}
 
+// Stage writes: overrides, squad, make official and recompute, plus the override delete.
+async function handleStageWrite(
+  req: IncomingMessage, res: ServerResponse, pathname: string, requestUrl: URL, match: RegExpExecArray
+): Promise<boolean> {
   const action = match[4];
   const overrideId = match[5];
   if (!isAdvancementWriteRoute(req.method, action, !!overrideId)) return false;
@@ -1497,33 +1500,43 @@ function handleRecompute(res: ServerResponse, state: AdvState, stage: AdvStage, 
     }, 409);
   }
 
-  let changed = false;
   // A recompute that reaches the last Qualifying tournament runs the point list too.
-  const lastQualifying = state.stages.findLast((s) => s.kind === 'Qualifying');
-  if (lastQualifying && stage.order <= lastQualifying.order && state.pointsList.status === 'Official') {
-    state.pointsList.status = 'Computed';
-    changed = true;
-  }
+  let changed = resetPointsListForRecompute(state, stage);
   for (const target of inRange) {
-    if (target.status === 'Official') {
-      // Resetting the Official Placement Round clears what hangs off it.
-      if (target.kind === 'Placement') {
-        state.payouts = undefined;
-        state.finaleOfficialAt = undefined;
-        for (const position of state.positions) position.finalePosition = undefined;
-      }
-      target.status = 'Computed';
-      target.officialAt = undefined;
-      changed = true;
-    }
-    if (target.isStale) {
-      target.isStale = false;
-      changed = true;
-    }
+    if (resetRecomputeTarget(state, target)) changed = true;
   }
   // A no-op recompute writes nothing, so Version stays.
   if (changed) state.version++;
   sendNoContent(res);
+}
+
+// Returns true when the point list was Official and the recompute reaches it.
+function resetPointsListForRecompute(state: AdvState, stage: AdvStage): boolean {
+  const lastQualifying = state.stages.findLast((s) => s.kind === 'Qualifying');
+  if (!lastQualifying || stage.order > lastQualifying.order || state.pointsList.status !== 'Official') return false;
+  state.pointsList.status = 'Computed';
+  return true;
+}
+
+// Returns true when the Stage changed: an Official Stage goes back to Computed, and a Stale flag clears.
+function resetRecomputeTarget(state: AdvState, target: AdvStage): boolean {
+  let changed = false;
+  if (target.status === 'Official') {
+    // Resetting the Official Placement Round clears what hangs off it.
+    if (target.kind === 'Placement') {
+      state.payouts = undefined;
+      state.finaleOfficialAt = undefined;
+      for (const position of state.positions) position.finalePosition = undefined;
+    }
+    target.status = 'Computed';
+    target.officialAt = undefined;
+    changed = true;
+  }
+  if (target.isStale) {
+    target.isStale = false;
+    changed = true;
+  }
+  return changed;
 }
 
 // PUT /series/{id}/stages/{stageId}/official. A stale Version is 409, a Stage that is not ready is 409, and a Stage that is
@@ -1630,7 +1643,6 @@ function seriesStageDetail(id: string, name: string, startDate: string, series: 
     statsEligible: true,
     status: 'Completed',
     titleEligible: true,
-    statsEligible: true,
     tournamentType: 'Singles',
     entryFee: 60,
     registrationUrl: null,
@@ -1844,7 +1856,6 @@ export const MOCK_TOURNAMENT_DETAIL = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
-  statsEligible: true,
   tournamentType: 'Open',
   entryFee: 75,
   registrationUrl: null,
@@ -1901,7 +1912,6 @@ const MOCK_TOURNAMENT_OIL_REVEAL_PENDING = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
-  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -1929,7 +1939,6 @@ const MOCK_TOURNAMENT_OIL_REVEALED = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
-  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -1958,7 +1967,6 @@ const MOCK_TOURNAMENT_OIL_REVEAL_MGMT = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
-  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -1990,7 +1998,6 @@ const MOCK_TOURNAMENT_SPONSOR_MGMT = {
   statsEligible: true,
   status: 'Completed',
   titleEligible: true,
-  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -2021,7 +2028,6 @@ const MOCK_TOURNAMENT_STATUS_ACTIONS = {
   statsEligible: true,
   status: 'Scheduled',
   titleEligible: false,
-  statsEligible: true,
   tournamentType: 'Singles',
   entryFee: 60,
   registrationUrl: null,
@@ -3246,7 +3252,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       statsEligible: tournament.statsEligible ?? true,
       status: 'Scheduled',
       titleEligible: false,
-      statsEligible: true,
       tournamentType: tournament.tournamentType ?? 'Singles',
       entryFee: tournament.entryFee ?? null,
       registrationUrl: tournament.externalRegistrationUrl ?? null,

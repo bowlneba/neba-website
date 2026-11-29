@@ -73,8 +73,7 @@ test.describe('series-payouts help screenshots', () => {
     await page.getByRole('button', { name: 'Save prize fund' }).click();
     await page.getByTestId('series-stage-card').nth(3).getByTestId('stage-make-official').click();
     await expect(page.getByTestId('payout-total')).toBeVisible();
-    await page.waitForTimeout(500); // the pop-up fades in
-    await page.screenshot({ path: shot('mark-placement'), animations: 'disabled' });
+    await page.screenshot({ path: shot('mark-placement'), animations: 'disabled' }); // animations: 'disabled' ends the fade-in
     await cancel(page).click();
   });
 
