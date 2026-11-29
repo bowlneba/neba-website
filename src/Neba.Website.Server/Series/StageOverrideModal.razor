@@ -56,7 +56,7 @@
                                                   ValueChanged="HandleBowlerChanged"
                                                   Items="@Choices"
                                                   ItemsAreFiltered="@(FilterTextChanged.HasDelegate)"
-                                                  FilterTextChanged="FilterTextChanged"
+                                                  FilterTextChanged="HandleFilterTextChangedAsync"
                                                   DisplayText="@(choice => choice.Label)"
                                                   ItemValue="@(choice => choice.BowlerId)"
                                                   Placeholder="Search by name"
@@ -255,6 +255,18 @@
         _bowlerId = bowlerId;
         _bowlerName = Choices.FirstOrDefault(choice => choice.BowlerId == bowlerId)?.BowlerName ?? string.Empty;
         MarkDirty(); // the picker is not an InputBase, so the EditContext never hears about it
+    }
+
+    private Task HandleFilterTextChangedAsync(string text)
+    {
+        // A server search replaces the choices, so an earlier pick could stay selected with nothing showing it.
+        if (FilterTextChanged.HasDelegate && _bowlerId is not null)
+        {
+            _bowlerId = null;
+            _bowlerName = string.Empty;
+        }
+
+        return FilterTextChanged.InvokeAsync(text);
     }
 
     private void HandleReasonInput(ChangeEventArgs e)

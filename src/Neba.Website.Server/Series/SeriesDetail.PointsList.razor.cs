@@ -20,8 +20,24 @@ public partial class SeriesDetail
 
     private PointsListViewModel? PointsList => _advancement?.PointsList;
 
-    private IReadOnlyList<StageResultViewModel> PointsListCandidates(IReadOnlyList<StageResultViewModel> found)
-        => _advancement?.PointsListCandidates(found) ?? [];
+    // Any bowler may be added, so this searches by name and drops those who cannot be.
+    private async Task<ErrorOr<List<StageResultViewModel>>> SearchPointsListBowlersAsync(
+        string text, CancellationToken cancellationToken)
+    {
+        var result = await ApiExecutor.ExecuteAsync("BowlersApi", "SearchBowlers",
+            ct => BowlersApi.SearchBowlersAsync(text, ct), cancellationToken);
+
+        if (result.IsError)
+        {
+            return result.Errors;
+        }
+
+        IReadOnlyList<StageResultViewModel> found = [.. result.Value.Items.Select(bowler => bowler.ToChoice())];
+
+        List<StageResultViewModel> candidates = [.. _advancement?.PointsListCandidates(found) ?? []];
+
+        return candidates;
+    }
 
     private string PointsRemoveMessage
         => _pointsRemoveTarget is { } item ? SeriesDisplay.PointsListRemoveMessage(item) : string.Empty;

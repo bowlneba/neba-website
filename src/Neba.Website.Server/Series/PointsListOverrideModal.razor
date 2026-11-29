@@ -1,9 +1,5 @@
-@using Neba.Api.Contracts.Bowlers
-@using Neba.Website.Server.Services
+@using ErrorOr
 @implements IDisposable
-
-@inject ApiExecutor ApiExecutor
-@inject IBowlersApi BowlersApi
 
 @* The point list's Add and Clear dialog. Any bowler may be added, so this one searches by name. *@
 <StageOverrideModal IsOpen="IsOpen"
@@ -26,6 +22,7 @@
     private IReadOnlyList<StageResultViewModel> _choices = [];
     private string _searchText = string.Empty;
     private bool _searchFailed;
+    private bool _isSearching;
     private bool _wasOpen;
     private CancellationTokenSource? _debounce;
 
@@ -41,9 +38,9 @@
     [Parameter]
     public PointsListEntryViewModel? Entry { get; set; }
 
-    /// <summary>Narrows search results to bowlers who can still be added.</summary>
+    /// <summary>Finds the bowlers who match the text and can still be added.</summary>
     [Parameter, EditorRequired]
-    public Func<IReadOnlyList<StageResultViewModel>, IReadOnlyList<StageResultViewModel>> Candidates { get; set; } = default!;
+    public Func<string, CancellationToken, Task<ErrorOr<List<StageResultViewModel>>>> Search { get; set; } = default!;
 
     /// <summary>Raised when the dialog asks to close.</summary>
     [Parameter, EditorRequired]
@@ -51,12 +48,17 @@
 
     /// <summary>Sends the change; see <see cref="StageOverrideModal.OnSubmitRequestedAsync"/>.</summary>
     [Parameter, EditorRequired]
-    public Func<StageOverrideSubmission, Task<ErrorOr.ErrorOr<ErrorOr.Success>>> OnSubmitRequestedAsync { get; set; } = default!;
+    public Func<StageOverrideSubmission, Task<ErrorOr<Success>>> OnSubmitRequestedAsync { get; set; } = default!;
 
     private string NoResultsText
     {
         get
         {
+            if (_isSearching)
+            {
+                return "Searching...";
+            }
+
             if (_searchFailed)
             {
                 return "Search is unavailable right now. Try again in a moment.";
@@ -75,6 +77,7 @@
             _choices = []; // each open starts clean
             _searchText = string.Empty;
             _searchFailed = false;
+            _isSearching = false;
         }
 
         _wasOpen = IsOpen;
@@ -93,26 +96,27 @@
 
         if (_searchText.Length < MinimumSearchLength)
         {
-            // The chosen bowler stays among the choices, so the picker can still show the name.
             _searchFailed = false;
+            _isSearching = false;
             return;
         }
 
         var search = _debounce = new CancellationTokenSource();
+        _isSearching = true;
 
         try
         {
             await Task.Delay(DebounceMilliseconds, search.Token);
-            var result = await ApiExecutor.ExecuteAsync("BowlersApi", "SearchBowlers",
-                ct => BowlersApi.SearchBowlersAsync(_searchText, ct), search.Token);
+            var result = await Search(_searchText, search.Token);
 
             if (search.IsCancellationRequested)
             {
                 return;
             }
 
+            _isSearching = false;
             _searchFailed = result.IsError;
-            _choices = result.IsError ? [] : Candidates([.. result.Value.Items.Select(bowler => bowler.ToChoice())]);
+            _choices = result.IsError ? [] : result.Value;
         }
         catch (OperationCanceledException)
         {

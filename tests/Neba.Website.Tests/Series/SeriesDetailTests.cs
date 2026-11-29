@@ -52,6 +52,7 @@ public sealed class SeriesDetailTests : IDisposable
         timeZone.Setup(x => x.ToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
 
         _ctx.Services.AddSingleton(_seriesApi.Object);
+        _ctx.Services.AddSingleton(new Mock<Neba.Api.Contracts.Bowlers.IBowlersApi>(MockBehavior.Strict).Object);
         _ctx.Services.AddSingleton(timeZone.Object);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);

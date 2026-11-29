@@ -9,6 +9,7 @@
 @inject ApiExecutor ApiExecutor
 @inject ISeriesApi SeriesApi
 @inject NavigationManager Navigation
+@inject Neba.Api.Contracts.Bowlers.IBowlersApi BowlersApi
 @inject ToastService ToastService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IAuthorizationService AuthorizationService
@@ -267,7 +268,7 @@ else
                 <PointsListOverrideModal IsOpen="@(_pointsOverrideTarget is not null)"
                                          Kind="@(_pointsOverrideTarget?.Kind ?? OverrideKinds.Add)"
                                          Entry="@_pointsOverrideTarget?.Entry"
-                                         Candidates="@PointsListCandidates"
+                                         Search="@SearchPointsListBowlersAsync"
                                          OnClose="ClosePointsOverride"
                                          OnSubmitRequestedAsync="SubmitPointsOverrideAsync" />
 

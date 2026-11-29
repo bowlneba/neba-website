@@ -80,7 +80,7 @@ public sealed class SeriesPointsListActionsTests : IDisposable
         await cut.Find("[data-testid='stage-override-bowler'] input").FocusAsync();
         await cut.Find("[data-testid='stage-override-bowler'] input").InputAsync("Nia");
         await cut.WaitForAssertionAsync(() => cut.FindAll(".neba-autocomplete-option").ShouldHaveSingleItem());
-        await cut.Find(".neba-autocomplete-option").ClickAsync();
+        await cut.InvokeAsync(() => cut.Find(".neba-autocomplete-option").Click());
         await cut.Find("#override-points").ChangeAsync("375");
         await cut.InvokeAsync(() => cut.Find("[data-testid='stage-override-reason']").Input("Printed list."));
         await cut.Find("[data-testid='stage-override-save']").ClickAsync();
