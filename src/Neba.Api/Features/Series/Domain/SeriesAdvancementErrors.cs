@@ -153,6 +153,14 @@ internal static class SeriesAdvancementErrors
         code: "Series.Override.BowlerNotInSlot",
         description: "The bowler does not hold a filled slot in this tournament.");
 
+    public static readonly Error PointsListOverrideExists = Error.Conflict(
+        code: "Series.PointsList.OverrideExists",
+        description: "This bowler already has an override on the point list. Remove it first.");
+
+    public static readonly Error BowlerNotOnPointsList = Error.Validation(
+        code: "Series.PointsList.BowlerNotOnList",
+        description: "The bowler does not hold a filled slot on the point list.");
+
     public static readonly Error OverrideReasonRequired = Error.Validation(
         code: "Series.Override.Reason.Required",
         description: "A reason is required.");

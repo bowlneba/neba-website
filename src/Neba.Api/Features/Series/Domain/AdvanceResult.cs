@@ -29,6 +29,9 @@ public sealed record AdvanceResult
     /// <summary>The override an Add or Clear created.</summary>
     public StageOverrideId? OverrideId { get; init; }
 
+    /// <summary>The point list override an Add or Clear created.</summary>
+    public PointsListOverrideId? PointsListOverrideId { get; init; }
+
     /// <summary>The Series' version after the call. Zero for <see cref="None"/>.</summary>
     public int Version { get; init; }
 
@@ -38,8 +41,8 @@ public sealed record AdvanceResult
     /// <summary>True when the prize fund changed. Evicts the Series caches only; season stats count saved payouts.</summary>
     public bool PrizeFundChanged { get; init; }
 
-    /// <summary>True for a prize fund or Finale write, which computes nothing.</summary>
-    public bool PayoutOnly { get; init; }
+    /// <summary>True for a write that computes nothing, such as a prize fund or Finale write.</summary>
+    public bool ComputedNothing { get; init; }
 
     /// <summary>Payouts added or amended.</summary>
     public int PayoutsSavedCount { get; init; }

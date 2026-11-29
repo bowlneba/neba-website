@@ -44,7 +44,7 @@ internal sealed class RemovePointsListOverrideEndpoint(Messaging.ICommandHandler
             new RemovePointsListOverrideCommand
             {
                 SeriesId = new SeriesId(req.Id),
-                OverrideId = new StageOverrideId(req.OverrideId),
+                OverrideId = new PointsListOverrideId(req.OverrideId),
                 Version = req.Version!.Value,
             }, ct);
 

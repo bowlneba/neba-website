@@ -19,9 +19,10 @@ public sealed partial class Series
         public bool Changed { get; set; }
         public bool StatusChanged { get; set; }
         public StageOverrideId? OverrideId { get; set; }
+        public PointsListOverrideId? PointsListOverrideId { get; set; }
         public bool PayoutsOrStandingsChanged { get; set; }
         public bool PrizeFundChanged { get; set; }
-        public bool PayoutOnly { get; set; }
+        public bool ComputedNothing { get; set; }
         public int PayoutsSaved { get; set; }
         public int PayoutsCleared { get; set; }
         public string? PlacementPlayProblem { get; set; }
@@ -399,9 +400,10 @@ public sealed partial class Series
             StaleStageIds = trace.Stale,
             OfficialStageIds = trace.Official,
             OverrideId = trace.OverrideId,
+            PointsListOverrideId = trace.PointsListOverrideId,
             PayoutsOrStandingsChanged = trace.PayoutsOrStandingsChanged,
             PrizeFundChanged = trace.PrizeFundChanged,
-            PayoutOnly = trace.PayoutOnly,
+            ComputedNothing = trace.ComputedNothing,
             PayoutsSavedCount = trace.PayoutsSaved,
             PayoutsClearedCount = trace.PayoutsCleared,
             PlacementPlayProblem = trace.PlacementPlayProblem,

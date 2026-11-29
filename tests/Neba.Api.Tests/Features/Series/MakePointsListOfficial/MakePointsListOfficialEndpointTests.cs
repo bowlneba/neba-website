@@ -74,7 +74,7 @@ public sealed class MakePointsListOfficialEndpointTests
         var endpoint = Factory.Create<MakePointsListOfficialEndpoint>(handler.Object);
 
         // Act
-        await endpoint.HandleAsync(MakePointsListOfficialRequestFactory.Bogus(1, 411).Single(), ct);
+        await endpoint.HandleAsync(MakePointsListOfficialRequestFactory.Create(), ct);
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(expected);

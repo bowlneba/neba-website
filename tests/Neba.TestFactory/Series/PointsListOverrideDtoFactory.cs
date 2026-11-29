@@ -7,12 +7,12 @@ namespace Neba.TestFactory.Series;
 internal static class PointsListOverrideDtoFactory
 {
     public static PointsListOverrideDto Create(
-        StageOverrideId? overrideId = null,
+        PointsListOverrideId? overrideId = null,
         BowlerId? bowlerId = null,
         string? kind = null,
         int? points = null)
         => new(
-            overrideId ?? new StageOverrideId("01JBQ5Y7K3M9N2P4R6T8V0W6E1"),
+            overrideId ?? new PointsListOverrideId("01JBQ5Y7K3M9N2P4R6T8V0W6E1"),
             bowlerId ?? new BowlerId("01JBQ5Y7K3M9N2P4R6T8V0W2A2"),
             "Pat Point",
             kind ?? "Add",
@@ -28,7 +28,7 @@ internal static class PointsListOverrideDtoFactory
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
 
         return [.. Enumerable.Range(0, count).Select(_ => Create(
-            overrideId: new StageOverrideId(Ulid.BogusString(faker)),
+            overrideId: new PointsListOverrideId(Ulid.BogusString(faker)),
             bowlerId: new BowlerId(Ulid.BogusString(faker)),
             kind: faker.PickRandom("Add", "Clear"),
             points: faker.Random.Int(1, 900)))];

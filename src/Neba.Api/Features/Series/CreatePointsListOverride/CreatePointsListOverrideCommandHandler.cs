@@ -34,6 +34,6 @@ internal sealed class CreatePointsListOverrideCommandHandler(AppDbContext appDbC
 
         return result.IsError
             ? result.Errors
-            : new CreatedPointsListOverride(result.Value.OverrideId!.Value, result.Value.Version);
+            : new CreatedPointsListOverride(result.Value.PointsListOverrideId!.Value, result.Value.Version);
     }
 }

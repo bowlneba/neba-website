@@ -36,11 +36,12 @@ public sealed class MakePointsListOfficialRequestValidatorTests
         result.Errors.Select(e => e.ErrorCode).ShouldContain("MakePointsListOfficialRequest.IdInvalidLength");
     }
 
+#nullable disable
     [Fact(DisplayName = "Validate should fail with OfficialRequired when the confirmation is null")]
     public async Task Validate_ShouldFail_WhenOfficialIsNull()
     {
         // Arrange
-        var request = MakePointsListOfficialRequestFactory.Create() with { Official = null! };
+        var request = MakePointsListOfficialRequestFactory.Create() with { Official = null };
 
         // Act
         var result = await _validator.ValidateAsync(request, TestContext.Current.CancellationToken);
@@ -48,6 +49,7 @@ public sealed class MakePointsListOfficialRequestValidatorTests
         // Assert
         result.Errors.Select(e => e.ErrorCode).ShouldContain("MakePointsListOfficialRequest.OfficialRequired");
     }
+#nullable enable
 
     [Fact(DisplayName = "Validate should fail with VersionInvalid for a negative Version")]
     public async Task Validate_ShouldFail_ForNegativeVersion()

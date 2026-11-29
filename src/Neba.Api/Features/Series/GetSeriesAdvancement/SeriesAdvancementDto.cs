@@ -43,7 +43,7 @@ internal sealed record AdvancementPointsListDto
 internal sealed record PointsListEntryDto(BowlerId BowlerId, string BowlerName, int Points);
 
 internal sealed record PointsListOverrideDto(
-    StageOverrideId OverrideId,
+    PointsListOverrideId OverrideId,
     BowlerId BowlerId,
     string BowlerName,
     string Kind,

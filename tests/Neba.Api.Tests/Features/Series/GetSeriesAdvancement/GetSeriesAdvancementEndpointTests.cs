@@ -99,7 +99,7 @@ public sealed class GetSeriesAdvancementEndpointTests
         var stageId = SeriesStageId.New();
         var entry = FieldEntryDtoFactory.Create(bowlerName: "Entry Name", sourceStageId: stageId, place: 3, viaOverride: true);
         var listBowler = BowlerId.New();
-        var overrideId = StageOverrideId.New();
+        var overrideId = PointsListOverrideId.New();
         var pointsTournament = TournamentId.New();
         var pointsList = AdvancementPointsListDtoFactory.Create() with
         {
@@ -123,6 +123,7 @@ public sealed class GetSeriesAdvancementEndpointTests
                     new DateTimeOffset(2025, 6, 29, 3, 0, 0, TimeSpan.Zero), true),
             ],
         };
+        var alreadyAdvanced = AlreadyAdvancedDtoFactory.Create(bowlerName: "Earlier Name", place: 5, earlierStageOrder: 1);
         var stageOverride = StageOverrideDtoFactory.Create(
             bowlerName: "Override Name", kind: "Clear", reason: "Moved.", createdBy: "admin-1",
             createdAt: new DateTimeOffset(2025, 4, 1, 8, 0, 0, TimeSpan.Zero), applied: false);
@@ -135,7 +136,10 @@ public sealed class GetSeriesAdvancementEndpointTests
             canMakeOfficial: true,
             officialAt: new DateTimeOffset(2025, 3, 3, 12, 0, 0, TimeSpan.Zero),
             slotCount: 9, vacantSlotCount: 2, tournamentStatus: "Truncated", resolvedSquadId: squadId,
-            entries: [entry], overrides: [stageOverride], survivorOutcomes: [outcome]);
+            entries: [entry], overrides: [stageOverride], survivorOutcomes: [outcome]) with
+        {
+            AlreadyAdvanced = [alreadyAdvanced],
+        };
         var dto = SeriesAdvancementDtoFactory.Create(
             version: 7, targetField: 11, stages: [stage], positions: [position], pointsList: pointsList);
         var handler = Handler();
@@ -148,6 +152,12 @@ public sealed class GetSeriesAdvancementEndpointTests
         // Assert
         var response = endpoint.Response;
         response.Version.ShouldBe(7);
+        var advancedRow = response.Stages.Single().AlreadyAdvanced.Single();
+        advancedRow.BowlerId.ShouldBe(alreadyAdvanced.BowlerId.Value.ToString());
+        advancedRow.BowlerName.ShouldBe("Earlier Name");
+        advancedRow.Place.ShouldBe(5);
+        advancedRow.EarlierStageId.ShouldBe(alreadyAdvanced.EarlierStageId.Value.ToString());
+        advancedRow.EarlierStageOrder.ShouldBe(1);
         response.TargetField.ShouldBe(11);
 
         var list = response.PointsList.ShouldNotBeNull();

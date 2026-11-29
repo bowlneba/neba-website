@@ -6,20 +6,22 @@ namespace Neba.Api.Features.Series;
 /// </summary>
 internal static class FieldEntryOrder
 {
-    public static IOrderedEnumerable<T> InFieldOrder<T, TId>(
-        this IEnumerable<T> entries,
-        Func<T, int?> place,
-        Func<T, int?> backfillPoints,
-        Func<T, string> lastName,
-        Func<T, string> firstName,
-        Func<T, TId> bowlerId)
-        where TId : IComparable<TId>
+    extension<T>(IEnumerable<T> entries)
     {
-        return entries
-            .OrderBy(e => place(e) ?? int.MaxValue)
-            .ThenByDescending(e => backfillPoints(e) ?? 0)
-            .ThenBy(e => lastName(e), StringComparer.OrdinalIgnoreCase)
-            .ThenBy(e => firstName(e), StringComparer.OrdinalIgnoreCase)
-            .ThenBy(e => bowlerId(e));
+        public IOrderedEnumerable<T> InFieldOrder<TId>(
+            Func<T, int?> place,
+            Func<T, int?> backfillPoints,
+            Func<T, string> lastName,
+            Func<T, string> firstName,
+            Func<T, TId> bowlerId)
+            where TId : IComparable<TId>
+        {
+            return entries
+                .OrderBy(e => place(e) ?? int.MaxValue)
+                .ThenByDescending(e => backfillPoints(e) ?? 0)
+                .ThenBy(e => lastName(e), StringComparer.OrdinalIgnoreCase)
+                .ThenBy(e => firstName(e), StringComparer.OrdinalIgnoreCase)
+                .ThenBy(e => bowlerId(e));
+        }
     }
 }

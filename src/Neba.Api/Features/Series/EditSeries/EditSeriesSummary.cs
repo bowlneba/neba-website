@@ -14,7 +14,7 @@ internal sealed class EditSeriesSummary : Summary<EditSeriesEndpoint>
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.EditSeries, or is denied Series.EditSeriesLogo and changed the logo.");
         Response(404, "Series not found.");
-        Response(409, "The Series is locked, a tournament is already in another Series, advancement is running, the points tournament can no longer change, or the change needs ConfirmResetPointsList.");
+        Response(409, "The Series is locked, a tournament is already in another Series, advancement is running, the points tournament can no longer change, or the change needs ConfirmResetPointsList. Also returned when Placement match play cannot be read.");
         Response(422, "A tournament, the Finale or the points tournament breaks a Series rule. Each error names the tournament or field.");
     }
 }

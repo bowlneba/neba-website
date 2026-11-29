@@ -75,7 +75,7 @@ public sealed class RecomputePointsListEndpointTests
         var endpoint = Factory.Create<RecomputePointsListEndpoint>(handler.Object);
 
         // Act
-        await endpoint.HandleAsync(RecomputePointsListRequestFactory.Bogus(1, 412).Single(), ct);
+        await endpoint.HandleAsync(RecomputePointsListRequestFactory.Create(), ct);
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(expected);

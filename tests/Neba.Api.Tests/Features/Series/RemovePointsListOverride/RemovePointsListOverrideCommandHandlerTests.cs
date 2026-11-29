@@ -47,7 +47,7 @@ public sealed class RemovePointsListOverrideCommandHandlerTests(AppDbContextFixt
         // Act
         var result = await new RemovePointsListOverrideCommandHandler(run.Run).HandleAsync(
             RemovePointsListOverrideCommandFactory.Create(
-                seriesId: _context.SeriesId, overrideId: added.Value.OverrideId, version: added.Value.Version), ct);
+                seriesId: _context.SeriesId, overrideId: added.Value.PointsListOverrideId, version: added.Value.Version), ct);
 
         // Assert
         result.IsError.ShouldBeFalse();

@@ -58,11 +58,12 @@ public sealed class CreatePointsListOverrideRequestValidatorTests
         result.Errors.Select(e => e.ErrorCode).ShouldContain("CreatePointsListOverrideRequest." + code);
     }
 
+#nullable disable
     [Fact(DisplayName = "Validate should fail with PointsListOverrideRequired when the override is null")]
     public async Task Validate_ShouldFail_WhenOverrideIsNull()
     {
         // Arrange
-        var request = Request(OverrideKindValues.Clear, null) with { PointsListOverride = null! };
+        var request = Request(OverrideKindValues.Clear, null) with { PointsListOverride = null };
 
         // Act
         var result = await _validator.ValidateAsync(request, TestContext.Current.CancellationToken);
@@ -70,4 +71,5 @@ public sealed class CreatePointsListOverrideRequestValidatorTests
         // Assert
         result.Errors.Select(e => e.ErrorCode).ShouldContain("CreatePointsListOverrideRequest.PointsListOverrideRequired");
     }
+#nullable enable
 }

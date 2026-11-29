@@ -66,7 +66,7 @@ public sealed partial class Series
         }
 
         // The fund is public, so saving it evicts the public read.
-        return Finish(new FoldTrace { Changed = true, PayoutOnly = true, PrizeFundChanged = true });
+        return Finish(new FoldTrace { Changed = true, ComputedNothing = true, PrizeFundChanged = true });
     }
 
     /// <summary>Corrects saved payouts, for example to split a tie. The prize fund does not change.</summary>
@@ -108,7 +108,7 @@ public sealed partial class Series
         return Finish(new FoldTrace
         {
             Changed = true,
-            PayoutOnly = true,
+            ComputedNothing = true,
             PayoutsOrStandingsChanged = true,
             PayoutsSaved = changed.Count,
         });
@@ -128,14 +128,10 @@ public sealed partial class Series
             return version.Errors;
         }
 
-        if (FindPlacementStage()?.Status != StageStatus.Official)
+        if (SeriesPayoutRules.ReplaceFinalistBlocker(
+                FindPlacementStage()?.Status == StageStatus.Official, FinaleOfficialAt is not null) is { } blocker)
         {
-            return SeriesPayoutErrors.PlacementNotOfficial;
-        }
-
-        if (FinaleOfficialAt is not null)
-        {
-            return SeriesPayoutErrors.FinaleAlreadyOfficial;
+            return blocker;
         }
 
         var outgoing = _positions.Find(p => p.BowlerId == outgoingBowlerId);
@@ -168,7 +164,7 @@ public sealed partial class Series
             position.SetFinalePosition(null);
         }
 
-        return Finish(new FoldTrace { Changed = true, PayoutOnly = true, PayoutsOrStandingsChanged = true });
+        return Finish(new FoldTrace { Changed = true, ComputedNothing = true, PayoutsOrStandingsChanged = true });
     }
 
     /// <summary>Records the finalists' finishing order. It is not public until the Finale is Official.</summary>
@@ -197,9 +193,9 @@ public sealed partial class Series
             return version.Errors;
         }
 
-        if (FindPlacementStage()?.Status != StageStatus.Official)
+        if (SeriesPayoutRules.FinaleOrderBlocker(FindPlacementStage()?.Status == StageStatus.Official) is { } blocker)
         {
-            return SeriesPayoutErrors.PlacementNotOfficial;
+            return blocker;
         }
 
         if (bowlerIds.Any(id => !_positions.Exists(p => p.BowlerId == id)))
@@ -213,7 +209,7 @@ public sealed partial class Series
             return SeriesPayoutErrors.NotCurrentFinalists;
         }
 
-        var trace = new FoldTrace { Changed = true, PayoutOnly = true };
+        var trace = new FoldTrace { Changed = true, ComputedNothing = true };
 
         if (FinaleOfficialAt is not null)
         {
@@ -267,7 +263,7 @@ public sealed partial class Series
             return blocker;
         }
 
-        var trace = new FoldTrace { Changed = true, PayoutOnly = true, PayoutsOrStandingsChanged = true };
+        var trace = new FoldTrace { Changed = true, ComputedNothing = true, PayoutsOrStandingsChanged = true };
 
         var saved = SavePayouts([.. finalists.Select(p => (p.FinalePosition!.Value, p.BowlerId))], amounts ?? [], trace);
         if (saved.IsError)

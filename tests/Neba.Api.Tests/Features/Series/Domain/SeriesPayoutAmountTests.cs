@@ -40,7 +40,7 @@ public sealed class SeriesPayoutAmountTests
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Value.PayoutOnly.ShouldBeTrue();
+        result.Value.ComputedNothing.ShouldBeTrue();
         result.Value.PayoutsSavedCount.ShouldBe(2);
         result.Value.PayoutsOrStandingsChanged.ShouldBeTrue();
         series.Version.ShouldBe(version + 1);

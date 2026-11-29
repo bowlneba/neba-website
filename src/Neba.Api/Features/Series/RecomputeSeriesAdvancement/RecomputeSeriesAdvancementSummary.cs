@@ -27,6 +27,6 @@ internal sealed class RecomputeSeriesAdvancementSummary : Summary<RecomputeSerie
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.EditSeries.");
         Response(404, "Series or tournament not found.");
-        Response(409, "The Version is stale, advancement is running, or official tournaments need confirmation (the errors list them as Series.Stages[n], and the description says what else will be cleared).");
+        Response(409, "The Version is stale, advancement is running, or official tournaments need confirmation (the errors list them as Series.Stages[n], and the description says what else will be cleared). Also returned when Placement match play cannot be read.");
     }
 }

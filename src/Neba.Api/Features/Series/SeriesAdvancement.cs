@@ -6,6 +6,7 @@ using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 
@@ -156,17 +157,9 @@ internal sealed class SeriesAdvancement(
         var result = outcome.Value;
 
         // First, and not tied to the request: the write is already saved.
-        if (result.PayoutsOrStandingsChanged || result.PrizeFundChanged)
-        {
-            await EvictPayoutCachesAsync(series, result.PayoutsOrStandingsChanged);
-        }
+        await EvictCachesAsync(series.Id, TagsToEvict(series.SeasonId, result));
 
-        if (result.StatusChanged)
-        {
-            await cache.RemoveByTagAsync(CacheDescriptors.Tournaments.Tag, token: cancellationToken);
-        }
-
-        if (!result.PayoutOnly)
+        if (!result.ComputedNothing)
         {
             logger.LogAdvancementApplied(seriesId, result.ComputedStageIds.Count, result.StaleStageIds.Count, result.Version);
         }
@@ -184,21 +177,42 @@ internal sealed class SeriesAdvancement(
         return outcome;
     }
 
-    private async Task EvictPayoutCachesAsync(SeriesAggregate series, bool seasonStatsChanged)
+    // Season stats count saved payouts; a prize fund edit changes only the Series reads.
+    private static List<string> TagsToEvict(SeasonId seasonId, AdvanceResult result)
+    {
+        List<string> tags = [];
+
+        if (result.PayoutsOrStandingsChanged)
+        {
+            tags.Add(CacheDescriptors.Stats.SeasonTag(seasonId));
+        }
+
+        if (result.PayoutsOrStandingsChanged || result.PrizeFundChanged)
+        {
+            tags.Add(CacheDescriptors.Series.Tag);
+        }
+
+        if (result.StatusChanged)
+        {
+            tags.Add(CacheDescriptors.Tournaments.Tag);
+        }
+
+        return tags;
+    }
+
+    private async Task EvictCachesAsync(SeriesId seriesId, IReadOnlyList<string> tags)
     {
 #pragma warning disable CA1031 // A failed eviction must not fail a saved write.
         try
         {
-            if (seasonStatsChanged)
+            foreach (var tag in tags)
             {
-                await cache.RemoveByTagAsync(CacheDescriptors.Stats.SeasonTag(series.SeasonId), token: CancellationToken.None);
+                await cache.RemoveByTagAsync(tag, token: CancellationToken.None);
             }
-
-            await cache.RemoveByTagAsync(CacheDescriptors.Series.Tag, token: CancellationToken.None);
         }
         catch (Exception exception)
         {
-            logger.LogPayoutCacheEvictionFailed(exception, series.Id);
+            logger.LogCacheEvictionFailed(exception, seriesId);
         }
 #pragma warning restore CA1031
     }

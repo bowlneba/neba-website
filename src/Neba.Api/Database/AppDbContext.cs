@@ -160,6 +160,9 @@ internal sealed class AppDbContext(
         configurationBuilder.Properties<StageOverrideId>()
             .HaveConversion<UlidTypedIdConverter<StageOverrideId>>();
 
+        configurationBuilder.Properties<PointsListOverrideId>()
+            .HaveConversion<UlidTypedIdConverter<PointsListOverrideId>>();
+
         configurationBuilder.Properties<SideCutId>()
             .HaveConversion<UlidTypedIdConverter<SideCutId>>();
 

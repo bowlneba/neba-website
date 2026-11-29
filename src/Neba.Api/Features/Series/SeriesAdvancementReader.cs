@@ -26,7 +26,7 @@ internal sealed record AdvancementHeaderRow(int Version, DateOnly? BackfillAsOf,
 }
 
 internal sealed record AdvancementPointsOverrideRow(
-    StageOverrideId OverrideId, BowlerId BowlerId, Name BowlerName,
+    PointsListOverrideId OverrideId, BowlerId BowlerId, Name BowlerName,
     OverrideKind Kind, int? Points, string Reason, string CreatedBy, DateTimeOffset CreatedAt, bool Applied);
 
 internal sealed record AdvancementPayoutRow(BowlerId BowlerId, decimal Amount);

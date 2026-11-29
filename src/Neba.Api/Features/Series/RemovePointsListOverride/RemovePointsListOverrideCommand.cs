@@ -10,7 +10,7 @@ internal sealed record RemovePointsListOverrideCommand
 {
     public required SeriesId SeriesId { get; init; }
 
-    public required StageOverrideId OverrideId { get; init; }
+    public required PointsListOverrideId OverrideId { get; init; }
 
     public required int Version { get; init; }
 }

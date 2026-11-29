@@ -109,7 +109,7 @@ internal sealed class EditSeriesCommandHandler(
 
         var advanced = pointsList.Value
             ? series.RecalculatePointsList(await readFacts(), timeProvider.GetUtcNow())
-            : AdvanceResult.None with { PayoutOnly = true }; // nothing computed, so nothing to log
+            : AdvanceResult.None with { ComputedNothing = true }; // nothing computed, so nothing to log
 
         // Snapshot before ChangeLogo: the property is replaced in place.
         logos.Previous = series.Logo;

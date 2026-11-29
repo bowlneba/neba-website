@@ -92,7 +92,7 @@ public sealed class SeriesAdvancementLoggingTests(AppDbContextFixture fixture)
 
         // Assert
         result.IsError.ShouldBeFalse();
-        Messages(LogLevel.Error).ShouldHaveSingleItem().ShouldContain("payout cache eviction failed");
+        Messages(LogLevel.Error).ShouldHaveSingleItem().ShouldContain("cache eviction failed");
         (await _context.StoredAsync(ct)).PrizeFund.Count.ShouldBe(1);
     }
 

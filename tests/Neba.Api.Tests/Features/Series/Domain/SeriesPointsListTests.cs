@@ -1,5 +1,6 @@
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Series;
 
@@ -239,7 +240,7 @@ public sealed class SeriesPointsListTests
 
         // Act
         var result = harness.Series.RemovePointsListOverride(
-            added.Value.OverrideId!.Value, harness.Series.Version, harness.Facts, Now);
+            added.Value.PointsListOverrideId!.Value, harness.Series.Version, harness.Facts, Now);
 
         // Assert
         result.FirstError.ShouldBe(SeriesAdvancementErrors.PointsListCannotRebuild);
@@ -261,5 +262,165 @@ public sealed class SeriesPointsListTests
         // Assert
         result.IsError.ShouldBeFalse();
         ListBowlers(harness).ShouldBe([picked]);
+    }
+
+#nullable disable
+    [Theory(DisplayName = "A point list pick should need a reason")]
+    [InlineData(null, TestDisplayName = "null")]
+    [InlineData("   ", TestDisplayName = "blank")]
+    public void AddToPointsList_ShouldRefuse_WithoutAReason(string reason)
+    {
+        // Arrange
+        var harness = OneVacancy().Advanced();
+
+        // Act
+        var result = harness.Series.AddToPointsList(
+            BowlerId.New(), 40, reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.OverrideReasonRequired);
+        harness.Series.PointsListOverrides.ShouldBeEmpty();
+    }
+#nullable enable
+
+    [Fact(DisplayName = "A point list pick should refuse a reason that is too long")]
+    public void AddToPointsList_ShouldRefuse_AReasonThatIsTooLong()
+    {
+        // Arrange
+        var harness = OneVacancy().Advanced();
+        var reason = new string('x', StageOverride.ReasonMaxLength + 1);
+
+        // Act
+        var result = harness.Series.AddToPointsList(
+            BowlerId.New(), 40, reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.OverrideReasonTooLong(StageOverride.ReasonMaxLength));
+    }
+
+    [Fact(DisplayName = "Adding or clearing a bowler who already has a point list pick should be refused")]
+    public void PointsListPicks_ShouldRefuse_ASecondPickForOneBowler()
+    {
+        // Arrange
+        var best = BowlerId.New();
+        var harness = OneVacancy(best).Advanced();
+        harness.Series.ClearFromPointsList(best, Reason, "admin-1", harness.Series.Version, harness.Facts, Now)
+            .IsError.ShouldBeFalse();
+
+        // Act
+        var added = harness.Series.AddToPointsList(best, 40, Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+        var cleared = harness.Series.ClearFromPointsList(best, Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        added.FirstError.ShouldBe(SeriesAdvancementErrors.PointsListOverrideExists);
+        cleared.FirstError.ShouldBe(SeriesAdvancementErrors.PointsListOverrideExists);
+    }
+
+    [Fact(DisplayName = "Clearing a bowler who is not on the point list should be refused")]
+    public void ClearFromPointsList_ShouldRefuse_ABowlerNotOnTheList()
+    {
+        // Arrange
+        var harness = OneVacancy(BowlerId.New()).Advanced();
+
+        // Act
+        var result = harness.Series.ClearFromPointsList(
+            BowlerId.New(), Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.BowlerNotOnPointsList);
+    }
+
+    [Fact(DisplayName = "A point list pick should be refused for a stale Version")]
+    public void ClearFromPointsList_ShouldRefuse_AStaleVersion()
+    {
+        // Arrange
+        var best = BowlerId.New();
+        var harness = OneVacancy(best).Advanced();
+
+        // Act
+        var result = harness.Series.ClearFromPointsList(
+            best, Reason, "admin-1", harness.Series.Version - 1, harness.Facts, Now);
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        harness.Series.PointsListOverrides.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "An Official point list should refuse to add, clear or remove a pick")]
+    public void PointsListPicks_ShouldRefuse_AnOfficialList()
+    {
+        // Arrange
+        var best = BowlerId.New();
+        var harness = OneVacancy().Advanced();
+        var added = harness.Series.AddToPointsList(best, 40, Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+        harness.Series.MakeOfficial(harness.Stage(1).Id, harness.Series.Version, Now).IsError.ShouldBeFalse();
+        harness.Series.MakePointsListOfficial(harness.Series.Version, Now).IsError.ShouldBeFalse();
+        var expected = SeriesAdvancementErrors.PointsListNotEditable(StageStatus.Official);
+
+        // Act
+        var another = harness.Series.AddToPointsList(
+            BowlerId.New(), 40, Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+        var removed = harness.Series.RemovePointsListOverride(
+            added.Value.PointsListOverrideId!.Value, harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        another.FirstError.Description.ShouldBe(expected.Description);
+        removed.FirstError.Description.ShouldBe(expected.Description);
+        harness.Series.PointsListOverrides.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A point list that is not computed yet should say so when a pick is added")]
+    public void AddToPointsList_ShouldRefuse_APendingList()
+    {
+        // Arrange
+        var harness = OneVacancy();
+
+        // Act
+        var result = harness.Series.AddToPointsList(
+            BowlerId.New(), 40, Reason, "admin-1", harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        result.FirstError.Description.ShouldBe(SeriesAdvancementErrors.PointsListNotEditable(StageStatus.Pending).Description);
+    }
+
+    [Fact(DisplayName = "A Series with no Qualifying tournament should have no point list to recompute or date")]
+    public void PointsList_ShouldNotExist_WithoutAQualifyingTournament()
+    {
+        // Arrange
+        var harness = AdvancementHarness.Create(StageKind.Placement);
+        var chosen = StageTournamentFactsFactory.Create(seasonId: harness.Series.SeasonId);
+
+        // Act
+        var recomputed = harness.Series.RecomputePointsList(
+            OfficialReset.Refuse, harness.Series.Version, harness.Facts, Now);
+        var dated = harness.Series.SetPointsListTournament(
+            chosen.TournamentId,
+            new Dictionary<TournamentId, StageTournamentFacts> { [chosen.TournamentId] = chosen },
+            OfficialReset.Refuse);
+
+        // Assert
+        recomputed.FirstError.ShouldBe(SeriesAdvancementErrors.NoPointsList);
+        dated.FirstError.Code.ShouldBe(SeriesAdvancementErrors.PointsTournamentNeedsQualifying.Code);
+    }
+
+    [Fact(DisplayName = "Recomputing an Official list that cannot be rebuilt should return it to Computed and mark it stale")]
+    public void RecomputePointsList_ShouldResetAndMarkStale_WhenTheListCannotBeRebuilt()
+    {
+        // Arrange
+        var best = BowlerId.New();
+        var harness = OneVacancy(best).Advanced();
+        harness.Series.MakeOfficial(harness.Stage(1).Id, harness.Series.Version, Now).IsError.ShouldBeFalse();
+        harness.Series.MakePointsListOfficial(harness.Series.Version, Now).IsError.ShouldBeFalse();
+        BreakPointsTournament(harness);
+
+        // Act
+        var result = harness.Series.RecomputePointsList(
+            OfficialReset.Confirmed, harness.Series.Version, harness.Facts, Now);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        harness.Series.PointsListStatus.ShouldBe(StageStatus.Computed);
+        harness.Series.PointsListIsStale.ShouldBeTrue();
+        ListBowlers(harness).ShouldBe([best]);
     }
 }

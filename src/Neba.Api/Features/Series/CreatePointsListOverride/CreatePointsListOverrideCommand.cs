@@ -23,4 +23,4 @@ internal sealed record CreatePointsListOverrideCommand
     public required int Version { get; init; }
 }
 
-internal sealed record CreatedPointsListOverride(StageOverrideId OverrideId, int Version);
+internal sealed record CreatedPointsListOverride(PointsListOverrideId OverrideId, int Version);

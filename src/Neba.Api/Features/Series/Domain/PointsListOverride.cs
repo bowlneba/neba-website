@@ -8,7 +8,7 @@ namespace Neba.Api.Features.Series.Domain;
 public sealed class PointsListOverride
 {
     /// <summary>Unique ID.</summary>
-    public required StageOverrideId Id { get; init; }
+    public required PointsListOverrideId Id { get; init; }
 
     /// <summary>The bowler added or cleared.</summary>
     public required BowlerId BowlerId { get; init; }
@@ -58,7 +58,7 @@ public sealed class PointsListOverride
             ? SeriesAdvancementErrors.PointsRequired
             : new PointsListOverride
             {
-                Id = StageOverrideId.New(),
+                Id = PointsListOverrideId.New(),
                 BowlerId = bowlerId,
                 Kind = kind,
                 Points = storedPoints,

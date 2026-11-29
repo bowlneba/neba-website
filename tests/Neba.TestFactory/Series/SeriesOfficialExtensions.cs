@@ -6,65 +6,68 @@ namespace Neba.TestFactory.Series;
 
 public static class SeriesOfficialExtensions
 {
-    /// <summary>
-    /// Marks Stages Official in order until one cannot be made Official (not computed, stale, an earlier Stage not Official,
-    /// or the last Qualifying Stage before the Backfill). Stands in for a person reviewing each Stage, and first sets any
-    /// prize amount the Placement Stage needs and the fund does not have.
-    /// </summary>
-    public static AdvanceResult MakeReadyStagesOfficial(this SeriesAggregate series, DateTimeOffset now)
+    extension(SeriesAggregate series)
     {
-        ArgumentNullException.ThrowIfNull(series);
-
-        var official = new List<SeriesStageId>();
-        var payoutsSaved = 0;
-        var changedStandings = false;
-
-        foreach (var stage in series.Stages.OrderBy(s => s.Order))
+        /// <summary>
+        /// Marks Stages Official in order until one cannot be made Official (not computed, stale, an earlier Stage not Official,
+        /// or the last Qualifying Stage before the Backfill). Stands in for a person reviewing each Stage, and first sets any
+        /// prize amount the Placement Stage needs and the fund does not have.
+        /// </summary>
+        public AdvanceResult MakeReadyStagesOfficial(DateTimeOffset now)
         {
-            if (stage.Status == StageStatus.Official)
+            ArgumentNullException.ThrowIfNull(series);
+
+            var official = new List<SeriesStageId>();
+            var payoutsSaved = 0;
+            var changedStandings = false;
+
+            foreach (var stage in series.Stages.OrderBy(s => s.Order))
             {
-                continue;
+                if (stage.Status == StageStatus.Official)
+                {
+                    continue;
+                }
+
+                if (stage.Kind != StageKind.Qualifying)
+                {
+                    MarkPointsListIfReady(series, now);
+                }
+
+                if (series.MakeOfficialBlocker(stage) is not null)
+                {
+                    break;
+                }
+
+                if (stage.Kind == StageKind.Placement)
+                {
+                    SetMissingPlacementAmounts(series);
+                }
+
+                var result = series.MakeOfficial(stage.Id, series.Version, now);
+                if (result.IsError)
+                {
+                    throw new InvalidOperationException(result.FirstError.Description);
+                }
+
+                official.Add(stage.Id);
+                payoutsSaved += result.Value.PayoutsSavedCount;
+                changedStandings |= result.Value.PayoutsOrStandingsChanged;
             }
 
-            if (stage.Kind != StageKind.Qualifying)
-            {
-                MarkPointsListIfReady(series, now);
-            }
+            MarkPointsListIfReady(series, now); // a Series with no Stage after Qualifying
 
-            if (series.MakeOfficialBlocker(stage) is not null)
-            {
-                break;
-            }
-
-            if (stage.Kind == StageKind.Placement)
-            {
-                SetMissingPlacementAmounts(series);
-            }
-
-            var result = series.MakeOfficial(stage.Id, series.Version, now);
-            if (result.IsError)
-            {
-                throw new InvalidOperationException(result.FirstError.Description);
-            }
-
-            official.Add(stage.Id);
-            payoutsSaved += result.Value.PayoutsSavedCount;
-            changedStandings |= result.Value.PayoutsOrStandingsChanged;
+            return official.Count == 0
+                ? AdvanceResult.None
+                : new AdvanceResult
+                {
+                    Changed = true,
+                    StatusChanged = true,
+                    OfficialStageIds = official,
+                    PayoutsSavedCount = payoutsSaved,
+                    PayoutsOrStandingsChanged = changedStandings,
+                    Version = series.Version,
+                };
         }
-
-        MarkPointsListIfReady(series, now); // a Series with no Stage after Qualifying
-
-        return official.Count == 0
-            ? AdvanceResult.None
-            : new AdvanceResult
-            {
-                Changed = true,
-                StatusChanged = true,
-                OfficialStageIds = official,
-                PayoutsSavedCount = payoutsSaved,
-                PayoutsOrStandingsChanged = changedStandings,
-                Version = series.Version,
-            };
     }
 
     private static void MarkPointsListIfReady(SeriesAggregate series, DateTimeOffset now)

@@ -35,7 +35,7 @@ internal sealed class CreatePointsListOverrideSummary : Summary<CreatePointsList
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.ManageAdvancement.");
         Response(404, "Series not found.");
-        Response(409, "The Version is stale, advancement is running, the point list is not Computed or cannot be recalculated, the bowler is already in the field, or the bowler already has an override on the list.");
+        Response(409, "The Version is stale, advancement is running, the point list is not Computed or cannot be recalculated, the bowler is already in the field, or the bowler already has an override on the list. Also returned when Placement match play cannot be read.");
         Response(422, "The bowler does not exist, or the bowler to clear is not on the list.");
     }
 }

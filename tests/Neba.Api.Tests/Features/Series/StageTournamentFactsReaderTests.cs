@@ -5,6 +5,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Series;
+using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.Series;
 
@@ -77,5 +78,22 @@ public sealed class StageTournamentFactsReaderTests(AppDbContextFixture fixture)
         // Assert
         missing.ShouldBeEmpty();
         empty.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "ReadAsync should report a tournament that does not count toward season stats")]
+    public async Task ReadAsync_ShouldReportStatsEligibility()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var tournament = TournamentFactory.Create(seasonId: season.Id, statsEligible: false);
+        _dbContext.Tournaments.Add(tournament);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var facts = await StageTournamentFactsReader.ReadAsync(_dbContext, [tournament.Id], null, ct);
+
+        // Assert
+        facts[tournament.Id].StatsEligible.ShouldBeFalse();
     }
 }

@@ -13,6 +13,6 @@ internal static partial class SeriesPayoutLogMessages
     [LoggerMessage(Level = LogLevel.Information, Message = "Series {SeriesId}: {Count} payout(s) cleared, version {Version}.")]
     public static partial void LogPayoutsCleared(this ILogger logger, SeriesId seriesId, int count, int version);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Series {SeriesId}: payout cache eviction failed.")]
-    public static partial void LogPayoutCacheEvictionFailed(this ILogger logger, Exception exception, SeriesId seriesId);
+    [LoggerMessage(Level = LogLevel.Error, Message = "Series {SeriesId}: cache eviction failed.")]
+    public static partial void LogCacheEvictionFailed(this ILogger logger, Exception exception, SeriesId seriesId);
 }

@@ -36,7 +36,7 @@ public sealed class SeriesPrizeFundTests
         // Assert
         result.IsError.ShouldBeFalse();
         result.Value.Changed.ShouldBeTrue();
-        result.Value.PayoutOnly.ShouldBeTrue();
+        result.Value.ComputedNothing.ShouldBeTrue();
         result.Value.PrizeFundChanged.ShouldBeTrue();
         result.Value.PayoutsOrStandingsChanged.ShouldBeFalse();
         series.Version.ShouldBe(version + 1);

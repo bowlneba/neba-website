@@ -43,12 +43,12 @@ public sealed class GetSeriesAdvancersEndpointTests
         var stageId = SeriesStageId.New();
         var bowlerId = BowlerId.New();
         var backfillId = BowlerId.New();
-        var dto = new SeriesAdvancersDto(
+        var dto = SeriesAdvancersDtoFactory.Create(
         [
-            new StageAdvancersDto(stageId, 2, "Qualifying",
+            StageAdvancersDtoFactory.Create(stageId, 2, "Qualifying",
             [
-                new AdvancerDto(bowlerId, "Dave Smith", 3, 1234, false, 1),
-                new AdvancerDto(backfillId, "Pat Plain", null, null, true, null),
+                AdvancerDtoFactory.Create(bowlerId, place: 3, blockTotal: 1234, advanced: false, alreadyAdvancedFromOrder: 1),
+                AdvancerDtoFactory.Create(backfillId, "Pat Plain"),
             ]),
         ]);
         GetSeriesAdvancersQuery? captured = null;
@@ -88,28 +88,24 @@ public sealed class GetSeriesAdvancersEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var dto = new SeriesAdvancersDto(
+        var dto = SeriesAdvancersDtoFactory.Create(
         [
-            new StageAdvancersDto(new SeriesStageId("01000000000000000000000011"), 1, "Qualifying",
+            StageAdvancersDtoFactory.Create(new SeriesStageId("01000000000000000000000011"), 1, "Qualifying",
             [
-                new AdvancerDto(new BowlerId("01000000000000000000000021"), "Dave Smith", 1, null, true, null),
-                new AdvancerDto(new BowlerId("01000000000000000000000025"), "Ann Early", 3, null, false, 1),
-                new AdvancerDto(new BowlerId("01000000000000000000000022"), "Pat Plain", null, null, true, null),
+                AdvancerDtoFactory.Create(new BowlerId("01000000000000000000000021"), place: 1),
+                AdvancerDtoFactory.Create(new BowlerId("01000000000000000000000025"), "Ann Early", place: 3, advanced: false, alreadyAdvancedFromOrder: 1),
+                AdvancerDtoFactory.Create(new BowlerId("01000000000000000000000022"), "Pat Plain"),
             ]),
-            new StageAdvancersDto(new SeriesStageId("01000000000000000000000012"), 2, "Survivor",
+            StageAdvancersDtoFactory.Create(new SeriesStageId("01000000000000000000000012"), 2, "Survivor",
             [
-                new AdvancerDto(new BowlerId("01000000000000000000000023"), "Kyle Wilks", null, 1500, true, null),
+                AdvancerDtoFactory.Create(new BowlerId("01000000000000000000000023"), "Kyle Wilks", blockTotal: 1500),
             ]),
-            new StageAdvancersDto(new SeriesStageId("01000000000000000000000013"), 3, "Placement",
+            StageAdvancersDtoFactory.Create(new SeriesStageId("01000000000000000000000013"), 3, "Placement",
             [
-                new AdvancerDto(new BowlerId("01000000000000000000000024"), "Lee Park", 2, null, true, null)
-                {
-                    Position = 1,
-                    Bowled = true,
-                    IsFinalist = true,
-                },
+                AdvancerDtoFactory.Create(
+                    new BowlerId("01000000000000000000000024"), "Lee Park", place: 2, position: 1, bowled: true, isFinalist: true),
             ]),
-        ])
+        ]) with
         {
             PrizeFund = [SeriesPrizeDtoFactory.Create(1, 1000m), SeriesPrizeDtoFactory.Create(3, 125m)],
             PointsList = PublicPointsListDtoFactory.Create(
@@ -134,7 +130,7 @@ public sealed class GetSeriesAdvancersEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var handler = Handler();
-        handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancersQuery>(), ct)).ReturnsAsync(new SeriesAdvancersDto([]));
+        handler.Setup(h => h.HandleAsync(It.IsAny<GetSeriesAdvancersQuery>(), ct)).ReturnsAsync(SeriesAdvancersDtoFactory.Create());
         var endpoint = Factory.Create<GetSeriesAdvancersEndpoint>(handler.Object);
 
         // Act
@@ -167,11 +163,11 @@ public sealed class GetSeriesAdvancersEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var champion = SeriesChampionDtoFactory.Create();
-        var dto = new SeriesAdvancersDto(
+        var dto = SeriesAdvancersDtoFactory.Create(
         [
-            new StageAdvancersDto(SeriesStageId.New(), 1, "Placement",
-                [new AdvancerDto(champion.BowlerId, champion.BowlerName, null, null, true, null) { Amount = 175.50m }]),
-        ])
+            StageAdvancersDtoFactory.Create(SeriesStageId.New(), 1, "Placement",
+                [AdvancerDtoFactory.Create(champion.BowlerId, champion.BowlerName, amount: 175.50m)]),
+        ]) with
         {
             Champion = champion,
         };

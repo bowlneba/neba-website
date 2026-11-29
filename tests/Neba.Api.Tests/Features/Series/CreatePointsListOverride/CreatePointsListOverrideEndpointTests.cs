@@ -68,7 +68,7 @@ public sealed class CreatePointsListOverrideEndpointTests
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<CreatePointsListOverrideCommand>(), ct))
             .Callback<CreatePointsListOverrideCommand, CancellationToken>((c, _) => captured = c)
-            .ReturnsAsync(new CreatedPointsListOverride(StageOverrideId.New(), 4));
+            .ReturnsAsync(new CreatedPointsListOverride(PointsListOverrideId.New(), 4));
         var endpoint = Factory.Create<CreatePointsListOverrideEndpoint>(AsCaller(caller), handler.Object);
 
         // Act

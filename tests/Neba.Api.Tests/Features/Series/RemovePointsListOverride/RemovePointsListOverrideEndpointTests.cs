@@ -51,7 +51,7 @@ public sealed class RemovePointsListOverrideEndpointTests
         endpoint.HttpContext.Response.StatusCode.ShouldBe(204);
         captured.ShouldNotBeNull();
         captured.SeriesId.ShouldBe(new SeriesId(request.Id));
-        captured.OverrideId.ShouldBe(new StageOverrideId(request.OverrideId));
+        captured.OverrideId.ShouldBe(new PointsListOverrideId(request.OverrideId));
         captured.Version.ShouldBe(request.Version!.Value);
         await Verify(captured);
     }
@@ -75,7 +75,7 @@ public sealed class RemovePointsListOverrideEndpointTests
         var endpoint = Factory.Create<RemovePointsListOverrideEndpoint>(handler.Object);
 
         // Act
-        await endpoint.HandleAsync(RemovePointsListOverrideRequestFactory.Bogus(1, 413).Single(), ct);
+        await endpoint.HandleAsync(RemovePointsListOverrideRequestFactory.Create(), ct);
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(expected);

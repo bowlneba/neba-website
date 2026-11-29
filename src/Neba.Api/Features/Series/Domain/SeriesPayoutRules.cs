@@ -38,6 +38,26 @@ internal static class SeriesPayoutRules
     public static int ExpectedPositionCount(int positionCount, int? lastSurvivorAdvancingCount)
         => positionCount > 0 ? positionCount : Math.Min(lastSurvivorAdvancingCount ?? 0, MaxPosition);
 
+    public static Error? ReplaceFinalistBlocker(bool placementOfficial, bool finaleOfficial)
+    {
+        return (placementOfficial, finaleOfficial) switch
+        {
+            (false, _) => SeriesPayoutErrors.PlacementNotOfficial,
+            (_, true) => SeriesPayoutErrors.FinaleAlreadyOfficial,
+            _ => null,
+        };
+    }
+
+    public static Error? FinaleOrderBlocker(bool placementOfficial)
+        => placementOfficial ? null : SeriesPayoutErrors.PlacementNotOfficial;
+
+    /// <summary>A replacement needs a finalist to take out and a bowler below the cut to put in.</summary>
+    public static bool CanReplaceFinalist(bool placementOfficial, bool finaleOfficial, int finalistCount, int positionCount)
+        => ReplaceFinalistBlocker(placementOfficial, finaleOfficial) is null && finalistCount > 0 && finalistCount < positionCount;
+
+    public static bool CanEnterFinaleOrder(bool placementOfficial, int finalistCount)
+        => FinaleOrderBlocker(placementOfficial) is null && finalistCount > 0;
+
     public static Error? MakeFinaleOfficialBlocker(bool placementOfficial, bool placementStale, bool orderEntered)
     {
         return (placementOfficial, placementStale, orderEntered) switch

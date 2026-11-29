@@ -27,7 +27,7 @@ internal sealed class PickStageSquadSummary : Summary<PickStageSquadEndpoint>
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.EditSeries.");
         Response(404, "Series or tournament not found.");
-        Response(409, "The Version is stale or advancement is running.");
+        Response(409, "The Version is stale or advancement is running. Also returned when Placement match play cannot be read.");
         Response(422, "The tournament is not a Survivor tournament, or the squad is not in its tournament.");
     }
 }

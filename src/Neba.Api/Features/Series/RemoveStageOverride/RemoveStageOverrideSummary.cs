@@ -14,6 +14,6 @@ internal sealed class RemoveStageOverrideSummary : Summary<RemoveStageOverrideEn
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.ManageAdvancement.");
         Response(404, "Series or tournament not found.");
-        Response(409, "The Version is stale (checked only when the override exists), advancement is running, or the tournament is official.");
+        Response(409, "The Version is stale (checked only when the override exists), advancement is running, or the tournament is official. Also returned when Placement match play cannot be read.");
     }
 }

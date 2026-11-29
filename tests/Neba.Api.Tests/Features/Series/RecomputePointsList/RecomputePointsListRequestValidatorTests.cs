@@ -36,11 +36,12 @@ public sealed class RecomputePointsListRequestValidatorTests
         result.Errors.Select(e => e.ErrorCode).ShouldContain("RecomputePointsListRequest.IdInvalidLength");
     }
 
+#nullable disable
     [Fact(DisplayName = "Validate should fail with RecomputationRequired when the recomputation is null")]
     public async Task Validate_ShouldFail_WhenRecomputationIsNull()
     {
         // Arrange
-        var request = RecomputePointsListRequestFactory.Create() with { Recomputation = null! };
+        var request = RecomputePointsListRequestFactory.Create() with { Recomputation = null };
 
         // Act
         var result = await _validator.ValidateAsync(request, TestContext.Current.CancellationToken);
@@ -48,6 +49,7 @@ public sealed class RecomputePointsListRequestValidatorTests
         // Assert
         result.Errors.Select(e => e.ErrorCode).ShouldContain("RecomputePointsListRequest.RecomputationRequired");
     }
+#nullable enable
 
     [Fact(DisplayName = "Validate should fail with VersionInvalid for a negative Version")]
     public async Task Validate_ShouldFail_ForNegativeVersion()

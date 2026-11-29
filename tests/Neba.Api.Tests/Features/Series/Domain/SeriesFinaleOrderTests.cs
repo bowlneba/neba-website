@@ -32,7 +32,7 @@ public sealed class SeriesFinaleOrderTests
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Value.PayoutOnly.ShouldBeTrue();
+        result.Value.ComputedNothing.ShouldBeTrue();
         result.Value.PayoutsOrStandingsChanged.ShouldBeFalse();
         StoredOrder(harness).ShouldBe(order);
         harness.Series.Payouts.Count.ShouldBe(4);

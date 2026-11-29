@@ -29,7 +29,7 @@ public sealed class SeriesFinalistReplacementTests
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Value.PayoutOnly.ShouldBeTrue();
+        result.Value.ComputedNothing.ShouldBeTrue();
         result.Value.PayoutsOrStandingsChanged.ShouldBeTrue();
         harness.Series.Version.ShouldBe(version + 1);
         At(harness, 2).ShouldBe(below);

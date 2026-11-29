@@ -33,4 +33,11 @@ public static class PointsListViewModelFactory
             overrides ?? [],
             canChange,
             canRecompute);
+
+    internal static IReadOnlyList<PointsListViewModel> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker();
+        if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
+        return [.. Enumerable.Range(0, count).Select(_ => Create(vacancyCount: faker.Random.Int(0, 20)))];
+    }
 }

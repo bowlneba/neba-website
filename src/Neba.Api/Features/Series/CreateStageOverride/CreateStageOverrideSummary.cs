@@ -39,7 +39,7 @@ internal sealed class CreateStageOverrideSummary : Summary<CreateStageOverrideEn
         Response(401, "The caller is not authenticated.");
         Response(403, "The caller lacks Series.ManageAdvancement.");
         Response(404, "Series or tournament not found.");
-        Response(409, "The Version is stale, advancement is running, the tournament is not Computed, the bowler is already in the field, or the bowler already has an override on this tournament.");
+        Response(409, "The Version is stale, advancement is running, the tournament is not Computed, the bowler is already in the field, or the bowler already has an override on this tournament. Also returned when Placement match play cannot be read.");
         Response(422, "The tournament is not a Qualifying tournament, the bowler has no result row, or the bowler holds no filled slot.");
     }
 }

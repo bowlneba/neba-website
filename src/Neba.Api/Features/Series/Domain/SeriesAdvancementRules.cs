@@ -59,6 +59,10 @@ internal static class SeriesAdvancementRules
     public static int Vacancies(int slotCount, int filledSlots)
         => slotCount - filledSlots;
 
+    /// <summary>A Qualifying Stage's share of the target field: its stored slot total, else its advancing count times the team size.</summary>
+    public static int TargetSlots(int? slotCount, int? advancingCount, int teamSize)
+        => slotCount ?? (advancingCount ?? 0) * teamSize;
+
     /// <summary>
     /// Why a chosen tournament cannot date the point list, or null when it can. Shared by the Series write, the
     /// calculation and the admin read.

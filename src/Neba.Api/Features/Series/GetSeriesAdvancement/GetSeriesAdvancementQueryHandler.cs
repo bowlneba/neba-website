@@ -23,10 +23,9 @@ internal sealed class GetSeriesAdvancementQueryHandler(
 
         var stages = ordered.ConvertAll(stage => StageOf(stage, rows, ordered));
 
-        // Target field: a Qualifying Stage's stored slot total, else its advancing count times the team size.
         var targetField = rows.Stages
             .Where(s => s.Kind == StageKind.Qualifying)
-            .Sum(s => s.SlotCount ?? (s.AdvancingCount ?? 0) * s.TournamentType.TeamSize);
+            .Sum(s => SeriesAdvancementRules.TargetSlots(s.SlotCount, s.AdvancingCount, s.TournamentType.TeamSize));
 
         return new SeriesAdvancementDto(rows.Header.Version, targetField, stages, PositionsOf(rows))
         {
@@ -51,7 +50,7 @@ internal sealed class GetSeriesAdvancementQueryHandler(
             .ToList();
 
         int? vacant = stage.SlotCount is { } slots
-            ? slots - rows.FieldEntries.Count(e => e.SourceStageId == stage.StageId && !e.ViaOverride)
+            ? SeriesAdvancementRules.Vacancies(slots, rows.FieldEntries.Count(e => e.SourceStageId == stage.StageId && !e.ViaOverride))
             : null;
 
         var alreadyAdvanced = rows.AlreadyAdvanced
@@ -145,8 +144,8 @@ internal sealed class GetSeriesAdvancementQueryHandler(
         return new AdvancementFinaleDto(
             count,
             officialAt,
-            CanReplace: placementOfficial && officialAt is null && finalists.Count > 0 && finalists.Count < rows.Positions.Count,
-            CanEnterOrder: placementOfficial && finalists.Count > 0,
+            CanReplace: SeriesPayoutRules.CanReplaceFinalist(placementOfficial, officialAt is not null, finalists.Count, rows.Positions.Count),
+            CanEnterOrder: SeriesPayoutRules.CanEnterFinaleOrder(placementOfficial, finalists.Count),
             CanMarkOfficial: officialAt is null
                 && SeriesPayoutRules.MakeFinaleOfficialBlocker(
                     placementOfficial,

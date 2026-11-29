@@ -687,4 +687,69 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         finale.CanMarkOfficial.ShouldBeFalse();
         result.Value.Positions.ShouldAllBe(p => p.PaidAmount == null);
     }
+
+    [Fact(DisplayName = "HandleAsync should return already advanced bowlers by place and point list picks by creation time, with every field")]
+    public async Task HandleAsync_ShouldReturnAlreadyAdvancedAndPointsListPicks()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 4, ct);
+
+        // Stage 1 advances bowlers 0 and 1. Stage 2 places them again, bowler 1 first, so both of its slots are vacant.
+        var first = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "First Qualifier", new DateOnly(2025, 2, 1), null, ct,
+            status: TournamentStatus.Completed,
+            results: [AdvancementReaderSeed.Result(bowlers[0], 1), AdvancementReaderSeed.Result(bowlers[1], 2)]);
+        var second = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Second Qualifier", new DateOnly(2025, 3, 1), null, ct,
+            status: TournamentStatus.Completed,
+            results: [AdvancementReaderSeed.Result(bowlers[1], 1), AdvancementReaderSeed.Result(bowlers[0], 2)]);
+        var series = SeriesFactory.CreateFor(
+            season,
+            [
+                (first, StageKind.Qualifying, 2, null, null),
+                (second, StageKind.Qualifying, 2, null, null),
+            ]);
+        _dbContext.Series.Add(series);
+        await _dbContext.SaveChangesAsync(ct);
+
+        var members = bowlers.Select(bowler => bowler.Id).ToHashSet();
+        var facts = AdvancementFactsFactory.Create(
+            tournaments: new Dictionary<TournamentId, StageTournamentResults>
+            {
+                [first.Id] = StageTournamentResultsFactory.Create(
+                    first.Id, TournamentStatus.Completed, first.StartDate, first.EndDate,
+                    results: [StageResultRowFactory.Create(bowlers[0].Id, 1), StageResultRowFactory.Create(bowlers[1].Id, 2)]),
+                [second.Id] = StageTournamentResultsFactory.Create(
+                    second.Id, TournamentStatus.Completed, second.StartDate, second.EndDate,
+                    results: [StageResultRowFactory.Create(bowlers[1].Id, 1), StageResultRowFactory.Create(bowlers[0].Id, 2)]),
+            },
+            membersOnDate: new Dictionary<DateOnly, IReadOnlySet<BowlerId>> { [first.EndDate] = members, [second.EndDate] = members },
+            backfill: BackfillFactsFactory.Create(second.EndDate, true, []));
+        _ = series.Advance(first.Id, facts, Now);
+        series.AddToPointsList(bowlers[3].Id, 40, "First pick.", Admin, series.Version, facts, Now.AddHours(1)).IsError.ShouldBeFalse();
+        series.AddToPointsList(bowlers[2].Id, 90, "Second pick.", Admin, series.Version, facts, Now.AddHours(2)).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var result = await ReadAsync(series.Id);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var stageOne = series.Stages.Single(stage => stage.Order == 1);
+        var advanced = result.Value.Stages[1].AlreadyAdvanced;
+        advanced.Select(a => a.BowlerId).ShouldBe([bowlers[1].Id, bowlers[0].Id]);
+        advanced.Select(a => a.Place).ShouldBe([1, 2]);
+        advanced.ShouldAllBe(a => a.EarlierStageId == stageOne.Id && a.EarlierStageOrder == 1);
+        advanced[0].BowlerName.ShouldBe(bowlers[1].Name.ToDisplayName());
+
+        var picks = result.Value.PointsList.ShouldNotBeNull().Overrides;
+        picks.Select(p => p.BowlerId).ShouldBe([bowlers[3].Id, bowlers[2].Id]);
+        picks.Select(p => p.Points).ShouldBe([40, 90]);
+        picks.Select(p => p.Reason).ShouldBe(["First pick.", "Second pick."]);
+        picks.ShouldAllBe(p => p.Kind == "Add" && p.CreatedBy == Admin && p.Applied);
+        picks[0].BowlerName.ShouldBe(bowlers[3].Name.ToDisplayName());
+        picks[0].CreatedAt.ShouldBe(Now.AddHours(1));
+    }
 }
