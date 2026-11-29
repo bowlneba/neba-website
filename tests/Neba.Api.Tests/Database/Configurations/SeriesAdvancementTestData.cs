@@ -144,6 +144,17 @@ internal static class SeriesAdvancementTestData
             """,
             [Ulid.NewUlid().ToString(), (bowler ?? seeded.Bowler).Id.ToString(), seeded.QualifyingStage.Id.ToString()]);
 
+    internal static Task<int> InsertPointsListOverrideAsync(
+        AppDbContextFixture fixture, Seeded seeded, string points = "250", int kind = 1, Bowler? bowler = null)
+        => ExecuteAsync(
+            fixture,
+            $$"""
+            INSERT INTO app.series_points_list_overrides (domain_id, series_id, bowler_id, kind, points, reason, created_by, created_at_utc, applied)
+            SELECT {0}, s.id, {1}, {{kind}}, {{points}}, 'reason', 'admin', now(), TRUE
+            FROM app.series s WHERE s.domain_id = {2}
+            """,
+            [Ulid.NewUlid().ToString(), (bowler ?? seeded.Bowler).Id.ToString(), seeded.Series.Id.ToString()]);
+
     internal static async Task<int> CountAsync(AppDbContextFixture fixture, string table)
     {
         await using var context = fixture.CreateDbContext();

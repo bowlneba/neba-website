@@ -143,6 +143,39 @@ public sealed class EfAuditIntegrationTests(AppDbContextFixture appDbContextFixt
         eventCount.ShouldBeGreaterThan(0);
     }
 
+    [Fact(DisplayName = "Adding a point list pick should be audited under the real opt-in list")]
+    public async Task SaveChanges_ShouldAuditPointsListPick()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = SeasonFactory.Create();
+        var tournament = TournamentFactory.Create(seasonId: season.Id);
+        var series = SeriesFactory.CreateFor(season, [(tournament, StageKind.Qualifying, 8, null, null)]);
+        var bowler = BowlerFactory.Create();
+        await using (var seed = appDbContextFixture.CreateDbContext())
+        {
+            seed.Seasons.Add(season);
+            seed.Tournaments.Add(tournament);
+            seed.Series.Add(series);
+            seed.Bowlers.Add(bowler);
+            await seed.SaveChangesAsync(ct);
+        }
+
+        await ClearTableAsync();
+        AuditingConfiguration.ConfigureAppDbContextAuditing();
+
+        await using var dbContext = appDbContextFixture.CreateDbContext(_auditInterceptor);
+        var stored = await dbContext.Series.SingleAsync(s => s.Id == series.Id, ct);
+        var entry = dbContext.Add(PointsListOverrideFactory.Create(bowlerId: bowler.Id));
+        entry.Property("series_id").CurrentValue = dbContext.Entry(stored).Property(ShadowIdConfiguration.DefaultPropertyName).CurrentValue;
+
+        // Act
+        await dbContext.SaveChangesAsync(ct);
+
+        // Assert
+        (await CountEventsAsync()).ShouldBeGreaterThan(0);
+    }
+
     [Theory(DisplayName = "Adding, changing and removing a Series position, prize or payout should each be audited, with the old value, under the real opt-in list")]
     [InlineData("series_positions", "position", "7", TestDisplayName = "Series position")]
     [InlineData("series_prizes", "amount", "125.25", TestDisplayName = "prize amount")]

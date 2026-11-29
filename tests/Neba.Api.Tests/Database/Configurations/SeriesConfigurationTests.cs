@@ -376,4 +376,39 @@ public sealed class SeriesConfigurationTests(AppDbContextFixture fixture)
         // Assert
         sqlState.ShouldBe("23514");
     }
+
+    [Fact(DisplayName = "The points tournament and point list state should round-trip, with Pending as the default")]
+    public async Task RoundTrip_ShouldPersistPointsTournament()
+    {
+        // Arrange
+        var seeded = await SeriesAdvancementTestData.SeedAsync(fixture);
+        var tournamentId = seeded.QualifyingStage.TournamentId.ToString();
+
+        // Act
+        await SeriesAdvancementTestData.ExecuteSqlAsync(
+            fixture, $"UPDATE app.series SET points_list_tournament_id = '{tournamentId}'");
+        await using var read = fixture.CreateDbContext();
+        var loaded = await read.Series.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        loaded.PointsListTournamentId.ShouldBe(seeded.QualifyingStage.TournamentId);
+        loaded.PointsListStatus.ShouldBe(StageStatus.Pending);
+        loaded.PointsListIsStale.ShouldBeFalse();
+    }
+
+    [Theory(DisplayName = "The database should refuse an unknown points tournament and a status without its timestamps")]
+    [InlineData("UPDATE app.series SET points_list_tournament_id = '00000000000000000000000000'", "23503", TestDisplayName = "unknown tournament")]
+    [InlineData("UPDATE app.series SET points_list_official_at_utc = now()", "23514", TestDisplayName = "timestamp on a Pending list")]
+    public async Task Update_ShouldReject_BadPointsListState(string sql, string expected)
+    {
+        // Arrange
+        await SeriesAdvancementTestData.SeedAsync(fixture);
+
+        // Act
+        var sqlState = await SeriesAdvancementTestData.SqlStateOfAsync(
+            () => SeriesAdvancementTestData.ExecuteSqlAsync(fixture, sql));
+
+        // Assert
+        sqlState.ShouldBe(expected);
+    }
 }
