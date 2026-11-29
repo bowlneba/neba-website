@@ -108,6 +108,7 @@ internal sealed class SeriesApiHost : IAsyncDisposable
         builder.Services.AddSingleton((keyedLocks ?? KeyedLockDoubles.GrantingAny().Provider).Object);
         builder.Services.AddScoped<SeriesAdvancement>();
         builder.Services.AddScoped<ISeriesAdvancementFactsReader, SeriesAdvancementFactsReader>();
+        builder.Services.AddScoped(_ => PlacementPlaySourceDoubles.NoMatchPlay());
 
         MessagingConfiguration.AddMessaging(builder.Services);
 

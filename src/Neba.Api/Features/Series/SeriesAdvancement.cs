@@ -126,6 +126,11 @@ internal sealed class SeriesAdvancement(
         }
 
         var outcome = await run(series, cancellationToken);
+        if (!outcome.IsError && outcome.Value.PlacementPlayProblem is { } problem)
+        {
+            return SeriesAdvancementErrors.PlacementPlayUnavailable(problem); // nothing is saved
+        }
+
         if (outcome.IsError || !outcome.Value.Changed)
         {
             return outcome;

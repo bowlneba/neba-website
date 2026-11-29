@@ -22,6 +22,14 @@ internal static class SeriesAdvancementErrors
         code: "Series.Advancement.Busy",
         description: "Advancement for this Series is running. Try again in a moment.");
 
+    /// <summary>The field name a client matches: the Series did not change, so it must not treat this as a stale page.</summary>
+    public const string PlacementPlayKey = "Series.PlacementPlay";
+
+    public static Error PlacementPlayUnavailable(string problem) => Error.Conflict(
+        code: "Series.Placement.MatchPlayUnavailable",
+        description: $"Match play results for the Placement tournament could not be read, so nothing was changed. {problem}",
+        metadata: new Dictionary<string, object> { { SeriesErrors.PropertyKey, PlacementPlayKey } });
+
     public static Error StageNotFound(SeriesStageId id) => Error.NotFound(
         code: "Series.Advancement.StageNotFound",
         description: "Tournament not found.",

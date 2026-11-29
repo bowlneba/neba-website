@@ -11,7 +11,7 @@ using SeriesAggregate = Neba.Api.Features.Series.Domain.Series;
 
 namespace Neba.Api.Features.Series;
 
-internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
+internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext, IPlacementPlaySource placementPlaySource)
     : ISeriesAdvancementFactsReader
 {
     public async Task<AdvancementFacts> ReadAsync(SeriesAggregate series, CancellationToken cancellationToken)
@@ -82,13 +82,62 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext)
 
         var sortNames = await ReadSortNamesAsync(series, tournaments.Values, backfill, cancellationToken);
 
+        var placement = await ReadPlacementPlayAsync(series, tournaments, cancellationToken);
+
         return new AdvancementFacts
         {
+            Placement = placement,
             Tournaments = tournaments,
             MembersOnDate = membersOnDate,
             Backfill = backfill,
             SortNames = sortNames,
         };
+    }
+
+    // Read only when the Placement Stage could be calculated, so an unreachable source blocks nothing earlier.
+    private async Task<PlacementPlay> ReadPlacementPlayAsync(
+        SeriesAggregate series,
+        Dictionary<TournamentId, StageTournamentResults> tournaments,
+        CancellationToken cancellationToken)
+    {
+        var stage = series.Stages.FirstOrDefault(s => s.Kind == StageKind.Placement);
+        if (stage is null || !tournaments.TryGetValue(stage.TournamentId, out var tournament) || tournament.Results.Count == 0)
+        {
+            return PlacementPlay.None;
+        }
+
+        var play = await placementPlaySource.ReadAsync(
+            stage.TournamentId, [.. series.FieldEntries.Select(entry => entry.BowlerId)], cancellationToken);
+        if (play.Problem is not null)
+        {
+            return play;
+        }
+
+        // The website's own squad scores win; pre-2026 tournaments have none.
+        var blocks = await ReadBlocksAsync(stage.TournamentId, cancellationToken);
+
+        return blocks.Count == 0 ? play : play with { Blocks = blocks };
+    }
+
+    private async Task<Dictionary<BowlerId, QualifyingBlock>> ReadBlocksAsync(
+        TournamentId tournamentId, CancellationToken cancellationToken)
+    {
+        var squads = await StageSquadsReader.ReadForTournamentsAsync(appDbContext, [tournamentId], cancellationToken);
+        var squadIds = squads[tournamentId].Select(squad => squad.SquadId).ToList();
+
+        var blocks = await appDbContext.SquadScores.AsNoTracking()
+            .Where(score => squadIds.Contains(score.SquadId))
+            .GroupBy(score => new { score.SquadId, score.BowlerId })
+            .Select(group => new { group.Key.BowlerId, Total = group.Sum(score => score.Score), HighGame = group.Max(score => score.Score) })
+            .ToListAsync(cancellationToken);
+
+        return blocks
+            .GroupBy(block => block.BowlerId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderByDescending(b => b.Total).ThenByDescending(b => b.HighGame)
+                    .Select(b => new QualifyingBlock(b.Total, b.HighGame))
+                    .First());
     }
 
     private async Task<Dictionary<TournamentId, IReadOnlyList<StageSquadFact>>> ReadSquadsAsync(

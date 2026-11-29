@@ -159,7 +159,7 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
     private static SeriesAdvancement CreateAdvancement(AppDbContext db)
         => new(
             db,
-            new SeriesAdvancementFactsReader(db),
+            new SeriesAdvancementFactsReader(db, PlacementPlaySourceDoubles.NoMatchPlay()),
             KeyedLockDoubles.GrantingAny().Provider.Object,
             SeriesCache.Evicting().Object,
             new FakeTimeProvider(AdvancementRunHarness.Now),

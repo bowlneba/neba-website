@@ -23,6 +23,7 @@ public sealed partial class Series
         public bool PayoutOnly { get; set; }
         public int PayoutsSaved { get; set; }
         public int PayoutsCleared { get; set; }
+        public string? PlacementPlayProblem { get; set; }
         public List<SeriesStageId> Computed { get; } = [];
         public List<SeriesStageId> Stale { get; } = [];
         public List<SeriesStageId> Official { get; } = [];
@@ -392,6 +393,7 @@ public sealed partial class Series
             PayoutOnly = trace.PayoutOnly,
             PayoutsSavedCount = trace.PayoutsSaved,
             PayoutsClearedCount = trace.PayoutsCleared,
+            PlacementPlayProblem = trace.PlacementPlayProblem,
             Version = Version,
         };
     }
@@ -453,6 +455,12 @@ public sealed partial class Series
 
             MarkStale(stage, trace); // stored output can no longer be reproduced; it stays as it is
             return true;
+        }
+
+        if (stage.Kind == StageKind.Placement && facts.Placement.Problem is { } problem)
+        {
+            trace.PlacementPlayProblem = problem; // never fall back to place order
+            return false;
         }
 
         var computation = ComputeStage(stage, facts, tournament!);
@@ -575,7 +583,8 @@ public sealed partial class Series
             return SurvivorComputation.Compute(stage, FieldEnteringStage(stage), squad);
         }
 
-        return PlacementComputation.Compute(FieldEnteringStage(stage), tournament, facts.SortNames, Finale?.FinalistCount);
+        return PlacementComputation.Compute(
+            FieldEnteringStage(stage), tournament, facts.Placement, facts.SortNames, Finale?.FinalistCount);
     }
 
     private int VacanciesOf(SeriesStage stage)

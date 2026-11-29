@@ -40,7 +40,7 @@ public sealed class Series2025ReplayTests(AppDbContextFixture fixture)
     private static SeriesAdvancement CreateAdvancement(AppDbContext db)
         => new(
             db,
-            new SeriesAdvancementFactsReader(db),
+            new SeriesAdvancementFactsReader(db, PlacementPlaySourceDoubles.NoMatchPlay()),
             KeyedLockDoubles.GrantingAny().Provider.Object,
             SeriesCache.Evicting().Object,
             new FakeTimeProvider(AdvancementRunHarness.Now),

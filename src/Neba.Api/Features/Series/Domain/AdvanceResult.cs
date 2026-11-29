@@ -21,6 +21,11 @@ public sealed record AdvanceResult
     /// <summary>Stages made official.</summary>
     public IReadOnlyList<SeriesStageId> OfficialStageIds { get; init; } = [];
 
+    /// <summary>
+    /// Set when the Placement Round had to be calculated and its match play could not be read. Nothing may be saved.
+    /// </summary>
+    public string? PlacementPlayProblem { get; init; }
+
     /// <summary>The override an Add or Clear created.</summary>
     public StageOverrideId? OverrideId { get; init; }
 

@@ -20,12 +20,16 @@ public sealed record AdvancementFacts
     /// <summary>Sort names for the bowlers who could be in the field. Used only to order Placement no-shows; never stored or logged.</summary>
     public required IReadOnlyDictionary<BowlerId, BowlerSortName> SortNames { get; init; }
 
+    /// <summary>Match play and qualifying blocks of the Placement Stage's tournament.</summary>
+    public required PlacementPlay Placement { get; init; }
+
     /// <summary>No facts. For operations that read none.</summary>
     public static AdvancementFacts Empty { get; } = new()
     {
         Tournaments = new Dictionary<TournamentId, StageTournamentResults>(),
         MembersOnDate = new Dictionary<DateOnly, IReadOnlySet<BowlerId>>(),
         SortNames = new Dictionary<BowlerId, BowlerSortName>(),
+        Placement = PlacementPlay.None,
     };
 
     /// <summary>The members on a date, or none when the date was not loaded.</summary>

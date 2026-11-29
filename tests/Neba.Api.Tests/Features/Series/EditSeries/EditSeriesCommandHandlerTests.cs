@@ -72,7 +72,7 @@ public sealed class EditSeriesCommandHandlerTests(AppDbContextFixture fixture)
         var time = new FakeTimeProvider(new DateTimeOffset(2025, 8, 1, 12, 0, 0, TimeSpan.Zero));
         var advancement = new SeriesAdvancement(
             db,
-            new SeriesAdvancementFactsReader(db),
+            new SeriesAdvancementFactsReader(db, PlacementPlaySourceDoubles.NoMatchPlay()),
             KeyedLockDoubles.GrantingAny().Provider.Object,
             cache,
             time,

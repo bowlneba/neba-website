@@ -37,6 +37,8 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
         await _dbContext.DisposeAsync();
     }
 
+    private readonly Mock<IPlacementPlaySource> _placementPlaySource = new(MockBehavior.Strict);
+
     private async Task<AdvancementFacts> ReadAsync(SeriesId seriesId)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -48,12 +50,103 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
             .AsSplitQuery()
             .SingleAsync(s => s.Id == seriesId, ct);
 
-        return await new SeriesAdvancementFactsReader(_readContext).ReadAsync(series, ct);
+        return await new SeriesAdvancementFactsReader(_readContext, _placementPlaySource.Object).ReadAsync(series, ct);
     }
 
     private async Task SetStatusAsync(TournamentId tournamentId, TournamentStatus status)
         => await _dbContext.Tournaments.Where(t => t.Id == tournamentId)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.Status, status), TestContext.Current.CancellationToken);
+
+    // A Completed Placement tournament with two results; results can only be added to a finished one.
+    private async Task<(Tournament Placement, SeriesId SeriesId, IReadOnlyList<Bowler> Bowlers)> SeedPlacementAsync(
+        CancellationToken ct)
+    {
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 2, ct);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", new DateOnly(2025, 2, 1), null, ct);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Survivor", new DateOnly(2025, 3, 3), null, ct);
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Placement", new DateOnly(2025, 4, 5), null, ct,
+            status: TournamentStatus.Completed, results: Results(bowlers, 2),
+            squads: [SquadFactory.Create(new DateTimeOffset(2025, 4, 5, 14, 0, 0, TimeSpan.Zero))]);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+
+        return (placement, series.Id, bowlers);
+    }
+
+    private void SourceReturns(TournamentId tournamentId, PlacementPlay play)
+        => _placementPlaySource
+            .Setup(s => s.ReadAsync(tournamentId, It.IsAny<IReadOnlyCollection<BowlerId>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(play);
+
+    [Fact(DisplayName = "ReadAsync should not read match play before the Placement tournament is finished")]
+    public async Task ReadAsync_ShouldNotReadPlacementPlay_WhenPlacementNotFinished()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (placement, seriesId, _) = await SeedPlacementAsync(ct);
+        await SetStatusAsync(placement.Id, TournamentStatus.Scheduled);
+
+        // Act: the strict source has no setup, so a call would throw
+        var facts = await ReadAsync(seriesId);
+
+        // Assert
+        facts.Placement.ShouldBe(PlacementPlay.None);
+    }
+
+    [Fact(DisplayName = "ReadAsync should keep the source's blocks when the tournament has no squad scores")]
+    public async Task ReadAsync_ShouldKeepSourceBlocks_WhenNoSquadScores()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (placement, seriesId, bowlers) = await SeedPlacementAsync(ct);
+        var block = QualifyingBlockFactory.Create(1111, 233);
+        SourceReturns(placement.Id, PlacementPlayFactory.Create(
+            blocks: new Dictionary<BowlerId, QualifyingBlock> { [bowlers[0].Id] = block }));
+
+        // Act
+        var facts = await ReadAsync(seriesId);
+
+        // Assert
+        facts.Placement.Blocks[bowlers[0].Id].ShouldBe(block);
+    }
+
+    [Fact(DisplayName = "ReadAsync should prefer each bowler's highest block from the website's squad scores")]
+    public async Task ReadAsync_ShouldUseWebsiteBlocks_WhenSquadScoresExist()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (placement, seriesId, bowlers) = await SeedPlacementAsync(ct);
+        var squadId = placement.Squads.Single().Id;
+        _dbContext.SquadScores.AddRange(
+            SquadScoreFactory.Create(squadId, bowlers[0].Id, gameNumber: 1, value: 200),
+            SquadScoreFactory.Create(squadId, bowlers[0].Id, gameNumber: 2, value: 230));
+        await _dbContext.SaveChangesAsync(ct);
+        SourceReturns(placement.Id, PlacementPlayFactory.Create(
+            blocks: new Dictionary<BowlerId, QualifyingBlock> { [bowlers[1].Id] = QualifyingBlockFactory.Create() }));
+
+        // Act
+        var facts = await ReadAsync(seriesId);
+
+        // Assert
+        facts.Placement.Blocks.ShouldHaveSingleItem().Value.ShouldBe(new QualifyingBlock(430, 230));
+    }
+
+    [Fact(DisplayName = "ReadAsync should pass on the source's problem")]
+    public async Task ReadAsync_ShouldPassOnProblem()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (placement, seriesId, _) = await SeedPlacementAsync(ct);
+        SourceReturns(placement.Id, PlacementPlay.Unavailable("Down."));
+
+        // Act
+        var facts = await ReadAsync(seriesId);
+
+        // Assert
+        facts.Placement.Problem.ShouldBe("Down.");
+    }
 
     private static IReadOnlyCollection<TournamentResult> Results(IReadOnlyList<Bowler> bowlers, int count)
         => [.. bowlers.Take(count).Select((bowler, index) => AdvancementReaderSeed.Result(bowler, index + 1))];

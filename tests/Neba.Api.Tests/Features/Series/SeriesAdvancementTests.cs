@@ -66,6 +66,30 @@ public sealed class SeriesAdvancementTests(AppDbContextFixture fixture)
     private Task<SeriesAggregate> StoredAsync(AdvancementScenario scenario)
         => _harness.StoredAsync(scenario.SeriesId, TestContext.Current.CancellationToken);
 
+    [Fact(DisplayName = "RunAsync should refuse the whole run and save nothing when match play cannot be read")]
+    public async Task RunAsync_ShouldSaveNothing_WhenPlacementPlayUnavailable()
+    {
+        // Arrange
+        var (scenario, script) = await SeedAsync();
+        var run = _harness.CreateRun(
+            FactsReaderDoubles.Reading(() => script.Build() with { Placement = PlacementPlay.Unavailable("Down.") }),
+            cache: SeriesCache.Untouched());
+
+        // Act
+        var result = await RunAsync(run, scenario, AdvanceFrom(scenario.Qualifier));
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.FirstError.Code.ShouldBe("Series.Placement.MatchPlayUnavailable");
+        result.FirstError.Type.ShouldBe(ErrorType.Conflict);
+        result.FirstError.Description.ShouldContain("Down.");
+        run.Saves.Saves.ShouldBe(0);
+        var stored = await StoredAsync(scenario);
+        stored.Version.ShouldBe(0);
+        stored.Stages.ShouldAllBe(stage => stage.Status == StageStatus.Pending);
+        stored.FieldEntries.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "RunAsync should leave a Stage Pending and save nothing when its predecessor is not Computed or Official")]
     public async Task RunAsync_ShouldLeaveStagePending_WhenPredecessorIsNotComputed()
     {
