@@ -84,6 +84,18 @@ test.describe('Series prize fund', () => {
     await expect(amount(page, '3rd')).toHaveValue('75');
   });
 
+  test('marks a bad amount and saves nothing', async ({ page }, testInfo) => {
+    const seriesId = seriesIdFor(testInfo);
+    await resetSeries(page, seriesId);
+    await openPrizeFund(page, seriesId, PAYOUT_ADMIN);
+
+    await amount(page, '3rd').fill('abc');
+    await save(page).click();
+
+    await expect(page.getByText('Enter 0 to 99,999.99.')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/series/${seriesId}/prize-fund$`));
+  });
+
   test('is closed to a user without Series.ManagePayouts', async ({ page }, testInfo) => {
     const seriesId = seriesIdFor(testInfo);
     await openPrizeFund(page, seriesId, TOURNAMENT_DIRECTOR);
@@ -282,5 +294,71 @@ test.describe('Series Recompute with payouts', () => {
     await expect(page.getByText("The Finale's official mark and the Champion")).toBeVisible();
     await page.locator('.confirm-action-modal-confirm:visible').click();
     await expect(page.getByTestId('series-champion')).toHaveCount(0);
+  });
+});
+
+test.describe('Series payout writes the server refuses', () => {
+  const REFUSAL = 'Not allowed right now.';
+  const confirm = (page: Page) => page.locator('.confirm-action-modal-confirm:visible');
+
+  async function open(page: Page, seriesId: string) {
+    await resetSeries(page, seriesId);
+    await page.request.post(`/__test/login?permissions=${PAYOUT_ADMIN},Series.ManageFinale`);
+    await gotoInteractive(page, `/series/${seriesId}`);
+  }
+
+  const failNext = (page: Page, path: string) =>
+    page.request.post(`${MOCK_API}/__mock/fail?path=${path}&status=422&detail=${REFUSAL}`);
+  const stopFailing = (page: Page, path: string) => page.request.post(`${MOCK_API}/__mock/reset?path=${path}`);
+
+  test('keeps the replace, finishing order and Finale dialogs open with the message', async ({ page }, testInfo) => {
+    const seriesId = perProjectAdvancementSeriesId(MOCK_FINALE_RUN_ID, testInfo.project.name);
+    const replacements = `/series/${seriesId}/finale/replacements`;
+    const order = `/series/${seriesId}/finale/finishing-order`;
+    const official = `/series/${seriesId}/finale/official`;
+    await open(page, seriesId);
+    const panel = page.getByTestId('series-finale-panel');
+
+    await failNext(page, replacements);
+    await panel.getByRole('button', { name: /^Replace / }).first().click();
+    await page.getByTestId('replace-save').click();
+    await expect(page.getByText(REFUSAL)).toBeVisible();
+    await expect(page.getByTestId('replace-save')).toBeVisible();
+    await stopFailing(page, replacements);
+
+    await open(page, seriesId);
+    await failNext(page, order);
+    await page.getByTestId('finale-order').click();
+    for (const [place, index] of [['1st', 1], ['2nd', 2]] as const) {
+      const select = page.getByLabel(`${place} place`);
+      await select.selectOption((await select.locator('option').nth(index).getAttribute('value')) as string);
+    }
+    await page.getByTestId('order-save').click();
+    await expect(page.getByText(REFUSAL)).toBeVisible();
+    await stopFailing(page, order);
+
+    await page.getByTestId('order-save').click();
+    await expect(page.getByTestId('finale-status')).toHaveText('Order entered, not public');
+    await failNext(page, official);
+    await page.getByTestId('finale-mark-official').click();
+    await confirm(page).click();
+    await expect(page.getByText(REFUSAL)).toBeVisible();
+    await expect(confirm(page)).toBeVisible();
+    await stopFailing(page, official);
+  });
+
+  test('keeps the edit payouts dialog open with the message', async ({ page }, testInfo) => {
+    const seriesId = perProjectAdvancementSeriesId(MOCK_FINALE_DONE_ID, testInfo.project.name);
+    const payouts = `/series/${seriesId}/payouts`;
+    await open(page, seriesId);
+    await failNext(page, payouts);
+
+    await page.getByRole('button', { name: 'Edit payouts' }).click();
+    await page.getByLabel(/^Amount for 3rd,/).fill('180');
+    await page.getByTestId('edit-payouts-save').click();
+
+    await expect(page.getByText(REFUSAL)).toBeVisible();
+    await expect(page.getByTestId('edit-payouts-save')).toBeVisible();
+    await stopFailing(page, payouts);
   });
 });
