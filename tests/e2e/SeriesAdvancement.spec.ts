@@ -945,12 +945,7 @@ test.describe('Series advancement: the point list', () => {
   }
 
   async function clearFirst(page: Page) {
-    const clear = pointsCard(page).getByTestId('points-list-clear').first();
-    if (!(await clear.isVisible())) {
-      await pointsCard(page).locator('tbody tr[data-expandable]', { has: page.getByTestId('points-list-clear') }).first()
-        .click({ position: { x: 5, y: 5 } });
-    }
-    await clear.click();
+    await pointsCard(page).getByTestId('points-list-clear').first().click();
   }
 
   async function giveReason(page: Page, reason: string) {
@@ -975,11 +970,13 @@ test.describe('Series advancement: the point list', () => {
     const sent = await lastRequest(page, 'POST', `/series/${seriesId}/points-list/overrides`);
     expect(JSON.stringify(sent)).toContain('From the printed list.');
 
+    // On a phone, Actions sits with the secondary cells until the row is tapped. neba-data-table.js hides those
+    // cells a frame after the table renders, so wait for it before asking what is visible.
+    const row = pointsCard(page).locator('tbody tr[data-expandable]', { has: page.getByTestId('override-remove') }).first();
+    await expect(row).toBeAttached();
     const remove = pointsCard(page).getByTestId('override-remove').first();
-    // On a phone, Actions sits with the secondary cells until the row is tapped.
     if (!(await remove.isVisible())) {
-      await pointsCard(page).locator('tbody tr[data-expandable]', { has: page.getByTestId('override-remove') }).first()
-        .click({ position: { x: 5, y: 5 } });
+      await row.click({ position: { x: 5, y: 5 } });
     }
     await remove.click();
     await visibleConfirm(page).click();
