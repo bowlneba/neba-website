@@ -203,6 +203,10 @@ namespace Neba.Api.Database.Migrations
                 schema: "app",
                 table: "series");
 
+            // Hand-added point list entries have no place in the old shape, and their picks go with the dropped table.
+            migrationBuilder.Sql(
+                "DELETE FROM app.series_field_entries WHERE source_stage_id IS NULL AND via_override;");
+
             migrationBuilder.AddCheckConstraint(
                 name: "ck_series_field_entries_source_shape",
                 schema: "app",
