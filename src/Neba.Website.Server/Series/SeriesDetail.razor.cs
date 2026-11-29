@@ -11,6 +11,7 @@ using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
 using Neba.Website.Server.Notifications;
+using Neba.Website.Server.Services;
 
 using Refit;
 
@@ -292,7 +293,9 @@ public partial class SeriesDetail
             return WriteOutcome.Saved;
         }
 
-        if (result.FirstError.Type == ErrorType.Conflict)
+        // Match play that cannot be read is also a 409, but the page is not out of date: the caller shows it as a failure.
+        if (result.FirstError.Type == ErrorType.Conflict
+            && !result.FirstError.GetFieldErrors().Any(error => error.Name == "Series.PlacementPlay"))
         {
             ToastService.Show("Series Changed", result.FirstError.Description, NotifySeverity.Warning);
             await LoadAdvancementAsync();

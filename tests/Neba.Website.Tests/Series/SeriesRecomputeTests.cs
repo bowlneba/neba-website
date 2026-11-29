@@ -97,6 +97,27 @@ public sealed class SeriesRecomputeTests : IDisposable
         cut.FindAll("[data-testid='stage-pick-squad']").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "Should show unreadable match play as a failed Recompute, without asking to confirm again")]
+    public async Task Recompute_ShouldShowFailure_WhenMatchPlayCannotBeRead()
+    {
+        // Arrange
+        const string message = "Match play results for the Placement tournament could not be read, so nothing was changed.";
+        var rejected = await _host.RejectedWriteAsync(System.Net.HttpStatusCode.Conflict, message, "Series.PlacementPlay");
+        var cut = RenderPage(WithOfficialStages());
+        var requests = _host.SetupRecompute("p1", rejected);
+        await RecomputeAsync(cut, "p1");
+
+        // Act: nothing in range is Official, so the click above already ran
+        var toast = _host.Toasts.Current;
+
+        // Assert
+        requests.ShouldHaveSingleItem();
+        toast.ShouldNotBeNull();
+        toast.Title.ShouldBe("Recompute Failed");
+        toast.Message.ShouldBe(message);
+        cut.FindAll(ConfirmButton).ShouldBeEmpty();
+    }
+
     // ---- Plain run ----
 
     [Theory(DisplayName = "Should recompute at once with no confirmation and ConfirmResetOfficial false when no Stage is Official, from a Qualifying, Survivor or Placement Stage")]

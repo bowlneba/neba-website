@@ -227,8 +227,8 @@ internal sealed class SeriesDetailHost : IDisposable
         => Track(new StubApiResponse<object> { IsSuccessStatusCode = false, StatusCode = status });
 
     /// <summary>A failed write whose problem details carry <paramref name="message"/> (409 gives Conflict, 422 gives Validation).</summary>
-    public async Task<IApiResponse> RejectedWriteAsync(HttpStatusCode status, string message)
-        => Track(new StubApiResponse<object> { IsSuccessStatusCode = false, StatusCode = status, Error = await RejectionAsync(status, message) });
+    public async Task<IApiResponse> RejectedWriteAsync(HttpStatusCode status, string message, string name = "generalErrors")
+        => Track(new StubApiResponse<object> { IsSuccessStatusCode = false, StatusCode = status, Error = await RejectionAsync(status, message, name) });
 
     /// <summary>The same rejection for a write that returns a body (Create override).</summary>
     public async Task<IApiResponse<CreatedStageOverrideResponse>> RejectedCreateAsync(HttpStatusCode status, string message)
@@ -242,12 +242,12 @@ internal sealed class SeriesDetailHost : IDisposable
     public IApiResponse<CreatedStageOverrideResponse> Created(string overrideId = "ov-new", int version = 99)
         => Track(Stub(HttpStatusCode.Created, new CreatedStageOverrideResponse { OverrideId = overrideId, Version = version }));
 
-    private static async Task<ApiException> RejectionAsync(HttpStatusCode status, string message)
+    private static async Task<ApiException> RejectionAsync(HttpStatusCode status, string message, string name = "generalErrors")
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.com/series");
         using var body = new HttpResponseMessage(status)
         {
-            Content = new StringContent("{\"status\":" + (int)status + ",\"title\":\"Error\",\"errors\":[{\"name\":\"generalErrors\",\"reason\":\"" + message + "\"}]}"),
+            Content = new StringContent("{\"status\":" + (int)status + ",\"title\":\"Error\",\"errors\":[{\"name\":\"" + name + "\",\"reason\":\"" + message + "\"}]}"),
         };
         return await ApiException.Create(request, HttpMethod.Post, body, new RefitSettings());
     }
