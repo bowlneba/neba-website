@@ -221,6 +221,7 @@ public sealed class LegacyPlacementPlaySourceTests(AppDbContextFixture fixture, 
 
         // Assert
         play.Problem.ShouldBe("The tournament was not found in the Software.");
+        _logger.Collector.GetSnapshot().ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Warning);
     }
 
     [Theory(DisplayName = "ReadAsync should report a problem for a finals format whose rounds do not count down")]

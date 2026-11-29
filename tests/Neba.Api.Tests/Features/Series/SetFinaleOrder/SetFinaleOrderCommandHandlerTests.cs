@@ -78,4 +78,37 @@ public sealed class SetFinaleOrderCommandHandlerTests(AppDbContextFixture fixtur
         run.Saves.Saves.ShouldBe(0);
         _logger.Collector.GetSnapshot().ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "HandleAsync should reopen an Official Finale when confirmed, clear the finalist payouts, evict and log it")]
+    public async Task HandleAsync_ShouldReopenAnOfficialFinale()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await PayPlacementAsync(ct);
+        var paid = await _context.StoredAsync(ct);
+        var finalists = paid.Positions.Where(p => p.IsFinalist == true).OrderBy(p => p.Position).Select(p => p.BowlerId).ToList();
+        var official = _context.Harness.CreateRun(FactsReaderDoubles.Untouched());
+        (await official.Run.RunWithoutFactsAsync(
+            _context.SeriesId, (series, _, _) => series.SetFinaleOrder(finalists, OfficialReset.Refuse, series.Version), AdvancementRunHarness.Wait, ct))
+            .IsError.ShouldBeFalse();
+        (await _context.Harness.CreateRun(FactsReaderDoubles.Untouched()).Run.RunWithoutFactsAsync(
+            _context.SeriesId, (series, _, now) => series.MakeFinaleOfficial(series.Version, now), AdvancementRunHarness.Wait, ct))
+            .IsError.ShouldBeFalse();
+        var before = await _context.StoredAsync(ct);
+        var cache = SeriesCache.Evicting();
+        var handler = new SetFinaleOrderCommandHandler(_context.Run(cache: cache).Run, _logger);
+        List<Neba.Api.Features.Bowlers.Domain.BowlerId> changed = [.. finalists.AsEnumerable().Reverse()];
+
+        // Act
+        var result = await handler.HandleAsync(
+            SetFinaleOrderCommandFactory.Create(_context.SeriesId, before.Version, changed, confirmChangeOfficial: true), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var stored = await _context.StoredAsync(ct);
+        stored.FinaleOfficialAt.ShouldBeNull();
+        stored.Payouts.Count.ShouldBe(before.Payouts.Count - finalists.Count);
+        SeriesCache.VerifyPayoutCachesEvictedOnce(cache, stored.SeasonId);
+        _logger.Collector.GetSnapshot().ShouldContain(r => r.Message.Contains("reopened", StringComparison.Ordinal));
+    }
 }
