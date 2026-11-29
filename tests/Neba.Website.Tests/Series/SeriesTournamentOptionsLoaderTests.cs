@@ -173,11 +173,37 @@ public sealed class SeriesTournamentOptionsLoaderTests : IDisposable
         _seasonsApi
             .Setup(x => x.ListTournamentsInSeasonAsync(SeasonId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
+        SetupSeriesList();
 
         // Act
         var result = await _loader.LoadAsync(SeasonId, null, null, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsError.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "LoadAsync should ask for the Series list without waiting for the tournaments")]
+    public async Task LoadAsync_ShouldRequestSeries_BeforeTournamentsArrive()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<CollectionResponse<SeasonTournamentResponse>>>();
+        _seasonsApi
+            .Setup(x => x.ListTournamentsInSeasonAsync(SeasonId, It.IsAny<CancellationToken>()))
+            .Returns(pending.Task);
+        SetupSeriesList();
+
+        // Act
+        var load = _loader.LoadAsync(SeasonId, null, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        _seriesApi.Verify(x => x.ListSeriesAsync(It.IsAny<CancellationToken>()), Times.Once);
+
+        pending.SetResult(Own(new StubApiResponse<CollectionResponse<SeasonTournamentResponse>>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = System.Net.HttpStatusCode.OK,
+            Content = new CollectionResponse<SeasonTournamentResponse> { Items = [] },
+        }));
+        (await load).IsError.ShouldBeFalse();
     }
 }

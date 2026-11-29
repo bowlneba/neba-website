@@ -48,8 +48,6 @@ public sealed class SeriesSquadTests
         stage.SquadDesignation!.IsResolved.ShouldBeTrue();
         stage.SquadDesignation.SquadId.ShouldBe(squadId);
         stage.Status.ShouldBe(StageStatus.Computed);
-        harness.Series.HasStageResolvedTo(squadId).ShouldBeTrue();
-        harness.Series.HasStageResolvedTo(SquadId.New()).ShouldBeFalse();
     }
 
     [Fact(DisplayName = "Advance should match the start time to the minute and ignore seconds")]

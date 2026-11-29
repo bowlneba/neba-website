@@ -16,15 +16,20 @@ internal sealed class SeriesTournamentOptionsLoader(ApiExecutor apiExecutor, ISe
     public async Task<ErrorOr<SeriesTournamentOptions>> LoadAsync(
         string seasonId, string? editingSeriesId, string? savedPointsTournamentId = null, CancellationToken ct = default)
     {
-        var tournaments = await apiExecutor.ExecuteAsync("SeasonsApi", "ListTournamentsInSeason",
+        // Neither call needs the other's result, so they run together.
+        var tournamentsCall = apiExecutor.ExecuteAsync("SeasonsApi", "ListTournamentsInSeason",
             token => seasonsApi.ListTournamentsInSeasonAsync(seasonId, token), ct);
+        var seriesCall = apiExecutor.ExecuteAsync("SeriesApi", "ListSeries",
+            token => seriesApi.ListSeriesAsync(token), ct);
+
+        var tournaments = await tournamentsCall;
+        var allSeries = await seriesCall;
+
         if (tournaments.IsError)
         {
             return tournaments.Errors;
         }
 
-        var allSeries = await apiExecutor.ExecuteAsync("SeriesApi", "ListSeries",
-            token => seriesApi.ListSeriesAsync(token), ct);
         if (allSeries.IsError)
         {
             return allSeries.Errors;

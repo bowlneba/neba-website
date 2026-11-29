@@ -95,6 +95,7 @@ public sealed class AdvanceOnSquadScoresReplacedTests(AppDbContextFixture fixtur
         AdvancementJobSupport.OutcomesOf(AdvancementJobSupport.StageOf(stored, 2))
             .ShouldBe(AdvancementJobSupport.OutcomesOf(AdvancementJobSupport.StageOf(before, 2)));
         stored.Stages.ShouldAllBe(stage => stage.Status == StageStatus.Computed && !stage.IsStale);
+        run.Db.ChangeTracker.Entries().ShouldBeEmpty(); // the Series was never loaded
     }
 
     [Fact(DisplayName = "HandleAsync should advance a Survivor Stage that was waiting for scores when its squad's scores arrive")]

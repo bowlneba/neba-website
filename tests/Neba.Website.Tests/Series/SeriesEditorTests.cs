@@ -168,6 +168,22 @@ public sealed class SeriesEditorTests : IDisposable
         };
     }
 
+    [Fact(DisplayName = "The editor should ask for the bowling centers without waiting for the tournament options")]
+    public void Initialize_ShouldRequestCenters_BeforeOptionsArrive()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<CollectionResponse<SeasonTournamentResponse>>>();
+        _seasonsApi
+            .Setup(x => x.ListTournamentsInSeasonAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(pending.Task);
+
+        // Act
+        RenderCreate(Model());
+
+        // Assert
+        _centersApi.Verify(x => x.ListBowlingCentersAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     // ── Save ───────────────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Create should send the request in row order and navigate to the new Series")]

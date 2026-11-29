@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
@@ -39,34 +41,23 @@ internal sealed class SeriesAdvancement(
     /// <summary>Runs the operation with the facts read for the Series.</summary>
     public Task<ErrorOr<AdvanceResult>> RunAsync(
         SeriesId seriesId, AdvancementOperation operation, TimeSpan lockWait, CancellationToken cancellationToken)
-        => RunAsync(seriesId, operation, lockWait, null, cancellationToken);
-
-    /// <summary>
-    /// Runs the operation with the facts read for the Series. When <paramref name="needsRun"/> returns false for the loaded
-    /// Series, the facts are not read and nothing runs.
-    /// </summary>
-    public Task<ErrorOr<AdvanceResult>> RunAsync(
-        SeriesId seriesId,
-        AdvancementOperation operation,
-        TimeSpan lockWait,
-        Func<SeriesAggregate, bool>? needsRun,
-        CancellationToken cancellationToken)
-        => RunCoreAsync(seriesId, WithFacts(operation, factsReader.ReadAsync, needsRun), lockWait, cancellationToken);
+        => RunCoreAsync(seriesId, WithFacts(operation, factsReader.ReadAsync), lockWait, null, cancellationToken);
 
     /// <summary>Runs an operation that adds <paramref name="joining"/> to the Series, so the facts also name that bowler.</summary>
     public Task<ErrorOr<AdvanceResult>> RunForJoiningBowlerAsync(
         SeriesId seriesId, BowlerId joining, AdvancementOperation operation, TimeSpan lockWait, CancellationToken cancellationToken)
         => RunCoreAsync(
             seriesId,
-            WithFacts(operation, (series, token) => factsReader.ReadAsync(series, joining, token), null),
+            WithFacts(operation, (series, token) => factsReader.ReadAsync(series, joining, token)),
             lockWait,
+            null,
             cancellationToken);
 
     /// <summary>Runs an operation that reads no facts. It gets <see cref="AdvancementFacts.Empty"/>, and the reader is never called.</summary>
     public Task<ErrorOr<AdvanceResult>> RunWithoutFactsAsync(
         SeriesId seriesId, AdvancementOperation operation, TimeSpan lockWait, CancellationToken cancellationToken)
         => RunCoreAsync(
-            seriesId, WithFacts(operation, (_, _) => Task.FromResult(AdvancementFacts.Empty), null), lockWait, cancellationToken);
+            seriesId, WithFacts(operation, (_, _) => Task.FromResult(AdvancementFacts.Empty)), lockWait, null, cancellationToken);
 
     /// <summary>
     /// Runs an edit that makes its own checks and changes, some of them before the facts can be read. It gets the loaded
@@ -84,23 +75,18 @@ internal sealed class SeriesAdvancement(
             seriesId,
             (series, _) => edit(series, () => factsReader.ReadAsync(series, cancellationToken)),
             lockWait,
+            null,
             cancellationToken);
     }
 
     private Func<SeriesAggregate, CancellationToken, Task<ErrorOr<AdvanceResult>>> WithFacts(
         AdvancementOperation operation,
-        Func<SeriesAggregate, CancellationToken, Task<AdvancementFacts>> loadFacts,
-        Func<SeriesAggregate, bool>? needsRun)
+        Func<SeriesAggregate, CancellationToken, Task<AdvancementFacts>> loadFacts)
     {
         ArgumentNullException.ThrowIfNull(operation);
 
         return async (series, cancellationToken) =>
         {
-            if (needsRun is not null && !needsRun(series))
-            {
-                return AdvanceResult.None;
-            }
-
             var facts = await loadFacts(series, cancellationToken);
 
             return operation(series, facts, timeProvider.GetUtcNow());
@@ -111,12 +97,20 @@ internal sealed class SeriesAdvancement(
         SeriesId seriesId,
         Func<SeriesAggregate, CancellationToken, Task<ErrorOr<AdvanceResult>>> run,
         TimeSpan lockWait,
+        Expression<Func<SeriesAggregate, bool>>? appliesTo,
         CancellationToken cancellationToken)
     {
         using var held = await keyedLocks.TryAcquireAsync(LockKey(seriesId), lockWait, cancellationToken);
         if (held is null)
         {
             return SeriesAdvancementErrors.Busy;
+        }
+
+        // Asked under the lock too: a run ahead of this one may have just made the Series apply.
+        if (appliesTo is not null
+            && !await appDbContext.Series.AsNoTracking().Where(s => s.Id == seriesId).AnyAsync(appliesTo, cancellationToken))
+        {
+            return AdvanceResult.None;
         }
 
         // Loaded after the lock, so a run that queued behind another sees what that run saved.
@@ -224,11 +218,11 @@ internal sealed class SeriesAdvancement(
     public Task RunForTournamentAsync(TournamentId tournamentId, AdvancementOperation operation, CancellationToken cancellationToken)
         => RunForTournamentAsync(tournamentId, operation, null, cancellationToken);
 
-    /// <summary>Job entry with a pre-check: when <paramref name="needsRun"/> returns false for the Series, no facts are read.</summary>
+    /// <summary>Job entry with a pre-check: a Series that does not match <paramref name="appliesTo"/> is not loaded.</summary>
     public async Task RunForTournamentAsync(
         TournamentId tournamentId,
         AdvancementOperation operation,
-        Func<SeriesAggregate, bool>? needsRun,
+        Expression<Func<SeriesAggregate, bool>>? appliesTo,
         CancellationToken cancellationToken)
     {
         // One tournament can be a Stage of one Series and date the point list of another.
@@ -240,7 +234,8 @@ internal sealed class SeriesAdvancement(
 
         foreach (var id in seriesIds)
         {
-            EnsureJobSucceeded(await RunAsync(id, operation, JobLockWait, needsRun, cancellationToken));
+            EnsureJobSucceeded(await RunCoreAsync(
+                id, WithFacts(operation, factsReader.ReadAsync), JobLockWait, appliesTo, cancellationToken));
 
             // Each Series must be the first load in its DbContext scope.
             if (seriesIds.Count > 1)

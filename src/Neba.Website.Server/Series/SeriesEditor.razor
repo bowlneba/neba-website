@@ -217,8 +217,7 @@
     {
         _editContext = new EditContext(Model);
         _editContext.OnFieldChanged += HandleFieldChanged;
-        await LoadOptionsAsync();
-        await LoadBowlingCentersAsync();
+        await Task.WhenAll(LoadOptionsAsync(), LoadBowlingCentersAsync());
     }
 
     public void Dispose() => _editContext.OnFieldChanged -= HandleFieldChanged;
