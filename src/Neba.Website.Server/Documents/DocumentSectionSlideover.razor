@@ -51,7 +51,7 @@
     private readonly string _titleId = "neba-section-slideover-title-" + Guid.NewGuid().ToString("N");
     private ElementReference _dialog;
     private bool _wasOpen;
-    private readonly string _scrollLockId = $"neba-slideover-{Guid.NewGuid():N}";
+    private readonly string _scrollLockId = "neba-slideover-" + Guid.NewGuid().ToString("N");
 
     [Parameter, EditorRequired] public bool IsOpen { get; set; }
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
