@@ -15,7 +15,7 @@ public sealed class SeriesFinaleOrderTests
         => [.. harness.Series.Positions.Where(p => p.IsFinalist == true).OrderByDescending(p => p.Position).Select(p => p.BowlerId)];
 
     private static ErrorOr<AdvanceResult> Set(AdvancementHarness harness, IReadOnlyList<BowlerId> order, int? version = null, bool confirm = false)
-        => harness.Series.SetFinaleOrder(order, confirm, version ?? harness.Series.Version);
+        => harness.Series.SetFinaleOrder(order, confirm ? OfficialReset.Confirmed : OfficialReset.Refuse, version ?? harness.Series.Version);
 
     private static IEnumerable<BowlerId> StoredOrder(AdvancementHarness harness)
         => harness.Series.Positions.Where(p => p.FinalePosition != null).OrderBy(p => p.FinalePosition).Select(p => p.BowlerId);

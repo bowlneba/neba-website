@@ -1,5 +1,6 @@
 using ErrorOr;
 
+using Neba.Api.Features.Series.Domain;
 using Neba.Api.Messaging;
 
 namespace Neba.Api.Features.Series.SetFinaleOrder;
@@ -14,7 +15,8 @@ internal sealed class SetFinaleOrderCommandHandler(
 
         var result = await advancement.RunWithoutFactsAsync(
             command.SeriesId,
-            (series, _, _) => series.SetFinaleOrder(command.BowlerIds, command.ConfirmChangeOfficial, command.Version),
+            (series, _, _) => series.SetFinaleOrder(
+                command.BowlerIds, command.ConfirmChangeOfficial ? OfficialReset.Confirmed : OfficialReset.Refuse, command.Version),
             SeriesAdvancement.AdminLockWait,
             cancellationToken);
 

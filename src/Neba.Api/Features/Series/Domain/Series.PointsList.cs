@@ -40,7 +40,7 @@ public sealed partial class Series
     public ErrorOr<bool> SetPointsListTournament(
         TournamentId? tournamentId,
         IReadOnlyDictionary<TournamentId, StageTournamentFacts> tournaments,
-        bool confirmResetOfficial)
+        OfficialReset reset)
     {
         ArgumentNullException.ThrowIfNull(tournaments);
 
@@ -60,7 +60,7 @@ public sealed partial class Series
             return problem;
         }
 
-        if (changed && PointsListStatus == StageStatus.Official && !confirmResetOfficial)
+        if (changed && PointsListStatus == StageStatus.Official && reset == OfficialReset.Refuse)
         {
             return SeriesAdvancementErrors.PointsListConfirmationRequired;
         }
@@ -151,7 +151,7 @@ public sealed partial class Series
 
     /// <summary>Forced fold from the point list to the end, with the same confirmation rule as a Stage Recompute.</summary>
     public ErrorOr<AdvanceResult> RecomputePointsList(
-        bool confirmResetOfficial, int expectedVersion, AdvancementFacts facts, DateTimeOffset now)
+        OfficialReset reset, int expectedVersion, AdvancementFacts facts, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(facts);
 
@@ -166,7 +166,7 @@ public sealed partial class Series
             return SeriesAdvancementErrors.NoPointsList;
         }
 
-        var confirmation = ConfirmationNeeded(last.Order + 1, PointsListStatus == StageStatus.Official, confirmResetOfficial);
+        var confirmation = ConfirmationNeeded(last.Order + 1, PointsListStatus, reset);
         if (confirmation is { } error)
         {
             return error;

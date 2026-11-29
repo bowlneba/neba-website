@@ -19,7 +19,7 @@ public sealed class SeriesMakeFinaleOfficialTests
     private static AdvancementHarness Ordered(int finalistCount = FinaleHarness.FinalistCount)
     {
         var harness = FinaleHarness.PlacementPaid(finalistCount);
-        harness.Series.SetFinaleOrder(Finalists(harness), false, harness.Series.Version).IsError.ShouldBeFalse();
+        harness.Series.SetFinaleOrder(Finalists(harness), OfficialReset.Refuse, harness.Series.Version).IsError.ShouldBeFalse();
 
         return harness;
     }
@@ -178,8 +178,8 @@ public sealed class SeriesMakeFinaleOfficialTests
         changed.Reverse();
 
         // Act
-        var refused = harness.Series.SetFinaleOrder(changed, false, harness.Series.Version);
-        var confirmed = harness.Series.SetFinaleOrder(changed, true, harness.Series.Version);
+        var refused = harness.Series.SetFinaleOrder(changed, OfficialReset.Refuse, harness.Series.Version);
+        var confirmed = harness.Series.SetFinaleOrder(changed, OfficialReset.Confirmed, harness.Series.Version);
 
         // Assert
         refused.FirstError.ShouldBe(SeriesPayoutErrors.OrderConfirmationRequired);

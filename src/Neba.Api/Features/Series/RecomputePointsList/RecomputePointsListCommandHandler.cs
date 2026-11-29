@@ -1,5 +1,6 @@
 using ErrorOr;
 
+using Neba.Api.Features.Series.Domain;
 using Neba.Api.Messaging;
 
 namespace Neba.Api.Features.Series.RecomputePointsList;
@@ -13,7 +14,8 @@ internal sealed class RecomputePointsListCommandHandler(SeriesAdvancement advanc
 
         var result = await advancement.RunAsync(
             command.SeriesId,
-            (series, facts, now) => series.RecomputePointsList(command.ConfirmResetOfficial, command.Version, facts, now),
+            (series, facts, now) => series.RecomputePointsList(
+                command.ConfirmResetOfficial ? OfficialReset.Confirmed : OfficialReset.Refuse, command.Version, facts, now),
             SeriesAdvancement.AdminLockWait,
             cancellationToken);
 

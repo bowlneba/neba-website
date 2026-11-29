@@ -102,7 +102,7 @@ public sealed class SeriesPointsTournamentTests
         var facts = Facts(harness, rule == "missing" ? null : chosen);
 
         // Act
-        var result = harness.Series.SetPointsListTournament(chosen.TournamentId, facts, confirmResetOfficial: false);
+        var result = harness.Series.SetPointsListTournament(chosen.TournamentId, facts, OfficialReset.Refuse);
 
         // Assert
         result.FirstError.Code.ShouldBe(expectedCode);
@@ -119,7 +119,7 @@ public sealed class SeriesPointsTournamentTests
         var chosen = Chosen(harness);
 
         // Act
-        var result = harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), confirmResetOfficial: true);
+        var result = harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), OfficialReset.Confirmed);
 
         // Assert
         result.FirstError.ShouldBe(SeriesAdvancementErrors.PointsTournamentClosed);
@@ -135,8 +135,8 @@ public sealed class SeriesPointsTournamentTests
         var chosen = Chosen(harness);
 
         // Act
-        var unconfirmed = harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), confirmResetOfficial: false);
-        var confirmed = harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), confirmResetOfficial: true);
+        var unconfirmed = harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), OfficialReset.Refuse);
+        var confirmed = harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), OfficialReset.Confirmed);
 
         // Assert
         unconfirmed.FirstError.ShouldBe(SeriesAdvancementErrors.PointsListConfirmationRequired);
@@ -153,7 +153,7 @@ public sealed class SeriesPointsTournamentTests
         var other = BowlerId.New();
         var chosen = Chosen(harness);
         harness.SetMembersOn(chosen.EndDate, [other]);
-        harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), confirmResetOfficial: true).IsError.ShouldBeFalse();
+        harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), OfficialReset.Confirmed).IsError.ShouldBeFalse();
         UseChosen(harness, chosen, ready: true, other);
 
         // Act
@@ -177,7 +177,7 @@ public sealed class SeriesPointsTournamentTests
         var (harness, _) = Computed(StageKind.Survivor);
         var outcomes = harness.Stage(2).SurvivorOutcomes.Count;
         var chosen = Chosen(harness);
-        harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), confirmResetOfficial: false).IsError.ShouldBeFalse();
+        harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), OfficialReset.Refuse).IsError.ShouldBeFalse();
         UseChosen(harness, chosen, ready: false);
 
         // Act
@@ -198,7 +198,7 @@ public sealed class SeriesPointsTournamentTests
         // Arrange
         var (harness, listed) = Computed(StageKind.Survivor);
         var chosen = Chosen(harness);
-        harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), confirmResetOfficial: false).IsError.ShouldBeFalse();
+        harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), OfficialReset.Refuse).IsError.ShouldBeFalse();
         UseChosen(harness, chosen, ready: false);
         _ = harness.Series.RecalculatePointsList(harness.Facts, Later);
         UseChosen(harness, chosen, ready: true, listed);
@@ -219,7 +219,7 @@ public sealed class SeriesPointsTournamentTests
         // Arrange
         var (harness, listed) = Computed(StageKind.Survivor);
         var chosen = Chosen(harness);
-        harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), confirmResetOfficial: false).IsError.ShouldBeFalse();
+        harness.Series.SetPointsListTournament(chosen.TournamentId, Facts(harness, chosen), OfficialReset.Refuse).IsError.ShouldBeFalse();
         UseChosen(harness, chosen, ready: true, listed);
         _ = harness.Series.RecalculatePointsList(harness.Facts, Later);
         UseChosen(harness, chosen with { Status = TournamentStatus.Cancelled }, ready: true, listed);
@@ -254,8 +254,8 @@ public sealed class SeriesPointsTournamentTests
         var harness = AllOfficial();
 
         // Act
-        var unconfirmed = harness.Series.RecomputePointsList(false, harness.Series.Version, harness.Facts, Later);
-        var confirmed = harness.Series.RecomputePointsList(true, harness.Series.Version, harness.Facts, Later);
+        var unconfirmed = harness.Series.RecomputePointsList(OfficialReset.Refuse, harness.Series.Version, harness.Facts, Later);
+        var confirmed = harness.Series.RecomputePointsList(OfficialReset.Confirmed, harness.Series.Version, harness.Facts, Later);
 
         // Assert
         unconfirmed.FirstError.Code.ShouldBe("Series.Recompute.ConfirmationRequired");
@@ -278,7 +278,7 @@ public sealed class SeriesPointsTournamentTests
         harness.SetSquads(2, []);
 
         // Act
-        var result = harness.Series.RecomputePointsList(true, harness.Series.Version, harness.Facts, Later);
+        var result = harness.Series.RecomputePointsList(OfficialReset.Confirmed, harness.Series.Version, harness.Facts, Later);
 
         // Assert
         result.IsError.ShouldBeFalse();

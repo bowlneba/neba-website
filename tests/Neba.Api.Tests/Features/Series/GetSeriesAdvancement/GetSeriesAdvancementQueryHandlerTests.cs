@@ -649,7 +649,7 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         var ct = TestContext.Current.CancellationToken;
         var scenario = await SeedPaidFinaleScenarioAsync();
         var order = scenario.Series.Positions.Where(p => p.IsFinalist == true).OrderByDescending(p => p.Position).Select(p => p.BowlerId).ToList();
-        scenario.Series.SetFinaleOrder(order, false, scenario.Series.Version).IsError.ShouldBeFalse();
+        scenario.Series.SetFinaleOrder(order, OfficialReset.Refuse, scenario.Series.Version).IsError.ShouldBeFalse();
         await _dbContext.SaveChangesAsync(ct);
         var entered = (await ReadAsync(scenario.Series.Id)).Value;
         scenario.Series.MakeFinaleOfficial(scenario.Series.Version, Now.AddDays(3)).IsError.ShouldBeFalse();

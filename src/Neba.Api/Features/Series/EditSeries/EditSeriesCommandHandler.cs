@@ -76,7 +76,9 @@ internal sealed class EditSeriesCommandHandler(
 
                 // After the Stages are in place, so the choice is checked against them.
                 var pointsList = series.SetPointsListTournament(
-                    command.PointsListTournamentId, tournaments, command.ConfirmResetPointsList);
+                    command.PointsListTournamentId,
+                    tournaments,
+                    command.ConfirmResetPointsList ? OfficialReset.Confirmed : OfficialReset.Refuse);
                 if (pointsList.IsError)
                 {
                     return pointsList.Errors;

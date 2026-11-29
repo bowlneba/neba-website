@@ -40,7 +40,7 @@ public sealed class MakeFinaleOfficialCommandHandlerTests(AppDbContextFixture fi
         var order = stored.Positions.Where(p => p.IsFinalist == true).OrderByDescending(p => p.Position).Select(p => p.BowlerId).ToList();
         var run = _context.Harness.CreateRun(FactsReaderDoubles.Untouched());
         (await run.Run.RunWithoutFactsAsync(
-            _context.SeriesId, (series, _, _) => series.SetFinaleOrder(order, false, series.Version), AdvancementRunHarness.Wait, ct))
+            _context.SeriesId, (series, _, _) => series.SetFinaleOrder(order, OfficialReset.Refuse, series.Version), AdvancementRunHarness.Wait, ct))
             .IsError.ShouldBeFalse();
     }
 

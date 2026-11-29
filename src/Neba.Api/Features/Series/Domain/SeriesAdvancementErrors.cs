@@ -157,8 +157,12 @@ internal static class SeriesAdvancementErrors
         description: $"The reason must be {maxLength} characters or fewer.");
 
     public static Error ConfirmationRequired(
-        IReadOnlyCollection<int> officialOrders, IReadOnlyList<string>? alsoCleared = null, bool includesPointsList = false)
+        IReadOnlyCollection<int> officialOrders,
+        IReadOnlyList<string>? alsoCleared = null,
+        PointsListReset pointsList = PointsListReset.NotAffected)
     {
+        var includesPointsList = pointsList == PointsListReset.Included;
+
         var cleared = alsoCleared switch
         {
             null or { Count: 0 } => string.Empty,

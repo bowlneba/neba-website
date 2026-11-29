@@ -62,7 +62,7 @@ public sealed class SeriesPlacementPlayTests
         var facts = WithPlay(harness, PlacementPlay.Unavailable("Down."));
 
         // Act
-        var result = harness.Series.Recompute(harness.Stage(2).Id, true, harness.Series.Version, facts, AdvancementHarness.Now);
+        var result = harness.Series.Recompute(harness.Stage(2).Id, OfficialReset.Confirmed, harness.Series.Version, facts, AdvancementHarness.Now);
 
         // Assert
         result.IsError.ShouldBeFalse();

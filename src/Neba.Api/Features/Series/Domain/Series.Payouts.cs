@@ -173,7 +173,7 @@ public sealed partial class Series
 
     /// <summary>Records the finalists' finishing order. It is not public until the Finale is Official.</summary>
     public ErrorOr<AdvanceResult> SetFinaleOrder(
-        IReadOnlyList<BowlerId> bowlerIds, bool confirmChangeOfficial, int expectedVersion)
+        IReadOnlyList<BowlerId> bowlerIds, OfficialReset changeOfficial, int expectedVersion)
     {
         ArgumentNullException.ThrowIfNull(bowlerIds);
 
@@ -217,7 +217,7 @@ public sealed partial class Series
 
         if (FinaleOfficialAt is not null)
         {
-            if (!confirmChangeOfficial)
+            if (changeOfficial == OfficialReset.Refuse)
             {
                 return SeriesPayoutErrors.OrderConfirmationRequired;
             }

@@ -47,7 +47,7 @@ internal sealed class CreateSeriesCommandHandler(AppDbContext appDbContext, IFus
             return series.Errors;
         }
 
-        var pointsList = series.Value.SetPointsListTournament(command.PointsListTournamentId, tournaments, confirmResetOfficial: false);
+        var pointsList = series.Value.SetPointsListTournament(command.PointsListTournamentId, tournaments, OfficialReset.Refuse);
         if (pointsList.IsError)
         {
             return pointsList.Errors;

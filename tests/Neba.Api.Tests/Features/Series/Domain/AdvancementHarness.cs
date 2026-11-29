@@ -136,7 +136,7 @@ internal sealed class AdvancementHarness
         => Series.MakeReadyStagesOfficial(now ?? Now + Grace);
 
     public ErrorOr<AdvanceResult> Recompute(int order, bool confirm = false, int? version = null, DateTimeOffset? now = null)
-        => Series.Recompute(Stage(order).Id, confirm, version ?? Series.Version, Facts, now ?? Now);
+        => Series.Recompute(Stage(order).Id, confirm ? OfficialReset.Confirmed : OfficialReset.Refuse, version ?? Series.Version, Facts, now ?? Now);
 
     public ErrorOr<AdvanceResult> PickSquad(int order, SquadId squadId, int? version = null, DateTimeOffset? now = null)
         => Series.PickSquad(Stage(order).Id, squadId, version ?? Series.Version, Facts, now ?? Now);

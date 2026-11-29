@@ -174,8 +174,8 @@ public sealed class SeriesPointsListTests
         harness.Series.MakePointsListOfficial(harness.Series.Version, Now).IsError.ShouldBeFalse();
 
         // Act
-        var unconfirmed = harness.Series.RecomputePointsList(false, harness.Series.Version, harness.Facts, Now);
-        var confirmed = harness.Series.RecomputePointsList(true, harness.Series.Version, harness.Facts, Now);
+        var unconfirmed = harness.Series.RecomputePointsList(OfficialReset.Refuse, harness.Series.Version, harness.Facts, Now);
+        var confirmed = harness.Series.RecomputePointsList(OfficialReset.Confirmed, harness.Series.Version, harness.Facts, Now);
 
         // Assert
         unconfirmed.FirstError.Code.ShouldBe("Series.Recompute.ConfirmationRequired");

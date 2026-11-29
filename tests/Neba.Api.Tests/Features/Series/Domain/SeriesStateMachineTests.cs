@@ -375,7 +375,7 @@ public sealed class SeriesStateMachineTests
         var harness = AdvancementHarness.Create(StageKind.Qualifying).Advanced();
 
         // Act
-        var result = harness.Series.Recompute(SeriesStageId.New(), false, harness.Series.Version, harness.Facts, Now);
+        var result = harness.Series.Recompute(SeriesStageId.New(), OfficialReset.Refuse, harness.Series.Version, harness.Facts, Now);
 
         // Assert
         result.FirstError.Code.ShouldBe("Series.Advancement.StageNotFound");

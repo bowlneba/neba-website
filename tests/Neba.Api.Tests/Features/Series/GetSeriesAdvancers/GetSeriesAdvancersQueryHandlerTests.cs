@@ -333,7 +333,7 @@ public sealed class GetSeriesAdvancersQueryHandlerTests(AppDbContextFixture fixt
         {
             // Third place in the Placement Round wins the Finale.
             var order = series.Positions.Where(p => p.IsFinalist == true).OrderByDescending(p => p.Position).Select(p => p.BowlerId).ToList();
-            series.SetFinaleOrder(order, false, series.Version).IsError.ShouldBeFalse();
+            series.SetFinaleOrder(order, OfficialReset.Refuse, series.Version).IsError.ShouldBeFalse();
             await _dbContext.SaveChangesAsync(ct);
         }
 

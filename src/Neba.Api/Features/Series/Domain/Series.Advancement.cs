@@ -70,11 +70,11 @@ public sealed partial class Series
     }
 
     /// <summary>
-    /// Forced fold from a Stage to the end. Official Stages in the range need <paramref name="confirmResetOfficial"/>; they
+    /// Forced fold from a Stage to the end. Official Stages in the range need <paramref name="reset"/> confirmed; they
     /// reset to Computed and lose Stale. An Official Stage that can no longer compute resets to Computed and stays Stale. A recompute that changes nothing writes nothing.
     /// </summary>
     public ErrorOr<AdvanceResult> Recompute(
-        SeriesStageId fromStageId, bool confirmResetOfficial, int expectedVersion, AdvancementFacts facts, DateTimeOffset now)
+        SeriesStageId fromStageId, OfficialReset reset, int expectedVersion, AdvancementFacts facts, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(facts);
 
@@ -90,9 +90,9 @@ public sealed partial class Series
             return version.Errors;
         }
 
-        var resetsPointsList = PointsListStatus == StageStatus.Official && stage.Order <= (LastQualifyingStage?.Order ?? 0);
+        var reachedPointsList = stage.Order <= (LastQualifyingStage?.Order ?? 0) ? PointsListStatus : null;
 
-        if (ConfirmationNeeded(stage.Order, resetsPointsList, confirmResetOfficial) is { } confirmation)
+        if (ConfirmationNeeded(stage.Order, reachedPointsList, reset) is { } confirmation)
         {
             return confirmation;
         }
@@ -176,13 +176,15 @@ public sealed partial class Series
             firstUnofficialEarlier);
     }
 
-    private Error? ConfirmationNeeded(int fromOrder, bool resetsPointsList, bool confirmed)
+    // reachedPointsList is the point list's status when the recompute reaches it, else null.
+    private Error? ConfirmationNeeded(int fromOrder, StageStatus? reachedPointsList, OfficialReset reset)
     {
+        var resetsPointsList = reachedPointsList == StageStatus.Official;
         var officialOrders = _stages
             .Where(s => s.Order >= fromOrder && s.Status == StageStatus.Official)
             .Select(s => s.Order).Order().ToList();
 
-        if (confirmed || (officialOrders.Count == 0 && !resetsPointsList))
+        if (reset == OfficialReset.Confirmed || (officialOrders.Count == 0 && !resetsPointsList))
         {
             return null;
         }
@@ -191,7 +193,9 @@ public sealed partial class Series
             && s.Kind == StageKind.Placement && s.Status == StageStatus.Official);
 
         return SeriesAdvancementErrors.ConfirmationRequired(
-            officialOrders, reachesOfficialPlacement ? PlacementCommitments() : [], resetsPointsList);
+            officialOrders,
+            reachesOfficialPlacement ? PlacementCommitments() : [],
+            resetsPointsList ? PointsListReset.Included : PointsListReset.NotAffected);
     }
 
     // ---------- squad ----------
