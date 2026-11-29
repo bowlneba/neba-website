@@ -9,8 +9,8 @@
                 Headline="@SeriesDisplay.PointsListHeadline(PointsList)"
                 Status="@PointsList.Status"
                 ExpandLabel="@SeriesDisplay.PointsListExpandLabel(IsExpanded)"
-                IsExpanded="IsExpanded"
-                OnToggle="OnToggle"
+                IsExpanded="@IsExpanded"
+                OnToggle="@OnToggle"
                 Flags="@(HasFlags ? FlagList : null)">
     <Actions>
         @if (PointsList.CanMakeOfficial)

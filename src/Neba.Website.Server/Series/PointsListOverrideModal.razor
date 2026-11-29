@@ -2,7 +2,7 @@
 @implements IDisposable
 
 @* The point list's Add and Clear dialog. Any bowler may be added, so this one searches by name. *@
-<StageOverrideModal IsOpen="IsOpen"
+<StageOverrideModal IsOpen="@IsOpen"
                     Kind="@Kind"
                     Lead="@SeriesDisplay.PointsListOverrideLead(Kind)"
                     AskPoints="true"
@@ -12,8 +12,8 @@
                     Choices="@_choices"
                     FilterTextChanged="@SearchAsync"
                     NoResultsText="@NoResultsText"
-                    OnClose="OnClose"
-                    OnSubmitRequestedAsync="OnSubmitRequestedAsync" />
+                    OnClose="@OnClose"
+                    OnSubmitRequestedAsync="@OnSubmitRequestedAsync" />
 
 @code {
     private const int MinimumSearchLength = 3;

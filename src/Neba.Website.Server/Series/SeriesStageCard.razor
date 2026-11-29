@@ -9,8 +9,8 @@
                 Headline="@Headline"
                 Status="@Stage.Status"
                 ExpandLabel="@SeriesDisplay.ExpandLabel(IsExpanded, Stage.Order)"
-                IsExpanded="IsExpanded"
-                OnToggle="OnToggle"
+                IsExpanded="@IsExpanded"
+                OnToggle="@OnToggle"
                 Flags="@(HasFlags ? FlagList : null)">
     <Actions>
         @if (Stage.CanPickSquad)
