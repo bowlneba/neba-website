@@ -17,18 +17,58 @@ describe('NebaModal', () => {
     });
 
     describe('setBodyOverflow', () => {
-        test('should set body overflow to hidden when hidden is true', () => {
-            setBodyOverflow(true);
+        // The module keeps its locks between tests.
+        beforeEach(() => {
+            setBodyOverflow('first', false);
+            setBodyOverflow('second', false);
+        });
+
+        test('should set body overflow to hidden when a dialog takes the lock', () => {
+            setBodyOverflow('first', true);
 
             expect(document.body.style.overflow).toBe('hidden');
         });
 
-        test('should clear body overflow when hidden is false', () => {
-            document.body.style.overflow = 'hidden';
+        test('should clear body overflow when the only holder releases it', () => {
+            setBodyOverflow('first', true);
 
-            setBodyOverflow(false);
+            setBodyOverflow('first', false);
 
             expect(document.body.style.overflow).toBe('');
+        });
+
+        test('should stay locked when a dialog that holds no lock reports closed', () => {
+            setBodyOverflow('first', true);
+
+            setBodyOverflow('second', false);
+
+            expect(document.body.style.overflow).toBe('hidden');
+        });
+
+        test('should stay locked until every holder releases it', () => {
+            setBodyOverflow('first', true);
+            setBodyOverflow('second', true);
+
+            setBodyOverflow('second', false);
+
+            expect(document.body.style.overflow).toBe('hidden');
+        });
+
+        test('should release after one call however often the holder locked', () => {
+            setBodyOverflow('first', true);
+            setBodyOverflow('first', true);
+
+            setBodyOverflow('first', false);
+
+            expect(document.body.style.overflow).toBe('');
+        });
+
+        test('should leave an overflow set elsewhere alone when no lock is held', () => {
+            document.body.style.overflow = 'hidden';
+
+            setBodyOverflow('first', false);
+
+            expect(document.body.style.overflow).toBe('hidden');
         });
     });
 

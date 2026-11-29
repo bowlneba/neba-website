@@ -51,6 +51,7 @@
     private readonly string _titleId = "neba-section-slideover-title-" + Guid.NewGuid().ToString("N");
     private ElementReference _dialog;
     private bool _wasOpen;
+    private readonly string _scrollLockId = $"neba-slideover-{Guid.NewGuid():N}";
 
     [Parameter, EditorRequired] public bool IsOpen { get; set; }
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
@@ -82,7 +83,7 @@
         var wasOpen = _wasOpen;
         _wasOpen = isOpen;
 
-        await _module.InvokeVoidAsync("setBodyOverflow", isOpen);
+        await _module.InvokeVoidAsync("setBodyOverflow", _scrollLockId, isOpen);
 
         if (isOpen && !wasOpen)
         {
@@ -116,7 +117,7 @@
         try
         {
             await _module.InvokeVoidAsync("disableFocusTrap");
-            await _module.InvokeVoidAsync("setBodyOverflow", false);
+            await _module.InvokeVoidAsync("setBodyOverflow", _scrollLockId, false);
             await _module.DisposeAsync();
         }
         catch (JSDisconnectedException ex)

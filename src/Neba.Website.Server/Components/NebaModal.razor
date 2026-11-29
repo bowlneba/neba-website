@@ -193,7 +193,7 @@
         var wasOpen = _wasOpen;
         _wasOpen = isOpen;
 
-        await _module.InvokeVoidAsync("setBodyOverflow", isOpen);
+        await _module.InvokeVoidAsync("setBodyOverflow", _bodyId, isOpen);
 
         if (isOpen && !wasOpen)
         {
@@ -239,7 +239,7 @@
             try
             {
                 await _module.InvokeVoidAsync("disableFocusTrap");
-                await _module.InvokeVoidAsync("setBodyOverflow", false);
+                await _module.InvokeVoidAsync("setBodyOverflow", _bodyId, false);
                 await _module.DisposeAsync();
             }
             catch (JSDisconnectedException ex)
