@@ -43,11 +43,14 @@ public sealed class SeriesAdvancementBusyEndpointTests(AppDbContextFixture fixtu
     [InlineData("PickSquad")]
     [InlineData("CreateOverride")]
     [InlineData("RemoveOverride")]
-    [InlineData("EditPrizeFund")]
-    [InlineData("EditPayouts")]
-    [InlineData("MakeFinaleOfficial")]
-    [InlineData("SetFinaleOrder")]
-    [InlineData("ReplaceFinalist")]
+    [InlineData("EditPrizeFund", TestDisplayName = "endpoint EditPrizeFund")]
+    [InlineData("EditPayouts", TestDisplayName = "endpoint EditPayouts")]
+    [InlineData("MakeFinaleOfficial", TestDisplayName = "endpoint MakeFinaleOfficial")]
+    [InlineData("SetFinaleOrder", TestDisplayName = "endpoint SetFinaleOrder")]
+    [InlineData("ReplaceFinalist", TestDisplayName = "endpoint ReplaceFinalist")]
+    [InlineData("PointsListOfficial", TestDisplayName = "PointsListOfficial")]
+    [InlineData("PointsListRecompute", TestDisplayName = "PointsListRecompute")]
+    [InlineData("PointsListRemove", TestDisplayName = "PointsListRemove")]
     public async Task Endpoint_ShouldReturn409Busy_WhenLockIsHeld(string endpoint)
     {
         // Arrange
@@ -86,6 +89,14 @@ public sealed class SeriesAdvancementBusyEndpointTests(AppDbContextFixture fixtu
             "MakeFinaleOfficial" => SeriesApiHost.Request(
                 HttpMethod.Put, $"/series/{seriesId}/finale/official", token,
                 MakeFinaleOfficialRequestFactory.Create(seriesId)),
+            "PointsListOfficial" => SeriesApiHost.Request(
+                HttpMethod.Put, $"/series/{seriesId}/points-list/official", token,
+                MakePointsListOfficialRequestFactory.Create(seriesId)),
+            "PointsListRecompute" => SeriesApiHost.Request(
+                HttpMethod.Post, $"/series/{seriesId}/points-list/recomputations", token,
+                RecomputePointsListRequestFactory.Create(seriesId)),
+            "PointsListRemove" => SeriesApiHost.Request(
+                HttpMethod.Delete, $"/series/{seriesId}/points-list/overrides/{other}?version=0", token),
             _ => SeriesApiHost.Request(
                 HttpMethod.Delete, StageUrl(seriesId, stageId, $"overrides/{other}") + "?version=0", token),
         };

@@ -517,6 +517,80 @@ public sealed class SeriesAdvancementWriteEndpointsTests(AppDbContextFixture fix
         (await VersionAsync(scenario.Series.Id)).ShouldBe(version);
     }
 
+    [Theory(DisplayName = "The point list routes follow each caller's permissions")]
+    [InlineData("Manager", "PointsListOfficial", 409, TestDisplayName = "A Manager may mark the list Official")]
+    [InlineData("Manager", "PointsListRecompute", 204, TestDisplayName = "A Manager may recompute")]
+    [InlineData("Manager", "PointsListAdd", 403, TestDisplayName = "A Manager may not add")]
+    [InlineData("Manager", "PointsListRemove", 403, TestDisplayName = "A Manager may not remove")]
+    [InlineData("TournamentDirector", "PointsListOfficial", 409, TestDisplayName = "A Tournament Director may mark the list Official")]
+    [InlineData("TournamentDirector", "PointsListRecompute", 403, TestDisplayName = "A Tournament Director may not recompute")]
+    [InlineData("TournamentDirector", "PointsListAdd", 403, TestDisplayName = "A Tournament Director may not add")]
+    [InlineData("TournamentDirector", "PointsListRemove", 403, TestDisplayName = "A Tournament Director may not remove")]
+    [InlineData("Webmaster", "PointsListAdd", 201, TestDisplayName = "A Webmaster may add")]
+    [InlineData("Webmaster", "PointsListRemove", 204, TestDisplayName = "A Webmaster may remove")]
+    public async Task PointsListEndpoint_ShouldFollowPermissions(string who, string endpoint, int expected)
+    {
+        // Arrange
+        var scenario = await SeedAsync();
+        var token = who == "TournamentDirector" ? TournamentDirectorToken() : Token(who);
+
+        // Act
+        using var response = await CallAsync(endpoint, scenario, token);
+
+        // Assert
+        ((int)response.StatusCode).ShouldBe(expected);
+    }
+
+    [Theory(DisplayName = "The point list routes return 404 for an unknown Series")]
+    [InlineData("PointsListOfficial", TestDisplayName = "PointsListOfficial")]
+    [InlineData("PointsListRecompute", TestDisplayName = "PointsListRecompute")]
+    [InlineData("PointsListAdd", TestDisplayName = "PointsListAdd")]
+    [InlineData("PointsListRemove", TestDisplayName = "PointsListRemove")]
+    public async Task PointsListEndpoint_ShouldReturn404_WhenSeriesIsUnknown(string endpoint)
+    {
+        // Arrange
+        var scenario = await SeedAsync();
+        var seriesId = SeriesId.New().Value.ToString();
+        var token = SeriesApiHost.AdminToken();
+
+        // Act
+        using var response = endpoint switch
+        {
+            "PointsListOfficial" => await PointsListOfficialAsync(seriesId, token, 0),
+            "PointsListRecompute" => await PointsListRecomputeAsync(seriesId, token, 0),
+            "PointsListAdd" => await PointsListAddAsync(seriesId, token, scenario.Ninth.Value.ToString(), 0),
+            _ => await PointsListRemoveAsync(seriesId, token, Ulid.NewUlid().ToString(), 0),
+        };
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Theory(DisplayName = "The point list routes return 409 for a stale Version and change nothing")]
+    [InlineData("PointsListOfficial", TestDisplayName = "PointsListOfficial")]
+    [InlineData("PointsListRecompute", TestDisplayName = "PointsListRecompute")]
+    [InlineData("PointsListAdd", TestDisplayName = "PointsListAdd")]
+    public async Task PointsListEndpoint_ShouldReturn409_WhenVersionIsStale(string endpoint)
+    {
+        // Arrange
+        var scenario = await SeedAsync();
+        var version = await VersionAsync(scenario.Series.Id);
+        var stale = version + 5;
+        var token = SeriesApiHost.AdminToken();
+
+        // Act
+        using var response = endpoint switch
+        {
+            "PointsListOfficial" => await PointsListOfficialAsync(scenario.Id, token, stale),
+            "PointsListRecompute" => await PointsListRecomputeAsync(scenario.Id, token, stale),
+            _ => await PointsListAddAsync(scenario.Id, token, scenario.Ninth.Value.ToString(), stale),
+        };
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await VersionAsync(scenario.Series.Id)).ShouldBe(version);
+    }
+
     // ---- PUT /series/{id}/stages/{stageId}/official ----
 
     private static string TournamentDirectorToken()
