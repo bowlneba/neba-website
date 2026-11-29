@@ -11,7 +11,7 @@ public sealed partial class Series
     public TournamentId? PointsListTournamentId { get; private set; }
 
     /// <summary>The point list's state. It sits between the Qualifying Stages and the Survivor Stages.</summary>
-    public StageStatus PointsListStatus { get; internal set; } = StageStatus.Pending;
+    public StageStatus PointsListStatus { get; private set; } = StageStatus.Pending;
 
     /// <summary>When the point list was computed. Null while pending.</summary>
     public DateTimeOffset? PointsListComputedAt { get; private set; }
