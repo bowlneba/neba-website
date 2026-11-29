@@ -51,6 +51,19 @@ export function focusElement(element) {
     element.focus({ preventScroll: true });
 }
 
+/**
+ * Moves focus into a dialog that just opened. Leaves it alone when it is already inside: this call crosses the
+ * circuit, so the user may have started typing in a field, and taking focus then would lose their input.
+ * @param {HTMLElement | null} dialog - The dialog element.
+ */
+export function focusDialog(dialog) {
+    if (dialog?.contains(document.activeElement)) {
+        return;
+    }
+
+    focusElement(dialog);
+}
+
 /** @type {HTMLElement | null} */
 let returnFocusElement = null;
 

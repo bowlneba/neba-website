@@ -60,7 +60,7 @@ public sealed class NebaModalTests : IDisposable
             .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => { })));
 
         // Assert
-        _modalModuleInterop.VerifyInvoke("focusElement", 1);
+        _modalModuleInterop.VerifyInvoke("focusDialog", 1);
         _modalModuleInterop.VerifyInvoke("enableFocusTrap", 1);
     }
 
@@ -368,7 +368,7 @@ public sealed class NebaModalTests : IDisposable
         await cut.InvokeAsync(js.CompleteImport);
 
         // Assert
-        js.Calls.ShouldContain("focusElement");
+        js.Calls.ShouldContain("focusDialog");
         js.Calls.ShouldContain("enableFocusTrap");
     }
 

@@ -242,7 +242,8 @@ test.describe('Series standings for visitors', () => {
   test('on a phone width, the page does not scroll sideways', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await visit(page, MOCK_FINALE_DONE_ID, testInfo);
-    await expect(page.getByTestId('series-standings')).toBeVisible();
+    // neba-data-table.js applies the phone layout a frame after the table renders.
+    await expect(page.getByTestId('series-standings').locator('table').first()).toHaveAttribute('data-compact', 'expandable');
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

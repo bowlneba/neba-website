@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, jest } from '@jest/globals';
-import { setBodyOverflow, focusElement, enableFocusTrap, disableFocusTrap, rememberFocus, restoreFocus } from './NebaModal.razor.js';
+import { setBodyOverflow, focusElement, focusDialog, enableFocusTrap, disableFocusTrap, rememberFocus, restoreFocus } from './NebaModal.razor.js';
 
 /**
  * Makes an element appear "visible" to isFocusable by overriding getClientRects
@@ -89,6 +89,38 @@ describe('NebaModal', () => {
 
         test('should return early without throwing when focus is not a function', () => {
             expect(() => focusElement({ focus: 'not-a-function' })).not.toThrow();
+        });
+    });
+
+    describe('focusDialog', () => {
+        function buildDialog() {
+            const dialog = document.createElement('div');
+            dialog.tabIndex = -1;
+            const input = document.createElement('input');
+            dialog.appendChild(input);
+            document.body.appendChild(dialog);
+            return { dialog, input };
+        }
+
+        test('should focus the dialog when focus is outside it', () => {
+            const { dialog } = buildDialog();
+
+            focusDialog(dialog);
+
+            expect(document.activeElement).toBe(dialog);
+        });
+
+        test('should leave focus on a field the user already reached inside the dialog', () => {
+            const { dialog, input } = buildDialog();
+            input.focus();
+
+            focusDialog(dialog);
+
+            expect(document.activeElement).toBe(input);
+        });
+
+        test('should return early without throwing when the dialog is null', () => {
+            expect(() => focusDialog(null)).not.toThrow();
         });
     });
 
