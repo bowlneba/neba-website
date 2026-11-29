@@ -164,6 +164,8 @@ internal sealed class LegacyPlacementPlaySource(
     private sealed record LegacyRows(bool TournamentExists, List<MatchRow> Matches, List<BlockRow> Blocks);
 
     // Properties, not constructor parameters, so Dapper converts whatever integer width the columns have.
+    // Dapper sets these through reflection, so the analyzer sees no writes. The setters are needed.
+#pragma warning disable S1144 // Dapper fills these row properties by reflection.
     private sealed class MatchRow
     {
         public int BowlerId { get; init; }
@@ -179,6 +181,7 @@ internal sealed class LegacyPlacementPlaySource(
         public int Games { get; init; }
         public int HighGame { get; init; }
     }
+#pragma warning restore S1144
 }
 
 internal static partial class LegacyPlacementPlayLogMessages

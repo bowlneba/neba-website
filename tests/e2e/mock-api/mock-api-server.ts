@@ -1095,14 +1095,15 @@ function mockPlacementAdvancers(state: AdvState): object[] {
 function mockChampion(state: AdvState): object | null {
   if (!state.stages.some((s) => s.kind === 'Placement' && s.status === 'Official')) return null;
 
-  const winner = state.noFinale
-    ? state.positions.find((p) => p.position === 1)
-    : state.finaleOfficialAt ? state.positions.find((p) => p.finalePosition === 1) : undefined;
+  let winner;
+  if (state.noFinale) winner = state.positions.find((p) => p.position === 1);
+  else if (state.finaleOfficialAt) winner = state.positions.find((p) => p.finalePosition === 1);
 
   return winner ? { bowlerId: winner.bowlerId, bowlerName: winner.bowlerName } : null;
 }
 
-const ADV_PATH = /^\/series\/([^/]+)\/(advancement|advancers|prize-fund|payouts|stages\/([^/]+)\/(results|squads|recomputations|squad|overrides|official)(?:\/([^/]+))?)$/;
+// The stage action is checked by the handlers, so any word matches here; an unknown one gets the same answer as a miss.
+const ADV_PATH = /^\/series\/([^/]+)\/(advancement|advancers|prize-fund|payouts|stages\/([^/]+)\/([a-z]+)(?:\/([^/]+))?)$/;
 
 function resolveAdvancementRoute(pathname: string): object | null {
   const match = ADV_PATH.exec(pathname);
@@ -1232,7 +1233,8 @@ function handlePointsListOverride(res: ServerResponse, state: AdvState, input: R
   if (isAdd) state.pointsList.entries.push({ bowlerId, bowlerName, points: points ?? 0 });
   else state.pointsList.entries = state.pointsList.entries.filter((e) => e.bowlerId !== bowlerId);
 
-  (state.pointsList.overrides ??= []).push({
+  state.pointsList.overrides ??= [];
+  state.pointsList.overrides.push({
     overrideId, bowlerId, bowlerName, kind: isAdd ? 'Add' : 'Clear', points,
     reason: advField<string>(input, 'reason') ?? '', createdBy: MOCK_ADVANCEMENT_ADMIN_ID, createdAt: ADV_COMPUTED_AT, applied: true,
   });

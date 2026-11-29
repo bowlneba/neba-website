@@ -83,7 +83,6 @@ test.describe('series-payouts help screenshots', () => {
     await panel.screenshot({ path: shot('finale-panel') });
     await panel.getByRole('button', { name: /^Replace / }).first().click();
     await expect(page.getByTestId('replace-effect')).toBeVisible();
-    await page.waitForTimeout(500);
     await page.screenshot({ path: shot('replace'), animations: 'disabled' });
   });
 
@@ -94,12 +93,11 @@ test.describe('series-payouts help screenshots', () => {
       const select = page.getByLabel(`${place} place`);
       await select.selectOption((await select.locator('option').nth(index).getAttribute('value')) as string);
     }
-    await page.waitForTimeout(500);
+    await expect(page.getByTestId('order-save')).toBeEnabled();
     await page.screenshot({ path: shot('finishing-order'), animations: 'disabled' });
     await page.getByTestId('order-save').click();
     await page.getByTestId('finale-mark-official').click();
     await expect(page.getByText('Mark the Finale official?')).toBeVisible();
-    await page.waitForTimeout(500);
     await page.screenshot({ path: shot('mark-finale'), animations: 'disabled' });
     await cancel(page).click();
   });
@@ -110,7 +108,6 @@ test.describe('series-payouts help screenshots', () => {
     await card.screenshot({ path: shot('admin-standings') });
     await card.getByRole('button', { name: 'Edit payouts' }).click();
     await expect(page.getByTestId('edit-payouts-save')).toBeVisible();
-    await page.waitForTimeout(500);
     await page.screenshot({ path: shot('edit-payouts'), animations: 'disabled' });
   });
 
@@ -118,7 +115,6 @@ test.describe('series-payouts help screenshots', () => {
     await open(page, MOCK_FINALE_DONE_ID);
     await page.getByTestId('series-stage-card').nth(3).getByTestId('stage-recompute').click();
     await expect(confirm(page)).toBeVisible();
-    await page.waitForTimeout(500);
     await page.screenshot({ path: shot('recompute-confirm'), animations: 'disabled' });
     await cancel(page).click();
   });
@@ -139,7 +135,6 @@ test.describe('series-payouts help screenshots', () => {
     }
     await page.getByTestId('order-save').click();
     await expect(page.getByText('Change an official result?')).toBeVisible();
-    await page.waitForTimeout(500);
     await page.screenshot({ path: shot('change-order-confirm'), animations: 'disabled' });
   });
 
@@ -147,7 +142,6 @@ test.describe('series-payouts help screenshots', () => {
     await open(page, MOCK_PAYOUTS_ID);
     await page.getByTestId('series-stage-card').nth(3).getByTestId('stage-make-official').click();
     await expect(page.getByTestId('payout-missing')).toBeVisible();
-    await page.waitForTimeout(500);
     await page.screenshot({ path: shot('mark-missing'), animations: 'disabled' });
     await cancel(page).click();
   });

@@ -186,15 +186,15 @@ public sealed partial class Series
         ArgumentNullException.ThrowIfNull(facts);
 
         var target = PointsListOverrideTarget(expectedVersion);
-        if (target.IsError)
-        {
-            return target.Errors;
-        }
 
-        return (_fieldEntries.Exists(e => e.BowlerId == bowlerId), _pointsListOverrides.Exists(o => o.BowlerId == bowlerId)) switch
+        return (
+            target.IsError,
+            _fieldEntries.Exists(e => e.BowlerId == bowlerId),
+            _pointsListOverrides.Exists(o => o.BowlerId == bowlerId)) switch
         {
-            (true, _) => SeriesAdvancementErrors.BowlerAlreadyInField,
-            (_, true) => SeriesAdvancementErrors.OverrideExists,
+            (true, _, _) => target.Errors,
+            (_, true, _) => SeriesAdvancementErrors.BowlerAlreadyInField,
+            (_, _, true) => SeriesAdvancementErrors.OverrideExists,
             _ => ApplyPointsListOverride(OverrideKind.Add, bowlerId, points, reason, createdBy, facts, now),
         };
     }
@@ -207,15 +207,15 @@ public sealed partial class Series
         ArgumentNullException.ThrowIfNull(facts);
 
         var target = PointsListOverrideTarget(expectedVersion);
-        if (target.IsError)
-        {
-            return target.Errors;
-        }
 
-        return (_pointsListOverrides.Exists(o => o.BowlerId == bowlerId), _fieldEntries.Exists(e => e.IsBackfill && e.BowlerId == bowlerId)) switch
+        return (
+            target.IsError,
+            _pointsListOverrides.Exists(o => o.BowlerId == bowlerId),
+            _fieldEntries.Exists(e => e.IsBackfill && e.BowlerId == bowlerId)) switch
         {
-            (true, _) => SeriesAdvancementErrors.OverrideExists,
-            (_, false) => SeriesAdvancementErrors.BowlerNotInSlot,
+            (true, _, _) => target.Errors,
+            (_, true, _) => SeriesAdvancementErrors.OverrideExists,
+            (_, _, false) => SeriesAdvancementErrors.BowlerNotInSlot,
             _ => ApplyPointsListOverride(OverrideKind.Clear, bowlerId, null, reason, createdBy, facts, now),
         };
     }

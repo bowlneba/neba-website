@@ -77,27 +77,19 @@ internal static class SeriesAdvancementRules
     {
         ArgumentNullException.ThrowIfNull(chosen);
 
-        if (chosen.SeasonId != seasonId)
-        {
-            return SeriesAdvancementErrors.PointsTournamentNotInSeason;
-        }
-
-        if (!chosen.StatsEligible)
-        {
-            return SeriesAdvancementErrors.PointsTournamentNotStatsEligible;
-        }
-
-        if (chosen.Status == TournamentStatus.Cancelled)
-        {
-            return SeriesAdvancementErrors.PointsTournamentCancelled;
-        }
-
+        // Checked in order: the first true condition names the problem.
         return (
+            chosen.SeasonId != seasonId,
+            !chosen.StatsEligible,
+            chosen.Status == TournamentStatus.Cancelled,
             chosen.TournamentId != lastQualifyingId && chosen.EndDate < lastQualifyingEnd,
             finalsStart is { } start && chosen.EndDate >= start) switch
         {
-            (true, _) => SeriesAdvancementErrors.PointsTournamentBeforeLastQualifying,
-            (_, true) => SeriesAdvancementErrors.PointsTournamentNotBeforeFinals,
+            (true, _, _, _, _) => SeriesAdvancementErrors.PointsTournamentNotInSeason,
+            (_, true, _, _, _) => SeriesAdvancementErrors.PointsTournamentNotStatsEligible,
+            (_, _, true, _, _) => SeriesAdvancementErrors.PointsTournamentCancelled,
+            (_, _, _, true, _) => SeriesAdvancementErrors.PointsTournamentBeforeLastQualifying,
+            (_, _, _, _, true) => SeriesAdvancementErrors.PointsTournamentNotBeforeFinals,
             _ => null,
         };
     }
