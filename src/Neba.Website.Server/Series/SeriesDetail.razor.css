@@ -162,3 +162,13 @@
 .series-detail__standings { padding: 0; border: 1px solid var(--neba-border); border-radius: var(--neba-radius-lg); }
 .series-detail__sum { display: flex; justify-content: space-between; padding: 0.625rem 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .series-detail__edit-payouts { margin-bottom: 0.75rem; }
+
+.series-detail__inline-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--neba-blue-600);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}

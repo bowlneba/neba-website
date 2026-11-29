@@ -106,7 +106,7 @@ test.describe('Series payouts at Mark official', () => {
     await expect(page.getByTestId('payout-missing')).toContainText('No amount is set for 3rd, 4th.');
     await expect(confirm).toBeDisabled();
 
-    await page.getByRole('link', { name: 'Set it in the prize fund.' }).click();
+    await page.getByRole('button', { name: 'Set it in the prize fund.' }).click();
     await amount(page, '3rd').fill('200');
     await amount(page, '4th').fill('150');
     await save(page).click();

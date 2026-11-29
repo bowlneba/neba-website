@@ -353,8 +353,6 @@ else
                           OnClose="@(() => _isOrderOpen = false)"
                           OnSubmitRequestedAsync="SubmitOrderAsync" />
 
-        <DirtyFormGuard IsDirty="@(_payoutDialog?.Amounts.IsChanged == true)" />
-
         <ConfirmActionModal IsOpen="@(_payoutDialog is not null)"
                             Title="@(_payoutDialog?.IsFinale == true ? SeriesDisplay.MarkFinaleTitle : SeriesDisplay.MarkPlacementTitle)"
                             Message="@PayoutDialogMessage"
@@ -377,7 +375,8 @@ else
                         No amount is set for @SeriesDisplay.Ordinals(dialog.Amounts.MissingPositions).
                         @if (_canManagePayouts)
                         {
-                            <a href="@PrizeFundHref">Set it in the prize fund.</a>
+                            @* A button, not a link: a link leaves through enhanced navigation, which the unsaved-changes guard never sees. *@
+                            <button type="button" class="series-detail__inline-link" @onclick="OpenPrizeFund">Set it in the prize fund.</button>
                         }
                         else
                         {
@@ -398,6 +397,9 @@ else
                             CancelLabel="Keep editing"
                             OnConfirm="DiscardPayoutDialog"
                             OnCancel="@(() => _isDiscardPayoutsOpen = false)" />
+
+        @* After the payout dialog, so its "leave this page?" prompt opens in front of it. *@
+        <DirtyFormGuard IsDirty="@(_payoutDialog?.Amounts.IsChanged == true)" />
     }
 }
 
@@ -442,6 +444,7 @@ else
     private string PageTitleText => _model?.Name ?? "Series";
     private string EditHref => "/series/" + Id + "/edit";
     private string PrizeFundHref => "/series/" + Id + "/prize-fund";
+    private void OpenPrizeFund() => Navigation.NavigateTo(PrizeFundHref);
     private string DeleteMessage => "\"" + (_model?.Name ?? string.Empty) + "\" will be deleted. Its tournaments stay on the schedule.";
 
     protected override async Task OnParametersSetAsync()
