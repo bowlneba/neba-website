@@ -1348,6 +1348,35 @@ Phase 1 stores the configuration, phase 2 computes the field and each Stage's ou
 
 ---
 
+### Placement Play
+
+**Definition**: How the bowlers did in the Placement Round's tournament beyond their finishing places: how far each got in match play, and each bowler's highest qualifying block.
+
+**Rules**:
+
+1. It orders the Series Positions; it is not stored
+2. When it cannot be read, nothing is calculated or saved
+
+**In Code**: `PlacementPlay` (`MatchPlay`, `Blocks`, `Problem`).
+
+---
+
+### Match Play Finish
+
+**Definition**: Where a bowler's match play ended: the number of bowlers left at that round, and the score from the match lost (the champion's from the last match won). The score is absent when none was recorded, as in a Baker final.
+
+**In Code**: `MatchPlayFinish` (`Round`, `Score`, `ChampionRound`).
+
+---
+
+### Qualifying Block
+
+**Definition**: A bowler's highest qualifying block in a tournament and that block's high game. It ranks Placement Round bowlers who have no finishing place.
+
+**In Code**: `QualifyingBlock` (`Score`, `HighGame`).
+
+---
+
 ### Advancing Count
 
 **Definition**: How many bowlers (or teams) a Stage sends on.
