@@ -8,6 +8,7 @@ import {
   MOCK_ADVANCEMENT_OVERRIDES_ID,
   MOCK_ADVANCEMENT_REVIEW_ID,
   MOCK_ADVANCEMENT_SQUAD_ID,
+  MOCK_POINTS_LIST_ID,
   perProjectAdvancementSeriesId,
 } from '../mock-api/mock-api-server';
 
@@ -148,5 +149,27 @@ test.describe('series-advancement help screenshots', () => {
     await page.goto(`/series/${id}/edit`);
     await page.waitForSelector('[data-testid="stage-remove-cancelled"]');
     await page.screenshot({ path: shot('cancelled-stage-edit'), fullPage: true });
+  });
+
+  test('the point list changes', async ({ page }) => {
+    await open(page, MOCK_POINTS_LIST_ID, ADMIN);
+    const list = page.getByTestId('series-points-list-card');
+    const toggle = list.locator('.series-expander');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(list.getByTestId('points-list-add-bowler')).toBeVisible();
+    await list.screenshot({ path: shot('point-list-controls'), animations: 'disabled' });
+
+    const cancel = () => page.getByTestId('stage-override-cancel').click();
+    await list.getByTestId('points-list-add-bowler').click();
+    await expect(page.getByTestId('stage-override-modal')).toBeVisible();
+    await page.waitForTimeout(500); // the pop-up fades in
+    await page.screenshot({ path: shot('point-list-add'), animations: 'disabled' });
+    await cancel();
+
+    await list.getByTestId('points-list-clear').first().click();
+    await expect(page.getByTestId('stage-override-modal')).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: shot('point-list-clear'), animations: 'disabled' });
+    await cancel();
   });
 });

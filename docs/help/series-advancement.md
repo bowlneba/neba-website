@@ -188,9 +188,33 @@ The tournament computes once the squad has scores. You can also pick a squad on 
 
 These work while the list is Computed. An Official list rejects them: run a confirmed Recompute first. Each change needs a reason of up to 500 characters, shows in the list's **Admin overrides** table, and lasts until someone removes it.
 
-- **Add bowler.** Search by name for any bowler who is not already in the field, and type their points. An added bowler fills a vacancy, so the website adds only enough others to fill what is left. You can add more than there are vacancies.
-- **Clear.** Takes a bowler off the list and bars them from it. The next bowler in points takes the spot.
-- **Remove override.** Undoes either change.
+![The point list with Add bowler and Clear](images/series-advancement/point-list-controls.png)
+
+### Add a bowler to the point list
+
+1. Open the point list and click **Add bowler**.
+2. Type at least three letters of the name and pick the bowler. Bowlers already in the field are not listed.
+3. Type their Bowler of the Year points and a reason.
+4. Click **Add bowler**.
+
+![The Add bowler dialog for the point list](images/series-advancement/point-list-add.png)
+
+An added bowler fills a vacancy, so the website adds only enough others to fill what is left. You can add more than there are vacancies. If you change the search after picking a bowler, pick again.
+
+### Clear a bowler from the point list
+
+1. Click **Clear** on the bowler's row.
+2. Type a reason.
+3. Click **Clear slot**.
+
+![The Clear dialog for the point list](images/series-advancement/point-list-clear.png)
+
+The bowler is barred from the list, and the next bowler in points takes the spot.
+
+### Remove a point list override
+
+1. In the list's **Admin overrides** table, click **Remove override**.
+2. Confirm. This undoes the add or the clear.
 
 ## Change the Qualifying field (Admin and Webmaster)
 
