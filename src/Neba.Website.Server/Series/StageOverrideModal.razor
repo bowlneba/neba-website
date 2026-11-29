@@ -75,7 +75,7 @@
                 @if (AsksPoints)
                 {
                     <div class="stage-override__field">
-                        <FormLabel TargetId="override-points" For="@(() => _model.Points)" Required="true">Bowler of the Year points</FormLabel>
+                        <FormLabel TValue="int?" TargetId="override-points" Required="true">Bowler of the Year points</FormLabel>
                         <InputNumber id="override-points" @bind-Value="_model.Points" class="neba-input" min="1" aria-describedby="override-points-error" />
                         <NebaValidationMessage For="@(() => _model.Points)" Id="override-points-error" Class="stage-override__error" />
                     </div>
