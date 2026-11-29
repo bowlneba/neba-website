@@ -115,6 +115,19 @@ public sealed class SeriesListTests : IDisposable
         cut.Markup.ShouldContain("Past Series");
     }
 
+    [Fact(DisplayName = "Should head the page Tournament Series")]
+    public void Render_ShouldShowHeading()
+    {
+        // Arrange
+        SetupList(Current());
+
+        // Act
+        var cut = _ctx.Render<SeriesList>();
+
+        // Assert
+        cut.Find("h1").TextContent.Trim().ShouldBe("Tournament Series");
+    }
+
     [Fact(DisplayName = "Should hide the Past Series heading when there are none")]
     public void Render_ShouldHidePastHeading_WhenNoPastSeries()
     {

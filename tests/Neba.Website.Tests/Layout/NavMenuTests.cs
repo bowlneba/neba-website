@@ -153,6 +153,16 @@ public sealed class NavMenuTests : IDisposable
             .ShouldBe([("Inductees", "hall-of-fame"), ("Points Standings", "hall-of-fame/points")]);
     }
 
+    [Fact(DisplayName = "The Series link should read Vincent Hall Memorial Series")]
+    public void Render_ShouldNameTheSeriesLink()
+    {
+        // Act
+        var cut = _ctx.Render<NavMenu>();
+
+        // Assert
+        cut.Find("a.neba-dropdown-link[href='series']").TextContent.Trim().ShouldBe("Vincent Hall Memorial Series");
+    }
+
     [Fact(DisplayName = "Inductees link should be active only on the Hall of Fame page, not on the points page")]
     public void Render_ShouldMarkInducteesInactive_WhenOnPointsPage()
     {
