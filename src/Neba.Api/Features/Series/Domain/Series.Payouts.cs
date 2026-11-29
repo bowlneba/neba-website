@@ -33,22 +33,9 @@ public sealed partial class Series
             return version.Errors;
         }
 
-        List<Error> invalid = [];
-        if (amounts.Any(a => !SeriesPayoutRules.IsValidPosition(a.Position)))
-        {
-            invalid.Add(SeriesPayoutErrors.PositionInvalid);
-        }
-
-        if (amounts.Any(a => !SeriesPayoutRules.IsValidAmount(a.Amount)))
-        {
-            invalid.Add(SeriesPayoutErrors.AmountInvalid);
-        }
-
-        if (amounts.DistinctBy(a => a.Position).Count() != amounts.Count)
-        {
-            invalid.Add(SeriesPayoutErrors.DuplicatePosition);
-        }
-
+        var invalid = Problems(
+            amounts.SelectMany(a => SeriesPrize.Problems(a.Position, a.Amount)),
+            amounts.Select(a => a.Position));
         if (invalid.Count > 0)
         {
             return invalid;
@@ -294,19 +281,17 @@ public sealed partial class Series
     }
 
     private static List<Error> ValidatePayoutAmounts(IReadOnlyList<SeriesPayoutAmountDefinition> amounts)
+        => Problems(
+            amounts.SelectMany(a => SeriesPayout.Problems(a.Position, a.Amount)),
+            amounts.Select(a => a.Position));
+
+    // The children own the rules for one entry; only the list as a whole is checked here. Each problem is named once.
+    private static List<Error> Problems(IEnumerable<Error> entryProblems, IEnumerable<int> positions)
     {
-        List<Error> invalid = [];
-        if (amounts.Any(a => !SeriesPayoutRules.IsValidPosition(a.Position)))
-        {
-            invalid.Add(SeriesPayoutErrors.PositionInvalid);
-        }
+        List<Error> invalid = [.. entryProblems.DistinctBy(e => e.Code).OrderByDescending(e => e == SeriesPayoutErrors.PositionInvalid)];
 
-        if (amounts.Any(a => !SeriesPayoutRules.IsValidAmount(a.Amount)))
-        {
-            invalid.Add(SeriesPayoutErrors.AmountInvalid);
-        }
-
-        if (amounts.DistinctBy(a => a.Position).Count() != amounts.Count)
+        var listed = positions.ToList();
+        if (listed.Distinct().Count() != listed.Count)
         {
             invalid.Add(SeriesPayoutErrors.DuplicatePosition);
         }

@@ -23,15 +23,30 @@ public sealed class SeriesPayout
 
     internal static ErrorOr<SeriesPayout> Create(int position, BowlerId bowlerId, decimal amount)
     {
-        if (!SeriesPayoutRules.IsValidPosition(position))
+        var problems = Problems(position, amount);
+        if (problems.Count > 0)
         {
-            return SeriesPayoutErrors.PositionInvalid;
+            return problems;
         }
 
-        var created = new SeriesPayout { Position = position, BowlerId = bowlerId };
-        var changed = created.ChangeAmount(amount);
+        return new SeriesPayout { Position = position, BowlerId = bowlerId, Amount = amount };
+    }
 
-        return changed.IsError ? changed.Errors : created;
+    /// <summary>What is wrong with the position and amount. Empty when both are valid.</summary>
+    internal static List<Error> Problems(int position, decimal amount)
+    {
+        List<Error> problems = [];
+        if (!SeriesPayoutRules.IsValidPosition(position))
+        {
+            problems.Add(SeriesPayoutErrors.PositionInvalid);
+        }
+
+        if (!SeriesPayoutRules.IsValidAmount(amount))
+        {
+            problems.Add(SeriesPayoutErrors.AmountInvalid);
+        }
+
+        return problems;
     }
 
     internal ErrorOr<Updated> ChangeAmount(decimal amount)

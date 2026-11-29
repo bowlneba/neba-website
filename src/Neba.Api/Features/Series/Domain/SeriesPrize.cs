@@ -16,15 +16,30 @@ public sealed class SeriesPrize
 
     internal static ErrorOr<SeriesPrize> Create(int position, decimal amount)
     {
-        if (!SeriesPayoutRules.IsValidPosition(position))
+        var problems = Problems(position, amount);
+        if (problems.Count > 0)
         {
-            return SeriesPayoutErrors.PositionInvalid;
+            return problems;
         }
 
-        var created = new SeriesPrize { Position = position };
-        var changed = created.ChangeAmount(amount);
+        return new SeriesPrize { Position = position, Amount = amount };
+    }
 
-        return changed.IsError ? changed.Errors : created;
+    /// <summary>What is wrong with the position and amount. Empty when both are valid.</summary>
+    internal static List<Error> Problems(int position, decimal amount)
+    {
+        List<Error> problems = [];
+        if (!SeriesPayoutRules.IsValidPosition(position))
+        {
+            problems.Add(SeriesPayoutErrors.PositionInvalid);
+        }
+
+        if (!SeriesPayoutRules.IsValidAmount(amount))
+        {
+            problems.Add(SeriesPayoutErrors.AmountInvalid);
+        }
+
+        return problems;
     }
 
     internal ErrorOr<Updated> ChangeAmount(decimal amount)
