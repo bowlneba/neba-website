@@ -37,7 +37,8 @@ public sealed class GetPrizeFundEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var payout = SavedPayoutDtoFactory.Create(amount: 175m);
+        var payout = SavedPayoutDtoFactory.Create(
+            bowlerId: new Neba.Api.Features.Bowlers.Domain.BowlerId("01000000000000000000000009"), amount: 175m);
         var fund = PrizeFundDtoFactory.Create(
             version: 7,
             expectedPositionCount: 12,
@@ -57,16 +58,7 @@ public sealed class GetPrizeFundEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(200);
-        var response = endpoint.Response;
-        response.Version.ShouldBe(7);
-        response.ExpectedPositionCount.ShouldBe(12);
-        response.FinalistCount.ShouldBe(4);
-        var rows = response.Positions.ToList();
-        rows.Select(row => (row.Position, row.Amount)).ShouldBe([(5, 200m), (6, null)]);
-        rows[0].Payout!.BowlerId.ShouldBe(payout.BowlerId.Value.ToString());
-        rows[0].Payout!.BowlerName.ShouldBe(payout.BowlerName);
-        rows[0].Payout!.Amount.ShouldBe(175m);
-        rows[1].Payout.ShouldBeNull();
+        await Verify(endpoint.Response);
     }
 
     [Fact(DisplayName = "HandleAsync should return 404 when the Series does not exist")]
