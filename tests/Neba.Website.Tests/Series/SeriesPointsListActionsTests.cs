@@ -391,4 +391,29 @@ public sealed class SeriesPointsListActionsTests : IDisposable
         // Assert
         cut.FindAll(".neba-autocomplete-option").ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "Changing the search text should drop the earlier matches at once")]
+    public async Task Add_ShouldDropEarlierMatches_WhenTheSearchTextChanges()
+    {
+        // Arrange
+        using var search = new StubApiResponse<CollectionResponse<BowlerSearchResponse>>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = HttpStatusCode.OK,
+            Content = new CollectionResponse<BowlerSearchResponse> { Items = [new BowlerSearchResponse { BowlerId = "b9", Name = "Nia New" }] },
+        };
+        _host.Bowlers.Setup(x => x.SearchBowlersAsync("Nia", It.IsAny<CancellationToken>())).ReturnsAsync(search);
+        var cut = RenderList(PointsListResponseFactory.Create(entries: []));
+        await ExpandAsync(cut);
+        await cut.Find("[data-testid='points-list-add-bowler']").ClickAsync();
+        await cut.Find("[data-testid='stage-override-bowler'] input").FocusAsync();
+        await cut.Find("[data-testid='stage-override-bowler'] input").InputAsync("Nia");
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".neba-autocomplete-option").ShouldHaveSingleItem());
+
+        // Act: too short to search, so nothing replaces the old matches
+        await cut.InvokeAsync(() => cut.Find("[data-testid='stage-override-bowler'] input").Input("Ze"));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".neba-autocomplete-option").ShouldBeEmpty());
+    }
 }

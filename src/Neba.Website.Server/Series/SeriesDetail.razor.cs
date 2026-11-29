@@ -296,7 +296,7 @@ public partial class SeriesDetail
     // ---- Settling a write ----
 
     /// <summary>
-    /// 2xx: toast and reload. 409: toast the API's reason and reload (the caller's dialog closes). Anything else is
+    /// 2xx: toast and reload. 409 from an out-of-date page: toast the API's reason and reload (the caller's dialog closes). Anything else is
     /// <see cref="WriteOutcome.Failed"/>, and the caller shows it.
     /// </summary>
     private async Task<WriteOutcome> SettleWriteAsync(ErrorOr<Success> result, string successTitle, string successMessage)
@@ -308,9 +308,9 @@ public partial class SeriesDetail
             return WriteOutcome.Saved;
         }
 
-        // Match play that cannot be read is also a 409, but the page is not out of date: the caller shows it as a failure.
-        if (result.FirstError.Type == ErrorType.Conflict
-            && !result.FirstError.GetFieldErrors().Any(error => error.Name == SeriesFieldNames.PlacementPlay))
+        // Match play that cannot be read and a busy Series are also 409s, but the page is not out of date: the caller
+        // shows them as a failure.
+        if (result.FirstError.Type == ErrorType.Conflict && !LeavesPageCurrent(result.FirstError))
         {
             ToastService.Show("Series Changed", result.FirstError.Description, NotifySeverity.Warning);
             await ReloadAdvancementAndAdvancersAsync();
@@ -319,6 +319,13 @@ public partial class SeriesDetail
 
         return WriteOutcome.Failed;
     }
+
+    private static bool LeavesPageCurrent(Error error)
+        => error.GetFieldErrors().Any(field => field.Name is SeriesFieldNames.PlacementPlay or SeriesFieldNames.AdvancementBusy);
+
+    // A dialog holding what staff typed stays open on these, so it is not lost.
+    private static bool StaysInDialog(Error error)
+        => error.Type == ErrorType.Validation || LeavesPageCurrent(error);
 
     // ---- Add bowler and Clear slot ----
 
@@ -378,7 +385,8 @@ public partial class SeriesDetail
     private void CloseOverrideModal() => _overrideTarget = null;
 
     /// <summary>
-    /// A 422 comes back to the dialog, which stays open. A 409 is handled here (toast and reload) and the dialog closes.
+    /// A 422, or a 409 that leaves the page current, comes back to the dialog, which stays open. Any other 409 is handled
+    /// here (toast and reload) and the dialog closes.
     /// Any other failure shows a toast and closes the dialog.
     /// </summary>
     private async Task<ErrorOr<Success>> SubmitOverrideAsync(StageOverrideSubmission submission)
@@ -421,7 +429,7 @@ public partial class SeriesDetail
                 return Result.Success;
             }
 
-            if (result.FirstError.Type == ErrorType.Validation)
+            if (StaysInDialog(result.FirstError))
             {
                 return result;
             }
@@ -657,7 +665,8 @@ public partial class SeriesDetail
     private void CloseSquadPicker() => _squadStageId = null;
 
     /// <summary>
-    /// A 422 comes back to the dialog, which stays open. A 409 is handled here (toast and reload) and the dialog closes.
+    /// A 422, or a 409 that leaves the page current, comes back to the dialog, which stays open. Any other 409 is handled
+    /// here (toast and reload) and the dialog closes.
     /// Any other failure shows a toast and closes the dialog.
     /// </summary>
     private async Task<ErrorOr<Success>> SubmitSquadAsync(string squadId)
@@ -687,7 +696,7 @@ public partial class SeriesDetail
                 return Result.Success;
             }
 
-            if (result.FirstError.Type == ErrorType.Validation)
+            if (StaysInDialog(result.FirstError))
             {
                 return result;
             }

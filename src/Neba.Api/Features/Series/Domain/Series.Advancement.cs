@@ -530,13 +530,16 @@ public sealed partial class Series
         trace.Computed.Add(stage.Id);
     }
 
-    // A Stage may compute when its tournament is Completed or Truncated with at least one result row, the previous Stage is
+    // A Stage may compute when its tournament is Completed or Truncated with at least one result row (a Qualifying Stage
+    // needs one with a real place), the previous Stage is
     // not Pending, a non-Qualifying Stage has a computed point list behind it, and a Survivor Stage has a resolved squad that exists
     // and has at least one score row.
     private bool MayCompute(SeriesStage stage, SeriesStage? previous, StageTournamentResults? tournament)
     {
         return tournament?.Results.Count > 0
             && (tournament.Status == TournamentStatus.Completed || tournament.Status == TournamentStatus.Truncated)
+            // Team results not yet grouped all have a place below 1, which would compute a Stage with no slots.
+            && (stage.Kind != StageKind.Qualifying || tournament.Results.Any(row => row.Place > 0))
             && (previous is null || previous.Status != StageStatus.Pending)
             && (stage.Kind == StageKind.Qualifying || PointsListStatus != StageStatus.Pending)
             && (stage.Kind != StageKind.Survivor

@@ -53,14 +53,14 @@
         => OptionsOf(StageKinds.Survivor).Concat(OptionsOf(StageKinds.Placement)).Select(option => (DateOnly?)option.StartDate).FirstOrDefault();
 
     /// <summary>
-    /// The valid tournaments: it ends on or after the last Qualifying tournament and before the finals start. A stored
+    /// The valid tournaments: the last Qualifying tournament, or one that ends on or after it and before the finals start. A stored
     /// choice that is no longer valid stays listed, so a save does not drop it unseen.
     /// </summary>
     private IEnumerable<SeriesTournamentOption> Choices
         => Tournaments.Where(option => option.Id == Model.PointsListTournamentId
             || (LastQualifying is { } last
-                && (option.Id == last.Id || option.EndDate >= last.EndDate)
-                && (FinalsStart is not { } start || option.EndDate < start)));
+                && (option.Id == last.Id
+                    || (option.EndDate >= last.EndDate && (FinalsStart is not { } start || option.EndDate < start)))));
 
     private IEnumerable<SeriesTournamentOption> OptionsOf(string kind)
         => Model.Stages.Where(row => row.Kind == kind)

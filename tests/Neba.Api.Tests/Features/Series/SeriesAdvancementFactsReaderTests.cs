@@ -358,6 +358,32 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
             ]);
     }
 
+    [Fact(DisplayName = "ReadAsync should leave the Series' Survivor and Placement tournaments out of the points, even on the points date")]
+    public async Task ReadAsync_ShouldIgnoreFinalsTournaments_OnThePointsDate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 2, ct);
+        var day = new DateOnly(2025, 3, 8);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", day, null, ct,
+            status: TournamentStatus.Completed, results: [AdvancementReaderSeed.Result(bowlers[0], 1, 10)]);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Survivor", day, null, ct,
+            status: TournamentStatus.Completed, results: [AdvancementReaderSeed.Result(bowlers[1], 1, 99)]);
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Placement", day, null, ct);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+
+        // Act
+        var facts = await ReadAsync(series.Id);
+
+        // Assert
+        var backfill = facts.Backfill.ShouldNotBeNull();
+        backfill.Ready.ShouldBeTrue(); // the Scheduled Placement tournament does not hold the list back
+        backfill.Points.ShouldBe([new BowlerPointsFact(bowlers[0].Id, 10)]);
+    }
+
     [Fact(DisplayName = "ReadAsync should date the point list from the chosen tournament and carry it for the domain to check")]
     public async Task ReadAsync_ShouldUseTheChosenPointsTournament()
     {

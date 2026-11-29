@@ -23,7 +23,8 @@ internal static class SeriesAdvancementErrors
 
     public static readonly Error Busy = Error.Conflict(
         code: "Series.Advancement.Busy",
-        description: "Advancement for this Series is running. Try again in a moment.");
+        description: "Advancement for this Series is running. Try again in a moment.",
+        metadata: new Dictionary<string, object> { { SeriesErrors.PropertyKey, SeriesFieldNames.AdvancementBusy } });
 
     /// <summary>The field name a client matches: the Series did not change, so it must not treat this as a stale page.</summary>
     public const string PlacementPlayKey = SeriesFieldNames.PlacementPlay;
@@ -157,7 +158,7 @@ internal static class SeriesAdvancementErrors
         code: "Series.PointsList.OverrideExists",
         description: "This bowler already has an override on the point list. Remove it first.");
 
-    public static readonly Error BowlerNotOnPointsList = Error.Validation(
+    public static readonly Error BowlerNotOnPointsList = Error.Conflict(
         code: "Series.PointsList.BowlerNotOnList",
         description: "The bowler does not hold a filled slot on the point list.");
 

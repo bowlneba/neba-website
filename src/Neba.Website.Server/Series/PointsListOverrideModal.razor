@@ -91,6 +91,7 @@
     private async Task SearchAsync(string text)
     {
         _searchText = text.Trim();
+        _choices = []; // matches for the old text must not be picked while the new search waits
 
         if (_debounce is not null)
         {

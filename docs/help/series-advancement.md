@@ -45,7 +45,9 @@ The point list has its own status, Mark official and Recompute.
 
 **Who gets a spot.** A bowler needs more than zero points, must be a member on the points date, and must not already be in the field. Ties at the cutoff all advance.
 
-**When it computes.** Every Qualifying tournament has computed, and either there are no vacancies, or the points tournament is finished with results and so is every stats-eligible tournament in the season up to its date.
+**When it computes.** Every Qualifying tournament has computed, and either there are no vacancies, or the points tournament is finished with results and so is every stats-eligible tournament in the season up to its date. The Series' own Survivor and Placement tournaments never count toward the list, even one that starts that same day.
+
+A Qualifying tournament computes only once at least one result has a finishing place. Team results that are not yet grouped have none.
 
 **When the points tournament stops being valid** (cancelled, or its dates move), the list does not compute. A list that already computed is marked **Stale**. The card says why.
 

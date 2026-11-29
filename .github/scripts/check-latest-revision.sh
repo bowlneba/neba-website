@@ -15,12 +15,15 @@ delay="${REVISION_CHECK_DELAY_SECONDS:-10}"
 check() {
   local app="$1" attempt revisions latest ready
   for attempt in $(seq 1 "$attempts"); do
-    revisions="$(az resource show \
+    # A failed call (throttling, a 5xx) is another attempt, not the end of the script.
+    if ! revisions="$(az resource show \
       --resource-group "$AZURE_RESOURCE_GROUP" \
       --resource-type Microsoft.App/containerApps \
       --name "$app" \
       --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" \
-      --output tsv | tr '\n' ' ')"
+      --output tsv | tr '\n' ' ')"; then
+      revisions=""
+    fi
     read -r latest ready <<< "$revisions" || true
 
     if [[ -n "${latest:-}" && "$latest" == "${ready:-}" ]]; then

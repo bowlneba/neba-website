@@ -232,8 +232,8 @@ internal sealed class SeriesDetailHost : IDisposable
         => Track(new StubApiResponse<object> { IsSuccessStatusCode = false, StatusCode = status, Error = await RejectionAsync(status, message, name) });
 
     /// <summary>The same rejection for a write that returns a body (Create override).</summary>
-    public async Task<IApiResponse<CreatedStageOverrideResponse>> RejectedCreateAsync(HttpStatusCode status, string message)
-        => Track(new StubApiResponse<CreatedStageOverrideResponse> { IsSuccessStatusCode = false, StatusCode = status, Error = await RejectionAsync(status, message) });
+    public async Task<IApiResponse<CreatedStageOverrideResponse>> RejectedCreateAsync(HttpStatusCode status, string message, string name = "generalErrors")
+        => Track(new StubApiResponse<CreatedStageOverrideResponse> { IsSuccessStatusCode = false, StatusCode = status, Error = await RejectionAsync(status, message, name) });
 
     /// <summary>A failed Create override with no body (ApiExecutor gives a 404 NotFound, anything else a Failure).</summary>
     public IApiResponse<CreatedStageOverrideResponse> FailedCreate(HttpStatusCode status)

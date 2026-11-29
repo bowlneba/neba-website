@@ -184,7 +184,8 @@ public partial class SeriesDetail
     private void ClosePointsOverride() => _pointsOverrideTarget = null;
 
     /// <summary>
-    /// A 422 comes back to the dialog, which stays open. A 409 is handled here (toast and reload) and the dialog closes.
+    /// A 422, or a 409 that leaves the page current, comes back to the dialog, which stays open. Any other 409 is handled
+    /// here (toast and reload) and the dialog closes.
     /// Any other failure shows a toast and closes the dialog.
     /// </summary>
     private async Task<ErrorOr<Success>> SubmitPointsOverrideAsync(StageOverrideSubmission submission)
@@ -225,7 +226,7 @@ public partial class SeriesDetail
                 return Result.Success;
             }
 
-            if (result.FirstError.Type == ErrorType.Validation)
+            if (StaysInDialog(result.FirstError))
             {
                 return result;
             }

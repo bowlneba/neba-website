@@ -1,5 +1,6 @@
 using Neba.Api.Features.Series.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Series;
 
 namespace Neba.Api.Tests.Features.Series.Domain;
 
@@ -142,5 +143,19 @@ public sealed class SeriesAdvancementRulesTests
 
         // Assert
         order.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "PointsTournamentProblem should allow the last Qualifying tournament on the day the finals start")]
+    public void PointsTournamentProblem_ShouldAllowLastQualifying_WhenItEndsTheDayTheFinalsStart()
+    {
+        // Arrange
+        var chosen = StageTournamentFactsFactory.Create();
+
+        // Act
+        var problem = SeriesAdvancementRules.PointsTournamentProblem(
+            chosen.SeasonId, chosen, chosen.TournamentId, chosen.EndDate, chosen.EndDate);
+
+        // Assert
+        problem.ShouldBeNull();
     }
 }

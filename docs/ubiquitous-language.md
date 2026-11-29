@@ -1454,7 +1454,7 @@ Phase 1 stores the configuration, phase 2 computes the field and each Stage's ou
 - The points date is the end date of the Points Tournament. It is stored as `BackfillAsOf` and reused by every recompute, never "now"
 - A candidate has more than zero open Bowler of the Year points as of that date, is a member on that date, is not already in the field, and was not cleared by an override
 - Ties at the cutoff all advance. The vacancies are the total across all Qualifying Stages
-- Open points come from website results of Completed and Truncated stats-eligible tournaments through the points date, with the Tournament of Champions double-dip exclusion. The legacy side-cut bonus is not reproduced (see Rules Gaps)
+- Open points come from website results of Completed and Truncated stats-eligible tournaments through the points date, except the Series' own Survivor and Placement tournaments, with the Tournament of Champions double-dip exclusion. The legacy side-cut bonus is not reproduced (see Rules Gaps)
 - It computes once every Qualifying Stage has computed, and either there are no vacancies, or the Points Tournament is finished with results and so is every stats-eligible tournament in the season up to its end
 - A points date before 2026 is picked by hand: the website adds nobody
 - An override Add counts toward the vacancies. It may exceed them. An override Clear bars the bowler from the list
@@ -1472,7 +1472,7 @@ Phase 1 stores the configuration, phase 2 computes the field and each Stage's ou
 
 **Rules**:
 
-- A chosen tournament is in the Series' season, counts toward stats, is not Cancelled, is the last Qualifying tournament or ends on or after it, and ends before the first Survivor tournament starts (else the Placement tournament)
+- A chosen tournament is in the Series' season, counts toward stats, is not Cancelled, is the last Qualifying tournament or ends on or after it, and ends before the first Survivor tournament starts (else the Placement tournament), unless it is the last Qualifying tournament
 - It need not be a Stage of the Series, and may belong to another Series
 - The choice stays editable on a locked Series until the first Survivor Stage (else the Placement Stage) is Official. A change recalculates the list at once; changing an Official list needs confirmation
 - If it stops being valid, the list does not compute, and a computed list is marked Stale

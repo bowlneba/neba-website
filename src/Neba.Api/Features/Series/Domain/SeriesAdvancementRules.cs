@@ -87,7 +87,8 @@ internal static class SeriesAdvancementRules
             !chosen.StatsEligible,
             chosen.Status == TournamentStatus.Cancelled,
             chosen.TournamentId != lastQualifyingId && chosen.EndDate < lastQualifyingEnd,
-            finalsStart is { } start && chosen.EndDate >= start) switch
+            // The last Qualifying tournament is the default date, so naming it is allowed even on the day the finals start.
+            chosen.TournamentId != lastQualifyingId && finalsStart is { } start && chosen.EndDate >= start) switch
         {
             (true, _, _, _, _) => SeriesAdvancementErrors.PointsTournamentNotInSeason,
             (_, true, _, _, _) => SeriesAdvancementErrors.PointsTournamentNotStatsEligible,

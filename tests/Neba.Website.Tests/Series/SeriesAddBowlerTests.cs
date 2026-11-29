@@ -389,6 +389,28 @@ public sealed class SeriesAddBowlerTests : IDisposable
         cut.FindAll(DiscardConfirm).ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "Should keep the dialog and the typed reason when the Series is busy")]
+    public async Task Submit_ShouldKeepTheDialog_WhenTheSeriesIsBusy()
+    {
+        // Arrange
+        const string message = "Advancement for this Series is running. Try again in a moment.";
+        _host.SetupResults("q1", Rows());
+        var rejected = await _host.RejectedCreateAsync(HttpStatusCode.Conflict, message, "Series.AdvancementBusy");
+        _host.SetupCreateOverride("q1", rejected);
+        var cut = RenderPage(Advancement(7));
+        await OpenAddAsync(cut, "q1");
+        await PickBowlerAsync(cut, "Cara Cole (3rd)");
+        await TypeReasonAsync(cut, "Confirmed by the director.");
+
+        // Act
+        await cut.Find(Save).ClickAsync();
+
+        // Assert
+        cut.Find("[data-testid='stage-override-error']").TextContent.ShouldContain(message);
+        cut.Find(Reason).GetAttribute("value").ShouldBe("Confirmed by the director.");
+        _host.VerifyAdvancementCalls(Times.Once());
+    }
+
     [Fact(DisplayName = "Should send the reloaded Version, not the one in the Create response, on the next write")]
     public async Task Submit_ShouldSendReloadedVersion_OnTheNextWrite()
     {

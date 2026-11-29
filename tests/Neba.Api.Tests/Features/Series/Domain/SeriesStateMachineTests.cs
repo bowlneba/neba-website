@@ -91,6 +91,21 @@ public sealed class SeriesStateMachineTests
         result.Changed.ShouldBe(computes);
     }
 
+    [Fact(DisplayName = "Advance should leave a Qualifying Stage Pending when no result has a place above zero")]
+    public void Advance_ShouldLeaveQualifyingStagePending_WhenNoRowHasAPlace()
+    {
+        // Arrange
+        var harness = AdvancementHarness.Create(StageKind.Qualifying);
+        harness.SetResults(1, [.. harness.Qualifiers(1).Select(bowler => StageResultRowFactory.Create(bowler, 0))]);
+
+        // Act
+        var result = harness.Advance();
+
+        // Assert
+        harness.Stage(1).Status.ShouldBe(StageStatus.Pending);
+        result.Changed.ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "Advance should leave a Stage Pending when its tournament has no result rows")]
     public void Advance_ShouldLeaveStagePending_WhenNoResultRows()
     {

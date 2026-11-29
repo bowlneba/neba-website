@@ -237,7 +237,11 @@ internal sealed class SeriesAdvancementFactsReader(AppDbContext appDbContext, IP
         }
 
         var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(
-            appDbContext, series.SeasonId, pointsTournament.EndDate, cancellationToken);
+            appDbContext,
+            series.SeasonId,
+            pointsTournament.EndDate,
+            [.. series.Stages.Where(stage => stage.Kind != StageKind.Qualifying).Select(stage => stage.TournamentId)],
+            cancellationToken);
 
         return new BackfillFacts(
             pointsTournament.EndDate,
