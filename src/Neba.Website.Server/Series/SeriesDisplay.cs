@@ -604,14 +604,12 @@ internal static class SeriesDisplay
 
     public static string DefaultStandingsGroup(IReadOnlyList<SeriesStandingViewModel> rows)
     {
-        if (!rows.Any(r => r.IsFinalist))
+        return (rows.Any(r => r.IsFinalist), rows.Where(r => r.IsFinalist).All(r => r.Position is not null)) switch
         {
-            return SeriesStandingsGroup.AllKey;
-        }
-
-        return rows.Where(r => r.IsFinalist).All(r => r.Position is not null)
-            ? SeriesStandingsGroup.FinaleKey
-            : SeriesStandingsGroup.BelowKey;
+            (false, _) => SeriesStandingsGroup.AllKey,
+            (_, true) => SeriesStandingsGroup.FinaleKey,
+            _ => SeriesStandingsGroup.BelowKey,
+        };
     }
 
     public static IReadOnlyList<SeriesStandingsGroup> StandingsGroups(IReadOnlyList<SeriesStandingViewModel> rows, bool listedByLastName)

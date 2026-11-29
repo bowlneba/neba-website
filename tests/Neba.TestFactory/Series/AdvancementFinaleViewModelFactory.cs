@@ -23,6 +23,6 @@ public static class AdvancementFinaleViewModelFactory
             faker.Random = new Randomizer(seed.Value);
         }
 
-        return [.. Enumerable.Range(1, count).Select(index => Create(finalistCount: faker.Random.Int(2, 8)))];
+        return [.. Enumerable.Range(1, count).Select(_ => Create(finalistCount: faker.Random.Int(2, 8)))];
     }
 }

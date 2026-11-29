@@ -25,8 +25,8 @@ public sealed class SeriesAdvancementRailTests : IDisposable
     private IRenderedComponent<SeriesDetail> RenderPage(PointsListResponse? pointsList, params StageAdvancementResponse[] stages)
     {
         var advancement = SeriesAdvancementResponseFactory.Create(
-            pointsList: pointsList,
-            stages: stages);
+            stages: stages,
+            pointsList: pointsList);
         _host.SignInAsManager();
         _host.SetupDetailFor(advancement);
         _host.SetupAdvancement(advancement);

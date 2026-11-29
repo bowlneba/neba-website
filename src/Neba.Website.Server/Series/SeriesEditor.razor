@@ -304,6 +304,21 @@
         return HandleSaveAsync();
     }
 
+    // Creates or edits the Series. Returns the Series id, or the errors the API sent back.
+    private async Task<ErrorOr.ErrorOr<string>> SendSaveAsync()
+    {
+        if (IsCreate)
+        {
+            var request = new CreateSeriesRequest { Series = SeriesInputMapping.ToCreateInput(Model) };
+            var created = await ApiExecutor.ExecuteAsync("SeriesApi", "CreateSeries", ct => SeriesApi.CreateSeriesAsync(request, ct));
+            return created.IsError ? created.Errors : created.Value.SeriesId;
+        }
+
+        var editRequest = new EditSeriesRequest { Id = SeriesId!, Series = SeriesInputMapping.ToEditInput(Model) };
+        var edited = await ApiExecutor.ExecuteAsync("SeriesApi", "EditSeries", ct => SeriesApi.EditSeriesAsync(SeriesId!, editRequest, ct));
+        return edited.IsError ? edited.Errors : SeriesId!;
+    }
+
     private async Task HandleSaveAsync()
     {
         var changesPointsDate = !IsCreate && Model.PointsListTournamentId != SavedPointsListTournamentId;
@@ -316,19 +331,7 @@
         _isSubmitting = true;
         _generalErrors = [];
 
-        ErrorOr.ErrorOr<string> result;
-        if (IsCreate)
-        {
-            var request = new CreateSeriesRequest { Series = SeriesInputMapping.ToCreateInput(Model) };
-            var created = await ApiExecutor.ExecuteAsync("SeriesApi", "CreateSeries", ct => SeriesApi.CreateSeriesAsync(request, ct));
-            result = created.IsError ? created.Errors : created.Value.SeriesId;
-        }
-        else
-        {
-            var request = new EditSeriesRequest { Id = SeriesId!, Series = SeriesInputMapping.ToEditInput(Model) };
-            var edited = await ApiExecutor.ExecuteAsync("SeriesApi", "EditSeries", ct => SeriesApi.EditSeriesAsync(SeriesId!, request, ct));
-            result = edited.IsError ? edited.Errors : SeriesId!;
-        }
+        var result = await SendSaveAsync();
 
         _isSubmitting = false;
         Model.ConfirmResetPointsList = false; // each save that resets the list is confirmed on its own

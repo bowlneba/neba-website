@@ -352,33 +352,39 @@ else if (Stage is not null)
                         <tr @key="item.OverrideId">
                             <td>@SeriesDisplay.OverrideChange(item.Kind)</td>
                             <td>@item.BowlerName</td>
-                            <td>
-                                @if (item.Applied)
-                                {
-                                    @SeriesDisplay.OverrideStatus(true)
-                                }
-                                else
-                                {
-                                    <span class="series-output__inactive">@SeriesDisplay.OverrideStatus(false)</span>
-                                }
-                            </td>
+                            <td>@OverrideStatusCell(item)</td>
                             <td class="series-output__reason">@item.Reason</td>
                             <td>@SeriesDisplay.AddedDate(item.CreatedAt)</td>
                             @if (CanManage)
                             {
-                                <td>
-                                    @if (canRemove)
-                                    {
-                                        <button type="button" class="series-act" data-testid="override-remove" data-override-id="@item.OverrideId"
-                                                aria-label="@SeriesDisplay.RemoveOverrideLabel(item.BowlerName)"
-                                                disabled="@IsBusy" @onclick="@(() => OnRemoveOverride.InvokeAsync(item))">Remove override</button>
-                                    }
-                                </td>
+                                <td>@OverrideRemoveButton(item, canRemove)</td>
                             }
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
+    };
+
+    private RenderFragment OverrideStatusCell(StageOverrideViewModel item) => __builder =>
+    {
+        @if (item.Applied)
+        {
+            @SeriesDisplay.OverrideStatus(true)
+        }
+        else
+        {
+            <span class="series-output__inactive">@SeriesDisplay.OverrideStatus(false)</span>
+        }
+    };
+
+    private RenderFragment OverrideRemoveButton(StageOverrideViewModel item, bool canRemove) => __builder =>
+    {
+        @if (canRemove)
+        {
+            <button type="button" class="series-act" data-testid="override-remove" data-override-id="@item.OverrideId"
+                    aria-label="@SeriesDisplay.RemoveOverrideLabel(item.BowlerName)"
+                    disabled="@IsBusy" @onclick="@(() => OnRemoveOverride.InvokeAsync(item))">Remove override</button>
+        }
     };
 }

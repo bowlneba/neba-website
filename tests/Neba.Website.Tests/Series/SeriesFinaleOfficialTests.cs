@@ -30,11 +30,11 @@ public sealed class SeriesFinaleOfficialTests : IDisposable
             positions:
             [
                 SeriesPositionResponseFactory.Create(
-                    bowlerId: "f1", bowlerName: "Fin One", position: 1, isFinalist: true, settledBy: "Finale",
-                    finalePosition: entered ? 2 : null, prizeAmount: entered ? 600m : 1000m, paidAmount: official ? 600m : null),
+                    bowlerId: "f1", bowlerName: "Fin One", position: 1, isFinalist: true,
+                    finalePosition: entered ? 2 : null, settledBy: "Finale", prizeAmount: entered ? 600m : 1000m, paidAmount: official ? 600m : null),
                 SeriesPositionResponseFactory.Create(
-                    bowlerId: "f2", bowlerName: "Fin Two", position: 2, isFinalist: true, settledBy: "Finale",
-                    finalePosition: entered ? 1 : null, prizeAmount: entered ? 1000m : 600m, paidAmount: official ? 1000m : null),
+                    bowlerId: "f2", bowlerName: "Fin Two", position: 2, isFinalist: true,
+                    finalePosition: entered ? 1 : null, settledBy: "Finale", prizeAmount: entered ? 1000m : 600m, paidAmount: official ? 1000m : null),
             ],
             finale: AdvancementFinaleResponseFactory.Create(
                 2, official ? OfficialAt : null, canEnterOrder: true, canMarkOfficial: entered && !official));

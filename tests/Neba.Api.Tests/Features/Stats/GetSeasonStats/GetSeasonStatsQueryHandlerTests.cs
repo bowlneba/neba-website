@@ -429,7 +429,7 @@ statsEligible: true, seasonId: season.Id);
     // Payouts are written only by marking a Stage Official, so this seeds the row directly.
     private async Task AddSeriesWithPayoutAsync(Season season, string name, BowlerId bowlerId, decimal amount, CancellationToken ct)
     {
-        var tournament = TournamentFactory.Create(name: name, seasonId: season.Id, startDate: season.StartDate, endDate: season.StartDate);
+        var tournament = TournamentFactory.Create(name: name, startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id);
         var series = SeriesFactory.CreateFor(season, [(tournament, StageKind.Placement, null, null, null)], name: name);
         _dbContext.Tournaments.Add(tournament);
         _dbContext.Series.Add(series);

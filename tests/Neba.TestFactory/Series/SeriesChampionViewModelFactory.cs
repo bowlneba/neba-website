@@ -21,6 +21,6 @@ public static class SeriesChampionViewModelFactory
             faker.Random = new Randomizer(seed.Value);
         }
 
-        return [.. Enumerable.Range(1, count).Select(index => Create(Ulid.BogusString(faker), faker.Name.FullName()))];
+        return [.. Enumerable.Range(1, count).Select(_ => Create(Ulid.BogusString(faker), faker.Name.FullName()))];
     }
 }

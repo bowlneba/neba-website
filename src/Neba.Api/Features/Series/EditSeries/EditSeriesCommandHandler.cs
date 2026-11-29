@@ -9,9 +9,9 @@ using Neba.Api.Messaging;
 using Neba.Api.Security.Infrastructure.Authorization;
 using Neba.Api.Uploads;
 
-using SeriesAggregate = Neba.Api.Features.Series.Domain.Series;
-
 using ZiggyCreatures.Caching.Fusion;
+
+using SeriesAggregate = Neba.Api.Features.Series.Domain.Series;
 
 namespace Neba.Api.Features.Series.EditSeries;
 

@@ -20,12 +20,14 @@ internal static class PayoutAmountText
             return null;
         }
 
-        if (!decimal.TryParse(text, Styles, CultureInfo.InvariantCulture, out var value) || value < 0 || value > Max)
-        {
-            return "Enter 0 to 99,999.99.";
-        }
+        var parsed = decimal.TryParse(text, Styles, CultureInfo.InvariantCulture, out var value);
 
-        return decimal.Round(value, 2) == value ? null : "Use at most two decimals.";
+        return (parsed && value >= 0 && value <= Max, parsed && decimal.Round(value, 2) == value) switch
+        {
+            (false, _) => "Enter 0 to 99,999.99.",
+            (_, false) => "Use at most two decimals.",
+            _ => null,
+        };
     }
 
     public static decimal? Parse(string text)

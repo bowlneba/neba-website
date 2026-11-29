@@ -117,7 +117,7 @@ internal sealed class GetSeriesAdvancementQueryHandler(
         var prizes = rows.PrizeFund.ToDictionary(a => a.Position, a => a.Amount);
         var paid = rows.Payouts.ToDictionary(p => p.BowlerId, p => p.Amount); // one payout per bowler
 
-        return rows.Positions
+        return [.. rows.Positions
             .OrderBy(p => p.Position)
             .ThenBy(p => p.BowlerId.Value)
             .Select(p => new SeriesPositionDto(p.BowlerId, p.BowlerName.ToDisplayName(), p.Position, p.Bowled, p.IsFinalist, p.TournamentPlace)
@@ -127,8 +127,7 @@ internal sealed class GetSeriesAdvancementQueryHandler(
                 SettledBy = SeriesPayoutRules.SettledBy(p.Position, finalistCount).ToString(),
                 PrizeAmount = prizes.TryGetValue(p.FinalePosition ?? p.Position, out var amount) ? amount : (decimal?)null,
                 PaidAmount = paid.TryGetValue(p.BowlerId, out var paidAmount) ? paidAmount : (decimal?)null,
-            })
-            .ToList();
+            })];
     }
 
     private static AdvancementFinaleDto? FinaleOf(SeriesAdvancementRows rows)

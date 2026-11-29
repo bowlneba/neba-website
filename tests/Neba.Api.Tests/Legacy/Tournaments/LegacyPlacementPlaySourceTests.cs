@@ -99,7 +99,7 @@ public sealed class LegacyPlacementPlaySourceTests(AppDbContextFixture fixture, 
     private async Task<Tournament> AddTournamentAsync(int? legacyId = LegacyTournamentId)
     {
         var season = SeasonFactory.Create();
-        var tournament = TournamentFactory.Create(seasonId: season.Id, legacyId: legacyId);
+        var tournament = TournamentFactory.Create(legacyId: legacyId, seasonId: season.Id);
         _dbContext.Add(season);
         _dbContext.Add(tournament);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
