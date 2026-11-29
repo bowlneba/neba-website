@@ -521,7 +521,7 @@ public sealed class SeriesAdvancementDisplayTests
     public void PlacementSummary_ShouldUseSingular_WithoutFinale()
     {
         // Arrange & Act
-        var line = SeriesDisplay.PlacementSummary(1, hasFinalists: false);
+        var line = SeriesDisplay.PlacementSummary(1, PlacementFinalists.None);
 
         // Assert
         line.Lead.ShouldBe("1 bowler ranked.");
@@ -534,7 +534,7 @@ public sealed class SeriesAdvancementDisplayTests
         // Arrange
 
         // Act
-        var line = SeriesDisplay.PlacementSummary(20, hasFinalists: true);
+        var line = SeriesDisplay.PlacementSummary(20, PlacementFinalists.Provisional);
 
         // Assert
         line.Lead.ShouldBe("20 bowlers ranked.");
@@ -545,7 +545,7 @@ public sealed class SeriesAdvancementDisplayTests
     public void PlacementSummary_ShouldDropNote_WhenFinaleOfficial()
     {
         // Arrange & Act
-        var line = SeriesDisplay.PlacementSummary(20, hasFinalists: true, finaleOfficial: true);
+        var line = SeriesDisplay.PlacementSummary(20, PlacementFinalists.Final);
 
         // Assert
         line.Detail.ShouldBeEmpty();

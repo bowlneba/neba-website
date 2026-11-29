@@ -53,7 +53,7 @@
                     BusyLabel="Saving..."
                     ConfirmButtonClass="neba-btn-primary"
                     IsBusy="@_isSubmitting"
-                    OnConfirm="@(() => SaveAsync(true))"
+                    OnConfirm="@(() => SaveAsync(FinaleOrderChange.ChangeOfficial))"
                     OnCancel="@(() => _isConfirming = false)">
     @if (_isConfirming)
     {
@@ -74,9 +74,9 @@
     [Parameter, EditorRequired]
     public EventCallback OnClose { get; set; }
 
-    /// <summary>Bowler IDs, first place first, and whether an Official order change is confirmed.</summary>
+    /// <summary>Bowler IDs, first place first, and what the save does.</summary>
     [Parameter, EditorRequired]
-    public Func<IReadOnlyList<string>, bool, Task<ErrorOr<Success>>> OnSubmitRequestedAsync { get; set; } = default!;
+    public Func<IReadOnlyList<string>, FinaleOrderChange, Task<ErrorOr<Success>>> OnSubmitRequestedAsync { get; set; } = default!;
 
     private string[] _chosen = [];
     private string[] _initial = [];
@@ -158,10 +158,10 @@
             return Task.CompletedTask;
         }
 
-        return SaveAsync(false);
+        return SaveAsync(FinaleOrderChange.Enter);
     }
 
-    private async Task SaveAsync(bool confirmChangeOfficial)
+    private async Task SaveAsync(FinaleOrderChange change)
     {
         if (_isSubmitting)
         {
@@ -170,7 +170,7 @@
 
         _isSubmitting = true;
         _error = null;
-        var result = await OnSubmitRequestedAsync([.. _chosen], confirmChangeOfficial);
+        var result = await OnSubmitRequestedAsync([.. _chosen], change);
         _isSubmitting = false;
         _isConfirming = false;
 

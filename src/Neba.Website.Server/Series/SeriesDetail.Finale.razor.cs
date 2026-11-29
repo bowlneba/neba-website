@@ -54,7 +54,9 @@ public partial class SeriesDetail
                 return SeriesDisplay.MarkFinaleMessage(first);
             }
 
-            return SeriesDisplay.MarkPlacementMessage(_advancement?.Finale is null ? first : null, _canManagePayouts);
+            var message = SeriesDisplay.MarkPlacementMessage(_advancement?.Finale is null ? first : null);
+
+            return _canManagePayouts ? message + SeriesDisplay.SplitTieHint : message;
         }
     }
 
@@ -322,12 +324,12 @@ public partial class SeriesDetail
         }
     }
 
-    private Task<ErrorOr<Success>> SubmitOrderAsync(IReadOnlyList<string> bowlerIds, bool confirmChangeOfficial)
+    private Task<ErrorOr<Success>> SubmitOrderAsync(IReadOnlyList<string> bowlerIds, FinaleOrderChange change)
     {
         var request = new SetFinaleOrderRequest
         {
             Id = Id,
-            FinishingOrder = new SetFinaleOrderInput { Version = _version, BowlerIds = bowlerIds, ConfirmChangeOfficial = confirmChangeOfficial },
+            FinishingOrder = new SetFinaleOrderInput { Version = _version, BowlerIds = bowlerIds, ConfirmChangeOfficial = change == FinaleOrderChange.ChangeOfficial },
         };
         return SubmitDialogAsync("SetFinaleOrder", ct => SeriesApi.SetFinaleOrderAsync(Id, request, ct),
             "Order Saved", SeriesDisplay.OrderSavedMessage, "Save Order Failed");

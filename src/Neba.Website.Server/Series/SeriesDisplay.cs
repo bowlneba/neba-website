@@ -458,13 +458,14 @@ internal static class SeriesDisplay
     }
 
     /// <summary>"20 bowlers ranked." + the Finale note.</summary>
-    public static SummaryLine PlacementSummary(int ranked, bool hasFinalists, bool finaleOfficial = false)
+    public static SummaryLine PlacementSummary(int ranked, PlacementFinalists finalists)
     {
-        var detail = " These positions are final.";
-        if (hasFinalists)
+        var detail = finalists switch
         {
-            detail = finaleOfficial ? string.Empty : " Finalist positions are provisional until the Finale is recorded.";
-        }
+            PlacementFinalists.Provisional => " Finalist positions are provisional until the Finale is recorded.",
+            PlacementFinalists.Final => string.Empty,
+            _ => " These positions are final.",
+        };
 
         return new(Bowler.ToQuantity(ranked, formatProvider: DisplayCulture.English) + " ranked.", detail);
     }
@@ -486,17 +487,16 @@ internal static class SeriesDisplay
             : string.Join(", ", words.Take(words.Count - 1)) + " and " + words[^1];
     }
 
-    /// <summary>"The 3rd and 4th tournaments are official. Recomputing resets them to Computed."</summary>
-    public static string OfficialResetMessage(IReadOnlyList<int> orders, bool includesPointsList = false)
-    {
-        if (includesPointsList)
-        {
-            return orders.Count == 0
-                ? "The point list is official. Recomputing resets it to Computed."
-                : "The point list and the " + StageWordList(orders) + " " + "tournament".ToQuantity(orders.Count, ShowQuantityAs.None)
-                    + " are official. Recomputing resets them to Computed.";
-        }
+    /// <summary>The reset warning when the recompute also reaches an Official point list.</summary>
+    public static string OfficialPointsListResetMessage(IReadOnlyList<int> orders)
+        => orders.Count == 0
+            ? "The point list is official. Recomputing resets it to Computed."
+            : "The point list and the " + StageWordList(orders) + " " + "tournament".ToQuantity(orders.Count, ShowQuantityAs.None)
+                + " are official. Recomputing resets them to Computed.";
 
+    /// <summary>"The 3rd and 4th tournaments are official. Recomputing resets them to Computed."</summary>
+    public static string OfficialResetMessage(IReadOnlyList<int> orders)
+    {
         // Humanizer pluralizes the noun. It has no helper for "is/are" or "it/them", so those stay as a choice on `one`.
         var one = orders.Count == 1;
         return "The " + StageWordList(orders) + " " + "tournament".ToQuantity(orders.Count, ShowQuantityAs.None)
@@ -662,11 +662,13 @@ internal static class SeriesDisplay
     public const string OrderSavedMessage = "Finishing order saved.";
     public const string PayoutsSavedMessage = "Payouts saved.";
 
-    public static string MarkPlacementMessage(string? championName, bool canChangeAmounts)
-        => (championName is null
+    public static string MarkPlacementMessage(string? championName)
+        => championName is null
                 ? "These payouts are saved and the standings go public. Finalists show as \"" + InTheFinale + "\"."
-                : "These payouts are saved and the final standings go public. " + championName + " becomes the Series Champion.")
-            + (canChangeAmounts ? " Change an amount to split a tie." : string.Empty);
+                : "These payouts are saved and the final standings go public. " + championName + " becomes the Series Champion.";
+
+    /// <summary>Added for a caller who may change the amounts.</summary>
+    public const string SplitTieHint = " Change an amount to split a tie.";
 
     public static string MarkFinaleMessage(string championName)
         => championName + " becomes the Series Champion. These payouts are saved and the final standings go public.";

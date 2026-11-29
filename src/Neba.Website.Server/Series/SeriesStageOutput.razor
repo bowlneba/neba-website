@@ -207,7 +207,12 @@ else if (Stage is not null)
             else
             {
                 var hasFinalists = Positions.Any(p => p.IsFinalist is not null);
-                var summary = SeriesDisplay.PlacementSummary(Positions.Count, hasFinalists, FinaleOfficial);
+                var summary = SeriesDisplay.PlacementSummary(Positions.Count, (hasFinalists, FinaleOfficial) switch
+                {
+                    (false, _) => PlacementFinalists.None,
+                    (true, false) => PlacementFinalists.Provisional,
+                    (true, true) => PlacementFinalists.Final,
+                });
                 <p class="series-output__summary" data-testid="stage-placement-summary"><strong>@summary.Lead</strong>@summary.Detail</p>
                 <div class="series-output__scroll">
                     <table class="neba-table neba-data-table" aria-label="Placement positions" data-testid="stage-positions">

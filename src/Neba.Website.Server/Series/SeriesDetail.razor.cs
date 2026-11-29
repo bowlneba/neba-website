@@ -89,9 +89,12 @@ public partial class SeriesDetail
         var target => SeriesDisplay.RecomputeTitle(target.Order),
     };
 
-    private string RecomputeMessage => _recomputeTarget is { } target
-        ? SeriesDisplay.OfficialResetMessage(target.OfficialOrders, target.IncludesPointsList)
-        : string.Empty;
+    private string RecomputeMessage => _recomputeTarget switch
+    {
+        null => string.Empty,
+        { IncludesPointsList: true } target => SeriesDisplay.OfficialPointsListResetMessage(target.OfficialOrders),
+        var target => SeriesDisplay.OfficialResetMessage(target.OfficialOrders),
+    };
 
     private void ResetAdvancementFor(string seriesId)
     {
