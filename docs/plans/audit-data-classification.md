@@ -108,7 +108,7 @@ In commit 7, write the integration tests first and run them against the unchange
 ### Progress
 
 - [x] 1. Add audit data classification plan
-- [ ] 2. Set version to 1.4.1
+- [x] 2. Set version to 1.4.1
 - [ ] 3. Mask personal values that are not text
 - [ ] 4. Classify personal and private properties
 - [ ] 5. Classify audit columns from the EF model
