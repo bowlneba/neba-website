@@ -182,6 +182,16 @@ Revisit with each new domain event: build the outbox or close #56. Option C (a c
 - `Tournament` is public, so a type in its `Create`/`Update` signature (`PreviousTournamentFacts`) must be public too; `PropertyBuilder.IsUlid` needs a non-nullable struct, so a nullable typed ID column (`PreviousTournamentId`) is configured with `HasColumnName`/`HasMaxLength`/`IsFixedLength` directly.
 - A bowler search or any per-keystroke query needs its own rate-limit policy (`bowler-search`, 60 a minute, `RateLimiting:BowlerSearch*`); the group's public policy is 100 a minute.
 
+## Writing to the Software's database
+
+The website reads the Software's database. It writes there rarely, and only through a separate write login (secrets `LEGACY_DB_WEBSITE_USERNAME` and `LEGACY_DB_WEBSITE_PASSWORD`). #295, address write-back, is the first use.
+
+- The write login holds column grants only: SELECT on the columns a job reads or compares, UPDATE on the columns it changes. UPDATE alone is not enough, because the `WHERE` needs SELECT. It has no schema-wide grant and no role, and it must never reach the SSN column.
+- **A new write needs new grants.** When a ticket adds a table or column to write, list the exact columns in the ticket and give the product owner the `GRANT` script to run. The deploy does not run it. Run it before the code deploys, or the job fails on permissions.
+- Run the script on every copy of the database too, such as one staging uses.
+- Remove a grant when the code that needed it goes away. Use `REVOKE`. A `DENY` on the schema overrides the column grants.
+- Check the result with `sys.database_permissions`, `sys.database_role_members`, and `HAS_PERMS_BY_NAME` under `EXECUTE AS USER`. Test at least one column the login must not touch.
+
 ## ULID validation
 
 - `Ulid.TryParse` (Ulid 1.4.1) returns true for any 26 characters, even `!!` or spaces, so a `.Must(id => Ulid.TryParse(id, out _))` validator rule rejects nothing but wrong length. A malformed ID parses to a garbage ULID and the handler returns `NotFound`. Use a strict pattern if a 400 is needed.
