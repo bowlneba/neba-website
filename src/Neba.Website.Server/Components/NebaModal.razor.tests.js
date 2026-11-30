@@ -122,6 +122,59 @@ describe('NebaModal', () => {
         test('should return early without throwing when the dialog is null', () => {
             expect(() => focusDialog(null)).not.toThrow();
         });
+
+        function buildForm(html) {
+            const dialog = document.createElement('div');
+            dialog.tabIndex = -1;
+            dialog.innerHTML = `<button>Close</button><div class="neba-modal-body">${html}</div>`;
+            document.body.appendChild(dialog);
+            dialog.querySelectorAll('input, textarea, select, button').forEach(makeVisible);
+            return dialog;
+        }
+
+        test('should focus the first field in the body', () => {
+            const dialog = buildForm('<input type="radio"><input id="first" type="text"><textarea></textarea>');
+
+            focusDialog(dialog);
+
+            expect(document.activeElement.id).toBe('first');
+        });
+
+        test('should skip fields that are disabled, read only or hidden', () => {
+            const dialog = buildForm('<input disabled><input readonly><input id="hidden"><textarea id="first"></textarea>');
+            dialog.querySelector('#hidden').getClientRects = () => [];
+
+            focusDialog(dialog);
+
+            expect(document.activeElement.id).toBe('first');
+        });
+
+        test('should wait for a loading body before choosing the first field', async () => {
+            const dialog = buildForm('<div aria-busy="true"></div><textarea id="later"></textarea>');
+
+            focusDialog(dialog);
+            expect(document.activeElement).toBe(dialog);
+
+            const loading = dialog.querySelector('[aria-busy]');
+            const input = document.createElement('input');
+            input.id = 'first';
+            makeVisible(input);
+            loading.replaceWith(input);
+            await Promise.resolve();
+
+            expect(document.activeElement.id).toBe('first');
+        });
+
+        test('should not move focus after loading when the user has moved it', async () => {
+            const dialog = buildForm('<div aria-busy="true"></div><textarea id="chosen"></textarea>');
+            focusDialog(dialog);
+            dialog.querySelector('#chosen').focus();
+
+            dialog.querySelector('[aria-busy]').remove();
+            await Promise.resolve();
+
+            expect(document.activeElement.id).toBe('chosen');
+        });
     });
 
     describe('rememberFocus and restoreFocus', () => {

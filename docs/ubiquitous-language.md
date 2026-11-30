@@ -702,7 +702,7 @@ A Bowler record may represent a fully registered active participant or a histori
 | Format | Formula | Used For |
 | --- | --- | --- |
 | **Legal Name** | `First [Middle] Last[, Suffix]` | Official documents, 1099 tax reporting, legal records |
-| **Display Name** | `[Nickname \| First] Last` | Public website, tournament results, standings, awards lists |
+| **Display Name** | `[Nickname \| First] Last[, Suffix]` | Public website, tournament results, standings, awards lists |
 | **Formal Name** | `First Last` | Formal communications where a nickname would be inappropriate; Hall of Fame inductee listings |
 
 **Display Name Rules**:
@@ -710,6 +710,7 @@ A Bowler record may represent a fully registered active participant or a histori
 - If the Bowler has a nickname set, Display Name uses the nickname in place of the first name
 - If no nickname is set, Display Name falls back to first name
 - Middle name never appears in Display Name or Formal Name — it is strictly for Legal Name
+- Display Name includes the suffix when set, so a parent and child with the same name can be told apart. Formal Name does not
 - Nicknames are clearable at any time
 
 **In Code**:

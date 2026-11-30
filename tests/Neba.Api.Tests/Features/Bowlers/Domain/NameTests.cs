@@ -239,18 +239,17 @@ public sealed class NameTests
         result.ShouldBe("Dave Smith");
     }
 
-    [Fact(DisplayName = "ToDisplayName does not include middle name or suffix")]
-    public void ToDisplayName_ShouldNotIncludeMiddleNameOrSuffix()
+    [Fact(DisplayName = "ToDisplayName appends the suffix and omits the middle name")]
+    public void ToDisplayName_ShouldAppendSuffix_WhenSuffixIsSet()
     {
         // Arrange
-        var name = NameFactory.Create(firstName: "David", lastName: "Smith", middleName: "Michael", suffix: NameSuffix.Jr);
+        var name = NameFactory.Create(firstName: "David", lastName: "Smith", middleName: "Michael", suffix: NameSuffix.Jr, nickname: "Dave");
 
         // Act
         var result = name.ToDisplayName();
 
         // Assert
-        result.ShouldNotContain("Michael");
-        result.ShouldNotContain("Jr.");
+        result.ShouldBe("Dave Smith, Jr.");
     }
 
     #endregion

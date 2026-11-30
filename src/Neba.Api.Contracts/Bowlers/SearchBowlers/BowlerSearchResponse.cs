@@ -13,7 +13,7 @@ public sealed record BowlerSearchResponse
     /// <summary>
     /// The bowler's display name.
     /// </summary>
-    /// <example>Dave Smith</example>
+    /// <example>Dave Smith, Jr.</example>
     public required string Name { get; init; }
 
     /// <summary>

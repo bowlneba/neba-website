@@ -20,7 +20,7 @@ public sealed class SearchBowlersEndpointTests
         var id = BowlerId.New();
         IReadOnlyCollection<BowlerSearchSummary> summaries =
         [
-            new() { Id = id, Name = NameFactory.Create(firstName: "David", lastName: "Smith", nickname: "Dave"), UsbcId = "4821-09317" },
+            new() { Id = id, Name = NameFactory.Create(firstName: "David", lastName: "Smith", nickname: "Dave", suffix: NameSuffix.Jr), UsbcId = "4821-09317" },
             new() { Id = BowlerId.New(), Name = NameFactory.Create(firstName: "Dana", lastName: "Smith") }
         ];
         SearchBowlersQuery? captured = null;
@@ -38,7 +38,7 @@ public sealed class SearchBowlersEndpointTests
         endpoint.Response.Items.Count.ShouldBe(2);
         var first = endpoint.Response.Items.First();
         first.BowlerId.ShouldBe(id.Value.ToString());
-        first.Name.ShouldBe("Dave Smith");
+        first.Name.ShouldBe("Dave Smith, Jr.");
         first.UsbcId.ShouldBe("4821-09317");
         endpoint.Response.Items.Last().UsbcId.ShouldBeNull();
     }

@@ -1,6 +1,7 @@
 using ErrorOr;
 
 using Neba.Api.Database;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.ListStageResults;
 using Neba.Api.Features.Tournaments.Domain;
@@ -82,7 +83,7 @@ public sealed class ListStageResultsQueryHandlerTests(AppDbContextFixture fixtur
         var smithZoe = BowlerFactory.Create(name: NameFactory.Create(firstName: "Zoe", lastName: "Smith"));
         var adamsBob = BowlerFactory.Create(name: NameFactory.Create(firstName: "Robert", lastName: "Adams", nickname: "Bob"));
         var smithAlan = BowlerFactory.Create(name: NameFactory.Create(firstName: "Alan", lastName: "Smith"));
-        var brownCarl = BowlerFactory.Create(name: NameFactory.Create(firstName: "Carl", lastName: "Brown"));
+        var brownCarl = BowlerFactory.Create(name: NameFactory.Create(firstName: "Carl", lastName: "Brown", suffix: NameSuffix.Jr));
         var lastPlace = BowlerFactory.Create(name: NameFactory.Create(firstName: "Aaron", lastName: "Aaronson"));
         _dbContext.Bowlers.AddRange(smithZoe, adamsBob, smithAlan, brownCarl, lastPlace);
         await _dbContext.SaveChangesAsync(ct);
@@ -115,6 +116,6 @@ public sealed class ListStageResultsQueryHandlerTests(AppDbContextFixture fixtur
             (brownCarl.Id, 2),
             (lastPlace.Id, 3),
         ]);
-        result.Value.Select(row => row.BowlerName).ShouldBe(["Bob Adams", "Alan Smith", "Zoe Smith", "Carl Brown", "Aaron Aaronson"]);
+        result.Value.Select(row => row.BowlerName).ShouldBe(["Bob Adams", "Alan Smith", "Zoe Smith", "Carl Brown, Jr.", "Aaron Aaronson"]);
     }
 }
