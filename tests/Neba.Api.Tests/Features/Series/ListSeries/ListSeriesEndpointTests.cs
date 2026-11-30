@@ -33,7 +33,7 @@ public sealed class ListSeriesEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var next = SeriesNextStageDtoFactory.Create(kind: "Survivor", tournamentName: "Lang's");
-        var withNext = SeriesSummaryDtoFactory.Create(name: "With", isLocked: true, logoUrl: new Uri("https://example.com/l.png"), stageTournamentIds: [TournamentId.New(), TournamentId.New()], nextStage: next);
+        var withNext = SeriesSummaryDtoFactory.Create(name: "With", championName: "Jane Doe", logoUrl: new Uri("https://example.com/l.png"), stageTournamentIds: [TournamentId.New(), TournamentId.New()], nextStage: next);
         var withoutNext = SeriesSummaryDtoFactory.Create(name: "Without");
 
         var handler = new Mock<IQueryHandler<ListSeriesQuery, IReadOnlyCollection<SeriesSummaryDto>>>(MockBehavior.Strict);
@@ -49,7 +49,7 @@ public sealed class ListSeriesEndpointTests
         var first = endpoint.Response.Items.First();
         first.Id.ShouldBe(withNext.Id.Value.ToString());
         first.SeasonId.ShouldBe(withNext.SeasonId.Value.ToString());
-        first.IsLocked.ShouldBeTrue();
+        first.ChampionName.ShouldBe("Jane Doe");
         first.LogoUrl.ShouldBe(new Uri("https://example.com/l.png"));
         first.QualifyingStageCount.ShouldBe(withNext.QualifyingStageCount);
         first.StageTournamentIds.ShouldBe([.. withNext.StageTournamentIds.Select(id => id.Value.ToString())]);

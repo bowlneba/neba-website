@@ -26,22 +26,22 @@ public sealed class SeriesMappingExtensionsTests
         model.QualifyingStageCount.ShouldBe(8);
         model.SurvivorStageCount.ShouldBe(response.SurvivorStageCount);
         model.PlacementStageCount.ShouldBe(response.PlacementStageCount);
-        model.IsLocked.ShouldBeFalse();
+        model.ChampionName.ShouldBeNull();
         model.NextStage.ShouldBeNull();
         model.LogoUrl.ShouldBeNull();
     }
 
-    [Fact(DisplayName = "Summary should carry the locked flag")]
-    public void SummaryToViewModel_ShouldMapIsLocked()
+    [Fact(DisplayName = "Summary should carry the Champion name")]
+    public void SummaryToViewModel_ShouldMapChampionName()
     {
         // Arrange
-        var response = SeriesSummaryResponseFactory.Create(isLocked: true);
+        var response = SeriesSummaryResponseFactory.Create(championName: "Jane Doe");
 
         // Act
         var model = response.ToViewModel();
 
         // Assert
-        model.IsLocked.ShouldBeTrue();
+        model.ChampionName.ShouldBe("Jane Doe");
     }
 
     [Fact(DisplayName = "Summary should map the next Stage and the logo when present")]

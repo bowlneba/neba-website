@@ -21,10 +21,11 @@ public sealed record SeriesSummaryResponse
     public required int SurvivorStageCount { get; init; }
     /// <summary>The placement stage count.</summary>
     public required int PlacementStageCount { get; init; }
-    /// <summary>The is locked.</summary>
-    public required bool IsLocked { get; init; }
     /// <summary>The logo url.</summary>
     public Uri? LogoUrl { get; init; }
+
+    /// <summary>The Series Champion's name; null until decided.</summary>
+    public string? ChampionName { get; init; }
 
     /// <summary>The tournament id of every Series tournament, in order.</summary>
     public required IReadOnlyCollection<string> StageTournamentIds { get; init; }

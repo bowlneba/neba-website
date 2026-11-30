@@ -7,30 +7,28 @@
       SeasonDescription: 2028 Season,
       SeasonStartDate: Date_1,
       SeasonEndDate: Date_2,
-      QualifyingStageCount: 7,
-      IsLocked: false
+      QualifyingStageCount: 7
     },
     {
       Id: <ulid>,
-      Name: 2025 Haley - Yundt Series,
+      Name: 2027 Koch - Haley Series,
       SeasonId: <ulid>,
-      SeasonDescription: 2025 Season,
+      SeasonDescription: 2027 Season,
       SeasonStartDate: Date_3,
       SeasonEndDate: Date_4,
-      QualifyingStageCount: 5,
-      SurvivorStageCount: 1,
-      IsLocked: false
+      QualifyingStageCount: 8,
+      SurvivorStageCount: 2
     },
     {
       Id: <ulid>,
-      Name: 2022 Witting - Feeney Series,
+      Name: 2020 Feil, Macejkovic and Witting Series,
       SeasonId: <ulid>,
-      SeasonDescription: 2022 Season,
+      SeasonDescription: 2020 Season,
       SeasonStartDate: Date_5,
       SeasonEndDate: Date_6,
-      QualifyingStageCount: 4,
-      SurvivorStageCount: 3,
-      IsLocked: true
+      QualifyingStageCount: 2,
+      SurvivorStageCount: 1,
+      PlacementStageCount: 1
     }
   ],
   TotalItems: 3

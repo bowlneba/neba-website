@@ -140,6 +140,8 @@ A Recompute that reaches an official Placement Round clears its saved payouts, f
 | Finishing order entered, not official | No change |
 | Finale official, or no Finale and the Placement Round official | Full final standings, amounts and the Series Champion. No prize fund |
 
+Once there is a Series Champion, the Series list also shows their name beside the Series, for both current and past Series.
+
 ### The prize fund card
 
 Everyone, staff included, sees a **Prize fund** card with the note "Prize fund is subject to change until results are official."

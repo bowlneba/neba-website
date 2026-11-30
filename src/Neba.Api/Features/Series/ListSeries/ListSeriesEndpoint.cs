@@ -50,8 +50,8 @@ internal sealed class ListSeriesEndpoint(
                 QualifyingStageCount = dto.QualifyingStageCount,
                 SurvivorStageCount = dto.SurvivorStageCount,
                 PlacementStageCount = dto.PlacementStageCount,
-                IsLocked = dto.IsLocked,
                 LogoUrl = dto.LogoUrl,
+                ChampionName = dto.ChampionName,
                 StageTournamentIds = [.. dto.StageTournamentIds.Select(id => id.Value.ToString())],
                 NextStage = dto.NextStage is null ? null : new SeriesNextStageResponse
                 {

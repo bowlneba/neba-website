@@ -10,8 +10,8 @@ internal sealed record SeriesSummaryViewModel
     public required int QualifyingStageCount { get; init; }
     public required int SurvivorStageCount { get; init; }
     public required int PlacementStageCount { get; init; }
-    public required bool IsLocked { get; init; }
     public Uri? LogoUrl { get; init; }
+    public string? ChampionName { get; init; }
     public SeriesNextStageViewModel? NextStage { get; init; }
 }
 

@@ -51,7 +51,15 @@
                         <span class="kind-chip kind-placement">@series.PlacementStageCount Placement</span>
                     </div>
                 </div>
-                @if (series.NextStage is { } next)
+                @if (series.ChampionName is { } champion)
+                {
+                    <span class="series-champion-pill series-current__champion">
+                        <span class="material-symbols-outlined" aria-hidden="true">emoji_events</span>
+                        <span class="sr-only">Series Champion:</span>
+                        @champion
+                    </span>
+                }
+                else if (series.NextStage is { } next)
                 {
                     <div class="series-current__next">
                         <p class="series-current__next-label">Next tournament</p>
@@ -73,11 +81,13 @@
                             <SeriesLogoTile LogoUrl="@series.LogoUrl" Name="@series.Name" Size="@SeriesLogoTile.Small" />
                             <span class="series-past__year">@series.SeasonYear</span>
                             <span class="series-past__name">@series.Name <span class="series-muted">· @series.SeasonDateRange</span></span>
-                            @if (series.IsLocked)
+                            @if (series.ChampionName is { } champion)
                             {
-                                <AuthorizeView Policy="@Permissions.EditSeries.PolicyName">
-                                    <span class="series-locked-badge">Locked</span>
-                                </AuthorizeView>
+                                <span class="series-champion-pill series-past__champion">
+                                    <span class="material-symbols-outlined" aria-hidden="true">emoji_events</span>
+                                    <span class="sr-only">Series Champion:</span>
+                                    @champion
+                                </span>
                             }
                         </a>
                     </li>

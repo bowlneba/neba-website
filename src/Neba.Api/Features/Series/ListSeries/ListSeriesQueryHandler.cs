@@ -32,7 +32,6 @@ internal sealed class ListSeriesQueryHandler(AppDbContext appDbContext, IFileSto
                 QualifyingStageCount = x.series.Stages.Count(s => s.Kind == StageKind.Qualifying),
                 SurvivorStageCount = x.series.Stages.Count(s => s.Kind == StageKind.Survivor),
                 PlacementStageCount = x.series.Stages.Count(s => s.Kind == StageKind.Placement),
-                IsLocked = x.series.Stages.Any(s => s.Status != StageStatus.Pending),
                 LogoContainer = x.series.Logo == null ? null : x.series.Logo.Container,
                 LogoPath = x.series.Logo == null ? null : x.series.Logo.Path,
             })
@@ -58,10 +57,13 @@ internal sealed class ListSeriesQueryHandler(AppDbContext appDbContext, IFileSto
             .GroupBy(x => x.SeriesId)
             .ToDictionary(g => g.Key, g => g.MinBy(x => x.Order)!);
 
+        var champions = await ChampionNamesAsync(cancellationToken);
+
         return [.. summaries.Select(summary =>
         {
             var withIds = summary with
             {
+                ChampionName = champions.GetValueOrDefault(summary.Id),
                 StageTournamentIds = [.. stagesBySeries[summary.Id].OrderBy(x => x.Order).Select(x => x.TournamentId)],
             };
 
@@ -79,5 +81,28 @@ internal sealed class ListSeriesQueryHandler(AppDbContext appDbContext, IFileSto
                 }
                 : withIds;
         })];
+    }
+
+    // Only position 1 rows can be a Champion; the shared rule picks which of them is.
+    private async Task<Dictionary<SeriesId, string>> ChampionNamesAsync(CancellationToken cancellationToken)
+    {
+        var leaders = await appDbContext.Series.AsNoTracking()
+            .Where(series => series.Stages.Any(s => s.Kind == StageKind.Placement && s.Status == StageStatus.Official))
+            .SelectMany(series => series.Positions, (series, position) => new
+            {
+                SeriesId = series.Id,
+                HasFinale = series.Finale != null,
+                FinaleOfficial = series.FinaleOfficialAt != null,
+                position.Position,
+                position.FinalePosition,
+                position.Bowler.Name,
+            })
+            .Where(x => x.Position == 1 || x.FinalePosition == 1)
+            .ToListAsync(cancellationToken);
+
+        return leaders
+            .Where(x => SeriesPayoutRules.IsChampion(
+                x.Position, x.FinalePosition, x.HasFinale, placementOfficial: true, x.FinaleOfficial))
+            .ToDictionary(x => x.SeriesId, x => x.Name.ToDisplayName());
     }
 }

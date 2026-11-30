@@ -15,8 +15,10 @@ internal sealed record SeriesSummaryDto
     public required int QualifyingStageCount { get; init; }
     public required int SurvivorStageCount { get; init; }
     public required int PlacementStageCount { get; init; }
-    public required bool IsLocked { get; init; }
     public Uri? LogoUrl { get; init; }
+
+    /// <summary>The Series Champion's name; null until decided.</summary>
+    public string? ChampionName { get; init; }
 
     /// <summary>Projection only; not mapped to the response.</summary>
     public string? LogoContainer { get; init; }

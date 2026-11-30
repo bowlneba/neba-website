@@ -45,6 +45,11 @@ test.describe('Series (public)', () => {
     await expect(bars.nth(3)).toHaveText('4');
   });
 
+  test('lists the Champion of a decided Series', async ({ page }) => {
+    await page.goto('/series');
+    await expect(page.locator('.series-champion-pill')).toContainText('Jane Doe');
+  });
+
   test('a Stage tournament link goes to the tournament', async ({ page }) => {
     await page.goto(`/series/${MOCK_SERIES_ID}`);
     await page.locator('.series-stage-list a').first().click();
