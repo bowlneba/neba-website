@@ -30,7 +30,6 @@ public sealed class SeriesOverrideControlsTests : IDisposable
             [
                 FieldEntryResponseFactory.Create(bowlerId: "b1", bowlerName: "Alice Adams", sourceStageId: stageId, place: 1),
                 FieldEntryResponseFactory.Create(bowlerId: "b2", bowlerName: "Bea Brown", sourceStageId: stageId, place: 2, viaOverride: true),
-                FieldEntryResponseFactory.Create(bowlerId: "b3", bowlerName: "Cara Cole"),
             ],
             overrides:
             [
@@ -78,7 +77,7 @@ public sealed class SeriesOverrideControlsTests : IDisposable
         var output = Output(cut, "q1");
         var add = output.QuerySelector(AddButton).ShouldNotBeNull();
         add.TextContent.Trim().ShouldBe("Add bowler");
-        add.GetAttribute("aria-label").ShouldBe("Add bowler to Stage 1");
+        add.GetAttribute("aria-label").ShouldBe("Add bowler to the 1st tournament");
         add.HasAttribute("disabled").ShouldBeFalse();
         var clear = output.QuerySelectorAll(ClearButton).ShouldHaveSingleItem();
         clear.GetAttribute("data-bowler-id").ShouldBe("b1");
@@ -180,8 +179,8 @@ public sealed class SeriesOverrideControlsTests : IDisposable
         cut.FindAll(AddButton).ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "Should render Clear slot only on a row the Stage itself qualified, not on an override row or a Backfill row")]
-    public async Task Clear_ShouldBeAbsent_OnOverrideAndBackfillRows()
+    [Fact(DisplayName = "Should render Clear slot only on a row the Stage itself qualified, not on an override row")]
+    public async Task Clear_ShouldBeAbsent_OnOverrideRows()
     {
         // Arrange
         var cut = RenderPage(AllKinds(), _host.SignInAsAdmin);
@@ -191,10 +190,9 @@ public sealed class SeriesOverrideControlsTests : IDisposable
 
         // Assert
         var rows = Output(cut, "q1").QuerySelectorAll("[data-testid='stage-entries'] tbody tr").ToList();
-        rows.Count.ShouldBe(3);
+        rows.Count.ShouldBe(2);
         rows[0].QuerySelector(ClearButton).ShouldNotBeNull();
         rows[1].QuerySelector(ClearButton).ShouldBeNull();
-        rows[2].QuerySelector(ClearButton).ShouldBeNull();
     }
 
     [Fact(DisplayName = "Should make no results call for a Manager even after every Stage expands")]
@@ -230,8 +228,8 @@ public sealed class SeriesOverrideControlsTests : IDisposable
     // ---- Table shape ----
 
     [Theory(DisplayName = "Should give every row as many cells as the table has headers, with the Actions column only for CanManage")]
-    [InlineData(false, 4, 5)]
-    [InlineData(true, 5, 6)]
+    [InlineData(false, 3, 5, TestDisplayName = "admin false, entryColumns 3, overrideColumns 5")]
+    [InlineData(true, 4, 6, TestDisplayName = "admin true, entryColumns 4, overrideColumns 6")]
     public async Task Tables_ShouldMatchHeaderCounts(bool admin, int entryColumns, int overrideColumns)
     {
         // Arrange

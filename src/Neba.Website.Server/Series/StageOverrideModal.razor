@@ -18,7 +18,7 @@
     </HeaderContent>
     <ChildContent>
         <div class="stage-override" data-testid="stage-override-modal" data-kind="@Kind">
-            <p class="stage-override__lead" data-testid="stage-override-lead">@SeriesDisplay.OverrideLead(Kind, StageOrder, TournamentName)</p>
+            <p class="stage-override__lead" data-testid="stage-override-lead">@Lead</p>
 
             @if (_errorMessage is not null)
             {
@@ -55,20 +55,31 @@
                                                   Value="@_bowlerId"
                                                   ValueChanged="HandleBowlerChanged"
                                                   Items="@Choices"
+                                                  ItemsAreFiltered="@(FilterTextChanged.HasDelegate)"
+                                                  FilterTextChanged="HandleFilterTextChangedAsync"
                                                   DisplayText="@(choice => choice.Label)"
                                                   ItemValue="@(choice => choice.BowlerId)"
                                                   Placeholder="Search by name"
                                                   EmptyLabel="Search by name"
-                                                  NoResultsText="No bowler with a result matches. Bowlers already in the field are not listed." />
+                                                  NoResultsText="@NoResultsText" />
                             </div>
                         }
                     }
                     else
                     {
                         <span class="stage-override__label">Bowler</span>
-                        <div class="stage-override__readonly" data-testid="stage-override-bowler-fixed"><strong>@BowlerName</strong> · @SeriesDisplay.ClearPlace(Place)</div>
+                        <div class="stage-override__readonly" data-testid="stage-override-bowler-fixed"><strong>@BowlerName</strong> · @(ClearDetail ?? SeriesDisplay.ClearPlace(Place))</div>
                     }
                 </div>
+
+                @if (AsksPoints)
+                {
+                    <div class="stage-override__field">
+                        <FormLabel TValue="int?" TargetId="override-points" Required="true">Bowler of the Year points</FormLabel>
+                        <InputNumber id="override-points" @bind-Value="_model.Points" class="neba-input" min="1" aria-describedby="override-points-error" />
+                        <NebaValidationMessage For="@(() => _model.Points)" Id="override-points-error" Class="stage-override__error" />
+                    </div>
+                }
 
                 <div class="stage-override__field">
                     @* @oninput on purpose: the character count and the Save button follow every keystroke, which a blur-bound box cannot do.
@@ -111,13 +122,25 @@
     [Parameter, EditorRequired]
     public string Kind { get; set; } = OverrideKinds.Add;
 
-    /// <summary>The Stage's order, for the lead text.</summary>
+    /// <summary>The text under the title: what the change applies to and what it does.</summary>
     [Parameter, EditorRequired]
-    public int StageOrder { get; set; }
+    public string Lead { get; set; } = string.Empty;
 
-    /// <summary>The Stage's tournament name, for the lead text.</summary>
-    [Parameter, EditorRequired]
-    public string TournamentName { get; set; } = string.Empty;
+    /// <summary>Add only: also ask for the bowler's points (the point list).</summary>
+    [Parameter]
+    public bool AskPoints { get; set; }
+
+    /// <summary>Clear only: what shows after the bowler's name, in place of the place.</summary>
+    [Parameter]
+    public string? ClearDetail { get; set; }
+
+    /// <summary>Set when the page searches as the user types; <see cref="Choices"/> then holds the matches.</summary>
+    [Parameter]
+    public EventCallback<string> FilterTextChanged { get; set; }
+
+    /// <summary>The picker's text when nothing matches.</summary>
+    [Parameter]
+    public string NoResultsText { get; set; } = "No bowler with a result matches. Bowlers already in the field are not listed.";
 
     /// <summary>Clear only: the bowler whose slot clears.</summary>
     [Parameter]
@@ -165,16 +188,20 @@
     private bool _wasOpen;
     private string? _errorMessage;
 
+    private bool AsksPoints => AskPoints && Kind == OverrideKinds.Add;
+
+    // A searching picker replaces its matches as the user types, so the chosen name is kept when picked.
+    private string _bowlerName = string.Empty;
+
     private string? SelectedBowlerId => Kind == OverrideKinds.Add ? _bowlerId : BowlerId;
 
     private string SelectedBowlerName
-        => Kind == OverrideKinds.Add
-            ? Choices.FirstOrDefault(choice => choice.BowlerId == _bowlerId)?.BowlerName ?? string.Empty
-            : BowlerName;
+        => Kind == OverrideKinds.Add ? _bowlerName : BowlerName;
 
     private bool CanSave
         => !_isSubmitting
            && SelectedBowlerId is not null
+           && (!AsksPoints || _model.Points > 0)
            && !string.IsNullOrWhiteSpace(_model.Reason)
            && _model.Reason.Length <= StageOverrideFormModel.ReasonMaxLength;
 
@@ -210,6 +237,7 @@
         _reasonField = _editContext.Field(nameof(StageOverrideFormModel.Reason));
         _formKey = Guid.NewGuid(); // a new key rebuilds the form, so old validation messages go
         _bowlerId = null;
+        _bowlerName = string.Empty;
         _isDirty = false;
         _isSubmitting = false;
         _isDiscardConfirmOpen = false;
@@ -225,7 +253,20 @@
     private void HandleBowlerChanged(string? bowlerId)
     {
         _bowlerId = bowlerId;
+        _bowlerName = Choices.FirstOrDefault(choice => choice.BowlerId == bowlerId)?.BowlerName ?? string.Empty;
         MarkDirty(); // the picker is not an InputBase, so the EditContext never hears about it
+    }
+
+    private Task HandleFilterTextChangedAsync(string text)
+    {
+        // A server search replaces the choices, so an earlier pick could stay selected with nothing showing it.
+        if (FilterTextChanged.HasDelegate && _bowlerId is not null)
+        {
+            _bowlerId = null;
+            _bowlerName = string.Empty;
+        }
+
+        return FilterTextChanged.InvokeAsync(text);
     }
 
     private void HandleReasonInput(ChangeEventArgs e)
@@ -271,7 +312,7 @@
         try
         {
             result = await OnSubmitRequestedAsync(
-                new StageOverrideSubmission(SelectedBowlerId!, SelectedBowlerName, _model.Reason.Trim()));
+                new StageOverrideSubmission(SelectedBowlerId!, SelectedBowlerName, _model.Reason.Trim(), AsksPoints ? _model.Points : null));
         }
         finally
         {

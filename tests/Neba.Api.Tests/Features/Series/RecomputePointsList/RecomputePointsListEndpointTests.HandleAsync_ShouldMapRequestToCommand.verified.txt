@@ -1,0 +1,5 @@
+﻿{
+  SeriesId: 01EZZYSKG3B755PTZS05DT8QYG,
+  Version: 6,
+  ConfirmResetOfficial: false
+}

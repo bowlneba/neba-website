@@ -21,11 +21,18 @@ internal sealed record OpenBowlerOfTheYearPoints(bool IsReady, IReadOnlyList<Bow
 internal static class OpenBowlerOfTheYearPointsReader
 {
     public static async Task<OpenBowlerOfTheYearPoints> ReadAsync(
-        AppDbContext appDbContext, SeasonId seasonId, DateOnly asOf, CancellationToken cancellationToken)
+        AppDbContext appDbContext,
+        SeasonId seasonId,
+        DateOnly asOf,
+        IReadOnlyCollection<TournamentId> excludedTournamentIds,
+        CancellationToken cancellationToken)
     {
+        // The Series' own Survivor and Placement tournaments can start the day the last Qualifying tournament ends. The
+        // point list fills their field, so they never count toward it or hold it back.
         var eligibleToDate = appDbContext.Tournaments.AsNoTracking()
             .Where(tournament => tournament.SeasonId == seasonId
                 && tournament.StatsEligible
+                && !excludedTournamentIds.Contains(tournament.Id)
                 && tournament.EndDate <= asOf);
 
         // About a dozen rows: one query tells both whether a tournament is still Scheduled and whether a finalized one has no results.

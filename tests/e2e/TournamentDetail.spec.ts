@@ -1,11 +1,18 @@
 import { test, expect } from '@playwright/test';
-import { MOCK_TOURNAMENT_TEAM_ID, perProjectTournamentId } from './mock-api/mock-api-server';
+import {
+  MOCK_TOURNAMENT_INVITATIONAL_ERRORS_ID,
+  MOCK_TOURNAMENT_INVITATIONAL_PAST_ID,
+  MOCK_TOURNAMENT_INVITATIONAL_UPCOMING_ID,
+  MOCK_TOURNAMENT_TEAM_ID,
+  perProjectTournamentId,
+} from './mock-api/mock-api-server';
 
 const MOCK_TOURNAMENT_ID = '01JX0000000000000000000010';
 const MOCK_TOURNAMENT_OIL_REVEAL_PENDING_ID = '01JX0000000000000000000030';
 const MOCK_TOURNAMENT_OIL_REVEALED_ID = '01JX0000000000000000000031';
 const MOCK_TOURNAMENT_OIL_REVEAL_MGMT_ID = '01JX0000000000000000000032';
 const MOCK_TOURNAMENT_SPONSOR_MGMT_ID = '01JX0000000000000000000040';
+const MOCK_ACME_SPONSOR_ID = '01JX0000000000000000000101';
 const MOCK_TOURNAMENT_STATUS_ACTIONS_ID = '01JX0000000000000000000050';
 const MOCK_TOURNAMENT_TRUNCATE_ACTIONS_ID = '01JX0000000000000000000051';
 const MOCK_TOURNAMENT_ADDED_MONEY_UPCOMING_ID = '01JX0000000000000000000060';
@@ -92,7 +99,26 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     await page.request.post(
       `http://localhost:5151/__mock/reset?path=/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}/sponsors`
     );
+    await page.request.post(
+      `http://localhost:5151/__mock/reset?path=/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}/sponsors/${MOCK_ACME_SPONSOR_ID}`
+    );
   });
+
+
+  // The modal takes focus through a JS call after it opens. Typing before that can lose the input.
+  async function dialogHasFocus(page: import('@playwright/test').Page) {
+    await expect(page.locator('[role="dialog"]:focus-within').first()).toBeVisible();
+  }
+
+  // Attaches Acme through the mock API so the edit specs don't depend on the add spec having run.
+  async function attachAcme(page: import('@playwright/test').Page) {
+    await page.request.delete(
+      `http://localhost:5151/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}/sponsors/${MOCK_ACME_SPONSOR_ID}`
+    );
+    await page.request.post(`http://localhost:5151/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}/sponsors`, {
+      data: { sponsor: { sponsorId: MOCK_ACME_SPONSOR_ID, titleSponsor: false, sponsorshipAmount: 1000 } },
+    });
+  }
 
   test('shows the Manage Sponsors section with an empty state for an authorized viewer', async ({ page }) => {
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
@@ -108,6 +134,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();
     await expect(page.locator('.neba-modal-backdrop')).toBeVisible();
+    await dialogHasFocus(page);
 
     await page.locator('#sponsor-pick').selectOption({ label: 'Acme Bowling Supply' });
     await page.locator('#sponsor-amount').fill('750');
@@ -123,7 +150,61 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     await expect(row).toContainText('$750');
   });
 
+  test('edits a sponsor\'s added money via the Edit Added Money modal', async ({ page }) => {
+    await attachAcme(page);
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await page.waitForSelector('.td-hero');
+
+    const row = page.locator('.mts-row', { hasText: 'Acme Bowling Supply' });
+    await row.getByRole('button', { name: 'Edit added money for Acme Bowling Supply' }).click();
+    await expect(page.locator('.neba-modal-backdrop')).toBeVisible();
+    await dialogHasFocus(page);
+
+    await page.locator('#sponsor-edit-amount').fill('1200');
+    await page.locator('.mts-modal-actions button.neba-btn-primary', { hasText: 'Save' }).click();
+
+    await expect(page.locator('.neba-toast')).toContainText('Added Money Updated');
+    await expect(row).toContainText('$1,200');
+  });
+
+  test('keeps Save off for an empty or out-of-range added money amount', async ({ page }) => {
+    await attachAcme(page);
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await page.waitForSelector('.td-hero');
+
+    await page.getByRole('button', { name: 'Edit added money for Acme Bowling Supply' }).click();
+    await dialogHasFocus(page);
+    const amount = page.locator('#sponsor-edit-amount');
+    const save = page.locator('.mts-modal-actions button.neba-btn-primary', { hasText: 'Save' });
+
+    await amount.fill('1200');
+    await expect(save).toBeEnabled();
+    await amount.fill('100000');
+    await expect(save).toBeDisabled();
+    await amount.fill('');
+    await expect(save).toBeDisabled();
+  });
+
+  test('shows an error alert and keeps the modal open when editing a sponsor\'s added money fails', async ({ page }) => {
+    await attachAcme(page);
+    await page.request.post(
+      `http://localhost:5151/__mock/fail?path=/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}/sponsors/${MOCK_ACME_SPONSOR_ID}&status=409`
+    );
+
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await page.waitForSelector('.td-hero');
+
+    await page.getByRole('button', { name: 'Edit added money for Acme Bowling Supply' }).click();
+    await dialogHasFocus(page);
+    await page.locator('#sponsor-edit-amount').fill('300');
+    await page.locator('.mts-modal-actions button.neba-btn-primary', { hasText: 'Save' }).click();
+
+    await expect(page.locator('.neba-alert-title')).toContainText("Couldn't Update Amount");
+    await expect(page.locator('.neba-modal-backdrop')).toBeVisible();
+  });
+
   test('removes a sponsor after confirming', async ({ page }) => {
+    await attachAcme(page);
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
@@ -143,6 +224,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     await page.waitForSelector('.td-hero');
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();
+    await dialogHasFocus(page);
     await page.locator('#sponsor-pick').selectOption({ label: 'Acme Bowling Supply' });
 
     await page.locator('.mts-modal-actions button.neba-btn-secondary', { hasText: 'Cancel' }).click();
@@ -165,6 +247,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
     await page.waitForSelector('.td-hero');
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();
+    await dialogHasFocus(page);
     await page.locator('#sponsor-pick').selectOption({ label: 'Acme Bowling Supply' });
     await page.locator('#sponsor-amount').fill('500');
     await page.locator('.mts-modal-actions button.neba-btn-primary', { hasText: 'Add Sponsor' }).click();
@@ -439,6 +522,8 @@ test.describe('Tournament Detail page - rules link', () => {
     const fullLink = dialog.getByRole('link', { name: 'Open full rules page' });
     await expect(fullLink).toHaveAttribute('href', '/tournaments/rules#invitational');
 
+    // Escape is handled by the dialog, so wait until focus has moved into it.
+    await expect(dialog).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(button).toBeFocused();
@@ -495,5 +580,50 @@ test.describe('Tournament Detail page — team eligibility and defending champio
 
     await expect(page.locator('a.td-team-link')).toHaveCount(0);
     await expect(page.locator('.defending')).toHaveCount(0);
+  });
+});
+
+test.describe('Tournament Detail page — eligible bowlers', () => {
+  test.use({ viewport: { width: 1200, height: 800 } });
+
+  test('a scheduled Invitational lists and filters eligible bowlers, and a past one has no section', async ({ page }) => {
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_INVITATIONAL_UPCOMING_ID}`);
+    await page.waitForSelector('.eligible-bowlers__table tbody tr');
+
+    const rows = page.locator('.eligible-bowlers__table tbody tr');
+    await expect(rows).toHaveCount(3);
+
+    // The page is server-rendered until its Blazor circuit attaches, and text typed before then is
+    // lost, so refill until the list narrows.
+    await expect(async () => {
+      await page.locator('.eligible-bowlers__search').fill('baxter');
+      await expect(rows).toHaveCount(1, { timeout: 1000 });
+    }).toPass({ timeout: 20000 });
+    await expect(rows).toContainText('Ben Baxter');
+
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_INVITATIONAL_PAST_ID}`);
+    await page.waitForSelector('.td-hero');
+    await expect(page.locator('.eligible-bowlers')).toHaveCount(0);
+  });
+
+  test('a failed load shows an error beside the rest of the page, and Try again loads the list', async ({ page }, testInfo) => {
+    const tournamentId = perProjectTournamentId(MOCK_TOURNAMENT_INVITATIONAL_ERRORS_ID, testInfo.project.name);
+    const failPath = `/tournaments/${tournamentId}/eligible-bowlers`;
+
+    try {
+      // A 4xx: a 5xx would make the site retry past the expect timeout.
+      await page.request.post(`http://localhost:5151/__mock/fail?path=${failPath}&status=400`);
+      await page.goto(`/tournaments/${tournamentId}`);
+
+      await expect(page.locator('.eligible-bowlers__error')).toContainText('Could not load the eligible bowlers.');
+      await expect(page.locator('.td-hero__title')).toContainText('NEBA Upcoming Invitational');
+
+      await page.request.post(`http://localhost:5151/__mock/reset?path=${failPath}`);
+      await page.getByRole('button', { name: 'Try again' }).click();
+
+      await expect(page.locator('.eligible-bowlers__table tbody tr')).toHaveCount(3);
+    } finally {
+      await page.request.post(`http://localhost:5151/__mock/reset?path=${failPath}`);
+    }
   });
 });

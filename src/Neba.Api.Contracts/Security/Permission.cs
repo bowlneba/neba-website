@@ -214,6 +214,37 @@ public sealed class Permissions
     public static readonly Permissions ManageAdvancement = new("Series.ManageAdvancement", "Manage Series Advancement");
 
     /// <summary>
+    /// Permission to mark a reviewed Series Stage Official. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions MakeStageOfficial = new("Series.MakeStageOfficial", "Make Series Tournament Official");
+
+    /// <summary>
+    /// Permission to set a Series' prize fund, override and correct payouts, and view saved payouts. Held by Admin, Webmaster and Manager.
+    /// </summary>
+    public static readonly Permissions ManagePayouts = new("Series.ManagePayouts", "Manage Series Payouts");
+
+    /// <summary>
+    /// Permission to replace a finalist and enter the Finale order. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions ManageFinale = new("Series.ManageFinale", "Manage Series Finale");
+
+    /// <summary>
+    /// Permissions that let a caller read a Series' advancement: the editors, those who mark Stages Official
+    /// and those who run the Finale.
+    /// </summary>
+    public static readonly IReadOnlyCollection<Permissions> SeriesAdvancementViewPermissions =
+    [
+        EditSeries,
+        MakeStageOfficial,
+        ManageFinale
+    ];
+
+    /// <summary>
+    /// Policy name satisfied when the caller holds any permission in <see cref="SeriesAdvancementViewPermissions"/>.
+    /// </summary>
+    public const string CanViewSeriesAdvancementPolicyName = "CanViewSeriesAdvancement";
+
+    /// <summary>
     /// Permissions that let a caller upload a Series logo to staging.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> SeriesLogoUploadPermissions =

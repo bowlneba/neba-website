@@ -1,80 +1,39 @@
-<div class="neba-card series-card" data-testid="series-stage-card" data-stage-id="@Stage.Id">
-    <div class="series-card__top">
-        <div>
-            <span class="series-card__kind @SeriesDisplay.KindClass(Stage.Kind)">@SeriesDisplay.StageChip(Stage.Kind, Stage.Order)</span>
-            <h3 class="series-card__title"><a href="@TournamentHref">@TournamentName</a></h3>
-            <p class="series-card__meta">@Meta</p>
-        </div>
-        <div class="series-card__right">
-            @if (Headline is not null)
-            {
-                <span class="series-card__fill" data-testid="stage-headline">@Headline</span>
-            }
-            <span class="@SeriesDisplay.StatusPillClass(Stage.Status)" data-testid="stage-status">@Stage.Status</span>
-            <button type="button" class="series-expander"
-                    aria-expanded="@(IsExpanded ? "true" : "false")"
-                    aria-controls="@PanelId"
-                    aria-label="@SeriesDisplay.ExpandLabel(IsExpanded, Stage.Order)"
-                    @onclick="OnToggle">
-                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </button>
-        </div>
-    </div>
-
-    <div class="series-card__sub">
-        @if (HasFlags)
+<SeriesRailCard CardTestId="series-stage-card"
+                TestIdPrefix="stage"
+                CardId="@Stage.Id"
+                KindClass="@SeriesDisplay.KindClass(Stage.Kind)"
+                Chip="@SeriesDisplay.StageChip(Stage.Kind, Stage.Order)"
+                Title="@TournamentName"
+                TitleHref="@TournamentHref"
+                Meta="@Meta"
+                Headline="@Headline"
+                Status="@Stage.Status"
+                ExpandLabel="@SeriesDisplay.ExpandLabel(IsExpanded, Stage.Order)"
+                IsExpanded="@IsExpanded"
+                OnToggle="@OnToggle"
+                Flags="@(HasFlags ? FlagList : null)">
+    <Actions>
+        @if (Stage.CanPickSquad)
         {
-            <div class="series-flags">
-                @if (Stage.IsTournamentCancelled)
-                {
-                    <span class="series-flag series-flag--error" data-testid="stage-flag-cancelled">Tournament cancelled: <a href="@EditHref">remove this Stage</a></span>
-                }
-                @if (Stage.NeedsSquad)
-                {
-                    <span class="series-flag series-flag--warn" data-testid="stage-flag-needs-squad">Needs squad</span>
-                }
-                @if (Stage.IsStale)
-                {
-                    <span class="series-flag series-flag--warn" data-testid="stage-flag-stale" title="@SeriesDisplay.StaleHint">Stale</span>
-                }
-                @if (DueLabel is not null)
-                {
-                    <span class="series-flag series-flag--info" data-testid="stage-flag-due">@DueLabel</span>
-                }
-                @if (BackfillLabel is not null)
-                {
-                    <span class="series-flag" data-testid="stage-flag-backfill">@BackfillLabel</span>
-                }
-            </div>
+            <button type="button" class="series-act" data-testid="stage-pick-squad"
+                    aria-label="@SeriesDisplay.PickSquadLabel(Stage.Order)"
+                    disabled="@IsBusy" @onclick="OnPickSquad">Pick squad</button>
         }
-        else
+        @if (Stage.CanMakeOfficial)
         {
-            <span></span>
+            <button type="button" class="series-act" data-testid="stage-make-official"
+                    aria-label="@SeriesDisplay.MakeOfficialLabel(Stage.Order)"
+                    disabled="@IsBusy" @onclick="OnMakeOfficial">Mark official</button>
         }
-
-        <div class="series-acts">
-            @if (Stage.CanPickSquad)
-            {
-                <button type="button" class="series-act" data-testid="stage-pick-squad"
-                        aria-label="@SeriesDisplay.PickSquadLabel(Stage.Order)"
-                        disabled="@IsBusy" @onclick="OnPickSquad">Pick squad</button>
-            }
-            @if (Stage.CanRecompute)
-            {
-                <button type="button" class="series-act" data-testid="stage-recompute"
-                        aria-label="@SeriesDisplay.RecomputeLabel(Stage.Order)"
-                        disabled="@IsBusy" @onclick="OnRecompute">Recompute from here</button>
-            }
-        </div>
-    </div>
-
-    @if (IsExpanded)
-    {
-        <div class="series-card__panel" id="@PanelId" data-testid="stage-output">
-            @ChildContent
-        </div>
-    }
-</div>
+        @if (Stage.CanRecompute)
+        {
+            <button type="button" class="series-act" data-testid="stage-recompute"
+                    aria-label="@SeriesDisplay.RecomputeLabel(Stage.Order)"
+                    disabled="@IsBusy" @onclick="OnRecompute">Recompute from here</button>
+        }
+    </Actions>
+    <ChildContent>@ChildContent</ChildContent>
+</SeriesRailCard>
 
 @code {
     /// <summary>The Stage's advancement state.</summary>
@@ -97,10 +56,6 @@
     [Parameter]
     public int PositionCount { get; set; }
 
-    /// <summary>Set on the last Qualifying Stage once the Backfill ran.</summary>
-    [Parameter]
-    public string? BackfillLabel { get; set; }
-
     /// <summary>The Series edit page, where a cancelled Stage is removed.</summary>
     [Parameter, EditorRequired]
     public string EditHref { get; set; } = string.Empty;
@@ -121,6 +76,10 @@
     [Parameter, EditorRequired]
     public EventCallback OnRecompute { get; set; }
 
+    /// <summary>Raised when Mark official is pressed.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnMakeOfficial { get; set; }
+
     /// <summary>Raised when Pick squad is pressed.</summary>
     [Parameter, EditorRequired]
     public EventCallback OnPickSquad { get; set; }
@@ -131,9 +90,21 @@
 
     private string? Headline => SeriesDisplay.Headline(Stage, PositionCount);
 
-    private string? DueLabel => Stage.Status == StageStatuses.Computed ? SeriesDisplay.OfficialDueLabel(Stage.OfficialDueAt) : null;
+    private bool HasFlags => Stage.IsTournamentCancelled || Stage.NeedsSquad || Stage.IsStale;
 
-    private string PanelId => "series-output-" + Stage.Id;
-
-    private bool HasFlags => Stage.IsTournamentCancelled || Stage.NeedsSquad || Stage.IsStale || DueLabel is not null || BackfillLabel is not null;
+    private RenderFragment FlagList => __builder =>
+    {
+        if (Stage.IsTournamentCancelled)
+        {
+            <span class="series-flag series-flag--error" data-testid="stage-flag-cancelled">Tournament cancelled: <a href="@EditHref">remove it from the Series</a></span>
+        }
+        if (Stage.NeedsSquad)
+        {
+            <span class="series-flag series-flag--warn" data-testid="stage-flag-needs-squad">Needs squad</span>
+        }
+        if (Stage.IsStale)
+        {
+            <span class="series-flag series-flag--warn" data-testid="stage-flag-stale" title="@SeriesDisplay.StaleHint">Stale</span>
+        }
+    };
 }

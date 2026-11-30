@@ -136,17 +136,17 @@ public sealed class BowlerPickerTests : IDisposable
     }
 
     [Fact(DisplayName = "Should raise SelectedChanged with the bowler when an option is picked")]
-    public void Click_ShouldRaiseSelectedChanged()
+    public async Task Click_ShouldRaiseSelectedChanged()
     {
         // Arrange
         SetupSearch("smi", Dave, Dana);
         BowlerSearchResultViewModel? picked = null;
         var cut = Render(onSelected: bowler => picked = bowler);
         OpenAndType(cut, "smi");
-        cut.WaitForAssertion(() => cut.FindAll(".neba-autocomplete-option").Count.ShouldBe(2));
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".neba-autocomplete-option").Count.ShouldBe(2));
 
         // Act
-        cut.FindAll(".neba-autocomplete-option")[1].Click();
+        await cut.FindAll(".neba-autocomplete-option")[1].ClickAsync();
 
         // Assert
         picked.ShouldBe(Dana);

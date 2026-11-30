@@ -10,8 +10,8 @@ internal sealed class GetSeriesSummary : Summary<GetSeriesEndpoint>
 {
     public GetSeriesSummary()
     {
-        Summary = "Gets a Series and its Stage schedule.";
-        Description = "Retrieves a Series with its season, Finale, logo and ordered Stages, each linked to its tournament.";
+        Summary = "Gets a Series and its tournament schedule.";
+        Description = "Retrieves a Series with its season, Finale, logo and ordered tournaments, each linked to its tournament.";
 
         Response(200, "The Series detail.",
             contentType: MediaTypeNames.Application.Json,
@@ -24,6 +24,8 @@ internal sealed class GetSeriesSummary : Summary<GetSeriesEndpoint>
                 SeasonStartDate = new DateOnly(2025, 1, 1),
                 SeasonEndDate = new DateOnly(2025, 12, 31),
                 IsLocked = false,
+                CanChangePointsListTournament = true,
+                PointsListStatus = "Pending",
                 Finale = new SeriesFinaleResponse
                 {
                     FinalistCount = 4,

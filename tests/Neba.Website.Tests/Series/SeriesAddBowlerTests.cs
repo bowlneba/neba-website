@@ -161,7 +161,7 @@ public sealed class SeriesAddBowlerTests : IDisposable
         cut.Find("#stage-override-title").TextContent.ShouldBe("Add bowler");
         cut.Find("[role='dialog']").GetAttribute("aria-labelledby").ShouldBe("stage-override-title");
         cut.Find("[data-testid='stage-override-lead']").TextContent
-            .ShouldBe("Stage 1, Tournament 1. Pick any bowler with a result in this tournament, whatever the place or membership. The field can then be larger than the target.");
+            .ShouldBe("1st tournament, Tournament 1. Pick any bowler with a result in this tournament, whatever the place or membership. The field can then be larger than the target.");
         cut.Find("#override-bowler").GetAttribute("role").ShouldBe("combobox");
         cut.Find(Reason).GetAttribute("id").ShouldBe("override-reason");
         cut.Find(Reason).GetAttribute("aria-describedby").ShouldBe("override-reason-hint override-reason-error");
@@ -381,12 +381,34 @@ public sealed class SeriesAddBowlerTests : IDisposable
         // Assert
         var toast = _host.Toasts.Current.ShouldNotBeNull();
         toast.Title.ShouldBe("Bowler Added");
-        toast.Message.ShouldBe("Cara Cole added to Stage 1.");
+        toast.Message.ShouldBe("Cara Cole added to the 1st tournament.");
         toast.Severity.ShouldBe(NotifySeverity.Success);
         _host.VerifyAdvancementCalls(Times.Exactly(2));
         _host.VerifySeriesCalls(Times.Once());
         cut.FindAll(Modal).ShouldBeEmpty();
         cut.FindAll(DiscardConfirm).ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Should keep the dialog and the typed reason when the Series is busy")]
+    public async Task Submit_ShouldKeepTheDialog_WhenTheSeriesIsBusy()
+    {
+        // Arrange
+        const string message = "Advancement for this Series is running. Try again in a moment.";
+        _host.SetupResults("q1", Rows());
+        var rejected = await _host.RejectedCreateAsync(HttpStatusCode.Conflict, message, "Series.AdvancementBusy");
+        _host.SetupCreateOverride("q1", rejected);
+        var cut = RenderPage(Advancement(7));
+        await OpenAddAsync(cut, "q1");
+        await PickBowlerAsync(cut, "Cara Cole (3rd)");
+        await TypeReasonAsync(cut, "Confirmed by the director.");
+
+        // Act
+        await cut.Find(Save).ClickAsync();
+
+        // Assert
+        cut.Find("[data-testid='stage-override-error']").TextContent.ShouldContain(message);
+        cut.Find(Reason).GetAttribute("value").ShouldBe("Confirmed by the director.");
+        _host.VerifyAdvancementCalls(Times.Once());
     }
 
     [Fact(DisplayName = "Should send the reloaded Version, not the one in the Create response, on the next write")]

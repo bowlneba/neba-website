@@ -10,6 +10,8 @@ internal sealed record PositionDraft(BowlerId BowlerId, int Position, bool Bowle
 
 internal sealed record OverrideEffect(StageOverrideId OverrideId, bool Applied);
 
+internal sealed record PointsListOverrideEffect(PointsListOverrideId OverrideId, bool Applied);
+
 /// <summary>A Stage's computed output. A pure function of earlier Stages' stored output, the results, the overrides and the facts.</summary>
 internal sealed record StageComputation
 {
@@ -20,10 +22,6 @@ internal sealed record StageComputation
     public int Vacancies { get; init; }
 
     public IReadOnlyList<OverrideEffect> OverrideEffects { get; init; } = [];
-
-    public IReadOnlyList<FieldEntryDraft> BackfillEntries { get; init; } = [];
-
-    public DateOnly? BackfillAsOf { get; init; }
 
     public IReadOnlyList<SurvivorOutcomeDraft> Outcomes { get; init; } = [];
 

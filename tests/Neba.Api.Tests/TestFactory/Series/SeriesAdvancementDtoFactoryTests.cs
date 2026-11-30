@@ -8,7 +8,7 @@ namespace Neba.Api.Tests.TestFactory.Series;
 [Component("Series")]
 public sealed class SeriesAdvancementDtoFactoryTests
 {
-    [Fact(DisplayName = "SeriesAdvancementDtoFactory Create should return the constants, no Backfill date, and no Stages or positions with no arguments")]
+    [Fact(DisplayName = "SeriesAdvancementDtoFactory Create should return the constants, no point list, and no Stages or positions with no arguments")]
     public void SeriesAdvancementDtoFactory_Create_ShouldReturnDefaults()
     {
         // Arrange & Act
@@ -17,7 +17,7 @@ public sealed class SeriesAdvancementDtoFactoryTests
         // Assert
         dto.Version.ShouldBe(SeriesAdvancementDtoFactory.ValidVersion);
         dto.TargetField.ShouldBe(SeriesAdvancementDtoFactory.ValidTargetField);
-        dto.BackfillAsOf.ShouldBeNull();
+        dto.PointsList.ShouldBeNull();
         dto.Stages.ShouldBeEmpty();
         dto.Positions.ShouldBeEmpty();
     }
@@ -25,7 +25,9 @@ public sealed class SeriesAdvancementDtoFactoryTests
     [Fact(DisplayName = "StageAdvancementDtoFactory Create should return a Pending Qualifying Stage with no output with no arguments")]
     public void StageAdvancementDtoFactory_Create_ShouldReturnDefaults()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var dto = StageAdvancementDtoFactory.Create();
 
         // Assert
@@ -36,7 +38,7 @@ public sealed class SeriesAdvancementDtoFactoryTests
         dto.IsStale.ShouldBeFalse();
         dto.NeedsSquad.ShouldBeFalse();
         dto.ComputedAt.ShouldBeNull();
-        dto.OfficialDueAt.ShouldBeNull();
+        dto.CanMakeOfficial.ShouldBeFalse();
         dto.OfficialAt.ShouldBeNull();
         dto.SlotCount.ShouldBeNull();
         dto.VacantSlotCount.ShouldBeNull();
@@ -46,23 +48,19 @@ public sealed class SeriesAdvancementDtoFactoryTests
         dto.SurvivorOutcomes.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "FieldEntryDtoFactory Create should return a Backfill entry by default and a Stage entry when given a source Stage")]
-    public void FieldEntryDtoFactory_Create_ShouldReturnBackfillOrStageEntry()
+    [Fact(DisplayName = "FieldEntryDtoFactory Create should return a first-place entry from the given Stage")]
+    public void FieldEntryDtoFactory_Create_ShouldReturnStageEntry()
     {
         // Arrange
         var stageId = SeriesStageId.New();
 
         // Act
-        var backfill = FieldEntryDtoFactory.Create();
-        var staged = FieldEntryDtoFactory.Create(sourceStageId: stageId);
+        var entry = FieldEntryDtoFactory.Create(sourceStageId: stageId);
 
         // Assert
-        backfill.SourceStageId.ShouldBeNull();
-        backfill.Place.ShouldBeNull();
-        backfill.BackfillPoints.ShouldBe(FieldEntryDtoFactory.ValidBackfillPoints);
-        staged.SourceStageId.ShouldBe(stageId);
-        staged.Place.ShouldBe(FieldEntryDtoFactory.ValidPlace);
-        staged.BackfillPoints.ShouldBeNull();
+        entry.SourceStageId.ShouldBe(stageId);
+        entry.Place.ShouldBe(FieldEntryDtoFactory.ValidPlace);
+        entry.ViaOverride.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "The other advancement DTO factories Create should return their constants with no arguments")]

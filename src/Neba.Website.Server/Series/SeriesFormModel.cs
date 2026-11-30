@@ -19,6 +19,16 @@ public sealed class SeriesFormModel
     /// <summary>The logo to save: the stored one (edit), a newly staged one, or null for none.</summary>
     public SeriesLogoInput? Logo { get; set; }
 
+    /// <summary>The tournament that dates the point list; null or empty means the last Qualifying tournament.</summary>
+    public string? PointsListTournamentId { get; set; }
+
+    /// <summary>Set once the admin confirms that the change resets an Official point list.</summary>
+    public bool ConfirmResetPointsList { get; set; }
+
+    /// <summary>Server errors named <c>Series.PointsListTournamentId</c>.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "A mutable form model the editor binds to.")]
+    public List<string> PointsListErrors { get; } = [];
+
     /// <summary>Preview URL for <see cref="Logo"/>.</summary>
     public Uri? LogoUrl { get; set; }
 

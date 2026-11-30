@@ -201,6 +201,17 @@ jobs:
           rm -f install-aspire.sh
           echo "$HOME/.aspire/bin" >> "$GITHUB_PATH"
 
+      # A bad key would otherwise fail only when the new api starts.
+      - name: Check the bowler PII hash key
+        env:
+          BOWLER_PII_HASH_KEY: ${{ secrets.BOWLER_PII_HASH_KEY }}
+        run: .github/scripts/check-hash-key.sh
+
+      - name: Check the legacy SSN passphrase
+        env:
+          LEGACY_SSN_PASSPHRASE: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
+        run: .github/scripts/check-ssn-passphrase.sh
+
       - name: What-if guard
         env:
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
@@ -251,6 +262,8 @@ jobs:
           Parameters__discordApiLogsWebhookUrl: ${{ secrets.DISCORD_API_LOGS_WEBHOOK_URL }}
           Parameters__discordManualInterventionWebhookUrl: ${{ secrets.DISCORD_MANUAL_INTERVENTION_WEBHOOK_URL }}
           Parameters__discordNewsWebhookUrl: ${{ secrets.DISCORD_NEWS_WEBHOOK_URL }}
+          Parameters__bowlerPiiHashKey: ${{ secrets.BOWLER_PII_HASH_KEY }}
+          Parameters__legacySsnPassphrase: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
         run: |
           set -euo pipefail
           for step in provision-api-containerapp provision-web-containerapp; do
@@ -267,6 +280,20 @@ jobs:
               exit 1
             fi
           done
+
+      # The OIDC token from the first login lasts about 5 minutes, so log in again after the deploy.
+      - name: Re-login to Azure
+        uses: azure/login@93381592711f247e165c389ebb30b596c84cdc48 # v3
+        with:
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+
+      # /health can be answered by the old revision, so also require the new one to be ready.
+      - name: Check the latest revisions are ready
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: .github/scripts/check-latest-revision.sh api web
 
       # Container Apps run in single-revision mode, so a new revision takes traffic only
       # once it passes its readiness probe. This step confirms the live site afterward.

@@ -43,6 +43,12 @@ public sealed record SeasonTournamentResponse
     public required bool TitleEligible { get; init; }
 
     /// <summary>
+    /// True when the tournament counts toward season stats.
+    /// </summary>
+    /// <example>true</example>
+    public required bool StatsEligible { get; init; }
+
+    /// <summary>
     /// Per-bowler entry fee in USD; null if not set.
     /// </summary>
     public decimal? EntryFee { get; init; }

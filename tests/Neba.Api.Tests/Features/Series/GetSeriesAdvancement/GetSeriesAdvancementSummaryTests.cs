@@ -18,6 +18,7 @@ public sealed class GetSeriesAdvancementSummaryTests
         summary.Summary.ShouldNotBeNullOrWhiteSpace();
         summary.Description.ShouldNotBeNullOrWhiteSpace();
         summary.Description.ShouldContain("Series.EditSeries");
+        summary.Description.ShouldContain("Series.ManageFinale");
     }
 
     [Fact(DisplayName = "Constructor should register 200, 400, 401, 403 and 404 responses")]
@@ -40,5 +41,7 @@ public sealed class GetSeriesAdvancementSummaryTests
         var example = SummaryExamples.For(summary, 200).ShouldBeOfType<SeriesAdvancementResponse>();
         example.Stages.ShouldNotBeEmpty();
         example.Stages[0].Kind.ShouldBe("Qualifying");
+        example.Positions[0].SettledBy.ShouldBe("Placement");
+        example.Finale.ShouldNotBeNull();
     }
 }

@@ -1,0 +1,138 @@
+@using ErrorOr
+@implements IDisposable
+
+@* The point list's Add and Clear dialog. Any bowler may be added, so this one searches by name. *@
+<StageOverrideModal IsOpen="@IsOpen"
+                    Kind="@Kind"
+                    Lead="@SeriesDisplay.PointsListOverrideLead(Kind)"
+                    AskPoints="true"
+                    BowlerId="@Entry?.BowlerId"
+                    BowlerName="@(Entry?.BowlerName ?? string.Empty)"
+                    ClearDetail="@SeriesDisplay.PointsCount(Entry?.Points ?? 0)"
+                    Choices="@_choices"
+                    FilterTextChanged="@SearchAsync"
+                    NoResultsText="@NoResultsText"
+                    OnClose="@OnClose"
+                    OnSubmitRequestedAsync="@OnSubmitRequestedAsync" />
+
+@code {
+    private const int MinimumSearchLength = 3;
+    private const int DebounceMilliseconds = 300;
+
+    private IReadOnlyList<StageResultViewModel> _choices = [];
+    private string _searchText = string.Empty;
+    private bool _searchFailed;
+    private bool _isSearching;
+    private bool _wasOpen;
+    private CancellationTokenSource? _debounce;
+
+    /// <summary>True when the dialog shows.</summary>
+    [Parameter, EditorRequired]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Add or Clear (<see cref="OverrideKinds"/>).</summary>
+    [Parameter, EditorRequired]
+    public string Kind { get; set; } = OverrideKinds.Add;
+
+    /// <summary>Clear only: the bowler to clear.</summary>
+    [Parameter]
+    public PointsListEntryViewModel? Entry { get; set; }
+
+    /// <summary>Finds the bowlers who match the text and can still be added.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, CancellationToken, Task<ErrorOr<List<StageResultViewModel>>>> Search { get; set; } = default!;
+
+    /// <summary>Raised when the dialog asks to close.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Sends the change; see <see cref="StageOverrideModal.OnSubmitRequestedAsync"/>.</summary>
+    [Parameter, EditorRequired]
+    public Func<StageOverrideSubmission, Task<ErrorOr<Success>>> OnSubmitRequestedAsync { get; set; } = default!;
+
+    private string NoResultsText
+    {
+        get
+        {
+            if (_isSearching)
+            {
+                return "Searching...";
+            }
+
+            if (_searchFailed)
+            {
+                return "Search is unavailable right now. Try again in a moment.";
+            }
+
+            return _searchText.Length < MinimumSearchLength
+                ? "Type at least 3 letters to search."
+                : "No bowler found. Bowlers already in the field are not listed.";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen != _wasOpen)
+        {
+            _debounce?.Cancel(); // a search from the last opening must not fill this one
+        }
+
+        if (IsOpen && !_wasOpen)
+        {
+            _choices = []; // each open starts clean
+            _searchText = string.Empty;
+            _searchFailed = false;
+            _isSearching = false;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SearchAsync(string text)
+    {
+        _searchText = text.Trim();
+        _choices = []; // matches for the old text must not be picked while the new search waits
+
+        if (_debounce is not null)
+        {
+            await _debounce.CancelAsync();
+            _debounce.Dispose();
+            _debounce = null;
+        }
+
+        if (_searchText.Length < MinimumSearchLength)
+        {
+            _searchFailed = false;
+            _isSearching = false;
+            return;
+        }
+
+        var search = _debounce = new CancellationTokenSource();
+        _isSearching = true;
+
+        try
+        {
+            await Task.Delay(DebounceMilliseconds, search.Token);
+            var result = await Search(_searchText, search.Token);
+
+            if (search.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _isSearching = false;
+            _searchFailed = result.IsError;
+            _choices = result.IsError ? [] : result.Value;
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer keystroke replaced this search.
+        }
+    }
+
+    public void Dispose()
+    {
+        _debounce?.Cancel();
+        _debounce?.Dispose();
+    }
+}

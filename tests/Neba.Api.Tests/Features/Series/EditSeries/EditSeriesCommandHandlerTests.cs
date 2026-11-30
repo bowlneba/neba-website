@@ -1,12 +1,16 @@
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Features.BowlingCenters.Domain;
+using Neba.Api.Features.Series;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.EditSeries;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Security.Infrastructure.Authorization;
 using Neba.Api.Uploads;
 using Neba.TestFactory.Attributes;
@@ -53,11 +57,29 @@ public sealed class EditSeriesCommandHandlerTests(AppDbContextFixture fixture)
         IPermissionDenialReader? denial = null,
         IBackgroundJobScheduler? scheduler = null,
         Mock<ZiggyCreatures.Caching.Fusion.IFusionCache>? cache = null)
-        => new(
+        => NewHandler(
             _dbContext,
             denial ?? Denial(denied: false, expectLookup: false),
             scheduler ?? new Mock<IBackgroundJobScheduler>(MockBehavior.Strict).Object,
             (cache ?? SeriesCache.Evicting()).Object);
+
+    private static EditSeriesCommandHandler NewHandler(
+        AppDbContext db,
+        IPermissionDenialReader denial,
+        IBackgroundJobScheduler scheduler,
+        ZiggyCreatures.Caching.Fusion.IFusionCache cache)
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2025, 8, 1, 12, 0, 0, TimeSpan.Zero));
+        var advancement = new SeriesAdvancement(
+            db,
+            new SeriesAdvancementFactsReader(db, PlacementPlaySourceDoubles.NoMatchPlay()),
+            KeyedLockDoubles.GrantingAny().Provider.Object,
+            cache,
+            time,
+            NullLogger<SeriesAdvancement>.Instance);
+
+        return new(db, advancement, denial, scheduler, cache, time);
+    }
 
     /// <summary>The Series' current Stages as definitions carrying their ids.</summary>
     private static List<SeriesStageDefinition> Current(SeriesAggregate series)
@@ -103,6 +125,43 @@ public sealed class EditSeriesCommandHandlerTests(AppDbContextFixture fixture)
 
         // Assert
         result.FirstError.Code.ShouldBe("Series.NotFound");
+    }
+
+    [Fact(DisplayName = "HandleAsync should save the chosen points tournament, also on a locked Series")]
+    public async Task HandleAsync_ShouldSaveThePointsTournament_WhenLocked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var series = await SeedAsync(status: StageStatus.Computed);
+        var season = await _dbContext.Seasons.SingleAsync(ct);
+        var lastQualifyingId = series.Stages.Where(s => s.Kind == StageKind.Qualifying).MaxBy(s => s.Order)!.TournamentId;
+
+        // Act
+        var result = await CreateHandler().HandleAsync(Command(series) with { PointsListTournamentId = lastQualifyingId }, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.Series.AsNoTracking().SingleAsync(ct);
+        saved.PointsListTournamentId.ShouldBe(lastQualifyingId);
+        season.Id.ShouldBe(saved.SeasonId);
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse a points tournament that does not exist and save nothing")]
+    public async Task HandleAsync_ShouldRefuse_AnUnknownPointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var series = await SeedAsync();
+
+        // Act
+        var result = await CreateHandler(cache: SeriesCache.Untouched())
+            .HandleAsync(Command(series, name: "Renamed") with { PointsListTournamentId = TournamentId.New() }, ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Series.PointsList.TournamentNotFound");
+        _dbContext.ChangeTracker.Clear();
+        (await _dbContext.Series.AsNoTracking().SingleAsync(ct)).Name.ShouldBe("VH");
     }
 
     [Fact(DisplayName = "HandleAsync should rename an unchanged Series and save")]
@@ -520,7 +579,7 @@ public sealed class EditSeriesCommandHandlerTests(AppDbContextFixture fixture)
             await jobContext.Series.ExecuteUpdateAsync(set => set.SetProperty(s => s.Version, s => s.Version + 1), token);
         });
         await using var db = fixture.CreateDbContext(job);
-        var handler = new EditSeriesCommandHandler(
+        var handler = NewHandler(
             db,
             Denial(denied: false, expectLookup: false),
             new Mock<IBackgroundJobScheduler>(MockBehavior.Strict).Object,

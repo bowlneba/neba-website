@@ -13,10 +13,12 @@ public sealed class PlacementComputationTests
         IReadOnlyCollection<BowlerId> field,
         IReadOnlyList<StageResultRow> rows,
         IReadOnlyDictionary<BowlerId, BowlerSortName>? names = null,
-        int? finalistCount = null)
+        int? finalistCount = null,
+        PlacementPlay? play = null)
         => PlacementComputation.Compute(
             field,
             StageTournamentResultsFactory.Create(results: rows),
+            play ?? PlacementPlayFactory.Create(),
             names ?? new Dictionary<BowlerId, BowlerSortName>(),
             finalistCount);
 
@@ -162,5 +164,139 @@ public sealed class PlacementComputationTests
         // Assert
         second.Positions.ShouldBe(first.Positions);
         reversed.Positions.ShouldBe(first.Positions);
+    }
+
+    [Theory(DisplayName = "Compute should rank a bowler with no real place after placed bowlers and before no-shows")]
+    [InlineData(0, TestDisplayName = "place of zero")]
+    [InlineData(-1, TestDisplayName = "negative place")]
+    public void Compute_ShouldRankUnplacedAfterPlaced_WhenPlaceIsBelowOne(int place)
+    {
+        // Arrange
+        var ids = AdvancementTestData.Ids(3);
+
+        // Act
+        var result = Compute(ids, [Row(ids[0], place), Row(ids[2], 5)], finalistCount: 1);
+
+        // Assert
+        result.Positions.ShouldBe([
+            new PositionDraft(ids[2], 1, true, true),
+            new PositionDraft(ids[0], 2, true, false),
+            new PositionDraft(ids[1], 3, false, false)]);
+    }
+
+    private static MatchPlayFinish Out(int round, int? score = 200) => MatchPlayFinishFactory.Create(round, score);
+
+    private static MatchPlayFinish Champion(int score = 200) => Out(MatchPlayFinish.ChampionRound, score);
+
+    [Fact(DisplayName = "Compute should rank match play bowlers by how far they got, ignoring finishing place")]
+    public void Compute_ShouldRankMatchPlayByEliminationRound()
+    {
+        // Arrange
+        var ids = AdvancementTestData.Ids(6);
+        var matchPlay = new Dictionary<BowlerId, MatchPlayFinish>
+        {
+            [ids[0]] = Out(32, 300),
+            [ids[1]] = Out(16),
+            [ids[2]] = Out(8),
+            [ids[3]] = Out(4),
+            [ids[4]] = Out(2),
+            [ids[5]] = Champion(100),
+        };
+
+        // Act: finishing places run the opposite way
+        var result = Compute(
+            ids, [.. ids.Select((id, i) => Row(id, i + 1))], play: PlacementPlayFactory.Create(matchPlay: matchPlay));
+
+        // Assert
+        result.Positions.Select(p => p.BowlerId).ShouldBe([ids[5], ids[4], ids[3], ids[2], ids[1], ids[0]]);
+    }
+
+    [Fact(DisplayName = "Compute should order one elimination round by the losing score, highest first, with no score last")]
+    public void Compute_ShouldRankSameRoundByLosingScore()
+    {
+        // Arrange
+        var ids = AdvancementTestData.Ids(3);
+        var matchPlay = new Dictionary<BowlerId, MatchPlayFinish>
+        {
+            [ids[0]] = Out(8, null),
+            [ids[1]] = Out(8, 180),
+            [ids[2]] = Out(8, 240),
+        };
+
+        // Act
+        var result = Compute(
+            ids, [Row(ids[0], 1), Row(ids[1], 2), Row(ids[2], 3)], play: PlacementPlayFactory.Create(matchPlay: matchPlay));
+
+        // Assert
+        result.Positions.Select(p => p.BowlerId).ShouldBe([ids[2], ids[1], ids[0]]);
+    }
+
+    [Fact(DisplayName = "Compute should break equal losing scores by finishing place, then BowlerId, with no place last")]
+    public void Compute_ShouldBreakMatchPlayTiesByPlaceThenBowlerId()
+    {
+        // Arrange
+        var ids = AdvancementTestData.Ids(4);
+        var matchPlay = ids.ToDictionary(id => id, _ => Out(8, 200));
+
+        // Act
+        var result = Compute(
+            [ids[3], ids[2], ids[1], ids[0]],
+            [Row(ids[1], 6), Row(ids[2], 6), Row(ids[3], 5)],
+            play: PlacementPlayFactory.Create(matchPlay: matchPlay));
+
+        // Assert
+        result.Positions.Select(p => p.BowlerId).ShouldBe([ids[3], ids[1], ids[2], ids[0]]);
+    }
+
+    [Fact(DisplayName = "Compute should rank a match play bowler with no result row ahead of the rest, as having bowled")]
+    public void Compute_ShouldRankMatchPlayBowlerWithoutResultRow()
+    {
+        // Arrange
+        var ids = AdvancementTestData.Ids(2);
+        var matchPlay = new Dictionary<BowlerId, MatchPlayFinish> { [ids[1]] = Out(16) };
+
+        // Act
+        var result = Compute(ids, [Row(ids[0], 1)], play: PlacementPlayFactory.Create(matchPlay: matchPlay));
+
+        // Assert
+        result.Positions.ShouldBe([
+            new PositionDraft(ids[1], 1, true, null),
+            new PositionDraft(ids[0], 2, true, null)]);
+    }
+
+    [Fact(DisplayName = "Compute should order bowlers with no place by qualifying block, then its high game, after placed bowlers")]
+    public void Compute_ShouldRankUnplacedByBlockThenHighGame()
+    {
+        // Arrange
+        var ids = AdvancementTestData.Ids(5);
+        var blocks = new Dictionary<BowlerId, QualifyingBlock>
+        {
+            [ids[0]] = QualifyingBlockFactory.Create(900, 200),
+            [ids[1]] = QualifyingBlockFactory.Create(1000, 210),
+            [ids[2]] = QualifyingBlockFactory.Create(1000, 250),
+            [ids[4]] = QualifyingBlockFactory.Create(700, 180),
+        };
+
+        // Act: ids[3] has a result row but neither place nor block; ids[4] is placed with the lowest block
+        var result = Compute(
+            ids, [Row(ids[3], 0), Row(ids[4], 40)], play: PlacementPlayFactory.Create(blocks: blocks));
+
+        // Assert
+        result.Positions.Select(p => p.BowlerId).ShouldBe([ids[4], ids[2], ids[1], ids[0], ids[3]]);
+        result.Positions.ShouldAllBe(p => p.Bowled);
+    }
+
+    [Fact(DisplayName = "Compute should keep place order for placed bowlers whatever their blocks")]
+    public void Compute_ShouldIgnoreBlocks_WhenPlaced()
+    {
+        // Arrange
+        var ids = AdvancementTestData.Ids(2);
+        var blocks = new Dictionary<BowlerId, QualifyingBlock> { [ids[1]] = QualifyingBlockFactory.Create(1400) };
+
+        // Act
+        var result = Compute(ids, [Row(ids[0], 4), Row(ids[1], 4)], play: PlacementPlayFactory.Create(blocks: blocks));
+
+        // Assert
+        result.Positions.Select(p => p.BowlerId).ShouldBe([ids[0], ids[1]]);
     }
 }

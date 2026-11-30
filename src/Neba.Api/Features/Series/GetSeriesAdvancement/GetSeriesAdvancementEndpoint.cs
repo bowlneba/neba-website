@@ -28,7 +28,7 @@ internal sealed class GetSeriesAdvancementEndpoint(
             .WithVersionSet("Series")
             .MapToApiVersion(new ApiVersion(1, 0)));
 
-        Policies(PermissionCatalog.EditSeries.PolicyName);
+        Policies(PermissionCatalog.CanViewSeriesAdvancementPolicyName);
 
         Description(description => description
             .WithName("GetSeriesAdvancement")
@@ -58,7 +58,7 @@ internal sealed class GetSeriesAdvancementEndpoint(
         await Send.OkAsync(new SeriesAdvancementResponse
         {
             Version = dto.Version,
-            BackfillAsOf = dto.BackfillAsOf,
+            PointsList = dto.PointsList is { } list ? ToResponse(list) : null,
             TargetField = dto.TargetField,
             Stages = [.. dto.Stages.Select(s => new StageAdvancementResponse
             {
@@ -69,7 +69,7 @@ internal sealed class GetSeriesAdvancementEndpoint(
                 IsStale = s.IsStale,
                 NeedsSquad = s.NeedsSquad,
                 ComputedAt = s.ComputedAt,
-                OfficialDueAt = s.OfficialDueAt,
+                CanMakeOfficial = s.CanMakeOfficial,
                 OfficialAt = s.OfficialAt,
                 SlotCount = s.SlotCount,
                 VacantSlotCount = s.VacantSlotCount,
@@ -80,10 +80,17 @@ internal sealed class GetSeriesAdvancementEndpoint(
                 {
                     BowlerId = e.BowlerId.Value.ToString(),
                     BowlerName = e.BowlerName,
-                    SourceStageId = e.SourceStageId?.Value.ToString(),
+                    SourceStageId = e.SourceStageId.Value.ToString(),
                     Place = e.Place,
-                    BackfillPoints = e.BackfillPoints,
                     ViaOverride = e.ViaOverride,
+                })],
+                AlreadyAdvanced = [.. s.AlreadyAdvanced.Select(a => new AlreadyAdvancedResponse
+                {
+                    BowlerId = a.BowlerId.Value.ToString(),
+                    BowlerName = a.BowlerName,
+                    Place = a.Place,
+                    EarlierStageId = a.EarlierStageId.Value.ToString(),
+                    EarlierStageOrder = a.EarlierStageOrder,
                 })],
                 Overrides = [.. s.Overrides.Select(o => new StageOverrideResponse
                 {
@@ -111,7 +118,58 @@ internal sealed class GetSeriesAdvancementEndpoint(
                 Position = p.Position,
                 Bowled = p.Bowled,
                 IsFinalist = p.IsFinalist,
+                TournamentPlace = p.TournamentPlace,
+                ComputedPosition = p.ComputedPosition,
+                FinalePosition = p.FinalePosition,
+                SettledBy = p.SettledBy,
+                PrizeAmount = p.PrizeAmount,
+                PaidAmount = p.PaidAmount,
             })],
+            Finale = dto.Finale is { } finale
+                ? new AdvancementFinaleResponse
+                {
+                    FinalistCount = finale.FinalistCount,
+                    OfficialAt = finale.OfficialAt,
+                    CanReplace = finale.CanReplace,
+                    CanEnterOrder = finale.CanEnterOrder,
+                    CanMarkOfficial = finale.CanMarkOfficial,
+                }
+                : null,
         }, ct);
     }
+
+    private static PointsListResponse ToResponse(AdvancementPointsListDto list)
+        => new()
+        {
+            TournamentId = list.TournamentId.Value.ToString(),
+            TournamentName = list.TournamentName,
+            TournamentEndDate = list.TournamentEndDate,
+            IsChosenTournament = list.IsChosenTournament,
+            Status = list.Status,
+            IsStale = list.IsStale,
+            Problem = list.Problem,
+            AsOf = list.AsOf,
+            VacancyCount = list.VacancyCount,
+            ComputedAt = list.ComputedAt,
+            OfficialAt = list.OfficialAt,
+            CanMakeOfficial = list.CanMakeOfficial,
+            Entries = [.. list.Entries.Select(e => new PointsListEntryResponse
+            {
+                BowlerId = e.BowlerId.Value.ToString(),
+                BowlerName = e.BowlerName,
+                Points = e.Points,
+            })],
+            Overrides = [.. list.Overrides.Select(o => new PointsListOverrideResponse
+            {
+                OverrideId = o.OverrideId.Value.ToString(),
+                BowlerId = o.BowlerId.Value.ToString(),
+                BowlerName = o.BowlerName,
+                Kind = o.Kind,
+                Points = o.Points,
+                Reason = o.Reason,
+                CreatedBy = o.CreatedBy,
+                CreatedAt = o.CreatedAt,
+                Applied = o.Applied,
+            })],
+        };
 }

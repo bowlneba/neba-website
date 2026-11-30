@@ -22,11 +22,11 @@ public sealed class SeriesAdvancementRailTests : IDisposable
     private IElement Render(string stageId, params StageAdvancementResponse[] stages)
         => SeriesDetailHost.Card(RenderPage(null, stages), stageId);
 
-    private IRenderedComponent<SeriesDetail> RenderPage(DateOnly? backfillAsOf, params StageAdvancementResponse[] stages)
+    private IRenderedComponent<SeriesDetail> RenderPage(PointsListResponse? pointsList, params StageAdvancementResponse[] stages)
     {
         var advancement = SeriesAdvancementResponseFactory.Create(
-            backfillAsOf: backfillAsOf,
-            stages: stages);
+            stages: stages,
+            pointsList: pointsList);
         _host.SignInAsManager();
         _host.SetupDetailFor(advancement);
         _host.SetupAdvancement(advancement);
@@ -54,10 +54,11 @@ public sealed class SeriesAdvancementRailTests : IDisposable
         pill.ClassList.ShouldContain(pillClass);
     }
 
-    [Theory(DisplayName = "Should show a Placement Stage as Pending or Computed, never Official")]
-    [InlineData("Pending")]
-    [InlineData("Computed")]
-    public void Status_ShouldNotShowOfficial_ForPlacementStage(string status)
+    [Theory(DisplayName = "Should show a Placement Stage's status, Official included")]
+    [InlineData("Pending", TestDisplayName = "a Pending Placement tournament")]
+    [InlineData("Computed", TestDisplayName = "a Computed Placement tournament")]
+    [InlineData("Official", TestDisplayName = "an Official Placement tournament")]
+    public void Status_ShouldShowStatus_ForPlacementStage(string status)
     {
         // Arrange
         var stages = new[]
@@ -72,7 +73,6 @@ public sealed class SeriesAdvancementRailTests : IDisposable
         // Assert
         var pill = card.QuerySelector("[data-testid='stage-status']")!;
         pill.TextContent.Trim().ShouldBe(status);
-        pill.ClassList.ShouldNotContain("series-pill--official");
     }
 
     [Fact(DisplayName = "Should colour each progress strip segment by status and title it with the Stage number")]
@@ -93,7 +93,7 @@ public sealed class SeriesAdvancementRailTests : IDisposable
         var strip = cut.Find("[data-testid='series-strip']");
         strip.GetAttribute("aria-hidden").ShouldBe("true");
         var segments = strip.QuerySelectorAll("span").ToList();
-        segments.Select(s => s.GetAttribute("title")).ShouldBe(["Stage 1: Official", "Stage 2: Computed", "Stage 3: Pending"]);
+        segments.Select(s => s.GetAttribute("title")).ShouldBe(["1st tournament: Official", "2nd tournament: Computed", "3rd tournament: Pending"]);
         segments[0].ClassList.ShouldContain("series-strip__seg--official");
         segments[1].ClassList.ShouldContain("series-strip__seg--computed");
         segments[2].ClassList.ShouldNotContain("series-strip__seg--official");
@@ -143,7 +143,7 @@ public sealed class SeriesAdvancementRailTests : IDisposable
         nodes[1].ClassList.ShouldContain("series-node--cancelled");
     }
 
-    [Fact(DisplayName = "Should show the progress line with the Stage counts and the Backfill state")]
+    [Fact(DisplayName = "Should show the progress line with the step counts")]
     public void ProgressLine_ShouldSummarizeStages()
     {
         // Arrange
@@ -159,7 +159,7 @@ public sealed class SeriesAdvancementRailTests : IDisposable
 
         // Assert
         cut.Find("[data-testid='series-progress-line']").TextContent
-            .ShouldBe("2 of 3 Stages computed or official (1 official). Backfill has not run.");
+            .ShouldBe("2 of 3 steps computed or official (1 official).");
     }
 
     [Fact(DisplayName = "Should show a headline for a computed Stage and none for a Pending Stage")]
@@ -225,39 +225,6 @@ public sealed class SeriesAdvancementRailTests : IDisposable
         card.QuerySelector("[data-testid='stage-flag-cancelled']").ShouldBeNull();
     }
 
-    [Fact(DisplayName = "Should show when a Computed Stage becomes official, in the viewer's time zone")]
-    public void Flags_ShouldShowDueLabel_WhenComputed()
-    {
-        // Arrange
-        var due = new DateTimeOffset(2030, 7, 12, 19, 15, 0, TimeSpan.Zero);
-        _host.TimeZone.Setup(x => x.ToLocalAsync(due)).ReturnsAsync(due.AddHours(-4));
-        var stage = StageAdvancementResponseFactory.Create(stageId: "q1", status: "Computed", officialDueAt: due);
-
-        // Act
-        var card = Render("q1", stage);
-
-        // Assert
-        var flag = card.QuerySelector("[data-testid='stage-flag-due']")!;
-        flag.TextContent.ShouldBe("Becomes official about 3:15 PM on 7/12");
-        flag.ClassList.ShouldContain("series-flag--info");
-    }
-
-    [Theory(DisplayName = "Should not show the due label unless the Stage is Computed")]
-    [InlineData("Pending")]
-    [InlineData("Official")]
-    public void Flags_ShouldHideDueLabel_WhenNotComputed(string status)
-    {
-        // Arrange
-        var due = new DateTimeOffset(2030, 7, 12, 19, 15, 0, TimeSpan.Zero);
-        var stage = StageAdvancementResponseFactory.Create(stageId: "q1", status: status, officialDueAt: due);
-
-        // Act
-        var card = Render("q1", stage);
-
-        // Assert
-        card.QuerySelector("[data-testid='stage-flag-due']").ShouldBeNull();
-    }
-
     [Fact(DisplayName = "Should show a cancelled flag with a link to edit the Series when the tournament was cancelled")]
     public void Flags_ShouldShowCancelledWithEditLink()
     {
@@ -270,7 +237,7 @@ public sealed class SeriesAdvancementRailTests : IDisposable
         // Assert
         var flag = card.QuerySelector("[data-testid='stage-flag-cancelled']")!;
         flag.ClassList.ShouldContain("series-flag--error");
-        flag.TextContent.ShouldBe("Tournament cancelled: remove this Stage");
+        flag.TextContent.ShouldBe("Tournament cancelled: remove it from the Series");
         flag.QuerySelector("a")!.GetAttribute("href").ShouldBe("/series/" + SeriesId + "/edit");
     }
 
@@ -278,62 +245,94 @@ public sealed class SeriesAdvancementRailTests : IDisposable
     public void Flags_ShouldShowAllThatApply()
     {
         // Arrange
-        var due = new DateTimeOffset(2030, 7, 12, 19, 15, 0, TimeSpan.Zero);
         var stages = new[]
         {
-            StageAdvancementResponseFactory.Create(stageId: "q1", order: 1, status: "Computed", isStale: true, officialDueAt: due),
+            StageAdvancementResponseFactory.Create(stageId: "q1", order: 1, status: "Computed", isStale: true),
             StageAdvancementResponseFactory.Create(stageId: "s1", order: 2, kind: "Survivor", needsSquad: true, tournamentStatus: "Cancelled"),
         };
 
         // Act
-        var cut = RenderPage(new DateOnly(2025, 6, 14), stages);
+        var cut = RenderPage(null, stages);
 
         // Assert
         var computed = SeriesDetailHost.Card(cut, "q1");
         computed.QuerySelector("[data-testid='stage-flag-stale']").ShouldNotBeNull();
-        computed.QuerySelector("[data-testid='stage-flag-due']").ShouldNotBeNull();
-        computed.QuerySelector("[data-testid='stage-flag-backfill']").ShouldNotBeNull();
         computed.QuerySelector("[data-testid='stage-flag-needs-squad']").ShouldBeNull();
         var survivor = SeriesDetailHost.Card(cut, "s1");
         survivor.QuerySelector("[data-testid='stage-flag-needs-squad']").ShouldNotBeNull();
         survivor.QuerySelector("[data-testid='stage-flag-cancelled']").ShouldNotBeNull();
         survivor.QuerySelector("[data-testid='stage-flag-stale']").ShouldBeNull();
-        survivor.QuerySelector("[data-testid='stage-flag-backfill']").ShouldBeNull();
     }
 
-    [Fact(DisplayName = "Should show the Backfill label only on the last Qualifying Stage")]
-    public void Flags_ShouldShowBackfillOnLastQualifyingOnly()
+    [Fact(DisplayName = "Should put the point list card between the last Qualifying tournament and the Survivor Round, and count it as a step")]
+    public void PointsList_ShouldSitBetweenQualifyingAndSurvivor()
     {
         // Arrange
         var stages = new[]
         {
             StageAdvancementResponseFactory.Create(stageId: "q1", order: 1, status: "Official"),
-            StageAdvancementResponseFactory.Create(stageId: "q2", order: 2, status: "Computed"),
+            StageAdvancementResponseFactory.Create(stageId: "q2", order: 2, status: "Official"),
             StageAdvancementResponseFactory.Create(stageId: "s1", order: 3, kind: "Survivor"),
-            StageAdvancementResponseFactory.Create(stageId: "p1", order: 4, kind: "Placement"),
         };
 
         // Act
-        var cut = RenderPage(new DateOnly(2025, 6, 14), stages);
+        var cut = RenderPage(PointsListResponseFactory.Create(), stages);
 
         // Assert
-        SeriesDetailHost.Card(cut, "q2").QuerySelector("[data-testid='stage-flag-backfill']")!.TextContent.ShouldBe("Backfill as of 6/14/2025");
-        SeriesDetailHost.Card(cut, "q1").QuerySelector("[data-testid='stage-flag-backfill']").ShouldBeNull();
-        SeriesDetailHost.Card(cut, "s1").QuerySelector("[data-testid='stage-flag-backfill']").ShouldBeNull();
-        SeriesDetailHost.Card(cut, "p1").QuerySelector("[data-testid='stage-flag-backfill']").ShouldBeNull();
+        cut.FindAll(".series-rail .series-card").Select(card => card.GetAttribute("data-stage-id"))
+            .ShouldBe(["q1", "q2", "points-list", "s1"]);
+        cut.Find("[data-testid='points-list-status']").TextContent.ShouldBe("Computed");
+        cut.Find("[data-testid='points-list-headline']").TextContent.ShouldBe("1 bowler for 1 vacant slot");
+        cut.FindAll("[data-testid='series-strip'] span").Count.ShouldBe(4);
+        cut.Find("[data-testid='series-progress-line']").TextContent.ShouldBe("3 of 4 steps computed or official (2 official).");
     }
 
-    [Fact(DisplayName = "Should not show the Backfill label when the Backfill date is not set")]
-    public void Flags_ShouldHideBackfill_WhenNoBackfillDate()
+    [Fact(DisplayName = "Should flag a point list whose tournament is no longer valid, and say why")]
+    public void PointsList_ShouldShowTheProblem()
     {
         // Arrange
         var stage = StageAdvancementResponseFactory.Create(stageId: "q1", status: "Computed");
 
         // Act
-        var card = Render("q1", stage);
+        var cut = RenderPage(PointsListResponseFactory.Create(isStale: true, problem: "The points tournament is cancelled."), stage);
 
         // Assert
-        card.QuerySelector("[data-testid='stage-flag-backfill']").ShouldBeNull();
+        cut.Find("[data-testid='points-list-flag-problem']").TextContent.ShouldBe("The points tournament is cancelled.");
+        cut.Find("[data-testid='points-list-flag-stale']").TextContent.ShouldBe("Stale");
+    }
+
+    [Fact(DisplayName = "Should list the point list's bowlers and points with no mark on a hand-picked one")]
+    public void PointsList_ShouldListBowlers()
+    {
+        // Arrange
+        var stage = StageAdvancementResponseFactory.Create(stageId: "q1", status: "Computed");
+        var list = PointsListResponseFactory.Create(
+            entries: [PointsListEntryResponseFactory.Create("picked", "Pat Point", 412)],
+            overrides: [PointsListOverrideResponseFactory.Create(bowlerId: "picked")]);
+        _host.TimeZone.Setup(t => t.ToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
+        var cut = RenderPage(list, stage);
+
+        // Act
+        cut.Find("[data-testid='series-points-list-card'] .series-expander").Click();
+
+        // Assert
+        var entries = cut.Find("[data-testid='points-list-entries']");
+        entries.QuerySelectorAll("tbody td").Take(2).Select(td => td.TextContent.Trim()).ShouldBe(["Pat Point", "412"]);
+        entries.TextContent.ShouldNotContain("admin");
+        cut.Find("[data-testid='points-list-output'] [data-testid='stage-overrides']").TextContent.ShouldContain("From the printed point list.");
+    }
+
+    [Fact(DisplayName = "Should not render a point list card when the Series has no point list")]
+    public void PointsList_ShouldBeAbsent_WhenNone()
+    {
+        // Arrange
+        var stage = StageAdvancementResponseFactory.Create(stageId: "q1", status: "Computed");
+
+        // Act
+        var cut = RenderPage(null, stage);
+
+        // Assert
+        cut.FindAll("[data-testid='series-points-list-card']").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Should not render a flags row when no flag applies")]

@@ -73,4 +73,18 @@ public sealed class EditSeriesRequestValidatorTests
         result.Errors.Select(e => e.ErrorCode).ShouldContain("SeriesStageInput.KindInvalid");
         result.Errors.Select(e => e.ErrorCode).ShouldContain("SeriesFinaleInput.DateRequired");
     }
+
+    [Fact(DisplayName = "Validate should fail for a points tournament id that is not 26 characters")]
+    public async Task Validate_ShouldFail_ForShortPointsTournamentId()
+    {
+        // Arrange
+        var request = Request();
+        request = request with { Series = request.Series with { PointsListTournamentId = "short" } };
+
+        // Act
+        var result = await _validator.ValidateAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Errors.ShouldContain(e => e.ErrorCode.StartsWith("EditSeriesRequest.PointsListTournamentId"));
+    }
 }

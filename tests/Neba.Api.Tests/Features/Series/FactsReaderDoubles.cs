@@ -1,3 +1,4 @@
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series;
 using Neba.Api.Features.Series.Domain;
 
@@ -14,6 +15,8 @@ internal static class FactsReaderDoubles
         var reader = new Mock<ISeriesAdvancementFactsReader>(MockBehavior.Strict);
         reader.Setup(r => r.ReadAsync(It.IsAny<SeriesAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(facts);
+        reader.Setup(r => r.ReadAsync(It.IsAny<SeriesAggregate>(), It.IsAny<BowlerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(facts);
 
         return reader;
     }
@@ -24,6 +27,8 @@ internal static class FactsReaderDoubles
         var reader = new Mock<ISeriesAdvancementFactsReader>(MockBehavior.Strict);
         reader.Setup(r => r.ReadAsync(It.IsAny<SeriesAggregate>(), It.IsAny<CancellationToken>()))
             .Returns((SeriesAggregate series, CancellationToken _) => Task.FromResult(facts(series)));
+        reader.Setup(r => r.ReadAsync(It.IsAny<SeriesAggregate>(), It.IsAny<BowlerId>(), It.IsAny<CancellationToken>()))
+            .Returns((SeriesAggregate series, BowlerId _, CancellationToken _) => Task.FromResult(facts(series)));
 
         return reader;
     }

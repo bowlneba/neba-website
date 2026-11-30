@@ -1,0 +1,13 @@
+<div class="series-champion" data-testid="series-champion">
+    <p>@Year Series Champion<strong>@Name</strong></p>
+    @if (Amount is { } amount)
+    {
+        <span class="series-champion__money">@SeriesDisplay.Money(amount)</span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter] public decimal? Amount { get; set; }
+}

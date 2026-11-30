@@ -53,7 +53,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
             [AdvancementReaderSeed.Result(bowlers[0], 1, 50)]);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, [], ct);
 
         // Assert
         points.IsReady.ShouldBeTrue();
@@ -75,7 +75,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
             [AdvancementReaderSeed.Result(bowlers[0], 1, 70)], end);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, end.AddDays(asOfOffsetDays), ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, end.AddDays(asOfOffsetDays), [], ct);
 
         // Assert
         points.IsReady.ShouldBeTrue();
@@ -103,7 +103,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
         await AddAsync(season, "Cancelled", new DateOnly(2025, 5, 3), TournamentStatus.Cancelled);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, [], ct);
 
         // Assert
         points.IsReady.ShouldBeTrue();
@@ -118,7 +118,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
         var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, [], ct);
 
         // Assert
         points.IsReady.ShouldBeTrue();
@@ -140,7 +140,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
             ]);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, [], ct);
 
         // Assert
         points.Points.Select(row => row.BowlerId).ShouldBe([bowlers[1].Id, bowlers[2].Id, bowlers[0].Id]);
@@ -160,7 +160,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
         await AddAsync(season, "Incomplete", new DateOnly(2025, 6, 1), status);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, [], ct);
 
         // Assert
         points.IsReady.ShouldBeFalse();
@@ -176,7 +176,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
         await AddAsync(season, "Today", new DateOnly(2025, 6, 14), TournamentStatus.Scheduled, end: new DateOnly(2025, 6, 15));
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, new DateOnly(2025, 6, 15), ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, new DateOnly(2025, 6, 15), [], ct);
 
         // Assert
         points.IsReady.ShouldBeFalse();
@@ -196,7 +196,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
         await AddAsync(otherSeason, "Last year", new DateOnly(2024, 5, 1), TournamentStatus.Scheduled);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, asOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, asOf, [], ct);
 
         // Assert
         points.IsReady.ShouldBeTrue();
@@ -227,7 +227,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
             type: TournamentType.TournamentOfChampions);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, [], ct);
 
         // Assert
         points.Points.Select(row => (row.BowlerId, row.Points))
@@ -266,7 +266,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
         }
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, [], ct);
 
         // Assert
         points.Points.Single().Points.ShouldBe(expectedPoints);
@@ -317,7 +317,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
             type: TournamentType.TournamentOfChampions);
 
         // Act
-        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, ct);
+        var points = await OpenBowlerOfTheYearPointsReader.ReadAsync(_dbContext, season.Id, AsOf, [], ct);
 
         // Assert
         points.IsReady.ShouldBeTrue();

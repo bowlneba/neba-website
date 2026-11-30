@@ -15,7 +15,13 @@ public static class SeriesPositionResponseFactory
         string? bowlerName = null,
         int? position = null,
         bool? bowled = null,
-        bool? isFinalist = null)
+        bool? isFinalist = null,
+        int? tournamentPlace = null,
+        int? computedPosition = null,
+        int? finalePosition = null,
+        string? settledBy = null,
+        decimal? prizeAmount = null,
+        decimal? paidAmount = null)
         => new()
         {
             BowlerId = bowlerId ?? ValidBowlerId,
@@ -23,6 +29,12 @@ public static class SeriesPositionResponseFactory
             Position = position ?? ValidPosition,
             Bowled = bowled ?? ValidBowled,
             IsFinalist = isFinalist,
+            TournamentPlace = tournamentPlace,
+            ComputedPosition = computedPosition ?? position ?? ValidPosition,
+            FinalePosition = finalePosition,
+            SettledBy = settledBy ?? "Placement",
+            PrizeAmount = prizeAmount,
+            PaidAmount = paidAmount,
         };
 
     /// <summary>Positions 1..count, each a new bowler.</summary>

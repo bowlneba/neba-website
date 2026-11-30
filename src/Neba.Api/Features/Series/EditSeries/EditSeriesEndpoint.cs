@@ -7,6 +7,7 @@ using FastEndpoints.AspVersioning;
 
 using Neba.Api.Contracts.Series.EditSeries;
 using Neba.Api.Features.Series.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Security;
 
 using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
@@ -61,6 +62,8 @@ internal sealed class EditSeriesEndpoint(Messaging.ICommandHandler<EditSeriesCom
             Logo = SeriesStageInputMapper.ToLogo(input.Logo),
             Stages = SeriesStageInputMapper.ToDefinitions(input.Stages),
             Finale = SeriesStageInputMapper.ToFinale(input.Finale),
+            PointsListTournamentId = input.PointsListTournamentId is { } pointsTournamentId ? new TournamentId(pointsTournamentId) : null,
+            ConfirmResetPointsList = input.ConfirmResetPointsList,
         };
 
         var result = await _commandHandler.HandleAsync(command, ct);

@@ -6,7 +6,9 @@ import {
   MOCK_ADVANCEMENT_COMPLETE_ID,
   MOCK_ADVANCEMENT_MID_SEASON_ID,
   MOCK_ADVANCEMENT_OVERRIDES_ID,
+  MOCK_ADVANCEMENT_REVIEW_ID,
   MOCK_ADVANCEMENT_SQUAD_ID,
+  MOCK_POINTS_LIST_ID,
   perProjectAdvancementSeriesId,
 } from '../mock-api/mock-api-server';
 
@@ -24,8 +26,8 @@ const outDir = path.join('docs', 'help', 'images', 'series-advancement');
 const MOCK_API = 'http://localhost:5151';
 const PROJECT = 'chrome';
 
-const MANAGER = 'Series.EditSeries';
-const ADMIN = 'Series.EditSeries,Series.ManageAdvancement';
+const MANAGER = 'Series.EditSeries,Series.MakeStageOfficial';
+const ADMIN = 'Series.EditSeries,Series.ManageAdvancement,Series.MakeStageOfficial';
 
 const seriesId = (baseId: string) => perProjectAdvancementSeriesId(baseId, PROJECT);
 const shot = (name: string) => path.join(outDir, `${name}.png`);
@@ -43,7 +45,7 @@ async function open(page: Page, baseId: string, permissions: string) {
 
 async function expand(page: Page, order: number): Promise<Locator> {
   const toggle = card(page, order).locator('.series-expander');
-  await toggle.click();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   return card(page, order).getByTestId('stage-output');
 }
@@ -64,21 +66,42 @@ test.describe('series-advancement help screenshots', () => {
     await page.getByTestId('series-progress').screenshot({ path: shot('rail-phone') });
   });
 
-  test('the Stale, Needs squad and Becomes official labels', async ({ page }) => {
+  test('the Stale and Needs squad labels', async ({ page }) => {
     await open(page, MOCK_ADVANCEMENT_MID_SEASON_ID, MANAGER);
     await page.getByTestId('series-progress').screenshot({ path: shot('indicators') });
   });
 
-  test('a Qualifying Stage with a Backfill entry', async ({ page }) => {
+  test('a Stage that is ready to mark official', async ({ page }) => {
+    await open(page, MOCK_ADVANCEMENT_REVIEW_ID, MANAGER);
+    await card(page, 1).screenshot({ path: shot('mark-official-button') });
+  });
+
+  test('the Mark official confirmation', async ({ page }) => {
+    await open(page, MOCK_ADVANCEMENT_REVIEW_ID, MANAGER);
+    await card(page, 1).getByTestId('stage-make-official').click();
+    await expect(page.getByText('Mark the 1st tournament official?')).toBeVisible();
+    await page.screenshot({ path: shot('mark-official-confirm') });
+    await page.locator('.confirm-action-modal-cancel:visible').click();
+  });
+
+  test('a Qualifying Stage', async ({ page }) => {
     await open(page, MOCK_ADVANCEMENT_COMPLETE_ID, MANAGER);
     await expand(page, 2);
-    await card(page, 2).screenshot({ path: shot('qualifying-output-backfill') });
+    await card(page, 2).screenshot({ path: shot('qualifying-output') });
+  });
+
+  test('the point list card', async ({ page }) => {
+    await open(page, MOCK_ADVANCEMENT_COMPLETE_ID, MANAGER);
+    const pointsList = page.getByTestId('series-points-list-card');
+    await pointsList.locator('.series-expander').click();
+    await expect(pointsList.getByTestId('points-list-entries')).toBeVisible();
+    await pointsList.screenshot({ path: shot('points-list') });
   });
 
   test('the Recompute confirmation', async ({ page }) => {
     await open(page, MOCK_ADVANCEMENT_COMPLETE_ID, MANAGER);
     await card(page, 1).getByTestId('stage-recompute').click();
-    await expect(page.getByText('Recompute from Stage 1?')).toBeVisible();
+    await expect(page.getByText('Recompute from the 1st tournament?')).toBeVisible();
     await page.screenshot({ path: shot('recompute-confirm') });
     await page.locator('.confirm-action-modal-cancel:visible').click();
   });
@@ -126,5 +149,25 @@ test.describe('series-advancement help screenshots', () => {
     await page.goto(`/series/${id}/edit`);
     await page.waitForSelector('[data-testid="stage-remove-cancelled"]');
     await page.screenshot({ path: shot('cancelled-stage-edit'), fullPage: true });
+  });
+
+  test('the point list changes', async ({ page }) => {
+    await open(page, MOCK_POINTS_LIST_ID, ADMIN);
+    const list = page.getByTestId('series-points-list-card');
+    const toggle = list.locator('.series-expander');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(list.getByTestId('points-list-add-bowler')).toBeVisible();
+    await list.screenshot({ path: shot('point-list-controls'), animations: 'disabled' });
+
+    const cancel = () => page.getByTestId('stage-override-cancel').click();
+    await list.getByTestId('points-list-add-bowler').click();
+    await expect(page.getByTestId('stage-override-modal')).toBeVisible();
+    await page.screenshot({ path: shot('point-list-add'), animations: 'disabled' }); // animations: 'disabled' ends the fade-in
+    await cancel();
+
+    await list.getByTestId('points-list-clear').first().click();
+    await expect(page.getByTestId('stage-override-modal')).toBeVisible();
+    await page.screenshot({ path: shot('point-list-clear'), animations: 'disabled' });
+    await cancel();
   });
 });

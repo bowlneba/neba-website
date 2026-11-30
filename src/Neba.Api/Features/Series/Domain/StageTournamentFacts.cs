@@ -19,6 +19,9 @@ public sealed record StageTournamentFacts
     /// <summary>Last day of the tournament.</summary>
     public required DateOnly EndDate { get; init; }
 
+    /// <summary>True when the tournament counts toward season stats. A points list can only be dated by one that does.</summary>
+    public required bool StatsEligible { get; init; }
+
     /// <summary>Name of another Series that already has this tournament as a Stage, if any.</summary>
     public string? OtherSeriesName { get; init; }
 }

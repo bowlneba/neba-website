@@ -9,6 +9,7 @@
 @inject ApiExecutor ApiExecutor
 @inject ISeriesApi SeriesApi
 @inject NavigationManager Navigation
+@inject Neba.Api.Contracts.Bowlers.IBowlersApi BowlersApi
 @inject ToastService ToastService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IAuthorizationService AuthorizationService
@@ -44,6 +45,9 @@ else
                 {
                     <HelpButton DocName="series-advancement" Light="true" />
                 }
+                <AuthorizeView Policy="@Permissions.ManagePayouts.PolicyName">
+                    <a href="@PrizeFundHref" class="neba-btn neba-btn-secondary">Prize fund</a>
+                </AuthorizeView>
                 <AuthorizeView Policy="@Permissions.EditSeries.PolicyName">
                     <a href="@EditHref" class="neba-btn neba-btn-secondary">Edit</a>
                 </AuthorizeView>
@@ -67,9 +71,35 @@ else
         {
             <section aria-labelledby="series-progress-failed-title" data-testid="series-progress-failed">
                 <h2 class="series-group-title" id="series-progress-failed-title">Season progress</h2>
-                <NebaAlert Severity="NotifySeverity.Error" Title="Stage status could not load" Message="@SeriesDisplay.AdvancementReloadFailed" />
+                <NebaAlert Severity="NotifySeverity.Error" Title="Tournament status could not load" Message="@SeriesDisplay.AdvancementReloadFailed" />
                 <button type="button" class="neba-btn neba-btn-secondary series-detail__retry" @onclick="RetryAdvancementAsync">Retry</button>
             </section>
+        }
+
+        @if (Champion is { } champion)
+        {
+            <SeriesChampionBanner Year="@_model.SeasonYear" Name="@champion.BowlerName" Amount="@ChampionAmount" />
+        }
+
+        @if (ShowFinaleControls || ShowFinaleNote)
+        {
+            <SeriesFinalePanel Finale="@(_advancement!.Finale!)"
+                               Finalists="@_advancement.Finalists"
+                               When="@SeriesDisplay.FinaleWhen(_model.Finale!.Date, _model.Finale.StartTime)"
+                               Host="@(_model.Finale.Host ?? "Host center to be announced")"
+                               HasPlacementStage="@(_advancement.PlacementStage is not null)"
+                               IsPlacementStale="@(_advancement.PlacementStage?.IsStale == true)"
+                               CanManageFinale="@_canManageFinale"
+                               CanMakeOfficial="@_canMakeOfficial"
+                               IsBusy="@_isWriting"
+                               OnReplace="OpenReplace"
+                               OnEnterOrder="OpenOrder"
+                               OnMarkOfficial="OpenFinalePayouts" />
+        }
+
+        @if (_advancers.PrizeFund.Count > 0)
+        {
+            <SeriesPrizeCard Prizes="@_advancers.PrizeFund" FinalistCount="@_model.Finale?.FinalistCount" />
         }
 
         @if (ShowRail)
@@ -88,11 +118,11 @@ else
                 }
                 else if (_advancement.Stages.Count == 0)
                 {
-                    <p class="series-detail__message">This Series has no Stages yet.</p>
+                    <p class="series-detail__message">This Series has no tournaments yet.</p>
                 }
                 else
                 {
-                    <SeriesProgressStrip Stages="@_advancement.Stages" BackfillAsOf="@_advancement.BackfillAsOf" />
+                    <SeriesProgressStrip Stages="@_advancement.Stages" PointsList="@PointsList" />
 
                     <ol class="series-rail">
                         @foreach (var stage in _advancement.Stages)
@@ -109,15 +139,17 @@ else
                                                  TournamentHref="@TournamentHref(detail)"
                                                  Meta="@SeriesDisplay.RailMeta(detail, _model.Finale?.FinalistCount)"
                                                  PositionCount="@_advancement.Positions.Count"
-                                                 BackfillLabel="@(stage.IsLastQualifying ? SeriesDisplay.BackfillLabel(_advancement.BackfillAsOf) : null)"
                                                  EditHref="@EditHref"
                                                  IsExpanded="@_expandedStageIds.Contains(stage.Id)"
                                                  IsBusy="@_isWriting"
                                                  OnToggle="@(() => ToggleStage(stage.Id))"
+                                                 OnMakeOfficial="@(() => OpenMakeOfficial(stage))"
                                                  OnRecompute="@(() => StartRecomputeAsync(stage))"
                                                  OnPickSquad="@(() => OpenSquadPickerAsync(stage))">
                                     <SeriesStageOutput Stage="@stage"
                                                        Positions="@_advancement.Positions"
+                                                       FinaleOfficial="@_advancement.IsFinaleOfficial"
+                                                       OfficialPlacement="@(stage.Kind == StageKinds.Placement ? OfficialPlacement : null)"
                                                        CanManage="@_canManage"
                                                        IsBusy="@_isWriting"
                                                        OnAddBowler="@(() => OpenAddOverrideAsync(stage))"
@@ -125,6 +157,26 @@ else
                                                        OnRemoveOverride="@(item => OpenRemoveOverride(stage, item))" />
                                 </SeriesStageCard>
                             </li>
+
+                            @* The point list sits between the last Qualifying tournament and the Survivor Rounds. *@
+                            if (stage.Order == _advancement.LastQualifyingOrder && PointsList is { } list)
+                            {
+                                <li @key="SeriesDisplay.PointsListKey" class="@SeriesDisplay.NodeClass(list.Status, false)">
+                                    <SeriesPointsListCard PointsList="@list"
+                                                          IsExpanded="@_expandedStageIds.Contains(SeriesDisplay.PointsListKey)"
+                                                          IsBusy="@_isWriting"
+                                                          OnToggle="@(() => ToggleStage(SeriesDisplay.PointsListKey))"
+                                                          OnMakeOfficial="@OpenPointsOfficial"
+                                                          OnRecompute="@StartPointsRecomputeAsync">
+                                        <SeriesStageOutput PointsList="@list"
+                                                           CanManage="@_canManage"
+                                                           IsBusy="@_isWriting"
+                                                           OnAddBowler="@OpenAddToPointsList"
+                                                           OnClearPointsEntry="@OpenClearFromPointsList"
+                                                           OnRemoveOverride="@OpenRemovePointsOverride" />
+                                    </SeriesPointsListCard>
+                                </li>
+                            }
                         }
                     </ol>
                 }
@@ -132,43 +184,24 @@ else
         }
         else
         {
-            @foreach (var kind in StageKinds.All)
+            if (_advancers.Standings.Count > 0)
             {
-                var stages = StagesOf(kind);
-                if (stages.Count == 0)
-                {
-                    continue;
-                }
-
-                <section aria-labelledby="@GroupId(kind)">
-                    <h2 class="series-group-title" id="@GroupId(kind)">@SeriesDisplay.GroupHeading(kind) <span>@SeriesDisplay.GroupNote(kind)</span></h2>
-                    <ol class="neba-card series-stage-list">
-                        @foreach (var stage in stages)
-                        {
-                            var advancing = SeriesDisplay.Advancing(stage.Kind, stage.AdvancingCount, stage.TeamSize, _model.Finale?.FinalistCount);
-                            <li @key="stage.Id">
-                                <span class="series-stage__order">@stage.Order</span>
-                                <span class="series-stage__tournament">
-                                    <a href="@TournamentHref(stage)">@stage.TournamentName</a>
-                                    <small>@TournamentMeta(stage)</small>
-                                </span>
-                                <span class="series-stage__advancing">
-                                    @advancing.Primary
-                                    @if (advancing.Secondary is not null)
-                                    {
-                                        <small class="series-stage__advancing-sub">@advancing.Secondary</small>
-                                    }
-                                </span>
-                                <span class="series-stage__squad">@SeriesDisplay.Squad(stage.SquadDate, stage.SquadStartTime)</span>
-                            </li>
-                        }
-                    </ol>
+                <section aria-labelledby="series-standings-title" data-testid="series-standings">
+                    <h2 class="series-group-title" id="series-standings-title">
+                        @(Champion is null ? "Standings" : "Final standings")
+                        <span class="series-detail__total">@SeriesDisplay.TotalLabel(Champion is not null)<b>@SeriesDisplay.TotalPaid(_advancers.Standings)</b></span>
+                    </h2>
+                    <div class="neba-card series-detail__standings">
+                        <SeriesFinalStandings Rows="@_advancers.Standings" OpenGroups="@_openGroups" OnToggle="ToggleGroup"
+                                              ChampionBowlerId="@Champion?.BowlerId" Listing="@StandingsListing.ByLastName" />
+                    </div>
                 </section>
             }
 
+            <SeriesPublicStages Stages="@PublicStages" PointsList="@_advancers.PointsList" ExpandedIds="@_expandedStageIds" OnToggle="@ToggleStageById" />
         }
 
-        @if (_model.Finale is { } finale)
+        @if (_model.Finale is { } finale && !ShowFinaleControls && !ShowFinaleNote)
         {
             <section aria-labelledby="series-finale-title">
                 <h2 class="series-group-title" id="series-finale-title">Finale <span>@SeriesDisplay.FinaleCaption(finale.FinalistCount)</span></h2>
@@ -211,8 +244,7 @@ else
         {
             <StageOverrideModal IsOpen="@(_overrideTarget is not null)"
                                 Kind="@(_overrideTarget?.Kind ?? OverrideKinds.Add)"
-                                StageOrder="@(OverrideStage?.Order ?? 0)"
-                                TournamentName="@(OverrideDetail?.TournamentName ?? string.Empty)"
+                                Lead="@OverrideLead"
                                 BowlerId="@_overrideTarget?.Entry?.BowlerId"
                                 BowlerName="@(_overrideTarget?.Entry?.BowlerName ?? string.Empty)"
                                 Place="@_overrideTarget?.Entry?.Place"
@@ -230,7 +262,47 @@ else
                                 IsBusy="@_isWriting"
                                 OnConfirm="ConfirmRemoveAsync"
                                 OnCancel="CancelRemove" />
+
+            @if (PointsList is not null)
+            {
+                <PointsListOverrideModal IsOpen="@(_pointsOverrideTarget is not null)"
+                                         Kind="@(_pointsOverrideTarget?.Kind ?? OverrideKinds.Add)"
+                                         Entry="@_pointsOverrideTarget?.Entry"
+                                         Search="@SearchPointsListBowlersAsync"
+                                         OnClose="ClosePointsOverride"
+                                         OnSubmitRequestedAsync="SubmitPointsOverrideAsync" />
+
+                <ConfirmActionModal IsOpen="@(_pointsRemoveTarget is not null)"
+                                    Title="Remove this point list override?"
+                                    Message="@PointsRemoveMessage"
+                                    ConfirmLabel="Remove override"
+                                    BusyLabel="Removing..."
+                                    IsBusy="@_isWriting"
+                                    OnConfirm="ConfirmPointsRemoveAsync"
+                                    OnCancel="CancelPointsRemove" />
+            }
         }
+
+        @if (PointsList is not null)
+        {
+            <ConfirmActionModal IsOpen="@_isPointsOfficialOpen"
+                                Title="@SeriesDisplay.PointsListMakeOfficialTitle"
+                                Message="@SeriesDisplay.PointsListMakeOfficialMessage"
+                                ConfirmLabel="Mark official"
+                                BusyLabel="Saving..."
+                                IsBusy="@_isWriting"
+                                OnConfirm="ConfirmPointsOfficialAsync"
+                                OnCancel="CancelPointsOfficial" />
+        }
+
+        <ConfirmActionModal IsOpen="@(_makeOfficialTarget is not null)"
+                            Title="@MakeOfficialTitle"
+                            Message="@MakeOfficialMessage"
+                            ConfirmLabel="Mark official"
+                            BusyLabel="Saving..."
+                            IsBusy="@_isWriting"
+                            OnConfirm="ConfirmMakeOfficialAsync"
+                            OnCancel="CancelMakeOfficial" />
 
         <ConfirmActionModal IsOpen="@(_recomputeTarget is not null)"
                             Title="@RecomputeTitle"
@@ -239,7 +311,96 @@ else
                             BusyLabel="Recomputing..."
                             IsBusy="@_isWriting"
                             OnConfirm="ConfirmRecomputeAsync"
-                            OnCancel="CancelRecompute" />
+                            OnCancel="CancelRecompute">
+            @if (RecomputeClearsPlacement && HasPlacementCommitments)
+            {
+                <p><strong>This also clears:</strong></p>
+                <ul class="series-detail__cleared">
+                    @if (_advancement!.Paid.Count > 0)
+                    {
+                        <li>@SeriesDisplay.ClearedPayouts(_advancement.Paid.Count, _advancement.Paid.Sum(p => p.PaidAmount ?? 0))</li>
+                    }
+                    @if (_advancement.Positions.Any(p => p.IsReplaced))
+                    {
+                        <li>Finalist replacements: @string.Join(", ", _advancement.Positions.Where(p => p.IsReplaced).Select(p => p.BowlerName))</li>
+                    }
+                    @if (_advancement.Positions.Any(p => p.FinalePosition is not null))
+                    {
+                        <li>The Finale finishing order</li>
+                    }
+                    @if (_advancement.IsFinaleOfficial)
+                    {
+                        <li>The Finale's official mark and the Champion</li>
+                    }
+                </ul>
+                @if (_advancement.Paid.Count > 0)
+                {
+                    <SeriesPayoutList Model="@PayoutAmountsFormModel.FromPaid(_advancement.Paid)" Label="Payouts to be cleared" />
+                }
+            }
+        </ConfirmActionModal>
+
+        <EditPayoutsModal Model="@_editPayouts" OnClose="@(() => _editPayouts = null)" OnSubmitRequestedAsync="SubmitEditPayoutsAsync" />
+
+        <FinaleReplaceModal Outgoing="@_replaceTarget"
+                            Candidates="@(_advancement?.NonFinalists ?? [])"
+                            HasOrder="@(_advancement?.Finalists.Any(f => f.FinalePosition is not null) == true)"
+                            OnClose="@(() => _replaceTarget = null)"
+                            OnSubmitRequestedAsync="SubmitReplaceAsync" />
+
+        <FinaleOrderModal IsOpen="@_isOrderOpen"
+                          Finalists="@(_advancement?.Finalists ?? [])"
+                          IsOfficial="@(_advancement?.IsFinaleOfficial == true)"
+                          OnClose="@(() => _isOrderOpen = false)"
+                          OnSubmitRequestedAsync="SubmitOrderAsync" />
+
+        <ConfirmActionModal IsOpen="@(_payoutDialog is not null)"
+                            Title="@(_payoutDialog?.IsFinale == true ? SeriesDisplay.MarkFinaleTitle : SeriesDisplay.MarkPlacementTitle)"
+                            Message="@PayoutDialogMessage"
+                            ConfirmLabel="Mark official"
+                            BusyLabel="Saving..."
+                            ConfirmButtonClass="neba-btn-primary"
+                            ConfirmDisabled="@(_payoutDialog?.Amounts.IsBlocked != false)"
+                            IsBusy="@_isWriting"
+                            OnConfirm="ConfirmPayoutDialogAsync"
+                            OnCancel="CancelPayoutDialog">
+            @if (_payoutDialog is { } dialog)
+            {
+                @if (_payoutDialogError is not null)
+                {
+                    <NebaAlert Severity="NotifySeverity.Error" Title="Couldn't mark it official" Message="@_payoutDialogError" />
+                }
+                @if (dialog.Amounts.MissingPositions.Count > 0)
+                {
+                    <p class="series-detail__warn" data-testid="payout-missing">
+                        No amount is set for @SeriesDisplay.Ordinals(dialog.Amounts.MissingPositions).
+                        @if (_canManagePayouts)
+                        {
+                            @* A button, not a link: a link leaves through enhanced navigation, which the unsaved-changes guard never sees. *@
+                            <button type="button" class="series-detail__inline-link" @onclick="OpenPrizeFund">Set it in the prize fund.</button>
+                        }
+                        else
+                        {
+                            <text>Ask an Admin, Webmaster or Manager to set it.</text>
+                        }
+                    </p>
+                }
+                @* The callback re-renders the page, so the confirm button and the guard follow what is typed. *@
+                <SeriesPayoutList Model="@dialog.Amounts" Label="Payout amounts" Editable="@_canManagePayouts" ShowDifference="true"
+                                  OnChanged="@(() => { })" />
+            }
+        </ConfirmActionModal>
+
+        <ConfirmActionModal IsOpen="@_isDiscardPayoutsOpen"
+                            Title="Discard changes?"
+                            Message="You have not saved this change. Closing now loses what you typed."
+                            ConfirmLabel="Discard"
+                            CancelLabel="Keep editing"
+                            OnConfirm="DiscardPayoutDialog"
+                            OnCancel="@(() => _isDiscardPayoutsOpen = false)" />
+
+        @* After the payout dialog, so its "leave this page?" prompt opens in front of it. *@
+        <DirtyFormGuard IsDirty="@(_payoutDialog?.Amounts.IsChanged == true)" />
     }
 }
 
@@ -265,9 +426,27 @@ else
         await LoadAsync(); // reload so the hero shows the new logo, without the page-wide spinner
     }
 
+    private RenderFragment OfficialPlacement => __builder =>
+    {
+        var rows = _advancement!.Standings();
+        if (_canManagePayouts && _advancement.Paid.Count > 0)
+        {
+            <button type="button" class="neba-btn neba-btn-secondary series-detail__edit-payouts" disabled="@_isWriting" @onclick="OpenEditPayouts">Edit payouts</button>
+        }
+        <div class="series-detail__standings">
+            <SeriesFinalStandings Rows="@rows" OpenGroups="@_openGroups" OnToggle="ToggleGroup" ChampionBowlerId="@Champion?.BowlerId" />
+        </div>
+        <div class="series-detail__sum">
+            <span>@SeriesDisplay.TotalLabel(_advancement.IsFinaleOfficial || _advancement.Finale is null)</span>
+            <span>@SeriesDisplay.TotalPaid(rows)</span>
+        </div>
+    };
+
     private string PageTitleText => _model?.Name ?? "Series";
     private string EditHref => "/series/" + Id + "/edit";
-    private string DeleteMessage => "\"" + (_model?.Name ?? string.Empty) + "\" and its Stages will be deleted. The tournaments stay on the schedule.";
+    private string PrizeFundHref => "/series/" + Id + "/prize-fund";
+    private void OpenPrizeFund() => Navigation.NavigateTo(PrizeFundHref);
+    private string DeleteMessage => "\"" + (_model?.Name ?? string.Empty) + "\" will be deleted. Its tournaments stay on the schedule.";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -301,9 +480,21 @@ else
         }
     }
 
-    private List<SeriesStageViewModel> StagesOf(string kind) => [.. _model!.Stages.Where(s => s.Kind == kind)];
-
-    private static string GroupId(string kind) => "series-group-" + SeriesDisplay.KindClass(kind);
+    private IReadOnlyList<PublicStageViewModel> PublicStages
+    {
+        get
+        {
+            var results = _advancers.Stages.ToDictionary(stage => stage.Id);
+            return [.. _model!.Stages.Select(stage =>
+            {
+                var advancing = SeriesDisplay.Advancing(stage.Kind, stage.AdvancingCount, stage.TeamSize, _model.Finale?.FinalistCount);
+                return new PublicStageViewModel(
+                    stage.Id, stage.Order, stage.Kind, stage.TournamentName, TournamentHref(stage), TournamentMeta(stage),
+                    advancing.Primary, advancing.Secondary, SeriesDisplay.Squad(stage.SquadDate, stage.SquadStartTime),
+                    results.GetValueOrDefault(stage.Id));
+            })];
+        }
+    }
 
     private static string TournamentHref(SeriesStageViewModel stage) => "/tournaments/" + stage.TournamentId;
 

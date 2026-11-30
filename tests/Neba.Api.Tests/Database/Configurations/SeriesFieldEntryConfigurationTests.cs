@@ -152,7 +152,6 @@ public sealed class SeriesFieldEntryConfigurationTests(AppDbContextFixture fixtu
     [InlineData(false, "NULL", "NULL", "FALSE")] // Stage entry with no place
     [InlineData(true, "NULL", "NULL", "FALSE")] // Backfill entry with no points
     [InlineData(true, "2", "10", "FALSE")] // Backfill entry with a place
-    [InlineData(true, "NULL", "10", "TRUE")] // Backfill entry via override
     [InlineData(false, "0", "NULL", "FALSE")] // Place not positive
     [InlineData(true, "NULL", "-1", "FALSE")] // Negative points
     public async Task Insert_ShouldReject_WhenCheckConstraintFails(bool backfill, string place, string points, string viaOverride)

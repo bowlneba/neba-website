@@ -212,4 +212,42 @@ public sealed class CreateSeriesCommandHandlerTests(AppDbContextFixture fixture)
         var saved = await _dbContext.Series.AsNoTracking().SingleAsync(ct);
         saved.Finale!.BowlingCenterId.ShouldBe(center.CertificationNumber);
     }
+
+    [Fact(DisplayName = "HandleAsync should save the chosen points tournament")]
+    public async Task HandleAsync_ShouldSavePointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (season, tournament) = await SeedAsync();
+        var later = await SeriesSeed.AddTournamentAsync(_dbContext, season, "Points", new DateOnly(2025, 4, 1), null, ct);
+        var stage = SeriesStageDefinitionFactory.Create(tournamentId: tournament.Id);
+        var command = Command(season.Id, [stage]) with { PointsListTournamentId = later.Id };
+
+        // Act
+        var result = await CreateHandler().HandleAsync(command, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await _dbContext.Series.AsNoTracking().SingleAsync(ct)).PointsListTournamentId.ShouldBe(later.Id);
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse a points tournament that does not exist and save nothing")]
+    public async Task HandleAsync_ShouldRefuseUnknownPointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (season, tournament) = await SeedAsync();
+        var stage = SeriesStageDefinitionFactory.Create(tournamentId: tournament.Id);
+        var command = Command(season.Id, [stage]) with
+        {
+            PointsListTournamentId = Neba.Api.Features.Tournaments.Domain.TournamentId.New(),
+        };
+
+        // Act
+        var result = await CreateHandler(SeriesCache.Untouched()).HandleAsync(command, ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Series.PointsList.TournamentNotFound");
+        (await _dbContext.Series.CountAsync(ct)).ShouldBe(0);
+    }
 }

@@ -6,11 +6,11 @@ Production deploys with the Aspire CLI (`aspire deploy`), not `azd`. The AppHost
 
 | Workflow | What it does |
 | --- | --- |
-| `cd.yml` | Production. What-if guard, then `aspire deploy`: provision, seed Key Vault, run the migration jobs, deploy api and web, smoke test. |
+| `cd.yml` | Production. What-if guard, then `aspire deploy`: provision, seed Key Vault, run the migration jobs, deploy api and web, check the latest revisions are ready, smoke test. |
 | `hotfix.yml` | Production, api and web only, no migrations. What-if guard, then `aspire do` for each app. See `docs/learnings/hotfix.md`. |
 | `infrastructure_preview.yml` | Read-only what-if of production for a pull request that changes the AppHost. Posts a comment. Runs with no GitHub environment, so it reads repository variables only. |
 | `staging.yml` | Deploys the whole stack to a separate resource group, in the production subscription. Use it to try a pipeline change before production. Modes: `full` and `hotfix`. |
-| `destroy-staging.yml` | Deletes the staging resource group and purges its Key Vault. Manual; you type the group name to confirm. Refuses any group without `staging` in its name. |
+| `destroy-staging.yml` | Deletes the staging resource group and purges both its Key Vaults. Manual; you type the group name to confirm. Refuses any group without `staging` in its name. |
 
 `cd.yml`, `hotfix.yml` and `staging.yml` each hold a copy of the deploy settings. Change all three together. Try the change in `staging.yml` first.
 
@@ -21,11 +21,12 @@ Every deploy-time value is an Aspire parameter, set by a `Parameters__<name>` en
 | Parameter | GitHub source | Notes |
 | --- | --- | --- |
 | `postgresSkuName`, `postgresSkuTier` | `AZURE_POSTGRES_SKU_NAME`, `_TIER` | |
-| `deployPrincipalId` | `AZURE_PRINCIPAL_ID` | Key Vault Secrets Officer role for the deploy principal. Not needed by `aspire deploy` itself. |
+| `deployPrincipalId` | `AZURE_PRINCIPAL_ID` | Key Vault Secrets Officer role for the deploy principal on `keyvault` only, never `piivault`. Not needed by `aspire deploy` itself. |
 | `minReplicas`, `maxReplicas`, `concurrentRequests` | `AZURE_CONTAINERAPP_*` | Strings; Bicep converts with `int()`. |
 | `webCustomDomain`, `apiCustomDomain`, `webWwwCustomDomain` | `AZURE_WEB_CUSTOM_DOMAIN`, `AZURE_API_CUSTOM_DOMAIN`, `AZURE_WEB_WWW_CUSTOM_DOMAIN` | A domain is declared only when its value is set. Staging sets none. |
 | `webCertificateName`, `apiCertificateName`, `webWwwCertificateName` | `AZURE_*_CERTIFICATE_NAME` | Optional. Empty binds the hostname without a certificate. |
 | Ten secret parameters | GitHub secrets (Production or Staging environment) | See the table in the AppHost; Key Vault secret names are unchanged. |
+| `bowlerPiiHashKey`, `legacySsnPassphrase` | `BOWLER_PII_HASH_KEY`, `LEGACY_SSN_PASSPHRASE` | Written to `piivault`, which only `api` references (ADR-0011). The hash key is 32 random bytes in Base64; staging has its own. Never change it once hashes are stored. The passphrase holds no whitespace; the workflows check both. |
 
 A required parameter rejects an empty value, so a blank secret stops the deploy before it reaches Azure.
 
@@ -39,11 +40,14 @@ A required parameter rejects an empty value, so a blank secret stops the deploy 
 
 ## Things that bite
 
+- `LEGACY_DB_CONNECTION_STRING` must parse even where no legacy database exists, or the api crashes at startup (since 1.4.0 the Series endpoints build the legacy connection). In staging use `Server=legacy.invalid;Database=none;User Id=none;Password=none`.
+- A green `aspire deploy` does not show that the api started. Staging scales to zero, so a revision can be listed as ready before it ever runs; `staging.yml` calls `/alive` for that reason.
+- `piivault` has purge protection in production (the `--environment production` publish), never in staging. Azure cannot turn it off again.
 - `aspire do` takes one step per call. A hotfix calls it twice, and each call also runs the steps the app depends on (infrastructure provisioning is idempotent and quick when nothing changed).
 - Deploy steps for apps and jobs are named `provision-<name>-containerapp`. They are created late, so `--list-steps` does not show them, and a wrong name fails at the start of a real run, not in list mode.
 - `aspire publish` and `aspire deploy` cache parameter values per environment in `~/.aspire/deployments`. To test locally with different values, pass `--environment`. Fresh CI runners have no cache.
 - Postgres `Standard_B1ms` was not available for a new server in `eastus2` for this subscription (it returned `SkuNotAvailable`), so staging runs in `westus2`. Production's server already exists in `eastus2`; recreating it there could hit the same limit.
-- Deleting a resource group soft-deletes its Key Vault and keeps the name reserved. `destroy-staging.yml` purges it. The same name would otherwise block the next staging deploy.
+- Deleting a resource group soft-deletes its Key Vaults and keeps the names reserved. `destroy-staging.yml` purges both (`keyvault` and `piivault`). The same names would otherwise block the next staging deploy.
 - Postgres password login is off in the template. Turn it on by hand when you need a local tool, for example LINQPad. The next deploy turns it off again.
 - GitHub cannot dispatch a workflow that exists only on a feature branch. `staging.yml` has a temporary push trigger for that reason (remove it once the workflow is on `main`).
 - One `az` login covered an 18-minute full deploy, so no re-login steps are needed inside one `aspire deploy`.

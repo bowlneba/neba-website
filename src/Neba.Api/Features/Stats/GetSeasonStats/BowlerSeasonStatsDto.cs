@@ -189,8 +189,7 @@ public sealed record BowlerSeasonStatsDto
     public required int YouthOfTheYearPoints { get; init; }
 
     /// <summary>
-    /// The total cash prize money earned by the bowler across all tournaments in the Season, excluding
-    /// Cup earnings.
+    /// Cash prize money earned in the Season: tournament prize money plus saved Series payouts. Excludes Cup earnings.
     /// </summary>
     public required decimal TournamentWinnings { get; init; }
 

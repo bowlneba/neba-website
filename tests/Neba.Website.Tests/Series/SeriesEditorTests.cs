@@ -119,6 +119,7 @@ public sealed class SeriesEditorTests : IDisposable
             TournamentType = "Singles",
             Status = "Scheduled",
             TitleEligible = true,
+            StatsEligible = true,
             TeamSize = 1,
         };
 
@@ -165,6 +166,22 @@ public sealed class SeriesEditorTests : IDisposable
             Error = exception,
             Content = default,
         };
+    }
+
+    [Fact(DisplayName = "The editor should ask for the bowling centers without waiting for the tournament options")]
+    public void Initialize_ShouldRequestCenters_BeforeOptionsArrive()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<CollectionResponse<SeasonTournamentResponse>>>();
+        _seasonsApi
+            .Setup(x => x.ListTournamentsInSeasonAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(pending.Task);
+
+        // Act
+        RenderCreate(Model());
+
+        // Assert
+        _centersApi.Verify(x => x.ListBowlingCentersAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // ── Save ───────────────────────────────────────────────────────────────
@@ -243,7 +260,7 @@ public sealed class SeriesEditorTests : IDisposable
         var rows = cut.FindAll("li.series-grid__row");
         rows[0].QuerySelectorAll(".series-grid__error").ShouldBeEmpty();
         rows[1].QuerySelector(".series-grid__error")!.TextContent.ShouldBe("Advancing must be at least 1.");
-        cut.Markup.ShouldContain("1 Stage needs changes before this Series can be saved.");
+        cut.Markup.ShouldContain("Changes are still needed in 1 tournament before this Series can be saved.");
         IsDirty(cut).ShouldBeFalse();
     }
 
@@ -496,13 +513,15 @@ public sealed class SeriesEditorTests : IDisposable
     [Fact(DisplayName = "A locked Series with a removable Stage should add the removable-Stage sentence to the banner")]
     public void Locked_ShouldShowRemovableSentence_WhenAStageIsRemovable()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var cut = RenderEdit(LockedModel(), isLocked: true);
 
         // Assert
         cut.Markup.ShouldContain("This Series is locked");
         cut.Markup.ShouldContain("Processing has begun for this Series.");
-        cut.Markup.ShouldContain("A Stage whose tournament was cancelled can still be removed. After you save, run Recompute from the Stage before it on the Series page.");
+        cut.Markup.ShouldContain("A cancelled tournament can still be removed. After you save, run Recompute from the tournament before it on the Series page.");
     }
 
     [Fact(DisplayName = "A locked Series with no removable Stage should show the plain banner")]
@@ -610,7 +629,7 @@ public sealed class SeriesEditorTests : IDisposable
         var rows = cut.FindAll("li.series-grid__row");
         rows[0].QuerySelectorAll(".series-grid__error").ShouldBeEmpty();
         rows[1].QuerySelector(".series-grid__error")!.TextContent.ShouldBe("This Stage can't be removed.");
-        cut.Markup.ShouldContain("1 Stage needs changes before this Series can be saved.");
+        cut.Markup.ShouldContain("Changes are still needed in 1 tournament before this Series can be saved.");
         IsDirty(cut).ShouldBeTrue();
     }
 
@@ -636,5 +655,101 @@ public sealed class SeriesEditorTests : IDisposable
         cut.Markup.ShouldContain("Unable to save the Series");
         cut.Markup.ShouldContain("A Stage with results cannot be removed.");
         cut.FindAll(".series-grid__error").ShouldBeEmpty();
+    }
+
+    // ── Points tournament ─────────────────────────────────────────────────
+
+    private IRenderedComponent<SeriesEditor> RenderOfficialPointsList(SeriesFormModel model)
+        => _ctx.Render<SeriesEditor>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.IsCreate, false)
+            .Add(x => x.SeriesId, SeriesId)
+            .Add(x => x.SeasonLabel, "2025 Season")
+            .Add(x => x.SavedPointsListTournamentId, null)
+            .Add(x => x.IsPointsListOfficial, true));
+
+    [Fact(DisplayName = "Saving a new points tournament on an Official list should ask first, then send the confirmation")]
+    public async Task Save_ShouldAskThenConfirm_WhenPointsTournamentResetsAnOfficialList()
+    {
+        // Arrange
+        var captured = new List<EditSeriesRequest>();
+        SetupEditCapture(captured.Add);
+        var model = Model(new SeriesStageRowModel { StageId = "stage-1", TournamentId = "t1", AdvancingCount = 8 });
+        model.PointsListTournamentId = "t2";
+        var cut = RenderOfficialPointsList(model);
+        await cut.Find("form").SubmitAsync();
+        captured.ShouldBeEmpty();
+
+        // Act
+        await cut.Find("button.confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        var sent = captured.ShouldHaveSingleItem().Series;
+        sent.PointsListTournamentId.ShouldBe("t2");
+        sent.ConfirmResetPointsList.ShouldBeTrue();
+        model.ConfirmResetPointsList.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "Cancelling the point list reset should send nothing")]
+    public async Task Save_ShouldSendNothing_WhenPointListResetIsCancelled()
+    {
+        // Arrange
+        var model = Model(new SeriesStageRowModel { StageId = "stage-1", TournamentId = "t1", AdvancingCount = 8 });
+        model.PointsListTournamentId = "t2";
+        var cut = RenderOfficialPointsList(model);
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await cut.Find("button.confirm-action-modal-cancel").ClickAsync();
+
+        // Assert
+        _seriesApi.Verify(
+            x => x.EditSeriesAsync(It.IsAny<string>(), It.IsAny<EditSeriesRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A list made Official after the page loaded should still offer the reset confirmation")]
+    public async Task Save_ShouldAskToConfirm_WhenTheApiSaysTheListIsOfficial()
+    {
+        // Arrange
+        var rejected = Own(await ErrorResponseAsync<object>(
+            System.Net.HttpStatusCode.Conflict,
+            "{\"status\":409,\"title\":\"Error\",\"errors\":[{\"name\":\"" + SeriesFieldNames.PointsListConfirmation + "\",\"reason\":\"Confirm to continue.\"}]}"));
+        var accepted = Own(new StubApiResponse<object> { IsSuccessStatusCode = true, StatusCode = System.Net.HttpStatusCode.NoContent });
+        var sent = new List<bool>();
+        _seriesApi
+            .Setup(x => x.EditSeriesAsync(SeriesId, It.IsAny<EditSeriesRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, EditSeriesRequest request, CancellationToken _) =>
+            {
+                sent.Add(request.Series.ConfirmResetPointsList);
+                return request.Series.ConfirmResetPointsList ? accepted : rejected;
+            });
+        var model = Model(new SeriesStageRowModel { StageId = "stage-1", TournamentId = "t1", AdvancingCount = 8 });
+        model.PointsListTournamentId = "t2";
+        var cut = RenderEdit(model);
+        await cut.Find("form").SubmitAsync();
+        cut.Markup.ShouldNotContain("Unable to save the Series");
+
+        // Act
+        await cut.Find("button.confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        sent.ShouldBe([false, true]);
+    }
+
+    [Fact(DisplayName = "Confirming a season change should clear the points tournament")]
+    public async Task Season_ShouldClearPointsTournament()
+    {
+        // Arrange
+        var model = Model(new SeriesStageRowModel { TournamentId = "t1" });
+        model.PointsListTournamentId = "t2";
+        var cut = RenderCreate(model);
+        await cut.Find("#series-season").ChangeAsync(new ChangeEventArgs { Value = SeasonB });
+
+        // Act
+        await cut.Find("button.confirm-action-modal-confirm").ClickAsync();
+
+        // Assert
+        model.PointsListTournamentId.ShouldBeNull();
     }
 }

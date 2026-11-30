@@ -21,6 +21,7 @@ public static class CacheDescriptors
     private const string ManagementScope = "management";
     private const string PublicScope = "public";
     private const string AuthenticatedScope = "authenticated";
+    private const string BowlersTag = "neba:bowlers";
 
     /// <summary>
     /// Cache descriptors for bowler data.
@@ -40,7 +41,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"neba:bowlers:{bowlerId}:titles",
-                Tags = ["neba", "neba:bowlers", $"neba:bowlers:{bowlerId}"]
+                Tags = ["neba", BowlersTag, $"neba:bowlers:{bowlerId}"]
             };
     }
 
@@ -146,8 +147,6 @@ public static class CacheDescriptors
         public const string PointsTag = "neba:hall-of-fame:points";
 
         // Points read memberships and bowler names; the membership and bowler jobs evict this tag.
-        private const string BowlersTag = "neba:bowlers";
-
         /// <summary>
         /// Returns a cache descriptor for the Hall of Fame points list. It carries the bowlers tag so a membership or name change evicts it.
         /// </summary>
@@ -374,6 +373,12 @@ public static class CacheDescriptors
         /// </summary>
         public const string Tag = "neba:tournaments";
 
+        /// <summary>
+        /// The tag every cached eligible-bowlers list carries. Each list depends on other tournaments' results,
+        /// so the results sync, delete tournament and edit tournament (season change) clear it.
+        /// </summary>
+        public const string EligibleBowlersTag = "neba:tournaments:eligible-bowlers";
+
         private static string ResolveScope(bool callerIsAuthenticated, bool callerHasTournamentManagementPermission)
         {
             if (callerHasTournamentManagementPermission)
@@ -453,6 +458,18 @@ public static class CacheDescriptors
                 Key = $"{Tag}:types:list",
                 Tags = ["neba", Tag, $"{Tag}:types"]
             };
+
+        /// <summary>
+        /// Returns a cache descriptor for the bowlers eligible for an Invitational. Every caller sees the same
+        /// data, so the key has no caller scope.
+        /// </summary>
+        /// <param name="id">The Invitational's tournament identifier.</param>
+        public static CacheDescriptor EligibleBowlers(TournamentId id)
+            => new()
+            {
+                Key = $"{Tag}:{id}:eligible-bowlers",
+                Tags = ["neba", Tag, $"{Tag}:{id}", EligibleBowlersTag, BowlersTag]
+            };
     }
 
     /// <summary>
@@ -487,6 +504,18 @@ public static class CacheDescriptors
             {
                 Key = $"neba:series:{id}",
                 Tags = ["neba", Tournaments.Tag, "neba:bowling-centers", Tag, $"{Tag}:{id}"]
+            };
+
+        /// <summary>
+        /// Returns a cache descriptor for the public advancers of one Series. It carries the tournaments tag, which
+        /// every Series command and every Stage status change clears.
+        /// </summary>
+        /// <param name="id">The Series identifier.</param>
+        public static CacheDescriptor Advancers(SeriesId id)
+            => new()
+            {
+                Key = $"neba:series:{id}:advancers",
+                Tags = ["neba", Tournaments.Tag, BowlersTag, Tag, $"{Tag}:{id}"]
             };
 
         /// <summary>

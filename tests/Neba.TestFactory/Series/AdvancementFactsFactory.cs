@@ -11,13 +11,15 @@ public static class AdvancementFactsFactory
         IReadOnlyDictionary<TournamentId, StageTournamentResults>? tournaments = null,
         IReadOnlyDictionary<DateOnly, IReadOnlySet<BowlerId>>? membersOnDate = null,
         BackfillFacts? backfill = null,
-        IReadOnlyDictionary<BowlerId, BowlerSortName>? sortNames = null)
+        IReadOnlyDictionary<BowlerId, BowlerSortName>? sortNames = null,
+        PlacementPlay? placement = null)
         => new()
         {
             Tournaments = tournaments ?? new Dictionary<TournamentId, StageTournamentResults>(),
             MembersOnDate = membersOnDate ?? new Dictionary<DateOnly, IReadOnlySet<BowlerId>>(),
             Backfill = backfill,
             SortNames = sortNames ?? new Dictionary<BowlerId, BowlerSortName>(),
+            Placement = placement ?? PlacementPlay.None,
         };
 
     /// <summary>Facts for the given tournaments, with every bowler in their results a member on the tournament end date.</summary>

@@ -1,4 +1,5 @@
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.GetSeriesAdvancement;
 
 namespace Neba.TestFactory.Series;
@@ -15,8 +16,20 @@ internal static class SeriesPositionDtoFactory
         string? bowlerName = null,
         int? position = null,
         bool? bowled = null,
-        bool? isFinalist = null)
-        => new(bowlerId ?? BowlerId.New(), bowlerName ?? ValidBowlerName, position ?? ValidPosition, bowled ?? ValidBowled, isFinalist);
+        bool? isFinalist = null,
+        int? computedPosition = null,
+        int? finalePosition = null,
+        PayoutStep? settledBy = null,
+        decimal? prizeAmount = null,
+        decimal? paidAmount = null)
+        => new(bowlerId ?? BowlerId.New(), bowlerName ?? ValidBowlerName, position ?? ValidPosition, bowled ?? ValidBowled, isFinalist)
+        {
+            ComputedPosition = computedPosition ?? position ?? ValidPosition,
+            FinalePosition = finalePosition,
+            SettledBy = (settledBy ?? PayoutStep.Placement).ToString(),
+            PrizeAmount = prizeAmount,
+            PaidAmount = paidAmount,
+        };
 
     /// <summary>Positions 1..count, each a new bowler.</summary>
     internal static IReadOnlyList<SeriesPositionDto> Bogus(int count, Faker faker)

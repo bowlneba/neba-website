@@ -37,6 +37,8 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
         await _dbContext.DisposeAsync();
     }
 
+    private readonly Mock<IPlacementPlaySource> _placementPlaySource = new(MockBehavior.Strict);
+
     private async Task<AdvancementFacts> ReadAsync(SeriesId seriesId)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -48,12 +50,103 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
             .AsSplitQuery()
             .SingleAsync(s => s.Id == seriesId, ct);
 
-        return await new SeriesAdvancementFactsReader(_readContext).ReadAsync(series, ct);
+        return await new SeriesAdvancementFactsReader(_readContext, _placementPlaySource.Object).ReadAsync(series, ct);
     }
 
     private async Task SetStatusAsync(TournamentId tournamentId, TournamentStatus status)
         => await _dbContext.Tournaments.Where(t => t.Id == tournamentId)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.Status, status), TestContext.Current.CancellationToken);
+
+    // A Completed Placement tournament with two results; results can only be added to a finished one.
+    private async Task<(Tournament Placement, SeriesId SeriesId, IReadOnlyList<Bowler> Bowlers)> SeedPlacementAsync(
+        CancellationToken ct)
+    {
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 2, ct);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", new DateOnly(2025, 2, 1), null, ct);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Survivor", new DateOnly(2025, 3, 3), null, ct);
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Placement", new DateOnly(2025, 4, 5), null, ct,
+            status: TournamentStatus.Completed, results: Results(bowlers, 2),
+            squads: [SquadFactory.Create(new DateTimeOffset(2025, 4, 5, 14, 0, 0, TimeSpan.Zero))]);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+
+        return (placement, series.Id, bowlers);
+    }
+
+    private void SourceReturns(TournamentId tournamentId, PlacementPlay play)
+        => _placementPlaySource
+            .Setup(s => s.ReadAsync(tournamentId, It.IsAny<IReadOnlyCollection<BowlerId>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(play);
+
+    [Fact(DisplayName = "ReadAsync should not read match play before the Placement tournament is finished")]
+    public async Task ReadAsync_ShouldNotReadPlacementPlay_WhenPlacementNotFinished()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (placement, seriesId, _) = await SeedPlacementAsync(ct);
+        await SetStatusAsync(placement.Id, TournamentStatus.Scheduled);
+
+        // Act: the strict source has no setup, so a call would throw
+        var facts = await ReadAsync(seriesId);
+
+        // Assert
+        facts.Placement.ShouldBe(PlacementPlay.None);
+    }
+
+    [Fact(DisplayName = "ReadAsync should keep the source's blocks when the tournament has no squad scores")]
+    public async Task ReadAsync_ShouldKeepSourceBlocks_WhenNoSquadScores()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (placement, seriesId, bowlers) = await SeedPlacementAsync(ct);
+        var block = QualifyingBlockFactory.Create(1111, 233);
+        SourceReturns(placement.Id, PlacementPlayFactory.Create(
+            blocks: new Dictionary<BowlerId, QualifyingBlock> { [bowlers[0].Id] = block }));
+
+        // Act
+        var facts = await ReadAsync(seriesId);
+
+        // Assert
+        facts.Placement.Blocks[bowlers[0].Id].ShouldBe(block);
+    }
+
+    [Fact(DisplayName = "ReadAsync should prefer each bowler's highest block from the website's squad scores")]
+    public async Task ReadAsync_ShouldUseWebsiteBlocks_WhenSquadScoresExist()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (placement, seriesId, bowlers) = await SeedPlacementAsync(ct);
+        var squadId = placement.Squads.Single().Id;
+        _dbContext.SquadScores.AddRange(
+            SquadScoreFactory.Create(squadId, bowlers[0].Id, gameNumber: 1, value: 200),
+            SquadScoreFactory.Create(squadId, bowlers[0].Id, gameNumber: 2, value: 230));
+        await _dbContext.SaveChangesAsync(ct);
+        SourceReturns(placement.Id, PlacementPlayFactory.Create(
+            blocks: new Dictionary<BowlerId, QualifyingBlock> { [bowlers[1].Id] = QualifyingBlockFactory.Create() }));
+
+        // Act
+        var facts = await ReadAsync(seriesId);
+
+        // Assert
+        facts.Placement.Blocks.ShouldHaveSingleItem().Value.ShouldBe(new QualifyingBlock(430, 230));
+    }
+
+    [Fact(DisplayName = "ReadAsync should pass on the source's problem")]
+    public async Task ReadAsync_ShouldPassOnProblem()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (placement, seriesId, _) = await SeedPlacementAsync(ct);
+        SourceReturns(placement.Id, PlacementPlay.Unavailable("Down."));
+
+        // Act
+        var facts = await ReadAsync(seriesId);
+
+        // Assert
+        facts.Placement.Problem.ShouldBe("Down.");
+    }
 
     private static IReadOnlyCollection<TournamentResult> Results(IReadOnlyList<Bowler> bowlers, int count)
         => [.. bowlers.Take(count).Select((bowler, index) => AdvancementReaderSeed.Result(bowler, index + 1))];
@@ -265,6 +358,57 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
             ]);
     }
 
+    [Fact(DisplayName = "ReadAsync should leave the Series' Survivor and Placement tournaments out of the points, even on the points date")]
+    public async Task ReadAsync_ShouldIgnoreFinalsTournaments_OnThePointsDate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 2, ct);
+        var day = new DateOnly(2025, 3, 8);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", day, null, ct,
+            status: TournamentStatus.Completed, results: [AdvancementReaderSeed.Result(bowlers[0], 1, 10)]);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Survivor", day, null, ct,
+            status: TournamentStatus.Completed, results: [AdvancementReaderSeed.Result(bowlers[1], 1, 99)]);
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Placement", day, null, ct);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+
+        // Act
+        var facts = await ReadAsync(series.Id);
+
+        // Assert
+        var backfill = facts.Backfill.ShouldNotBeNull();
+        backfill.Ready.ShouldBeTrue(); // the Scheduled Placement tournament does not hold the list back
+        backfill.Points.ShouldBe([new BowlerPointsFact(bowlers[0].Id, 10)]);
+    }
+
+    [Fact(DisplayName = "ReadAsync should date the point list from the chosen tournament and carry it for the domain to check")]
+    public async Task ReadAsync_ShouldUseTheChosenPointsTournament()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var series = await SeriesSeed.AddSeriesAsync(_dbContext, season, new DateOnly(2025, 2, 1), ct);
+        var chosen = await SeriesSeed.AddTournamentAsync(_dbContext, season, "Points Open", new DateOnly(2025, 2, 20), null, ct);
+        await _dbContext.Series.Where(s => s.Id == series.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.PointsListTournamentId, (TournamentId?)chosen.Id), ct);
+
+        // Act
+        var facts = await ReadAsync(series.Id);
+
+        // Assert
+        var backfill = facts.Backfill.ShouldNotBeNull();
+        backfill.AsOf.ShouldBe(chosen.EndDate);
+        var carried = backfill.ChosenTournament.ShouldNotBeNull();
+        carried.TournamentId.ShouldBe(chosen.Id);
+        carried.SeasonId.ShouldBe(season.Id);
+        carried.StatsEligible.ShouldBe(chosen.StatsEligible);
+        carried.Status.ShouldBe(chosen.Status);
+        carried.EndDate.ShouldBe(chosen.EndDate);
+    }
+
     [Fact(DisplayName = "ReadAsync should return null Backfill and no tournaments, members or names for a Series without Stages")]
     public async Task ReadAsync_ShouldReturnNullBackfill_WhenSeriesHasNoStages()
     {
@@ -352,5 +496,56 @@ public sealed class SeriesAdvancementFactsReaderTests(AppDbContextFixture fixtur
         facts.SortNames[fieldOnly.Id].ShouldBe(new BowlerSortName("Last01", "First01"));
         facts.SortNames[resultOnly.Id].ShouldBe(new BowlerSortName("Last02", "First02"));
         facts.SortNames[pointsOnly.Id].ShouldBe(new BowlerSortName("Last03", "First03"));
+    }
+
+    [Fact(DisplayName = "ReadAsync should also return the sort name of a bowler who is about to join the Series")]
+    public async Task ReadAsync_ShouldNameTheJoiningBowler()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 1, ct);
+        var series = SeriesFactory.Create(seasonId: season.Id);
+        _dbContext.Series.Add(series);
+        await _dbContext.SaveChangesAsync(ct);
+        var loaded = await _readContext.Series.Include(s => s.Stages).Include(s => s.FieldEntries)
+            .AsSplitQuery().SingleAsync(s => s.Id == series.Id, ct);
+
+        // Act
+        var facts = await new SeriesAdvancementFactsReader(_readContext, _placementPlaySource.Object)
+            .ReadAsync(loaded, bowlers[0].Id, ct);
+
+        // Assert
+        facts.SortNames[bowlers[0].Id].ShouldBe(new BowlerSortName("Last01", "First01"));
+    }
+
+    [Fact(DisplayName = "ReadAsync should use historical results, with a blank place as zero, only when there are no website results")]
+    public async Task ReadAsync_ShouldFallBackToHistoricalResults()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2022, ct);
+        var bowlers = await AdvancementReaderSeed.AddBowlersAsync(_dbContext, 2, ct);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", new DateOnly(2022, 2, 1), null, ct, status: TournamentStatus.Completed);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Survivor", new DateOnly(2022, 3, 3), null, ct,
+            status: TournamentStatus.Completed, results: Results(bowlers, 1));
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Placement", new DateOnly(2022, 4, 5), null, ct);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+        _dbContext.HistoricalTournamentResults.AddRange(
+            HistoricalTournamentResultFactory.Create(bowlers[0], qualifier, place: 1),
+            HistoricalTournamentResultFactory.Create(bowlers[1], qualifier, place: null),
+            HistoricalTournamentResultFactory.Create(bowlers[1], survivor, place: 1));
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var facts = await ReadAsync(series.Id);
+
+        // Assert
+        var historical = facts.Tournaments[qualifier.Id];
+        historical.Results.Select(row => (row.BowlerId, row.Place)).ShouldBe([(bowlers[1].Id, 0), (bowlers[0].Id, 1)]);
+        var current = facts.Tournaments[survivor.Id];
+        current.Results.ShouldHaveSingleItem().BowlerId.ShouldBe(bowlers[0].Id);
     }
 }

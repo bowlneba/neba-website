@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
+using Neba.Api.Contracts.Series.GetSeriesAdvancers;
 using Neba.Api.Contracts.Series.ListStageResults;
 using Neba.Api.Contracts.Series.ListStageSquads;
 using Neba.Api.Features.Series.Domain;
@@ -53,6 +54,7 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
             "Manager" => SeriesApiHost.ManagerToken(),
             "Webmaster" => WebmasterToken(),
             "Admin" => SeriesApiHost.AdminToken(),
+            "FinaleOnly" => TestAccessTokenFactory.Create(roles: [SecurityRoles.TournamentDirector], permissions: [Permissions.ManageFinale]),
             _ => throw new ArgumentOutOfRangeException(nameof(who), who, "Unknown caller."),
         };
 
@@ -118,10 +120,11 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Theory(DisplayName = "GET /series/{id}/advancement returns 200 for a Manager, a Webmaster and an Admin")]
+    [Theory(DisplayName = "GET /series/{id}/advancement returns 200 for a Manager, a Webmaster, an Admin and a Series.ManageFinale holder")]
     [InlineData("Manager")]
     [InlineData("Webmaster")]
     [InlineData("Admin")]
+    [InlineData("FinaleOnly", TestDisplayName = "who FinaleOnly")]
     public async Task GetAdvancement_ShouldReturn200_ForCallersWithEditSeries(string who)
     {
         // Arrange
@@ -173,7 +176,7 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         body.ShouldNotBeNull();
         body.Version.ShouldBe(scenario.Series.Version);
-        body.BackfillAsOf.ShouldBe(scenario.Qualifier.EndDate);
+        body.PointsList.ShouldNotBeNull().AsOf.ShouldBe(scenario.Qualifier.EndDate);
         body.TargetField.ShouldBe(8);
         body.Stages.Select(s => s.StageId).ShouldBe([Id(scenario.Stage(1).Id), Id(scenario.Stage(2).Id), Id(scenario.Stage(3).Id)]);
         body.Stages.Select(s => s.Kind).ShouldBe(["Qualifying", "Survivor", "Placement"]);
@@ -188,6 +191,56 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
         body.Stages[1].SurvivorOutcomes.Count.ShouldBe(8);
         body.Positions.Count.ShouldBe(8);
         body.Positions[0].BowlerId.ShouldBe(scenario.Id(0).Value.ToString());
+    }
+
+    // ---- GET /series/{id}/advancers (public) ----
+
+    [Fact(DisplayName = "GET /series/{id}/advancers returns 200 with the Official Stage for an anonymous caller")]
+    public async Task GetAdvancers_ShouldReturn200WithOfficialStage_WhenAnonymous()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = fixture.CreateDbContext();
+        var scenario = await AdvancementReadSeed.SeedAsync(db, ct);
+        scenario.Stage(1).MarkOfficial(AdvancementReadSeed.Now.AddHours(2));
+        await db.SaveChangesAsync(ct);
+
+        // Act
+        using var response = await GetAsync($"/series/{Id(scenario.Series.Id)}/advancers", null);
+        var body = await response.Content.ReadFromJsonAsync<SeriesAdvancersResponse>(ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var stage = body!.Stages.ShouldHaveSingleItem();
+        stage.StageId.ShouldBe(Id(scenario.Stage(1).Id));
+        stage.Advancers.ShouldNotBeEmpty();
+    }
+
+    [Fact(DisplayName = "GET /series/{id}/advancers returns 200 with no Stages while none is Official")]
+    public async Task GetAdvancers_ShouldReturnNoStages_WhenNothingIsOfficial()
+    {
+        // Arrange
+        var scenario = await SeedComputedSeriesAsync();
+
+        // Act
+        using var response = await GetAsync($"/series/{Id(scenario.Series.Id)}/advancers", null);
+        var body = await response.Content.ReadFromJsonAsync<SeriesAdvancersResponse>(TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        body!.Stages.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "GET /series/{id}/advancers returns 404 for an unknown Series")]
+    public async Task GetAdvancers_ShouldReturn404_WhenSeriesIsUnknown()
+    {
+        // Arrange
+
+        // Act
+        using var response = await GetAsync($"/series/{Id(SeriesId.New())}/advancers", null);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     // ---- GET /series/{id}/stages/{stageId}/results ----
@@ -324,7 +377,7 @@ public sealed class SeriesAdvancementReadEndpointsTests(AppDbContextFixture fixt
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Theory(DisplayName = "GET /series/{id}/stages/{stageId}/squads returns 200 for a Manager, a Webmaster and an Admin")]
+    [Theory(DisplayName = "GET /series/{id}/stages/{stageId}/squads returns 200 for a Manager, a Webmaster, an Admin and a Series.ManageFinale holder")]
     [InlineData("Manager")]
     [InlineData("Webmaster")]
     [InlineData("Admin")]

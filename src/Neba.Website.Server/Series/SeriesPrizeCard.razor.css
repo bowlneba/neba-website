@@ -1,0 +1,10 @@
+.series-prizes__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.625rem; margin: 2.25rem 0 0.25rem; font: 700 1.125rem/1.3 var(--neba-font-display); }
+.series-prizes__title span { margin-left: auto; font: 400 0.875rem var(--neba-font-base); color: var(--neba-text-muted); }
+.series-prizes__note { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--neba-text-muted); }
+.series-prizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 2.5rem; padding: 1rem 1.25rem; }
+.series-prizes__column h3 { margin: 0 0 0.25rem; font: 700 0.9375rem var(--neba-font-display); }
+.series-prizes__column dl { margin: 0; max-width: 22rem; }
+.series-prizes__line { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid var(--neba-border); }
+.series-prizes__line:last-child { border-bottom: 0; }
+.series-prizes__line dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.series-prizes__line dd.series-prizes__unset { font-weight: 400; color: var(--neba-text-muted); }

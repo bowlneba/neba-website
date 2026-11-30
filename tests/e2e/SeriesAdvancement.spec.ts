@@ -6,7 +6,10 @@ import {
   MOCK_ADVANCEMENT_MID_SEASON_ID,
   MOCK_ADVANCEMENT_OVERRIDES_ID,
   MOCK_ADVANCEMENT_PENDING_ID,
+  MOCK_ADVANCEMENT_REVIEW_ID,
+  MOCK_ADVANCEMENT_FINALE_ID,
   MOCK_ADVANCEMENT_SQUAD_ID,
+  MOCK_POINTS_LIST_ID,
   perProjectAdvancementSeriesId,
 } from './mock-api/mock-api-server';
 
@@ -19,8 +22,10 @@ const MOCK_API = 'http://localhost:5151';
 
 // Personas are permission sets (POST /__test/login). Webmaster holds the same two permissions as Admin, so the
 // page cannot tell them apart and one Admin persona covers both.
-const MANAGER = 'Series.EditSeries';
-const ADMIN = 'Series.EditSeries,Series.ManageAdvancement';
+const MANAGER = 'Series.EditSeries,Series.MakeStageOfficial';
+const EDITOR_ONLY = 'Series.EditSeries';
+const ADMIN = 'Series.EditSeries,Series.ManageAdvancement,Series.MakeStageOfficial';
+const TOURNAMENT_DIRECTOR = 'Series.MakeStageOfficial';
 
 const seriesIdFor = (baseId: string, testInfo: TestInfo) => perProjectAdvancementSeriesId(baseId, testInfo.project.name);
 
@@ -44,7 +49,8 @@ const status = (page: Page, order: number) => card(page, order).getByTestId('sta
 
 async function expand(page: Page, order: number) {
   const toggle = card(page, order).locator('.series-expander');
-  await toggle.click();
+  // A Computed or decided Placement card is already open.
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   return card(page, order).getByTestId('stage-output');
 }
@@ -113,6 +119,7 @@ test.describe('Series advancement: all Stages Pending, and who sees it', () => {
     await expect(page.getByTestId('stage-recompute')).toHaveCount(0);
     await expect(page.getByTestId('stage-pick-squad')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('series-stage-results')).toHaveCount(0);
   });
 
   test('a signed-in user without Series.EditSeries sees the public page only', async ({ page }, testInfo) => {
@@ -130,8 +137,9 @@ test.describe('Series advancement: all Stages Pending, and who sees it', () => {
     await expect(page.getByTestId('series-progress')).toBeVisible();
     await expect(page.locator('.series-stage-list')).toHaveCount(0);
     await expect(cards(page)).toHaveCount(4);
-    await expect(page.getByTestId('series-strip').locator('.series-strip__seg')).toHaveCount(4);
-    await expect(page.getByTestId('series-progress-line')).toContainText('0 of 4 Stages computed or official (0 official). Backfill has not run.');
+    await expect(page.getByTestId('series-strip').locator('.series-strip__seg')).toHaveCount(5); // four tournaments and the point list
+    await expect(page.getByTestId('series-points-list-card')).toBeVisible();
+    await expect(page.getByTestId('series-progress-line')).toContainText('0 of 5 steps computed or official (0 official).');
 
     for (let order = 1; order <= 4; order++) {
       await expect(status(page, order)).toHaveText('Pending');
@@ -185,23 +193,24 @@ test.describe('Series advancement: season under way (mid-season)', () => {
     await expect(status(page, 1)).toHaveText('Computed');
     await expect(card(page, 1).getByTestId('stage-headline')).toHaveText('4 of 4 slots filled');
     await expect(card(page, 1).getByTestId('stage-flag-stale')).toHaveText('Stale');
-    await expect(card(page, 1).getByTestId('stage-flag-due')).toContainText('Becomes official about');
+    await expect(card(page, 1).getByTestId('stage-flag-due')).toHaveCount(0);
+    await expect(page.getByTestId('stage-make-official')).toHaveCount(0); // a stale Stage is not ready
 
     await expect(status(page, 2)).toHaveText('Pending');
-    // The Backfill date shows only once the Backfill ran.
-    await expect(page.getByTestId('stage-flag-backfill')).toHaveCount(0);
+    // The point list waits for every Qualifying tournament.
+    await expect(page.getByTestId('points-list-status')).toHaveText('Pending');
 
     await expect(status(page, 3)).toHaveText('Pending');
     await expect(card(page, 3).getByTestId('stage-flag-needs-squad')).toHaveText('Needs squad');
     await expect(status(page, 4)).toHaveText('Pending');
-    await expect(page.getByTestId('series-progress-line')).toContainText('1 of 4 Stages computed or official (0 official).');
+    await expect(page.getByTestId('series-progress-line')).toContainText('1 of 5 steps computed or official (0 official).');
   });
 
   test('expanding a Computed Qualifying Stage shows its slots, entries and the stale note', async ({ page }, testInfo) => {
     await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_MID_SEASON_ID, testInfo), MANAGER);
 
     const panel = await expand(page, 1);
-    await expect(panel.getByTestId('stage-stale-note')).toContainText('An earlier Stage changed');
+    await expect(panel.getByTestId('stage-stale-note')).toContainText('An earlier tournament changed');
     await expect(panel.getByTestId('stage-slots')).toContainText('4 slots, none vacant.');
     await expect(panel.getByTestId('stage-entries').locator('tbody tr')).toHaveCount(4);
     await expect(panel.getByTestId('stage-entries').locator('tbody tr').first()).toContainText('1st');
@@ -422,20 +431,41 @@ test.describe('Series advancement: complete season', () => {
     await resetSeries(page, seriesIdFor(MOCK_ADVANCEMENT_COMPLETE_ID, testInfo));
   });
 
-  test('the rail shows Official Stages, the Backfill date and a Computed Placement Stage', async ({ page }, testInfo) => {
+  test('an anonymous visitor sees who advanced from the Official Stages, with no status or controls', async ({ page }, testInfo) => {
+    await page.goto(`/series/${seriesIdFor(MOCK_ADVANCEMENT_COMPLETE_ID, testInfo)}`);
+    await page.waitForSelector('[data-testid="series-stage-results"]');
+
+    const stages = page.getByTestId('series-stage');
+    await expect(stages.first()).toContainText('Qualifying · 1st tournament');
+    await expect(stages.first().locator('tbody tr').first()).toBeVisible();
+    await expect(page.getByTestId('stage-status')).toHaveCount(0);
+    await expect(page.locator('.series-act')).toHaveCount(0);
+    await expect(stages.filter({ hasText: 'Official' })).toHaveCount(0);
+    await expect(stages.filter({ hasText: 'Computed' })).toHaveCount(0);
+
+    // The expander collapses and reopens a Stage's results.
+    const toggle = stages.first().getByTestId('series-stage-toggle');
+    await toggle.click();
+    await expect(stages.first().getByTestId('series-stage-results')).toHaveCount(0);
+    await toggle.click();
+    await expect(stages.first().getByTestId('series-stage-results')).toBeVisible();
+  });
+
+  test('the rail shows Official Stages, the point list and a Computed Placement Stage', async ({ page }, testInfo) => {
     await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_COMPLETE_ID, testInfo), MANAGER);
 
     await expect(status(page, 1)).toHaveText('Official');
     await expect(status(page, 2)).toHaveText('Official');
     await expect(status(page, 3)).toHaveText('Official');
-    await expect(status(page, 4)).toHaveText('Computed'); // a Placement Stage never reaches Official
-    await expect(card(page, 2).getByTestId('stage-flag-backfill')).toHaveText('Backfill as of 4/18/2026');
-    await expect(page.getByTestId('stage-flag-backfill')).toHaveCount(1);
+    await expect(status(page, 4)).toHaveText('Computed');
+    const pointsList = page.getByTestId('series-points-list-card');
+    await expect(pointsList).toContainText('Points as of 4/18/2026');
+    await expect(pointsList.getByTestId('points-list-status')).toHaveText('Official');
     await expect(card(page, 2).getByTestId('stage-headline')).toHaveText('3 of 4 slots filled');
     await expect(card(page, 3).getByTestId('stage-headline')).toHaveText('4 advance');
     await expect(card(page, 4).getByTestId('stage-headline')).toHaveText('4 ranked');
     await expect(page.getByTestId('series-progress-line')).toContainText(
-      '4 of 4 Stages computed or official (3 official). Backfill ran as of 4/18/2026.'
+      '5 of 5 steps computed or official (4 official).'
     );
   });
 
@@ -443,8 +473,11 @@ test.describe('Series advancement: complete season', () => {
     await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_COMPLETE_ID, testInfo), MANAGER);
 
     const qualifying = await expand(page, 2);
-    await expect(qualifying.getByTestId('stage-entries').locator('tbody tr')).toHaveCount(4); // 3 qualifiers and 1 Backfill
-    await expect(qualifying.getByTestId('stage-entries').locator('tbody tr', { hasText: 'Backfill' })).toContainText('520');
+    await expect(qualifying.getByTestId('stage-entries').locator('tbody tr')).toHaveCount(3);
+
+    const pointsList = page.getByTestId('series-points-list-card');
+    await pointsList.locator('.series-expander').click();
+    await expect(pointsList.getByTestId('points-list-entries').locator('tbody tr')).toContainText('520');
     await expect(qualifying.getByTestId('stage-slots')).toContainText('1 vacant slot');
 
     const survivor = await expand(page, 3);
@@ -463,11 +496,11 @@ test.describe('Series advancement: complete season', () => {
 
     await card(page, 1).getByTestId('stage-recompute').click();
 
-    await expect(page.getByText('Recompute from Stage 1?')).toBeVisible();
-    await expect(page.getByText('Stages 1, 2 and 3 are official. Recomputing resets them to Computed.')).toBeVisible();
+    await expect(page.getByText('Recompute from the 1st tournament?')).toBeVisible();
+    await expect(page.getByText('The point list and the 1st, 2nd and 3rd tournaments are official. Recomputing resets them to Computed.')).toBeVisible();
     await visibleCancel(page).click();
 
-    await expect(page.getByText('Recompute from Stage 1?')).toHaveCount(0);
+    await expect(page.getByText('Recompute from the 1st tournament?')).toHaveCount(0);
     await expect(status(page, 1)).toHaveText('Official');
     await expect(status(page, 2)).toHaveText('Official');
     await expect(status(page, 3)).toHaveText('Official');
@@ -480,14 +513,15 @@ test.describe('Series advancement: complete season', () => {
     const stageId = (await card(page, 1).getAttribute('data-stage-id')) as string;
 
     await card(page, 1).getByTestId('stage-recompute').click();
-    await expect(page.getByText('Recompute from Stage 1?')).toBeVisible();
+    await expect(page.getByText('Recompute from the 1st tournament?')).toBeVisible();
     await visibleConfirm(page).click();
 
     await expect(toast(page)).toContainText('Recomputed');
-    await expect(page.getByText('Recompute from Stage 1?')).toHaveCount(0);
+    await expect(page.getByText('Recompute from the 1st tournament?')).toHaveCount(0);
     await expect(status(page, 1)).toHaveText('Computed');
     await expect(status(page, 2)).toHaveText('Computed');
     await expect(status(page, 3)).toHaveText('Computed');
+    await expect(page.getByTestId('points-list-status')).toHaveText('Computed');
     await expect(page.getByTestId('series-progress-line')).toContainText('(0 official)');
 
     const sent = await lastRequest(page, 'POST', `/series/${id}/stages/${stageId}/recomputations`);
@@ -574,7 +608,7 @@ test.describe('Series advancement: overrides', () => {
     await addRow.getByTestId('override-remove').click();
 
     await expect(page.getByText('Remove this override?')).toBeVisible();
-    await expect(page.getByText('Nate Lombardi leaves the field for Stage 2.')).toBeVisible();
+    await expect(page.getByText('Nate Lombardi leaves the field for the 2nd tournament.')).toBeVisible();
     await visibleConfirm(page).click();
 
     await expect(toast(page)).toContainText('Override Removed');
@@ -745,8 +779,8 @@ test.describe('Series advancement: cancelled Stage tournament', () => {
     await openSeries(page, id, MANAGER);
 
     const flag = card(page, 2).getByTestId('stage-flag-cancelled');
-    await expect(flag).toContainText('Tournament cancelled: remove this Stage');
-    await expect(flag.getByRole('link', { name: 'remove this Stage' })).toHaveAttribute('href', `/series/${id}/edit`);
+    await expect(flag).toContainText('Tournament cancelled: remove it from the Series');
+    await expect(flag.getByRole('link', { name: 'remove it from the Series' })).toHaveAttribute('href', `/series/${id}/edit`);
     await expect(page.getByTestId('stage-flag-cancelled')).toHaveCount(1);
     await expect(page.locator('.series-node--cancelled')).toHaveCount(1);
 
@@ -761,7 +795,7 @@ test.describe('Series advancement: cancelled Stage tournament', () => {
     await page.waitForSelector('[data-testid="stage-remove-cancelled"]');
 
     await expect(page.getByTestId('stage-remove-cancelled')).toHaveCount(1);
-    await expect(page.getByTestId('stage-cancelled-note')).toHaveText('Tournament cancelled: remove this Stage');
+    await expect(page.getByTestId('stage-cancelled-note')).toHaveText('Tournament cancelled: remove it from the Series');
     await expect(page.getByTestId('series-cancelled-check-warning')).toHaveCount(0);
     await expect(page.locator('li.series-grid__row')).toHaveCount(4);
 
@@ -785,3 +819,207 @@ test.describe('Series advancement: cancelled Stage tournament', () => {
     await expect(page.getByTestId('stage-flag-cancelled')).toHaveCount(0);
   });
 });
+
+
+test.describe('Series advancement: marking a Stage official', () => {
+  test.use({ viewport: { width: 1200, height: 900 } });
+
+  test.describe.configure({ mode: 'serial' });
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    await resetSeries(page, seriesIdFor(MOCK_ADVANCEMENT_REVIEW_ID, testInfo));
+  });
+
+  test('a Manager marks the ready Stage official after confirming, and the next Stage becomes ready', async ({ page }, testInfo) => {
+    await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_REVIEW_ID, testInfo), MANAGER);
+
+    await expect(status(page, 1)).toHaveText('Computed');
+    await expect(page.getByTestId('stage-make-official')).toHaveCount(1);
+    await expect(card(page, 1).getByTestId('stage-make-official')).toBeVisible();
+
+    await card(page, 1).getByTestId('stage-make-official').click();
+    await expect(page.getByText('Mark the 1st tournament official?')).toBeVisible();
+    await page.locator('.confirm-action-modal-confirm').click();
+
+    await expect(status(page, 1)).toHaveText('Official');
+    await expect(card(page, 2).getByTestId('stage-make-official')).toBeVisible();
+    await expect(card(page, 1).getByTestId('stage-make-official')).toHaveCount(0);
+  });
+
+  test('cancelling the confirmation leaves the Stage Computed', async ({ page }, testInfo) => {
+    await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_REVIEW_ID, testInfo), MANAGER);
+
+    await card(page, 1).getByTestId('stage-make-official').click();
+    await page.locator('.confirm-action-modal-cancel').click();
+
+    await expect(status(page, 1)).toHaveText('Computed');
+  });
+
+  test('a Tournament Director sees the rail and Mark official, but not Recompute', async ({ page }, testInfo) => {
+    await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_REVIEW_ID, testInfo), TOURNAMENT_DIRECTOR);
+
+    await expect(page.getByTestId('series-progress')).toBeVisible();
+    await expect(card(page, 1).getByTestId('stage-make-official')).toBeVisible();
+    await expect(page.getByTestId('stage-recompute')).toHaveCount(0);
+    await expect(page.getByTestId('stage-pick-squad')).toHaveCount(0);
+  });
+
+  test('an editor without Series.MakeStageOfficial sees no Mark official button', async ({ page }, testInfo) => {
+    await openSeries(page, seriesIdFor(MOCK_ADVANCEMENT_REVIEW_ID, testInfo), EDITOR_ONLY);
+
+    await expect(page.getByTestId('stage-recompute').first()).toBeVisible();
+    await expect(page.getByTestId('stage-make-official')).toHaveCount(0);
+  });
+
+  test('the public sees nothing until a Stage is official, then sees who advanced', async ({ page }, testInfo) => {
+    const seriesId = seriesIdFor(MOCK_ADVANCEMENT_REVIEW_ID, testInfo);
+
+    await page.goto(`/series/${seriesId}`);
+    await page.waitForSelector('.series-stage-list');
+    await expect(page.getByTestId('series-stage-results')).toHaveCount(0);
+
+    await page.request.post(`/__test/login?permissions=${MANAGER}`);
+    await page.goto(`/series/${seriesId}`);
+    await page.waitForSelector('[data-testid="series-stage-card"]');
+    await card(page, 1).getByTestId('stage-make-official').click();
+    await page.locator('.confirm-action-modal-confirm').click();
+    await expect(status(page, 1)).toHaveText('Official');
+
+    await page.context().clearCookies();
+    await page.goto(`/series/${seriesId}`);
+    await page.waitForSelector('[data-testid="series-stage-results"]');
+    await expect(page.getByTestId('series-stage-results')).toHaveCount(1);
+    await expect(page.getByTestId('stage-status')).toHaveCount(0);
+  });
+
+  test('the public sees a bowler who already advanced in place, the full Survivor standings, and the Placement positions only once the Placement Stage is official', async ({ page }, testInfo) => {
+    const seriesId = seriesIdFor(MOCK_ADVANCEMENT_FINALE_ID, testInfo);
+    await resetSeries(page, seriesId);
+
+    await page.goto(`/series/${seriesId}`);
+    await page.waitForSelector('[data-testid="series-stage-results"]');
+    const stages = page.getByTestId('series-stage-results');
+    await expect(stages).toHaveCount(3);
+    await expect(stages.nth(1).getByTestId('series-advancer').filter({ hasText: 'Advanced in 1st tournament' })).toHaveCount(1);
+    await expect(stages.nth(2)).toContainText('Advanced');
+    await expect(stages.nth(2).getByRole('cell', { name: 'No', exact: true }).first()).toBeVisible();
+
+    await page.request.post(`/__test/login?permissions=${MANAGER}`);
+    await page.goto(`/series/${seriesId}`);
+    await page.waitForSelector('[data-testid="series-stage-card"]');
+    await expect(card(page, 4).getByTestId('stage-make-official')).toBeVisible();
+    await card(page, 4).getByTestId('stage-make-official').click();
+    await page.locator('.confirm-action-modal-confirm').click();
+    await expect(status(page, 4)).toHaveText('Official');
+
+    await page.context().clearCookies();
+    await page.goto(`/series/${seriesId}`);
+    // With standings on the page the tournament cards start closed.
+    await expect(page.getByTestId('series-standings')).toBeVisible();
+    await expect(page.getByTestId('series-stage-results')).toHaveCount(0);
+    const toggles = page.getByTestId('series-stage-toggle');
+    await expect(async () => {
+      await toggles.last().click();
+      await expect(page.getByTestId('series-stage-results')).toHaveCount(1, { timeout: 1000 });
+    }).toPass();
+    // The Placement Stage lists every position, not only the finalists.
+    const placement = page.getByTestId('series-stage-results');
+    await expect(placement.getByRole('columnheader', { name: 'Finalist' })).toBeVisible();
+    await expect(placement.getByRole('cell', { name: 'No', exact: true }).first()).toBeVisible();
+  });
+});
+
+test.describe('Series advancement: the point list', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  const pointsCard = (page: Page) => page.getByTestId('series-points-list-card');
+
+  async function openList(page: Page, testInfo: TestInfo) {
+    const seriesId = seriesIdFor(MOCK_POINTS_LIST_ID, testInfo);
+    await resetSeries(page, seriesId);
+    await openSeries(page, seriesId, ADMIN);
+    const toggle = pointsCard(page).locator('.series-expander');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    return seriesId;
+  }
+
+  async function clearFirst(page: Page) {
+    await pointsCard(page).getByTestId('points-list-clear').first().click();
+  }
+
+  async function giveReason(page: Page, reason: string) {
+    await page.getByTestId('stage-override-reason').fill(reason);
+    await page.getByTestId('stage-override-save').click();
+  }
+
+  test('adds a bowler, then removes that pick', async ({ page }, testInfo) => {
+    const seriesId = await openList(page, testInfo);
+    await page.getByTestId('points-list-add-bowler').click();
+    const picker = page.getByTestId('stage-override-bowler').locator('input');
+    await dialogHasFocus(page);
+    await picker.click();
+    await picker.fill('Nina');
+    await page.getByRole('option', { name: /Nina Newcomer/ }).click();
+    await page.locator('#override-points').fill('300');
+
+    await giveReason(page, 'From the printed list.');
+
+    await expect(toast(page)).toContainText('Bowler Added');
+    await expect(pointsCard(page)).toContainText('Nina Newcomer');
+    const sent = await lastRequest(page, 'POST', `/series/${seriesId}/points-list/overrides`);
+    expect(JSON.stringify(sent)).toContain('From the printed list.');
+
+    // On a phone, Actions sits with the secondary cells until the row is tapped. neba-data-table.js hides those
+    // cells a frame after the table renders, so wait for it before asking what is visible.
+    const row = pointsCard(page).locator('tbody tr[data-expandable]', { has: page.getByTestId('override-remove') }).first();
+    await expect(row).toBeAttached();
+    const remove = pointsCard(page).getByTestId('override-remove').first();
+    if (!(await remove.isVisible())) {
+      await row.click({ position: { x: 5, y: 5 } });
+    }
+    await remove.click();
+    await visibleConfirm(page).click();
+
+    await expect(toast(page).filter({ hasText: 'Override Removed' })).toBeVisible();
+    await expect(pointsCard(page).getByTestId('override-remove')).toHaveCount(0);
+  });
+
+  test('clears a bowler from the list', async ({ page }, testInfo) => {
+    await openList(page, testInfo);
+
+    await clearFirst(page);
+    await giveReason(page, 'Withdrew.');
+
+    await expect(toast(page)).toContainText('Bowler Cleared');
+    await expect(pointsCard(page).getByTestId('points-list-clear')).toHaveCount(0);
+  });
+
+  test('keeps the dialog open when the server refuses a clear', async ({ page }, testInfo) => {
+    const seriesId = await openList(page, testInfo);
+    const path = `/series/${seriesId}/points-list/overrides`;
+    await page.request.post(`${MOCK_API}/__mock/fail?path=${path}&status=422&detail=Not on the list.`);
+
+    await clearFirst(page);
+    await giveReason(page, 'Withdrew.');
+
+    await expect(page.getByTestId('stage-override-error')).toContainText('Not on the list.');
+    await page.request.post(`${MOCK_API}/__mock/reset?path=${path}`);
+  });
+
+  test('marks the list official, then recomputes it after confirmation', async ({ page }, testInfo) => {
+    const seriesId = await openList(page, testInfo);
+
+    await page.getByTestId('points-list-make-official').click();
+    await visibleConfirm(page).click();
+    await expect(pointsCard(page).getByTestId('points-list-status')).toContainText('Official');
+
+    await page.getByTestId('points-list-recompute').click();
+    await visibleConfirm(page).click();
+
+    await expect(pointsCard(page).getByTestId('points-list-status')).toContainText('Computed');
+    const sent = await lastRequest(page, 'POST', `/series/${seriesId}/points-list/recomputations`);
+    expect(JSON.stringify(sent).toLowerCase()).toContain('"confirmresetofficial":true');
+  });
+});
+

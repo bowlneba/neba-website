@@ -1,0 +1,142 @@
+<section aria-labelledby="series-finale-title" data-testid="series-finale-panel">
+    <h2 class="series-finale-panel__title" id="series-finale-title">
+        Finale <span>@SeriesDisplay.FinaleCaption(Finale.FinalistCount)</span>
+        <HelpButton DocName="series-payouts" />
+    </h2>
+    <div class="neba-card series-finale-panel">
+        <div class="series-finale-panel__head">
+            <b>@When</b>
+            <span class="series-finale-panel__host">@Host</span>
+            @if (HasPlacementStage)
+            {
+                <span class="@PillClass" data-testid="finale-status">@PillText</span>
+            }
+        </div>
+
+        @if (!HasPlacementStage)
+        {
+            <p class="series-finale-panel__note">Replacing finalists, entering the finishing order and payouts need a Placement tournament.</p>
+        }
+        else
+        {
+            @if (IsPlacementStale && Finale.OfficialAt is null)
+            {
+                <p class="series-finale-panel__warn">The Placement round is out of date. Recompute it before you mark the Finale official.</p>
+            }
+
+            @if (!HasOrder)
+            {
+                <p class="series-finale-panel__note">Finalists in seed order. Replace one if they cannot bowl.</p>
+                <table class="neba-table" aria-label="Finalists">
+                    <thead><tr><th scope="col">Seed</th><th scope="col">Bowler</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var finalist in Finalists)
+                        {
+                            <tr @key="finalist.BowlerId">
+                                <td>@finalist.Position.ToOrdinal()</td>
+                                <td>
+                                    @finalist.BowlerName
+                                    @if (finalist.IsReplaced)
+                                    {
+                                        <span class="series-finale-panel__tag">Replacement</span>
+                                    }
+                                </td>
+                                <td class="series-finale-panel__action">
+                                    @if (CanReplaceNow)
+                                    {
+                                        <button type="button" class="series-finale-panel__link" disabled="@IsBusy"
+                                                aria-label="@("Replace " + finalist.BowlerName)" @onclick="@(() => OnReplace.InvokeAsync(finalist))">Replace</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <SeriesPayoutList Label="Finale finishing order"
+                                  Model="@PayoutAmountsFormModel.From(Finalists, p => p.PaidAmount ?? p.PrizeAmount)" />
+            }
+
+            <div class="series-finale-panel__actions">
+                @if (ShowMarkOfficial)
+                {
+                    <button type="button" class="neba-btn neba-btn-primary" data-testid="finale-mark-official"
+                            disabled="@(IsBusy || !Finale.CanMarkOfficial)" @onclick="OnMarkOfficial">Mark Finale official</button>
+                }
+                @if (CanManageFinale && Finale.CanEnterOrder)
+                {
+                    <button type="button" class="neba-btn @OrderButtonClass" data-testid="finale-order" disabled="@IsBusy" @onclick="OnEnterOrder">@OrderButtonText</button>
+                }
+                @if (HasOrder && CanReplaceNow)
+                {
+                    @foreach (var finalist in Finalists)
+                    {
+                        <button @key="finalist.BowlerId" type="button" class="series-finale-panel__link" disabled="@IsBusy"
+                                @onclick="@(() => OnReplace.InvokeAsync(finalist))">Replace @finalist.BowlerName</button>
+                    }
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public AdvancementFinaleViewModel Finale { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<PositionViewModel> Finalists { get; set; } = [];
+    [Parameter, EditorRequired] public string When { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Host { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public bool HasPlacementStage { get; set; }
+    [Parameter, EditorRequired] public bool IsPlacementStale { get; set; }
+    [Parameter, EditorRequired] public bool CanManageFinale { get; set; }
+    [Parameter, EditorRequired] public bool CanMakeOfficial { get; set; }
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
+    [Parameter, EditorRequired] public EventCallback<PositionViewModel> OnReplace { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnEnterOrder { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnMarkOfficial { get; set; }
+
+    private bool HasOrder => Finalists.Any(f => f.FinalePosition is not null);
+    private bool CanReplaceNow => CanManageFinale && Finale.CanReplace;
+    private bool ShowMarkOfficial => CanMakeOfficial && HasOrder && Finale.OfficialAt is null;
+    private string OrderButtonClass => HasOrder ? "neba-btn-secondary" : "neba-btn-primary";
+
+    private string OrderButtonText
+    {
+        get
+        {
+            if (!HasOrder)
+            {
+                return "Enter finishing order";
+            }
+
+            return Finale.OfficialAt is null ? "Change order" : "Change finishing order";
+        }
+    }
+
+    private string PillText
+    {
+        get
+        {
+            if (Finale.OfficialAt is not null)
+            {
+                return "Official";
+            }
+
+            return HasOrder ? "Order entered, not public" : "No finishing order";
+        }
+    }
+
+    private string PillClass
+    {
+        get
+        {
+            if (Finale.OfficialAt is not null)
+            {
+                return "series-finale-panel__pill series-finale-panel__pill--official";
+            }
+
+            return HasOrder ? "series-finale-panel__pill series-finale-panel__pill--computed" : "series-finale-panel__pill";
+        }
+    }
+}

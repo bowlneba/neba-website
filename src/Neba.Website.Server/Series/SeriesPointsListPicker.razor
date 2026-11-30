@@ -1,0 +1,77 @@
+@* Stays while a choice or its error is left over, so a rejected save never hides why. *@
+@if (LastQualifying is not null || !string.IsNullOrEmpty(Model.PointsListTournamentId) || Model.PointsListErrors.Count > 0)
+{
+    <div class="series-editor__field" data-testid="series-points-picker">
+        <FormLabel TargetId="series-points-tournament" For="@(() => Model.PointsListTournamentId)">Points as of</FormLabel>
+        <select id="series-points-tournament" class="neba-select" value="@(Model.PointsListTournamentId ?? string.Empty)"
+                disabled="@(!CanChange)" @onchange="HandleChangedAsync" aria-describedby="series-points-hint series-points-error">
+            <option value="">Last Qualifying tournament</option>
+            @foreach (var choice in Choices)
+            {
+                <option value="@choice.Id">@choice.Label</option>
+            }
+        </select>
+        <p id="series-points-hint" class="series-editor__hint">
+            @(CanChange
+                ? "The Bowler of the Year point list uses points and memberships as of this tournament's last day."
+                : "A later tournament is official, so the point list's date is fixed.")
+        </p>
+        <div id="series-points-error">
+            @foreach (var error in Model.PointsListErrors)
+            {
+                <span class="block text-sm text-red-600 mt-1">@error</span>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The Series form.</summary>
+    [Parameter, EditorRequired]
+    public SeriesFormModel Model { get; set; } = default!;
+
+    /// <summary>The season's stats-eligible tournaments.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SeriesTournamentOption> Tournaments { get; set; } = [];
+
+    /// <summary>Every Stage tournament option, for the Stage dates.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SeriesTournamentOption> StageOptions { get; set; } = [];
+
+    /// <summary>False once a later tournament is official.</summary>
+    [Parameter, EditorRequired]
+    public bool CanChange { get; set; }
+
+    /// <summary>Raised when the choice changes.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnChanged { get; set; }
+
+    private SeriesTournamentOption? LastQualifying
+        => OptionsOf(StageKinds.Qualifying).MaxBy(option => option.EndDate);
+
+    private DateOnly? FinalsStart
+        => OptionsOf(StageKinds.Survivor).Concat(OptionsOf(StageKinds.Placement)).Select(option => (DateOnly?)option.StartDate).FirstOrDefault();
+
+    /// <summary>
+    /// The valid tournaments: the last Qualifying tournament, or one that ends on or after it and before the finals start. A stored
+    /// choice that is no longer valid stays listed, so a save does not drop it unseen.
+    /// </summary>
+    private IEnumerable<SeriesTournamentOption> Choices
+        => Tournaments.Where(option => option.Id == Model.PointsListTournamentId
+            || (LastQualifying is { } last
+                && (option.Id == last.Id
+                    || (option.EndDate >= last.EndDate && (FinalsStart is not { } start || option.EndDate < start)))));
+
+    private IEnumerable<SeriesTournamentOption> OptionsOf(string kind)
+        => Model.Stages.Where(row => row.Kind == kind)
+            .Select(row => StageOptions.FirstOrDefault(option => option.Id == row.TournamentId))
+            .OfType<SeriesTournamentOption>();
+
+    private Task HandleChangedAsync(ChangeEventArgs e)
+    {
+        var id = e.Value?.ToString();
+        Model.PointsListTournamentId = string.IsNullOrEmpty(id) ? null : id;
+        Model.PointsListErrors.Clear();
+        return OnChanged.InvokeAsync();
+    }
+}

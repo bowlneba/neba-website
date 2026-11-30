@@ -15,7 +15,7 @@
             <div class="page-title-bar">
                 <div class="page-title-inner">
                     <h1>Edit Series</h1>
-                    <p>Set the Stages in order. Each Stage is one tournament's role in the Series.</p>
+                    <p>Set the tournaments in order. Each one has a role in the Series.</p>
                 </div>
                 <div class="page-title-help"><HelpButton DocName="edit-series" Light="true" /></div>
             </div>
@@ -41,6 +41,9 @@
                               SeriesId="@Id"
                               SeasonLabel="@SeasonLabel"
                               FinaleHost="@_detail.Finale?.Host"
+                              CanChangePointsList="@_detail.CanChangePointsListTournament"
+                              SavedPointsListTournamentId="@_detail.PointsListTournamentId"
+                              IsPointsListOfficial="@_detail.IsPointsListOfficial"
                               IsCreate="false"
                               IsLocked="@_detail.IsLocked" />
             }

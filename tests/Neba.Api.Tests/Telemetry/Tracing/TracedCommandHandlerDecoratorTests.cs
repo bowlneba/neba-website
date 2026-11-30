@@ -1,9 +1,12 @@
+using System.Diagnostics;
+
 using ErrorOr;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Clock;
-
+using Neba.Api.Domain;
 using Neba.Api.Messaging;
 using Neba.Api.Telemetry.Tracing;
 using Neba.TestFactory.Attributes;
@@ -384,5 +387,47 @@ public sealed class TracedCommandHandlerDecoratorTests
             Times.Exactly(2));
         stopwatchProviderMock.Verify(s => s.GetTimestamp(), Times.Exactly(2));
         stopwatchProviderMock.Verify(s => s.GetElapsedTime(startTimestamp), Times.Exactly(2));
+    }
+
+    public sealed class NamedCommand : ICommand<string>;
+
+    [Theory(DisplayName = "The span should record the error code, not the description, when the description names people")]
+    [InlineData(true, "test-code", TestDisplayName = "marked as personal data")]
+    [InlineData(false, "Not linked: Pat Smith.", TestDisplayName = "unmarked")]
+    public async Task HandleAsync_ShouldKeepNamesOutOfTheSpan(bool namesPeople, string expected)
+    {
+        // Arrange
+        var statuses = new List<string?>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "Neba.Handlers",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStopped = activity =>
+            {
+                if (activity.OperationName == "command." + nameof(NamedCommand))
+                {
+                    statuses.Add(activity.StatusDescription);
+                }
+            },
+        };
+        ActivitySource.AddActivityListener(listener);
+        var metadata = namesPeople
+            ? new Dictionary<string, object> { { ErrorMetadataKeys.ContainsPersonalData, true } }
+            : null;
+        var command = new NamedCommand();
+        var inner = new Mock<ICommandHandler<NamedCommand, string>>(MockBehavior.Strict);
+        inner.Setup(h => h.HandleAsync(command, CancellationToken.None))
+            .ReturnsAsync(Error.Conflict("test-code", "Not linked: Pat Smith.", metadata));
+        var stopwatch = new Mock<IStopwatchProvider>(MockBehavior.Strict);
+        stopwatch.Setup(s => s.GetTimestamp()).Returns(0L);
+        stopwatch.Setup(s => s.GetElapsedTime(0L)).Returns(TimeSpan.Zero);
+        var decorator = new TracedCommandHandlerDecorator<NamedCommand, string>(
+            inner.Object, stopwatch.Object, NullLogger<TracedCommandHandlerDecorator<NamedCommand, string>>.Instance);
+
+        // Act
+        await decorator.HandleAsync(command, CancellationToken.None);
+
+        // Assert
+        statuses.ShouldBe([expected]);
     }
 }

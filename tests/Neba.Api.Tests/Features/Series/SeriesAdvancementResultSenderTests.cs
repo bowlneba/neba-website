@@ -84,8 +84,8 @@ public sealed class SeriesAdvancementResultSenderTests
         sent.Failures.Select(f => f.ErrorCode).ShouldBe(["Series.Version.Conflict", "Series.Override.Exists"]);
     }
 
-    [Fact(DisplayName = "SendAsync should send 409 for a Conflict with no metadata, such as Busy")]
-    public async Task SendAsync_ShouldSend409_ForConflictWithNoMetadata()
+    [Fact(DisplayName = "SendAsync should send 409 for Busy under the field name that tells the page it is still current")]
+    public async Task SendAsync_ShouldSend409_ForBusy()
     {
         // Arrange & Act
         var sent = await RunAsync(SeriesAdvancementErrors.Busy);
@@ -93,7 +93,7 @@ public sealed class SeriesAdvancementResultSenderTests
         // Assert
         sent.Status.ShouldBe(409);
         var failure = sent.Failures.Single();
-        failure.PropertyName.ShouldBe("Series");
+        failure.PropertyName.ShouldBe("Series.AdvancementBusy");
         failure.ErrorCode.ShouldBe("Series.Advancement.Busy");
     }
 
@@ -180,4 +180,33 @@ public sealed class SeriesAdvancementResultSenderTests
         Should.Throw<ArgumentNullException>(NoSendNotFound);
     }
 #nullable enable
+
+    [Fact(DisplayName = "SendAsync should send 409 with one failure per position for a payout conflict that names positions")]
+    public async Task SendAsync_ShouldListPositions_ForPayoutConflict()
+    {
+        // Arrange & Act
+        var sent = await RunAsync(SeriesPayoutErrors.AmountsMissing([2, 7]));
+
+        // Assert
+        sent.Status.ShouldBe(409);
+        sent.Failures.Select(f => f.PropertyName).ShouldBe(["Series.PrizeFund[1]", "Series.PrizeFund[6]"]);
+        sent.Failures.ShouldAllBe(f => f.ErrorCode == "Series.PrizeFund.Missing");
+    }
+
+    [Fact(DisplayName = "SendAsync should send 409 with the error when only the point list needs confirmation")]
+    public async Task SendAsync_ShouldCarryTheError_WhenOnlyThePointListNeedsConfirmation()
+    {
+        // Arrange
+        var error = SeriesAdvancementErrors.ConfirmationRequired([], [], PointsListReset.Included);
+
+        // Act
+        var sent = await RunAsync(error);
+
+        // Assert
+        sent.Status.ShouldBe(409);
+        var failure = sent.Failures.Single();
+        failure.PropertyName.ShouldBe("Series");
+        failure.ErrorCode.ShouldBe("Series.Recompute.ConfirmationRequired");
+        failure.ErrorMessage.ShouldBe(error.Description);
+    }
 }

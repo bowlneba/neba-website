@@ -61,6 +61,7 @@ src/
 │   ├── Caching/                  # FusionCache setup and decorators
 │   ├── BackgroundJobs/           # Hangfire job definitions
 │   ├── Storage/                  # Azure Blob Storage
+│   ├── Encryption/               # Envelope encryption and hashing for sensitive values (ADR-0011)
 │   ├── Security/, Identity/      # Auth, policies, current-user resolution
 │   └── Legacy/                   # Temporary /legacy sync bridge from the Software (nebamgmt-v3) — see docs/api/software-backdoor-plan.md
 │
@@ -95,7 +96,7 @@ src/
 | **Strongly-Typed IDs** | ULID-based (`BowlerId`) or natural keys (`BowlingCenterId` from USBC certification) |
 | **Hybrid Identity** | ULID for domain identity, integer shadow property for database FKs ([ADR](docs/adr/0005-shadow-db-pk-for-natural-key-aggregates.md)) |
 | **Result Pattern** | `ErrorOr<T>` for command results instead of exceptions |
-| **Feature Isolation** | Feature `Domain/` folders never cross-reference each other; cross-feature needs use shared IDs or handler-level orchestration |
+| **Feature Isolation** | A use-case folder never depends on another feature's use-case code; `Domain/` types may reference each other. Enforced by an architecture test |
 
 ### Layer Responsibilities
 
@@ -121,6 +122,7 @@ src/
 | **Local Development** | .NET Aspire |
 | **Production** | Azure (Container Apps, Monitor, Key Vault, Blob Storage, Maps) |
 | **Background Jobs** | Hangfire |
+| **Field Encryption** | AES-256-GCM envelope encryption for sensitive values, with RSA keys in a second Key Vault that only the API can reach ([ADR-0011](docs/adr/0011-envelope-encryption-for-sensitive-values.md)) |
 | **Image Processing** | SixLabors ImageSharp (Hall of Fame photo resize; commercial license) |
 | **Caching** | FusionCache |
 | **API Documentation** | Scalar |
@@ -141,23 +143,23 @@ src/
 
 For local-only `dotnet ef` operations, do not hardcode or commit database credentials.
 
-1. Set the local connection string in user-secrets (Infrastructure project):
+1. Set the local connection string in user-secrets (`Neba.Api` project):
 
   ```bash
-  dotnet user-secrets --project src/Neba.Infrastructure set "ConnectionStrings:bowlneba" "Host=localhost;Port=52502;Database=bowlneba;Username=postgres;Password=<local-password>"
+  dotnet user-secrets --project src/Neba.Api set "ConnectionStrings:bowlneba" "Host=localhost;Port=52502;Database=bowlneba;Username=postgres;Password=<local-password>"
   ```
 
-2. Run migrations from infrastructure:
+2. Run migrations from `Neba.Api` (use `--context SecurityDbContext` for the security tables):
 
   ```bash
-  cd src/Neba.Infrastructure
-  dotnet ef database update
+  cd src/Neba.Api
+  dotnet ef database update --context AppDbContext
   ```
 
 Optional one-off (without user-secrets):
 
 ```bash
-ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Username=postgres;Password=<local-password>' dotnet ef database update
+ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Username=postgres;Password=<local-password>' dotnet ef database update --context AppDbContext
 ```
 
 ---
@@ -184,6 +186,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
 - [ ] Tournament Documents
 - [x] Tournament Detail
 - [x] Team Eligibility Checker
+- [x] Invitational Eligible Bowlers
 - [x] Sponsors
 - [x] Series
 - [x] News

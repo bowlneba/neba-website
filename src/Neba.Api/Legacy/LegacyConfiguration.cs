@@ -7,6 +7,7 @@ using Hangfire;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Features.Series;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Legacy.Seasons.Complete;
@@ -26,7 +27,12 @@ internal static class LegacyConfiguration
             builder.Services
                 .AddOptions<LegacySettings>()
                 .Bind(builder.Configuration.GetSection("Legacy"))
+                .Validate<IHostEnvironment>(
+                    (settings, environment) => environment.IsDevelopment() || !string.IsNullOrWhiteSpace(settings.SsnPassphrase),
+                    "Legacy:SsnPassphrase is required outside Development.")
                 .ValidateOnStart();
+
+            builder.Services.AddSingleton<LegacyDecryptor>();
 
             builder.Services.AddScoped<IDbConnection>(sp =>
                 new SqlConnection(sp.GetRequiredService<IOptions<LegacySettings>>().Value.ConnectionString));
@@ -41,6 +47,9 @@ internal static class LegacyConfiguration
                         name: "Software (nebamgmt-v3)",
                         tags: ["infrastructure", "legacy"]);
             }
+
+            // Temporary, until the website records match play.
+            builder.Services.AddScoped<IPlacementPlaySource, LegacyPlacementPlaySource>();
 
             builder.Services.AddScoped<IValidator<NewBowlerRequest>, NewBowlerRequestValidator>();
             builder.Services.AddScoped<IValidator<UpdateBowlerRequest>, UpdateBowlerRequestValidator>();

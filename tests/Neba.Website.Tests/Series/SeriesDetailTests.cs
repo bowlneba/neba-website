@@ -9,6 +9,7 @@ using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.GetSeries;
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
+using Neba.Api.Contracts.Series.GetSeriesAdvancers;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Series;
 using Neba.Website.Server.Clock;
@@ -18,6 +19,7 @@ using Neba.Website.Server.Series;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Time;
 
+using Refit;
 using Refit.Testing;
 
 namespace Neba.Website.Tests.Series;
@@ -50,6 +52,7 @@ public sealed class SeriesDetailTests : IDisposable
         timeZone.Setup(x => x.ToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => utc);
 
         _ctx.Services.AddSingleton(_seriesApi.Object);
+        _ctx.Services.AddSingleton(new Mock<Neba.Api.Contracts.Bowlers.IBowlersApi>(MockBehavior.Strict).Object);
         _ctx.Services.AddSingleton(timeZone.Object);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
@@ -178,10 +181,10 @@ public sealed class SeriesDetailTests : IDisposable
         var cut = _ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
 
         // Assert
-        var squads = cut.FindAll(".series-stage__squad").Select(s => s.TextContent.Trim()).ToList();
-        squads[0].ShouldBeEmpty();
-        squads[2].ShouldBe("9:00 AM squad on 7/12");
-        squads[3].ShouldBeEmpty();
+        var rows = cut.FindAll(".series-stage-list li");
+        rows[0].QuerySelector(".series-stage__squad").ShouldBeNull();
+        rows[2].QuerySelector(".series-stage__squad")!.TextContent.Trim().ShouldBe("9:00 AM squad on 7/12");
+        rows[3].QuerySelector(".series-stage__squad").ShouldBeNull();
     }
 
     [Fact(DisplayName = "Should read the Placement row as 'Top N to the Finale' when the Series has a Finale")]
@@ -284,6 +287,25 @@ public sealed class SeriesDetailTests : IDisposable
         editor.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe("/series/" + SeriesId + "/edit");
         editor.FindAll("button.neba-btn-danger").ShouldBeEmpty();
         editor.FindAll("button.logo-edit-button").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Should link to the prize fund only for a Series.ManagePayouts holder")]
+    public void Render_ShouldLinkPrizeFund_OnlyWithManagePayouts()
+    {
+        // Arrange
+        SetupDetail(Config());
+        SetupAdvancement(SeriesAdvancementResponseFactory.Create());
+        _authContext.SetAuthorized("test-user");
+        _authContext.SetPolicies(Permissions.EditSeries.PolicyName);
+        var without = _ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
+        _authContext.SetPolicies(Permissions.ManagePayouts.PolicyName);
+
+        // Act
+        var with = _ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
+
+        // Assert
+        without.FindAll("a[href$='/prize-fund']").ShouldBeEmpty();
+        with.Find("a[href$='/prize-fund']").GetAttribute("href").ShouldBe("/series/" + SeriesId + "/prize-fund");
     }
 
     [Fact(DisplayName = "Should disable Delete and show the note when the Series is locked")]
@@ -396,5 +418,29 @@ public sealed class SeriesDetailTests : IDisposable
 
         // Assert
         _seriesApi.Verify(x => x.GetSeriesAsync(SeriesId, It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact(DisplayName = "Should show the Series to a public visitor while the advancers are still loading")]
+    public async Task Render_ShouldShowSeries_WhileAdvancersArePending()
+    {
+        // Arrange: the Series call finishes after the first render, as it does over the network.
+        var series = new TaskCompletionSource<IApiResponse<SeriesDetailResponse>>();
+        _seriesApi.Setup(x => x.GetSeriesAsync(SeriesId, It.IsAny<CancellationToken>())).Returns(series.Task);
+        _seriesApi
+            .Setup(x => x.GetSeriesAdvancersAsync(SeriesId, It.IsAny<CancellationToken>()))
+            .Returns(new TaskCompletionSource<IApiResponse<SeriesAdvancersResponse>>().Task);
+        var cut = _ctx.Render<SeriesDetail>(p => p.Add(x => x.Id, SeriesId));
+        using var response = new StubApiResponse<SeriesDetailResponse>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = System.Net.HttpStatusCode.OK,
+            Content = Config(),
+        };
+
+        // Act
+        await cut.InvokeAsync(() => series.SetResult(response));
+
+        // Assert
+        cut.Find("h1").TextContent.ShouldBe(SeriesDetailResponseFactory.ValidName);
     }
 }

@@ -1,0 +1,111 @@
+<div class="neba-card series-card" data-testid="@CardTestId" data-stage-id="@CardId">
+    <div class="series-card__top">
+        <div>
+            <span class="series-card__kind @KindClass">@Chip</span>
+            <h3 class="series-card__title"><a href="@TitleHref">@Title</a></h3>
+            <p class="series-card__meta">@Meta</p>
+        </div>
+        <div class="series-card__right">
+            @if (Headline is not null)
+            {
+                <span class="series-card__fill" data-testid="@(TestIdPrefix + "-headline")">@Headline</span>
+            }
+            <span class="@SeriesDisplay.StatusPillClass(Status)" data-testid="@(TestIdPrefix + "-status")">@Status</span>
+            <button type="button" class="series-expander"
+                    aria-expanded="@(IsExpanded ? "true" : "false")"
+                    aria-controls="@PanelId"
+                    aria-label="@ExpandLabel"
+                    @onclick="OnToggle">
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="series-card__sub">
+        @if (Flags is not null)
+        {
+            <div class="series-flags">@Flags</div>
+        }
+        else
+        {
+            <span></span>
+        }
+
+        <div class="series-acts">@Actions</div>
+    </div>
+
+    @if (IsExpanded)
+    {
+        <div class="series-card__panel" id="@PanelId" data-testid="@(TestIdPrefix + "-output")">
+            @ChildContent
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The card's data-testid.</summary>
+    [Parameter, EditorRequired]
+    public string CardTestId { get; set; } = string.Empty;
+
+    /// <summary>Starts the data-testid of the headline, status and output.</summary>
+    [Parameter, EditorRequired]
+    public string TestIdPrefix { get; set; } = string.Empty;
+
+    /// <summary>The step's ID, for data-stage-id.</summary>
+    [Parameter, EditorRequired]
+    public string CardId { get; set; } = string.Empty;
+
+    /// <summary>The chip's color class.</summary>
+    [Parameter, EditorRequired]
+    public string KindClass { get; set; } = string.Empty;
+
+    /// <summary>"Qualifying · 3rd tournament".</summary>
+    [Parameter, EditorRequired]
+    public string Chip { get; set; } = string.Empty;
+
+    /// <summary>The tournament name.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Link to the tournament page.</summary>
+    [Parameter, EditorRequired]
+    public string TitleHref { get; set; } = string.Empty;
+
+    /// <summary>The line under the title.</summary>
+    [Parameter, EditorRequired]
+    public string Meta { get; set; } = string.Empty;
+
+    /// <summary>"8 of 8 slots filled"; null for none.</summary>
+    [Parameter]
+    public string? Headline { get; set; }
+
+    /// <summary>Pending, Computed or Official.</summary>
+    [Parameter, EditorRequired]
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary>The expander's accessible name.</summary>
+    [Parameter, EditorRequired]
+    public string ExpandLabel { get; set; } = string.Empty;
+
+    /// <summary>True when the output panel is open.</summary>
+    [Parameter, EditorRequired]
+    public bool IsExpanded { get; set; }
+
+    /// <summary>Raised when the expander is pressed.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnToggle { get; set; }
+
+    /// <summary>Warnings under the title; null for none.</summary>
+    [Parameter]
+    public RenderFragment? Flags { get; set; }
+
+    /// <summary>The card's action buttons.</summary>
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    /// <summary>The output panel, shown when expanded.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string PanelId => "series-output-" + CardId;
+}

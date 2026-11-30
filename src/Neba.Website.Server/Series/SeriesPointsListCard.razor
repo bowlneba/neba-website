@@ -1,0 +1,74 @@
+<SeriesRailCard CardTestId="series-points-list-card"
+                TestIdPrefix="points-list"
+                CardId="@SeriesDisplay.PointsListKey"
+                KindClass="kind-points"
+                Chip="@SeriesDisplay.BoyPointList"
+                Title="@PointsList.TournamentName"
+                TitleHref="@("/tournaments/" + PointsList.TournamentId)"
+                Meta="@SeriesDisplay.PointsListMeta(PointsList.TournamentEndDate)"
+                Headline="@SeriesDisplay.PointsListHeadline(PointsList)"
+                Status="@PointsList.Status"
+                ExpandLabel="@SeriesDisplay.PointsListExpandLabel(IsExpanded)"
+                IsExpanded="@IsExpanded"
+                OnToggle="@OnToggle"
+                Flags="@(HasFlags ? FlagList : null)">
+    <Actions>
+        @if (PointsList.CanMakeOfficial)
+        {
+            <button type="button" class="series-act" data-testid="points-list-make-official"
+                    aria-label="Mark the point list official"
+                    disabled="@IsBusy" @onclick="OnMakeOfficial">Mark official</button>
+        }
+        @if (PointsList.CanRecompute)
+        {
+            <button type="button" class="series-act" data-testid="points-list-recompute"
+                    aria-label="Recompute from the point list"
+                    disabled="@IsBusy" @onclick="OnRecompute">Recompute from here</button>
+        }
+    </Actions>
+    <ChildContent>@ChildContent</ChildContent>
+</SeriesRailCard>
+
+@code {
+    /// <summary>The point list's state.</summary>
+    [Parameter, EditorRequired]
+    public PointsListViewModel PointsList { get; set; } = default!;
+
+    /// <summary>True when the output panel is open.</summary>
+    [Parameter, EditorRequired]
+    public bool IsExpanded { get; set; }
+
+    /// <summary>True while a write runs; the action buttons disable.</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Raised when the expander is pressed.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnToggle { get; set; }
+
+    /// <summary>Raised when Mark official is pressed.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnMakeOfficial { get; set; }
+
+    /// <summary>Raised when Recompute from here is pressed.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnRecompute { get; set; }
+
+    /// <summary>The output panel, shown when expanded.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool HasFlags => PointsList.IsStale || PointsList.Problem is not null;
+
+    private RenderFragment FlagList => __builder =>
+    {
+        if (PointsList.Problem is not null)
+        {
+            <span class="series-flag series-flag--error" data-testid="points-list-flag-problem">@PointsList.Problem</span>
+        }
+        if (PointsList.IsStale)
+        {
+            <span class="series-flag series-flag--warn" data-testid="points-list-flag-stale" title="@SeriesDisplay.PointsListStaleHint">Stale</span>
+        }
+    };
+}

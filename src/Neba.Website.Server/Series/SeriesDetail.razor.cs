@@ -5,11 +5,15 @@ using ErrorOr;
 using Microsoft.AspNetCore.Authorization;
 
 using Neba.Api.Contracts.Security;
+using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Series.CreateStageOverride;
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
+using Neba.Api.Contracts.Series.GetSeriesAdvancers;
+using Neba.Api.Contracts.Series.MakeStageOfficial;
 using Neba.Api.Contracts.Series.PickStageSquad;
 using Neba.Api.Contracts.Series.RecomputeSeriesAdvancement;
 using Neba.Website.Server.Notifications;
+using Neba.Website.Server.Services;
 
 using Refit;
 
@@ -26,15 +30,21 @@ public partial class SeriesDetail
 
     private sealed record OverrideTarget(string StageId, string Kind, FieldEntryViewModel? Entry);
 
-    private sealed record RecomputeTarget(string StageId, int Order, IReadOnlyList<int> OfficialOrders);
+    private sealed record MakeOfficialTarget(string StageId, int Order);
+
+    // A null StageId means the point list.
+    private sealed record RecomputeTarget(string? StageId, int Order, IReadOnlyList<int> OfficialOrders, bool IncludesPointsList = false);
 
     private sealed record RemoveTarget(string StageId, int Order, StageOverrideViewModel Override);
 
     private string? _advancementSeriesId;
     private bool _canView;
+    private bool _canEdit;
     private bool _canManage;
+    private bool _canMakeOfficial;
     private AdvancementState _advancementState = AdvancementState.Hidden;
     private SeriesAdvancementViewModel? _advancement;
+    private SeriesAdvancersViewModel _advancers = new([], null);
     private int _version; // set by every successful advancement GET; every write sends it
     private bool _isWriting;
     private readonly HashSet<string> _expandedStageIds = [];
@@ -50,6 +60,7 @@ public partial class SeriesDetail
     private bool _isSquadsLoading;
     private string? _squadsError;
 
+    private MakeOfficialTarget? _makeOfficialTarget;
     private RecomputeTarget? _recomputeTarget;
     private RemoveTarget? _removeTarget;
 
@@ -63,11 +74,28 @@ public partial class SeriesDetail
 
     private SeriesStageViewModel? OverrideDetail => _overrideTarget is { } target ? _model?.Stages.FirstOrDefault(s => s.Id == target.StageId) : null;
 
+    private string OverrideLead => SeriesDisplay.OverrideLead(
+        _overrideTarget?.Kind ?? OverrideKinds.Add, OverrideStage?.Order ?? 0, OverrideDetail?.TournamentName ?? string.Empty);
+
     private string RemoveMessage => _removeTarget is { } target ? SeriesDisplay.RemoveOverrideMessage(target.Override, target.Order) : string.Empty;
 
-    private string RecomputeTitle => _recomputeTarget is { } target ? SeriesDisplay.RecomputeTitle(target.Order) : string.Empty;
+    private string MakeOfficialTitle => _makeOfficialTarget is { } target ? SeriesDisplay.MakeOfficialTitle(target.Order) : string.Empty;
 
-    private string RecomputeMessage => _recomputeTarget is { } target ? SeriesDisplay.OfficialResetMessage(target.OfficialOrders) : string.Empty;
+    private string MakeOfficialMessage => _makeOfficialTarget is { } target ? SeriesDisplay.MakeOfficialMessage(target.Order) : string.Empty;
+
+    private string RecomputeTitle => _recomputeTarget switch
+    {
+        null => string.Empty,
+        { StageId: null } => SeriesDisplay.PointsListRecomputeTitle,
+        var target => SeriesDisplay.RecomputeTitle(target.Order),
+    };
+
+    private string RecomputeMessage => _recomputeTarget switch
+    {
+        null => string.Empty,
+        { IncludesPointsList: true } target => SeriesDisplay.OfficialPointsListResetMessage(target.OfficialOrders),
+        var target => SeriesDisplay.OfficialResetMessage(target.OfficialOrders),
+    };
 
     private void ResetAdvancementFor(string seriesId)
     {
@@ -78,17 +106,23 @@ public partial class SeriesDetail
 
         _advancementSeriesId = seriesId;
         _advancement = null;
+        _advancers = new([], null);
         _advancementState = AdvancementState.Hidden;
         _canView = false;
+        _canEdit = false;
         _canManage = false;
+        _canMakeOfficial = false;
         _version = 0;
         _expandedStageIds.Clear();
+        ResetPayoutState();
         _squadStageId = null;
+        _makeOfficialTarget = null;
         _recomputeTarget = null;
         _overrideTarget = null;
         _removeTarget = null;
         _stageResults.Clear();
         _addChoices = [];
+        ResetPointsListState();
     }
 
     /// <summary>Checks the two permissions in code (an AuthorizeView cannot gate a fetch), then loads once.</summary>
@@ -100,17 +134,35 @@ public partial class SeriesDetail
         }
 
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        var view = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.EditSeries.PolicyName);
+        var view = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.CanViewSeriesAdvancementPolicyName);
         _canView = view.Succeeded;
         if (!_canView)
         {
+            _canEdit = false;
             _canManage = false;
+            _canMakeOfficial = false;
+            _canManageFinale = false;
+            _canManagePayouts = false;
             _advancementState = AdvancementState.Hidden;
+            StateHasChanged(); // advancers are optional, so show the page without waiting for them
+            await LoadAdvancersAsync();
             return;
         }
 
+        var edit = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.EditSeries.PolicyName);
+        _canEdit = edit.Succeeded;
+
         var manage = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.ManageAdvancement.PolicyName);
         _canManage = manage.Succeeded;
+
+        var makeOfficial = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.MakeStageOfficial.PolicyName);
+        _canMakeOfficial = makeOfficial.Succeeded;
+
+        var manageFinale = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.ManageFinale.PolicyName);
+        _canManageFinale = manageFinale.Succeeded;
+
+        var managePayouts = await AuthorizationService.AuthorizeAsync(authState.User, Permissions.ManagePayouts.PolicyName);
+        _canManagePayouts = managePayouts.Succeeded;
 
         if (_advancement is null)
         {
@@ -118,7 +170,49 @@ public partial class SeriesDetail
             StateHasChanged(); // show the skeleton rows while the call runs
         }
 
+        await ReloadAdvancementAndAdvancersAsync(); // the advancers give the Champion, and the public view after a 403
+    }
+
+    // Both calls run at once. The advancers are applied last, because what they open depends on how the rail loaded.
+    private async Task ReloadAdvancementAndAdvancersAsync()
+    {
+        var advancers = FetchAdvancersAsync();
         await LoadAdvancementAsync();
+        ApplyAdvancers(await advancers);
+    }
+
+    /// <summary>The public view: names from Official Stages only. A failed load shows nothing, as the page works without it.</summary>
+    private async Task LoadAdvancersAsync() => ApplyAdvancers(await FetchAdvancersAsync());
+
+    private Task<ErrorOr<SeriesAdvancersResponse>> FetchAdvancersAsync()
+        => ApiExecutor.ExecuteAsync(ApiName, "GetSeriesAdvancers", ct => SeriesApi.GetSeriesAdvancersAsync(Id, ct));
+
+    private void ApplyAdvancers(ErrorOr<SeriesAdvancersResponse> result)
+    {
+        var firstLoad = _advancers.Stages.Count == 0;
+        _advancers = result.IsError ? new([], null) : result.Value.ToViewModel();
+
+        if (_canView && _advancementState != AdvancementState.Failed)
+        {
+            return; // the rail owns its own expansion
+        }
+
+        var standings = _advancers.Standings;
+        SyncStandingsGroups(standings);
+
+        // Stages open with their results showing on the first load only, and only while there are no standings to show.
+        if (firstLoad && standings.Count == 0)
+        {
+            foreach (var stage in _advancers.Stages)
+            {
+                _expandedStageIds.Add(stage.Id);
+            }
+
+            if (_advancers.PointsList is not null)
+            {
+                _expandedStageIds.Add(SeriesDisplay.PointsListKey);
+            }
+        }
     }
 
     private Task RetryAdvancementAsync()
@@ -157,9 +251,11 @@ public partial class SeriesDetail
             localTimes[utc] = await ClientTimeZoneService.ToLocalAsync(utc);
         }
 
-        _advancement = response.ToViewModel(new AdvancementAccess(_canView, _canManage), localTimes);
+        _advancement = response.ToViewModel(
+            new AdvancementAccess(_canView, _canEdit, _canManage, _canMakeOfficial, _canManageFinale, _canManagePayouts), localTimes);
         _version = _advancement.Version;
         _advancementState = AdvancementState.Loaded;
+        ApplyPayoutView();
     }
 
     private void HandleAdvancementLoadError(HttpStatusCode? status)
@@ -168,7 +264,11 @@ public partial class SeriesDetail
         {
             // The viewer lost the permission after the circuit opened: hide the section, no toast.
             _canView = false;
+            _canEdit = false;
             _canManage = false;
+            _canMakeOfficial = false;
+            _canManageFinale = false;
+            _canManagePayouts = false;
             _advancement = null;
             _advancementState = AdvancementState.Hidden;
             return;
@@ -183,6 +283,8 @@ public partial class SeriesDetail
         _advancementState = AdvancementState.Failed;
     }
 
+    private void ToggleStageById(string stageId) => ToggleStage(stageId);
+
     private void ToggleStage(string stageId)
     {
         if (!_expandedStageIds.Remove(stageId))
@@ -194,7 +296,7 @@ public partial class SeriesDetail
     // ---- Settling a write ----
 
     /// <summary>
-    /// 2xx: toast and reload. 409: toast the API's reason and reload (the caller's dialog closes). Anything else is
+    /// 2xx: toast and reload. 409 from an out-of-date page: toast the API's reason and reload (the caller's dialog closes). Anything else is
     /// <see cref="WriteOutcome.Failed"/>, and the caller shows it.
     /// </summary>
     private async Task<WriteOutcome> SettleWriteAsync(ErrorOr<Success> result, string successTitle, string successMessage)
@@ -202,19 +304,28 @@ public partial class SeriesDetail
         if (!result.IsError)
         {
             ToastService.Show(successTitle, successMessage, NotifySeverity.Success);
-            await LoadAdvancementAsync();
+            await ReloadAdvancementAndAdvancersAsync();
             return WriteOutcome.Saved;
         }
 
-        if (result.FirstError.Type == ErrorType.Conflict)
+        // Match play that cannot be read and a busy Series are also 409s, but the page is not out of date: the caller
+        // shows them as a failure.
+        if (result.FirstError.Type == ErrorType.Conflict && !LeavesPageCurrent(result.FirstError))
         {
             ToastService.Show("Series Changed", result.FirstError.Description, NotifySeverity.Warning);
-            await LoadAdvancementAsync();
+            await ReloadAdvancementAndAdvancersAsync();
             return WriteOutcome.Conflict;
         }
 
         return WriteOutcome.Failed;
     }
+
+    private static bool LeavesPageCurrent(Error error)
+        => error.GetFieldErrors().Any(field => field.Name is SeriesFieldNames.PlacementPlay or SeriesFieldNames.AdvancementBusy);
+
+    // A dialog holding what staff typed stays open on these, so it is not lost.
+    private static bool StaysInDialog(Error error)
+        => error.Type == ErrorType.Validation || LeavesPageCurrent(error);
 
     // ---- Add bowler and Clear slot ----
 
@@ -274,7 +385,8 @@ public partial class SeriesDetail
     private void CloseOverrideModal() => _overrideTarget = null;
 
     /// <summary>
-    /// A 422 comes back to the dialog, which stays open. A 409 is handled here (toast and reload) and the dialog closes.
+    /// A 422, or a 409 that leaves the page current, comes back to the dialog, which stays open. Any other 409 is handled
+    /// here (toast and reload) and the dialog closes.
     /// Any other failure shows a toast and closes the dialog.
     /// </summary>
     private async Task<ErrorOr<Success>> SubmitOverrideAsync(StageOverrideSubmission submission)
@@ -317,7 +429,7 @@ public partial class SeriesDetail
                 return Result.Success;
             }
 
-            if (result.FirstError.Type == ErrorType.Validation)
+            if (StaysInDialog(result.FirstError))
             {
                 return result;
             }
@@ -376,6 +488,67 @@ public partial class SeriesDetail
         }
     }
 
+    // ---- Mark official ----
+
+    private void OpenMakeOfficial(StageAdvancementViewModel stage)
+    {
+        if (_isWriting || !_canMakeOfficial)
+        {
+            return;
+        }
+
+        // The Placement Round pays, so its confirmation lists the payouts.
+        if (stage.Kind == StageKinds.Placement)
+        {
+            OpenPlacementPayouts(stage);
+            return;
+        }
+
+        _makeOfficialTarget = new MakeOfficialTarget(stage.Id, stage.Order);
+    }
+
+    private void CancelMakeOfficial()
+    {
+        if (!_isWriting)
+        {
+            _makeOfficialTarget = null;
+        }
+    }
+
+    private async Task ConfirmMakeOfficialAsync()
+    {
+        if (_makeOfficialTarget is not { } target || _isWriting)
+        {
+            return;
+        }
+
+        _isWriting = true;
+        try
+        {
+            var request = new MakeStageOfficialRequest
+            {
+                Id = Id,
+                StageId = target.StageId,
+                Official = new MakeStageOfficialInput { Version = _version },
+            };
+
+            var result = await ApiExecutor.ExecuteAsync(ApiName, "MakeStageOfficial",
+                ct => SeriesApi.MakeStageOfficialAsync(Id, target.StageId, request, ct));
+
+            _makeOfficialTarget = null;
+            var outcome = await SettleWriteAsync(result, "Tournament Official", SeriesDisplay.MadeOfficialMessage(target.Order));
+            if (outcome == WriteOutcome.Failed)
+            {
+                ToastService.Show("Mark Official Failed", result.FirstError.Description, NotifySeverity.Error);
+            }
+        }
+        finally
+        {
+            _makeOfficialTarget = null;
+            _isWriting = false;
+        }
+    }
+
     // ---- Recompute ----
 
     /// <summary>Runs at once when no Official Stage is in range; otherwise asks first, listing the Stages it resets.</summary>
@@ -387,19 +560,22 @@ public partial class SeriesDetail
         }
 
         var official = _advancement.OfficialOrdersFrom(stage.Order);
-        if (official.Count == 0)
+        var includesList = _advancement.ResetsPointsList(stage.Order);
+        if (official.Count == 0 && !includesList)
         {
             await RecomputeAsync(stage.Id, stage.Order, RecomputeMode.Run);
             return;
         }
 
-        _recomputeTarget = new RecomputeTarget(stage.Id, stage.Order, official);
+        _recomputeTarget = new RecomputeTarget(stage.Id, stage.Order, official, includesList);
     }
 
-    private Task ConfirmRecomputeAsync()
-        => _recomputeTarget is { } target
-            ? RecomputeAsync(target.StageId, target.Order, RecomputeMode.ConfirmResetOfficial)
-            : Task.CompletedTask;
+    private Task ConfirmRecomputeAsync() => _recomputeTarget switch
+    {
+        null => Task.CompletedTask,
+        { StageId: null } => RecomputePointsListAsync(RecomputeMode.ConfirmResetOfficial),
+        var target => RecomputeAsync(target.StageId, target.Order, RecomputeMode.ConfirmResetOfficial),
+    };
 
     private void CancelRecompute()
     {
@@ -447,9 +623,10 @@ public partial class SeriesDetail
                 // A Stage became official since the page loaded: ask again with the fresh list. ApiExecutor drops the
                 // API's OfficialStageOrders metadata, so the list comes from the reloaded data.
                 var official = _advancement.OfficialOrdersFrom(order);
-                if (official.Count > 0)
+                var includesList = _advancement.ResetsPointsList(order);
+                if (official.Count > 0 || includesList)
                 {
-                    _recomputeTarget = new RecomputeTarget(stageId, order, official);
+                    _recomputeTarget = new RecomputeTarget(stageId, order, official, includesList);
                 }
             }
         }
@@ -488,7 +665,8 @@ public partial class SeriesDetail
     private void CloseSquadPicker() => _squadStageId = null;
 
     /// <summary>
-    /// A 422 comes back to the dialog, which stays open. A 409 is handled here (toast and reload) and the dialog closes.
+    /// A 422, or a 409 that leaves the page current, comes back to the dialog, which stays open. Any other 409 is handled
+    /// here (toast and reload) and the dialog closes.
     /// Any other failure shows a toast and closes the dialog.
     /// </summary>
     private async Task<ErrorOr<Success>> SubmitSquadAsync(string squadId)
@@ -518,7 +696,7 @@ public partial class SeriesDetail
                 return Result.Success;
             }
 
-            if (result.FirstError.Type == ErrorType.Validation)
+            if (StaysInDialog(result.FirstError))
             {
                 return result;
             }

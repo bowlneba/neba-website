@@ -4,6 +4,7 @@ using FastEndpoints;
 
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.GetSeries;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Series;
@@ -37,6 +38,7 @@ public sealed class GetSeriesEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var stage = SeriesStageDtoFactory.Create(kind: "Survivor", squadDate: new DateOnly(2025, 7, 12), squadStartTime: new TimeOnly(9, 0), teamSize: 3);
+        var pointsTournament = TournamentId.New();
         var dto = SeriesDetailDtoFactory.Create(
             name: "VH",
             isLocked: true,
@@ -46,7 +48,8 @@ public sealed class GetSeriesEndpointTests
             logoPath: "l.png",
             logoContentType: "image/png",
             logoSizeInBytes: 5,
-            stages: [stage]);
+            stages: [stage],
+            pointsListTournamentId: pointsTournament);
 
         var handler = Handler();
         GetSeriesQuery? captured = null;
@@ -64,6 +67,7 @@ public sealed class GetSeriesEndpointTests
         var response = endpoint.Response;
         response.Id.ShouldBe(dto.Id.Value.ToString());
         response.Name.ShouldBe("VH");
+        response.PointsListTournamentId.ShouldBe(pointsTournament.Value.ToString());
         response.IsLocked.ShouldBeTrue();
         response.Finale!.BowlingCenterName.ShouldBe("Callahan's");
         response.LogoUrl.ShouldBe(new Uri("https://example.com/l.png"));

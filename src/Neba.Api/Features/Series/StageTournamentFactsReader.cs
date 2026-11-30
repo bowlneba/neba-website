@@ -37,6 +37,7 @@ internal static class StageTournamentFactsReader
                 Status = tournament.Status,
                 StartDate = tournament.StartDate,
                 EndDate = tournament.EndDate,
+                StatsEligible = tournament.StatsEligible,
             })
             .ToDictionaryAsync(
                 facts => facts.TournamentId,

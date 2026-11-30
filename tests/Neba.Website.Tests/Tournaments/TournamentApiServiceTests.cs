@@ -1,3 +1,5 @@
+using ErrorOr;
+
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
@@ -6,6 +8,7 @@ using Neba.Api.Contracts.Seasons.ListSeasons;
 using Neba.Api.Contracts.Seasons.ListTournamentsInSeason;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.ListChampions;
+using Neba.Api.Contracts.Tournaments.ListEligibleBowlers;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Clock;
@@ -165,6 +168,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Singles",
             Status = "Completed",
             TitleEligible = true,
+            StatsEligible = true,
         };
         SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
 
@@ -203,6 +207,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Doubles",
             Status = "Scheduled",
             TitleEligible = false,
+            StatsEligible = true,
             TeamSize = 2,
             DefendingChampions =
             [
@@ -246,6 +251,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Doubles",
             Status = "Scheduled",
             TitleEligible = false,
+            StatsEligible = true,
             TeamSize = 2,
             NextTournamentId = "01000000000000000000000003",
             DefendingChampions = [DefendingTeamResponseFactory.Create(consecutiveTitles: 3)],
@@ -284,6 +290,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Singles",
             Status = "Scheduled",
             TitleEligible = false,
+            StatsEligible = true,
         };
         SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
 
@@ -319,6 +326,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Singles",
             Status = status,
             TitleEligible = titleEligible,
+            StatsEligible = true,
         };
         SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
 
@@ -391,6 +399,7 @@ public sealed class TournamentApiServiceTests
             TournamentType = "Singles",
             Status = "Scheduled",
             TitleEligible = false,
+            StatsEligible = true,
         };
         SetupTournamentsInSeasonSuccess(season.Id, [tournament]);
 
@@ -414,8 +423,8 @@ public sealed class TournamentApiServiceTests
         };
         SetupUpcomingSuccess(
         [
-            new SeasonTournamentResponse { Id = "t1", Name = "December Singles", StartDate = new DateOnly(2026, 12, 12), EndDate = new DateOnly(2026, 12, 12), TournamentType = "Singles", Status = "Scheduled", TitleEligible = false },
-            new SeasonTournamentResponse { Id = "t2", Name = "January Doubles", StartDate = new DateOnly(2027, 1, 16), EndDate = new DateOnly(2027, 1, 17), TournamentType = "Doubles", Status = "Scheduled", TitleEligible = false },
+            new SeasonTournamentResponse { Id = "t1", Name = "December Singles", StartDate = new DateOnly(2026, 12, 12), EndDate = new DateOnly(2026, 12, 12), TournamentType = "Singles", Status = "Scheduled", TitleEligible = false, StatsEligible = true },
+            new SeasonTournamentResponse { Id = "t2", Name = "January Doubles", StartDate = new DateOnly(2027, 1, 16), EndDate = new DateOnly(2027, 1, 17), TournamentType = "Doubles", Status = "Scheduled", TitleEligible = false, StatsEligible = true },
         ]);
 
         // Act
@@ -433,7 +442,7 @@ public sealed class TournamentApiServiceTests
         // Arrange
         SetupUpcomingSuccess(
         [
-            new SeasonTournamentResponse { Id = "t1", Name = "Orphan", StartDate = new DateOnly(2028, 3, 4), EndDate = new DateOnly(2028, 3, 4), TournamentType = "Singles", Status = "Scheduled", TitleEligible = false },
+            new SeasonTournamentResponse { Id = "t1", Name = "Orphan", StartDate = new DateOnly(2028, 3, 4), EndDate = new DateOnly(2028, 3, 4), TournamentType = "Singles", Status = "Scheduled", TitleEligible = false, StatsEligible = true },
         ]);
 
         // Act
@@ -575,6 +584,69 @@ public sealed class TournamentApiServiceTests
 
         _mockSeasonsApi
             .Setup(x => x.ListTournamentsInSeasonAsync(seasonId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+    }
+
+    [Fact(DisplayName = "GetEligibleBowlersAsync should return the mapped list when API succeeds")]
+    public async Task GetEligibleBowlersAsync_ShouldReturnMappedList_WhenApiSucceeds()
+    {
+        // Arrange
+        SetupEligibleBowlers(EligibleBowlersResponseFactory.Create());
+
+        // Act
+        var result = await _service.GetEligibleBowlersAsync(EligibleTournamentId, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.ListApplies.ShouldBeTrue();
+        result.Value.Bowlers.ShouldHaveSingleItem().Name.ShouldBe(EligibleBowlerSummaryResponseFactory.ValidName);
+    }
+
+    [Fact(DisplayName = "GetEligibleBowlersAsync should report no list when requirements are null")]
+    public async Task GetEligibleBowlersAsync_ShouldNotApply_WhenRequirementsAreNull()
+    {
+        // Arrange
+        SetupEligibleBowlers(EligibleBowlersResponseFactory.CreateNotApplicable());
+
+        // Act
+        var result = await _service.GetEligibleBowlersAsync(EligibleTournamentId, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.ListApplies.ShouldBeFalse();
+    }
+
+    [Theory(DisplayName = "GetEligibleBowlersAsync should pass the API error through")]
+    [InlineData(System.Net.HttpStatusCode.NotFound, ErrorType.NotFound, TestDisplayName = "Not found")]
+    [InlineData(System.Net.HttpStatusCode.InternalServerError, ErrorType.Failure, TestDisplayName = "Server error")]
+    public async Task GetEligibleBowlersAsync_ShouldReturnError_WhenApiFails(System.Net.HttpStatusCode status, ErrorType expected)
+    {
+        // Arrange
+        SetupEligibleBowlers(null, status);
+
+        // Act
+        var result = await _service.GetEligibleBowlersAsync(EligibleTournamentId, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.FirstError.Type.ShouldBe(expected);
+    }
+
+    private const string EligibleTournamentId = "01J7ZK8X6ZQJ8V3F8N9T9C9R2E";
+
+    private void SetupEligibleBowlers(
+        EligibleBowlersResponse? content,
+        System.Net.HttpStatusCode status = System.Net.HttpStatusCode.OK)
+    {
+        using var response = new StubApiResponse<EligibleBowlersResponse>
+        {
+            IsSuccessStatusCode = status == System.Net.HttpStatusCode.OK,
+            StatusCode = status,
+            Content = content
+        };
+
+        _mockTournamentsApi
+            .Setup(x => x.ListEligibleBowlersAsync(EligibleTournamentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
     }
 }

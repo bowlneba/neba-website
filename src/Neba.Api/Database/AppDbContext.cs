@@ -20,8 +20,6 @@ using Neba.Api.Features.Stats.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Uploads;
 
-using SmartEnum.EFCore;
-
 namespace Neba.Api.Database;
 
 internal sealed class AppDbContext(
@@ -103,7 +101,10 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new SeriesFieldEntryConfiguration());
         modelBuilder.ApplyConfiguration(new SeriesSurvivorOutcomeConfiguration());
         modelBuilder.ApplyConfiguration(new SeriesPositionConfiguration());
+        modelBuilder.ApplyConfiguration(new SeriesPrizeConfiguration());
+        modelBuilder.ApplyConfiguration(new SeriesPayoutConfiguration());
         modelBuilder.ApplyConfiguration(new StageOverrideConfiguration());
+        modelBuilder.ApplyConfiguration(new PointsListOverrideConfiguration());
         modelBuilder.ApplyConfiguration(new SideCutConfiguration());
         modelBuilder.ApplyConfiguration(new SideCutCriteriaGroupConfiguration());
         modelBuilder.ApplyConfiguration(new SideCutCriteriaConfiguration());
@@ -158,6 +159,9 @@ internal sealed class AppDbContext(
 
         configurationBuilder.Properties<StageOverrideId>()
             .HaveConversion<UlidTypedIdConverter<StageOverrideId>>();
+
+        configurationBuilder.Properties<PointsListOverrideId>()
+            .HaveConversion<UlidTypedIdConverter<PointsListOverrideId>>();
 
         configurationBuilder.Properties<SideCutId>()
             .HaveConversion<UlidTypedIdConverter<SideCutId>>();

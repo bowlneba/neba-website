@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Database.Entities;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Stats.Domain;
 using Neba.Api.Features.Tournaments.Domain;
@@ -82,7 +83,7 @@ internal sealed class GetSeasonStatsQueryHandler(
 
         var (numberOfGames, numberOfTournaments, numberOfEntries) = _seasonStatsCalculator.CalculateStatMinimums(tournamentCount);
 
-        var bowlerStats = await _bowlerSeasonStats
+        var storedStats = await _bowlerSeasonStats
             .Where(stat => stat.SeasonId == seasonId)
             .Select(stat => new BowlerSeasonStatsDto
             {
@@ -122,6 +123,14 @@ internal sealed class GetSeasonStatsQueryHandler(
                 Credits = stat.Credits,
                 LastUpdatedUtc = stat.LastUpdatedUtc
             }).ToListAsync(cancellationToken);
+
+        // Series payouts are added when read; bowler_season_stats does not hold them.
+        var seriesWinnings = await ReadSeriesWinningsAsync(seasonId, cancellationToken);
+
+        var bowlerStats = storedStats.ConvertAll(stat => stat with
+        {
+            TournamentWinnings = stat.TournamentWinnings + seriesWinnings.GetValueOrDefault(stat.BowlerId)
+        });
 
         var historicalProgressionResults = _historicalTournamentResults
             .Where(result => result.Tournament.SeasonId == seasonId)
@@ -203,5 +212,20 @@ internal sealed class GetSeasonStatsQueryHandler(
             MinimumNumberOfTournaments = numberOfTournaments,
             MinimumNumberOfEntries = numberOfEntries
         };
+    }
+
+    // Every saved Series payout in the season, summed per bowler. About 100 rows at most, so the sum runs here.
+    private async Task<Dictionary<BowlerId, decimal>> ReadSeriesWinningsAsync(
+        SeasonId seasonId,
+        CancellationToken cancellationToken)
+    {
+        var payouts = await appDbContext.Series.AsNoTracking()
+            .Where(series => series.SeasonId == seasonId)
+            .SelectMany(series => series.Payouts, (_, payout) => new { payout.BowlerId, payout.Amount })
+            .ToListAsync(cancellationToken);
+
+        return payouts
+            .GroupBy(payout => payout.BowlerId)
+            .ToDictionary(group => group.Key, group => group.Sum(payout => payout.Amount));
     }
 }

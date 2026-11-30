@@ -3,7 +3,7 @@ name: convention-reviewer
 description: Read-only reviewer that checks changed code against this repo's own conventions (CLAUDE.md rules, docs/learnings, test rules, page titles, endpoint authorization, EF navigations, PII on log parameters). Use for a fresh-context convention check before a PR or after another agent wrote code. Not for correctness bugs or security (use code-review and security-review), and never edits files.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
-model: sonnet
+model: inherit
 skills:
   - convention-review
 hooks:

@@ -63,6 +63,7 @@ public sealed class SeriesTournamentOptionsLoaderTests : IDisposable
             TournamentType = "Singles",
             Status = status,
             TitleEligible = true,
+            StatsEligible = true,
             TeamSize = teamSize,
         };
 
@@ -102,7 +103,7 @@ public sealed class SeriesTournamentOptionsLoaderTests : IDisposable
         SetupSeriesList(SeriesSummaryResponseFactory.Create(id: "other", seasonId: SeasonId, stageTournamentIds: ["held"]));
 
         // Act
-        var result = await _loader.LoadAsync(SeasonId, null, TestContext.Current.CancellationToken);
+        var result = await _loader.LoadAsync(SeasonId, null, null, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -119,7 +120,7 @@ public sealed class SeriesTournamentOptionsLoaderTests : IDisposable
         SetupSeriesList(SeriesSummaryResponseFactory.Create(id: "editing", seasonId: SeasonId, stageTournamentIds: ["mine"]));
 
         // Act
-        var result = await _loader.LoadAsync(SeasonId, "editing", TestContext.Current.CancellationToken);
+        var result = await _loader.LoadAsync(SeasonId, "editing", null, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -135,11 +136,29 @@ public sealed class SeriesTournamentOptionsLoaderTests : IDisposable
         SetupSeriesList(SeriesSummaryResponseFactory.Create(id: "elsewhere", seasonId: "season-2", stageTournamentIds: ["t1"]));
 
         // Act
-        var result = await _loader.LoadAsync(SeasonId, null, TestContext.Current.CancellationToken);
+        var result = await _loader.LoadAsync(SeasonId, null, null, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsError.ShouldBeFalse();
         result.Value.Options.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "LoadAsync should keep the saved points tournament even when it is cancelled or no longer counts")]
+    public async Task LoadAsync_ShouldKeepTheSavedPointsTournament()
+    {
+        // Arrange
+        SetupTournaments(
+            Tournament("saved", new DateOnly(2025, 3, 1), status: "Cancelled"),
+            Tournament("other", new DateOnly(2025, 4, 1), status: "Cancelled"));
+        SetupSeriesList();
+
+        // Act
+        var result = await _loader.LoadAsync(SeasonId, "editing", "saved", TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.StatsEligible.Select(o => o.Id).ShouldBe(["saved"]);
+        result.Value.Options.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "LoadAsync should return the error when the tournaments call fails")]
@@ -154,11 +173,37 @@ public sealed class SeriesTournamentOptionsLoaderTests : IDisposable
         _seasonsApi
             .Setup(x => x.ListTournamentsInSeasonAsync(SeasonId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
+        SetupSeriesList();
 
         // Act
-        var result = await _loader.LoadAsync(SeasonId, null, TestContext.Current.CancellationToken);
+        var result = await _loader.LoadAsync(SeasonId, null, null, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsError.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "LoadAsync should ask for the Series list without waiting for the tournaments")]
+    public async Task LoadAsync_ShouldRequestSeries_BeforeTournamentsArrive()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<CollectionResponse<SeasonTournamentResponse>>>();
+        _seasonsApi
+            .Setup(x => x.ListTournamentsInSeasonAsync(SeasonId, It.IsAny<CancellationToken>()))
+            .Returns(pending.Task);
+        SetupSeriesList();
+
+        // Act
+        var load = _loader.LoadAsync(SeasonId, null, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        _seriesApi.Verify(x => x.ListSeriesAsync(It.IsAny<CancellationToken>()), Times.Once);
+
+        pending.SetResult(Own(new StubApiResponse<CollectionResponse<SeasonTournamentResponse>>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = System.Net.HttpStatusCode.OK,
+            Content = new CollectionResponse<SeasonTournamentResponse> { Items = [] },
+        }));
+        (await load).IsError.ShouldBeFalse();
     }
 }

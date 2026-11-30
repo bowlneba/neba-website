@@ -59,6 +59,23 @@ public sealed class AdvanceOnSquadScoresReplacedTests(AppDbContextFixture fixtur
     private static void SwapTopTwoSurvivors(AdvancementFactsScript script)
         => script.SurvivorRanking = [script.SurvivorRanking[1], script.SurvivorRanking[0], .. script.SurvivorRanking.Skip(2)];
 
+    [Fact(DisplayName = "HandleAsync should advance when the scores belong to the Placement tournament")]
+    public async Task HandleAsync_ShouldAdvance_ForPlacementTournamentScores()
+    {
+        // Arrange
+        var (scenario, script) = await SeedComputedAsync();
+        var before = await StoredAsync(scenario);
+        script.PlacementPlaces = [script.PlacementPlaces[1], script.PlacementPlaces[0], .. script.PlacementPlaces.Skip(2)];
+        var run = _harness.CreateRun(FactsReaderDoubles.Reading(script.Build));
+
+        // Act
+        await HandleAsync(run, scenario.Placement.Id, SquadId.New());
+
+        // Assert
+        run.Saves.Saves.ShouldBe(1);
+        (await StoredAsync(scenario)).Version.ShouldBeGreaterThan(before.Version);
+    }
+
     [Fact(DisplayName = "HandleAsync should write nothing and keep Version when a Survivor Stage did not resolve to the squad")]
     public async Task HandleAsync_ShouldWriteNothing_WhenNoStageResolvedToTheSquad()
     {
@@ -78,6 +95,7 @@ public sealed class AdvanceOnSquadScoresReplacedTests(AppDbContextFixture fixtur
         AdvancementJobSupport.OutcomesOf(AdvancementJobSupport.StageOf(stored, 2))
             .ShouldBe(AdvancementJobSupport.OutcomesOf(AdvancementJobSupport.StageOf(before, 2)));
         stored.Stages.ShouldAllBe(stage => stage.Status == StageStatus.Computed && !stage.IsStale);
+        run.Db.ChangeTracker.Entries().ShouldBeEmpty(); // the Series was never loaded
     }
 
     [Fact(DisplayName = "HandleAsync should advance a Survivor Stage that was waiting for scores when its squad's scores arrive")]
@@ -176,7 +194,7 @@ public sealed class AdvanceOnSquadScoresReplacedTests(AppDbContextFixture fixtur
         survivor.IsStale.ShouldBeTrue();
         AdvancementJobSupport.OutcomesOf(survivor).ShouldBe(AdvancementJobSupport.OutcomesOf(AdvancementJobSupport.StageOf(before, 2)));
         AdvancementJobSupport.StageOf(stored, 1).IsStale.ShouldBeFalse();
-        AdvancementJobSupport.StageOf(stored, 3).Status.ShouldBe(StageStatus.Computed);
+        AdvancementJobSupport.StageOf(stored, 3).Status.ShouldBe(StageStatus.Official);
     }
 
 #nullable disable

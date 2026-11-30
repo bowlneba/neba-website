@@ -42,13 +42,30 @@ test.describe('manage-tournament-sponsors help screenshots', () => {
     await page.locator('.mts-panel').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outDir, 'panel-with-add-button.png') });
 
-    await page.locator('.mts-panel__header button').click();
+    await page.locator('.mts-panel__header button.neba-btn-primary').click();
     await page.waitForSelector('.neba-modal-content');
     await waitForModalAnimations(page);
 
     await expect(page.locator('.neba-modal-content')).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'add-sponsor-dialog.png') });
+
+    await page.locator('.neba-modal-content .neba-btn-secondary').click();
+
+    await expect(page.locator('.neba-modal-content')).toBeHidden();
+  });
+
+  test('edit added money dialog', async ({ page }) => {
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
+    await page.waitForSelector('.mts-row__amount');
+
+    await page.locator('.mts-row__amount').first().click();
+    await page.waitForSelector('.neba-modal-content');
+    await waitForModalAnimations(page);
+
+    await expect(page.locator('#sponsor-edit-amount')).toBeVisible();
+
+    await page.screenshot({ path: path.join(outDir, 'edit-added-money-dialog.png') });
 
     await page.locator('.neba-modal-content .neba-btn-secondary').click();
 

@@ -1,0 +1,19 @@
+﻿{
+  Version: 7,
+  ExpectedPositionCount: 12,
+  FinalistCount: 4,
+  Positions: [
+    {
+      Position: 5,
+      Amount: 200.0,
+      Payout: {
+        BowlerId: 01000000000000000000000009,
+        BowlerName: Dave Smith,
+        Amount: 175.0
+      }
+    },
+    {
+      Position: 6
+    }
+  ]
+}

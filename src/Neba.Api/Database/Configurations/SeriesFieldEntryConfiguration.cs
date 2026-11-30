@@ -12,12 +12,12 @@ internal sealed class SeriesFieldEntryConfiguration
     {
         builder.ToTable("series_field_entries", AppDbContext.DefaultSchema, table =>
         {
-            // A Stage entry has a source Stage and a place and no points. A Backfill entry has points and no source or place.
-            // Overrides apply to Qualifying Stages only, so a Backfill entry is never via_override.
+            // A Stage entry has a source Stage and a place and no points. A point-list entry has points and no source or place;
+            // via_override marks one that staff added by hand.
             table.HasCheckConstraint(
                 "ck_series_field_entries_source_shape",
                 "(source_stage_id IS NOT NULL AND place IS NOT NULL AND backfill_points IS NULL) OR " +
-                "(source_stage_id IS NULL AND place IS NULL AND backfill_points IS NOT NULL AND via_override = FALSE)");
+                "(source_stage_id IS NULL AND place IS NULL AND backfill_points IS NOT NULL)");
 
             table.HasCheckConstraint("ck_series_field_entries_place_positive", "place IS NULL OR place > 0");
 

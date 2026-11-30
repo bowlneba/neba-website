@@ -53,7 +53,7 @@ public sealed class SeriesFieldEntry
     private ErrorOr<Updated> Set(FieldEntryDraft draft)
     {
         var valid = draft.SourceStageId is null
-            ? draft.BackfillPoints is > 0 && draft.Place is null && !draft.ViaOverride
+            ? draft.BackfillPoints is > 0 && draft.Place is null
             : draft.Place is > 0 && draft.BackfillPoints is null;
 
         if (!valid)

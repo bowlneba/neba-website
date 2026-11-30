@@ -7,20 +7,22 @@ public static class SeriesAdvancementViewModelFactory
     public const int ValidVersion = 0;
     public const int ValidTargetField = 8;
 
-    /// <summary>Version 0 with one Pending Qualifying Stage, no positions and no Backfill date.</summary>
+    /// <summary>Version 0 with one Pending Qualifying Stage, no positions and no point list.</summary>
     internal static SeriesAdvancementViewModel Create(
         int? version = null,
-        DateOnly? backfillAsOf = null,
         int? targetField = null,
         IReadOnlyList<StageAdvancementViewModel>? stages = null,
-        IReadOnlyList<PositionViewModel>? positions = null)
+        IReadOnlyList<PositionViewModel>? positions = null,
+        AdvancementFinaleViewModel? finale = null,
+        PointsListViewModel? pointsList = null)
         => new()
         {
             Version = version ?? ValidVersion,
-            BackfillAsOf = backfillAsOf,
+            PointsList = pointsList,
             TargetField = targetField ?? ValidTargetField,
             Stages = stages ?? [StageAdvancementViewModelFactory.Create()],
             Positions = positions ?? [],
+            Finale = finale,
         };
 
     internal static IReadOnlyCollection<SeriesAdvancementViewModel> Bogus(int count, int? seed = null)
@@ -33,7 +35,6 @@ public static class SeriesAdvancementViewModelFactory
 
         return [.. Enumerable.Range(0, count).Select(_ => Create(
             version: faker.Random.Int(0, 50),
-            backfillAsOf: faker.Date.PastDateOnly(1),
             targetField: faker.Random.Int(1, 64),
             stages: StageAdvancementViewModelFactory.Bogus(faker.Random.Int(1, 6), faker.Random.Int()),
             positions: PositionViewModelFactory.Bogus(faker.Random.Int(0, 6), faker.Random.Int())))];

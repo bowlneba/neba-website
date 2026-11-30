@@ -11,7 +11,7 @@ public sealed class SeriesAdvancementMappingTests
     private static readonly IReadOnlyDictionary<DateTimeOffset, DateTimeOffset> NoLocalTimes
         = new Dictionary<DateTimeOffset, DateTimeOffset>();
 
-    private static readonly AdvancementAccess ViewAndManage = new(CanView: true, CanManage: true);
+    private static readonly AdvancementAccess ViewAndManage = new(CanView: true, CanEdit: true, CanManage: true, CanMakeOfficial: true);
 
     private const string OtherStageId = "01JBQ5Y7K3M9N2P4R6T8V0W1X6";
 
@@ -54,24 +54,46 @@ public sealed class SeriesAdvancementMappingTests
         model.Positions.Select(p => p.BowlerId).ShouldBe(["first", "second", "third"]);
     }
 
-    [Fact(DisplayName = "Advancement should carry the version, the Backfill date and the target field")]
+    [Fact(DisplayName = "Advancement should carry the version and the target field")]
     public void AdvancementToViewModel_ShouldCarryScalars()
     {
         // Arrange
-        var backfillAsOf = new DateOnly(2025, 6, 14);
-        var response = SeriesAdvancementResponseFactory.Create(version: 31, backfillAsOf: backfillAsOf, targetField: 24);
+        var response = SeriesAdvancementResponseFactory.Create(version: 31, targetField: 24);
 
         // Act
         var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
 
         // Assert
         model.Version.ShouldBe(31);
-        model.BackfillAsOf.ShouldBe(backfillAsOf);
         model.TargetField.ShouldBe(24);
     }
 
-    [Fact(DisplayName = "Advancement should keep a missing Backfill date null")]
-    public void AdvancementToViewModel_ShouldKeepBackfillAsOfNull()
+    [Theory(DisplayName = "Advancement should let a manager clear a calculated point list bowler only, and only while Computed")]
+    [InlineData(true, "Computed", true, TestDisplayName = "canManage true, status Computed, canClear true")]
+    [InlineData(false, "Computed", false, TestDisplayName = "canManage false, status Computed, canClear false")]
+    [InlineData(true, "Official", false, TestDisplayName = "canManage true, status Official, canClear false")]
+    public void AdvancementToViewModel_ShouldMapThePointsList(bool canManage, string status, bool canClear)
+    {
+        // Arrange
+        var response = SeriesAdvancementResponseFactory.Create(pointsList: PointsListResponseFactory.Create(
+            status: status,
+            entries: [PointsListEntryResponseFactory.Create("calculated"), PointsListEntryResponseFactory.Create("picked")],
+            overrides: [PointsListOverrideResponseFactory.Create(bowlerId: "picked")]));
+
+        // Act
+        var list = response.ToViewModel(new AdvancementAccess(CanView: true, CanEdit: true, canManage, CanMakeOfficial: false), NoLocalTimes).PointsList;
+
+        // Assert
+        list.ShouldNotBeNull();
+        list.CanChange.ShouldBe(canClear);
+        list.Entries.Single(e => e.BowlerId == "calculated").CanClear.ShouldBe(canClear);
+        list.Entries.Single(e => e.BowlerId == "picked").CanClear.ShouldBeFalse();
+        list.CanRecompute.ShouldBeTrue();
+        list.Overrides.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Advancement should keep a missing point list null")]
+    public void AdvancementToViewModel_ShouldKeepPointsListNull()
     {
         // Arrange
         var response = SeriesAdvancementResponseFactory.Create();
@@ -80,7 +102,7 @@ public sealed class SeriesAdvancementMappingTests
         var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
 
         // Assert
-        model.BackfillAsOf.ShouldBeNull();
+        model.PointsList.ShouldBeNull();
     }
 
     [Fact(DisplayName = "Advancement should map empty lists to empty lists")]
@@ -120,43 +142,7 @@ public sealed class SeriesAdvancementMappingTests
         stage.Outcomes.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "Advancement should flag only the last Qualifying Stage")]
-    public void AdvancementToViewModel_ShouldFlagLastQualifyingStage()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages:
-        [
-            StageAdvancementResponseFactory.Create(stageId: "placement", order: 4, kind: "Placement"),
-            StageAdvancementResponseFactory.Create(stageId: "q2", order: 2),
-            StageAdvancementResponseFactory.Create(stageId: "survivor", order: 3, kind: "Survivor"),
-            StageAdvancementResponseFactory.Create(stageId: "q1", order: 1),
-        ]);
-
-        // Act
-        var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
-
-        // Assert
-        model.Stages.Where(s => s.IsLastQualifying).Select(s => s.Id).ShouldBe(["q2"]);
-    }
-
-    [Fact(DisplayName = "Advancement should flag no Stage as last Qualifying when there is no Qualifying Stage")]
-    public void AdvancementToViewModel_ShouldFlagNoStage_WhenNoQualifyingStage()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages:
-        [
-            StageAdvancementResponseFactory.Create(stageId: "survivor", order: 1, kind: "Survivor"),
-            StageAdvancementResponseFactory.Create(stageId: "placement", order: 2, kind: "Placement"),
-        ]);
-
-        // Act
-        var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
-
-        // Assert
-        model.Stages.ShouldAllBe(s => !s.IsLastQualifying);
-    }
-
-    [Theory(DisplayName = "Advancement should set CanRecompute from CanView")]
+    [Theory(DisplayName = "Advancement should set CanRecompute from CanEdit")]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, false)]
@@ -170,7 +156,7 @@ public sealed class SeriesAdvancementMappingTests
         ]);
 
         // Act
-        var model = response.ToViewModel(new AdvancementAccess(canView, canManage), NoLocalTimes);
+        var model = response.ToViewModel(new AdvancementAccess(canView, canView, canManage, false), NoLocalTimes);
 
         // Assert
         model.Stages.ShouldAllBe(s => s.CanRecompute == canView);
@@ -187,7 +173,7 @@ public sealed class SeriesAdvancementMappingTests
         var response = SeriesAdvancementResponseFactory.Create(stages: [StageAdvancementResponseFactory.Create(kind: kind)]);
 
         // Act
-        var stage = response.ToViewModel(new AdvancementAccess(canView, CanManage: false), NoLocalTimes).Stages.Single();
+        var stage = response.ToViewModel(new AdvancementAccess(canView, canView, CanManage: false, CanMakeOfficial: false), NoLocalTimes).Stages.Single();
 
         // Assert
         stage.CanPickSquad.ShouldBe(expected);
@@ -207,7 +193,7 @@ public sealed class SeriesAdvancementMappingTests
         var response = SeriesAdvancementResponseFactory.Create(stages: [StageAdvancementResponseFactory.Create(kind: kind, status: status)]);
 
         // Act
-        var stage = response.ToViewModel(new AdvancementAccess(canView, canManage), NoLocalTimes).Stages.Single();
+        var stage = response.ToViewModel(new AdvancementAccess(canView, canView, canManage, false), NoLocalTimes).Stages.Single();
 
         // Assert
         stage.CanAddOverride.ShouldBe(expected);
@@ -229,42 +215,6 @@ public sealed class SeriesAdvancementMappingTests
 
         // Assert
         entry.CanClear.ShouldBeTrue();
-    }
-
-    [Fact(DisplayName = "Advancement should not let a manager clear a Backfill entry")]
-    public void AdvancementToViewModel_ShouldNotAllowClear_ForBackfillEntry()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages:
-        [
-            StageAdvancementResponseFactory.Create(stageId: "q1", status: "Computed",
-                entries: [FieldEntryResponseFactory.Create(sourceStageId: null)]),
-        ]);
-
-        // Act
-        var entry = response.ToViewModel(ViewAndManage, NoLocalTimes).Stages.Single().Entries.Single();
-
-        // Assert
-        entry.CanClear.ShouldBeFalse();
-        entry.IsBackfill.ShouldBeTrue();
-    }
-
-    [Fact(DisplayName = "Advancement should not let a manager clear an entry another Stage produced")]
-    public void AdvancementToViewModel_ShouldNotAllowClear_ForEntryFromAnotherStage()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages:
-        [
-            StageAdvancementResponseFactory.Create(stageId: "q2", status: "Computed",
-                entries: [FieldEntryResponseFactory.Create(sourceStageId: "q1")]),
-        ]);
-
-        // Act
-        var entry = response.ToViewModel(ViewAndManage, NoLocalTimes).Stages.Single().Entries.Single();
-
-        // Assert
-        entry.CanClear.ShouldBeFalse();
-        entry.IsBackfill.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "Advancement should not let a manager clear an entry an override added")]
@@ -299,7 +249,7 @@ public sealed class SeriesAdvancementMappingTests
         ]);
 
         // Act
-        var entry = response.ToViewModel(new AdvancementAccess(CanView: true, canManage), NoLocalTimes).Stages.Single().Entries.Single();
+        var entry = response.ToViewModel(new AdvancementAccess(CanView: true, CanEdit: true, canManage, CanMakeOfficial: false), NoLocalTimes).Stages.Single().Entries.Single();
 
         // Assert
         entry.CanClear.ShouldBeFalse();
@@ -313,7 +263,7 @@ public sealed class SeriesAdvancementMappingTests
         [
             StageAdvancementResponseFactory.Create(entries:
             [
-                FieldEntryResponseFactory.Create(bowlerId: "b1", bowlerName: "Ann Lee", sourceStageId: null, backfillPoints: 77),
+                FieldEntryResponseFactory.Create(bowlerId: "b1", bowlerName: "Ann Lee", sourceStageId: "q1", place: 4),
             ]),
         ]);
 
@@ -323,57 +273,42 @@ public sealed class SeriesAdvancementMappingTests
         // Assert
         entry.BowlerId.ShouldBe("b1");
         entry.BowlerName.ShouldBe("Ann Lee");
-        entry.SourceStageId.ShouldBeNull();
-        entry.Place.ShouldBeNull();
-        entry.BackfillPoints.ShouldBe(77);
+        entry.SourceStageId.ShouldBe("q1");
+        entry.Place.ShouldBe(4);
         entry.ViaOverride.ShouldBeFalse();
     }
 
-    [Fact(DisplayName = "Advancement should convert the official due time through the local times")]
-    public void AdvancementToViewModel_ShouldConvertOfficialDueAt()
+    [Theory(DisplayName = "Advancement should allow Mark official only when the viewer may and the API says the Stage is ready")]
+    [InlineData(true, true, true, TestDisplayName = "viewer may and tournament is ready")]
+    [InlineData(true, false, false, TestDisplayName = "viewer may but tournament is not ready")]
+    [InlineData(false, true, false, TestDisplayName = "viewer may not but tournament is ready")]
+    [InlineData(false, false, false, TestDisplayName = "viewer may not and tournament is not ready")]
+    public void AdvancementToViewModel_ShouldSetCanMakeOfficial(bool canMakeOfficial, bool ready, bool expected)
     {
         // Arrange
-        var utc = new DateTimeOffset(2025, 7, 12, 19, 15, 0, TimeSpan.Zero);
-        var local = new DateTimeOffset(2025, 7, 12, 15, 15, 0, TimeSpan.FromHours(-4));
-        var response = SeriesAdvancementResponseFactory.Create(stages: [StageAdvancementResponseFactory.Create(officialDueAt: utc)]);
-        var localTimes = new Dictionary<DateTimeOffset, DateTimeOffset> { [utc] = local };
+        var response = SeriesAdvancementResponseFactory.Create(stages: [StageAdvancementResponseFactory.Create(canMakeOfficial: ready)]);
+        var access = new AdvancementAccess(CanView: true, CanEdit: false, CanManage: false, CanMakeOfficial: canMakeOfficial);
 
         // Act
-        var stage = response.ToViewModel(ViewAndManage, localTimes).Stages.Single();
+        var stage = response.ToViewModel(access, NoLocalTimes).Stages.Single();
 
         // Assert
-        stage.OfficialDueAt.ShouldNotBeNull();
-        stage.OfficialDueAt.Value.Offset.ShouldBe(TimeSpan.FromHours(-4));
-        stage.OfficialDueAt.Value.DateTime.ShouldBe(new DateTime(2025, 7, 12, 15, 15, 0, DateTimeKind.Unspecified));
+        stage.CanMakeOfficial.ShouldBe(expected);
     }
 
-    [Fact(DisplayName = "Advancement should pass the UTC official due time through when the local times lack it")]
-    public void AdvancementToViewModel_ShouldPassUtcThrough_WhenDueTimeMissingFromLocalTimes()
+    [Fact(DisplayName = "Advancement should not allow Recompute or Pick squad for a viewer who cannot edit the Series")]
+    public void AdvancementToViewModel_ShouldNotAllowEditActions_WithoutCanEdit()
     {
         // Arrange
-        var utc = new DateTimeOffset(2025, 7, 12, 19, 15, 0, TimeSpan.Zero);
-        var response = SeriesAdvancementResponseFactory.Create(stages: [StageAdvancementResponseFactory.Create(officialDueAt: utc)]);
+        var response = SeriesAdvancementResponseFactory.Create(stages: [StageAdvancementResponseFactory.Create(kind: "Survivor")]);
+        var access = new AdvancementAccess(CanView: true, CanEdit: false, CanManage: false, CanMakeOfficial: true);
 
         // Act
-        var stage = response.ToViewModel(ViewAndManage, NoLocalTimes).Stages.Single();
+        var stage = response.ToViewModel(access, NoLocalTimes).Stages.Single();
 
         // Assert
-        stage.OfficialDueAt.ShouldNotBeNull();
-        stage.OfficialDueAt.Value.Offset.ShouldBe(TimeSpan.Zero);
-        stage.OfficialDueAt.Value.DateTime.ShouldBe(new DateTime(2025, 7, 12, 19, 15, 0, DateTimeKind.Unspecified));
-    }
-
-    [Fact(DisplayName = "Advancement should keep a missing official due time null")]
-    public void AdvancementToViewModel_ShouldKeepOfficialDueAtNull()
-    {
-        // Arrange
-        var response = SeriesAdvancementResponseFactory.Create(stages: [StageAdvancementResponseFactory.Create()]);
-
-        // Act
-        var stage = response.ToViewModel(ViewAndManage, NoLocalTimes).Stages.Single();
-
-        // Assert
-        stage.OfficialDueAt.ShouldBeNull();
+        stage.CanRecompute.ShouldBeFalse();
+        stage.CanPickSquad.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "Advancement should convert an override's created time through the local times")]
@@ -505,8 +440,81 @@ public sealed class SeriesAdvancementMappingTests
 
         // Assert
         positions.Count.ShouldBe(2);
-        positions[0].ShouldBe(new PositionViewModel("b1", "Ann Lee", 1, true, true));
-        positions[1].ShouldBe(new PositionViewModel("b2", "Bo Chen", 2, false, null));
+        positions[0].ShouldBe(new PositionViewModel("b1", "Ann Lee", 1, true, true, ComputedPosition: 1));
+        positions[1].ShouldBe(new PositionViewModel("b2", "Bo Chen", 2, false, null, ComputedPosition: 2));
+    }
+
+    [Fact(DisplayName = "Advancement should map the payout fields of each position and the Finale's state")]
+    public void AdvancementToViewModel_ShouldMapPayoutsAndFinale()
+    {
+        // Arrange
+        var officialAt = new DateTimeOffset(2025, 9, 27, 20, 0, 0, TimeSpan.Zero);
+        var response = SeriesAdvancementResponseFactory.Create(
+            positions:
+            [
+                SeriesPositionResponseFactory.Create(
+                    bowlerId: "b1", position: 4, isFinalist: true, computedPosition: 5, finalePosition: 2,
+                    settledBy: PayoutSteps.Finale, prizeAmount: 500m, paidAmount: 475m),
+            ],
+            finale: AdvancementFinaleResponseFactory.Create(6, officialAt, canReplace: true, canEnterOrder: true, canMarkOfficial: true));
+
+        // Act
+        var model = response.ToViewModel(ViewAndManage, NoLocalTimes);
+
+        // Assert
+        var position = model.Positions.Single();
+        position.ComputedPosition.ShouldBe(5);
+        position.FinalePosition.ShouldBe(2);
+        position.SettledBy.ShouldBe(PayoutSteps.Finale);
+        position.PrizeAmount.ShouldBe(500m);
+        position.PaidAmount.ShouldBe(475m);
+        position.PayPosition.ShouldBe(2);
+        position.IsReplaced.ShouldBeTrue();
+        model.Finale.ShouldBe(new AdvancementFinaleViewModel(6, officialAt, true, true, true));
+        model.IsFinaleOfficial.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "Advancers should map the saved amounts and the Champion")]
+    public void AdvancersToViewModel_ShouldMapAmountsAndChampion()
+    {
+        // Arrange
+        var response = SeriesAdvancersResponseFactory.Create(
+            [StageAdvancersResponseFactory.Create("p1", 1, "Placement",
+                [AdvancerResponseFactory.Create("b1", "Dave Smith", position: 1, bowled: true, isFinalist: false, amount: 175.50m)])],
+            SeriesChampionResponseFactory.Create("b1", "Dave Smith"));
+
+        // Act
+        var model = response.ToViewModel();
+
+        // Assert
+        model.Champion.ShouldBe(new SeriesChampionViewModel("b1", "Dave Smith"));
+        model.Standings.Single().Amount.ShouldBe(175.50m);
+        model.Standings.Single().Position.ShouldBe(1);
+    }
+
+    [Theory(DisplayName = "Standings should hide a finalist's place and amount until the Finale is Official, then use the finishing order")]
+    [InlineData(false, TestDisplayName = "Finale not Official")]
+    [InlineData(true, TestDisplayName = "Finale Official")]
+    public void Standings_ShouldFollowTheFinale(bool official)
+    {
+        // Arrange
+        var model = SeriesAdvancementViewModelFactory.Create(
+            positions:
+            [
+                PositionViewModelFactory.Create(bowlerId: "seed1", position: 1, isFinalist: true, finalePosition: 2, paidAmount: 100m),
+                PositionViewModelFactory.Create(bowlerId: "seed2", position: 2, isFinalist: true, finalePosition: 1, paidAmount: 200m),
+                PositionViewModelFactory.Create(bowlerId: "seed3", position: 3, isFinalist: false, paidAmount: 50m),
+            ],
+            finale: AdvancementFinaleViewModelFactory.Create(
+                2, official ? new DateTimeOffset(2025, 9, 27, 0, 0, 0, TimeSpan.Zero) : null));
+
+        // Act
+        var standings = model.Standings();
+
+        // Assert
+        standings.Select(r => r.BowlerId).ShouldBe(official ? ["seed2", "seed1", "seed3"] : ["seed1", "seed2", "seed3"]);
+        standings.Select(r => r.Position).ShouldBe(official ? [1, 2, 3] : [null, null, 3]);
+        standings.Select(r => r.Amount).ShouldBe(official ? [200m, 100m, 50m] : [null, null, 50m]);
     }
 
     // ---- SeriesAdvancementResponse.Instants ----
@@ -515,30 +523,29 @@ public sealed class SeriesAdvancementMappingTests
     public void Instants_ShouldListEachInstantOnce()
     {
         // Arrange
-        var due = new DateTimeOffset(2025, 7, 12, 19, 15, 0, TimeSpan.Zero);
-        var otherDue = new DateTimeOffset(2025, 7, 13, 19, 15, 0, TimeSpan.Zero);
         var created = new DateTimeOffset(2025, 3, 25, 12, 0, 0, TimeSpan.Zero);
+        var later = new DateTimeOffset(2025, 3, 26, 12, 0, 0, TimeSpan.Zero);
         var response = SeriesAdvancementResponseFactory.Create(stages:
         [
-            StageAdvancementResponseFactory.Create(stageId: "a", order: 1, officialDueAt: due, overrides:
+            StageAdvancementResponseFactory.Create(stageId: "a", order: 1, overrides:
             [
                 StageOverrideResponseFactory.Create(overrideId: "o1", createdAt: created),
                 StageOverrideResponseFactory.Create(overrideId: "o2", createdAt: created),
             ]),
-            StageAdvancementResponseFactory.Create(stageId: "b", order: 2, officialDueAt: due),
-            StageAdvancementResponseFactory.Create(stageId: "c", order: 3, officialDueAt: otherDue),
+            StageAdvancementResponseFactory.Create(stageId: "b", order: 2),
+            StageAdvancementResponseFactory.Create(stageId: "c", order: 3, overrides: [StageOverrideResponseFactory.Create(overrideId: "o3", createdAt: later)]),
         ]);
 
         // Act
         var instants = response.Instants();
 
         // Assert
-        instants.Count.ShouldBe(3);
-        instants.ShouldBe([due, otherDue, created], ignoreOrder: true);
+        instants.Count.ShouldBe(2);
+        instants.ShouldBe([created, later], ignoreOrder: true);
     }
 
-    [Fact(DisplayName = "Instants should skip a Stage without an official due time")]
-    public void Instants_ShouldSkipNullOfficialDueAt()
+    [Fact(DisplayName = "Instants should be empty for a Stage without overrides")]
+    public void Instants_ShouldSkipStagesWithoutOverrides()
     {
         // Arrange
         var response = SeriesAdvancementResponseFactory.Create(stages: [StageAdvancementResponseFactory.Create(overrides: [])]);

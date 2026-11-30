@@ -33,7 +33,7 @@ test.describe('create-series help screenshots', () => {
 
     await page.locator('#series-name').fill('2027 Vincent Hall Memorial Series');
     for (let index = 0; index < 3; index++) {
-      await page.getByRole('button', { name: '+ Add Stage' }).click();
+      await page.getByRole('button', { name: '+ Add tournament' }).click();
     }
 
     await page.locator('#stage-0-kind').selectOption('Qualifying');

@@ -48,8 +48,6 @@ public sealed class SeriesSquadTests
         stage.SquadDesignation!.IsResolved.ShouldBeTrue();
         stage.SquadDesignation.SquadId.ShouldBe(squadId);
         stage.Status.ShouldBe(StageStatus.Computed);
-        harness.Series.HasStageResolvedTo(squadId).ShouldBeTrue();
-        harness.Series.HasStageResolvedTo(SquadId.New()).ShouldBeFalse();
     }
 
     [Fact(DisplayName = "Advance should match the start time to the minute and ignore seconds")]
@@ -180,7 +178,7 @@ public sealed class SeriesSquadTests
     {
         // Arrange
         var harness = SurvivorHarness().Advanced();
-        _ = harness.MakeDueOfficial();
+        _ = harness.MakeReadyOfficial();
         var stage = harness.Stage(2);
         var storedOutcomes = Outcomes(stage);
         harness.SetSquads(2, []);
@@ -244,7 +242,7 @@ public sealed class SeriesSquadTests
         var designated = harness.Tournament(2).Squads.Single();
         var other = SquadLike(harness, new TimeOnly(18, 0), reverseTotals: true);
         harness.SetSquads(2, [designated, other]).Advanced();
-        _ = harness.MakeDueOfficial();
+        _ = harness.MakeReadyOfficial();
         var before = Outcomes(harness.Stage(2));
 
         // Act

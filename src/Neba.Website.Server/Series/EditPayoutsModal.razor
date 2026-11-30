@@ -1,0 +1,109 @@
+@using ErrorOr
+@using Neba.Api.Contracts.Series
+
+<DirtyFormGuard IsDirty="@(Model?.IsChanged == true)" />
+
+<ConfirmActionModal IsOpen="@_isDiscardOpen"
+                    Title="Discard changes?"
+                    Message="You have not saved this change. Closing now loses what you typed."
+                    ConfirmLabel="Discard"
+                    CancelLabel="Keep editing"
+                    OnConfirm="ConfirmDiscardAsync"
+                    OnCancel="@(() => _isDiscardOpen = false)" />
+
+<NebaModal IsOpen="@(Model is not null)" OnClose="@HandleCloseAsync" Title="Edit payouts" MaxWidth="480px" CompactSize="true">
+    <ChildContent>
+        @if (Model is not null)
+        {
+            <p>Change what a bowler was paid, for example to split a tie. Positions and the prize fund stay as they are.</p>
+            @if (_error is not null)
+            {
+                <NebaAlert Severity="NotifySeverity.Error" Title="Couldn't save the payouts" Message="@_error" />
+            }
+            @* The callback re-renders this pop-up, so Save and the guard follow what is typed. *@
+            <SeriesPayoutList Model="@Model" Label="Payout amounts" Editable="true" BaseLabel="Was" ShowDifference="true"
+                              OnChanged="@(() => { })" />
+        }
+    </ChildContent>
+    <FooterContent>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="neba-btn neba-btn-secondary" disabled="@_isSubmitting" @onclick="HandleCloseAsync">Cancel</button>
+            <button type="button" class="neba-btn neba-btn-primary" data-testid="edit-payouts-save" disabled="@(!CanSave)" @onclick="SaveAsync">
+                @(_isSubmitting ? "Saving..." : "Save payouts")
+            </button>
+        </div>
+    </FooterContent>
+</NebaModal>
+
+@code {
+    /// <summary>Null while closed. The page builds a new one on each open.</summary>
+    [Parameter]
+    public PayoutAmountsFormModel? Model { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<IReadOnlyList<SeriesPayoutAmountInput>, Task<ErrorOr<Success>>> OnSubmitRequestedAsync { get; set; } = default!;
+
+    private bool _isSubmitting;
+    private string? _error;
+    private PayoutAmountsFormModel? _shown;
+
+    private bool CanSave => !_isSubmitting && Model is { IsChanged: true, HasInvalid: false };
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(Model, _shown))
+        {
+            _shown = Model;
+            _error = null;
+            _isDiscardOpen = false;
+        }
+    }
+
+    private bool _isDiscardOpen;
+
+    private Task HandleCloseAsync()
+    {
+        if (_isSubmitting)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Model?.IsChanged == true)
+        {
+            _isDiscardOpen = true;
+            return Task.CompletedTask;
+        }
+
+        return OnClose.InvokeAsync();
+    }
+
+    private Task ConfirmDiscardAsync()
+    {
+        _isDiscardOpen = false;
+        return OnClose.InvokeAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!CanSave || Model!.ChangedAmounts() is not { Count: > 0 } amounts)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        _error = null;
+        var result = await OnSubmitRequestedAsync(amounts);
+        _isSubmitting = false;
+
+        if (result.IsError)
+        {
+            _error = result.FirstError.Description;
+            return;
+        }
+
+        await OnClose.InvokeAsync();
+    }
+}

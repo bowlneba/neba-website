@@ -1,0 +1,12 @@
+﻿{
+  SeriesId: 01KCAWE182W1582CHX03S76BR4,
+  Kind: {
+    Name: Add,
+    Value: 1
+  },
+  BowlerId: 01FMJHV5MRM9GX19ZWX0APF57C,
+  Points: 18,
+  Reason: Natus praesentium magnam aut quisquam beatae fugit sint.,
+  CallerUserId: 01M7XPMPJMC55SRJYQBHJPK7M8,
+  Version: 6
+}

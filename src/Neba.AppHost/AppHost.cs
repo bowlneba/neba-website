@@ -9,6 +9,8 @@ using Azure.Provisioning.KeyVault;
 using Azure.Provisioning.PostgreSql;
 using Azure.Provisioning.Storage;
 
+using Microsoft.Extensions.Hosting;
+
 using Neba.AppHost;
 
 // WithDisplayOrder is experimental in Aspire 17.
@@ -42,6 +44,9 @@ var database = postgres.AddDatabase("bowlneba");
 // Postgres auth as the api - so no DB credentials are needed here or in CD. See
 // .github/workflows/cd.yml for how these are triggered as Azure Container App Jobs.
 const string migrationServiceDirectory = "../Neba.MigrationService/";
+
+// The vault name parameter every handwritten Bicep template that touches a Key Vault declares.
+const string keyVaultNameParameter = "keyVaultName";
 
 var appMigrations = builder.AddDotnetProject(MigrationPipelineStep.AppMigrationsJob, migrationServiceDirectory)
     .WithArgs("app")
@@ -156,11 +161,8 @@ if (builder.ExecutionContext.IsPublishMode)
 
     var keyVault = builder.AddAzureKeyVault("keyvault");
 
-    // The CD pipeline's "Seed Key Vault secrets" step (cd.yml) writes secrets directly into this
-    // vault via `az keyvault secret set`, using the same service principal that runs the deploy.
-    // That principal only holds subscription-level Contributor/User Access Administrator,
-    // neither of which grants Key Vault data-plane access on an RBAC-authorized vault - so
-    // without an explicit data role here, the seed step fails with 403 Forbidden.
+    // Secrets Officer for the deploy principal on this vault only. `aspire deploy` writes secrets
+    // through ARM and does not need it, so the role and the parameter can go in a later change.
     var deployPrincipalId = builder.AddParameter("deployPrincipalId");
 
     keyVault.ConfigureInfrastructure(infra =>
@@ -173,6 +175,42 @@ if (builder.ExecutionContext.IsPublishMode)
             "deploy_pipeline");
         infra.Add(roleAssignment);
     });
+
+    // A second vault for encryption keys of sensitive data (docs/adr/0011). Only api references it:
+    // web holds Crypto User and Secrets User on the whole "keyvault" and loads every secret there,
+    // so anything in that vault is readable by web. The deploy principal gets no role on it, so it
+    // cannot read the hash key or the passphrase back.
+    var piiVault = builder.AddAzureKeyVault("piivault");
+    piiVault.ConfigureInfrastructure(infra =>
+    {
+        // Losing the key loses the data, so production cannot purge the vault. Staging must, so
+        // that destroy-staging.yml can free the vault name. Azure cannot turn this off again.
+        if (builder.Environment.IsProduction())
+        {
+            infra.GetProvisionableResources().OfType<KeyVaultService>().Single().Properties.EnablePurgeProtection = true;
+        }
+    });
+
+    // As with "secrets" below, every workflow that deploys (cd, staging, hotfix) must map these.
+    // Never change the hash key once hashes are stored: they would no longer match.
+    (string SecretName, string ParameterName)[] piiSecrets =
+    [
+        ("Encryption--Keys--BowlerPii--HashKey", "bowlerPiiHashKey"),
+        ("Legacy--SsnPassphrase", "legacySsnPassphrase"),
+    ];
+
+    foreach (var (secretName, parameterName) in piiSecrets)
+    {
+        piiVault.AddSecret($"{parameterName}Secret", secretName, builder.AddParameter(parameterName, secret: true).Resource);
+    }
+
+    var bowlerPiiKey = builder.AddBicepTemplate("bowlerpiikey", "bowlerpii-key.bicep")
+        .WithParameter(keyVaultNameParameter, piiVault.Resource.NameOutputReference);
+
+    // Only piivault is audited: it guards the keys for sensitive data.
+    builder.AddBicepTemplate("piivaultaudit", "piivault-audit.bicep")
+        .WithParameter(keyVaultNameParameter, piiVault.Resource.NameOutputReference)
+        .WithParameter("workspaceId", workspace.Resource.WorkspaceId);
 
     // App secrets, written to the vault by the deploy (the Key Vault secret names are what the
     // apps read as configuration keys, so they must not change). Each value arrives as a secret
@@ -220,19 +258,23 @@ if (builder.ExecutionContext.IsPublishMode)
     // resource exists for Key Vault keys (only secrets), so - same as maps.bicep below - this
     // is a handwritten Bicep template.
     var dataProtectionKey = builder.AddBicepTemplate("dataprotectionkey", "dataprotectionkey.bicep")
-        .WithParameter("keyVaultName", keyVault.Resource.NameOutputReference);
+        .WithParameter(keyVaultNameParameter, keyVault.Resource.NameOutputReference);
 
     api
         .WithReference(appInsights)
         .WithReference(keyVault)
         .WithRoleAssignments(keyVault, KeyVaultBuiltInRole.KeyVaultSecretsUser, KeyVaultBuiltInRole.KeyVaultCryptoUser)
-        .WithEnvironment("DataProtection__KeyVaultKeyUri", dataProtectionKey.GetOutput("keyUri"));
+        .WithEnvironment("DataProtection__KeyVaultKeyUri", dataProtectionKey.GetOutput("keyUri"))
+        .WithReference(piiVault)
+        // Crypto Service Encryption User reads, wraps and unwraps; Crypto User could also change keys.
+        .WithRoleAssignments(piiVault, KeyVaultBuiltInRole.KeyVaultSecretsUser, KeyVaultBuiltInRole.KeyVaultCryptoServiceEncryptionUser)
+        .WithEnvironment("Encryption__Keys__BowlerPii__KeyVaultKeyUri", bowlerPiiKey.GetOutput("keyUriWithVersion"));
 
     // No Aspire.Hosting.Azure.Maps / Azure.Provisioning.Maps package exists, so the Maps
     // account is provisioned via a handwritten Bicep template. See maps.bicep and issue #28
     // for why this stays on subscription-key auth (via Key Vault) instead of managed identity.
     var maps = builder.AddBicepTemplate("maps", "maps.bicep")
-        .WithParameter("keyVaultName", keyVault.Resource.NameOutputReference);
+        .WithParameter(keyVaultNameParameter, keyVault.Resource.NameOutputReference);
 
     web
         .WithReference(appInsights)

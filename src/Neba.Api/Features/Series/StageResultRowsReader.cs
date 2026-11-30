@@ -9,9 +9,11 @@ namespace Neba.Api.Features.Series;
 
 internal sealed record StageResultPickRow(BowlerId BowlerId, Name BowlerName, int Place);
 
+internal sealed record HistoricalStageResultRow(TournamentId TournamentId, BowlerId BowlerId, Name BowlerName, int Place);
+
 internal static class StageResultRowsReader
 {
-    /// <summary>Null when the Series or Stage does not exist. An empty list means the tournament has no results yet.</summary>
+    /// <summary>Null when the Series or Stage does not exist. Rows without a place (team results not yet grouped) are left out. An empty list means the tournament has no placed results yet.</summary>
     public static async Task<IReadOnlyList<StageResultPickRow>?> ReadAsync(
         AppDbContext appDbContext, SeriesId seriesId, SeriesStageId stageId, CancellationToken cancellationToken)
     {
@@ -22,17 +24,49 @@ internal static class StageResultRowsReader
             .Select(s => new { s.TournamentId })
             .SingleOrDefaultAsync(cancellationToken);
 
-        return stage is null
-            ? null
-            : await appDbContext.Tournaments.AsNoTracking()
+        if (stage is null)
+        {
+            return null;
+        }
+
+        var rows = await appDbContext.Tournaments.AsNoTracking()
                 .Where(tournament => tournament.Id == stage.TournamentId)
-                .SelectMany(tournament => tournament.Results)
+                .SelectMany(tournament => tournament.Results.Where(result => result.Place > 0))
                 .OrderBy(result => result.Place)
                 .ThenBy(result => result.Bowler.Name.LastName)
                 .ThenBy(result => result.Bowler.Name.FirstName)
                 .Select(result => new StageResultPickRow(result.BowlerId, result.Bowler.Name, result.Place))
                 .ToListAsync(cancellationToken);
+
+        if (rows.Count > 0 || await appDbContext.Tournaments.AsNoTracking()
+                .AnyAsync(tournament => tournament.Id == stage.TournamentId && tournament.Results.Any(), cancellationToken))
+        {
+            return rows;
+        }
+
+        var historical = await ReadHistoricalAsync(appDbContext, [stage.TournamentId], cancellationToken);
+
+        return [.. historical
+            .Where(row => row.Place > 0)
+            .OrderBy(row => row.Place)
+            .ThenBy(row => row.BowlerName.LastName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(row => row.BowlerName.FirstName, StringComparer.OrdinalIgnoreCase)
+            .Select(row => new StageResultPickRow(row.BowlerId, row.BowlerName, row.Place))];
     }
+
+    /// <summary>
+    /// Pre-2026 results of the tournaments, for a caller that found no website results for them. A blank historical place
+    /// reads as 0, which means no real place.
+    /// </summary>
+    public static async Task<IReadOnlyList<HistoricalStageResultRow>> ReadHistoricalAsync(
+        AppDbContext appDbContext, IReadOnlyCollection<TournamentId> tournamentIds, CancellationToken cancellationToken)
+        => tournamentIds.Count == 0
+            ? []
+            : await appDbContext.HistoricalTournamentResults.AsNoTracking()
+                .Where(result => tournamentIds.Contains(result.Tournament.Id))
+                .Select(result => new HistoricalStageResultRow(
+                    result.Tournament.Id, result.Bowler.Id, result.Bowler.Name, result.Place ?? 0))
+                .ToListAsync(cancellationToken);
 
     /// <summary>The place of every bowler in each of the tournaments, in one query. A tournament with no results has no entry.</summary>
     public static async Task<ILookup<TournamentId, StageResultRow>> ReadForTournamentsAsync(

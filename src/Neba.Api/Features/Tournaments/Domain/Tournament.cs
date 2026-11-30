@@ -21,6 +21,11 @@ public sealed class Tournament
     : AggregateRoot
 {
     /// <summary>
+    /// The number of distinct tournaments in the Invitational's season a bowler must have a result in to be Invitational eligible.
+    /// </summary>
+    public const int InvitationalEligibilityThreshold = 3;
+
+    /// <summary>
     /// Gets the unique identifier for this tournament.
     /// </summary>
     public required TournamentId Id { get; init; }
@@ -401,7 +406,9 @@ public sealed class Tournament
             return error;
         }
 
-        if (startDate != StartDate || endDate != EndDate || tournamentType != TournamentType)
+        // Season and stats eligibility decide whether the tournament may still date a Series' point list.
+        if (startDate != StartDate || endDate != EndDate || tournamentType != TournamentType
+            || seasonId != SeasonId || statsEligible != StatsEligible)
         {
             RaiseChanged();
         }
@@ -488,6 +495,18 @@ public sealed class Tournament
         _sponsors.Add(sponsor.Value);
 
         return Result.Success;
+    }
+
+    /// <summary>
+    /// Changes an attached sponsor's amount; returns an error if the sponsor isn't attached or the amount is negative.
+    /// </summary>
+    public ErrorOr<Success> ChangeSponsorAmount(SponsorId sponsorId, decimal sponsorshipAmount)
+    {
+        var sponsor = _sponsors.SingleOrDefault(tournamentSponsor => tournamentSponsor.SponsorId == sponsorId);
+
+        return sponsor is null
+            ? TournamentErrors.SponsorNotAttached(sponsorId)
+            : sponsor.ChangeSponsorshipAmount(sponsorshipAmount);
     }
 
     /// <summary>
