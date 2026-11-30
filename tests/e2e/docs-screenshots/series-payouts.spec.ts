@@ -126,6 +126,12 @@ test.describe('series-payouts help screenshots', () => {
     await page.screenshot({ path: shot('public-final'), animations: 'disabled' });
   });
 
+  test('the Series list with a Champion', async ({ page }) => {
+    await gotoInteractive(page, '/series');
+    await expect(page.locator('.series-champion-pill')).toBeVisible();
+    await page.screenshot({ path: shot('public-series-list'), animations: 'disabled' });
+  });
+
   test('changing an official finishing order', async ({ page }) => {
     await open(page, MOCK_FINALE_DONE_ID);
     await page.getByTestId('finale-order').click();

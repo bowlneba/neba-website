@@ -138,6 +138,21 @@ public sealed class NavMenuTests : IDisposable
         }
     }
 
+    [Fact(DisplayName = "Tournament Rules should follow Schedule with a divider only before the Series link")]
+    public void Render_ShouldOrderTournamentsMenu_WhenRendered()
+    {
+        // Arrange
+
+        // Act
+        var cut = _ctx.Render<NavMenu>();
+
+        // Assert
+        var menu = cut.Find("a.neba-dropdown-link[href='series']").ParentElement!;
+        menu.Children
+            .Select(child => child.GetAttribute("href") ?? child.ClassName)
+            .ShouldBe(["tournaments", "tournaments/rules", "neba-dropdown-divider", "series"]);
+    }
+
     [Fact(DisplayName = "Hall of Fame should be a dropdown with Inductees and Points Standings links")]
     public void Render_ShouldRenderHallOfFameDropdown_WhenRendered()
     {

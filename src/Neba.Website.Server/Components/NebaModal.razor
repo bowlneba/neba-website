@@ -175,6 +175,13 @@
     [Parameter]
     public string? AriaLabelledById { get; set; }
 
+    /// <summary>
+    /// Whether opening focuses the first field. Set false when the dialog's main action is not a field, so
+    /// focus stays on the dialog and a phone keyboard does not open.
+    /// </summary>
+    [Parameter]
+    public bool FocusFirstField { get; set; } = true;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -203,7 +210,7 @@
 
         if (isOpen && !wasOpen)
         {
-            await _module.InvokeVoidAsync("focusDialog", _dialogElement);
+            await _module.InvokeVoidAsync("focusDialog", _dialogElement, FocusFirstField);
             await _module.InvokeVoidAsync("enableFocusTrap", _dialogElement);
         }
         else if (!isOpen)

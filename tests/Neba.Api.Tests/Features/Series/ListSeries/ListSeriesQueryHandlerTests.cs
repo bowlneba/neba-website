@@ -238,4 +238,20 @@ public sealed class ListSeriesQueryHandlerTests(AppDbContextFixture fixture)
         // Assert
         result.Single().ChampionName.ShouldBe(expected);
     }
+
+    [Fact(DisplayName = "HandleAsync should name no Champion while the Placement Round is not Official")]
+    public async Task HandleAsync_ShouldNameNoChampion_WhenPlacementIsNotOfficial()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct);
+        scenario.Series.Positions.ShouldNotBeEmpty();
+        var handler = CreateHandler(At(2025, 12, 15));
+
+        // Act
+        var result = await handler.HandleAsync(new ListSeriesQuery(), ct);
+
+        // Assert
+        result.Single().ChampionName.ShouldBeNull();
+    }
 }

@@ -25,6 +25,7 @@ public sealed record SeriesSummaryResponse
     public Uri? LogoUrl { get; init; }
 
     /// <summary>The Series Champion's name; null until decided.</summary>
+    /// <example>Jane Doe</example>
     public string? ChampionName { get; init; }
 
     /// <summary>The tournament id of every Series tournament, in order.</summary>

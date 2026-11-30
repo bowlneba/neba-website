@@ -1,7 +1,9 @@
 using Neba.Api.Compliance;
 using Neba.Api.Contracts.Compliance;
+using Neba.Api.Contracts.Sponsors.CreateSponsor;
 using Neba.Api.Security.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Sponsors;
 
 namespace Neba.Api.Tests.Compliance;
 
@@ -53,6 +55,24 @@ public sealed class AuditPayloadScrubberTests
 
         // Assert
         result.ShouldNotContainKey(nameof(TestPayload.PrivateSsn));
+    }
+
+    [Fact(DisplayName = "Scrub should mask every personal field of a sponsor contact")]
+    public void Scrub_ShouldMaskContactFields_WhenSourceIsSponsorContactInput()
+    {
+        // Arrange
+        var contact = SponsorContactInputFactory.Create(
+            name: "Quentin", phoneNumber: "8605550199", extension: "42", email: "q@a.com");
+
+        // Act
+        var result = AuditPayloadScrubber.Scrub(contact);
+
+        // Assert
+        result[nameof(SponsorContactInput.Name)].ShouldBe("Q******");
+        result[nameof(SponsorContactInput.PhoneNumber)].ShouldBe("8*********");
+        result[nameof(SponsorContactInput.Extension)].ShouldBe("4*");
+        result[nameof(SponsorContactInput.Email)].ShouldBe("q******");
+        result[nameof(SponsorContactInput.PhoneNumberType)].ShouldBe(contact.PhoneNumberType);
     }
 
     [Fact(DisplayName = "Scrub should star-mask personal string properties")]

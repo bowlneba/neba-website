@@ -222,6 +222,8 @@ public sealed class SeriesListTests : IDisposable
         cut.FindAll(".series-champion-pill").Count.ShouldBe(2);
         cut.Find(".series-current__champion").TextContent.ShouldContain("Jane Doe");
         cut.Find(".series-past__champion").TextContent.ShouldContain("John Roe");
+        cut.FindAll(".series-champion-pill .sr-only").Select(label => label.TextContent)
+            .ShouldBe(["Series Champion:", "Series Champion:"]);
         cut.FindAll(".series-current__next").ShouldBeEmpty();
     }
 }

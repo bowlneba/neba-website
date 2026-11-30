@@ -54,9 +54,9 @@ internal static class AuditColumnClassification
                 continue;
             }
 
-            // Shadow properties are keys EF adds itself. They carry no attribute and no inherited
-            // classification, so a record still says which owner a row belongs to.
-            var sensitivity = property.IsShadowProperty()
+            // A shadow key is one EF adds itself. It takes no inherited classification, so a record
+            // still says which owner a row belongs to. Any other shadow property inherits.
+            var sensitivity = property.IsShadowProperty() && (property.IsKey() || property.IsForeignKey())
                 ? AuditSensitivity.Public
                 : Strictest(inherited, Of(property.PropertyInfo));
 

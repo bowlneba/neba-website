@@ -4,7 +4,9 @@ using Audit.Core;
 using Audit.EntityFramework;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Auditing;
 using Neba.TestFactory.Attributes;
@@ -137,6 +139,38 @@ public sealed class AuditEnrichmentActionTests
         entry.PrimaryKey["id"].ShouldBe("[redacted]");
         entry.Changes[0].OriginalValue.ShouldBe("[redacted]");
         entry.Changes[0].NewValue.ShouldBe("[redacted]");
+    }
+
+    [Fact(DisplayName = "Enrich redacts every value and logs a warning when an entry cannot be scrubbed")]
+    public void Enrich_ShouldRedactAndWarn_WhenScrubbingThrows()
+    {
+        // Arrange - the first read of the columns throws; the fallback's read succeeds.
+        var logger = new FakeLogger<AuditEnrichmentAction>();
+        var sut = new AuditEnrichmentAction(new HttpContextAccessor(), logger);
+        var columnValues = new Mock<IDictionary<string, object>>(MockBehavior.Strict);
+        columnValues.SetupSequence(values => values.Keys)
+            .Throws<InvalidOperationException>()
+            .Returns(["email"]);
+        columnValues.Setup(values => values["email"]).Returns("pat@example.com");
+        columnValues.SetupSet(values => values["email"] = "[redacted]");
+        var auditEvent = new AuditEventEntityFramework
+        {
+            CustomFields = [],
+            EntityFrameworkEvent = new EntityFrameworkEvent
+            {
+                Entries = [new EventEntry { Name = "Sponsor", ColumnValues = columnValues.Object }]
+            }
+        };
+
+        // Act
+        sut.Enrich(auditEvent);
+
+        // Assert
+        columnValues.VerifySet(values => values["email"] = "[redacted]", Times.Once);
+        var record = logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Warning);
+        record.Message.ShouldContain("Sponsor");
+        record.Exception.ShouldBeOfType<InvalidOperationException>();
     }
 
     [Fact(DisplayName = "Enrich replaces a failed event's error text with the failure summary")]

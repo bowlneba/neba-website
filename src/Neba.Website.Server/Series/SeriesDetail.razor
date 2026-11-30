@@ -322,7 +322,7 @@ else
                     }
                     @if (_advancement.Positions.Any(p => p.IsReplaced))
                     {
-                        <li>Finalist replacements: @string.Join(", ", _advancement.Positions.Where(p => p.IsReplaced).Select(p => p.BowlerName))</li>
+                        <li>Finalist replacements: @string.Join("; ", _advancement.Positions.Where(p => p.IsReplaced).Select(p => p.BowlerName))</li>
                     }
                     @if (_advancement.Positions.Any(p => p.FinalePosition is not null))
                     {

@@ -70,13 +70,18 @@ const fieldSelector = [
  * Leaves focus alone when it is already inside: this call crosses the circuit, so the user may have started
  * typing in a field, and taking focus then would lose their input.
  * @param {HTMLElement | null} dialog - The dialog element.
+ * @param {boolean} [focusField] - False to leave focus on the dialog itself.
  */
-export function focusDialog(dialog) {
+export function focusDialog(dialog, focusField = true) {
     if (!dialog || dialog.contains(document.activeElement)) {
         return;
     }
 
     focusElement(dialog);
+
+    if (!focusField) {
+        return;
+    }
 
     if (!isLoading(dialog)) {
         focusFirstField(dialog);

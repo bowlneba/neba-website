@@ -36,10 +36,16 @@ public sealed class AuditClassificationIntegrationTests(AppDbContextFixture fixt
 
     private readonly PooledAuditSaveChangesInterceptor _auditInterceptor = new();
 
+    private IAuditDataProvider _previousDataProvider = null!;
+    private EventCreationPolicy _previousCreationPolicy;
+
     private List<string> _writes = null!;
 
     public async ValueTask InitializeAsync()
     {
+        _previousDataProvider = Audit.Core.Configuration.DataProvider;
+        _previousCreationPolicy = Audit.Core.Configuration.CreationPolicy;
+
         await fixture.ResetAsync();
 
         _writes = RecordWrites();
@@ -54,15 +60,17 @@ public sealed class AuditClassificationIntegrationTests(AppDbContextFixture fixt
     public ValueTask DisposeAsync()
     {
         Audit.Core.Configuration.ResetCustomActions();
+        Audit.Core.Configuration.DataProvider = _previousDataProvider;
+        Audit.Core.Configuration.CreationPolicy = _previousCreationPolicy;
 
         return ValueTask.CompletedTask;
     }
 
     [Theory(DisplayName = "Bowler audit writes should never hold a raw date of birth")]
-    [InlineData("Insert")]
-    [InlineData("Update")]
-    [InlineData("Delete")]
-    public async Task SaveChanges_ShouldMaskDateOfBirth(string action)
+    [InlineData("Insert", TestDisplayName = "Insert")]
+    [InlineData("Update", TestDisplayName = "Update")]
+    [InlineData("Delete", TestDisplayName = "Delete")]
+    public async Task SaveChanges_ShouldMaskDateOfBirth_WhenBowlerChanges(string action)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -103,10 +111,10 @@ public sealed class AuditClassificationIntegrationTests(AppDbContextFixture fixt
     }
 
     [Theory(DisplayName = "Sponsor audit writes should never hold a raw contact value")]
-    [InlineData("Insert")]
-    [InlineData("Update")]
-    [InlineData("Delete")]
-    public async Task SaveChanges_ShouldMaskSponsorContact(string action)
+    [InlineData("Insert", TestDisplayName = "Insert")]
+    [InlineData("Update", TestDisplayName = "Update")]
+    [InlineData("Delete", TestDisplayName = "Delete")]
+    public async Task SaveChanges_ShouldMaskSponsorContact_WhenSponsorChanges(string action)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -146,7 +154,7 @@ public sealed class AuditClassificationIntegrationTests(AppDbContextFixture fixt
     }
 
     [Fact(DisplayName = "A change to the sponsor contact alone should write one record")]
-    public async Task SaveChanges_ShouldRecordContactOnlyUpdate()
+    public async Task SaveChanges_ShouldWriteOneRecord_WhenOnlyContactChanges()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -169,7 +177,7 @@ public sealed class AuditClassificationIntegrationTests(AppDbContextFixture fixt
     }
 
     [Fact(DisplayName = "A change to a complex property alone should list the changed column")]
-    public async Task SaveChanges_ShouldRecordComplexOnlyUpdate()
+    public async Task SaveChanges_ShouldListColumn_WhenOnlyComplexPropertyChanges()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -192,7 +200,7 @@ public sealed class AuditClassificationIntegrationTests(AppDbContextFixture fixt
     }
 
     [Fact(DisplayName = "A failed save should record the error code and constraint without message text")]
-    public async Task SaveChanges_ShouldSummarizeFailure_WithoutMessageText()
+    public async Task SaveChanges_ShouldSummarizeFailure_WhenSaveFails()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;

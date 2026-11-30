@@ -300,7 +300,8 @@ public sealed class PooledAuditSaveChangesInterceptorTests : IDisposable
         interceptor.SaveChangesFailed(CreateErrorEventData(context, exception));
 
         // Assert
-        _dataProvider.GetAllEvents().ShouldHaveSingleItem();
+        _dataProvider.GetAllEvents().ShouldHaveSingleItem()
+            .CustomFields["FailureSummary"].ToString().ShouldBe(nameof(InvalidOperationException));
 
         // Scope was removed after the first SaveChangesFailed call, so a second call is a no-op.
         interceptor.SaveChangesFailed(CreateErrorEventData(context, exception));
@@ -326,5 +327,42 @@ public sealed class PooledAuditSaveChangesInterceptorTests : IDisposable
         // Scope was removed after the first SaveChangesFailedAsync call, so a second call is a no-op.
         await interceptor.SaveChangesFailedAsync(CreateErrorEventData(context, exception), TestContext.Current.CancellationToken);
         _dataProvider.GetAllEvents().Count.ShouldBe(1);
+    }
+
+    // ── Nothing to audit: the state is registered but there is no scope ──
+
+    [Fact(DisplayName = "SaveChangesFailed does not throw when nothing audited changed (sync)")]
+    public void SaveChangesFailed_WhenNothingAuditedChanged_DoesNotThrow()
+    {
+        // Arrange
+        var interceptor = new PooledAuditSaveChangesInterceptor();
+        using var context = CreateContext();
+        interceptor.SavingChanges(CreateSavingEventData(context), default);
+
+        // Act
+        var exception = Record.Exception(()
+            => interceptor.SaveChangesFailed(CreateErrorEventData(context, new InvalidOperationException())));
+
+        // Assert
+        exception.ShouldBeNull();
+        _dataProvider.GetAllEvents().ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SaveChangesFailedAsync does not throw when nothing audited changed (async)")]
+    public async Task SaveChangesFailedAsync_WhenNothingAuditedChanged_DoesNotThrow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var interceptor = new PooledAuditSaveChangesInterceptor();
+        await using var context = CreateContext();
+        await interceptor.SavingChangesAsync(CreateSavingEventData(context), default, ct);
+
+        // Act
+        var exception = await Record.ExceptionAsync(()
+            => interceptor.SaveChangesFailedAsync(CreateErrorEventData(context, new InvalidOperationException()), ct));
+
+        // Assert
+        exception.ShouldBeNull();
+        _dataProvider.GetAllEvents().ShouldBeEmpty();
     }
 }

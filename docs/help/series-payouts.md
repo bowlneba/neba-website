@@ -142,6 +142,8 @@ A Recompute that reaches an official Placement Round clears its saved payouts, f
 
 Once there is a Series Champion, the Series list also shows their name beside the Series, for both current and past Series.
 
+![The Series list with a past Series showing its Champion](images/series-payouts/public-series-list.png)
+
 ### The prize fund card
 
 Everyone, staff included, sees a **Prize fund** card with the note "Prize fund is subject to change until results are official."

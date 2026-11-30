@@ -25,11 +25,17 @@ public sealed class SecurityDbContextAuditIntegrationTests(SecurityDbContextFixt
 {
     private readonly PooledAuditSaveChangesInterceptor _auditInterceptor = new();
 
+    private IAuditDataProvider _previousDataProvider = null!;
+    private EventCreationPolicy _previousCreationPolicy;
+
     private InMemoryDataProvider _securityProvider = null!;
     private InMemoryDataProvider _defaultProvider = null!;
 
     public async ValueTask InitializeAsync()
     {
+        _previousDataProvider = Audit.Core.Configuration.DataProvider;
+        _previousCreationPolicy = Audit.Core.Configuration.CreationPolicy;
+
         await securityDbContextFixture.ResetAsync();
 
         _securityProvider = new InMemoryDataProvider();
@@ -49,6 +55,9 @@ public sealed class SecurityDbContextAuditIntegrationTests(SecurityDbContextFixt
     public ValueTask DisposeAsync()
     {
         Audit.Core.Configuration.ResetCustomActions();
+        Audit.Core.Configuration.DataProvider = _previousDataProvider;
+        Audit.Core.Configuration.CreationPolicy = _previousCreationPolicy;
+
         return ValueTask.CompletedTask;
     }
 
@@ -93,10 +102,10 @@ public sealed class SecurityDbContextAuditIntegrationTests(SecurityDbContextFixt
     }
 
     [Theory(DisplayName = "Security audit writes should never hold a raw email, hash or stamp")]
-    [InlineData("Insert")]
-    [InlineData("Update")]
-    [InlineData("Delete")]
-    public async Task SaveChanges_ShouldNeverRecordRawSecrets(string action)
+    [InlineData("Insert", TestDisplayName = "Insert")]
+    [InlineData("Update", TestDisplayName = "Update")]
+    [InlineData("Delete", TestDisplayName = "Delete")]
+    public async Task SaveChanges_ShouldNeverRecordRawSecrets_WhenUserChanges(string action)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;

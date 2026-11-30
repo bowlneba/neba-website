@@ -25,7 +25,9 @@ public sealed class AuditColumnClassificationTests
     [Fact(DisplayName = "A property attribute should classify its column")]
     public void For_ShouldClassifyColumn_FromPropertyAttribute()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var columns = ColumnsOf<Member>();
 
         // Assert
@@ -37,7 +39,9 @@ public sealed class AuditColumnClassificationTests
     [Fact(DisplayName = "An owned navigation attribute should cover its columns but not its shadow key")]
     public void For_ShouldInheritFromOwnedNavigation_ExceptForShadowKey()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var columns = ColumnsOf<Contact>();
 
         // Assert
@@ -48,7 +52,9 @@ public sealed class AuditColumnClassificationTests
     [Fact(DisplayName = "A nested owned type should inherit from the top navigation")]
     public void For_ShouldInheritFromTopNavigation_WhenOwnedTypeIsNested()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var columns = ColumnsOf<Line>();
 
         // Assert
@@ -58,7 +64,9 @@ public sealed class AuditColumnClassificationTests
     [Fact(DisplayName = "Private should beat an inherited personal classification")]
     public void For_ShouldPreferPrivate_OverInheritedPersonal()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var columns = ColumnsOf<Contact>();
 
         // Assert
@@ -68,7 +76,9 @@ public sealed class AuditColumnClassificationTests
     [Fact(DisplayName = "A complex property attribute should cover columns two levels down")]
     public void For_ShouldInheritFromComplexProperty_AtDepthTwo()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var columns = ColumnsOf<Member>();
 
         // Assert
@@ -79,12 +89,26 @@ public sealed class AuditColumnClassificationTests
     [Fact(DisplayName = "Both columns of an encrypted value should be private")]
     public void For_ShouldClassifyEncryptedValueColumns_AsPrivate()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var columns = ColumnsOf<EncryptedValue<BowlerPii>>();
 
         // Assert
         columns["ssn_encrypted"].ShouldBe(AuditSensitivity.Private);
         columns["ssn_hash"].ShouldBe(AuditSensitivity.Private);
+    }
+
+    [Fact(DisplayName = "A shadow property that is not a key should inherit the owner's classification")]
+    public void For_ShouldInherit_WhenShadowPropertyIsNotAKey()
+    {
+        // Arrange
+
+        // Act
+        var columns = ColumnsOf<Contact>();
+
+        // Assert
+        columns["Note"].ShouldBe(AuditSensitivity.Personal);
     }
 
     private sealed class Member
@@ -145,6 +169,7 @@ public sealed class AuditColumnClassificationTests
                 {
                     // Its own table, so the shadow key is a column apart from the owner's id.
                     contact.ToTable("member_contacts");
+                    contact.Property<string>("Note");
                     contact.OwnsOne(c => c.Line);
                 });
                 member.ComplexProperty(m => m.Home, home => home.ComplexProperty(h => h.Region));

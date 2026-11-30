@@ -83,6 +83,9 @@ internal sealed class ListSeriesQueryHandler(AppDbContext appDbContext, IFileSto
         })];
     }
 
+    // Far above the real count (at most two rows per Series). Newest Series come first if it is ever reached.
+    private const int MaxChampionRows = 1000;
+
     // Only position 1 rows can be a Champion; the shared rule picks which of them is.
     private async Task<Dictionary<SeriesId, string>> ChampionNamesAsync(CancellationToken cancellationToken)
     {
@@ -98,6 +101,8 @@ internal sealed class ListSeriesQueryHandler(AppDbContext appDbContext, IFileSto
                 position.Bowler.Name,
             })
             .Where(x => x.Position == 1 || x.FinalePosition == 1)
+            .OrderByDescending(x => x.SeriesId)
+            .Take(MaxChampionRows)
             .ToListAsync(cancellationToken);
 
         return leaders

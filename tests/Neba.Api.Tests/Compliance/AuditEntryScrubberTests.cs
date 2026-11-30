@@ -116,9 +116,9 @@ public sealed class AuditEntryScrubberTests
     }
 
     [Theory(DisplayName = "Apply should give the same result when run twice")]
-    [InlineData((int)AuditSensitivity.Public)]
-    [InlineData((int)AuditSensitivity.Personal)]
-    [InlineData((int)AuditSensitivity.Private)]
+    [InlineData((int)AuditSensitivity.Public, TestDisplayName = "Public")]
+    [InlineData((int)AuditSensitivity.Personal, TestDisplayName = "Personal")]
+    [InlineData((int)AuditSensitivity.Private, TestDisplayName = "Private")]
     public void Apply_ShouldBeRepeatable_WhenRunTwice(int sensitivity)
     {
         // Arrange

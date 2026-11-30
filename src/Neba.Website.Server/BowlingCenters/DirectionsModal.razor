@@ -4,7 +4,7 @@
 @inject ILogger<DirectionsModal> Logger
 
 <NebaModal IsOpen="@IsOpen" OnClose="@HandleClose" Title="@($"Directions to {State.SelectedCenterName}")"
-           MaxWidth="700px">
+           MaxWidth="700px" FocusFirstField="false">
     <ChildContent>
         @if (State.Mode == MapMode.DirectionsPreview)
         {

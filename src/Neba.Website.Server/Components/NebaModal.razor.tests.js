@@ -165,6 +165,24 @@ describe('NebaModal', () => {
             expect(document.activeElement.id).toBe('first');
         });
 
+        test('should focus the first field when the busy flag is turned off in place', async () => {
+            const dialog = buildForm('<div aria-busy="true"></div><textarea id="first"></textarea>');
+            focusDialog(dialog);
+
+            dialog.querySelector('[aria-busy]').setAttribute('aria-busy', 'false');
+            await Promise.resolve();
+
+            expect(document.activeElement.id).toBe('first');
+        });
+
+        test('should leave focus on the dialog when told not to focus a field', () => {
+            const dialog = buildForm('<input id="first" type="text">');
+
+            focusDialog(dialog, false);
+
+            expect(document.activeElement).toBe(dialog);
+        });
+
         test('should not move focus after loading when the user has moved it', async () => {
             const dialog = buildForm('<div aria-busy="true"></div><textarea id="chosen"></textarea>');
             focusDialog(dialog);
