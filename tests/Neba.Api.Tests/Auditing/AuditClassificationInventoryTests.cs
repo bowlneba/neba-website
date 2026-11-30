@@ -21,11 +21,11 @@ public sealed class AuditClassificationInventoryTests
             .UseNpgsql("Host=unused").UseSnakeCaseNamingConvention().Options);
 
     [Fact(DisplayName = "Every entity and audited column should match the approved classification inventory")]
-    public Task Inventory_ShouldMatchApprovedClassifications()
+    public async Task Inventory_ShouldMatchApprovedClassifications()
     {
         // Arrange
-        using var app = AppContext();
-        using var security = SecurityContext();
+        await using var app = AppContext();
+        await using var security = SecurityContext();
 
         // Act
         var inventory = Describe("app", app.Model, AuditingConfiguration.AppDbContextAuditedTypes)
@@ -33,7 +33,7 @@ public sealed class AuditClassificationInventoryTests
             .ToList();
 
         // Assert
-        return Verify(inventory);
+        await Verify(inventory);
     }
 
     [Fact(DisplayName = "Every owned type of an audited entity should be audited")]

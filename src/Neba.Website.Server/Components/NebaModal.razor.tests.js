@@ -18,6 +18,15 @@ function buildDialog() {
     return { dialog, input };
 }
 
+function buildForm(html) {
+    const dialog = document.createElement('div');
+    dialog.tabIndex = -1;
+    dialog.innerHTML = `<button>Close</button><div class="neba-modal-body">${html}</div>`;
+    document.body.appendChild(dialog);
+    dialog.querySelectorAll('input, textarea, select, button').forEach(makeVisible);
+    return dialog;
+}
+
 describe('NebaModal', () => {
     beforeEach(() => {
         document.body.innerHTML = '';
@@ -122,15 +131,6 @@ describe('NebaModal', () => {
         test('should return early without throwing when the dialog is null', () => {
             expect(() => focusDialog(null)).not.toThrow();
         });
-
-        function buildForm(html) {
-            const dialog = document.createElement('div');
-            dialog.tabIndex = -1;
-            dialog.innerHTML = `<button>Close</button><div class="neba-modal-body">${html}</div>`;
-            document.body.appendChild(dialog);
-            dialog.querySelectorAll('input, textarea, select, button').forEach(makeVisible);
-            return dialog;
-        }
 
         test('should focus the first field in the body', () => {
             const dialog = buildForm('<input type="radio"><input id="first" type="text"><textarea></textarea>');

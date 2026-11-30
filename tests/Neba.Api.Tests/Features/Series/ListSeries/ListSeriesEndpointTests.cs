@@ -33,7 +33,7 @@ public sealed class ListSeriesEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var next = SeriesNextStageDtoFactory.Create(kind: "Survivor", tournamentName: "Lang's");
-        var withNext = SeriesSummaryDtoFactory.Create(name: "With", championName: "Jane Doe", logoUrl: new Uri("https://example.com/l.png"), stageTournamentIds: [TournamentId.New(), TournamentId.New()], nextStage: next);
+        var withNext = SeriesSummaryDtoFactory.Create(name: "With", logoUrl: new Uri("https://example.com/l.png"), stageTournamentIds: [TournamentId.New(), TournamentId.New()], nextStage: next, championName: "Jane Doe");
         var withoutNext = SeriesSummaryDtoFactory.Create(name: "Without");
 
         var handler = new Mock<IQueryHandler<ListSeriesQuery, IReadOnlyCollection<SeriesSummaryDto>>>(MockBehavior.Strict);

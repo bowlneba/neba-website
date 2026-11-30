@@ -20,7 +20,7 @@ public sealed class SearchBowlersEndpointTests
         var id = BowlerId.New();
         IReadOnlyCollection<BowlerSearchSummary> summaries =
         [
-            new() { Id = id, Name = NameFactory.Create(firstName: "David", lastName: "Smith", nickname: "Dave", suffix: NameSuffix.Jr), UsbcId = "4821-09317" },
+            new() { Id = id, Name = NameFactory.Create(firstName: "David", lastName: "Smith", suffix: NameSuffix.Jr, nickname: "Dave"), UsbcId = "4821-09317" },
             new() { Id = BowlerId.New(), Name = NameFactory.Create(firstName: "Dana", lastName: "Smith") }
         ];
         SearchBowlersQuery? captured = null;

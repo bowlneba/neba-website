@@ -222,12 +222,12 @@ public sealed class AuditClassificationIntegrationTests(AppDbContextFixture fixt
 
     private static Sponsor CreateSponsor()
         => SponsorFactory.Create(
+            businessAddress: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates),
+            businessEmail: EmailAddressFactory.Create(BusinessEmail),
             sponsorContact: ContactInfoFactory.Create(
                 name: ContactName,
                 phone: PhoneNumberFactory.Create(number: ContactNumber),
-                email: EmailAddressFactory.Create(ContactEmail)),
-            businessAddress: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates),
-            businessEmail: EmailAddressFactory.Create(BusinessEmail));
+                email: EmailAddressFactory.Create(ContactEmail)));
 
     private static bool HoldsNoRawContactValue(string json)
         => !json.Contains(ContactName, StringComparison.Ordinal)

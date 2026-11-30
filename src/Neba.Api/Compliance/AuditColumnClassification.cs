@@ -90,14 +90,12 @@ internal static class AuditColumnClassification
             return AuditSensitivity.Public;
         }
 
-        if (property.GetCustomAttribute<PrivateDataAttribute>() is not null)
+        return property switch
         {
-            return AuditSensitivity.Private;
-        }
-
-        return property.GetCustomAttribute<PersonalDataAttribute>() is not null
-            ? AuditSensitivity.Personal
-            : AuditSensitivity.Public;
+            _ when property.GetCustomAttribute<PrivateDataAttribute>() is not null => AuditSensitivity.Private,
+            _ when property.GetCustomAttribute<PersonalDataAttribute>() is not null => AuditSensitivity.Personal,
+            _ => AuditSensitivity.Public
+        };
     }
 
     private static AuditSensitivity Strictest(AuditSensitivity first, AuditSensitivity second)

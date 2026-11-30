@@ -36,17 +36,12 @@ internal static class AuditEntryScrubber
     }
 
     private static object? Value(string column, object? value, IReadOnlyDictionary<string, AuditSensitivity> columns)
-    {
-        if (!columns.TryGetValue(column, out var sensitivity))
-        {
-            return Redacted;
-        }
-
-        return sensitivity switch
-        {
-            AuditSensitivity.Public => value,
-            AuditSensitivity.Personal => AuditMask.Apply(value),
-            _ => Redacted
-        };
-    }
+        => !columns.TryGetValue(column, out var sensitivity)
+            ? Redacted
+            : sensitivity switch
+            {
+                AuditSensitivity.Public => value,
+                AuditSensitivity.Personal => AuditMask.Apply(value),
+                _ => Redacted
+            };
 }

@@ -72,7 +72,7 @@ public sealed class SeriesListTests : IDisposable
     }
 
     private static SeriesSummaryResponse Current(string id = "current", string? champion = null, SeriesNextStageResponse? next = null)
-        => SeriesSummaryResponseFactory.Create(id: id, name: "2025 Series", seasonEndDate: new DateOnly(2025, 12, 31), championName: champion, nextStage: next);
+        => SeriesSummaryResponseFactory.Create(id: id, name: "2025 Series", seasonEndDate: new DateOnly(2025, 12, 31), nextStage: next, championName: champion);
 
     private static SeriesSummaryResponse Past(string id = "past", string? champion = null)
         => SeriesSummaryResponseFactory.Create(
