@@ -49,10 +49,9 @@ internal static class AuditPayloadScrubber
                 continue;
             }
 
-            if (property.GetCustomAttribute<PersonalDataAttribute>() is not null
-                && value is string stringValue)
+            if (property.GetCustomAttribute<PersonalDataAttribute>() is not null)
             {
-                result[property.Name] = Mask(stringValue);
+                result[property.Name] = AuditMask.Apply(value);
 
                 continue;
             }
@@ -106,13 +105,10 @@ internal static class AuditPayloadScrubber
             || underlyingType == typeof(decimal)
             || underlyingType == typeof(DateTime)
             || underlyingType == typeof(DateTimeOffset)
+            || underlyingType == typeof(DateOnly)
+            || underlyingType == typeof(TimeOnly)
             || underlyingType == typeof(Guid)
             || underlyingType == typeof(TimeSpan)
             || underlyingType == typeof(Ulid);
     }
-
-    private static string Mask(string value)
-        => string.IsNullOrEmpty(value)
-            ? value
-            : $"{value[0]}{new string('*', value.Length - 1)}";
 }

@@ -103,8 +103,8 @@ public sealed class AuditPayloadScrubberTests
         result[nameof(TestPayload.PersonalEmail)].ShouldBeNull();
     }
 
-    [Fact(DisplayName = "Scrub should pass through non-string personal-data values unmasked")]
-    public void Scrub_ShouldPassThroughValue_WhenPersonalPropertyIsNotAString()
+    [Fact(DisplayName = "Scrub should replace non-string personal-data values with a fixed mask")]
+    public void Scrub_ShouldMaskValue_WhenPersonalPropertyIsNotAString()
     {
         // Arrange
         var source = new TestPayload
@@ -116,7 +116,49 @@ public sealed class AuditPayloadScrubberTests
         var result = AuditPayloadScrubber.Scrub(source);
 
         // Assert
-        result[nameof(TestPayload.PersonalAge)].ShouldBe(34);
+        result[nameof(TestPayload.PersonalAge)].ShouldBe("***");
+    }
+
+    [Fact(DisplayName = "Scrub should replace a personal date with a fixed mask")]
+    public void Scrub_ShouldMaskValue_WhenPersonalPropertyIsADate()
+    {
+        // Arrange
+        var source = new TestPayload { PersonalDate = new DateOnly(1971, 3, 14) };
+
+        // Act
+        var result = AuditPayloadScrubber.Scrub(source);
+
+        // Assert
+        result[nameof(TestPayload.PersonalDate)].ShouldBe("***");
+    }
+
+    [Fact(DisplayName = "Scrub should mask a one-character personal value")]
+    public void Scrub_ShouldMaskValue_WhenPersonalPropertyValueIsOneCharacter()
+    {
+        // Arrange
+        var source = new TestPayload { PersonalEmail = "b" };
+
+        // Act
+        var result = AuditPayloadScrubber.Scrub(source);
+
+        // Assert
+        result[nameof(TestPayload.PersonalEmail)].ShouldBe("*");
+    }
+
+    [Fact(DisplayName = "Scrub should keep unclassified date and time values")]
+    public void Scrub_ShouldPassThroughValue_WhenPropertyIsAnUnclassifiedDateOrTime()
+    {
+        // Arrange
+        var date = new DateOnly(2026, 11, 30);
+        var time = new TimeOnly(13, 45);
+        var source = new TestPayload { Date = date, Time = time };
+
+        // Act
+        var result = AuditPayloadScrubber.Scrub(source);
+
+        // Assert
+        result[nameof(TestPayload.Date)].ShouldBe(date);
+        result[nameof(TestPayload.Time)].ShouldBe(time);
     }
 
     [Fact(DisplayName = "Scrub should recursively scrub nested complex properties")]
@@ -264,6 +306,13 @@ public sealed class AuditPayloadScrubberTests
 
         [PersonalData]
         public int PersonalAge { get; set; }
+
+        [PersonalData]
+        public DateOnly? PersonalDate { get; set; }
+
+        public DateOnly? Date { get; set; }
+
+        public TimeOnly? Time { get; set; }
 
         public Ulid UlidValue { get; set; }
     }
