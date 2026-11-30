@@ -1,6 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using System.Net.Sockets;
 
+using Audit.AzureStorageTables.Providers;
 using Audit.Core;
+using Audit.EntityFramework;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -415,5 +419,85 @@ public sealed class ResilientAuditDataProviderTests
 
         // Assert
         alerts.Select(a => a.Title).Order().ShouldBe(["Audit event insertion failed", "Audit event replacement failed"]);
+    }
+
+    // ── Failed-save time limit ───────────────────────────────────────────────
+
+    private static AuditEventEntityFramework EfEvent(string? errorMessage)
+        => new()
+        {
+            EventType = "EF:AppDbContext",
+            EntityFrameworkEvent = new EntityFrameworkEvent { ErrorMessage = errorMessage }
+        };
+
+    [Fact(DisplayName = "ReplaceEventAsync should give up on a failed save's audit write after the time limit")]
+    public async Task ReplaceEventAsync_ShouldGiveUp_WhenFailedSaveWriteOutlastsTheTimeLimit()
+    {
+        // Arrange
+        var auditEvent = EfEvent("DbUpdateException");
+        var inner = new Mock<IAuditDataProvider>(MockBehavior.Strict);
+        inner.Setup(p => p.ReplaceEventAsync("event-id", auditEvent, It.IsAny<CancellationToken>()))
+            .Returns<object, AuditEvent, CancellationToken>((_, _, token) => Task.Delay(Timeout.InfiniteTimeSpan, token));
+        var logger = new FakeLogger<ResilientAuditDataProvider>();
+        var notified = new TaskCompletionSource();
+        var timeProvider = new FakeTimeProvider();
+        var sut = new ResilientAuditDataProvider(inner.Object, CreateAwaitableDiscordNotifier(notified).Object, logger, timeProvider);
+
+        // Act
+        var write = sut.ReplaceEventAsync("event-id", auditEvent, TestContext.Current.CancellationToken);
+        timeProvider.Advance(ResilientAuditDataProvider.FailedSaveWriteTimeout);
+        await write.WaitAsync(NotifyWaitTimeout, TestContext.Current.CancellationToken);
+        await notified.Task.WaitAsync(NotifyWaitTimeout, TestContext.Current.CancellationToken);
+
+        // Assert
+        logger.Collector.LatestRecord.Level.ShouldBe(LogLevel.Warning);
+    }
+
+    [Fact(DisplayName = "ReplaceEventAsync should not limit the time of a successful save's audit write")]
+    public async Task ReplaceEventAsync_ShouldPassTheCallersToken_WhenTheSaveSucceeded()
+    {
+        // Arrange
+        var auditEvent = EfEvent(errorMessage: null);
+        var inner = new Mock<IAuditDataProvider>(MockBehavior.Strict);
+        inner.Setup(p => p.ReplaceEventAsync("event-id", auditEvent, TestContext.Current.CancellationToken))
+            .Returns(Task.CompletedTask)
+            .Verifiable();
+        var sut = new ResilientAuditDataProvider(
+            inner.Object,
+            CreateUnusedDiscordNotifier().Object,
+            new FakeLogger<ResilientAuditDataProvider>());
+
+        // Act
+        await sut.ReplaceEventAsync("event-id", auditEvent, TestContext.Current.CancellationToken);
+
+        // Assert
+        inner.Verify();
+    }
+
+    private static readonly string[] TableEventId = ["partition", "row"];
+
+    // The limit works only if the real Table Storage provider and its client honour the token.
+    [Fact(DisplayName = "ReplaceEventAsync should stop waiting on Table Storage that never answers, after a failed save")]
+    public async Task ReplaceEventAsync_ShouldStopWaiting_WhenTableStorageNeverAnswers()
+    {
+        // Arrange
+        using var silentStorage = new TcpListener(IPAddress.Loopback, 0);
+        silentStorage.Start();
+        var port = ((IPEndPoint)silentStorage.LocalEndpoint).Port;
+        var accountKey = Convert.ToBase64String(new byte[64]);
+        var tableStorage = new AzureTableDataProvider(config => config
+            .ConnectionString($"DefaultEndpointsProtocol=http;AccountName=audit;AccountKey={accountKey};TableEndpoint=http://127.0.0.1:{port}/audit;")
+            .TableName(_ => $"SilentStorage{port}")); // the provider caches clients by table name
+        var notified = new TaskCompletionSource();
+        var logger = new FakeLogger<ResilientAuditDataProvider>();
+        var sut = new ResilientAuditDataProvider(tableStorage, CreateAwaitableDiscordNotifier(notified).Object, logger);
+
+        // Act
+        await sut.ReplaceEventAsync(TableEventId, EfEvent("DbUpdateException"), TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+        await notified.Task.WaitAsync(NotifyWaitTimeout, TestContext.Current.CancellationToken);
+
+        // Assert
+        logger.Collector.LatestRecord.Exception.ShouldBeAssignableTo<OperationCanceledException>();
     }
 }

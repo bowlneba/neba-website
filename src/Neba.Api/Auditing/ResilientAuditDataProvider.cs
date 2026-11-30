@@ -1,4 +1,5 @@
 using Audit.Core;
+using Audit.EntityFramework;
 
 using Neba.Api.Compliance;
 using Neba.Api.Discord;
@@ -15,7 +16,8 @@ namespace Neba.Api.Auditing;
 /// <remarks>
 /// Every failure is logged. Discord alerts are limited to one per failure kind and event type per
 /// <see cref="AlertCooldown"/>, so a sustained storage outage does not post one message per audited
-/// operation.
+/// operation. After a failed save, the write that records the failure is abandoned after
+/// <see cref="FailedSaveWriteTimeout"/>.
 /// </remarks>
 internal sealed class ResilientAuditDataProvider(
         IAuditDataProvider inner,
@@ -25,6 +27,10 @@ internal sealed class ResilientAuditDataProvider(
     : AuditDataProvider
 {
     internal static readonly TimeSpan AlertCooldown = TimeSpan.FromMinutes(5);
+
+    // The caller of a failed save is waiting for its error, and has already waited on the first
+    // audit write. During a storage problem, do not hold them through the client's retries again.
+    internal static readonly TimeSpan FailedSaveWriteTimeout = TimeSpan.FromSeconds(2);
 
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
     private readonly Dictionary<(string Title, string EventType), DateTimeOffset> _lastAlertAt = [];
@@ -75,9 +81,16 @@ internal sealed class ResilientAuditDataProvider(
 
     public override async Task ReplaceEventAsync(object eventId, AuditEvent auditEvent, CancellationToken cancellationToken = default)
     {
+        using var timeLimit = auditEvent is AuditEventEntityFramework { EntityFrameworkEvent.ErrorMessage: not null }
+            ? new CancellationTokenSource(FailedSaveWriteTimeout, _timeProvider)
+            : null;
+        using var limited = timeLimit is null
+            ? null
+            : CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeLimit.Token);
+
         try
         {
-            await inner.ReplaceEventAsync(eventId, auditEvent, cancellationToken);
+            await inner.ReplaceEventAsync(eventId, auditEvent, limited?.Token ?? cancellationToken);
         }
         catch (Exception exception)
         {
