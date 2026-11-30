@@ -114,7 +114,7 @@ In commit 7, write the integration tests first and run them against the unchange
 - [x] 5. Classify audit columns from the EF model
 - [x] 6. Summarize a failed save for audit
 - [x] 7. Scrub every part of EF audit entries
-- [ ] 8. Guard the audit classification inventory
+- [x] 8. Guard the audit classification inventory
 - [ ] 9. Document audit classification
 
 ## Phase 1: API
