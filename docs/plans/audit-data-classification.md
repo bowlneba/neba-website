@@ -112,7 +112,7 @@ In commit 7, write the integration tests first and run them against the unchange
 - [x] 3. Mask personal values that are not text
 - [x] 4. Classify personal and private properties
 - [x] 5. Classify audit columns from the EF model
-- [ ] 6. Summarize a failed save for audit
+- [x] 6. Summarize a failed save for audit
 - [ ] 7. Scrub every part of EF audit entries
 - [ ] 8. Guard the audit classification inventory
 - [ ] 9. Document audit classification
@@ -435,11 +435,12 @@ internal static class AuditFailureSummary
 }
 ```
 
-`src/Neba.Api/Database/Interceptors/PooledAuditSaveChangesInterceptor.cs` (edit). In both `SaveChangesFailed` and `SaveChangesFailedAsync`, before the `EndSaveChanges` call:
+`src/Neba.Api/Database/Interceptors/PooledAuditSaveChangesInterceptor.cs` (edit). In both `SaveChangesFailed` and `SaveChangesFailedAsync`, call `SetFailureSummary(state, eventData.Exception)` before the `EndSaveChanges` call:
 
 ```csharp
 // BeginSaveChanges returns no scope when nothing audited changed.
-state.Scope?.SetCustomField(AuditFailureSummary.FieldName, AuditFailureSummary.From(eventData.Exception));
+private static void SetFailureSummary(ScopeState state, Exception exception)
+    => state.Scope?.SetCustomField(AuditFailureSummary.FieldName, AuditFailureSummary.From(exception));
 ```
 
 ### Configuration
