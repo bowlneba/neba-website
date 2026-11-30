@@ -63,6 +63,28 @@ public sealed class SearchBowlersQueryHandlerTests(AppDbContextFixture fixture)
         results.ShouldHaveSingleItem().Name.FirstName.ShouldBe("David");
     }
 
+    [Theory(DisplayName = "HandleAsync finds a bowler by the name with its suffix, with or without the comma")]
+    [InlineData("John Smith, Jr.", TestDisplayName = "Display name")]
+    [InlineData("john smith jr", TestDisplayName = "No comma or period")]
+    [InlineData("Smith, Jr", TestDisplayName = "Last name and suffix")]
+    [InlineData("Smith Jr", TestDisplayName = "Last name and suffix, no comma")]
+    [InlineData("Johnny Smith, Jr.", TestDisplayName = "Nickname with comma")]
+    [InlineData("Johnny Smith Jr", TestDisplayName = "Nickname without comma")]
+    public async Task HandleAsync_ShouldMatchNameWithSuffix(string text)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var junior = BowlerFactory.Create(name: NameFactory.Create(
+            firstName: "John", lastName: "Smith", suffix: NameSuffix.Jr, nickname: "Johnny"));
+        await SeedAsync(ct, junior, Bowler("John", "Smith", nickname: "Johnny"));
+
+        // Act
+        var results = await CreateHandler().HandleAsync(new SearchBowlersQuery { Name = text }, ct);
+
+        // Assert
+        results.ShouldHaveSingleItem().Name.Suffix.ShouldBe(NameSuffix.Jr);
+    }
+
     [Fact(DisplayName = "HandleAsync returns the USBC ID, and null when the bowler has none")]
     public async Task HandleAsync_ShouldReturnUsbcId()
     {

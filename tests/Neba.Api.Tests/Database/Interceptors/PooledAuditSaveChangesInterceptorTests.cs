@@ -329,6 +329,48 @@ public sealed class PooledAuditSaveChangesInterceptorTests : IDisposable
         _dataProvider.GetAllEvents().Count.ShouldBe(1);
     }
 
+    // ── Cancelled path: EF calls Canceled* instead of Failed* ──
+
+    [Fact(DisplayName = "SavingChanges then SaveChangesCanceled records the cancellation and removes the scope (sync)")]
+    public void SavingChanges_ThenSaveChangesCanceled_RecordsCancellationAndRemovesScope()
+    {
+        // Arrange
+        var interceptor = new PooledAuditSaveChangesInterceptor();
+        using var context = CreateContext();
+        TrackChange(context);
+
+        // Act
+        interceptor.SavingChanges(CreateSavingEventData(context), default);
+        interceptor.SaveChangesCanceled(CreateSavingEventData(context));
+
+        // Assert
+        _dataProvider.GetAllEvents().ShouldHaveSingleItem()
+            .CustomFields["FailureSummary"].ToString().ShouldBe(nameof(OperationCanceledException));
+
+        // Scope was removed, so a later call is a no-op.
+        interceptor.SaveChangesCanceled(CreateSavingEventData(context));
+        _dataProvider.GetAllEvents().Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "SaveChangesCanceledAsync records the cancellation even though its token is already cancelled")]
+    public async Task SavingChangesAsync_ThenSaveChangesCanceledAsync_RecordsCancellation()
+    {
+        // Arrange
+        var interceptor = new PooledAuditSaveChangesInterceptor();
+        await using var context = CreateContext();
+        TrackChange(context);
+        await interceptor.SavingChangesAsync(CreateSavingEventData(context), default, TestContext.Current.CancellationToken);
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        // Act
+        await interceptor.SaveChangesCanceledAsync(CreateSavingEventData(context), cancelled.Token);
+
+        // Assert
+        _dataProvider.GetAllEvents().ShouldHaveSingleItem()
+            .CustomFields["FailureSummary"].ToString().ShouldBe(nameof(OperationCanceledException));
+    }
+
     // ── Nothing to audit: the state is registered but there is no scope ──
 
     [Fact(DisplayName = "SaveChangesFailed does not throw when nothing audited changed (sync)")]

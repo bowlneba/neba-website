@@ -7,7 +7,8 @@
       SeasonDescription: 2028 Season,
       SeasonStartDate: Date_1,
       SeasonEndDate: Date_2,
-      QualifyingStageCount: 7
+      QualifyingStageCount: 7,
+      IsLocked: false
     },
     {
       Id: <ulid>,
@@ -17,7 +18,8 @@
       SeasonStartDate: Date_3,
       SeasonEndDate: Date_4,
       QualifyingStageCount: 8,
-      SurvivorStageCount: 2
+      SurvivorStageCount: 2,
+      IsLocked: false
     },
     {
       Id: <ulid>,
@@ -28,7 +30,8 @@
       SeasonEndDate: Date_6,
       QualifyingStageCount: 2,
       SurvivorStageCount: 1,
-      PlacementStageCount: 1
+      PlacementStageCount: 1,
+      IsLocked: false
     }
   ],
   TotalItems: 3

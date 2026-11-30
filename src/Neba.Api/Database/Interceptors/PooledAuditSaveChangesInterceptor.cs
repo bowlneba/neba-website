@@ -105,6 +105,33 @@ internal sealed class PooledAuditSaveChangesInterceptor : SaveChangesInterceptor
         }
     }
 
+    // EF calls these instead of SaveChangesFailed when the save is cancelled.
+    public override void SaveChangesCanceled(DbContextEventData eventData)
+    {
+        if (eventData.Context is { } context && _scopes.TryGetValue(context, out var state))
+        {
+            var exception = new OperationCanceledException();
+            SetFailureSummary(state, exception);
+            _helper.EndSaveChanges(state.AuditContext, state.Scope, 0, exception);
+            _scopes.Remove(context);
+        }
+    }
+
+    public override async Task SaveChangesCanceledAsync(
+        DbContextEventData eventData,
+        CancellationToken cancellationToken = default)
+    {
+        if (eventData.Context is { } context && _scopes.TryGetValue(context, out var state))
+        {
+            var exception = new OperationCanceledException();
+            SetFailureSummary(state, exception);
+
+            // The token is already cancelled, and the audit write must still happen.
+            await _helper.EndSaveChangesAsync(state.AuditContext, state.Scope, 0, exception, CancellationToken.None);
+            _scopes.Remove(context);
+        }
+    }
+
     // BeginSaveChanges returns no scope when nothing audited changed.
     private static void SetFailureSummary(ScopeState state, Exception exception)
         => state.Scope?.SetCustomField(AuditFailureSummary.FieldName, AuditFailureSummary.From(exception));

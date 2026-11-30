@@ -21,6 +21,8 @@ public sealed record SeriesSummaryResponse
     public required int SurvivorStageCount { get; init; }
     /// <summary>The placement stage count.</summary>
     public required int PlacementStageCount { get; init; }
+    /// <summary>Always false. Kept for one release because the 1.4.0 website requires it; remove after 1.4.1 deploys.</summary>
+    public bool IsLocked { get; init; }
     /// <summary>The logo url.</summary>
     public Uri? LogoUrl { get; init; }
 
