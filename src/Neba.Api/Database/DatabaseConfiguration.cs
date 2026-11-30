@@ -43,10 +43,12 @@ internal static class DatabaseConfiguration
                     .UseNpgsql(dataSource, npgsqlOptions => npgsqlOptions
                         .MigrationsHistoryTable(AppDbContext.MigrationsHistoryTableName, AppDbContext.DefaultSchema)
                         .EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorCodesToAdd: null))
-                    .UseExceptionProcessor()
                     .UseSnakeCaseNamingConvention()
                     .EnableDetailedErrors()
-                    .AddInterceptors(slowQuery, queryTag, domainEvents, audit);
+                    .AddInterceptors(slowQuery, queryTag, domainEvents, audit)
+                    // After the audit interceptor: the processor throws from SaveChangesFailed, so
+                    // anything registered after it never learns that the save failed.
+                    .UseExceptionProcessor();
 
 #if DEBUG
                 options.EnableSensitiveDataLogging();

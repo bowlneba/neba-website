@@ -4,9 +4,9 @@ using Audit.Core;
 using Audit.EntityFramework;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Auditing;
-using Neba.Api.Contracts.Compliance;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Auditing;
@@ -22,7 +22,7 @@ public sealed class AuditEnrichmentActionTests
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-123")], "TestAuth");
         var httpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
         var accessor = new HttpContextAccessor { HttpContext = httpContext };
-        var sut = new AuditEnrichmentAction(accessor);
+        var sut = new AuditEnrichmentAction(accessor, NullLogger<AuditEnrichmentAction>.Instance);
         var auditEvent = new AuditEvent { CustomFields = [] };
 
         // Act
@@ -37,7 +37,7 @@ public sealed class AuditEnrichmentActionTests
     {
         // Arrange
         var accessor = new HttpContextAccessor { HttpContext = null };
-        var sut = new AuditEnrichmentAction(accessor);
+        var sut = new AuditEnrichmentAction(accessor, NullLogger<AuditEnrichmentAction>.Instance);
         var auditEvent = new AuditEvent { CustomFields = [] };
 
         // Act
@@ -53,7 +53,7 @@ public sealed class AuditEnrichmentActionTests
         // Arrange
         var httpContext = new DefaultHttpContext { TraceIdentifier = "trace-1" };
         var accessor = new HttpContextAccessor { HttpContext = httpContext };
-        var sut = new AuditEnrichmentAction(accessor);
+        var sut = new AuditEnrichmentAction(accessor, NullLogger<AuditEnrichmentAction>.Instance);
         var auditEvent = new AuditEvent { CustomFields = [] };
 
         // Act
@@ -68,7 +68,7 @@ public sealed class AuditEnrichmentActionTests
     {
         // Arrange
         var accessor = new HttpContextAccessor { HttpContext = null };
-        var sut = new AuditEnrichmentAction(accessor);
+        var sut = new AuditEnrichmentAction(accessor, NullLogger<AuditEnrichmentAction>.Instance);
         var auditEvent = new AuditEvent { CustomFields = [] };
 
         // Act
@@ -87,7 +87,7 @@ public sealed class AuditEnrichmentActionTests
         using var _ = AmbientCorrelationContext.SetCorrelationId("correlation-from-request");
         var httpContext = new DefaultHttpContext { TraceIdentifier = "trace-1" };
         var accessor = new HttpContextAccessor { HttpContext = httpContext };
-        var sut = new AuditEnrichmentAction(accessor);
+        var sut = new AuditEnrichmentAction(accessor, NullLogger<AuditEnrichmentAction>.Instance);
         var auditEvent = new AuditEvent { CustomFields = [] };
 
         // Act
@@ -102,7 +102,7 @@ public sealed class AuditEnrichmentActionTests
     {
         // Arrange
         var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
-        var sut = new AuditEnrichmentAction(accessor);
+        var sut = new AuditEnrichmentAction(accessor, NullLogger<AuditEnrichmentAction>.Instance);
         var auditEvent = new AuditEvent { CustomFields = [] };
 
         // Act
@@ -112,74 +112,66 @@ public sealed class AuditEnrichmentActionTests
         exception.ShouldBeNull();
     }
 
-    [Fact(DisplayName = "Enrich scrubs EF entity snapshots using AuditPayloadScrubber classifications")]
-    public void Enrich_ShouldScrubEntitySnapshots_ForEntityFrameworkEvents()
+    [Fact(DisplayName = "Enrich drops every value of an entry with no tracked EF entry")]
+    public void Enrich_ShouldRedactEveryValue_WhenEntryHasNoTrackedEntry()
     {
         // Arrange
-        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
-        var sut = new AuditEnrichmentAction(accessor);
-
+        var sut = new AuditEnrichmentAction(new HttpContextAccessor(), NullLogger<AuditEnrichmentAction>.Instance);
         var entry = new EventEntry
         {
-            Entity = new SamplePayload { Name = "Pat", Email = "pat@example.com", Ssn = "123-45-6789" }
+            ColumnValues = new Dictionary<string, object> { ["email"] = "pat@example.com" },
+            PrimaryKey = new Dictionary<string, object> { ["id"] = 1 },
+            Changes = [new EventEntryChange { ColumnName = "email", OriginalValue = "sam@example.com", NewValue = "pat@example.com" }]
         };
-
         var auditEvent = new AuditEventEntityFramework
         {
             CustomFields = [],
-            EntityFrameworkEvent = new EntityFrameworkEvent
-            {
-                Entries = [entry]
-            }
+            EntityFrameworkEvent = new EntityFrameworkEvent { Entries = [entry] }
         };
 
         // Act
         sut.Enrich(auditEvent);
 
         // Assert
-        entry.ColumnValues.ShouldNotContainKey(nameof(SamplePayload.Ssn));
-        entry.ColumnValues[nameof(SamplePayload.Email)].ShouldBe("p" + new string('*', "pat@example.com".Length - 1));
-        entry.ColumnValues[nameof(SamplePayload.Name)].ShouldBe("Pat");
+        entry.ColumnValues["email"].ShouldBe("[redacted]");
+        entry.PrimaryKey["id"].ShouldBe("[redacted]");
+        entry.Changes[0].OriginalValue.ShouldBe("[redacted]");
+        entry.Changes[0].NewValue.ShouldBe("[redacted]");
     }
 
-    [Fact(DisplayName = "Enrich leaves ColumnValues untouched for EF entries with no attached entity")]
-    public void Enrich_ShouldLeaveColumnValuesUntouched_WhenEntryHasNoEntity()
+    [Fact(DisplayName = "Enrich replaces a failed event's error text with the failure summary")]
+    public void Enrich_ShouldUseFailureSummary_WhenSaveFailed()
     {
         // Arrange
-        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
-        var sut = new AuditEnrichmentAction(accessor);
-
-        var originalColumnValues = new Dictionary<string, object?> { ["Name"] = "Pat" };
-        var entry = new EventEntry
-        {
-            Entity = null,
-            ColumnValues = originalColumnValues!
-        };
-
+        var sut = new AuditEnrichmentAction(new HttpContextAccessor(), NullLogger<AuditEnrichmentAction>.Instance);
         var auditEvent = new AuditEventEntityFramework
         {
-            CustomFields = [],
-            EntityFrameworkEvent = new EntityFrameworkEvent
-            {
-                Entries = [entry]
-            }
+            CustomFields = new Dictionary<string, object> { ["FailureSummary"] = "DbUpdateException" },
+            EntityFrameworkEvent = new EntityFrameworkEvent { Entries = [], ErrorMessage = "pat@example.com" }
         };
 
         // Act
         sut.Enrich(auditEvent);
 
         // Assert
-        entry.ColumnValues.ShouldBeSameAs(originalColumnValues);
+        auditEvent.EntityFrameworkEvent.ErrorMessage.ShouldBe("DbUpdateException");
     }
 
-    private sealed class SamplePayload
+    [Fact(DisplayName = "Enrich redacts a failed event's error text when there is no failure summary")]
+    public void Enrich_ShouldRedactErrorMessage_WhenThereIsNoSummary()
     {
-        public string Name { get; init; } = string.Empty;
+        // Arrange
+        var sut = new AuditEnrichmentAction(new HttpContextAccessor(), NullLogger<AuditEnrichmentAction>.Instance);
+        var auditEvent = new AuditEventEntityFramework
+        {
+            CustomFields = [],
+            EntityFrameworkEvent = new EntityFrameworkEvent { Entries = [], ErrorMessage = "pat@example.com" }
+        };
 
-        [PersonalData]
-        public string Email { get; init; } = string.Empty;
+        // Act
+        sut.Enrich(auditEvent);
 
-        [PrivateData]
-        public string Ssn { get; init; } = string.Empty;
+        // Assert
+        auditEvent.EntityFrameworkEvent.ErrorMessage.ShouldBe("[redacted]");
     }
 }

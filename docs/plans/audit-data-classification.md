@@ -113,7 +113,7 @@ In commit 7, write the integration tests first and run them against the unchange
 - [x] 4. Classify personal and private properties
 - [x] 5. Classify audit columns from the EF model
 - [x] 6. Summarize a failed save for audit
-- [ ] 7. Scrub every part of EF audit entries
+- [x] 7. Scrub every part of EF audit entries
 - [ ] 8. Guard the audit classification inventory
 - [ ] 9. Document audit classification
 
@@ -443,6 +443,8 @@ private static void SetFailureSummary(ScopeState state, Exception exception)
     => state.Scope?.SetCustomField(AuditFailureSummary.FieldName, AuditFailureSummary.From(exception));
 ```
 
+`src/Neba.Api/Database/DatabaseConfiguration.cs` (edit, found in commit 7). `UseExceptionProcessor()` moves after `AddInterceptors(...)`. The processor throws from `SaveChangesFailed`, so when it ran first the audit interceptor never saw a constraint failure and the record was never finished. `AppDbContextFixture` in `Neba.TestFactory` takes the same order.
+
 ### Configuration
 
 `src/Neba.Api/Auditing/AuditingConfiguration.cs` (edit). Add `using Neba.Api.Contacts.Domain;`. Keep the existing comment about `Name`, moved above the list.
@@ -727,7 +729,7 @@ Confirmed 2026-11-30. Paths are under `src/Neba.Api` and `tests/Neba.Api.Tests` 
    - `Auditing/AuditFailureSummary.cs` (new), `Database/Interceptors/PooledAuditSaveChangesInterceptor.cs`, `Auditing/AuditFailureSummaryTests.cs` (new)
    - The summary must exist before the action starts replacing error text.
 7. **Scrub every part of EF audit entries**
-   - `Auditing/AuditEnrichmentAction.cs`, `Auditing/AuditingConfiguration.cs`
+   - `Auditing/AuditEnrichmentAction.cs`, `Auditing/AuditingConfiguration.cs`, `Database/DatabaseConfiguration.cs`, `tests/Neba.TestFactory/Infrastructure/AppDbContextFixture.cs`
    - Tests: `Auditing/AuditEnrichmentActionTests.cs`, `Auditing/SecurityDbContextAuditIntegrationTests.cs`, `Auditing/AuditClassificationIntegrationTests.cs` (new), `Auditing/UserPermissionOverrideAuditIntegrationTests.cs`
    - Write the integration tests first and see them fail. The action and the owned-type opt-ins land together, or owned values drop out of the records in between.
 8. **Guard the audit classification inventory**

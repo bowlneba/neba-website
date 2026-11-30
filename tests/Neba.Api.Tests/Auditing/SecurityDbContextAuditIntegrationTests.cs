@@ -3,6 +3,7 @@ using Audit.Core.Providers;
 using Audit.EntityFramework;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Auditing;
 using Neba.Api.Database;
@@ -10,6 +11,7 @@ using Neba.Api.Database.Interceptors;
 using Neba.Api.Security.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Security;
 
 using Shouldly;
 
@@ -38,15 +40,10 @@ public sealed class SecurityDbContextAuditIntegrationTests(SecurityDbContextFixt
             .WithCreationPolicy(EventCreationPolicy.InsertOnStartReplaceOnEnd);
         Audit.Core.Configuration.ResetCustomActions();
 
-        var enrichmentAction = new AuditEnrichmentAction(new HttpContextAccessor());
+        var enrichmentAction = new AuditEnrichmentAction(new HttpContextAccessor(), NullLogger<AuditEnrichmentAction>.Instance);
         Audit.Core.Configuration.AddCustomAction(ActionType.OnEventSaving, enrichmentAction.OnEventSaving);
 
-        Audit.EntityFramework.Configuration.Setup()
-            .ForContext<SecurityDbContext>(auditConfig => auditConfig
-                .AuditEventType("EF:{context}")
-                .IncludeEntityObjects(true))
-            .UseOptIn()
-            .Include<ApplicationUser>();
+        AuditingConfiguration.ConfigureSecurityDbContextAuditing();
     }
 
     public ValueTask DisposeAsync()
@@ -89,9 +86,73 @@ public sealed class SecurityDbContextAuditIntegrationTests(SecurityDbContextFixt
         var auditEvent = _securityProvider.GetAllEvents().ShouldHaveSingleItem().ShouldBeOfType<AuditEventEntityFramework>();
         var entry = auditEvent.EntityFrameworkEvent.Entries.ShouldHaveSingleItem();
 
-        entry.ColumnValues.ShouldNotContainKey(nameof(ApplicationUser.PasswordHash));
-        entry.ColumnValues[nameof(ApplicationUser.Email)].ShouldBe("p" + new string('*', email.Length - 1));
+        entry.ColumnValues["password_hash"].ShouldBe("[redacted]");
+        entry.ColumnValues["email"].ShouldBe("p" + new string('*', email.Length - 1));
         entry.Entity.ShouldBeNull();
         auditEvent.ToJson().ShouldNotContain("super-secret-hash");
+    }
+
+    [Theory(DisplayName = "Security audit writes should never hold a raw email, hash or stamp")]
+    [InlineData("Insert")]
+    [InlineData("Update")]
+    [InlineData("Delete")]
+    public async Task SaveChanges_ShouldNeverRecordRawSecrets(string action)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var user = ApplicationUserFactory.Create(userName: "pat@example.com", email: "pat@example.com");
+        user.NormalizedEmail = "PAT@EXAMPLE.COM";
+        user.NormalizedUserName = "PAT@EXAMPLE.COM";
+        user.PasswordHash = "old-secret-hash";
+        user.SecurityStamp = "old-secret-stamp";
+        var writes = RecordWrites();
+        await using var dbContext = securityDbContextFixture.CreateDbContext(_auditInterceptor);
+        dbContext.Users.Add(user);
+
+        if (action != "Insert")
+        {
+            await dbContext.SaveChangesAsync(ct);
+            writes.Clear();
+
+            if (action == "Update")
+            {
+                user.PasswordHash = "new-secret-hash";
+                user.SecurityStamp = "new-secret-stamp";
+                user.Email = "sam@example.com";
+            }
+            else
+            {
+                dbContext.Users.Remove(user);
+            }
+        }
+
+        // Act
+        await dbContext.SaveChangesAsync(ct);
+
+        // Assert
+        writes.ShouldNotBeEmpty();
+        writes.ShouldAllBe(json => !json.Contains("secret", StringComparison.Ordinal)
+            && !json.Contains("pat@example.com", StringComparison.OrdinalIgnoreCase)
+            && !json.Contains("sam@example.com", StringComparison.OrdinalIgnoreCase));
+        writes[^1].ShouldContain("password_hash");
+        writes[^1].ShouldContain(action);
+    }
+
+    private static List<string> RecordWrites()
+    {
+        var writes = new List<string>();
+
+        Audit.Core.Configuration.Setup()
+            .UseDynamicProvider(provider => provider
+                .OnInsert(auditEvent =>
+                {
+                    writes.Add(auditEvent.ToJson());
+
+                    return Ulid.NewUlid();
+                })
+                .OnReplace((_, auditEvent) => writes.Add(auditEvent.ToJson())))
+            .WithCreationPolicy(EventCreationPolicy.InsertOnStartReplaceOnEnd);
+
+        return writes;
     }
 }

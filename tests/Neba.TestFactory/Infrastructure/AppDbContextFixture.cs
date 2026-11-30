@@ -82,10 +82,11 @@ public sealed class AppDbContextFixture : IAsyncLifetime
                 }
             })
             .UseSnakeCaseNamingConvention()
-            .UseExceptionProcessor()
             .EnableDetailedErrors()
             .EnableSensitiveDataLogging()
             .AddInterceptors(interceptors)
+            // Last, as in DatabaseConfiguration: the processor throws from SaveChangesFailed.
+            .UseExceptionProcessor()
             .Options;
     }
 
