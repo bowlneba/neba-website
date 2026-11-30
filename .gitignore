@@ -447,3 +447,6 @@ pr-description.md
 
 # Six Labors license (do not commit; CI uses the SIXLABORS_LICENSE_KEY secret)
 sixlabors.lic
+
+# Local notes that must never be committed (security findings, ticket drafts)
+/private/
