@@ -36,6 +36,14 @@ public sealed class ApplicationUser
     [PersonalData]
     public override string? UserName { get => base.UserName; set => base.UserName = value; }
 
+    /// <inheritdoc />
+    [PersonalData]
+    public override string? NormalizedEmail { get => base.NormalizedEmail; set => base.NormalizedEmail = value; }
+
+    /// <inheritdoc />
+    [PersonalData]
+    public override string? NormalizedUserName { get => base.NormalizedUserName; set => base.NormalizedUserName = value; }
+
     /// <summary>
     /// Gets or sets the optional UsbcId for this user.
     /// </summary>
