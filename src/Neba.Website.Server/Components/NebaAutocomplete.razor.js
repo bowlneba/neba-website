@@ -12,7 +12,7 @@ export function initialize(containerId, dotNetHelper) {
         }
     };
 
-    document.addEventListener('mousedown', handler, true);
+    document.addEventListener('click', handler, true);
     handlersByContainerId.set(containerId, handler);
 }
 
@@ -22,6 +22,6 @@ export function dispose(containerId) {
         return;
     }
 
-    document.removeEventListener('mousedown', handler, true);
+    document.removeEventListener('click', handler, true);
     handlersByContainerId.delete(containerId);
 }

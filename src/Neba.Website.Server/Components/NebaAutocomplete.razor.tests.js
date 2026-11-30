@@ -13,8 +13,8 @@ function makeDotNetRef() {
     return { invokeMethodAsync: jest.fn() };
 }
 
-function mousedownOn(target) {
-    target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+function clickOn(target) {
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 }
 
 describe('NebaAutocomplete', () => {
@@ -22,30 +22,45 @@ describe('NebaAutocomplete', () => {
         document.body.innerHTML = '';
     });
 
-    test('notifies .NET when a mousedown lands outside the container', () => {
+    test('notifies .NET when a click lands outside the container', () => {
         makeContainer('c1');
         const outside = document.createElement('div');
         document.body.appendChild(outside);
         const dotNetRef = makeDotNetRef();
 
         initialize('c1', dotNetRef);
-        mousedownOn(outside);
+        clickOn(outside);
 
         expect(dotNetRef.invokeMethodAsync).toHaveBeenCalledWith('NotifyClickedOutside');
 
         dispose('c1');
     });
 
-    test('does not notify .NET when a mousedown lands inside the container', () => {
+    test('does not notify .NET when a click lands inside the container', () => {
         const container = makeContainer('c2');
         const dotNetRef = makeDotNetRef();
 
         initialize('c2', dotNetRef);
-        mousedownOn(container.querySelector('input'));
+        clickOn(container.querySelector('input'));
 
         expect(dotNetRef.invokeMethodAsync).not.toHaveBeenCalled();
 
         dispose('c2');
+    });
+
+    // Closing on mousedown collapses an in-flow list mid-press, which moves the button below it and loses the click.
+    test('does not notify .NET on mousedown alone', () => {
+        makeContainer('c4');
+        const outside = document.createElement('div');
+        document.body.appendChild(outside);
+        const dotNetRef = makeDotNetRef();
+
+        initialize('c4', dotNetRef);
+        outside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+
+        expect(dotNetRef.invokeMethodAsync).not.toHaveBeenCalled();
+
+        dispose('c4');
     });
 
     test('stops listening after dispose', () => {
@@ -56,7 +71,7 @@ describe('NebaAutocomplete', () => {
 
         initialize('c3', dotNetRef);
         dispose('c3');
-        mousedownOn(outside);
+        clickOn(outside);
 
         expect(dotNetRef.invokeMethodAsync).not.toHaveBeenCalled();
     });
