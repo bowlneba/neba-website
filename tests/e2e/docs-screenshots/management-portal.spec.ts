@@ -41,6 +41,28 @@ test.describe('management-portal help screenshots', () => {
     await page.screenshot({ path: path.join(outDir, 'home.png') });
   });
 
+  for (const [name, userId, text] of [
+    ['nothing-waiting', 'sample-nothing-waiting', 'Nothing is waiting'],
+    ['could-not-check', 'sample-cannot-check', 'Could not check Sample people'],
+  ]) {
+    test(name, async ({ page }) => {
+      await page.request.post(`/__test/login?permissions=System.GetUsers,BackgroundJobs.ViewDashboard&userId=${userId}`);
+      await page.goto('/management');
+      await expect(page.getByText(text)).toBeVisible();
+      await expect(page.locator('.work')).toHaveAttribute('aria-busy', 'false');
+
+      await page.screenshot({ path: path.join(outDir, `${name}.png`) });
+    });
+  }
+
+  test('grayed-out button', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=BackgroundJobs.ViewDashboard,Cache.Clear');
+    await gotoInteractive(page, '/management/samples/tax');
+    await expect(page.getByText('The sample payouts are not settled.')).toBeVisible();
+
+    await page.screenshot({ path: path.join(outDir, 'blocked-button.png') });
+  });
+
   test('no access', async ({ page }) => {
     await page.goto('/management/nothing-here');
     await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible();

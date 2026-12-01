@@ -24,9 +24,13 @@ You need permission for at least one part of the portal. Without one, there is n
 
 Home lists the work waiting for you, such as "12 addresses need verification". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
 
+![Home with nothing waiting](images/management-portal/nothing-waiting.png)
+
 ## Buttons that are grayed out
 
 A grayed-out button shows why beside it, and works once that is fixed. If you may look at something but not change it, the button is not there at all.
+
+![A grayed-out button with its reason beside it](images/management-portal/blocked-button.png)
 
 ## Troubleshooting
 
@@ -37,6 +41,8 @@ A grayed-out button shows why beside it, and works once that is fixed. If you ma
 | No **Management** link | You have no permission for any part of the portal. Email website@bowlneba.com if you need it. |
 | "You don't have access to this page" | Your permissions do not cover that page, or it does not exist. If someone just gave you access, sign out and back in. |
 | "Could not check …" on Home | That count did not load. Work may still be waiting. Click **Try again**. |
+
+![Home when one count did not load](images/management-portal/could-not-check.png)
 
 ## Related
 

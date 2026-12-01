@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Claims;
 
 using ErrorOr;
+
+using Microsoft.AspNetCore.Components.Authorization;
 
 using Neba.Api.Contracts.Security;
 
@@ -57,13 +60,39 @@ internal sealed record SamplePerson(int Id, string Name, string City, string Sta
     ];
 }
 
+/// <summary>
+/// The invented data cannot reach every state Home has, so the help screenshots sign in as one of these user IDs.
+/// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed class SamplePeopleWork : IWaitingWorkSource
+internal static class SampleUsers
+{
+    public const string NothingWaiting = "sample-nothing-waiting";
+
+    public const string CannotCheck = "sample-cannot-check";
+
+    public static async Task<string?> IdAsync(AuthenticationStateProvider authentication)
+        => (await authentication.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+
+[ExcludeFromCodeCoverage]
+internal sealed class SamplePeopleWork(AuthenticationStateProvider authentication) : IWaitingWorkSource
 {
     public ManagementModule Owner => SampleModules.People;
 
-    public Task<ErrorOr<IReadOnlyCollection<WaitingWork>>> GetAsync(CancellationToken cancellationToken)
+    public async Task<ErrorOr<IReadOnlyCollection<WaitingWork>>> GetAsync(CancellationToken cancellationToken)
     {
+        var userId = await SampleUsers.IdAsync(authentication);
+
+        if (userId == SampleUsers.CannotCheck)
+        {
+            return Error.Failure("Sample.CannotCheck", "The sample count is unavailable.");
+        }
+
+        if (userId == SampleUsers.NothingWaiting)
+        {
+            return Array.Empty<WaitingWork>();
+        }
+
         IReadOnlyCollection<WaitingWork> lines =
         [
             new(
@@ -73,23 +102,30 @@ internal sealed class SamplePeopleWork : IWaitingWorkSource
                 SampleModules.PeopleRoute + "?status=unverified"),
         ];
 
-        return Task.FromResult(lines.ToErrorOr());
+        return lines.ToErrorOr();
     }
 }
 
 [ExcludeFromCodeCoverage]
-internal sealed class SampleTaxWork : IWaitingWorkSource
+internal sealed class SampleTaxWork(AuthenticationStateProvider authentication) : IWaitingWorkSource
 {
     public ManagementModule Owner => SampleModules.Tax;
 
-    public Task<ErrorOr<IReadOnlyCollection<WaitingWork>>> GetAsync(CancellationToken cancellationToken)
+    public async Task<ErrorOr<IReadOnlyCollection<WaitingWork>>> GetAsync(CancellationToken cancellationToken)
     {
+        var userId = await SampleUsers.IdAsync(authentication);
+
+        if (userId == SampleUsers.NothingWaiting)
+        {
+            return Array.Empty<WaitingWork>();
+        }
+
         IReadOnlyCollection<WaitingWork> lines =
         [
             new(1, "sample thing keeps the year from being ready", "sample things keep the year from being ready", SampleModules.TaxRoute),
             new(0, "sample match failed", "sample matches failed", SampleModules.TaxRoute),
         ];
 
-        return Task.FromResult(lines.ToErrorOr());
+        return lines.ToErrorOr();
     }
 }
