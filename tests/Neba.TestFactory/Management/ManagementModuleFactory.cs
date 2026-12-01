@@ -30,10 +30,12 @@ internal static class ManagementModuleFactory
 
     public static IReadOnlyCollection<ManagementModule> Bogus(int count, int? seed = null)
     {
+        // Counted per call, not with Faker.UniqueIndex, which is shared by the process and would change a seed's output.
+        var index = 0;
         var faker = new Faker<ManagementModule>()
             .CustomInstantiator(f => Create(
                 name: f.Commerce.Department(1),
-                route: $"/management/{f.Lorem.Slug()}-{f.UniqueIndex}",
+                route: $"/management/{f.Lorem.Slug()}-{index++}",
                 permission: f.PickRandom<Permissions>(Permissions.List)));
 
         if (seed.HasValue)

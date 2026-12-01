@@ -24,7 +24,7 @@ public sealed class WaitingWorkLoaderTests
     {
         // Arrange
         var waiting = WaitingWorkFactory.Create(count: 3);
-        var group = new WaitingWorkGroup(WaitingWorkGroupFactory.CreateSource(lines: [waiting, WaitingWorkFactory.Create(count: 0)]));
+        var group = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateSource(lines: [waiting, WaitingWorkFactory.Create(count: 0)]));
 
         // Act
         await Loader.LoadAsync(group, TestContext.Current.CancellationToken);
@@ -38,7 +38,7 @@ public sealed class WaitingWorkLoaderTests
     public async Task LoadAsync_ShouldMarkFailed_WhenSourceReturnsError()
     {
         // Arrange
-        var group = new WaitingWorkGroup(WaitingWorkGroupFactory.CreateSource(
+        var group = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateSource(
             answer: _ => Task.FromResult<ErrorOr<IReadOnlyCollection<WaitingWork>>>(Error.Failure("Addresses.Http", "Secret detail"))));
 
         // Act
@@ -56,7 +56,7 @@ public sealed class WaitingWorkLoaderTests
     {
         // Arrange
         var exception = new InvalidOperationException("boom");
-        var group = new WaitingWorkGroup(WaitingWorkGroupFactory.CreateSource(answer: _ => throw exception));
+        var group = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateSource(answer: _ => throw exception));
 
         // Act
         await Loader.LoadAsync(group, TestContext.Current.CancellationToken);
@@ -72,7 +72,7 @@ public sealed class WaitingWorkLoaderTests
     {
         // Arrange
         using var gate = new SemaphoreSlim(0);
-        var group = new WaitingWorkGroup(WaitingWorkGroupFactory.CreateGatedSource(gate));
+        var group = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateGatedSource(gate));
 
         // Act
         var loading = Loader.LoadAsync(group, TestContext.Current.CancellationToken);
@@ -93,7 +93,7 @@ public sealed class WaitingWorkLoaderTests
         // Arrange
         using var left = new CancellationTokenSource();
         using var gate = new SemaphoreSlim(0);
-        var group = new WaitingWorkGroup(WaitingWorkGroupFactory.CreateGatedSource(gate));
+        var group = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateGatedSource(gate));
 
         // Act
         var load = async () =>
@@ -113,7 +113,7 @@ public sealed class WaitingWorkLoaderTests
     {
         // Arrange
         using var gate = new SemaphoreSlim(0);
-        var group = new WaitingWorkGroup(WaitingWorkGroupFactory.CreateGatedSource(gate, lines: []));
+        var group = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateGatedSource(gate, lines: []));
         group.MarkLoaded([WaitingWorkFactory.Create()]);
 
         // Act

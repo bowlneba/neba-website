@@ -1,3 +1,5 @@
+using Bogus;
+
 using ErrorOr;
 
 using Neba.Website.Server.Management;
@@ -32,6 +34,20 @@ internal static class WaitingWorkGroupFactory
 
         return group;
     }
+
+    public static IReadOnlyCollection<WaitingWorkGroup> Bogus(int count, int? seed = null)
+    {
+        var faker = seed.HasValue ? new Faker { Random = new Randomizer(seed.Value) } : new Faker();
+
+        return [.. Enumerable.Range(0, count).Select(_ => Create(
+            moduleName: faker.Commerce.Department(1),
+            status: faker.PickRandom<WaitingWorkStatus>(),
+            lines: WaitingWorkFactory.Bogus(faker.Random.Int(1, 3), faker.Random.Int())))];
+    }
+
+    /// <summary>A group that has not been asked yet, over <paramref name="source"/>.</summary>
+    public static WaitingWorkGroup CreateUnasked(IWaitingWorkSource? source = null)
+        => new(source ?? CreateSource());
 
     /// <summary>A source that answers with <paramref name="lines"/>, or does what <paramref name="answer"/> does.</summary>
     public static IWaitingWorkSource CreateSource(
