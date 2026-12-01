@@ -1,0 +1,9 @@
+@page "/management/no-access"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
+@* Static, like NotFound: the server renders it in place of a page it refused, under that page's address. *@
+
+<PageTitle>No Access - BowlNEBA</PageTitle>
+
+<NoAccessMessage />

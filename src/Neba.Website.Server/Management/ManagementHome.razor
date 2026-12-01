@@ -1,0 +1,62 @@
+@page "/management"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Security
+@attribute [Authorize(Policy = ManagementPortal.AccessPolicy)]
+@rendermode InteractiveServer
+@implements IDisposable
+
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IEnumerable<IWaitingWorkSource> Sources
+@inject ManagementModuleCatalog Catalog
+@inject WaitingWorkLoader Loader
+
+<PageTitle>Management - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Home" Description="Work waiting for you" HelpDocName="management-portal" />
+
+<WaitingWorkList Groups="@_groups" OnRetry="RetryAsync" />
+
+@code {
+    private readonly CancellationTokenSource _disposed = new();
+    private IReadOnlyList<WaitingWorkGroup> _groups = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var visible = Catalog.VisibleTo(state.User);
+
+        _groups = [.. Sources.Where(source => visible.Contains(source.Owner)).Select(source => new WaitingWorkGroup(source))];
+    }
+
+    // After the first render, so the frame shows at once and the prerender does not ask for every count a second time.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Task.WhenAll(_groups.Select(LoadAsync));
+        }
+    }
+
+    private Task RetryAsync(WaitingWorkGroup group) => LoadAsync(group);
+
+    private async Task LoadAsync(WaitingWorkGroup group)
+    {
+        try
+        {
+            var loading = Loader.LoadAsync(group, _disposed.Token);
+            StateHasChanged();
+            await loading;
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) when (_disposed.IsCancellationRequested)
+        {
+            // The person left the page; there is nothing to show the result on.
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed.Cancel();
+        _disposed.Dispose();
+    }
+}

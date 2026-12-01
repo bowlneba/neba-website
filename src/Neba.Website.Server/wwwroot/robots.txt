@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /management
 Sitemap: https://www.bowlneba.com/sitemap.xml

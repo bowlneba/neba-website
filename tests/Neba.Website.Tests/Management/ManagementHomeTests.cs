@@ -1,0 +1,152 @@
+using System.Security.Claims;
+
+using Bunit;
+using Bunit.TestDoubles;
+
+using ErrorOr;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+
+using Neba.Api.Contracts.Security;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Management;
+using Neba.Website.Server.Help;
+using Neba.Website.Server.Management;
+
+namespace Neba.Website.Tests.Management;
+
+[UnitTest]
+[Component("Website.Management.ManagementHome")]
+public sealed class ManagementHomeTests : IDisposable
+{
+    private static readonly ManagementModule People = ManagementModuleFactory.Create(
+        name: "People", route: "/management/people", permission: Permissions.GetUsers);
+
+    private static readonly ManagementModule Tax = ManagementModuleFactory.Create(
+        name: "Tax", route: "/management/tax", permission: Permissions.ViewBackgroundJobsDashboard);
+
+    private readonly BunitContext _ctx = new();
+    private readonly BunitAuthorizationContext _auth;
+
+    public ManagementHomeTests()
+    {
+        _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        _auth = _ctx.AddAuthorization();
+        _ctx.Services.AddSingleton(new ManagementModuleCatalog([People, Tax]));
+        _ctx.Services.AddSingleton(new WaitingWorkLoader(new FakeTimeProvider(), NullLogger<WaitingWorkLoader>.Instance));
+        _ctx.Services.AddSingleton<HelpDocumentService>();
+    }
+
+    public void Dispose() => _ctx.Dispose();
+
+    private IRenderedComponent<ManagementHome> Render(IEnumerable<IWaitingWorkSource> sources, params Permissions[] permissions)
+    {
+        _auth.SetAuthorized("staff@example.com");
+        _auth.SetClaims([.. permissions.Select(permission => new Claim(Permissions.ClaimType, permission.Value))]);
+
+        foreach (var source in sources)
+        {
+            _ctx.Services.AddSingleton(source);
+        }
+
+        return _ctx.Render<ManagementHome>();
+    }
+
+    [Fact(DisplayName = "Should ask only the modules the person may open")]
+    public void Render_ShouldAskPermittedModulesOnly()
+    {
+        // Arrange
+        var asked = new List<string>();
+        IWaitingWorkSource Source(ManagementModule module) => WaitingWorkGroupFactory.CreateSource(module, answer: _ =>
+        {
+            asked.Add(module.Name);
+            return Task.FromResult<ErrorOr<IReadOnlyCollection<WaitingWork>>>(new[] { WaitingWorkFactory.Create() });
+        });
+
+        // Act
+        var cut = Render([Source(People), Source(Tax)], Permissions.GetUsers);
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll("a.work-line").Count.ShouldBe(1));
+        asked.ShouldBe(["People"]);
+        cut.Markup.ShouldNotContain("Tax");
+    }
+
+    [Fact(DisplayName = "Should show one module's lines while another is still loading")]
+    public void Render_ShouldShowLines_WhileAnotherModuleLoads()
+    {
+        // Arrange
+        using var gate = new SemaphoreSlim(0);
+
+        // Act
+        var cut = Render(
+            [WaitingWorkGroupFactory.CreateSource(People), WaitingWorkGroupFactory.CreateGatedSource(gate, Tax)],
+            Permissions.GetUsers, Permissions.ViewBackgroundJobsDashboard);
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            cut.FindAll("a.work-line").Count.ShouldBe(1);
+            cut.FindAll("[role=status]").Count.ShouldBe(1);
+        });
+    }
+
+    [Fact(DisplayName = "A failed module should not break the others, and Try again should recover it")]
+    public async Task Retry_ShouldRecoverFailedModule()
+    {
+        // Arrange
+        var fail = true;
+        var flaky = WaitingWorkGroupFactory.CreateSource(Tax, answer: _ => fail
+            ? throw new InvalidOperationException("boom")
+            : Task.FromResult<ErrorOr<IReadOnlyCollection<WaitingWork>>>(new[] { WaitingWorkFactory.Create() }));
+        var cut = Render(
+            [WaitingWorkGroupFactory.CreateSource(People), flaky], Permissions.GetUsers, Permissions.ViewBackgroundJobsDashboard);
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Could not check Tax"));
+        var linesWhileFailed = cut.FindAll("a.work-line").Count;
+
+        // Act
+        fail = false;
+        await cut.Find(".work-failed button").ClickAsync(new());
+
+        // Assert
+        linesWhileFailed.ShouldBe(1);
+        await cut.WaitForAssertionAsync(() => cut.FindAll("a.work-line").Count.ShouldBe(2));
+        cut.Markup.ShouldNotContain("Could not check");
+    }
+
+    [Fact(DisplayName = "Should say nothing is waiting when every module is clear")]
+    public void Render_ShouldSayNothingIsWaiting_WhenEveryModuleIsClear()
+    {
+        // Arrange
+        var sources = new[] { WaitingWorkGroupFactory.CreateSource(People, lines: []) };
+
+        // Act
+        var cut = Render(sources, Permissions.GetUsers);
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing is waiting"));
+    }
+
+    [Fact(DisplayName = "Should stop asking when the person leaves the page")]
+    public async Task Dispose_ShouldCancelTheCounts()
+    {
+        // Arrange
+        var token = CancellationToken.None;
+        Render(
+            [WaitingWorkGroupFactory.CreateSource(People, answer: async given =>
+            {
+                token = given;
+                await Task.Delay(Timeout.InfiniteTimeSpan, given);
+                return Array.Empty<WaitingWork>();
+            })],
+            Permissions.GetUsers);
+
+        // Act
+        await _ctx.DisposeComponentsAsync();
+
+        // Assert
+        token.IsCancellationRequested.ShouldBeTrue();
+    }
+}

@@ -7,6 +7,7 @@ using Neba.Website.Server.Clock;
 using Neba.Website.Server.Documents;
 using Neba.Website.Server.FeatureManagement;
 using Neba.Website.Server.Help;
+using Neba.Website.Server.Management;
 using Neba.Website.Server.Maps;
 using Neba.Website.Server.ReferenceData;
 using Neba.Website.Server.Services;
@@ -29,6 +30,7 @@ builder.Services.AddApexCharts();
 builder.Services.AddScoped<IStatsApiService, StatsApiService>();
 
 builder.Services.AddAccountServices(builder.Configuration, builder.Environment);
+builder.Services.AddManagementPortal(builder.Environment);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -59,7 +61,10 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/error", createScopeForErrors: true);
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseManagementPortalStatusPages();
+
+// After the status pages, so a page shown in place of another is routed again.
+app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -77,10 +82,12 @@ app.MapStaticAssets();
 app.MapHelpImageEndpoints();
 app.MapSessionTokenEndpoints();
 
-app.MapRazorComponents<App>()
+var pages = app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(Neba.Website.Client._Imports).Assembly);
+
+app.MapManagementPortal(pages);
 
 app.MapDefaultEndpoints();
 
