@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
+import { gotoInteractive } from '../blazor';
 
 /**
  * Generates the screenshots embedded in docs/help/management-portal.md.
@@ -38,5 +39,29 @@ test.describe('management-portal help screenshots', () => {
     await expect(page.getByText('sample people need verification')).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'home.png') });
+  });
+
+  test('no access', async ({ page }) => {
+    await page.goto('/management/nothing-here');
+    await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible();
+
+    await page.screenshot({ path: path.join(outDir, 'no-access.png') });
+  });
+});
+
+test.describe('management-portal help screenshots on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('menu', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=System.GetUsers,BackgroundJobs.ViewDashboard');
+    await gotoInteractive(page, '/management');
+
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(page.getByRole('button', { name: 'Close menu' })).toBeInViewport();
+    await page.locator('#management-menu').evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((animation) => animation.finished));
+    });
+
+    await page.screenshot({ path: path.join(outDir, 'phone-menu.png') });
   });
 });

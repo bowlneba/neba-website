@@ -12,9 +12,11 @@ You need permission for at least one part of the portal. Without one, there is n
 
    ![Account menu open with the Management link visible](images/management-portal/account-menu.png)
 
-2. The portal opens on **Home**. The menu on the left lists the parts you may use. On a phone, tap the menu button at the top left to open it.
+2. The portal opens on **Home**. The menu on the left lists the parts you may use. On a phone, tap the menu button at the top left to open it, and the **X** to close it.
 
    ![Management home with work waiting](images/management-portal/home.png)
+
+   ![The portal's menu open on a phone](images/management-portal/phone-menu.png)
 
 3. Click **Back to BowlNEBA** to return to the public site.
 
@@ -27,6 +29,8 @@ Home lists the work waiting for you, such as "12 addresses need verification". C
 A grayed-out button shows why beside it, and works once that is fixed. If you may look at something but not change it, the button is not there at all.
 
 ## Troubleshooting
+
+![The page shown when you don't have access](images/management-portal/no-access.png)
 
 | What you see | What it means |
 | --- | --- |
