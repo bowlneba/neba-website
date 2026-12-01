@@ -88,7 +88,7 @@ SCRIPT
 - [x] 11. Link to the portal from the site
 - [x] 12. Add the portal's help page
 - [x] 13. Document the portal's rules
-- [ ] 14. Teach the page skills the portal's Create button
+- [x] 14. Teach the page skills the portal's Create button
 
 ## Decisions locked in during scoping
 

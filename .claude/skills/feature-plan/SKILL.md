@@ -180,7 +180,7 @@ Same shape as Step 7, but for the Blazor side. The screens/actions/data needs we
 - New `I{Domain}Api` Refit method(s) needed (should already exist from Phase 1's Contracts work — reference, don't redesign).
 - State/dirty-tracking needs — call out explicitly if `DirtyFormGuard` applies (per CLAUDE.md's "Dirty Form Guard" learning) for any new data-entry form.
 - `<PageTitle>` requirement and render mode, per CLAUDE.md's "Page Titles" learning.
-- Any FAB / list-page entry point needed, per CLAUDE.md's "List Page Add New Pattern", if this feature adds a creatable list.
+- Any FAB / list-page entry point needed, per CLAUDE.md's "List Page Add New Pattern", if this feature adds a creatable list. For a page under `/management`, Create goes in the page header instead (`docs/architecture/management-portal.md`).
 - Playwright/bUnit test needs, using the decision table in `docs/learnings/testing.md` ("E2E: when to add a Playwright spec"): bUnit for internal component logic, Playwright for real browser + HTTP flows.
 - If the feature has no UI surface at all, state that explicitly here rather than fabricating one.
 
