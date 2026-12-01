@@ -29,11 +29,15 @@
     }
 
     // After the first render, so the frame shows at once and the prerender does not ask for every count a second time.
+    // One at a time: sources can share a scoped database context, and a context runs one operation at once.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            await Task.WhenAll(_groups.Select(LoadAsync));
+            foreach (var group in _groups)
+            {
+                await LoadAsync(group);
+            }
         }
     }
 

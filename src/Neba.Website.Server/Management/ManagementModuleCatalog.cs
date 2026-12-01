@@ -21,6 +21,10 @@ internal sealed class ManagementModuleCatalog(IReadOnlyCollection<ManagementModu
     public IReadOnlyCollection<ManagementModule> VisibleTo(ClaimsPrincipal user)
         => [.. modules.Where(module => user.HasAnyPermission([module.Permission]))];
 
+    /// <summary>True when <paramref name="user"/> may open at least one module. Stops at the first.</summary>
+    public bool AnyVisibleTo(ClaimsPrincipal user)
+        => modules.Any(module => user.HasAnyPermission([module.Permission]));
+
     /// <summary>The module that owns <paramref name="route"/>, or null. The longest match wins.</summary>
     public ManagementModule? FindOwner(string route)
         => modules.Where(module => module.Owns(route)).MaxBy(module => module.Route.Length);

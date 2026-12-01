@@ -142,6 +142,50 @@ public sealed class ManagementHomeTests : IDisposable
         cut.FindAll("button[aria-label=Help]").Count.ShouldBe(1);
     }
 
+    [Fact(DisplayName = "Should ask one module at a time, so sources that share a context never overlap")]
+    public async Task Render_ShouldAskOneAtATime_WhenSourcesShareAContext()
+    {
+        // Arrange
+        var context = new SharedContext();
+        var sources = new[]
+        {
+            WaitingWorkGroupFactory.CreateSource(People, answer: _ => context.CountAsync()),
+            WaitingWorkGroupFactory.CreateSource(Tax, answer: _ => context.CountAsync()),
+        };
+
+        // Act
+        var cut = Render(sources, Permissions.GetUsers, Permissions.ViewBackgroundJobsDashboard);
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll("a.work-line").Count.ShouldBe(2));
+        cut.Markup.ShouldNotContain("Could not check");
+    }
+
+    /// <summary>Like a database context: a second operation that starts while one runs throws.</summary>
+    private sealed class SharedContext
+    {
+        private int _busy;
+
+        public async Task<ErrorOr<IReadOnlyCollection<WaitingWork>>> CountAsync()
+        {
+            if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
+            {
+                throw new InvalidOperationException("A second operation was started on this context.");
+            }
+
+            try
+            {
+                await Task.Yield();
+
+                return new[] { WaitingWorkFactory.Create() };
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _busy, 0);
+            }
+        }
+    }
+
     [Fact(DisplayName = "Should stop asking when the person leaves the page")]
     public async Task Dispose_ShouldCancelCounts_WhenPersonLeaves()
     {

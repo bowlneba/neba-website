@@ -30,7 +30,7 @@ internal static class ManagementPortalConfiguration
             services.AddAuthorizationBuilder()
                 .AddPolicy(ManagementPortal.AccessPolicy, policy => policy
                     .RequireAuthenticatedUser()
-                    .RequireAssertion(context => catalog.VisibleTo(context.User).Count > 0))
+                    .RequireAssertion(context => catalog.AnyVisibleTo(context.User)))
                 .AddPolicy(ManagementPortal.RefuseAllPolicy, policy => policy
                     .RequireAuthenticatedUser()
                     .RequireAssertion(_ => false));
