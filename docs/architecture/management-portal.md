@@ -66,6 +66,12 @@ Everything is in `src/Neba.Website.Server/Management/`, apart from the layout an
 - **Parts for pages:** `ManagementPageHeader` (Create goes in its actions, not in `FabCreateButton`) and `BlockableButton`.
 - **Page layouts:** a dense table for lists, or the list beside the work for lists people go through one by one. Facts beside the work for records, or stages across the top for work with steps. One reason a button is blocked goes beside it; several go in a bar above the work. Pictures: `docs/design/management-portal/`.
 
+## The sample modules
+
+`Management/Samples/` stands in until the first real module, and #303 deletes it. It is left out of coverage and of the
+Sonar scan. When you delete the folder, also remove both `Management/Samples` entries from
+`.github/workflows/sonarcloud.yml` and delete `SampleExclusionTests`.
+
 ## The frame as a pattern
 
 The frame may be used again. When tournament functionality is planned, settle whether it gets a portal of its own or lives in this one (the product owner leans toward this one). What exists to build on:

@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Neba.Api.Contracts.Security;
@@ -8,6 +10,7 @@ namespace Neba.Website.Server.Management.Samples;
 /// Development-only modules that stand in until the first real one. They borrow existing permissions, so a local Admin
 /// or Webmaster can open the portal. #303 removes this folder.
 /// </summary>
+[ExcludeFromCodeCoverage]
 internal static class SampleModules
 {
     public const string PeopleRoute = "/management/samples/people";
@@ -40,6 +43,7 @@ internal static class SampleModules
 }
 
 /// <summary>One invented person.</summary>
+[ExcludeFromCodeCoverage]
 internal sealed record SamplePerson(int Id, string Name, string City, string State, bool IsVerified, string Note)
 {
     public static readonly IReadOnlyList<SamplePerson> All =
@@ -53,6 +57,7 @@ internal sealed record SamplePerson(int Id, string Name, string City, string Sta
     ];
 }
 
+[ExcludeFromCodeCoverage]
 internal sealed class SamplePeopleWork : IWaitingWorkSource
 {
     public ManagementModule Owner => SampleModules.People;
@@ -72,6 +77,7 @@ internal sealed class SamplePeopleWork : IWaitingWorkSource
     }
 }
 
+[ExcludeFromCodeCoverage]
 internal sealed class SampleTaxWork : IWaitingWorkSource
 {
     public ManagementModule Owner => SampleModules.Tax;
