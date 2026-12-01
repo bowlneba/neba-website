@@ -13,6 +13,7 @@ using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Account.Session;
 using Neba.Website.Server.Layout;
+using Neba.Website.Server.Management;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 
@@ -373,5 +374,36 @@ public sealed class AccountMenuTests : IDisposable
         _toastService.Current.Severity.ShouldBe(NotifySeverity.Error);
         _toastService.Current.Title.ShouldBe("Cache Clear Failed");
         _toastService.Current.Message.ShouldBe("Connection refused");
+    }
+
+    [Fact(DisplayName = "Should show the Management link above the admin links to someone who may open the portal")]
+    public void Render_ShouldShowManagementLink_WhenPersonMayOpenPortal()
+    {
+        // Arrange
+        _authContext.SetAuthorized("staff@example.com");
+        _authContext.SetPolicies(ManagementPortal.AccessPolicy, Permissions.CreateUser.PolicyName);
+
+        // Act
+        var cut = _ctx.Render<AccountMenu>();
+
+        // Assert
+        var link = cut.Find("a[href='/management']");
+        link.TextContent.ShouldBe("Management");
+        link.GetAttribute("data-enhance-nav").ShouldBe("false");
+        cut.FindAll("a.account-dropdown-link")[0].ShouldBe(link);
+    }
+
+    [Fact(DisplayName = "Should not show the Management link to anyone else")]
+    public void Render_ShouldNotShowManagementLink_WhenPersonMayNotOpenPortal()
+    {
+        // Arrange
+        _authContext.SetAuthorized("staff@example.com");
+        _authContext.SetPolicies(Permissions.CreateUser.PolicyName);
+
+        // Act
+        var cut = _ctx.Render<AccountMenu>();
+
+        // Assert
+        cut.FindAll("a[href='/management']").ShouldBeEmpty();
     }
 }

@@ -1,4 +1,5 @@
 using Bunit;
+using Bunit.TestDoubles;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Hosting;
@@ -10,6 +11,7 @@ using Microsoft.JSInterop;
 
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Layout;
+using Neba.Website.Server.Management;
 
 namespace Neba.Website.Tests.Layout;
 
@@ -19,13 +21,14 @@ public sealed class NavMenuTests : IDisposable
 {
     private readonly BunitContext _ctx;
     private readonly BunitJSModuleInterop _navMenuModule;
+    private readonly BunitAuthorizationContext _authContext;
 
     public NavMenuTests()
     {
         _ctx = new BunitContext();
         _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         _navMenuModule = _ctx.JSInterop.SetupModule("./Layout/NavMenu.razor.js");
-        _ctx.AddAuthorization();
+        _authContext = _ctx.AddAuthorization();
 
         var mockWebHostEnvironment = new Mock<IWebHostEnvironment>(MockBehavior.Strict);
         mockWebHostEnvironment.Setup(x => x.EnvironmentName).Returns("Development");
@@ -293,5 +296,21 @@ public sealed class NavMenuTests : IDisposable
 
         // Assert
         logger.Collector.GetSnapshot().ShouldContain(r => r.Level == LogLevel.Warning);
+    }
+
+    [Theory(DisplayName = "Should show the Management link, for the phone layout, only to someone who may open the portal")]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Render_ShouldShowManagementLink_OnlyWhenPersonMayOpenPortal(bool hasAccess, int expected)
+    {
+        // Arrange
+        _authContext.SetAuthorized("staff@example.com");
+        _authContext.SetPolicies(hasAccess ? [ManagementPortal.AccessPolicy] : []);
+
+        // Act
+        var cut = _ctx.Render<NavMenu>();
+
+        // Assert
+        cut.FindAll(".nav-phone-only a[href='/management'][data-enhance-nav=false]").Count.ShouldBe(expected);
     }
 }

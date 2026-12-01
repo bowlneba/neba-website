@@ -4,6 +4,7 @@
 @using Neba.Api.Contracts.Cache
 @using Neba.Api.Contracts.Security
 @using Neba.Website.Server.Account
+@using Neba.Website.Server.Management
 @using Neba.Website.Server.Services
 @implements IAsyncDisposable
 @inject IHttpContextAccessor HttpContextAccessor
@@ -25,6 +26,12 @@
             <nav class="account-dropdown" aria-label="Account">
                 <span class="account-email">@context.User.FindFirst(ClaimTypes.Email)?.Value</span>
                 <div class="account-divider"></div>
+                <AuthorizeView Policy="@ManagementPortal.AccessPolicy" Context="managementContext">
+                    <Authorized>
+                        <a class="account-dropdown-link" href="@ManagementPortal.HomeRoute" data-enhance-nav="false">Management</a>
+                        <div class="account-divider"></div>
+                    </Authorized>
+                </AuthorizeView>
                 <AuthorizeView Policy="@Permissions.CreateUser.PolicyName" Context="createUserContext">
                     <Authorized>
                         <a class="account-dropdown-link" href="/account/create-user" data-enhance-nav="false">Create User</a>
