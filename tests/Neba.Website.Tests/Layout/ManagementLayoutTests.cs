@@ -70,6 +70,17 @@ public sealed class ManagementLayoutTests : IDisposable
         cut.FindAll(".neba-top-banner").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "Should host toasts, as the public layout does")]
+    public void Render_ShouldHostToasts_WhenInPortal()
+    {
+        // Arrange
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.FindComponents<ToastHost>().Count.ShouldBe(1);
+    }
+
     [Fact(DisplayName = "Back to BowlNEBA should leave with a full page load")]
     public void Render_ShouldLinkBackToPublicSite_WhenInPortal()
     {
@@ -91,8 +102,10 @@ public sealed class ManagementLayoutTests : IDisposable
 
         // Assert
         cut.FindAll("[data-management-portal]").Count.ShouldBe(1);
-        cut.FindAll("[data-management-menu-close]").Count.ShouldBe(1);
-        cut.FindAll("[data-management-behind]").Count.ShouldBe(3);
+        cut.FindAll("[data-management-menu-close]").Count.ShouldBe(2);
+        cut.FindAll("[data-management-menu] button[data-management-menu-close][aria-label='Close menu']").Count.ShouldBe(1);
+        cut.FindAll("[data-management-behind]").Count.ShouldBe(4);
+        cut.FindAll("[data-management-portal] a.skip-link[data-management-behind]").Count.ShouldBe(1);
         var menu = cut.Find("[data-management-menu]");
         var button = cut.Find("button[data-management-menu-open]");
         button.GetAttribute("aria-controls").ShouldBe(menu.Id);

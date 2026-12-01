@@ -142,6 +142,23 @@ test.describe('Management Portal access', () => {
     });
   }
 
+  test('the no-access page keeps its title once its interactive parts have started', async ({ page }) => {
+    await signIn(page, 'News.CreateArticle');
+
+    await gotoInteractive(page, '/management/nothing-here');
+
+    await expect(page).toHaveTitle('No Access - BowlNEBA');
+  });
+
+  test('only portal pages ask search engines to stay away', async ({ page }) => {
+    await signIn(page, PEOPLE);
+
+    await page.goto('/management');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+    await page.goto('/');
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  });
+
   for (const address of ['/management/samples/tax', '/management/nothing-here']) {
     test(`someone with another module is refused at ${address} and keeps their menu`, async ({ page }) => {
       await signIn(page, PEOPLE);
@@ -225,8 +242,17 @@ test.describe('Management Portal drawer', () => {
 
   test('closes on the backdrop', async ({ page }) => {
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await page.locator('[data-management-menu-close]').click({ position: { x: 380, y: 400 } });
+    await page.locator('.portal-backdrop').click({ position: { x: 380, y: 400 } });
 
     await expect(page.locator('#management-menu')).not.toBeInViewport();
+  });
+
+  test('closes on its own button and gives focus back', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open menu' }).click();
+
+    await page.getByRole('button', { name: 'Close menu' }).click();
+
+    await expect(page.locator('#management-menu')).not.toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Open menu' })).toBeFocused();
   });
 });

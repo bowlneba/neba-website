@@ -1,9 +1,39 @@
 @page "/management/no-access"
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Diagnostics
 @attribute [Authorize]
+@rendermode InteractiveServer
 
-@* Static, like NotFound: the server renders it in place of a page it refused, under that page's address. *@
+@* The server renders this in place of a page it refused, under that page's address. It also stands in for any other
+   error status with no body, which must not read as a refusal. It has a render mode because without one the
+   interactive HeadOutlet clears the tab title. *@
 
-<PageTitle>No Access - BowlNEBA</PageTitle>
+<PageTitle>@(IsRefusal ? "No Access" : "Something Went Wrong") - BowlNEBA</PageTitle>
 
-<NoAccessMessage />
+@if (IsRefusal)
+{
+    <NoAccessMessage />
+}
+else
+{
+    <div class="max-w-xl py-8">
+        <h1 class="text-2xl font-bold mb-3">Something went wrong</h1>
+        <p class="mb-4">Go back and try again.</p>
+        <a class="neba-btn neba-btn-secondary" href="@ManagementPortal.HomeRoute">Go to Management home</a>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    /// <summary>The status the server is answering, kept for the circuit, which has no request to read it from.</summary>
+    [PersistentState]
+    public int? OriginalStatusCode { get; set; }
+
+    private bool IsRefusal
+        => OriginalStatusCode is null or StatusCodes.Status403Forbidden or StatusCodes.Status404NotFound;
+
+    protected override void OnInitialized()
+        => OriginalStatusCode ??= HttpContext?.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalStatusCode;
+}

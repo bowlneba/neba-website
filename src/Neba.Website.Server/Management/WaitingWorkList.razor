@@ -1,14 +1,14 @@
-@if (NothingWaiting)
-{
-    <div class="neba-card work-empty">
-        <h2>Nothing is waiting</h2>
-        <p>New work shows here when there is some.</p>
-    </div>
-}
-else
-{
-    <div class="work" aria-live="polite" aria-busy="@(IsLoading ? "true" : "false")">
-        @foreach (var group in Groups.Where(HasSomethingToShow))
+<div class="work" aria-live="polite" aria-busy="@(IsLoading ? "true" : "false")">
+    @if (NothingWaiting)
+    {
+        <div class="neba-card work-empty">
+            <h2>Nothing is waiting</h2>
+            <p>New work shows here when there is some.</p>
+        </div>
+    }
+    else
+    {
+        foreach (var group in Groups.Where(HasSomethingToShow))
         {
             <section class="work-module" @key="group">
                 <h2>@group.ModuleName</h2>
@@ -34,7 +34,7 @@ else
                     {
                         @foreach (var line in group.Lines)
                         {
-                            <a class="work-line" href="@line.Href">
+                            <a class="work-line" href="@line.Href" data-enhance-nav="@(LeavesPortal(line.Href) ? "false" : null)">
                                 <span class="work-count">@line.Count</span>
                                 <span>@line.Text</span>
                                 <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
@@ -44,8 +44,8 @@ else
                 </div>
             </section>
         }
-    </div>
-}
+    }
+</div>
 
 @code {
     /// <summary>One group for each module the person may open.</summary>
@@ -60,6 +60,15 @@ else
 
     // Only when every count arrived. A failed or pending count may still hold work.
     private bool NothingWaiting => !Groups.Any(HasSomethingToShow);
+
+    // A page outside the portal has another layout, so it needs a full page load.
+    private static bool LeavesPortal(string href)
+    {
+        var pathEnd = href.IndexOfAny(['?', '#']);
+        var path = pathEnd < 0 ? href : href[..pathEnd];
+
+        return !ManagementPortal.Contains(path.StartsWith('/') ? path : $"/{path}");
+    }
 
     private static bool HasSomethingToShow(WaitingWorkGroup group)
         => group.Status != WaitingWorkStatus.Loaded || group.Lines.Count > 0;

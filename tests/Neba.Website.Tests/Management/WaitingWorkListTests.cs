@@ -35,6 +35,22 @@ public sealed class WaitingWorkListTests : IDisposable
         link.TextContent.ShouldContain("addresses need verification");
     }
 
+    [Theory(DisplayName = "Should load a page outside the portal in full, and no other")]
+    [InlineData("/management/addresses?status=unverified", null, TestDisplayName = "A portal page")]
+    [InlineData("management/addresses", null, TestDisplayName = "A portal page with no leading slash")]
+    [InlineData("/tournaments?season=1", "false", TestDisplayName = "A public page")]
+    public void Render_ShouldTurnOffEnhancedNavigation_WhenLinkLeavesPortal(string href, string? expected)
+    {
+        // Arrange
+        var group = WaitingWorkGroupFactory.Create(lines: [WaitingWorkFactory.Create(href: href)]);
+
+        // Act
+        var cut = Render(group);
+
+        // Assert
+        cut.Find("a.work-line").GetAttribute("data-enhance-nav").ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "Should use the singular text for a count of one")]
     public void Render_ShouldUseSingular_WhenCountIsOne()
     {
@@ -73,7 +89,7 @@ public sealed class WaitingWorkListTests : IDisposable
         var cut = Render(first, second);
 
         // Assert
-        cut.Markup.ShouldContain("Nothing is waiting");
+        cut.Find(".work[aria-live=polite] .work-empty h2").TextContent.ShouldBe("Nothing is waiting");
     }
 
     [Theory(DisplayName = "Should never say nothing is waiting while a count is missing")]
