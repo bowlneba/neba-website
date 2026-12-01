@@ -1,13 +1,23 @@
 .series-results__scroll {
+    /* Phone layout: a first column wide enough for "Position", and open-row details across the full row. */
+    --neba-data-table-first-col: 5rem;
+    --neba-data-table-detail-left: 1 / 3;
+    --neba-data-table-detail-right: 3 / 6;
+    --neba-data-table-detail-inset: 1rem;
     max-height: 22.5rem;
     overflow: auto;
     border: 1px solid var(--neba-border);
     border-radius: var(--neba-radius-lg);
 }
 
-.series-results__scroll thead th {
+.series-results__scroll thead {
     position: sticky;
     top: 0;
+    z-index: 1;
+    background: var(--neba-surface-high);
+}
+
+.series-results__scroll thead th {
     background: var(--neba-surface-high);
     color: var(--neba-text-muted);
     font-size: 0.8125rem;
@@ -17,6 +27,12 @@
 .series-results__empty { margin: 0.25rem 0; color: var(--neba-text-muted); font-size: 0.875rem; }
 .series-results__num { font-variant-numeric: tabular-nums; }
 .series-results__in-finale { color: var(--neba-blue-600); font-weight: 600; white-space: nowrap; }
+@media (max-width: 767px) {
+    .series-results__in-finale { white-space: normal; }
+    /* "Tournament place" wraps so it does not squeeze the Bowler column. */
+    .series-results__scroll .neba-data-table thead th { align-self: stretch; }
+    .series-results__scroll .neba-data-table thead th:nth-child(3) { max-width: 5.75rem; }
+}
 .dark .series-results__in-finale { color: var(--neba-blue-300); }
 .series-results__out td { color: var(--neba-text-muted); }
 .series-advancers__in td:first-child { box-shadow: inset 3px 0 0 var(--neba-success, #2e7d32); }

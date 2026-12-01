@@ -7,6 +7,8 @@
    hidden on phones until the row is tapped. Behavior lives in
    js/neba-data-table.js, which labels the secondary cells from the headers.
    Wider screens render the table unchanged.
+   Set --neba-data-table-first-col when column 1 needs more than 3rem, and then
+   check an open row: --neba-data-table-detail-* moves its label/value pairs.
    ========================================================================== */
 
 table.neba-data-table[data-compact="expandable"],
@@ -18,7 +20,7 @@ table.neba-data-table[data-compact="expandable"] tbody {
 table.neba-data-table[data-compact="expandable"] thead tr,
 table.neba-data-table[data-compact="expandable"] tbody tr[data-expandable] {
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1fr) auto 1.75rem;
+    grid-template-columns: var(--neba-data-table-first-col, 3rem) minmax(0, 1fr) minmax(0, 1fr) auto 1.75rem;
     align-items: center;
 }
 
@@ -104,15 +106,17 @@ table.neba-data-table[data-compact="expandable"] tbody tr[data-expandable][data-
 
 
 table.neba-data-table[data-compact="expandable"] tbody tr[data-expandable][data-open] > td[data-secondary]:nth-child(even) {
-    grid-column: 2;
+    grid-column: var(--neba-data-table-detail-left, 2);
+    padding-left: var(--neba-data-table-detail-inset, 0.5rem) !important;
 }
 
 table.neba-data-table[data-compact="expandable"] tbody tr[data-expandable][data-open] > td[data-secondary]:nth-child(odd) {
-    grid-column: 3 / 5;
+    grid-column: var(--neba-data-table-detail-right, 3 / 5);
 }
 
 table.neba-data-table[data-compact="expandable"] tbody tr[data-expandable][data-open] > td[data-secondary]::before {
     content: attr(data-label);
+    white-space: normal;
     font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;

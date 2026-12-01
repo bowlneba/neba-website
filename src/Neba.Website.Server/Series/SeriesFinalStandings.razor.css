@@ -7,6 +7,11 @@
 .series-standings__header[aria-expanded="true"] .series-standings__chev { transform: rotate(90deg); }
 .series-standings__sum { font-weight: 600; font-variant-numeric: tabular-nums; }
 .series-standings__body { padding: 0 1.125rem 1rem; }
+.series-standings__scroll { max-height: 22.5rem; overflow: auto; border: 1px solid var(--neba-border); border-radius: var(--neba-radius-lg); }
+.series-standings__scroll thead { position: sticky; top: 0; z-index: 1; background: var(--neba-surface-high); }
+.series-standings__scroll thead th { background: var(--neba-surface-high); color: var(--neba-text-muted); font-size: 0.8125rem; }
+/* Phone layout: a first column wide enough for "Position", and open-row details across the full row. */
+.series-standings__scroll { --neba-data-table-first-col: 5.5rem; --neba-data-table-detail-left: 1 / 3; --neba-data-table-detail-right: 3 / 6; --neba-data-table-detail-inset: 1rem; }
 .series-standings__num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .series-standings__amt, th.series-standings__amt { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .series-standings__champ td { background: color-mix(in srgb, var(--neba-gold) 16%, transparent); }

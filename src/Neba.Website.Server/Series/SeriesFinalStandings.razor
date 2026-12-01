@@ -13,35 +13,37 @@
             @if (isOpen)
             {
                 <div class="series-standings__body" id="@panelId">
-                    <table class="neba-table neba-data-table" aria-label="@group.Title">
-                        <thead>
-                            <tr>
-                                <th scope="col">Position</th>
-                                <th scope="col">Bowler</th>
-                                <th scope="col" class="series-standings__amt">Amount</th>
-                                <th scope="col">Tournament place</th>
-                                <th scope="col">Bowled</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var row in group.Rows)
-                            {
-                                <tr @key="row.BowlerId" class="@(row.BowlerId == ChampionBowlerId ? "series-standings__champ" : null)">
-                                    <td class="series-standings__num">@SeriesDisplay.OrdinalPlace(row.Position)</td>
-                                    <td>
-                                        @row.BowlerName
-                                        @if (row.Position is null)
-                                        {
-                                            <span class="series-standings__in-finale">@SeriesDisplay.InTheFinale</span>
-                                        }
-                                    </td>
-                                    <td class="series-standings__amt">@SeriesDisplay.PublicMoney(row.Amount)</td>
-                                    <td class="series-standings__num">@SeriesDisplay.OrdinalPlace(row.TournamentPlace)</td>
-                                    <td>@SeriesDisplay.YesNo(row.Bowled)</td>
+                    <div class="series-standings__scroll">
+                        <table class="neba-table neba-data-table" aria-label="@group.Title">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Position</th>
+                                    <th scope="col">Bowler</th>
+                                    <th scope="col" class="series-standings__amt">Amount</th>
+                                    <th scope="col">Tournament place</th>
+                                    <th scope="col">Bowled</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in group.Rows)
+                                {
+                                    <tr @key="row.BowlerId" class="@(row.BowlerId == ChampionBowlerId ? "series-standings__champ" : null)">
+                                        <td class="series-standings__num">@SeriesDisplay.OrdinalPlace(row.Position)</td>
+                                        <td>
+                                            @row.BowlerName
+                                            @if (row.Position is null)
+                                            {
+                                                <span class="series-standings__in-finale">@SeriesDisplay.InTheFinale</span>
+                                            }
+                                        </td>
+                                        <td class="series-standings__amt">@SeriesDisplay.PublicMoney(row.Amount)</td>
+                                        <td class="series-standings__num">@SeriesDisplay.OrdinalPlace(row.TournamentPlace)</td>
+                                        <td>@SeriesDisplay.YesNo(row.Bowled)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             }
         </div>
