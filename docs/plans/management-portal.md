@@ -86,7 +86,7 @@ SCRIPT
 - [x] 9. Open the portal and refuse by default
 - [x] 10. Add the sample module pages
 - [x] 11. Link to the portal from the site
-- [ ] 12. Add the portal's help page
+- [x] 12. Add the portal's help page
 - [ ] 13. Document the portal's rules
 - [ ] 14. Teach the page skills the portal's Create button
 

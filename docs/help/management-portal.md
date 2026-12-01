@@ -1,0 +1,39 @@
+# Management Portal
+
+The Management Portal holds the staff work that bowlers never see. You see only the parts you have permission to use.
+
+## Prerequisites
+
+You need permission for at least one part of the portal. Without one, there is no **Management** link. See [`CanAccessManagementPortal`](../policies/can-access-management-portal.md).
+
+## Getting there and back
+
+1. Click the account icon at the top right, then click **Management**. On a phone, open the site's menu and tap **Management**.
+
+   ![Account menu open with the Management link visible](images/management-portal/account-menu.png)
+
+2. The portal opens on **Home**. The menu on the left lists the parts you may use. On a phone, tap the menu button at the top left to open it.
+
+   ![Management home with work waiting](images/management-portal/home.png)
+
+3. Click **Back to BowlNEBA** to return to the public site.
+
+## Home
+
+Home lists the work waiting for you, such as "12 addresses need verification". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
+
+## Buttons that are grayed out
+
+A grayed-out button shows why beside it, and works once that is fixed. If you may look at something but not change it, the button is not there at all.
+
+## Troubleshooting
+
+| What you see | What it means |
+| --- | --- |
+| No **Management** link | You have no permission for any part of the portal. Email website@bowlneba.com if you need it. |
+| "You don't have access to this page" | Your permissions do not cover that page, or it does not exist. If someone just gave you access, sign out and back in. |
+| "Could not check …" on Home | That count did not load. Work may still be waiting. Click **Try again**. |
+
+## Related
+
+- [`docs/policies/README.md`](../policies/README.md): the permissions that open each part.
