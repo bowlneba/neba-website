@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { useMockLock } from './mock-lock';
+
+useMockLock('users');
 
 test.describe.configure({ mode: 'serial' });
 

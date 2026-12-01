@@ -1,0 +1,28 @@
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: flex-start;
+    margin-bottom: 1.125rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid var(--neba-border);
+}
+
+.page-head h1 {
+    margin: 0;
+    font: 800 1.375rem/1.2 var(--neba-font-display);
+}
+
+.page-head p {
+    margin: 0.1875rem 0 0;
+    font-size: 0.875rem;
+    color: var(--neba-text-muted);
+}
+
+.page-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-left: auto;
+}

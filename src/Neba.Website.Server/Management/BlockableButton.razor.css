@@ -1,0 +1,23 @@
+.blockable {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    align-items: center;
+}
+
+.blockable-reason {
+    max-width: 34ch;
+    font-size: 0.8125rem;
+    color: #b45309;
+}
+
+/* Three classes, to win over .neba-btn-primary's :hover rule in neba_theme.css. */
+.blockable .neba-btn.blockable-off,
+.blockable .neba-btn.blockable-off:hover {
+    background: var(--neba-surface-highest);
+    border-color: var(--neba-border);
+    color: var(--neba-gray-600);
+    box-shadow: none;
+    transform: none;
+    cursor: not-allowed;
+}

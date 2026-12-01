@@ -102,3 +102,10 @@
 .neba-nav-link[aria-haspopup] {
     cursor: pointer;
 }
+
+/* A wider screen has this link in the account menu. */
+@media (min-width: 768px) {
+    .nav-phone-only {
+        display: none;
+    }
+}

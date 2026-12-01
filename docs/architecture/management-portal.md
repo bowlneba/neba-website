@@ -1,0 +1,91 @@
+# Management Portal
+
+Rules for every portal page, module and endpoint. The frame came with #293; modules come with their own tickets.
+
+## What belongs here
+
+A module belongs in the portal when only staff use it, it covers records or compliance work across many items, and it
+has an owner and its own permissions. Editing something on the page where people see it stays on that page.
+
+## Access
+
+1. The API is the real gate. Hiding something on the website is not protection.
+2. One permission opens a module: its view permission. Each action checks its own permission as well.
+3. Each page checks its module's permission. `CanAccessManagementPortal` guards Home alone.
+4. The API never uses `CanAccessManagementPortal`. It passes for a holder of any one module's permission, so an
+   endpoint guarded by it would let that person into every module. `ManagementPortalPolicyTests` enforces this.
+5. Anything not listed is refused.
+
+## Adding a module
+
+1. Add its permissions to `Permissions`, and grant them to Admin (automatic), Webmaster and Manager in
+   `SecurityRoleSeeder`. Any other grant is the product owner's decision.
+2. Build its endpoints. Each one names its own permission policy.
+3. Add its entry to the module list. Ask the product owner for the group's name first.
+4. Add its pages, its Home lines, its help page and its row in `docs/policies/README.md`.
+5. Add its tests: opens with the permission, refused without it, refused by the API without it.
+
+## Count endpoints
+
+Home shows waiting work from one endpoint per module.
+
+- A resource the module owns, on a standard REST route. It is not shaped for Home, and never combines two modules.
+- Guarded by the module's view permission.
+- Returns numbers only: no names, amounts or lists. It may return several counts.
+- Never an `ICachedQuery`. The response is `no-store`.
+- Returns 200 with zeros when nothing waits.
+
+## Editing
+
+- An edit two people could make at once uses optimistic concurrency.
+- Data-entry pages use `DirtyFormGuard`.
+- An action blocked by the state of the data shows disabled, with the reason beside it. The API refuses it too.
+- Someone who may view but not act sees the data without the action.
+
+## Lists
+
+- Paged from day one.
+- Create goes in the page header and never floats: `ManagementPageHeader`'s `Actions`, inside the `AuthorizeView` for its permission. Do not use `FabCreateButton` here.
+- Filter and page live in the address, so Home can link to the filtered list.
+
+## Personal data
+
+- No caching and `no-store` on anything personal or private.
+- Home lines carry a number and a label, never a name or an amount.
+
+## The website
+
+Everything is in `src/Neba.Website.Server/Management/`, apart from the layout and sidebar in `Layout/` and `wwwroot/js/management-drawer.js`.
+
+- **Module list** (`ManagementModuleCatalog`): drives the sidebar, Home, the portal policy and the lock. A module owns its route and every address below it.
+- **The lock** (`MapManagementPortal`): each page under `/management` gets the policy of the module that owns its address, whatever the page declares. A page no module owns is refused. Declare `[Authorize(Policy = ...)]` on the page as well; `ManagementPortalLockTests` fails without it.
+- **Refusal:** a 403 that shows the no-access page under the refused address, the same for a forbidden page and an unknown one. It needs `UseRouting()` after `UseManagementPortalStatusPages()`.
+- **Headers:** every `/management` response carries `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`.
+- **Layout:** `Management/_Imports.razor` sets it. The layout itself stays in `Layout/`: one that has itself as its layout never finishes rendering.
+- **Home lines:** implement `IWaitingWorkSource` and register it as scoped. `WaitingWork` holds a count, a label and a link, and nothing else. Pass the cancellation token on: Home asks one source at a time, so a source that ignores it makes later modules show "Could not check" until it ends.
+- **Parts for pages:** `ManagementPageHeader` (Create goes in its actions, not in `FabCreateButton`) and `BlockableButton`.
+- **Page layouts:** a dense table for lists, or the list beside the work for lists people go through one by one. Facts beside the work for records, or stages across the top for work with steps. One reason a button is blocked goes beside it; several go in a bar above the work. Pictures: `docs/design/management-portal/`.
+
+## The sample modules
+
+`Management/Samples/` stands in until the first real module, and #303 deletes it. It is left out of coverage and of the
+Sonar scan. When you delete the folder, also remove both `Management/Samples` entries from
+`.github/workflows/sonarcloud.yml` and delete `SampleExclusionTests`.
+
+## The frame as a pattern
+
+The frame may be used again. When tournament functionality is planned, settle whether it gets a portal of its own or lives in this one (the product owner leans toward this one). What exists to build on:
+
+| Part | Depends on | Specific to Management |
+| --- | --- | --- |
+| `ManagementLayout`, drawer script | Theme tokens, `AccountMenu`, `ToastHost` | The name in the bar |
+| `ManagementSidebar` | The catalog and the cookie's permissions | The home link |
+| `ManagementModuleCatalog`, `ManagementModule` | `Permissions` | The list itself |
+| `ManagementPortalConfiguration` | Cookie events, status pages, endpoint conventions | The `/management` prefix and the policy names |
+| Home, `IWaitingWorkSource`, `WaitingWorkLoader` | The catalog | Nothing |
+
+A second portal would make the prefix, the name and the policy names into parameters. Do not do that before there is one.
+
+## What does not belong here
+
+If there is a public page where the result shows, the edit stays on that page: news, sponsors, logos, Hall of Fame photos, documents, and creating or editing a tournament or Series. A Home line may link to such a page. The same action never lives in both places.

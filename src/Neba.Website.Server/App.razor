@@ -1,3 +1,5 @@
+@using Neba.Website.Server.Management
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -5,6 +7,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
+
+    @if (HttpContext is not null && ManagementPortal.Contains(HttpContext.Request.Path))
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
 
     <!-- Google Fonts: Display (Manrope) + UI (Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -44,6 +51,7 @@
     <Routes />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script type="module" src="@Assets["js/neba-data-table.start.js"]"></script>
+    <script type="module" src="@Assets["js/management-drawer.start.js"]"></script>
 
     <div id="blazor-error-ui" data-nosnippet role="alert" aria-live="assertive">
         <div class="error-content">
@@ -65,3 +73,8 @@
 </body>
 
 </html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+}

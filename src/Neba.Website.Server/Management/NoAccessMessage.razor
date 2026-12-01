@@ -1,0 +1,18 @@
+<div class="no-access">
+    <GutterBall />
+    <h1>You don't have access to this page</h1>
+    <p>
+        If you need it for your work at NEBA, email
+        <a class="neba-link" href="@("mailto:" + ManagementPortal.ContactEmail)">@ManagementPortal.ContactEmail</a>
+        and say which page you were opening.
+    </p>
+    <p class="no-access-hint">If someone just gave you access, sign out and back in.</p>
+    <div class="no-access-actions">
+        <AuthorizeView Policy="@ManagementPortal.AccessPolicy">
+            <Authorized>
+                <a class="neba-btn neba-btn-primary" href="@ManagementPortal.HomeRoute">Go to Management home</a>
+            </Authorized>
+        </AuthorizeView>
+        <a class="neba-btn neba-btn-secondary" href="/" data-enhance-nav="false">Back to BowlNEBA</a>
+    </div>
+</div>

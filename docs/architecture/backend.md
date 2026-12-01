@@ -1078,6 +1078,8 @@ public async Task<IReadOnlyList<TournamentDto>> GetAllAsync(CancellationToken ct
 
 ## API Design
 
+> **Management Portal:** endpoints that serve portal pages also follow [management-portal.md](management-portal.md).
+
 ### Fast Endpoints Structure
 
 Each endpoint in its own use case folder with endpoint, summary, validator, command/query, and handler — all co-located:

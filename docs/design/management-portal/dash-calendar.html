@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar home - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="portal.css">
+<style>.calw { display: grid; grid-template-columns: 1fr 260px; gap: 24px; } .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .cal > div { border: 1px solid var(--line); margin: 0 -1px -1px 0; background: #fff; min-height: 96px; padding: 6px 8px; font-size: 13px; } .cal > .x { background: #f3f4f7; } .cal b { font-weight: 500; } .td { box-shadow: inset 0 3px var(--blue); } .dow > div { min-height: 0; border: 0; background: none; color: var(--muted); font-size: 13px; } .cal a { display: block; text-decoration: none; color: var(--ink); margin-top: 5px; padding: 3px 6px; border-left: 3px solid; line-height: 1.25; } .cal .e { border-color: var(--c1); background: #edeffc; } .cal .t { border-color: var(--c2); background: #faf3e1; } .cal .p { border-color: var(--c3); background: #e5f4ef; } @media (max-width: 900px) { .calw { grid-template-columns: 1fr; } .calw > div { display: none; } }</style>
+</head>
+<body data-nav="future" data-active="home" data-home="dash-calendar.html" data-idea="">
+<div id="page">
+<div class="head"><div><h1>December 2026</h1><p>Tournaments, deadlines and the work tied to them</p></div><div class="actions"><button class="btn" aria-label="Earlier month"><span class="ms">chevron_left</span></button><button class="btn" aria-label="Later month"><span class="ms">chevron_right</span></button></div></div><div class="calw"><div><div class="cal dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div><div class="cal"><div class="x"></div><div class="x"></div><div><b>1</b></div><div><b>2</b></div><div><b>3</b></div><div><b>4</b><a class="t" href="#">Tax: check 31 SSNs</a></div><div><b>5</b></div><div><b>6</b></div><div><b>7</b></div><div><b>8</b></div><div><b>9</b></div><div><b>10</b></div><div><b>11</b></div><div><b>12</b><a class="e" href="#">December Singles</a></div><div><b>13</b><a class="e" href="#">Series: Qualifying 3</a></div><div><b>14</b></div><div><b>15</b><a class="t" href="#">Pay amounts due</a></div><div><b>16</b></div><div><b>17</b></div><div><b>18</b><a class="p" href="#">Verify addresses</a></div><div><b>19</b></div><div><b>20</b></div><div><b>21</b></div><div><b>22</b></div><div><b>23</b></div><div><b>24</b></div><div><b>25</b></div><div><b>26</b></div><div><b>27</b></div><div><b>28</b></div><div><b>29</b></div><div><b>30</b></div><div><b>31</b><a class="e" href="#">New Year's Open</a></div><div class="x"></div><div class="x"></div></div></div><aside><h2>Coming up</h2><ul class="list"><li><b>Dec 4</b><br>31 SSNs to check so results are back before filing</li><li><b>Dec 12</b><br>December Singles, Lisbon</li><li><b>Dec 15</b><br>5 pay amounts for 2026</li><li><b>Jan 15</b><br>Go or no-go on filing here</li><li><b>Feb 1</b><br>Copies to bowlers</li></ul></aside></div>
+</div>
+<script src="portal.js"></script>
+</body>
+</html>

@@ -208,6 +208,22 @@ public sealed class PolicyExtensionsTests
         result.Succeeded.ShouldBeFalse();
     }
 
+    // The portal policy passes for a holder of any one module's permission, so an endpoint guarded by it would let
+    // that person into every module. Only the website registers it. Do not "fix" this test by registering it here.
+    [Fact(DisplayName = "AddNebaPolicies should not register the Management Portal policy")]
+    public async Task AddNebaPolicies_ShouldNotRegisterManagementPortalPolicy_WhenCalled()
+    {
+        // Arrange
+        var provider = BuildAuthorizationServiceProvider();
+        var policyProvider = provider.GetRequiredService<IAuthorizationPolicyProvider>();
+
+        // Act
+        var policy = await policyProvider.GetPolicyAsync("CanAccessManagementPortal");
+
+        // Assert
+        policy.ShouldBeNull();
+    }
+
     private static ServiceProvider BuildAuthorizationServiceProvider()
     {
         var services = new ServiceCollection();

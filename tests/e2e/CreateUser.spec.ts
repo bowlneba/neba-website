@@ -1,6 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test';
 
 import { gotoInteractive } from './blazor';
+import { MOCK_CONFLICT_USER_EMAIL } from './mock-api/mock-api-server';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -29,13 +30,6 @@ test.describe('Create User page (authenticated)', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.request.post('/__test/login?permissions=System.CreateUser');
-  });
-
-  // A failed assertion earlier in a test can abort it before its own /__mock/reset call runs,
-  // leaving the /security/users override in place and breaking a later test's POST — the mock
-  // server keys overrides by path only, not method. Resetting here runs regardless of outcome.
-  test.afterEach(async ({ page }) => {
-    await page.request.post('http://localhost:5151/__mock/reset?path=/security/users');
   });
 
   test('shows the Create User menu item and navigates to the create page', async ({ page }) => {
@@ -104,11 +98,9 @@ test.describe('Create User page (authenticated)', () => {
   });
 
   test('shows an error alert and stays on the page when creation fails', async ({ page }) => {
-    await page.request.post('http://localhost:5151/__mock/fail?path=/security/users&status=409');
-
     await gotoInteractive(page, '/account/create-user');
 
-    await page.locator('#email').fill('conflict@bowlneba.com');
+    await page.locator('#email').fill(MOCK_CONFLICT_USER_EMAIL);
     await page.getByRole('checkbox', { name: 'Manager' }).check();
 
     await page.locator('button[type="submit"]').click();

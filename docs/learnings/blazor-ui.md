@@ -68,7 +68,7 @@ Two patterns that break Razor's lexer even inside `@code { }` blocks:
 
 ### List Page "Add New" Pattern — Floating Action Button
 
-Any admin-gated list page (News, and future Sponsors/Bowling Centers/etc. admin views) uses the shared `FabCreateButton` component (`Neba.Website.Server/Components/FabCreateButton.razor`) as its "create new" entry point — a circular button fixed to the bottom-right of the viewport (`.neba-fab` in `wwwroot/neba_theme.css`), not a button embedded in the page's gradient title bar. Usage:
+Any admin-gated list page on the public site (News, and future Sponsors/Bowling Centers/etc. admin views) uses the shared `FabCreateButton` component (`Neba.Website.Server/Components/FabCreateButton.razor`) as its "create new" entry point — a circular button fixed to the bottom-right of the viewport (`.neba-fab` in `wwwroot/neba_theme.css`), not a button embedded in the page's gradient title bar. Usage:
 
 ```razor
 <AuthorizeView Policy="@Permissions.CreateArticle.PolicyName">
@@ -79,6 +79,8 @@ Any admin-gated list page (News, and future Sponsors/Bowling Centers/etc. admin 
 ```
 
 `Href` is the create-page route; `Label` is both the accessible name and hover tooltip (e.g. "Create Article", "Add Sponsor"). This was chosen over embedding the button in the gradient `page-title-bar` because a solid/glass button there had low, position-dependent contrast against the gradient and competed visually with the hero content below it — the FAB sits outside page content entirely, at a fixed screen position, so it doesn't fight the header for attention and its position/behavior is identical across every list page it's added to.
+
+**Not in the Management Portal.** A list under `/management` puts Create in the page header, through `ManagementPageHeader`'s `Actions`, gated by the same `AuthorizeView`. There the header is plain and dense, so the contrast problem above does not arise, and a floating button would cover the last rows of the list.
 
 ### Long-List Picker Pattern — `NebaAutocomplete` vs. `InputSelect`
 
@@ -115,6 +117,8 @@ Every routable page must have a `<PageTitle>` component. Sub-components (cards, 
 **Every routable page must also declare `@rendermode InteractiveServer`** — if a page is static SSR (no `@rendermode`), the interactive `HeadOutlet` circuit boots with no `<PageTitle>` registered and clears the title (visible as a flash then blank tab). Pages with no async data loading use `@rendermode InteractiveServer` (prerender: true default); data-loading pages use `@rendermode @(new InteractiveServerRenderMode(prerender: false))` to avoid a flash of empty content.
 
 **Exception — auth pages that call `SignInAsync`/`SignOutAsync` (`Login.razor`, `Logout.razor`) intentionally omit `@rendermode`.** The auth cookie write must happen in the static-SSR pipeline; inside an established `InteractiveServer` circuit, the response has already started and `SignInAsync`/`SignOutAsync` cannot write the `Set-Cookie` header. These pages accept the title-flash tradeoff in exchange for a working cookie write.
+
+**Exception — `ManagementHome.razor` keeps prerender on.** It loads its counts after the first render (`OnAfterRenderAsync`), so the prerender shows the frame and skeletons, never an empty page, and does not ask for any count twice.
 
 ### Display text: ordinals and plurals (Humanizer)
 
@@ -171,3 +175,13 @@ A photo shown in a shape (round avatar, later news headers) is framed by three w
 ### Free-text boxes that count keystrokes
 
 - A textarea whose Save button and character count follow every keystroke may use `@oninput` with a `value=` binding, as long as the C# handler only stores the text and updates display state (no filtering, no auto-advance; those belong in a `.razor.js` module). `StageOverrideModal` is the reference. A blur-bound `InputTextArea` cannot show a live count.
+
+### Refusing a page, and showing another in its place
+
+- **`<NotAuthorized>` in `Routes.razor` does not catch a direct address.** Routes render on the server, so the authorization middleware refuses first and the Router never runs. Handle the refusal in the cookie events (`ManagementPortalConfiguration`).
+- **`UseStatusCodePagesWithReExecute` inside `UseWhen` needs an explicit `UseRouting()` after it.** With the routing that `WebApplication` adds on its own, at the start of the pipeline, the second run reaches no endpoint and the response is a blank 404.
+- **`HeadContent` in a layout is not safe for `noindex`:** a page's own `HeadContent` replaces it, and the interactive `HeadOutlet` can drop static content. Put the tag in `App.razor` and send the `X-Robots-Tag` header.
+- **A layout must not sit in a folder whose `_Imports.razor` sets it as the layout.** It never finishes rendering.
+- **The phone layout hides the banner and the account menu with it.** A link that staff need on a phone goes in `NavMenu` too.
+- **A drawer must be visible before the script moves focus into it.** Transition `visibility` only on the way out.
+- **A component parameter cannot use an internal type** (CS0053), since Razor components are public.

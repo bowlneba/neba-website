@@ -306,6 +306,9 @@ from `Neba.Api`, so nothing is shared automatically. Since the permission check 
 Register in `Neba.Website.Server`'s auth setup (wherever `AccountConfiguration.cs` wires up cookie
 auth) the same way as §3.
 
+**Exception:** `CanAccessManagementPortal` is registered by the website only, outside `AddNebaPolicies()`. See
+[management-portal.md](management-portal.md).
+
 ## 7. Migration / rollout notes
 
 - No EF migration needed — `AspNetRoleClaims` already exists in the `20260610014726_Security_Init`

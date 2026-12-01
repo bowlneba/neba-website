@@ -25,6 +25,7 @@ Use **`Humanizer.Core`** in `Neba.Website.Server` only.
 
 ### Where we do not use it
 
+- **A whole sentence that changes with the count.** The portal's `WaitingWork` takes a singular and a plural phrase ("address needs verification", "addresses need verification"), because the verb changes with the noun and Humanizer does not do that.
 - **Dates and times.** Our formats ("MMM d, yyyy") are fixed on purpose, and relative text goes stale on cached pages.
 - **Currency and number formats.** `C0`, `N0`, and `F2` already do the job.
 - **Anything an e2e or help doc quotes verbatim**, unless the text is meant to change.

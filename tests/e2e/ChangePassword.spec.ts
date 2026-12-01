@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { gotoInteractive } from './blazor';
+import { useMockLock } from './mock-lock';
+
+useMockLock('change-password');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -80,8 +84,7 @@ test.describe('Change Password page (authenticated)', () => {
   });
 
   test('keeps submit disabled when the new password equals the current one', async ({ page }) => {
-    await page.goto('/account/change-password');
-    await page.waitForSelector('form');
+    await gotoInteractive(page, '/account/change-password');
 
     await page.locator('#current-password').fill('SamePassw0rd!');
     await page.getByLabel('New Password', { exact: true }).fill('SamePassw0rd!');

@@ -1,0 +1,42 @@
+@inherits LayoutComponentBase
+@using Neba.Website.Server.Management
+
+@* This lives in Layout and not in Management: that folder's _Imports.razor sets this layout, and a layout that has
+   itself as its layout never finishes rendering. *@
+
+<div class="portal" data-management-portal>
+    <a href="#main-content" class="skip-link" data-management-behind
+       onclick="event.preventDefault(); document.getElementById('main-content')?.focus()">
+        Skip to main content
+    </a>
+
+    <header class="portal-bar" role="banner" data-management-behind>
+        <button type="button" class="portal-menu-button" data-management-menu-open aria-label="Open menu"
+                aria-expanded="false" aria-controls="management-menu">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+        <span class="portal-name">Management</span>
+        <a class="portal-back" href="/" data-enhance-nav="false">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            Back to BowlNEBA
+        </a>
+        <AccountMenu @rendermode="InteractiveServer" />
+    </header>
+
+    <div class="portal-backdrop" data-management-menu-close></div>
+
+    <div class="portal-side" id="management-menu" data-management-menu tabindex="-1">
+        <ManagementSidebar />
+        <button type="button" class="portal-menu-close" data-management-menu-close aria-label="Close menu">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+    </div>
+
+    <main class="portal-main" role="main" id="main-content" tabindex="-1" data-management-behind>
+        @Body
+    </main>
+
+    <footer class="portal-foot" role="contentinfo" data-management-behind>v@(WebsiteVersion.Current)</footer>
+</div>
+
+<ToastHost @rendermode="InteractiveServer" />

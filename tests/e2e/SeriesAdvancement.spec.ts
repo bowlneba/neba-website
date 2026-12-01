@@ -679,7 +679,8 @@ test.describe('Series advancement: overrides', () => {
       await page.locator('#override-bowler').fill('Leah');
       const option = page.locator('.neba-autocomplete-option', { hasText: 'Leah Okafor' });
       await expect(option).toBeVisible();
-      expect(await isUnclipped(option)).toBe(true);
+      // Polled: the dialog and list may still be moving into place when the option first shows.
+      await expect.poll(() => isUnclipped(option)).toBe(true);
       await option.click();
       await page.locator('#override-reason').fill('Phone check');
       await expect(page.getByTestId('stage-override-save')).toBeEnabled();

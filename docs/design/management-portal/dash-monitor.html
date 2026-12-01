@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overhead monitor - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="portal.css">
+<style>.mon { background: var(--navy); color: #fff; padding: 20px 24px 28px; border-radius: 4px; } .top { display: flex; justify-content: space-between; font: 700 18px/1 var(--neba-font-display); padding-bottom: 16px; color: var(--neba-gold-light); } .r { display: grid; grid-template-columns: 150px repeat(4, minmax(0, 1fr)); align-items: stretch; } .r h2 { align-self: center; font-size: 17px; } .mon .frame { background: #0a337f; border-color: #8fa3d8; min-height: 112px; padding: 14px; margin: 0 -1.5px -1.5px 0; } .mon .frame .corner { border-color: #8fa3d8; } .mon .frame b { display: block; font: 800 40px/1.1 var(--neba-font-display); font-variant-numeric: tabular-nums; } .mon .ok .corner { background: var(--gold); color: var(--neba-on-gold); border-color: var(--gold); } .mon .k { color: #c6d0ee; font-size: 13px; margin-top: 16px; } .mon .bad .corner { background: #fff; color: #B00608; } @media (max-width: 800px) { .mon { padding: 16px; margin: 0 -8px; } .r { grid-template-columns: repeat(2, minmax(0, 1fr)); } .r h2 { grid-column: 1 / -1; padding: 16px 0 8px; } .mon .frame b { font-size: 30px; } }</style>
+</head>
+<body data-nav="future" data-active="home" data-home="dash-monitor.html" data-idea="">
+<div id="page">
+<h1 class="sr">Home</h1><div class="mon"><div class="top"><span>Management</span><span>Monday, November 30</span></div>
+<div class="r"><h2>Addresses</h2><div class="frame ok"><span class="corner">X</span><b>406</b><span>verified</span></div><div class="frame "><span class="corner">-</span><b>12</b><span>not verified</span></div><div class="frame bad"><span class="corner">-</span><b>2</b><span>not sent</span></div></div>
+<div class="r"><h2>SSN matching</h2><div class="frame ok"><span class="corner">X</span><b>46</b><span>verified</span></div><div class="frame "><span class="corner">/</span><b>8</b><span>waiting</span></div><div class="frame "><span class="corner">-</span><b>31</b><span>not checked</span></div><div class="frame bad"><span class="corner">-</span><b>3</b><span>failed</span></div></div>
+<div class="r"><h2>Filing 2026</h2><div class="frame ok"><span class="corner">X</span><b>46</b><span>clear to file</span></div><div class="frame "><span class="corner">/</span><b>48</b><span>blocked</span></div><div class="frame bad"><span class="corner">-</span><b>4</b><span>to fix first</span></div></div>
+<div class="r"><h2>Season</h2><div class="frame ok"><span class="corner">X</span><b>7</b><span>tournaments done</span></div><div class="frame "><span class="corner">/</span><b>15</b><span>to go</span></div><div class="frame "><span class="corner">/</span><b>12</b><span>days to the next</span></div></div><p class="k">X is done. / is under way. - needs someone.</p></div>
+</div>
+<script src="portal.js"></script>
+</body>
+</html>

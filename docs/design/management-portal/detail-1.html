@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record page 1: facts beside the work - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="portal.css">
+<style>.f { display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; margin: 12px 0 0; font-size: 14px; } .f dt { color: var(--muted); } .f dd { margin: 0; text-align: right; font-weight: 500; } .why { font-size: 13px; color: var(--warn); max-width: 34ch; }</style>
+</head>
+<body data-active="matching" data-states="act:Can act,view:Can view only,blocked:Action blocked">
+<div id="page">
+<p class="small" style="margin-bottom:8px"><a href="list-1.html">Back to the list</a></p><div class="head"><div><h1>Kowalski, Jim Jr.</h1><p>Name and SSN matching</p></div><div class="actions"><span id="act"></span><button class="help" type="button" aria-label="Help">?</button></div></div>
+<div class="grid g21"><div class="grid"><section class="sheet pad"><h2>Match history</h2><ul class="list"><li class="row"><span class="pill bad">Failed</span>The IRS did not match the name and SSN<span class="push small muted">Nov 24, 2026</span></li><li class="row"><span class="pill info">Sent</span>Sent by Pat Alder<span class="push small muted">Nov 23, 2026</span></li></ul></section>
+<section class="sheet pad"><h2>What usually causes this</h2><ul style="margin:8px 0 0;padding-left:20px"><li>The software holds a nickname, such as Jim for James.</li><li>The bowler changed their name.</li><li>Two digits of the SSN are swapped.</li></ul></section></div>
+<aside class="sheet pad"><h2>Facts</h2><dl class="f"><dt>Status</dt><dd><span class="pill bad">Failed</span></dd><dt>SSN</dt><dd>On file</dd><dt>Tries left</dt><dd>1</dd><dt>Name comes from</dt><dd>The software</dd><dt>Address</dt><dd>Verified</dd><dt>Needs a 1099 for 2026</dt><dd>Yes</dd></dl></aside></div>
+</div>
+<script src="portal.js"></script>
+<script>
+P.onchange = () => { document.getElementById('act').innerHTML = P.state === 'view' ? '' : P.state === 'blocked' ? '<span class="row"><span class="why" id="y">Wait for the answer to the check sent today.</span><button class="btn pri" aria-disabled="true" aria-describedby="y">Check again</button></span>' : '<span class="row"><button class="btn">Verify by hand</button><button class="btn pri">Check again</button></span>'; };
+</script>
+</body>
+</html>

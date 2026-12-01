@@ -1,5 +1,6 @@
 @rendermode InteractiveServer
 @implements IAsyncDisposable
+@using Neba.Website.Server.Management
 
 @inject NavigationManager Nav
 @inject IJSRuntime JS
@@ -86,6 +87,14 @@
                                     Centers
                                 </NavLink>
                             </li>
+                            @* The phone layout hides the banner, and the account menu with it, so this is the way in there. *@
+                            <AuthorizeView Policy="@ManagementPortal.AccessPolicy">
+                                <Authorized>
+                                    <li class="neba-nav-item nav-phone-only">
+                                        <a class="neba-nav-link" href="@ManagementPortal.HomeRoute" data-enhance-nav="false">Management</a>
+                                    </li>
+                                </Authorized>
+                            </AuthorizeView>
                         </ul>
                     </div>
                 </div>

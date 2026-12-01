@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocked actions: where the reason goes - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="portal.css">
+<style>.ex { margin-bottom: 26px; } .ex h2 { margin-bottom: 8px; } .ex > p { margin-top: 6px; } .why { font-size: 13.5px; color: var(--warn); }</style>
+</head>
+<body data-active="pay">
+<div id="page">
+<div class="head"><div><h1>Pay for work</h1><p>Three ways to show why an action is off. Every one keeps the button reachable by keyboard.</p></div><div class="actions"><button class="help" type="button" aria-label="Help">?</button></div></div>
+<section class="ex"><h2>Option 1: beside the button</h2><div class="sheet pad row"><span>Pay for 2026, 5 people</span><span class="push row"><span class="why" id="a1">5 people paid last year have no amount.</span><button class="btn pri" aria-disabled="true" aria-describedby="a1">Mark 2026 complete</button></span></div><p class="muted small">Best when the reason is one short sentence. Wraps above the button on a phone.</p></section>
+<section class="ex"><h2>Option 2: under the button</h2><div class="sheet pad row" style="align-items:flex-start"><span>Pay for 2026, 5 people</span><span class="push" style="display:grid;justify-items:end;gap:5px"><button class="btn pri" aria-disabled="true" aria-describedby="a2">Mark 2026 complete</button><span class="why" id="a2" style="text-align:right">5 people paid last year have no amount.</span></span></div><p class="muted small">Best in a header, where buttons line up. Makes the header taller.</p></section>
+<section class="ex"><h2>Option 3: a bar above the work</h2><div style="border-left:4px solid var(--neba-warning);background:#fff8ec;padding:12px 16px" class="row"><span id="a3"><b>2026 can't be marked complete yet.</b> 5 people paid last year have no amount. <a href="#">Show them</a></span><button class="btn pri push" aria-disabled="true" aria-describedby="a3">Mark 2026 complete</button></div><p class="muted small">Best when there are several reasons, each with a link that fixes it. Record page 2 uses this.</p></section>
+<section class="ex"><h2>Someone who can view but not act</h2><div class="sheet pad row"><span>Pay for 2026, 5 people</span></div><p class="muted small">The data shows and the action is absent. There is no disabled button to explain.</p></section>
+</div>
+<script src="portal.js"></script>
+
+</body>
+</html>

@@ -40,4 +40,25 @@ public sealed class ReturnUrlValidatorTests
         // Assert
         result.ShouldBe(input);
     }
+
+    [Theory(DisplayName = "Cancel should keep a public address, and leave one that needs sign-in")]
+    [InlineData("/tournaments", "/tournaments", TestDisplayName = "A public address")]
+    [InlineData("/tournaments/2026?season=1", "/tournaments/2026?season=1", TestDisplayName = "A public address with a query")]
+    [InlineData("/management", "/", TestDisplayName = "Portal Home")]
+    [InlineData("/management/filing?year=2026", "/", TestDisplayName = "A portal page with a query")]
+    [InlineData("/management?x=1", "/", TestDisplayName = "Portal Home with a query")]
+    [InlineData("/Management/filing", "/", TestDisplayName = "A portal address in another letter case")]
+    [InlineData("/account/change-password", "/", TestDisplayName = "An account page")]
+    [InlineData("/management-team", "/management-team", TestDisplayName = "A public address that starts like the portal")]
+    [InlineData("https://evil.com", "/", TestDisplayName = "Another site")]
+    [InlineData(null, "/", TestDisplayName = "No address")]
+    public void GetCancelUrl_ShouldLeaveAddress_WhenItNeedsSignIn(string? input, string expected)
+    {
+        // Arrange
+        // Act
+        var result = ReturnUrlValidator.GetCancelUrl(input);
+
+        // Assert
+        result.ShouldBe(expected);
+    }
 }

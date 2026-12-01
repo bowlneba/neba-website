@@ -38,6 +38,16 @@ public sealed class ErrorTests : IDisposable
         cut.Markup.ShouldContain("An error occurred while processing your request");
     }
 
+    [Fact(DisplayName = "Should draw a gutter ball that screen readers skip")]
+    public void Render_ShouldShowGutterBall_WhenRendered()
+    {
+        // Arrange & Act
+        var cut = _ctx.Render<Error>();
+
+        // Assert
+        cut.FindAll("svg.gutter-ball[aria-hidden=true]").Count.ShouldBe(1);
+    }
+
     [Theory(DisplayName = "Should display correct error title for error code")]
     [InlineData(429, "Too Many Requests", TestDisplayName = "429 - Too Many Requests")]
     [InlineData(500, "Server Error", TestDisplayName = "500 - Server Error")]

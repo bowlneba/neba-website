@@ -156,3 +156,13 @@ When you add a spec:
 ### Integration tests share one Postgres container
 
 `PostgreSqlFixture` (behind `AppDbContextFixture` and `SecurityDbContextFixture`) starts one `postgres:17` container per test process, with up to three start attempts. Each fixture creates its own database on it and drops it on dispose. Do not start a container per fixture again: with over a hundred fixture classes, one slow Docker start failed a whole class at random ("Npgsql.NpgsqlException: The operation has timed out", 0 ms, in `InitializeAsync`). Connections use a 60 second timeout for the same reason. A new class needs nothing beyond `IClassFixture<AppDbContextFixture>`; it gets its own database. Azurite and SQL Server fixtures still start their own containers.
+
+### A test host in `Neba.Website.Tests` must read no settings files
+
+The project builds against the website and the API, so either one's `appsettings` files can land in its output folder, by build order. The API's Development file allows only the host `localhost`, so a host built with `CreateBuilder` or `CreateSlimBuilder` can answer 400 to `127.0.0.1` on one machine and work on another. Use `WebApplication.CreateEmptyBuilder` with `UseKestrelCore()` (see `ManagementPortalPipelineTests`).
+
+### E2E: two causes of flaky tests
+
+- **`pressSequentially` does not wait for the field to show.** `fill` and `click` do. On a field that stays hidden until a script attaches (the Hall of Fame search boxes), the letters can be lost. Assert `toBeVisible()` first.
+- **One mock server serves every file, worker and browser project, and `/__mock/fail` and `/__mock/delay` are keyed by path alone.** A reset in one test can clear another's override, an override can break another's request, and stored data (an attached sponsor) carries over. In order of preference: give the failing case its own data (`MOCK_CONFLICT_USER_EMAIL`); use a per-project copy (`perProjectTournamentId`); or call `useMockLock('name')` at the top of the spec, which runs that file's tests one at a time across projects. The lock does not protect other files that read the same path, and two tests in one file that share a per-project copy still need `mode: 'default'`.
+- **Typing or clicking before the Blazor circuit attaches is lost.** Open an interactive page with `gotoInteractive` when the first thing a test does is act on it.

@@ -236,6 +236,9 @@ const MOCK_SPONSOR_PRO_SHOP_PLUS = {
 // not-found for callers without the Sponsors management permission (see SponsorDetail.razor).
 
 export const PRIMARY_BOWLER_ID = '01JX1111111111111111111111';
+// Creating a user with this email answers 409. A /__mock/fail override cannot do that safely: it is keyed by path
+// alone, and every browser project's Create User and Users tests share '/security/users' on this one server.
+export const MOCK_CONFLICT_USER_EMAIL = 'conflict@bowlneba.com';
 export const SECONDARY_BOWLER_ID = '01JX2222222222222222222222';
 export const MOCK_SEASON_ID = '01JX0000000000000000020001';
 export const MOCK_TOURNAMENT_ID = '01JX0000000000000000000010';
@@ -3006,6 +3009,45 @@ interface MockOverride {
 
 const mockOverrides = new Map<string, MockOverride>();
 
+// Named locks for tests/e2e/mock-lock.ts. A holder that never unlocks (a crashed worker) loses the lock after the lease.
+const LOCK_LEASE_MS = 90_000;
+const mockLocks = new Map<string, { owner: string; lease: NodeJS.Timeout; waiting: { owner: string; grant: () => void }[] }>();
+
+function acquireMockLock(name: string, owner: string, grant: () => void): void {
+  const lock = mockLocks.get(name);
+
+  if (lock) {
+    lock.waiting.push({ owner, grant });
+    return;
+  }
+
+  mockLocks.set(name, { owner, lease: setTimeout(() => releaseMockLock(name, owner), LOCK_LEASE_MS), waiting: [] });
+  grant();
+}
+
+function releaseMockLock(name: string, owner: string): void {
+  const lock = mockLocks.get(name);
+  if (!lock) return;
+
+  if (lock.owner !== owner) {
+    // A test that gave up waiting unlocks too. Take it out of the queue, or it is granted the lock later.
+    lock.waiting = lock.waiting.filter((waiter) => waiter.owner !== owner);
+    return;
+  }
+
+  clearTimeout(lock.lease);
+  const next = lock.waiting.shift();
+
+  if (!next) {
+    mockLocks.delete(name);
+    return;
+  }
+
+  lock.owner = next.owner;
+  lock.lease = setTimeout(() => releaseMockLock(name, next.owner), LOCK_LEASE_MS);
+  next.grant();
+}
+
 // Sponsors created via POST /sponsors during a test run, keyed by slug, so a subsequent
 // GET /sponsors/{slug} (e.g. after the create form navigates to the detail page) resolves.
 const createdSponsors = new Map<string, object>();
@@ -3145,9 +3187,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
 
   if (req.method === 'POST' && pathname === '/security/users') {
-    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+    // No path override here: Users.spec.ts fails the list on this same path.
+    const body = await readRequestBody(req);
 
-    lastRequestBodies.set('POST /security/users', await readRequestBody(req));
+    if ((JSON.parse(body) as { user: { email: string } }).user.email === MOCK_CONFLICT_USER_EMAIL) {
+      sendJsonResponse(res, { error: 'Mock error' }, 409);
+      return;
+    }
+
+    lastRequestBodies.set('POST /security/users', body);
 
     sendJsonResponse(res, { userId: '01JX0000000000000000000399', rolesAssigned: true, permissionOverridesApplied: true }, 201);
     return;
@@ -3454,6 +3502,22 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
 
   if (req.method === 'POST') {
+    if (pathname === '/__mock/lock') {
+      // Answers only once the lock is granted.
+      acquireMockLock(requestUrl.searchParams.get('name') ?? '', requestUrl.searchParams.get('owner') ?? '', () => {
+        res.writeHead(200);
+        res.end();
+      });
+      return;
+    }
+
+    if (pathname === '/__mock/unlock') {
+      releaseMockLock(requestUrl.searchParams.get('name') ?? '', requestUrl.searchParams.get('owner') ?? '');
+      res.writeHead(200);
+      res.end();
+      return;
+    }
+
     if (pathname === '/__mock/fail') {
       const path = requestUrl.searchParams.get('path') ?? '';
       const status = Number.parseInt(requestUrl.searchParams.get('status') ?? '500', 10);

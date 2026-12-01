@@ -151,18 +151,19 @@ public sealed class LoginTests : IDisposable
         nav.Uri.ShouldEndWith("/");
     }
 
-    [Fact(DisplayName = "Should navigate to the safe return URL when Cancel is clicked")]
-    public void Click_ShouldNavigateToSafeReturnUrl_WhenCancelIsClicked()
+    [Theory(DisplayName = "Cancel should be a link, since the page has no circuit to handle a click")]
+    [InlineData("", "/", TestDisplayName = "No return address")]
+    [InlineData("?ReturnUrl=%2Ftournaments", "/tournaments", TestDisplayName = "A public address")]
+    [InlineData("?ReturnUrl=%2Fmanagement", "/", TestDisplayName = "A portal address")]
+    public void Render_ShouldLinkCancel_WhenPageHasNoCircuit(string queryString, string expected)
     {
         // Arrange
-        var cut = RenderLogin();
-
         // Act
-        cut.Find("button.neba-btn-secondary").Click();
+        var cut = RenderLogin(queryString: queryString);
 
         // Assert
-        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
-        nav.Uri.ShouldEndWith("/");
+        cut.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe(expected);
+        cut.Find("a.neba-btn-secondary").GetAttribute("data-enhance-nav").ShouldBe("false");
     }
 
     [Fact(DisplayName = "Should show the password-set confirmation when passwordSet=1 is present")]

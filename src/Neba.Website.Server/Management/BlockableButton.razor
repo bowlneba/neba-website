@@ -1,0 +1,34 @@
+<span class="blockable">
+    @if (IsBlocked)
+    {
+        <span id="@_reasonId" class="blockable-reason">@BlockedReason</span>
+    }
+    <button type="button" class="neba-btn neba-btn-primary @(IsBlocked ? "blockable-off" : null)"
+            aria-disabled="@(IsBlocked ? "true" : null)" aria-describedby="@(IsBlocked ? _reasonId : null)"
+            @onclick="ClickAsync">
+        @ChildContent
+    </button>
+</span>
+
+@code {
+    private readonly string _reasonId = "blocked-" + Guid.NewGuid().ToString("N");
+
+    /// <summary>
+    /// Why the state of the data blocks this action, or null when it does not. Someone without the permission to act
+    /// does not get this button at all.
+    /// </summary>
+    [Parameter]
+    public string? BlockedReason { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClick { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool IsBlocked => !string.IsNullOrWhiteSpace(BlockedReason);
+
+    // aria-disabled and not disabled: a disabled button takes no focus, so keyboard and screen reader users would never
+    // reach it or hear the reason. That leaves the click to be ignored here.
+    private Task ClickAsync() => IsBlocked ? Task.CompletedTask : OnClick.InvokeAsync();
+}

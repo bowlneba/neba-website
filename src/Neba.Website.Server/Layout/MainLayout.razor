@@ -2,7 +2,7 @@
 
 <!-- Skip to main content for accessibility -->
 <a href="#main-content" class="skip-link"
-   onclick="setTimeout(() => document.getElementById('main-content')?.focus(), 0)">
+   onclick="event.preventDefault(); document.getElementById('main-content')?.focus()">
     Skip to main content
 </a>
 
@@ -55,7 +55,7 @@
                         <a href="/terms">Terms of Service</a>
                         <a href="/contact">Contact</a>
                     </nav>
-                    <p class="footer-version">v@(WebsiteVersion)</p>
+                    <p class="footer-version">v@(WebsiteVersion.Current)</p>
                 </div>
             </div>
         </div>
@@ -73,18 +73,6 @@
             return false;
 #endif
         }
-    }
-
-    private static string WebsiteVersion { get; } = GetWebsiteVersion();
-
-    private static string GetWebsiteVersion()
-    {
-        var version = typeof(MainLayout).Assembly
-            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion;
-
-        // Strip the "+commit" build metadata the SDK appends.
-        return version?.Split('+')[0] ?? "unknown";
     }
 
     private static string DotNetFrameworkDescription =>

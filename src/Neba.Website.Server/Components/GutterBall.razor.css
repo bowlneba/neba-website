@@ -1,0 +1,32 @@
+.gutter-ball {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+}
+
+.lane {
+    fill: #f3e6c8;
+}
+
+.boards {
+    stroke: #e3d0a0;
+}
+
+.arrows {
+    fill: var(--neba-gold-deep);
+}
+
+.gutter {
+    fill: #cfd5e1;
+}
+
+.ball {
+    fill: var(--neba-blue-brand);
+}
+
+.pins circle {
+    fill: #fff;
+    stroke: var(--neba-accent-red);
+    stroke-width: 1.5;
+}

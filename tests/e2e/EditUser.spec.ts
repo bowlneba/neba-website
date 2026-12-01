@@ -1,4 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { useMockLock } from './mock-lock';
+
+useMockLock('edit-user');
 
 test.describe.configure({ mode: 'serial' });
 
