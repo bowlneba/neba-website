@@ -51,17 +51,79 @@ export function focusElement(element) {
     element.focus({ preventScroll: true });
 }
 
+const fieldSelector = [
+    'input:not([type])',
+    'input[type="text"]',
+    'input[type="search"]',
+    'input[type="email"]',
+    'input[type="tel"]',
+    'input[type="url"]',
+    'input[type="number"]',
+    'input[type="password"]',
+    'input[type="date"]',
+    'textarea',
+    'select'
+].map((field) => `${field}:not([disabled]):not([readonly])`).join(',');
+
 /**
- * Moves focus into a dialog that just opened. Leaves it alone when it is already inside: this call crosses the
- * circuit, so the user may have started typing in a field, and taking focus then would lose their input.
+ * Moves focus into a dialog that just opened: to its first field, or to the dialog itself when it has none.
+ * Leaves focus alone when it is already inside: this call crosses the circuit, so the user may have started
+ * typing in a field, and taking focus then would lose their input.
  * @param {HTMLElement | null} dialog - The dialog element.
+ * @param {boolean} [focusField] - False to leave focus on the dialog itself.
  */
-export function focusDialog(dialog) {
-    if (dialog?.contains(document.activeElement)) {
+export function focusDialog(dialog, focusField = true) {
+    if (!dialog || dialog.contains(document.activeElement)) {
         return;
     }
 
     focusElement(dialog);
+
+    if (!focusField) {
+        return;
+    }
+
+    if (!isLoading(dialog)) {
+        focusFirstField(dialog);
+        return;
+    }
+
+    // The first field may not be rendered yet, so choose it once the loading placeholder is gone.
+    const observer = new MutationObserver(() => {
+        if (isLoading(dialog)) {
+            return;
+        }
+
+        observer.disconnect();
+
+        if (document.activeElement === dialog) {
+            focusFirstField(dialog);
+        }
+    });
+
+    observer.observe(dialog, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-busy'] });
+}
+
+/**
+ * Whether the dialog is still showing a loading placeholder.
+ * @param {HTMLElement} dialog - The dialog element.
+ * @returns {boolean} True while any part is busy.
+ */
+function isLoading(dialog) {
+    return dialog.querySelector('[aria-busy="true"]') !== null;
+}
+
+/**
+ * Focuses the first field in the dialog body that can take focus, if there is one.
+ * @param {HTMLElement} dialog - The dialog element.
+ */
+function focusFirstField(dialog) {
+    const fields = dialog.querySelectorAll('.neba-modal-body :is(input, textarea, select)');
+    const first = Array.from(fields).find((field) => field.matches(fieldSelector) && isFocusable(field));
+
+    if (first) {
+        focusElement(first);
+    }
 }
 
 /** @type {HTMLElement | null} */

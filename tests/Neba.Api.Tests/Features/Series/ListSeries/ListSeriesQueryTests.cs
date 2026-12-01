@@ -22,6 +22,19 @@ public sealed class ListSeriesQueryTests
         descriptor.Tags.ShouldContain(CacheDescriptors.Tournaments.Tag);
     }
 
+    [Fact(DisplayName = "Cache should carry the bowlers tag, because it embeds a champion's name")]
+    public void Cache_ShouldCarryBowlersTag()
+    {
+        // Arrange
+        var query = new ListSeriesQuery();
+
+        // Act
+        var descriptor = query.Cache;
+
+        // Assert
+        descriptor.Tags.ShouldContain("neba:bowlers");
+    }
+
     [Fact(DisplayName = "Expiry should be a positive span of at most a day, because the next Stage depends on today's date")]
     public void Expiry_ShouldBeShort()
     {

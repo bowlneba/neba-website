@@ -8,6 +8,7 @@ using Audit.EntityFramework;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Auditing;
 using Neba.Api.Contracts.Security;
@@ -59,7 +60,9 @@ public sealed class UserPermissionOverrideAuditIntegrationTests(SecurityDbContex
             services.AddSingleton<PooledAuditSaveChangesInterceptor>();
         });
 
-        var enrichment = new AuditEnrichmentAction(_host.App.Services.GetRequiredService<IHttpContextAccessor>());
+        var enrichment = new AuditEnrichmentAction(
+            _host.App.Services.GetRequiredService<IHttpContextAccessor>(),
+            NullLogger<AuditEnrichmentAction>.Instance);
         Audit.Core.Configuration.AddCustomAction(ActionType.OnEventSaving, enrichment.OnEventSaving);
     }
 
@@ -97,7 +100,7 @@ public sealed class UserPermissionOverrideAuditIntegrationTests(SecurityDbContex
         => [.. _securityProvider.GetAllEvents()
             .OfType<AuditEventEntityFramework>()
             .SelectMany(auditEvent => auditEvent.EntityFrameworkEvent.Entries
-                .Where(entry => entry.ColumnValues.ContainsKey(nameof(IdentityUserClaim<Ulid>.ClaimType)))
+                .Where(entry => entry.ColumnValues.ContainsKey("claim_type"))
                 .Select(entry => ((AuditEvent)auditEvent, entry)))];
 
     [Fact(DisplayName = "PUT /security/users/{id} writes one security audit row per stored override, carrying the caller's actor ID")]
@@ -120,11 +123,11 @@ public sealed class UserPermissionOverrideAuditIntegrationTests(SecurityDbContex
         entries.Count.ShouldBe(2);
         entries.ShouldAllBe(e => e.Entry.Action == "Insert");
         entries.ShouldContain(e =>
-            (string)e.Entry.ColumnValues[nameof(IdentityUserClaim<Ulid>.ClaimType)] == Permissions.ClaimType
-            && (string)e.Entry.ColumnValues[nameof(IdentityUserClaim<Ulid>.ClaimValue)] == Permissions.CreateSponsor.Value);
+            (string)e.Entry.ColumnValues["claim_type"] == Permissions.ClaimType
+            && (string)e.Entry.ColumnValues["claim_value"] == Permissions.CreateSponsor.Value);
         entries.ShouldContain(e =>
-            (string)e.Entry.ColumnValues[nameof(IdentityUserClaim<Ulid>.ClaimType)] == Permissions.DeniedClaimType
-            && (string)e.Entry.ColumnValues[nameof(IdentityUserClaim<Ulid>.ClaimValue)] == Permissions.DeleteArticle.Value);
+            (string)e.Entry.ColumnValues["claim_type"] == Permissions.DeniedClaimType
+            && (string)e.Entry.ColumnValues["claim_value"] == Permissions.DeleteArticle.Value);
         entries.ShouldAllBe(e => (string)e.Event.CustomFields["ActorId"] == callerId.ToString());
         entries.ShouldAllBe(e => e.Event.EventType == "EF:SecurityDbContext");
         _defaultProvider.GetAllEvents().ShouldBeEmpty();
@@ -152,7 +155,7 @@ public sealed class UserPermissionOverrideAuditIntegrationTests(SecurityDbContex
 
         var (@event, entry) = ClaimEntries().ShouldHaveSingleItem();
         entry.Action.ShouldBe("Delete");
-        entry.ColumnValues[nameof(IdentityUserClaim<Ulid>.ClaimValue)].ShouldBe(Permissions.CreateSponsor.Value);
+        entry.ColumnValues["claim_value"].ShouldBe(Permissions.CreateSponsor.Value);
         @event.CustomFields["ActorId"].ShouldBe(callerId.ToString());
     }
 

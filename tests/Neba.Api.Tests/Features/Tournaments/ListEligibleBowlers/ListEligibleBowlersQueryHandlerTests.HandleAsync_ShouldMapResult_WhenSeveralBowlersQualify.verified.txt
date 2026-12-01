@@ -8,7 +8,7 @@
       UsbcId: 1111-11111
     },
     {
-      Name: Carl Baker,
+      Name: Carl Baker, Jr.,
       UsbcId: 2222-22222
     },
     {

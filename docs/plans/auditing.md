@@ -35,8 +35,8 @@ Still open (per issue, non-blocking — track as follow-up issues, not part of t
 - `ICurrentUserService` / `CurrentUserService` — `src/Neba.Api/Identity/`
 - Compliance taxonomy widened to `AttributeTargets.Property`; `AuditPayloadScrubber` — `src/Neba.Api/Compliance/`
 - `AddAuditing()` / `AuditingConfiguration` — `src/Neba.Api/Auditing/AuditingConfiguration.cs`
-  - `ForContext<AppDbContext>` opt-in list (grows as new aggregates need audit coverage — check the source for the current list): `Bowler`, `Season`, `Tournament`, `OilPattern`, `HallOfFameInduction`, `HighAverageAward`, `HighBlockAward`, `BowlerOfTheYearAward`, `BowlingCenter`, `Sponsor`, `Article`, `PendingUpload`, `Squad`, `SquadScore`, `TournamentResult`
-  - `ForContext<SecurityDbContext>` opt-in list: `ApplicationUser`, `IdentityUserRole<Ulid>`
+  - The audited entity types are `AppDbContextAuditedTypes` and `SecurityDbContextAuditedTypes` there. Owned types of an audited entity must be listed too
+  - EF entries carry column values classified per column from the EF model (`AuditColumnClassification`, `AuditEntryScrubber`), never entity objects. See guideline 5 under "Application Auditing" in [docs/architecture/backend.md](../architecture/backend.md)
 - `AuditEnrichmentAction` — attaches `ActorId`/`CorrelationId` custom fields (`src/Neba.Api/Auditing/AuditEnrichmentAction.cs`)
 - `SecurityAuditDataProviderRouter` — routes `SecurityDbContext` events to `SecurityAuditEvents`, everything else to `EFAuditEvents` (`src/Neba.Api/Auditing/SecurityAuditDataProviderRouter.cs`)
 - `ResilientAuditDataProvider` — swallow-and-log wrapper around the resolved data provider, also posts a fire-and-forget Discord alert on failure (`src/Neba.Api/Auditing/ResilientAuditDataProvider.cs`)
@@ -47,7 +47,7 @@ Still open (per issue, non-blocking — track as follow-up issues, not part of t
 
 - Uses `Audit.WebApi`'s `UseAuditMiddleware(...)` directly (`AuditingConfiguration.UseApiAuditMiddleware()`), not a first-party middleware — supersedes the original plan's hand-rolled `ApiAuditMiddleware` sketch
 - Excludes GET requests and `/health`, `/scalar`, `/background-jobs`, `/debug` path prefixes
-- Request/response bodies scrubbed via `ApiAuditPayloadScrubbingAction` (`src/Neba.Api/Auditing/ApiAuditPayloadScrubbingAction.cs`), same `AuditPayloadScrubber` convention as EF payloads
+- Request/response bodies scrubbed via `ApiAuditPayloadScrubbingAction` (`src/Neba.Api/Auditing/ApiAuditPayloadScrubbingAction.cs`), by `AuditPayloadScrubber`, with the same classification attributes as EF entries
 - Events land in `EFAuditEvents` (no separate `ApiAuditEvents` table — `SecurityAuditDataProviderRouter` only special-cases `SecurityDbContext` events; API events fall through to the default provider)
 - Tests: `tests/Neba.Api.Tests/Auditing/ApiAuditMiddlewareIntegrationTests.cs`, `tests/Neba.Api.Tests/Auditing/ApiAuditPayloadScrubbingActionTests.cs`
 

@@ -6,7 +6,9 @@ using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Series.ListSeries;
 using Neba.Api.Storage;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Series;
 using Neba.TestFactory.Storage;
 
 namespace Neba.Api.Tests.Features.Series.ListSeries;
@@ -47,30 +49,28 @@ public sealed class ListSeriesQueryHandlerTests(AppDbContextFixture fixture)
         result.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "HandleAsync should return the Stage counts, lock state and season for each Series")]
-    public async Task HandleAsync_ShouldReturnCountsLockAndSeason()
+    [Fact(DisplayName = "HandleAsync should return the Stage counts and season for each Series")]
+    public async Task HandleAsync_ShouldReturnCountsAndSeason()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
         await SeriesSeed.AddSeriesAsync(_dbContext, season, new DateOnly(2025, 2, 1), ct, name: "Open");
-        await SeriesSeed.AddSeriesAsync(_dbContext, season, new DateOnly(2025, 6, 1), ct, name: "Locked", status: StageStatus.Computed);
+        await SeriesSeed.AddSeriesAsync(_dbContext, season, new DateOnly(2025, 6, 1), ct, name: "Later");
         var handler = CreateHandler(At(2025, 1, 1));
 
         // Act
         var result = (await handler.HandleAsync(new ListSeriesQuery(), ct)).ToList();
 
         // Assert
-        result.Select(s => s.Name).ShouldBe(["Locked", "Open"]);
+        result.Select(s => s.Name).ShouldBe(["Later", "Open"]);
         var open = result.Single(s => s.Name == "Open");
         open.QualifyingStageCount.ShouldBe(1);
         open.SurvivorStageCount.ShouldBe(1);
         open.PlacementStageCount.ShouldBe(1);
-        open.IsLocked.ShouldBeFalse();
         open.SeasonDescription.ShouldBe("2025 Season");
         open.SeasonStartDate.ShouldBe(new DateOnly(2025, 1, 1));
         open.SeasonEndDate.ShouldBe(new DateOnly(2025, 12, 31));
-        result.Single(s => s.Name == "Locked").IsLocked.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "HandleAsync should list the newest season first")]
@@ -193,5 +193,65 @@ public sealed class ListSeriesQueryHandlerTests(AppDbContextFixture fixture)
         result.Single(s => s.Name == "A With").LogoUrl.ShouldBe(uri);
         result.Single(s => s.Name == "B Without").LogoUrl.ShouldBeNull();
         storage.Verify(s => s.GetBlobUri("series", "logo.png"), Times.Once);
+    }
+
+    [Theory(DisplayName = "HandleAsync should name the Champion only once the deciding step is Official")]
+    [InlineData(true, false, null, TestDisplayName = "Finale order entered but not Official")]
+    [InlineData(true, true, "Pat J", TestDisplayName = "Finale Official: Finale winner")]
+    [InlineData(false, false, "Pat L", TestDisplayName = "No Finale: Placement position one")]
+    public async Task HandleAsync_ShouldNameChampion_OnceDecided(bool withFinale, bool finaleOfficial, string? expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct, new ReadScenarioOptions
+        {
+            // Positions run in bowler index order.
+            Names = [.. "LKJIHGFEDCBA".Select(letter => NameFactory.Create(firstName: "Pat", lastName: letter.ToString()))],
+            Finale = withFinale ? SeriesFinaleDefinitionFactory.Create(finalistCount: 3, date: new DateOnly(2025, 12, 1)) : null,
+        });
+        var series = scenario.Series;
+        series.SetPrizeFund(
+            [.. series.Positions.Select(p => SeriesPrizeDefinitionFactory.Create(p.Position, 100m))],
+            series.Version).IsError.ShouldBeFalse();
+        _ = series.MakeReadyStagesOfficial(AdvancementReadSeed.Now.AddDays(2));
+        await _dbContext.SaveChangesAsync(ct);
+
+        if (withFinale)
+        {
+            // Third place in the Placement Round wins the Finale.
+            var order = series.Positions.Where(p => p.IsFinalist == true).OrderByDescending(p => p.Position).Select(p => p.BowlerId).ToList();
+            series.SetFinaleOrder(order, OfficialReset.Refuse, series.Version).IsError.ShouldBeFalse();
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        if (finaleOfficial)
+        {
+            series.MakeFinaleOfficial(series.Version, AdvancementReadSeed.Now.AddDays(3)).IsError.ShouldBeFalse();
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
+        var handler = CreateHandler(At(2025, 12, 15));
+
+        // Act
+        var result = await handler.HandleAsync(new ListSeriesQuery(), ct);
+
+        // Assert
+        result.Single().ChampionName.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "HandleAsync should name no Champion while the Placement Round is not Official")]
+    public async Task HandleAsync_ShouldNameNoChampion_WhenPlacementIsNotOfficial()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await AdvancementReadSeed.SeedAsync(_dbContext, ct);
+        scenario.Series.Positions.ShouldNotBeEmpty();
+        var handler = CreateHandler(At(2025, 12, 15));
+
+        // Act
+        var result = await handler.HandleAsync(new ListSeriesQuery(), ct);
+
+        // Assert
+        result.Single().ChampionName.ShouldBeNull();
     }
 }

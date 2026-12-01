@@ -98,6 +98,28 @@
     font-weight: 600;
 }
 
+.series-champion-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    /* Both ends keep white text above 4.5:1. */
+    background: linear-gradient(135deg, #92400e, #b45309);
+    color: white;
+    border-radius: 999px;
+    padding: 0.5rem 1rem;
+    font-family: var(--neba-font-display);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.series-champion-pill .material-symbols-outlined {
+    font-size: 1.125rem;
+}
+
+.series-current__champion {
+    align-self: center;
+}
+
 .series-muted {
     font-weight: 400;
     color: var(--neba-text-muted);
@@ -130,6 +152,17 @@
         border-left: 0;
         border-top: 1px solid var(--neba-border);
         padding: 1rem 0 0;
+    }
+
+    .series-current__champion {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+
+    .series-past a .series-past__champion {
+        grid-column: 2;
+        justify-self: start;
+        margin-top: 0.5rem;
     }
 
     .series-past a {

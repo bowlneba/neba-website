@@ -82,15 +82,8 @@ public sealed class BowlerNameChangeAuditIntegrationTests(
                 .EntityMapper(ev => ChunkedAuditEventTableEntity.Create(AuditingConfiguration.ToPartitionKey(ev.EventType), Ulid.NewUlid().ToString(), ev)))
             .WithCreationPolicy(EventCreationPolicy.InsertOnStartReplaceOnEnd);
 
-        // Mirrors AuditingConfiguration.AddAuditing()'s real Bowler/Name opt-in exactly - see that
-        // file's comment on why Name needs its own Include<T>() despite table-splitting into Bowler.
-        Audit.EntityFramework.Configuration.Setup()
-            .ForContext<AppDbContext>(auditConfig => auditConfig
-                .AuditEventType("EF:{context}")
-                .IncludeEntityObjects(true))
-            .UseOptIn()
-            .Include<Bowler>()
-            .Include<Name>();
+        // The production opt-in list. No enrichment action: this test is about which entries an event holds.
+        AuditingConfiguration.ConfigureAppDbContextAuditing();
     }
 
     public async ValueTask DisposeAsync()

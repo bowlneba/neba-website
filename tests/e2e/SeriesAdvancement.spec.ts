@@ -264,6 +264,8 @@ test.describe('Series advancement: season under way (mid-season)', () => {
     const modal = await openAddBowler(page, 1);
     const save = page.getByTestId('stage-override-save');
     await expect(save).toBeDisabled();
+    // The first field takes focus once the bowlers have loaded.
+    await expect(page.locator('#override-bowler')).toBeFocused();
 
     // A bowler already in the field is not offered.
     await page.locator('#override-bowler').fill('Marcus');

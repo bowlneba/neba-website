@@ -2438,9 +2438,12 @@ Implemented via [Audit.NET](https://github.com/thepirat000/Audit.NET). Full desi
 
 1. Audit compliance-relevant mutations, not every request — EF Core changes to domain aggregates, identity/security events, non-GET API commands, and background job outcomes. Read-only operations (GETs, queries) are never audited.
 2. Every audit event carries an actor (`ICurrentUserService.ActorId`, `"anonymous"` if unauthenticated) and a correlation ID (current `Activity.TraceId`, falling back to `HttpContext.TraceIdentifier`).
-3. Audit failures must never fail the operation being audited — writes go through `ResilientAuditDataProvider`, which logs and swallows data-provider exceptions rather than propagating them.
+3. Audit failures must never fail the operation being audited — writes go through `ResilientAuditDataProvider`, which logs and swallows data-provider exceptions rather than propagating them. After a failed save it also gives up on the second audit write after two seconds, so the caller gets the error without waiting through storage retries again. The record then stays as written before the save, with no failure summary.
 4. Storage is Azure Table Storage, one table per audit source, append-only in production (write-only RBAC, no delete) — see the Phase 4 deployment checklist item in [docs/plans/auditing.md](../plans/auditing.md).
-5. PII in audit payloads is scrubbed with the same Compliance taxonomy used for log redaction (`[PublicData]`/`[PersonalData]`/`[PrivateData]`, extended to `AttributeTargets.Property`) via `AuditPayloadScrubber` — no separate `[AuditIgnore]` convention.
+5. PII in audit payloads is scrubbed with the same Compliance taxonomy used for log redaction (`[PublicData]`/`[PersonalData]`/`[PrivateData]`, extended to `AttributeTargets.Property`) — no separate `[AuditIgnore]` convention.
+   - **EF entries** are classified per column from the EF model by `AuditColumnClassification`, across `ColumnValues`, `Changes` and `PrimaryKey`. A personal value is masked and a private one becomes `[redacted]`, as does a column that matches no property. A classification on an owned or complex property covers every column under it. A failed save records exception type names, the PostgreSQL error code and the constraint name, never message text.
+   - **API request and response bodies** are scrubbed by `AuditPayloadScrubber`: private properties are left out and personal values masked.
+   - A new entity or field needs the inventory snapshot approved (`AuditClassificationInventoryTests`). A new owned type of an audited entity must also be added to the audited type lists in `AuditingConfiguration`.
 6. Security/identity audit events are isolated to their own table (`SecurityAuditEvents`), independent of application-data events, so they can have distinct RBAC/retention.
 7. Background job audit records outcome only (job id, type/method, success/failure, timing) — never serialized job arguments or results (`ExcludeArguments()`).
 8. Prefer the library's native integration points (`AuditSaveChangesInterceptor` for EF Core, `Audit.WebApi` middleware for API requests, `Audit.Hangfire`'s job filter) over hand-rolled equivalents.
@@ -2456,6 +2459,8 @@ Implemented via [Audit.NET](https://github.com/thepirat000/Audit.NET). Full desi
 | Background jobs | `Audit.Hangfire`'s `AddAuditJobExecutionFilter(...)` | `JobAuditEvents` |
 
 Configuration lives in `src/Neba.Api/Auditing/AuditingConfiguration.cs` (`AddAuditing()`, wired before `AddDatabase()` in `InfrastructureConfiguration.AddInfrastructure()`).
+
+On `AppDbContext`, register `UseExceptionProcessor()` after the audit interceptor. The processor throws from `SaveChangesFailed`, so an interceptor registered after it never learns that a save failed.
 
 ### Future Enhancements
 

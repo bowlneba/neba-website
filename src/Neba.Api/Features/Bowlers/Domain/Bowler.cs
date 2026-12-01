@@ -1,6 +1,7 @@
 
 using ErrorOr;
 
+using Neba.Api.Contracts.Compliance;
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Domain;
 using Neba.Api.Features.Memberships.Domain;
@@ -47,6 +48,7 @@ public sealed class Bowler
     /// <summary>
     /// Gets the bowler's date of birth (used for age-based side cut criteria; will be populated during data migration from the organization management software).
     /// </summary>
+    [PersonalData]
     public DateOnly? DateOfBirth { get; internal set; }
 
     /// <summary>

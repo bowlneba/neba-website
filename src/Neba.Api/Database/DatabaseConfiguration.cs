@@ -1,6 +1,7 @@
 using EntityFramework.Exceptions.PostgreSQL;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Options;
 
 using Neba.Api.Database.Interceptors;
@@ -43,10 +44,10 @@ internal static class DatabaseConfiguration
                     .UseNpgsql(dataSource, npgsqlOptions => npgsqlOptions
                         .MigrationsHistoryTable(AppDbContext.MigrationsHistoryTableName, AppDbContext.DefaultSchema)
                         .EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorCodesToAdd: null))
-                    .UseExceptionProcessor()
                     .UseSnakeCaseNamingConvention()
-                    .EnableDetailedErrors()
-                    .AddInterceptors(slowQuery, queryTag, domainEvents, audit);
+                    .EnableDetailedErrors();
+
+                AddInterceptorsThenExceptionProcessor(options, slowQuery, queryTag, domainEvents, audit);
 
 #if DEBUG
                 options.EnableSensitiveDataLogging();
@@ -63,6 +64,15 @@ internal static class DatabaseConfiguration
             // which must run before this in AddInfrastructure
             return builder;
         }
+
+        // The processor goes last: it throws from SaveChangesFailed, so anything registered after it
+        // never learns that the save failed. AppDbContextFixture calls this too, so tests cover the order.
+        internal static void AddInterceptorsThenExceptionProcessor(
+            DbContextOptionsBuilder options,
+            params IInterceptor[] interceptors)
+            => options
+                .AddInterceptors(interceptors)
+                .UseExceptionProcessor();
 
         private static bool HasExplicitSslMode(string? connectionString)
         {

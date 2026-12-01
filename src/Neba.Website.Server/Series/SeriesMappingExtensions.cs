@@ -24,8 +24,8 @@ internal static class SeriesMappingExtensions
                 QualifyingStageCount = response.QualifyingStageCount,
                 SurvivorStageCount = response.SurvivorStageCount,
                 PlacementStageCount = response.PlacementStageCount,
-                IsLocked = response.IsLocked,
                 LogoUrl = response.LogoUrl,
+                ChampionName = response.ChampionName,
                 NextStage = response.NextStage is { } next
                     ? new SeriesNextStageViewModel
                     {

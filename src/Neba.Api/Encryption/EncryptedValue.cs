@@ -1,3 +1,5 @@
+using Neba.Api.Contracts.Compliance;
+
 namespace Neba.Api.Encryption;
 
 /// <summary>
@@ -22,8 +24,10 @@ internal sealed record EncryptedValue<TKey> where TKey : IEncryptionKey
 
     // Internal, not public, so serializers and logging that read public properties see neither.
     // Strings, not Encrypted/Hashed, so the mapping needs no EF value converter.
+    [PrivateData]
     internal string Value { get; private init; } = string.Empty;
 
+    [PrivateData]
     internal string Hash { get; private init; } = string.Empty;
 
     /// <summary>

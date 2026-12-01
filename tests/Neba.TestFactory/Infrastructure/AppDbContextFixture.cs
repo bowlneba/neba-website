@@ -1,5 +1,3 @@
-using EntityFramework.Exceptions.PostgreSQL;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -71,7 +69,7 @@ public sealed class AppDbContextFixture : IAsyncLifetime
 
         IInterceptor[] interceptors = [slowQueryInterceptor, .. extraInterceptors];
 
-        return new DbContextOptionsBuilder<AppDbContext>()
+        var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(builder.ConnectionString, options =>
             {
                 options.MigrationsHistoryTable(AppDbContext.MigrationsHistoryTableName, AppDbContext.DefaultSchema);
@@ -82,11 +80,12 @@ public sealed class AppDbContextFixture : IAsyncLifetime
                 }
             })
             .UseSnakeCaseNamingConvention()
-            .UseExceptionProcessor()
             .EnableDetailedErrors()
-            .EnableSensitiveDataLogging()
-            .AddInterceptors(interceptors)
-            .Options;
+            .EnableSensitiveDataLogging();
+
+        DatabaseConfiguration.AddInterceptorsThenExceptionProcessor(optionsBuilder, interceptors);
+
+        return optionsBuilder.Options;
     }
 
     public async ValueTask DisposeAsync()

@@ -64,6 +64,23 @@ public sealed class NebaModalTests : IDisposable
         _modalModuleInterop.VerifyInvoke("enableFocusTrap", 1);
     }
 
+    [Theory(DisplayName = "Should tell the script whether to focus the first field")]
+    [InlineData(true, TestDisplayName = "Focus a field")]
+    [InlineData(false, TestDisplayName = "Stay on the dialog")]
+    public void OnAfterRender_ShouldPassFocusFirstField_WhenModalOpens(bool focusFirstField)
+    {
+        // Arrange
+
+        // Act
+        _ctx.Render<NebaModal>(p => p
+            .Add(x => x.IsOpen, true)
+            .Add(x => x.FocusFirstField, focusFirstField)
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => { })));
+
+        // Assert
+        _modalModuleInterop.VerifyInvoke("focusDialog", 1)[0].Arguments[1].ShouldBe(focusFirstField);
+    }
+
     [Fact(DisplayName = "Should apply dialog ARIA semantics when modal is open")]
     public void Render_ShouldApplyDialogAriaSemantics_WhenModalIsOpen()
     {

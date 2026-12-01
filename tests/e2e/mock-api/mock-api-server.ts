@@ -386,8 +386,8 @@ function mockSeriesSummary(detail: Record<string, unknown>): object {
     qualifyingStageCount: count('Qualifying'),
     survivorStageCount: count('Survivor'),
     placementStageCount: count('Placement'),
-    isLocked: detail.isLocked,
     logoUrl: detail.logoUrl,
+    championName: detail.id === MOCK_SERIES_NO_FINALE_ID ? 'Jane Doe' : null,
     stageTournamentIds: stages.map((stage) => stage.tournamentId),
     nextStage:
       detail.id === MOCK_SERIES_ID

@@ -23,12 +23,24 @@ internal sealed class SearchBowlersQueryHandler(AppDbContext appDbContext)
                 .Replace("_", "\\_", StringComparison.Ordinal)
             + "%";
 
-        // A bowler is found by "first last" or by "nickname last", the name the public pages show.
+        // A bowler is found by "first last" or by "nickname last", the name the public pages show,
+        // followed by the suffix if any, with or without the comma ("Smith, Jr." or "Smith Jr").
         return await appDbContext.Bowlers
             .AsNoTracking()
             .Where(bowler =>
-                EF.Functions.ILike(bowler.Name.FirstName + " " + bowler.Name.LastName, pattern, EscapeCharacter)
-                || (bowler.Name.Nickname != null && EF.Functions.ILike(bowler.Name.Nickname + " " + bowler.Name.LastName, pattern, EscapeCharacter)))
+                EF.Functions.ILike(
+                    bowler.Name.FirstName + " " + bowler.Name.LastName
+                    + (bowler.Name.Suffix == null ? "" : ", " + (string)(object)bowler.Name.Suffix), pattern, EscapeCharacter)
+                || EF.Functions.ILike(
+                    bowler.Name.FirstName + " " + bowler.Name.LastName
+                    + (bowler.Name.Suffix == null ? "" : " " + (string)(object)bowler.Name.Suffix), pattern, EscapeCharacter)
+                || (bowler.Name.Nickname != null
+                    && (EF.Functions.ILike(
+                            bowler.Name.Nickname + " " + bowler.Name.LastName
+                            + (bowler.Name.Suffix == null ? "" : ", " + (string)(object)bowler.Name.Suffix), pattern, EscapeCharacter)
+                        || EF.Functions.ILike(
+                            bowler.Name.Nickname + " " + bowler.Name.LastName
+                            + (bowler.Name.Suffix == null ? "" : " " + (string)(object)bowler.Name.Suffix), pattern, EscapeCharacter))))
             .OrderBy(bowler => bowler.Name.LastName)
             .ThenBy(bowler => bowler.Name.FirstName)
             .Take(MaxResults)

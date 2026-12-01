@@ -21,10 +21,10 @@ public static class SeriesSummaryResponseFactory
         int? qualifyingStageCount = null,
         int? survivorStageCount = null,
         int? placementStageCount = null,
-        bool? isLocked = null,
         Uri? logoUrl = null,
         IReadOnlyCollection<string>? stageTournamentIds = null,
-        SeriesNextStageResponse? nextStage = null)
+        SeriesNextStageResponse? nextStage = null,
+        string? championName = null)
         => new()
         {
             Id = id ?? ValidId,
@@ -36,10 +36,10 @@ public static class SeriesSummaryResponseFactory
             QualifyingStageCount = qualifyingStageCount ?? 8,
             SurvivorStageCount = survivorStageCount ?? 2,
             PlacementStageCount = placementStageCount ?? 1,
-            IsLocked = isLocked ?? false,
             LogoUrl = logoUrl,
             StageTournamentIds = stageTournamentIds ?? [],
             NextStage = nextStage,
+            ChampionName = championName,
         };
 
     public static IReadOnlyCollection<SeriesSummaryResponse> Bogus(int count, int? seed = null)
@@ -59,8 +59,7 @@ public static class SeriesSummaryResponseFactory
                 seasonEndDate: new DateOnly(year, 12, 31),
                 qualifyingStageCount: faker.Random.Int(0, 8),
                 survivorStageCount: faker.Random.Int(0, 3),
-                placementStageCount: faker.Random.Int(0, 1),
-                isLocked: faker.Random.Bool());
+                placementStageCount: faker.Random.Int(0, 1));
         })];
     }
 }

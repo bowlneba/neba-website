@@ -17,10 +17,10 @@ internal static class SeriesSummaryDtoFactory
         int? qualifyingStageCount = null,
         int? survivorStageCount = null,
         int? placementStageCount = null,
-        bool? isLocked = null,
         Uri? logoUrl = null,
         IReadOnlyCollection<TournamentId>? stageTournamentIds = null,
-        SeriesNextStageDto? nextStage = null)
+        SeriesNextStageDto? nextStage = null,
+        string? championName = null)
         => new()
         {
             Id = id ?? SeriesId.New(),
@@ -32,10 +32,10 @@ internal static class SeriesSummaryDtoFactory
             QualifyingStageCount = qualifyingStageCount ?? 8,
             SurvivorStageCount = survivorStageCount ?? 2,
             PlacementStageCount = placementStageCount ?? 1,
-            IsLocked = isLocked ?? false,
             LogoUrl = logoUrl,
             StageTournamentIds = stageTournamentIds ?? [],
             NextStage = nextStage,
+            ChampionName = championName,
         };
 
     public static IReadOnlyCollection<SeriesSummaryDto> Bogus(int count, int? seed = null)
@@ -53,8 +53,7 @@ internal static class SeriesSummaryDtoFactory
                 seasonEndDate: new DateOnly(year, 12, 31),
                 qualifyingStageCount: faker.Random.Int(0, 8),
                 survivorStageCount: faker.Random.Int(0, 3),
-                placementStageCount: faker.Random.Int(0, 1),
-                isLocked: faker.Random.Bool());
+                placementStageCount: faker.Random.Int(0, 1));
         })];
     }
 }

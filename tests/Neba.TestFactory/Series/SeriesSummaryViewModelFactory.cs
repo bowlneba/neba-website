@@ -19,9 +19,9 @@ public static class SeriesSummaryViewModelFactory
         int? qualifyingStageCount = null,
         int? survivorStageCount = null,
         int? placementStageCount = null,
-        bool? isLocked = null,
         Uri? logoUrl = null,
-        SeriesNextStageViewModel? nextStage = null)
+        SeriesNextStageViewModel? nextStage = null,
+        string? championName = null)
         => new()
         {
             Id = id ?? ValidId,
@@ -32,9 +32,9 @@ public static class SeriesSummaryViewModelFactory
             QualifyingStageCount = qualifyingStageCount ?? 8,
             SurvivorStageCount = survivorStageCount ?? 2,
             PlacementStageCount = placementStageCount ?? 1,
-            IsLocked = isLocked ?? false,
             LogoUrl = logoUrl,
             NextStage = nextStage,
+            ChampionName = championName,
         };
 
     internal static IReadOnlyCollection<SeriesSummaryViewModel> Bogus(int count, int? seed = null)

@@ -8,6 +8,7 @@ using Azure.Identity;
 
 using Microsoft.AspNetCore.Identity;
 
+using Neba.Api.Contacts.Domain;
 using Neba.Api.Database;
 using Neba.Api.Database.Interceptors;
 using Neba.Api.Discord;
@@ -47,48 +48,46 @@ internal static class AuditingConfiguration
             ? "unknown"
             : eventType.Replace('/', '_').Replace('\\', '_').Replace('#', '_').Replace('?', '_');
 
+    // Read by the setup below and by the classification inventory test. Every owned type of an
+    // audited entity must be listed: EF models each as its own entity type, and UseOptIn opts in
+    // per type. Name, for one, shares Bowler's table, and without it a change to just the name
+    // produces no audit row at all.
+    internal static readonly IReadOnlyList<Type> AppDbContextAuditedTypes =
+    [
+        typeof(Bowler), typeof(Name), typeof(BowlerMembership), typeof(Season), typeof(Tournament),
+        typeof(Series), typeof(SeriesFinale), typeof(SeriesStage), typeof(StageOverride),
+        typeof(PointsListOverride), typeof(SeriesPosition), typeof(SeriesPrize), typeof(SeriesPayout),
+        typeof(OilPattern), typeof(HallOfFameInduction), typeof(HighAverageAward),
+        typeof(HighBlockAward), typeof(BowlerOfTheYearAward), typeof(BowlingCenter),
+        typeof(LaneConfiguration), typeof(LaneRange), typeof(Sponsor), typeof(ContactInfo),
+        typeof(PhoneNumber), typeof(EmailAddress), typeof(Article), typeof(ArticleAttachment),
+        typeof(PendingUpload), typeof(Squad), typeof(SquadScore), typeof(TournamentResult)
+    ];
+
+    internal static readonly IReadOnlyList<Type> SecurityDbContextAuditedTypes =
+    [
+        typeof(ApplicationUser), typeof(IdentityUserRole<Ulid>), typeof(IdentityUserClaim<Ulid>)
+    ];
+
     /// <summary>
     /// Opts the <see cref="AppDbContext"/> entity types in. Separate from <see cref="AddAuditing"/> so tests
     /// can apply the real opt-in list without the Azure Table provider wiring.
     /// </summary>
     internal static void ConfigureAppDbContextAuditing()
     {
-        Audit.EntityFramework.Configuration.Setup()
+        var optIn = Audit.EntityFramework.Configuration.Setup()
             .ForContext<AppDbContext>(auditConfig => auditConfig
                 .AuditEventType("EF:{context}")
-                // Must be true so AuditEnrichmentAction.Enrich can read entry.Entity to build
-                // scrubbed ColumnValues; it clears entry.Entity afterward so the raw,
-                // unscrubbed entity is never itself serialized into the audit event.
-                .IncludeEntityObjects(true))
-            .UseOptIn()
-            .Include<Bowler>()
-            // Name is an owned type (Bowler.Name, OwnsOne) - EF Core models it as its own entity
-            // type even though it shares Bowler's table, and UseOptIn() opts in per entity type.
-            // Without this, a change to just the name (with no other Bowler property touched)
-            // produces no audit row at all.
-            .Include<Name>()
-            .Include<BowlerMembership>()
-            .Include<Season>()
-            .Include<Tournament>()
-            .Include<Series>()
-            .Include<SeriesStage>()
-            .Include<StageOverride>()
-            .Include<PointsListOverride>()
-            .Include<SeriesPosition>()
-            .Include<SeriesPrize>()
-            .Include<SeriesPayout>()
-            .Include<OilPattern>()
-            .Include<HallOfFameInduction>()
-            .Include<HighAverageAward>()
-            .Include<HighBlockAward>()
-            .Include<BowlerOfTheYearAward>()
-            .Include<BowlingCenter>()
-            .Include<Sponsor>()
-            .Include<Article>()
-            .Include<PendingUpload>()
-            .Include<Squad>()
-            .Include<SquadScore>()
-            .Include<TournamentResult>();
+                // Entity objects are never attached; AuditEnrichmentAction classifies each column
+                // from EF's own model.
+                .IncludeEntityObjects(false)
+                .ExcludeValidationResults(true))
+            .UseOptIn();
+
+        foreach (var type in AppDbContextAuditedTypes)
+        {
+            optIn.Include(type);
+        }
     }
 
     /// <summary>
@@ -97,14 +96,17 @@ internal static class AuditingConfiguration
     /// </summary>
     internal static void ConfigureSecurityDbContextAuditing()
     {
-        Audit.EntityFramework.Configuration.Setup()
+        var optIn = Audit.EntityFramework.Configuration.Setup()
             .ForContext<SecurityDbContext>(auditConfig => auditConfig
                 .AuditEventType("EF:{context}")
-                .IncludeEntityObjects(true))
-            .UseOptIn()
-            .Include<ApplicationUser>()
-            .Include<IdentityUserRole<Ulid>>()
-            .Include<IdentityUserClaim<Ulid>>();
+                .IncludeEntityObjects(false)
+                .ExcludeValidationResults(true))
+            .UseOptIn();
+
+        foreach (var type in SecurityDbContextAuditedTypes)
+        {
+            optIn.Include(type);
+        }
     }
 
     extension(IAzureTableConnectionConfigurator config)

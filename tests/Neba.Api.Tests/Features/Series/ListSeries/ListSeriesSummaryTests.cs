@@ -30,7 +30,7 @@ public sealed class ListSeriesSummaryTests
         summary.Responses.Keys.Order().ShouldBe([200]);
     }
 
-    [Fact(DisplayName = "Constructor should give the 200 response an example with a Series and its next Stage")]
+    [Fact(DisplayName = "Constructor should give the 200 response an example with a Series that has a next Stage and one with a Champion")]
     public void Constructor_ShouldGiveTheOkResponseAnExample()
     {
         // Arrange & Act
@@ -38,8 +38,8 @@ public sealed class ListSeriesSummaryTests
 
         // Assert
         var example = SummaryExamples.For(summary, 200).ShouldBeOfType<CollectionResponse<SeriesSummaryResponse>>();
-        var item = example.Items.Single();
-        item.Id.Length.ShouldBe(26);
-        item.NextStage.ShouldNotBeNull();
+        example.Items.ShouldAllBe(item => item.Id.Length == 26);
+        example.Items.ShouldContain(item => item.NextStage != null && item.ChampionName == null);
+        example.Items.ShouldContain(item => item.NextStage == null && item.ChampionName != null);
     }
 }

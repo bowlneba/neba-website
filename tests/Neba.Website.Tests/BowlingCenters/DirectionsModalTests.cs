@@ -5,6 +5,7 @@ using Microsoft.JSInterop;
 
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.BowlingCenters;
+using Neba.Website.Server.Components;
 using Neba.Website.Server.Maps;
 
 using ServerMaps = Neba.Website.Server.Maps;
@@ -40,6 +41,22 @@ public sealed class DirectionsModalTests : IDisposable
 
         // Assert
         cut.FindAll(".neba-modal-backdrop").Count.ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "Should not focus a field on open, so the current location button stays first choice")]
+    public void Render_ShouldNotFocusFirstField_WhenOpened()
+    {
+        // Arrange
+
+        // Act
+        var cut = _ctx.Render<DirectionsModal>(p => p
+            .Add(x => x.IsOpen, true)
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => { }))
+            .Add(x => x.State, new DirectionsState { Mode = MapMode.DirectionsPreview })
+            .Add(x => x.OnLocationSelected, EventCallback.Factory.Create<double[]>(this, _ => { })));
+
+        // Assert
+        cut.FindComponent<NebaModal>().Instance.FocusFirstField.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "Should render location input UI in DirectionsPreview mode")]

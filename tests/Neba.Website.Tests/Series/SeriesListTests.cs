@@ -71,16 +71,16 @@ public sealed class SeriesListTests : IDisposable
         _seriesApi.Setup(x => x.ListSeriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(response);
     }
 
-    private static SeriesSummaryResponse Current(string id = "current", bool locked = false, SeriesNextStageResponse? next = null)
-        => SeriesSummaryResponseFactory.Create(id: id, name: "2025 Series", seasonEndDate: new DateOnly(2025, 12, 31), isLocked: locked, nextStage: next);
+    private static SeriesSummaryResponse Current(string id = "current", string? champion = null, SeriesNextStageResponse? next = null)
+        => SeriesSummaryResponseFactory.Create(id: id, name: "2025 Series", seasonEndDate: new DateOnly(2025, 12, 31), nextStage: next, championName: champion);
 
-    private static SeriesSummaryResponse Past(string id = "past", bool locked = false)
+    private static SeriesSummaryResponse Past(string id = "past", string? champion = null)
         => SeriesSummaryResponseFactory.Create(
             id: id,
             name: "2024 Series",
             seasonStartDate: new DateOnly(2024, 1, 1),
             seasonEndDate: new DateOnly(2024, 12, 31),
-            isLocked: locked);
+            championName: champion);
 
     [Fact(DisplayName = "Should show the loading skeleton while the list loads")]
     public void Render_ShouldShowSkeleton_WhileLoading()
@@ -205,20 +205,25 @@ public sealed class SeriesListTests : IDisposable
         with.Markup.ShouldContain("/series/new");
     }
 
-    [Fact(DisplayName = "Should show the Locked badge on a past Series only to a caller who can edit")]
-    public void Render_ShouldShowLockedBadge_OnlyWithEditPermission()
+    [Fact(DisplayName = "Should show the Champion on current and past Series that have one")]
+    public void Render_ShouldShowChampion_OnlyWhenDecided()
     {
         // Arrange
-        SetupList(Past(locked: true));
+        SetupList(
+            Current("decided", champion: "Jane Doe", next: SeriesNextStageResponseFactory.Create()),
+            Current("open"),
+            Past("old", champion: "John Roe"),
+            Past("old-open"));
 
         // Act
-        var without = _ctx.Render<SeriesList>();
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.EditSeries.PolicyName);
-        var with = _ctx.Render<SeriesList>();
+        var cut = _ctx.Render<SeriesList>();
 
         // Assert
-        without.FindAll(".series-locked-badge").ShouldBeEmpty();
-        with.FindAll(".series-locked-badge").Count.ShouldBe(1);
+        cut.FindAll(".series-champion-pill").Count.ShouldBe(2);
+        cut.Find(".series-current__champion").TextContent.ShouldContain("Jane Doe");
+        cut.Find(".series-past__champion").TextContent.ShouldContain("John Roe");
+        cut.FindAll(".series-champion-pill .sr-only").Select(label => label.TextContent)
+            .ShouldBe(["Series Champion:", "Series Champion:"]);
+        cut.FindAll(".series-current__next").ShouldBeEmpty();
     }
 }

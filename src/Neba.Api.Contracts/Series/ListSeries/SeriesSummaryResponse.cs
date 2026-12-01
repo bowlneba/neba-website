@@ -21,10 +21,14 @@ public sealed record SeriesSummaryResponse
     public required int SurvivorStageCount { get; init; }
     /// <summary>The placement stage count.</summary>
     public required int PlacementStageCount { get; init; }
-    /// <summary>The is locked.</summary>
-    public required bool IsLocked { get; init; }
+    /// <summary>Always false. Kept for one release because the 1.4.0 website requires it; remove after 1.4.1 deploys.</summary>
+    public bool IsLocked { get; init; }
     /// <summary>The logo url.</summary>
     public Uri? LogoUrl { get; init; }
+
+    /// <summary>The Series Champion's name; null until decided.</summary>
+    /// <example>Jane Doe</example>
+    public string? ChampionName { get; init; }
 
     /// <summary>The tournament id of every Series tournament, in order.</summary>
     public required IReadOnlyCollection<string> StageTournamentIds { get; init; }

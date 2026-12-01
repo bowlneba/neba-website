@@ -124,17 +124,21 @@ public sealed record Name
     }
 
     /// <summary>
-    /// Returns the bowler's display name: [Nickname|FirstName] LastName.
+    /// Returns the bowler's display name: [Nickname|FirstName] LastName[, Suffix].
     /// Uses nickname if available, otherwise uses first name.
     /// Use case: Public website display, tournament results, awards lists.
     /// </summary>
     /// <returns>
-    /// The display name string (e.g., "Dave Smith" if a nickname exists, otherwise "David Smith").
+    /// The display name string (e.g., "Dave Smith, Jr." if a nickname and suffix exist, otherwise "David Smith").
     /// </returns>
     public string ToDisplayName()
-        => !string.IsNullOrWhiteSpace(Nickname)
-            ? $"{Nickname} {LastName}"
-            : $"{FirstName} {LastName}";
+    {
+        var givenName = !string.IsNullOrWhiteSpace(Nickname) ? Nickname : FirstName;
+
+        return Suffix is null
+            ? $"{givenName} {LastName}"
+            : $"{givenName} {LastName}, {Suffix.Value}";
+    }
 
     /// <summary>
     /// Returns the bowler's formal name in the format: FirstName LastName (ignoring nickname).

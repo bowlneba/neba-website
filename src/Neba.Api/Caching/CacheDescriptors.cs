@@ -485,13 +485,13 @@ public static class CacheDescriptors
 
         /// <summary>
         /// Returns a cache descriptor for the list of every Series. It carries the tournaments tag, which
-        /// every Series command clears.
+        /// every Series command clears, and the bowlers tag, because it embeds a champion's name.
         /// </summary>
         public static CacheDescriptor List
             => new()
             {
                 Key = "neba:series:list",
-                Tags = ["neba", Tournaments.Tag, Tag]
+                Tags = ["neba", Tournaments.Tag, BowlersTag, Tag]
             };
 
         /// <summary>
