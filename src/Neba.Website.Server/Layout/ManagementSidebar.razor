@@ -1,0 +1,49 @@
+@using Neba.Website.Server.Management
+@inject ManagementModuleCatalog Catalog
+
+@* Drawn on the server on each page load, from the cookie as it is now. It has no circuit, so it can never keep showing
+   a module the person has lost. *@
+
+<nav class="side" aria-label="Management">
+    <div class="side-brand">
+        <img src="images/neba-logo.png" alt="" />
+        Management
+    </div>
+
+    @if (_groups.Count > 0)
+    {
+        <NavLink class="side-link" href="management" Match="NavLinkMatch.All">
+            <span class="material-symbols-outlined" aria-hidden="true">home</span>
+            Home
+        </NavLink>
+
+        @foreach (var group in _groups)
+        {
+            <h2 class="side-group">@group.Key</h2>
+
+            @foreach (var module in group)
+            {
+                <NavLink class="side-link" href="@module.Route.TrimStart('/')" Match="NavLinkMatch.Prefix">
+                    <span class="material-symbols-outlined" aria-hidden="true">@module.Icon</span>
+                    @module.Name
+                </NavLink>
+            }
+        }
+    }
+</nav>
+
+@code {
+    private IReadOnlyCollection<IGrouping<string, ManagementModule>> _groups = [];
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationState is not null)
+        {
+            var state = await AuthenticationState;
+            _groups = [.. Catalog.VisibleTo(state.User).GroupBy(module => module.Group)];
+        }
+    }
+}

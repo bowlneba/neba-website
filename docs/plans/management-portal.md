@@ -82,7 +82,7 @@ SCRIPT
 - [x] 5. Make login's Cancel a link
 - [x] 6. Load and list waiting work
 - [x] 7. Add the portal's page parts
-- [ ] 8. Add the portal's frame
+- [x] 8. Add the portal's frame
 - [ ] 9. Open the portal and refuse by default
 - [ ] 10. Add the sample module pages
 - [ ] 11. Link to the portal from the site

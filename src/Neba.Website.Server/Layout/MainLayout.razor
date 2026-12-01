@@ -55,7 +55,7 @@
                         <a href="/terms">Terms of Service</a>
                         <a href="/contact">Contact</a>
                     </nav>
-                    <p class="footer-version">v@(WebsiteVersion)</p>
+                    <p class="footer-version">v@(WebsiteVersion.Current)</p>
                 </div>
             </div>
         </div>
@@ -73,18 +73,6 @@
             return false;
 #endif
         }
-    }
-
-    private static string WebsiteVersion { get; } = GetWebsiteVersion();
-
-    private static string GetWebsiteVersion()
-    {
-        var version = typeof(MainLayout).Assembly
-            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion;
-
-        // Strip the "+commit" build metadata the SDK appends.
-        return version?.Split('+')[0] ?? "unknown";
     }
 
     private static string DotNetFrameworkDescription =>
