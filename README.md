@@ -76,6 +76,7 @@ src/
 │   ├── Sponsors/
 │   ├── Series/
 │   ├── Account/                   # Login/Logout, admin auth
+│   ├── Management/                # Management Portal: modules, access rules, Home
 │   ├── Components/                # Generic, reusable components (no domain knowledge)
 │   ├── Layout/
 │   └── Services/
@@ -206,6 +207,8 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] Series Management
 - [ ] Bowler Management
 - [x] Content Management
+- [ ] Management Portal
+  - [x] Layout, navigation and access
 
 ### Platform & Operational
 
