@@ -87,7 +87,7 @@ SCRIPT
 - [x] 10. Add the sample module pages
 - [x] 11. Link to the portal from the site
 - [x] 12. Add the portal's help page
-- [ ] 13. Document the portal's rules
+- [x] 13. Document the portal's rules
 - [ ] 14. Teach the page skills the portal's Create button
 
 ## Decisions locked in during scoping
@@ -4942,7 +4942,7 @@ Each commit builds and passes its own tests. The plan file and the design folder
     - Section: "Code: help page"
 
 13. **Document the portal's rules**
-    - `docs/architecture/management-portal.md` (both halves in one file), `blazor.md`, `backend.md`, `permission-based-security.md`, `docs/policies/README.md`, `docs/policies/can-access-management-portal.md`, `docs/learnings/blazor-ui.md`, `CLAUDE.md`
+    - `docs/architecture/management-portal.md` (both halves in one file), `blazor.md`, `backend.md`, `permission-based-security.md`, `docs/policies/README.md`, `docs/policies/can-access-management-portal.md`, `docs/learnings/blazor-ui.md`, `docs/learnings/testing.md`, `CLAUDE.md`
     - Body: Every later module ticket follows them.
     - Sections: "Docs" in Phase 1 and "Code: docs". By hand.
 

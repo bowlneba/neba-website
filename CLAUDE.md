@@ -127,12 +127,13 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - Every data-entry page uses `DirtyFormGuard`; the page owns dirty tracking and calls `MarkDirty()` for anything not bound through an `InputBase`.
 - Mark required fields with `FormLabel` ("(required)"), not optional ones. Login forms are exempt.
 - Pickers over ~20 items use `NebaAutocomplete`, not `InputSelect`.
-- Admin list pages add items through `FabCreateButton`.
+- Admin list pages on the public site add items through `FabCreateButton`. Lists under `/management` put Create in the page header (`ManagementPageHeader`), never floating.
 - Every routable page has `<PageTitle>` (`{Page} - BowlNEBA`) and `@rendermode InteractiveServer` (not `Login`/`Logout`).
 - Ordinals and plurals in the UI use Humanizer (`Ordinalize`, `ToQuantity`), not hand-written ternaries or "th" suffixes (ADR-0010). UI project only; the API returns raw numbers.
 - Tables with more than three columns get `class="neba-data-table"` for the phone layout (columns 1-3 primary, the rest expand on tap); no per-cell markup.
 - Razor `@code`: no `< N =>` patterns, no `$"{x}"` interpolation, `@` on component attribute values, `[Parameter, EditorRequired]` instead of `required`.
 - `HttpClient` handlers never inject scoped services; reach circuit state through `CircuitServicesAccessor`. In a circuit, `HttpContext` holds the cookie from when the connection opened.
+- Pages under `/management` follow `docs/architecture/management-portal.md`: one permission opens a module, and every page belongs to a registered module. Login's `Cancel`, and anything else on a page with no render mode, must be a link: `@onclick` never runs there.
 
 ### Testing — `docs/learnings/testing.md`
 

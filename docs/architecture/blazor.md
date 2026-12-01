@@ -57,8 +57,8 @@ Neba.Website.Server/
 ├── Tournaments/                 # Feature folder
 │   ├── TournamentList.razor     # Page: /tournaments
 │   ├── TournamentDetail.razor   # Page: /tournaments/{id}
-│   ├── NewTournament.razor      # Page: /admin/tournaments/new
-│   ├── EditTournament.razor     # Page: /admin/tournaments/{id}/edit
+│   ├── NewTournament.razor      # Page: /tournaments/new
+│   ├── EditTournament.razor     # Page: /tournaments/{id}/edit
 │   └── TournamentCard.razor     # Feature-specific component
 ├── Bowlers/
 ├── Scores/
@@ -66,7 +66,7 @@ Neba.Website.Server/
 ├── Organization/
 ├── Components/                  # Generic, reusable components (no domain knowledge)
 ├── Notifications/               # Alert and toast system
-├── Layout/                      # MainLayout, AdminLayout, nav, footer
+├── Layout/                      # MainLayout, ManagementLayout, nav, footer
 ├── Services/                    # Service classes wrapping Refit interfaces
 └── wwwroot/
 
@@ -89,7 +89,7 @@ Neba.Website.Client/             # Components/pages that must run in browser
 
 - Pages: `NewBowler.razor` with route `/bowler/new`
 - Feature-specific components: live alongside pages in feature folder (e.g., `TournamentCard.razor` in `Tournaments/`)
-- Routes: `/tournaments`, `/tournaments/{id}`, `/admin/tournaments/new`
+- Routes: `/tournaments`, `/tournaments/{id}`, `/tournaments/new`, `/tournaments/{id}/edit`
 
 ---
 
@@ -322,13 +322,11 @@ Apply `[Authorize]` attribute directly on each admin page:
 
 **Why per-page instead of folder-level**: Explicit is clearer. Each page declares its own requirements. No hidden inheritance to trace.
 
-### Admin Routes
+### Management Portal routes
 
-All admin routes prefixed with `/admin/`:
+Staff pages that bowlers never see live under `/management`. Their rules are in [management-portal.md](management-portal.md). The folder sets the layout and never the access: each page still declares its own `[Authorize(Policy = ...)]`.
 
-- `/admin/tournaments`
-- `/admin/tournaments/new`
-- `/admin/bowlers/{id}/edit`
+Editing something on the page where people see it keeps that page's route, such as `/tournaments/{id}/edit`.
 
 ---
 

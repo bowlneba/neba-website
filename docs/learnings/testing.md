@@ -156,3 +156,7 @@ When you add a spec:
 ### Integration tests share one Postgres container
 
 `PostgreSqlFixture` (behind `AppDbContextFixture` and `SecurityDbContextFixture`) starts one `postgres:17` container per test process, with up to three start attempts. Each fixture creates its own database on it and drops it on dispose. Do not start a container per fixture again: with over a hundred fixture classes, one slow Docker start failed a whole class at random ("Npgsql.NpgsqlException: The operation has timed out", 0 ms, in `InitializeAsync`). Connections use a 60 second timeout for the same reason. A new class needs nothing beyond `IClassFixture<AppDbContextFixture>`; it gets its own database. Azurite and SQL Server fixtures still start their own containers.
+
+### A test host in `Neba.Website.Tests` must read no settings files
+
+The project builds against the website and the API, so either one's `appsettings` files can land in its output folder, by build order. The API's Development file allows only the host `localhost`, so a host built with `CreateBuilder` or `CreateSlimBuilder` can answer 400 to `127.0.0.1` on one machine and work on another. Use `WebApplication.CreateEmptyBuilder` with `UseKestrelCore()` (see `ManagementPortalPipelineTests`).
