@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>List 3: tabs and roomy rows - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="portal.css">
+<style>.tabs { display: flex; gap: 2px; border-bottom: 2px solid var(--line); overflow-x: auto; } .tabs button { border: 0; background: none; padding: 9px 14px; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -2px; } .tabs b { font-variant-numeric: tabular-nums; margin-left: 4px; background: #eceff4; padding: 1px 7px; border-radius: 99px; font-size: 13px; } .tabs [aria-selected=true] { border-color: var(--blue); color: var(--blue); font-weight: 600; }
+.q { list-style: none; margin: 0; padding: 0; } .q li { display: grid; grid-template-columns: minmax(0, 1fr) 260px auto; gap: 16px; align-items: center; padding: 13px 4px; border-bottom: 1px solid var(--line); } .q a { text-decoration: none; color: inherit; } @media (max-width: 760px) { .q li { grid-template-columns: 1fr auto; } .q li > .small { grid-column: 1; } .q li > .btn { grid-row: 1; grid-column: 2; } }</style>
+</head>
+<body data-active="addresses">
+<div id="page">
+<div class="head"><div><h1>Addresses</h1><p>Work through each tab until it is empty</p></div><div class="actions"><button class="help" type="button" aria-label="Help">?</button></div></div>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true">Not verified <b>9</b></button><button role="tab" aria-selected="false">Partial match <b>2</b></button><button role="tab" aria-selected="false">Not sent <b>1</b></button><button role="tab" aria-selected="false">Centers <b>0</b></button><button role="tab" aria-selected="false">Verified <b>406</b></button></div>
+<ul class="q"><li><div><a href="detail-1.html"><b>Pell, Marcus</b></a><br><span class="muted">14 Orchard St, Woburn, MA 01801</span></div><span class="small">Changed in the software Nov 28</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Ruiz, Dana</b></a><br><span class="muted">221 Elm Ave Apt 3B, Pawtucket, RI 02860</span></div><span class="small">Never checked</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Okafor, Ben</b></a><br><span class="muted">9 Harbor Rd, Groton, CT 06340</span></div><span class="small">Never checked</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Lindqvist, Sara</b></a><br><span class="muted">1180 Main St, Nashua, NH 03060</span></div><span class="small">Partial match</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Tran, Kevin</b></a><br><span class="muted">47 Mill Pond Ln, Saco, ME 04072</span></div><span class="small">Changed in the software Nov 21</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Boucher, Alain</b></a><br><span class="muted">Granby, QC, Granby, QC J2G 1A1</span></div><span class="small">Outside the US</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Haddad, Nora</b></a><br><span class="muted">300 Summer St Unit 12, Worcester, MA 01608</span></div><span class="small">Never checked</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Kowalski, Jim Jr.</b></a><br><span class="muted">62 Prospect St, Bristol, CT 06010</span></div><span class="small">Never checked</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Amaral, Luis</b></a><br><span class="muted">5 Wharf St, Fall River, MA 02721</span></div><span class="small">Could not be sent to the software</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Fennimore, Ty</b></a><br><span class="muted">88 Birch Rd, Barre, VT 05641</span></div><span class="small">Never checked</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Silva, Paula</b></a><br><span class="muted">17 Cedar Ct, Cranston, RI 02920</span></div><span class="small">Never checked</span><button class="btn">Verify</button></li><li><div><a href="detail-1.html"><b>Yates, Corey</b></a><br><span class="muted">410 Lake Ave, Manchester, NH 03103</span></div><span class="small">Partial match</span><button class="btn">Verify</button></li></ul>
+</div>
+<script src="portal.js"></script>
+<script>
+document.querySelectorAll('.tabs button').forEach(t => t.onclick = () => document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === t)));
+</script>
+</body>
+</html>

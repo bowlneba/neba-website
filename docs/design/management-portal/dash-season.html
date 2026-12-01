@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Season overview - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="portal.css">
+<style>.hero { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px; align-items: end; } .hero div { display: grid; gap: 4px; } .hero b { font: 800 26px/1 var(--neba-font-display); } .hero div:first-child b { font-size: 44px; color: var(--navy); } .hero span { font-size: 14px; color: var(--muted); } .st { list-style: none; margin: 12px 0 0; padding: 0; } .st li { display: grid; padding: 0 0 14px 26px; position: relative; } .st li::before { content: ""; position: absolute; left: 4px; top: 4px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-strong); background: #fff; z-index: 1; } .st li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 10px; bottom: -6px; border-left: 2px solid var(--line); } .st .d::before { background: var(--navy); border-color: var(--navy); } .st .n::before { background: var(--gold); border-color: var(--gold); } .st span { font-size: 13.5px; color: var(--muted); } .t .lane { width: 180px; height: 14px; } @media (max-width: 700px) { .hero { grid-template-columns: 1fr; } }</style>
+</head>
+<body data-nav="future" data-active="season" data-home="dash-season.html" data-idea="">
+<div id="page">
+<div class="head"><div><h1>2026-27 season</h1><p>Seven of 22 tournaments are done</p></div><div class="actions"><select class="in" aria-label="Season"><option>2026-27</option><option>2025-26</option></select></div></div>
+<section class="sheet pad hero"><div><b>1,486</b><span>entries so far, 94 more than last season at this point</span></div><div><b>$112,340</b><span>paid in prizes</span></div><div><b>$18,500</b><span>of that came from sponsors</span></div></section>
+<div class="grid g21" style="margin-top:18px"><section class="sheet pad"><h2>Entries by tournament</h2><div id="e" style="margin-top:8px"></div></section>
+<section class="sheet pad"><h2>Vincent Hall Memorial Series</h2><ol class="st"><li class="d"><b>Qualifying 1</b><span>8 advanced</span></li><li class="d"><b>Qualifying 2</b><span>8 advanced</span></li><li class="n"><b>Qualifying 3</b><span>December 12, Lisbon CT</span></li><li><b>Survivor round</b><span>February</span></li><li><b>Placement</b><span>April</span></li><li><b>Finale</b><span>May</span></li></ol></section></div>
+<section class="sheet pad" style="margin-top:18px"><div class="row"><h2>Next up</h2><a class="push small" href="#">Whole schedule</a></div><div class="scroll"><table class="t"><thead><tr><th>Tournament</th><th>Date</th><th>Center</th><th class="r">Entered</th><th>Full at 160</th></tr></thead><tbody><tr><td><a href="#">December Singles</a></td><td>Dec 12</td><td>Lisbon</td><td class="r">118</td><td><div class="lane"><i style="width:74%"></i></div></td></tr><tr><td><a href="#">New Year's Open</a></td><td>Dec 31</td><td>Auburn</td><td class="r">64</td><td><div class="lane"><i style="width:40%"></i></div></td></tr><tr><td><a href="#">January Major</a></td><td>Jan 23</td><td>Cranston</td><td class="r">31</td><td><div class="lane"><i style="width:19%"></i></div></td></tr></tbody></table></div></section>
+</div>
+<script src="portal.js"></script>
+<script>
+P.onchange = () => P.bars("e", ['Sep Open', 'Fall Trios', 'Scratch', 'Oct Doubles', 'Seniors', 'Nov Major', 'Holiday Dbl'], [{name: "This season", v: [212, 246, 168, 224, 142, 288, 206]}, {name: "Last season", v: [198, 231, 172, 205, 139, 262, 185]}], {max: 320, label: [5], alt: "Entries by tournament, this season and last"});
+</script>
+</body>
+</html>

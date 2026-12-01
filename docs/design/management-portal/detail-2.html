@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record page 2: stages across the top - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="portal.css">
+<style>.stages { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 18px; padding: 0; } .stages li { padding: 11px 14px; border: 1.5px solid var(--navy); margin-right: -1.5px; background: #fff; display: grid; } .stages span { font-size: 13px; color: var(--muted); } .stages [aria-current] { background: var(--navy); color: #fff; } .stages [aria-current] span { color: #ccd5f3; }
+.gate { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; border-left: 4px solid var(--neba-warning); background: #fff8ec; padding: 12px 16px; margin-bottom: 16px; } .gate.ok { border-color: var(--neba-success); background: #f0faf3; } .gate ul { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+@media (max-width: 700px) { .stages { grid-template-columns: 1fr 1fr; } .stages li { margin-bottom: -1.5px; } .gate { grid-template-columns: 1fr; } }</style>
+</head>
+<body data-active="filing" data-states="blocked:Year not ready,ready:Year ready,view:Can view only">
+<div id="page">
+<div class="head"><div><h1>1099-MISC for 2026</h1><p>Copies to bowlers are due February 1, 2027</p></div><div class="actions"><select class="in" aria-label="Year"><option>2026</option><option>2025</option></select><select class="in" aria-label="Form"><option>1099-MISC</option><option>1099-NEC</option></select><button class="help" type="button" aria-label="Help">?</button></div></div>
+<ol class="stages" aria-label="Stages"><li aria-current="step"><b>Review</b><span>7 bowlers, 4 clear to file</span></li><li><b>Prepare</b><span>No drafts yet</span></li><li><b>File</b><span>Cannot be undone</span></li><li><b>Results</b><span>None yet</span></li></ol>
+<div id="gate"></div>
+<div class="sheet scroll"><table class="t"><thead><tr><th>Bowler</th><th class="r">Earnings</th><th>SSN</th><th>Address</th><th>What blocks this bowler</th></tr></thead><tbody><tr><td><a href="detail-1.html">Amaral, Luis</a></td><td class="r">$3,240.00</td><td><span class="pill good">Verified</span></td><td><span class="pill warn">Not verified</span></td><td class="small"></td></tr><tr><td><a href="detail-1.html">Haddad, Nora</a></td><td class="r">$2,915.00</td><td><span class="pill good">Verified</span></td><td><span class="pill good">Verified</span></td><td class="small"></td></tr><tr><td><a href="detail-1.html">Kowalski, Jim Jr.</a></td><td class="r">$2,780.00</td><td><span class="pill bad">Failed</span></td><td><span class="pill good">Verified</span></td><td class="small">The SSN does not match</td></tr><tr><td><a href="detail-1.html">Lindqvist, Sara</a></td><td class="r">$2,460.00</td><td><span class="pill good">Verified</span></td><td><span class="pill good">Verified</span></td><td class="small"></td></tr><tr><td><a href="detail-1.html">Okafor, Ben</a></td><td class="r">$2,310.00</td><td><span class="pill ">No SSN</span></td><td><span class="pill good">Verified</span></td><td class="small">No SSN on file</td></tr><tr><td><a href="detail-1.html">Ruiz, Dana</a></td><td class="r">$2,125.00</td><td><span class="pill info">Pending</span></td><td><span class="pill warn">Not verified</span></td><td class="small">Waiting for the IRS</td></tr><tr><td><a href="detail-1.html">Tran, Kevin</a></td><td class="r">$2,040.00</td><td><span class="pill good">Verified</span></td><td><span class="pill good">Verified</span></td><td class="small"></td></tr></tbody></table></div>
+</div>
+<script src="portal.js"></script>
+<script>
+P.onchange = () => { const act = P.state === 'view' ? '' : P.state === 'ready' ? '<button class="btn pri">Prepare 4 drafts</button>' : '<button class="btn pri" aria-disabled="true" aria-describedby="g">Prepare drafts</button>';
+document.getElementById('gate').innerHTML = P.state === 'ready' ? `<div class="gate ok"><div><b>2026 is ready.</b> 4 bowlers can be prepared now. 3 are blocked and can be filed later.</div>${act}</div>` : `<div class="gate"><div id="g"><b>2026 is not ready.</b> Nothing can be prepared until these are fixed:<ul><li><a href="#">Holiday Doubles</a> has no results</li><li><a href="#">New Year's Open</a> is not finished</li><li>The Series payouts dated December 12 are not settled</li><li>A result in <a href="#">Fall Trios</a> has no matching bowler</li></ul></div>${act}</div>`; };
+</script>
+</body>
+</html>
