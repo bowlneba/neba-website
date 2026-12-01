@@ -1,0 +1,33 @@
+<div class="page-head">
+    <div>
+        <h1>@Title</h1>
+        @if (Description is not null)
+        {
+            <p>@Description</p>
+        }
+    </div>
+    <div class="page-head-actions">
+        @Actions
+        @if (HelpDocName is not null)
+        {
+            <HelpButton DocName="@HelpDocName" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>One line of context under the title.</summary>
+    [Parameter]
+    public string? Description { get; set; }
+
+    /// <summary>The help doc to open, or null for no help button. See <see cref="HelpButton.DocName"/>.</summary>
+    [Parameter]
+    public string? HelpDocName { get; set; }
+
+    /// <summary>The page's actions, Create included: portal lists put it here and not in <see cref="FabCreateButton"/>.</summary>
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}
