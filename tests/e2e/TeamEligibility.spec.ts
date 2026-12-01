@@ -184,6 +184,9 @@ test.describe('Team eligibility page', () => {
 });
 
 test.describe('Team eligibility page — other cases', () => {
+  // Two of these force different failures on the same mock path, so they must not run side by side.
+  test.describe.configure({ mode: 'default' });
+
   test.use({ viewport: { width: 1200, height: 800 } });
 
   test('says a singles tournament is not a team event', async ({ page }) => {

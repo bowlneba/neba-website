@@ -141,7 +141,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - Polling helpers must pick the latest event and tolerate a torn read on a live collection.
 - Assert log content with `FakeLogger<T>`; assert redaction through a DI container with `EnableRedaction()`.
 - E2E failure tests use a 4xx (a 5xx retries past the expect timeout), and `MOCK_UPCOMING_TOURNAMENTS` stays empty (`docs/learnings/testing.md`).
-- E2E: assert visible before `pressSequentially`; never `/__mock/fail` a path that other specs call.
+- E2E: assert visible before `pressSequentially`; a spec that forces mock failures or changes mock data needs its own data or `useMockLock`.
 - Endpoint tests use Verify snapshots with a fixed seed; Blazor tests build Refit responses with `StubApiResponse<T>` (`docs/learnings/testing.md`).
 - FastEndpoints mutation testing has unkillable mutants; see the file for `ignore-methods` and Stryker disable comments.
 

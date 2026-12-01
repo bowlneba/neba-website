@@ -6,6 +6,8 @@ import {
   MOCK_TOURNAMENT_TEAM_ID,
   perProjectTournamentId,
 } from './mock-api/mock-api-server';
+import { gotoInteractive } from './blazor';
+import { useMockLock } from './mock-lock';
 
 const MOCK_TOURNAMENT_ID = '01JX0000000000000000000010';
 const MOCK_TOURNAMENT_OIL_REVEAL_PENDING_ID = '01JX0000000000000000000030';
@@ -17,6 +19,8 @@ const MOCK_TOURNAMENT_STATUS_ACTIONS_ID = '01JX0000000000000000000050';
 const MOCK_TOURNAMENT_TRUNCATE_ACTIONS_ID = '01JX0000000000000000000051';
 const MOCK_TOURNAMENT_ADDED_MONEY_UPCOMING_ID = '01JX0000000000000000000060';
 const MOCK_TOURNAMENT_ADDED_MONEY_PAST_ID = '01JX0000000000000000000061';
+
+useMockLock('tournament-detail');
 
 test.describe('Tournament Detail page', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
@@ -91,6 +95,10 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.request.post('/__test/login?permissions=Tournaments.ManageSponsors');
+    // Starts without Acme: an earlier test, in this browser or another, may have left it attached.
+    await page.request.delete(
+      `http://localhost:5151/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}/sponsors/${MOCK_ACME_SPONSOR_ID}`
+    );
   });
 
   // Resets the add-sponsor failure override (if any test below set it) so it never leaks into
@@ -121,7 +129,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
   }
 
   test('shows the Manage Sponsors section with an empty state for an authorized viewer', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
     await expect(page.locator('.mts-panel')).toBeVisible();
@@ -129,7 +137,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
   });
 
   test('adds a sponsor via the Add Sponsor modal', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();
@@ -152,7 +160,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
 
   test('edits a sponsor\'s added money via the Edit Added Money modal', async ({ page }) => {
     await attachAcme(page);
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
     const row = page.locator('.mts-row', { hasText: 'Acme Bowling Supply' });
@@ -169,7 +177,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
 
   test('keeps Save off for an empty or out-of-range added money amount', async ({ page }) => {
     await attachAcme(page);
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
     await page.getByRole('button', { name: 'Edit added money for Acme Bowling Supply' }).click();
@@ -191,7 +199,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
       `http://localhost:5151/__mock/fail?path=/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}/sponsors/${MOCK_ACME_SPONSOR_ID}&status=409`
     );
 
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
     await page.getByRole('button', { name: 'Edit added money for Acme Bowling Supply' }).click();
@@ -205,7 +213,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
 
   test('removes a sponsor after confirming', async ({ page }) => {
     await attachAcme(page);
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
     const row = page.locator('.mts-row', { hasText: 'Acme Bowling Supply' });
@@ -220,7 +228,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
   });
 
   test('cancelling with unsaved changes shows a clickable discard confirmation above the Add Sponsor modal', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();
@@ -243,7 +251,7 @@ test.describe('Tournament Detail — manage sponsors (authorized)', () => {
       `http://localhost:5151/__mock/fail?path=/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}/sponsors&status=409`
     );
 
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_SPONSOR_MGMT_ID}`);
     await page.waitForSelector('.td-hero');
 
     await page.locator('.mts-panel__header button', { hasText: '+ Add Sponsor' }).click();

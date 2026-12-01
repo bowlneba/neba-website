@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 import { gotoInteractive } from './blazor';
+import { useMockLock } from './mock-lock';
+
+useMockLock('set-password');
 
 test.describe.configure({ mode: 'serial' });
 

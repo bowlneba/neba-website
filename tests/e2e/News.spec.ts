@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { useMockLock } from './mock-lock';
+
+useMockLock('news');
 
 // "error state" below mutates a shared mock-server response override for
 // /news. Running it in parallel races against other tests in this file that

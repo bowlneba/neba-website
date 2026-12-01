@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 import { fillDateInput, fillDateTimeInput } from './fixtures/date-input-helpers';
+import { useMockLock } from './mock-lock';
+
+useMockLock('create-tournament');
 
 test.describe.configure({ mode: 'serial' });
 

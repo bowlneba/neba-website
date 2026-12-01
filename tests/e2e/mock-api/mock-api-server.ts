@@ -3009,6 +3009,39 @@ interface MockOverride {
 
 const mockOverrides = new Map<string, MockOverride>();
 
+// Named locks for tests/e2e/mock-lock.ts. A holder that never unlocks (a crashed worker) loses the lock after the lease.
+const LOCK_LEASE_MS = 90_000;
+const mockLocks = new Map<string, { owner: string; lease: NodeJS.Timeout; waiting: { owner: string; grant: () => void }[] }>();
+
+function acquireMockLock(name: string, owner: string, grant: () => void): void {
+  const lock = mockLocks.get(name);
+
+  if (lock) {
+    lock.waiting.push({ owner, grant });
+    return;
+  }
+
+  mockLocks.set(name, { owner, lease: setTimeout(() => releaseMockLock(name, owner), LOCK_LEASE_MS), waiting: [] });
+  grant();
+}
+
+function releaseMockLock(name: string, owner: string): void {
+  const lock = mockLocks.get(name);
+  if (lock?.owner !== owner) return;
+
+  clearTimeout(lock.lease);
+  const next = lock.waiting.shift();
+
+  if (!next) {
+    mockLocks.delete(name);
+    return;
+  }
+
+  lock.owner = next.owner;
+  lock.lease = setTimeout(() => releaseMockLock(name, next.owner), LOCK_LEASE_MS);
+  next.grant();
+}
+
 // Sponsors created via POST /sponsors during a test run, keyed by slug, so a subsequent
 // GET /sponsors/{slug} (e.g. after the create form navigates to the detail page) resolves.
 const createdSponsors = new Map<string, object>();
@@ -3463,6 +3496,22 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
 
   if (req.method === 'POST') {
+    if (pathname === '/__mock/lock') {
+      // Answers only once the lock is granted.
+      acquireMockLock(requestUrl.searchParams.get('name') ?? '', requestUrl.searchParams.get('owner') ?? '', () => {
+        res.writeHead(200);
+        res.end();
+      });
+      return;
+    }
+
+    if (pathname === '/__mock/unlock') {
+      releaseMockLock(requestUrl.searchParams.get('name') ?? '', requestUrl.searchParams.get('owner') ?? '');
+      res.writeHead(200);
+      res.end();
+      return;
+    }
+
     if (pathname === '/__mock/fail') {
       const path = requestUrl.searchParams.get('path') ?? '';
       const status = Number.parseInt(requestUrl.searchParams.get('status') ?? '500', 10);

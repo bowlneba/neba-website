@@ -96,12 +96,15 @@ test.describe('Edit Hall of Fame photo (with the permission)', () => {
     const request = await lastPut(page, JANE.id);
     expect(request.input.photo.path).toBe('hall-of-fame/photo/e2e-test-photo.png');
     expect(request.input.zoom).toBe(200);
-    expect(request.input.focalX).toBe(10);
+    // Within one point: where a click lands inside a pixel moves the result. The exact math has its own Jest tests.
+    const { focalX } = request.input;
+    expect(focalX).toBeGreaterThanOrEqual(9);
+    expect(focalX).toBeLessThanOrEqual(11);
     expect(request.input.focalY).toBe(0);
 
     const image = avatarOf(page, JANE).locator('img.inductee-photo__img');
     await expect(image).toHaveAttribute('style', /scale\(2\)/);
-    await expect(image).toHaveAttribute('style', /object-position:10% 0%/);
+    await expect(image).toHaveAttribute('style', new RegExp(`object-position:${focalX}% 0%`));
   });
 
   test('moves the focal point of the current photo and sends a null photo', async ({ page }) => {
