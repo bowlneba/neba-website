@@ -106,6 +106,21 @@ public sealed class ManagementPortalLockTests
         attributes.ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "The sample pages should be refused outside Development, where no module owns them")]
+    public void Lock_ShouldRefuseSamplePages_OutsideDevelopment()
+    {
+        // Arrange
+        var catalog = ManagementModuleCatalog.For(new HostingEnvironment { EnvironmentName = Environments.Production });
+        var routes = PortalPages().Select(entry => entry.Route).Where(route => route.Contains("/samples/", StringComparison.Ordinal)).ToList();
+
+        // Act
+        var policies = routes.SelectMany(route => Lock(route, catalog)).Select(attribute => attribute.Policy);
+
+        // Assert
+        routes.ShouldNotBeEmpty();
+        policies.ShouldAllBe(policy => policy == ManagementPortal.RefuseAllPolicy);
+    }
+
     [Fact(DisplayName = "Every portal page should declare the policy the lock would give it")]
     public void PortalPages_ShouldDeclareTheirPolicy()
     {

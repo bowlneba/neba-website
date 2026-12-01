@@ -1,0 +1,42 @@
+@page "/management/samples/people/{Id:int}"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = SampleModules.PeoplePolicy)]
+@rendermode InteractiveServer
+
+<PageTitle>@(Person?.Name ?? "Sample Person") - BowlNEBA</PageTitle>
+
+@if (Person is null)
+{
+    <ManagementPageHeader Title="Sample person" Description="There is no sample person with this number." />
+}
+else
+{
+    <ManagementPageHeader Title="@Person.Name" Description="Sample people" />
+
+    <div class="sample-record">
+        <section class="neba-card">
+            <h2>Note</h2>
+            <p>@Person.Note</p>
+        </section>
+        <aside class="neba-card" aria-label="Facts">
+            <h2>Facts</h2>
+            <dl>
+                <dt>Status</dt>
+                <dd>@(Person.IsVerified ? "Verified" : "Not verified")</dd>
+                <dt>City</dt>
+                <dd>@Person.City</dd>
+                <dt>State</dt>
+                <dd>@Person.State</dd>
+            </dl>
+        </aside>
+    </div>
+}
+
+<a class="neba-link" href="@SampleModules.PeopleRoute">Back to the list</a>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private SamplePerson? Person => SamplePerson.All.FirstOrDefault(person => person.Id == Id);
+}

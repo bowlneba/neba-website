@@ -1,0 +1,16 @@
+.sample-filters {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.sample-filters a {
+    color: var(--neba-blue-700);
+}
+
+.sample-filters a[aria-current] {
+    font-weight: 600;
+    color: var(--neba-text);
+    text-decoration: none;
+}
