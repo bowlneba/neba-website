@@ -129,6 +129,19 @@ public sealed class ManagementHomeTests : IDisposable
         cut.WaitForAssertion(() => cut.Markup.ShouldContain("Nothing is waiting"));
     }
 
+    [Fact(DisplayName = "Should say what Home is for, and offer its help page")]
+    public void Render_ShouldShowHeader_WhenOpened()
+    {
+        // Arrange
+        // Act
+        var cut = Render([], Permissions.GetUsers);
+
+        // Assert
+        cut.Find("h1").TextContent.ShouldBe("Home");
+        cut.Find("p").TextContent.ShouldBe("Work waiting for you");
+        cut.FindAll("button[aria-label=Help]").Count.ShouldBe(1);
+    }
+
     [Fact(DisplayName = "Should stop asking when the person leaves the page")]
     public async Task Dispose_ShouldCancelCounts_WhenPersonLeaves()
     {

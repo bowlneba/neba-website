@@ -163,6 +163,7 @@ public sealed class LoginTests : IDisposable
 
         // Assert
         cut.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe(expected);
+        cut.Find("a.neba-btn-secondary").GetAttribute("data-enhance-nav").ShouldBe("false");
     }
 
     [Fact(DisplayName = "Should show the password-set confirmation when passwordSet=1 is present")]

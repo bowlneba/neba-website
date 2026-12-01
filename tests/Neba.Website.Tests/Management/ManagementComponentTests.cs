@@ -123,6 +123,7 @@ public sealed class ManagementComponentTests : IDisposable
         cut.Find("a[href^=mailto]").GetAttribute("href").ShouldBe("mailto:website@bowlneba.com");
         cut.Find("a[href='/']").TextContent.ShouldBe("Back to BowlNEBA");
         cut.FindAll("svg.gutter-ball[aria-hidden=true]").Count.ShouldBe(1);
+        cut.Find(".no-access-hint").TextContent.ShouldContain("sign out and back in");
     }
 
     [Theory(DisplayName = "NoAccessMessage should offer Home only to someone who may open it")]

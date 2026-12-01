@@ -67,6 +67,7 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
                     CookieAuthenticationDefaults.AuthenticationScheme))));
         _app.MapGet("/not-found", () => "public not-found page");
         _app.MapGet("/public", () => "public page");
+        _app.MapGet("/public-refused", () => "never shown").RequireAuthorization(ManagementPortal.RefuseAllPolicy);
         _app.MapGet(ManagementPortal.NoAccessRoute, () => "no-access page").RequireAuthorization();
         _app.MapGet(ManagementPortal.HomeRoute, () => "home page").RequireAuthorization(ManagementPortal.AccessPolicy);
         _app.MapManagementPortalFallback();
@@ -177,6 +178,20 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
         response.StatusCode.ShouldBe(status);
         (await BodyAsync(response)).ShouldBe(body);
         response.Headers.Contains("X-Robots-Tag").ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "A refusal outside the portal should still go to the site's access-denied address")]
+    public async Task Get_ShouldRedirectToAccessDenied_WhenRefusedOutsidePortal()
+    {
+        // Arrange
+        await SignInAsync("News.CreateArticle");
+
+        // Act
+        using var response = await GetAsync("/public-refused");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Found);
+        response.Headers.Location!.AbsolutePath.ShouldBe("/account/access-denied");
     }
 
     [Fact(DisplayName = "A refusal should log the user ID and the path, and neither the email nor the query string")]

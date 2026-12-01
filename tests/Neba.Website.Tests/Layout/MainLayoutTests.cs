@@ -78,6 +78,17 @@ public sealed class MainLayoutTests : IDisposable
         cut.Markup.ShouldContain("NEBA");
     }
 
+    [Fact(DisplayName = "Should show the website's version in the footer")]
+    public void Render_ShouldShowVersion_InFooter()
+    {
+        // Arrange & Act
+        var cut = _ctx.Render<MainLayout>(parameters => parameters
+            .Add(p => p.Body, builder => builder.AddContent(0, "Test content")));
+
+        // Assert
+        cut.Find(".footer-version").TextContent.Trim().ShouldBe($"v{WebsiteVersion.Current}");
+    }
+
     [Fact(DisplayName = "Should render main content area with correct id")]
     public void Render_ShouldHaveMainContentId_OnMainElement()
     {
