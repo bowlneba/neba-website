@@ -70,7 +70,7 @@ public sealed class ManagementModuleCatalogTests
     [InlineData("/management/tax/{Id}", true, TestDisplayName = "An address below it")]
     [InlineData("/management/taxes", false, TestDisplayName = "An address that only starts with the same letters")]
     [InlineData("/management", false, TestDisplayName = "The address above it")]
-    public void Owns_ShouldMatchAddressAndBelow(string route, bool expected)
+    public void Owns_ShouldMatch_WhenAddressIsItsOwnOrBelow(string route, bool expected)
     {
         // Arrange
         // Act
@@ -81,7 +81,7 @@ public sealed class ManagementModuleCatalogTests
     }
 
     [Fact(DisplayName = "FindOwner should choose the longest match")]
-    public void FindOwner_ShouldChooseLongestMatch()
+    public void FindOwner_ShouldChooseLongestMatch_WhenSeveralModulesMatch()
     {
         // Arrange
         var filing = ManagementModuleFactory.Create(name: "Filing", route: "/management/tax/filing");
@@ -106,11 +106,11 @@ public sealed class ManagementModuleCatalogTests
     }
 
     [Theory(DisplayName = "The sample modules should exist in Development only")]
-    [InlineData("Development", true)]
-    [InlineData("Staging", false)]
-    [InlineData("Production", false)]
-    [InlineData("Testing", false)]
-    public void For_ShouldIncludeSamples_InDevelopmentOnly(string environmentName, bool expected)
+    [InlineData("Development", true, TestDisplayName = "Development")]
+    [InlineData("Staging", false, TestDisplayName = "Staging")]
+    [InlineData("Production", false, TestDisplayName = "Production")]
+    [InlineData("Testing", false, TestDisplayName = "Testing")]
+    public void For_ShouldIncludeSamples_WhenInDevelopmentOnly(string environmentName, bool expected)
     {
         // Arrange
         IHostEnvironment environment = new HostingEnvironment { EnvironmentName = environmentName };
@@ -123,7 +123,7 @@ public sealed class ManagementModuleCatalogTests
     }
 
     [Fact(DisplayName = "Every module should live under /management and have a name, a group and an icon of its own address")]
-    public void Modules_ShouldBeComplete()
+    public void Modules_ShouldBeComplete_WhenRegistered()
     {
         // Arrange
         var modules = ManagementModuleCatalog.For(new HostingEnvironment { EnvironmentName = Environments.Development }).Modules;

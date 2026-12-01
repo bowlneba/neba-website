@@ -17,11 +17,12 @@ internal static class ManagementPortalConfiguration
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Call after <c>AddAccountServices</c>, which sets up the cookie.
+        /// Call after <c>AddAccountServices</c>, which sets up the cookie. Only tests pass
+        /// <paramref name="catalog"/>.
         /// </summary>
-        public IServiceCollection AddManagementPortal(IHostEnvironment environment)
+        public IServiceCollection AddManagementPortal(IHostEnvironment environment, ManagementModuleCatalog? catalog = null)
         {
-            var catalog = ManagementModuleCatalog.For(environment);
+            catalog ??= ManagementModuleCatalog.For(environment);
 
             services.AddSingleton(catalog);
             services.AddScoped<WaitingWorkLoader>();

@@ -55,7 +55,7 @@ public sealed class ManagementHomeTests : IDisposable
     }
 
     [Fact(DisplayName = "Should ask only the modules the person may open")]
-    public void Render_ShouldAskPermittedModulesOnly()
+    public void Render_ShouldAskPermittedModulesOnly_WhenPersonLacksSome()
     {
         // Arrange
         var asked = new List<string>();
@@ -75,7 +75,7 @@ public sealed class ManagementHomeTests : IDisposable
     }
 
     [Fact(DisplayName = "Should show one module's lines while another is still loading")]
-    public void Render_ShouldShowLines_WhileAnotherModuleLoads()
+    public void Render_ShouldShowLines_WhenAnotherModuleIsLoading()
     {
         // Arrange
         using var gate = new SemaphoreSlim(0);
@@ -94,7 +94,7 @@ public sealed class ManagementHomeTests : IDisposable
     }
 
     [Fact(DisplayName = "A failed module should not break the others, and Try again should recover it")]
-    public async Task Retry_ShouldRecoverFailedModule()
+    public async Task Retry_ShouldRecoverModule_WhenItFailedBefore()
     {
         // Arrange
         var fail = true;
@@ -130,7 +130,7 @@ public sealed class ManagementHomeTests : IDisposable
     }
 
     [Fact(DisplayName = "Should stop asking when the person leaves the page")]
-    public async Task Dispose_ShouldCancelTheCounts()
+    public async Task Dispose_ShouldCancelCounts_WhenPersonLeaves()
     {
         // Arrange
         var token = CancellationToken.None;

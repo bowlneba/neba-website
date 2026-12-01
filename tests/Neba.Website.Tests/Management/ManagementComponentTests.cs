@@ -66,7 +66,7 @@ public sealed class ManagementComponentTests : IDisposable
     }
 
     [Fact(DisplayName = "BlockableButton should give each button its own reason id")]
-    public void BlockableButton_ShouldHaveUniqueReasonId()
+    public void BlockableButton_ShouldHaveUniqueReasonId_WhenSeveralAreBlocked()
     {
         // Arrange
         IRenderedComponent<BlockableButton> RenderBlocked() => _ctx.Render<BlockableButton>(parameters => parameters
@@ -81,7 +81,7 @@ public sealed class ManagementComponentTests : IDisposable
     }
 
     [Fact(DisplayName = "ManagementPageHeader should show the title, the context and the actions")]
-    public void ManagementPageHeader_ShouldShowItsParts()
+    public void ManagementPageHeader_ShouldShowItsParts_WhenAllAreGiven()
     {
         // Arrange
         // Act
@@ -99,7 +99,7 @@ public sealed class ManagementComponentTests : IDisposable
     }
 
     [Fact(DisplayName = "ManagementPageHeader should leave out what it was not given")]
-    public void ManagementPageHeader_ShouldLeaveOutMissingParts()
+    public void ManagementPageHeader_ShouldLeaveOutParts_WhenNotGiven()
     {
         // Arrange
         // Act
@@ -111,7 +111,7 @@ public sealed class ManagementComponentTests : IDisposable
     }
 
     [Fact(DisplayName = "NoAccessMessage should say whom to ask")]
-    public void NoAccessMessage_ShouldSayWhomToAsk()
+    public void NoAccessMessage_ShouldSayWhomToAsk_WhenShown()
     {
         // Arrange
         _auth.SetAuthorized("staff@example.com");
@@ -126,8 +126,8 @@ public sealed class ManagementComponentTests : IDisposable
     }
 
     [Theory(DisplayName = "NoAccessMessage should offer Home only to someone who may open it")]
-    [InlineData(true, 1)]
-    [InlineData(false, 0)]
+    [InlineData(true, 1, TestDisplayName = "May open the portal")]
+    [InlineData(false, 0, TestDisplayName = "May not open the portal")]
     public void NoAccessMessage_ShouldOfferHome_OnlyWhenPersonMayOpenIt(bool hasAccess, int expected)
     {
         // Arrange

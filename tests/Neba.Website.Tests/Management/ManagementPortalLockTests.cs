@@ -42,10 +42,10 @@ public sealed class ManagementPortalLockTests
     }
 
     [Theory(DisplayName = "A portal page should get the policy of the module that owns its address")]
-    [InlineData("/management/addresses")]
-    [InlineData("/management/addresses/{Id}")]
-    [InlineData("/Management/Addresses")]
-    [InlineData("management/addresses")]
+    [InlineData("/management/addresses", TestDisplayName = "The module address")]
+    [InlineData("/management/addresses/{Id}", TestDisplayName = "A page below the module")]
+    [InlineData("/Management/Addresses", TestDisplayName = "Another letter case")]
+    [InlineData("management/addresses", TestDisplayName = "No leading slash")]
     public void Lock_ShouldAddModulePolicy_WhenModuleOwnsPage(string route)
     {
         // Arrange
@@ -57,9 +57,9 @@ public sealed class ManagementPortalLockTests
     }
 
     [Theory(DisplayName = "A portal page that no module owns should be refused to everyone")]
-    [InlineData("/management/other")]
-    [InlineData("/management/addresses-export")]
-    [InlineData("/management/no-access/extra")]
+    [InlineData("/management/other", TestDisplayName = "An unknown portal address")]
+    [InlineData("/management/addresses-export", TestDisplayName = "An address that only starts like a module")]
+    [InlineData("/management/no-access/extra", TestDisplayName = "A page below no-access")]
     public void Lock_ShouldRefuseAll_WhenNoModuleOwnsPage(string route)
     {
         // Arrange
@@ -93,9 +93,9 @@ public sealed class ManagementPortalLockTests
     }
 
     [Theory(DisplayName = "A page outside the portal should be left alone")]
-    [InlineData("/")]
-    [InlineData("/tournaments/{Id}")]
-    [InlineData("/management-team")]
+    [InlineData("/", TestDisplayName = "The public home page")]
+    [InlineData("/tournaments/{Id}", TestDisplayName = "A public page")]
+    [InlineData("/management-team", TestDisplayName = "A public address that starts like the portal")]
     public void Lock_ShouldLeavePageAlone_WhenOutsidePortal(string route)
     {
         // Arrange
@@ -107,7 +107,7 @@ public sealed class ManagementPortalLockTests
     }
 
     [Fact(DisplayName = "The sample pages should be refused outside Development, where no module owns them")]
-    public void Lock_ShouldRefuseSamplePages_OutsideDevelopment()
+    public void Lock_ShouldRefuseSamplePages_WhenOutsideDevelopment()
     {
         // Arrange
         var catalog = ManagementModuleCatalog.For(new HostingEnvironment { EnvironmentName = Environments.Production });
@@ -122,7 +122,7 @@ public sealed class ManagementPortalLockTests
     }
 
     [Fact(DisplayName = "Every portal page should declare the policy the lock would give it")]
-    public void PortalPages_ShouldDeclareTheirPolicy()
+    public void PortalPages_ShouldDeclareTheirPolicy_WhenUnderPortal()
     {
         // Arrange
         var pages = PortalPages();
@@ -153,7 +153,7 @@ public sealed class ManagementPortalLockTests
     }
 
     [Fact(DisplayName = "Every portal page should use the portal's layout")]
-    public void PortalPages_ShouldUsePortalLayout()
+    public void PortalPages_ShouldUsePortalLayout_WhenUnderPortal()
     {
         // Arrange
         var pages = PortalPages();

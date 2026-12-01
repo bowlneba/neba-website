@@ -34,7 +34,7 @@ public sealed class ManagementPortalPolicyTests
     }
 
     [Fact(DisplayName = "The API and its contracts should never name the Management Portal policy")]
-    public void ApiAssemblies_ShouldNotNamePortalPolicy()
+    public void ApiAssemblies_ShouldNotNamePortalPolicy_WhenCompiled()
     {
         // Arrange
         var strings = CompiledStrings(typeof(AppDbContext).Assembly)
@@ -48,7 +48,7 @@ public sealed class ManagementPortalPolicyTests
     }
 
     [Fact(DisplayName = "The check should find a policy name the code does use")]
-    public void CompiledStrings_ShouldFindUsedPolicyName()
+    public void CompiledStrings_ShouldFindPolicyName_WhenCodeUsesIt()
     {
         // Arrange
         var apiAssembly = typeof(AppDbContext).Assembly;

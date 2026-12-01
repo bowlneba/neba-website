@@ -57,7 +57,7 @@ public sealed class ManagementLayoutTests : IDisposable
     }
 
     [Fact(DisplayName = "Should show the page between the bar and the footer, and no public navigation")]
-    public void Render_ShouldShowFrame()
+    public void Render_ShouldShowFrame_WhenPageHasContent()
     {
         // Arrange
         // Act
@@ -71,7 +71,7 @@ public sealed class ManagementLayoutTests : IDisposable
     }
 
     [Fact(DisplayName = "Back to BowlNEBA should leave with a full page load")]
-    public void Render_ShouldLinkBackToPublicSite()
+    public void Render_ShouldLinkBackToPublicSite_WhenInPortal()
     {
         // Arrange
         // Act
@@ -83,7 +83,7 @@ public sealed class ManagementLayoutTests : IDisposable
     }
 
     [Fact(DisplayName = "Should mark the parts that management-drawer.js looks for")]
-    public void Render_ShouldMarkDrawerParts()
+    public void Render_ShouldMarkDrawerParts_WhenInPortal()
     {
         // Arrange
         // Act
@@ -101,7 +101,7 @@ public sealed class ManagementLayoutTests : IDisposable
     }
 
     [Fact(DisplayName = "Should start with a skip link to the main content")]
-    public void Render_ShouldStartWithSkipLink()
+    public void Render_ShouldStartWithSkipLink_WhenInPortal()
     {
         // Arrange
         // Act

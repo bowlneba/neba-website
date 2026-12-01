@@ -18,7 +18,7 @@ public sealed class WaitingWorkListTests : IDisposable
         => _ctx.Render<WaitingWorkList>(parameters => parameters.Add(p => p.Groups, groups));
 
     [Fact(DisplayName = "Should show each line's count and text, linked to the work")]
-    public void Render_ShouldShowLine()
+    public void Render_ShouldShowLine_WhenWorkIsWaiting()
     {
         // Arrange
         var group = WaitingWorkGroupFactory.Create(moduleName: "Addresses", lines:
@@ -77,8 +77,8 @@ public sealed class WaitingWorkListTests : IDisposable
     }
 
     [Theory(DisplayName = "Should never say nothing is waiting while a count is missing")]
-    [InlineData(WaitingWorkStatus.Loading)]
-    [InlineData(WaitingWorkStatus.Failed)]
+    [InlineData(WaitingWorkStatus.Loading, TestDisplayName = "Still loading")]
+    [InlineData(WaitingWorkStatus.Failed, TestDisplayName = "Failed")]
     public void Render_ShouldNotSayNothingIsWaiting_WhenACountIsMissing(WaitingWorkStatus status)
     {
         // Arrange
@@ -113,10 +113,10 @@ public sealed class WaitingWorkListTests : IDisposable
     }
 
     [Theory(DisplayName = "Should mark the list busy only while a count is loading")]
-    [InlineData(WaitingWorkStatus.Loading, "true")]
-    [InlineData(WaitingWorkStatus.Loaded, "false")]
-    [InlineData(WaitingWorkStatus.Failed, "false")]
-    public void Render_ShouldMarkBusy_WhileLoading(WaitingWorkStatus status, string expected)
+    [InlineData(WaitingWorkStatus.Loading, "true", TestDisplayName = "Loading is busy")]
+    [InlineData(WaitingWorkStatus.Loaded, "false", TestDisplayName = "Loaded is not busy")]
+    [InlineData(WaitingWorkStatus.Failed, "false", TestDisplayName = "Failed is not busy")]
+    public void Render_ShouldMarkBusy_WhenLoading(WaitingWorkStatus status, string expected)
     {
         // Arrange
         var group = WaitingWorkGroupFactory.Create(status: status);

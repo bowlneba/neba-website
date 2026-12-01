@@ -15,11 +15,11 @@ namespace Neba.Website.Tests.Management;
 [Component("Website.Management.ManagementPortalPolicy")]
 public sealed class ManagementPortalPolicyTests
 {
-    private static async Task<bool> AuthorizeAsync(string policy, ClaimsPrincipal user, string environmentName)
+    private static async Task<bool> AuthorizeAsync(string policy, ClaimsPrincipal user, string environmentName, ManagementModuleCatalog? catalog = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddManagementPortal(new HostingEnvironment { EnvironmentName = environmentName });
+        services.AddManagementPortal(new HostingEnvironment { EnvironmentName = environmentName }, catalog);
         await using var provider = services.BuildServiceProvider();
 
         var result = await provider.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, policy);
@@ -72,20 +72,21 @@ public sealed class ManagementPortalPolicyTests
     }
 
     [Fact(DisplayName = "With no modules the policy should refuse everyone, even a holder of every permission")]
-    public async Task AccessPolicy_ShouldRefuseEveryone_WhenThereAreNoModules()
+    public async Task AccessPolicy_ShouldRefuse_WhenThereAreNoModules()
     {
         // Arrange
         var user = User(Permissions.List);
 
         // Act
-        var passed = await AuthorizeAsync(ManagementPortal.AccessPolicy, user, Environments.Production);
+        var passed = await AuthorizeAsync(
+            ManagementPortal.AccessPolicy, user, Environments.Production, new ManagementModuleCatalog([]));
 
         // Assert
-        passed.ShouldBe(ManagementModuleCatalog.For(new HostingEnvironment { EnvironmentName = Environments.Production }).Modules.Count > 0);
+        passed.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "The refuse-all policy should refuse a holder of every permission")]
-    public async Task RefuseAllPolicy_ShouldRefuseEveryone()
+    public async Task RefuseAllPolicy_ShouldRefuse_WhenPersonHasEveryPermission()
     {
         // Arrange
         var user = User(Permissions.List);

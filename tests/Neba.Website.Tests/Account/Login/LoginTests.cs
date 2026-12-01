@@ -152,10 +152,10 @@ public sealed class LoginTests : IDisposable
     }
 
     [Theory(DisplayName = "Cancel should be a link, since the page has no circuit to handle a click")]
-    [InlineData("", "/")]
-    [InlineData("?ReturnUrl=%2Ftournaments", "/tournaments")]
-    [InlineData("?ReturnUrl=%2Fmanagement", "/")]
-    public void Render_ShouldLinkCancel(string queryString, string expected)
+    [InlineData("", "/", TestDisplayName = "No return address")]
+    [InlineData("?ReturnUrl=%2Ftournaments", "/tournaments", TestDisplayName = "A public address")]
+    [InlineData("?ReturnUrl=%2Fmanagement", "/", TestDisplayName = "A portal address")]
+    public void Render_ShouldLinkCancel_WhenPageHasNoCircuit(string queryString, string expected)
     {
         // Arrange
         // Act

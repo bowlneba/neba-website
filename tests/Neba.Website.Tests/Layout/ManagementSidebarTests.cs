@@ -47,7 +47,7 @@ public sealed class ManagementSidebarTests : IDisposable
     }
 
     [Fact(DisplayName = "Should show Home, and the modules the person may open under their groups")]
-    public void Render_ShouldShowModulesByGroup()
+    public void Render_ShouldShowModulesByGroup_WhenPersonHasModules()
     {
         // Arrange
         // Act
@@ -60,7 +60,7 @@ public sealed class ManagementSidebarTests : IDisposable
     }
 
     [Fact(DisplayName = "Should leave out a group with no module the person may open")]
-    public void Render_ShouldLeaveOutEmptyGroup()
+    public void Render_ShouldLeaveOutGroup_WhenPersonHasNoneOfItsModules()
     {
         // Arrange
         // Act
@@ -84,10 +84,10 @@ public sealed class ManagementSidebarTests : IDisposable
     }
 
     [Theory(DisplayName = "Should mark the current page, and Home only on Home itself")]
-    [InlineData("management", "management")]
-    [InlineData("management/filing", "management/filing")]
-    [InlineData("management/filing/2026", "management/filing")]
-    public void Render_ShouldMarkCurrentPage(string address, string expected)
+    [InlineData("management", "management", TestDisplayName = "Home")]
+    [InlineData("management/filing", "management/filing", TestDisplayName = "A module")]
+    [InlineData("management/filing/2026", "management/filing", TestDisplayName = "A page below a module")]
+    public void Render_ShouldMarkCurrentPage_WhenAddressMatches(string address, string expected)
     {
         // Arrange
         _ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(address);

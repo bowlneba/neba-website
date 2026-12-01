@@ -97,8 +97,8 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
         => response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
     [Theory(DisplayName = "A signed-out person should go to login, with the address to return to")]
-    [InlineData("/management", "%2Fmanagement")]
-    [InlineData("/management/nothing", "%2Fmanagement%2Fnothing")]
+    [InlineData("/management", "%2Fmanagement", TestDisplayName = "Signed out at Home")]
+    [InlineData("/management/nothing", "%2Fmanagement%2Fnothing", TestDisplayName = "Signed out at an unknown address")]
     public async Task Get_ShouldGoToLogin_WhenSignedOut(string path, string encodedPath)
     {
         // Arrange
@@ -111,10 +111,10 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
     }
 
     [Theory(DisplayName = "A forbidden address and an unknown one should give the same 403 page")]
-    [InlineData("/management")]
-    [InlineData("/Management")]
-    [InlineData("/management/nothing")]
-    [InlineData("/management/nothing/deeper.css")]
+    [InlineData("/management", TestDisplayName = "Home")]
+    [InlineData("/Management", TestDisplayName = "Home in another letter case")]
+    [InlineData("/management/nothing", TestDisplayName = "An unknown address")]
+    [InlineData("/management/nothing/deeper.css", TestDisplayName = "An unknown file address")]
     public async Task Get_ShouldShowNoAccessPage_WhenPersonHasNoModule(string path)
     {
         // Arrange
@@ -143,11 +143,11 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
     }
 
     [Theory(DisplayName = "Every portal response should stay out of caches and search engines, redirects and refusals included")]
-    [InlineData("/management", null)]
-    [InlineData("/management", "System.GetUsers")]
-    [InlineData("/management", "News.CreateArticle")]
-    [InlineData("/management/nothing", "System.GetUsers")]
-    public async Task Get_ShouldSetPortalHeaders(string path, string? permission)
+    [InlineData("/management", null, TestDisplayName = "A login redirect")]
+    [InlineData("/management", "System.GetUsers", TestDisplayName = "An opened page")]
+    [InlineData("/management", "News.CreateArticle", TestDisplayName = "A refused page")]
+    [InlineData("/management/nothing", "System.GetUsers", TestDisplayName = "A refused unknown address")]
+    public async Task Get_ShouldSetPortalHeaders_WhenAddressIsInPortal(string path, string? permission)
     {
         // Arrange
         if (permission is not null)
@@ -164,10 +164,10 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
     }
 
     [Theory(DisplayName = "Public addresses should keep their own pages and headers")]
-    [InlineData("/public", HttpStatusCode.OK, "public page")]
-    [InlineData("/nothing", HttpStatusCode.NotFound, "public not-found page")]
-    [InlineData("/management-team", HttpStatusCode.NotFound, "public not-found page")]
-    public async Task Get_ShouldLeavePublicAddressesAlone(string path, HttpStatusCode status, string body)
+    [InlineData("/public", HttpStatusCode.OK, "public page", TestDisplayName = "A public page")]
+    [InlineData("/nothing", HttpStatusCode.NotFound, "public not-found page", TestDisplayName = "An unknown public address")]
+    [InlineData("/management-team", HttpStatusCode.NotFound, "public not-found page", TestDisplayName = "A public address that starts like the portal")]
+    public async Task Get_ShouldLeaveAddressAlone_WhenOutsidePortal(string path, HttpStatusCode status, string body)
     {
         // Arrange
         // Act
@@ -180,7 +180,7 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
     }
 
     [Fact(DisplayName = "A refusal should log the user ID and the path, and neither the email nor the query string")]
-    public async Task Get_ShouldLogRefusal()
+    public async Task Get_ShouldLogRefusal_WhenPersonIsRefused()
     {
         // Arrange
         await SignInAsync("News.CreateArticle");

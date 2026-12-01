@@ -20,7 +20,7 @@ public sealed class WaitingWorkLoaderTests
     private WaitingWorkLoader Loader => new(_time, _logger);
 
     [Fact(DisplayName = "Should keep the lines that have something waiting")]
-    public async Task LoadAsync_ShouldKeepLinesWithWork()
+    public async Task LoadAsync_ShouldKeepLines_WhenTheyHaveWork()
     {
         // Arrange
         var waiting = WaitingWorkFactory.Create(count: 3);

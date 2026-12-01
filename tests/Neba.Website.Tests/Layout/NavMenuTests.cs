@@ -299,8 +299,8 @@ public sealed class NavMenuTests : IDisposable
     }
 
     [Theory(DisplayName = "Should show the Management link, for the phone layout, only to someone who may open the portal")]
-    [InlineData(true, 1)]
-    [InlineData(false, 0)]
+    [InlineData(true, 1, TestDisplayName = "May open the portal")]
+    [InlineData(false, 0, TestDisplayName = "May not open the portal")]
     public void Render_ShouldShowManagementLink_OnlyWhenPersonMayOpenPortal(bool hasAccess, int expected)
     {
         // Arrange
