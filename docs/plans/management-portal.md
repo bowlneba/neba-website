@@ -77,7 +77,7 @@ SCRIPT
 
 - [x] 1. Set version to 1.5.0
 - [x] 2. Keep the portal policy out of the API
-- [ ] 3. Show a gutter ball on error pages
+- [x] 3. Show a gutter ball on error pages
 - [ ] 4. Add the Management Portal's modules
 - [ ] 5. Make login's Cancel a link
 - [ ] 6. Load and list waiting work
