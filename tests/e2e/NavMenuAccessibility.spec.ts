@@ -37,19 +37,19 @@ test.describe('NavMenu Keyboard Accessibility', () => {
       await expect(skipLink).toBeFocused();
     });
 
-    test('Skip link click focuses #main-content', async ({ page }) => {
+    test('Skip link focuses #main-content and stays on the page', async ({ page }) => {
       const mainContent = page.locator('#main-content');
 
       // Verify main-content has tabindex for focusability
       await expect(mainContent).toHaveAttribute('tabindex', '-1');
 
-      // Simulate skip link behavior: navigate to anchor and focus
-      await page.evaluate(() => {
-        const target = document.getElementById('main-content');
-        target?.focus();
-      });
+      const address = page.url();
+
+      await page.locator('a.skip-link').focus();
+      await page.keyboard.press('Enter');
 
       await expect(mainContent).toBeFocused();
+      expect(page.url()).toBe(address);
     });
   });
 

@@ -105,6 +105,17 @@ test.describe('Management Portal entry', () => {
   });
 });
 
+test('the skip link moves focus to the main content and stays on the page', async ({ page }) => {
+  await signIn(page, PEOPLE);
+  await gotoInteractive(page, '/management/samples/people');
+
+  await page.locator('a.skip-link').focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('#main-content')).toBeFocused();
+  await expect(page).toHaveURL('/management/samples/people');
+});
+
 test.describe('Management Portal access', () => {
   test('someone with one module sees that module only', async ({ page }) => {
     await signIn(page, PEOPLE);

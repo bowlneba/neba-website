@@ -128,6 +128,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - Mark required fields with `FormLabel` ("(required)"), not optional ones. Login forms are exempt.
 - Pickers over ~20 items use `NebaAutocomplete`, not `InputSelect`.
 - Admin list pages on the public site add items through `FabCreateButton`. Lists under `/management` put Create in the page header (`ManagementPageHeader`), never floating.
+- `<base href="/">` sends `href="#id"` to `/#id`: an in-page link must call `event.preventDefault()` and move focus or scroll itself.
 - Every routable page has `<PageTitle>` (`{Page} - BowlNEBA`) and `@rendermode InteractiveServer` (not `Login`/`Logout`).
 - Ordinals and plurals in the UI use Humanizer (`Ordinalize`, `ToQuantity`), not hand-written ternaries or "th" suffixes (ADR-0010). UI project only; the API returns raw numbers.
 - Tables with more than three columns get `class="neba-data-table"` for the phone layout (columns 1-3 primary, the rest expand on tap); no per-cell markup.

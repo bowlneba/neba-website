@@ -87,6 +87,55 @@ public sealed class WaitingWorkLoaderTests
         _logger.LatestRecord.Level.ShouldBe(LogLevel.Warning);
     }
 
+    [Fact(DisplayName = "Should not ask the next source while one it gave up on is still running")]
+    public async Task LoadAsync_ShouldWaitItsTurn_WhenAbandonedSourceStillRuns()
+    {
+        // Arrange
+        using var gate = new SemaphoreSlim(0);
+        var askedNext = false;
+        var loader = Loader;
+        var slow = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateGatedSource(gate));
+        var next = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateSource(answer: _ =>
+        {
+            askedNext = true;
+            return Task.FromResult<ErrorOr<IReadOnlyCollection<WaitingWork>>>(new[] { WaitingWorkFactory.Create() });
+        }));
+        var abandoned = loader.LoadAsync(slow, TestContext.Current.CancellationToken);
+        _time.Advance(WaitingWorkLoader.Limit);
+        await abandoned;
+
+        // Act
+        var loading = loader.LoadAsync(next, TestContext.Current.CancellationToken);
+        var askedWhileSlowRan = askedNext;
+        gate.Release();
+        await loading;
+
+        // Assert
+        askedWhileSlowRan.ShouldBeFalse();
+        next.Status.ShouldBe(WaitingWorkStatus.Loaded);
+    }
+
+    [Fact(DisplayName = "Should give up on its turn when a source it gave up on never ends")]
+    public async Task LoadAsync_ShouldFail_WhenTurnNeverComes()
+    {
+        // Arrange
+        using var gate = new SemaphoreSlim(0);
+        var loader = Loader;
+        var stuck = WaitingWorkGroupFactory.CreateUnasked(WaitingWorkGroupFactory.CreateGatedSource(gate));
+        var next = WaitingWorkGroupFactory.CreateUnasked();
+        var abandoned = loader.LoadAsync(stuck, TestContext.Current.CancellationToken);
+        _time.Advance(WaitingWorkLoader.Limit);
+        await abandoned;
+
+        // Act
+        var loading = loader.LoadAsync(next, TestContext.Current.CancellationToken);
+        _time.Advance(WaitingWorkLoader.Limit);
+        await loading;
+
+        // Assert
+        next.Status.ShouldBe(WaitingWorkStatus.Failed);
+    }
+
     [Fact(DisplayName = "Should pass cancellation on when the person leaves the page")]
     public async Task LoadAsync_ShouldThrow_WhenCallerCancels()
     {

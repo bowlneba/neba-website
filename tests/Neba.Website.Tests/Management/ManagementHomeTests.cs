@@ -206,4 +206,58 @@ public sealed class ManagementHomeTests : IDisposable
         // Assert
         token.IsCancellationRequested.ShouldBeTrue();
     }
+
+    [Fact(DisplayName = "Should not fault or ask the next module when the person leaves during a count")]
+    public async Task Dispose_ShouldStopQuietly_WhenModulesRemain()
+    {
+        // Arrange
+        var askedNext = false;
+        Render(
+            [
+                WaitingWorkGroupFactory.CreateSource(People, answer: async given =>
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, given);
+                    return Array.Empty<WaitingWork>();
+                }),
+                WaitingWorkGroupFactory.CreateSource(Tax, answer: _ =>
+                {
+                    askedNext = true;
+                    return Task.FromResult<ErrorOr<IReadOnlyCollection<WaitingWork>>>(Array.Empty<WaitingWork>());
+                }),
+            ],
+            Permissions.GetUsers, Permissions.ViewBackgroundJobsDashboard);
+
+        // Act
+        await _ctx.DisposeComponentsAsync();
+        var faulted = _ctx.Renderer.UnhandledException.IsCompleted;
+
+        // Assert
+        faulted.ShouldBeFalse();
+        askedNext.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "Try again should wait its turn while another module is still being asked")]
+    public async Task Retry_ShouldWaitItsTurn_WhenAnotherModuleIsLoading()
+    {
+        // Arrange
+        using var gate = new SemaphoreSlim(0);
+        var peopleAsks = 0;
+        var people = WaitingWorkGroupFactory.CreateSource(People, answer: _ => ++peopleAsks == 1
+            ? throw new InvalidOperationException("boom")
+            : Task.FromResult<ErrorOr<IReadOnlyCollection<WaitingWork>>>(new[] { WaitingWorkFactory.Create() }));
+        var cut = Render(
+            [people, WaitingWorkGroupFactory.CreateGatedSource(gate, Tax)],
+            Permissions.GetUsers, Permissions.ViewBackgroundJobsDashboard);
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Could not check People"));
+
+        // Act
+        var retry = cut.Find(".work-failed button").ClickAsync(new());
+        var asksWhileOtherRuns = peopleAsks;
+        gate.Release();
+        await retry;
+
+        // Assert
+        asksWhileOtherRuns.ShouldBe(1);
+        await cut.WaitForAssertionAsync(() => cut.FindAll("a.work-line").Count.ShouldBe(2));
+    }
 }

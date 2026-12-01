@@ -15,7 +15,7 @@
                 <div>
                     @if (group.Status == WaitingWorkStatus.Loading)
                     {
-                        <div class="work-line" role="status" aria-label="@($"Checking {group.ModuleName}")">
+                        <div class="work-line" role="status" aria-label="@("Checking " + group.ModuleName)">
                             <span class="neba-skeleton work-skeleton-count"></span>
                             <span class="neba-skeleton work-skeleton-text"></span>
                         </div>
@@ -67,7 +67,7 @@
         var pathEnd = href.IndexOfAny(['?', '#']);
         var path = pathEnd < 0 ? href : href[..pathEnd];
 
-        return !ManagementPortal.Contains(path.StartsWith('/') ? path : $"/{path}");
+        return !ManagementPortal.Contains(path.StartsWith('/') ? path : string.Concat("/", path));
     }
 
     private static bool HasSomethingToShow(WaitingWorkGroup group)

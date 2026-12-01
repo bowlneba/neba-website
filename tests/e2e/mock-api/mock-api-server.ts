@@ -3027,7 +3027,13 @@ function acquireMockLock(name: string, owner: string, grant: () => void): void {
 
 function releaseMockLock(name: string, owner: string): void {
   const lock = mockLocks.get(name);
-  if (lock?.owner !== owner) return;
+  if (!lock) return;
+
+  if (lock.owner !== owner) {
+    // A test that gave up waiting unlocks too. Take it out of the queue, or it is granted the lock later.
+    lock.waiting = lock.waiting.filter((waiter) => waiter.owner !== owner);
+    return;
+  }
 
   clearTimeout(lock.lease);
   const next = lock.waiting.shift();

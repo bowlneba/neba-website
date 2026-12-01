@@ -20,8 +20,13 @@
     private readonly CancellationTokenSource _disposed = new();
     private IReadOnlyList<WaitingWorkGroup> _groups = [];
 
+    // Kept apart from its source, because a disposed source no longer hands out its token.
+    private CancellationToken _left;
+
     protected override async Task OnInitializedAsync()
     {
+        _left = _disposed.Token;
+
         var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var visible = Catalog.VisibleTo(state.User);
 
@@ -29,12 +34,12 @@
     }
 
     // After the first render, so the frame shows at once and the prerender does not ask for every count a second time.
-    // One at a time: sources can share a scoped database context, and a context runs one operation at once.
+    // In order, so the loader's time limit for a turn does not run for modules that are only queued.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            foreach (var group in _groups)
+            foreach (var group in _groups.TakeWhile(_ => !_left.IsCancellationRequested))
             {
                 await LoadAsync(group);
             }
@@ -47,12 +52,12 @@
     {
         try
         {
-            var loading = Loader.LoadAsync(group, _disposed.Token);
+            var loading = Loader.LoadAsync(group, _left);
             StateHasChanged();
             await loading;
             StateHasChanged();
         }
-        catch (OperationCanceledException) when (_disposed.IsCancellationRequested)
+        catch (OperationCanceledException) when (_left.IsCancellationRequested)
         {
             // The person left the page; there is nothing to show the result on.
         }

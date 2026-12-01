@@ -11,7 +11,7 @@
 </span>
 
 @code {
-    private readonly string _reasonId = $"blocked-{Guid.NewGuid():N}";
+    private readonly string _reasonId = "blocked-" + Guid.NewGuid().ToString("N");
 
     /// <summary>
     /// Why the state of the data blocks this action, or null when it does not. Someone without the permission to act

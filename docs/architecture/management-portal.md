@@ -62,7 +62,7 @@ Everything is in `src/Neba.Website.Server/Management/`, apart from the layout an
 - **Refusal:** a 403 that shows the no-access page under the refused address, the same for a forbidden page and an unknown one. It needs `UseRouting()` after `UseManagementPortalStatusPages()`.
 - **Headers:** every `/management` response carries `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`.
 - **Layout:** `Management/_Imports.razor` sets it. The layout itself stays in `Layout/`: one that has itself as its layout never finishes rendering.
-- **Home lines:** implement `IWaitingWorkSource` and register it as scoped. `WaitingWork` holds a count, a label and a link, and nothing else.
+- **Home lines:** implement `IWaitingWorkSource` and register it as scoped. `WaitingWork` holds a count, a label and a link, and nothing else. Pass the cancellation token on: Home asks one source at a time, so a source that ignores it makes later modules show "Could not check" until it ends.
 - **Parts for pages:** `ManagementPageHeader` (Create goes in its actions, not in `FabCreateButton`) and `BlockableButton`.
 - **Page layouts:** a dense table for lists, or the list beside the work for lists people go through one by one. Facts beside the work for records, or stages across the top for work with steps. One reason a button is blocked goes beside it; several go in a bar above the work. Pictures: `docs/design/management-portal/`.
 
