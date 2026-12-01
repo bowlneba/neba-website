@@ -56,9 +56,9 @@
                     <button type="submit" class="neba-btn neba-btn-primary w-full justify-center" disabled="@_isSubmitting">
                         @(_isSubmitting ? "Logging in…" : "Log in")
                     </button>
-                    <button type="button" class="neba-btn neba-btn-secondary w-full justify-center" @onclick="HandleCancel" disabled="@_isSubmitting">
+                    <a href="@ReturnUrlValidator.GetCancelUrl(ReturnUrl)" class="neba-btn neba-btn-secondary w-full justify-center" data-enhance-nav="false">
                         Cancel
-                    </button>
+                    </a>
                 </div>
             </EditForm>
         </div>
@@ -134,11 +134,6 @@
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
 
-        Nav.NavigateTo(ReturnUrlValidator.GetSafeReturnUrl(ReturnUrl), forceLoad: true);
-    }
-
-    private void HandleCancel()
-    {
         Nav.NavigateTo(ReturnUrlValidator.GetSafeReturnUrl(ReturnUrl), forceLoad: true);
     }
 }

@@ -40,4 +40,25 @@ public sealed class ReturnUrlValidatorTests
         // Assert
         result.ShouldBe(input);
     }
+
+    [Theory(DisplayName = "Cancel should keep a public address, and leave one that needs sign-in")]
+    [InlineData("/tournaments", "/tournaments")]
+    [InlineData("/tournaments/2026?season=1", "/tournaments/2026?season=1")]
+    [InlineData("/management", "/")]
+    [InlineData("/management/filing?year=2026", "/")]
+    [InlineData("/management?x=1", "/")]
+    [InlineData("/Management/filing", "/")]
+    [InlineData("/account/change-password", "/")]
+    [InlineData("/management-team", "/management-team")]
+    [InlineData("https://evil.com", "/")]
+    [InlineData(null, "/")]
+    public void GetCancelUrl_ShouldLeaveAddressThatNeedsSignIn(string? input, string expected)
+    {
+        // Arrange
+        // Act
+        var result = ReturnUrlValidator.GetCancelUrl(input);
+
+        // Assert
+        result.ShouldBe(expected);
+    }
 }

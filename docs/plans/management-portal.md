@@ -79,7 +79,7 @@ SCRIPT
 - [x] 2. Keep the portal policy out of the API
 - [x] 3. Show a gutter ball on error pages
 - [x] 4. Add the Management Portal's modules
-- [ ] 5. Make login's Cancel a link
+- [x] 5. Make login's Cancel a link
 - [ ] 6. Load and list waiting work
 - [ ] 7. Add the portal's page parts
 - [ ] 8. Add the portal's frame

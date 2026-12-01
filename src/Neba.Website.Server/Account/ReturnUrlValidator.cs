@@ -1,3 +1,5 @@
+using Neba.Website.Server.Management;
+
 namespace Neba.Website.Server.Account;
 
 internal static class ReturnUrlValidator
@@ -13,5 +15,17 @@ internal static class ReturnUrlValidator
             && !returnUrl.Contains('\\', StringComparison.Ordinal)
             ? returnUrl
             : "/";
+    }
+
+    // Where Cancel on the login page goes. An address that needs sign-in would send the person straight back to login.
+    public static string GetCancelUrl(string? returnUrl)
+    {
+        var safeUrl = GetSafeReturnUrl(returnUrl);
+        var pathEnd = safeUrl.IndexOfAny(['?', '#']);
+        var path = new PathString(pathEnd < 0 ? safeUrl : safeUrl[..pathEnd]);
+
+        return ManagementPortal.Contains(path) || path.StartsWithSegments("/account", StringComparison.OrdinalIgnoreCase)
+            ? "/"
+            : safeUrl;
     }
 }
