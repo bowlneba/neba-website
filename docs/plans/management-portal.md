@@ -80,7 +80,7 @@ SCRIPT
 - [x] 3. Show a gutter ball on error pages
 - [x] 4. Add the Management Portal's modules
 - [x] 5. Make login's Cancel a link
-- [ ] 6. Load and list waiting work
+- [x] 6. Load and list waiting work
 - [ ] 7. Add the portal's page parts
 - [ ] 8. Add the portal's frame
 - [ ] 9. Open the portal and refuse by default

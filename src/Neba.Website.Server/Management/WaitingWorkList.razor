@@ -1,0 +1,66 @@
+@if (NothingWaiting)
+{
+    <div class="neba-card work-empty">
+        <h2>Nothing is waiting</h2>
+        <p>New work shows here when there is some.</p>
+    </div>
+}
+else
+{
+    <div class="work" aria-live="polite" aria-busy="@(IsLoading ? "true" : "false")">
+        @foreach (var group in Groups.Where(HasSomethingToShow))
+        {
+            <section class="work-module" @key="group">
+                <h2>@group.ModuleName</h2>
+                <div>
+                    @if (group.Status == WaitingWorkStatus.Loading)
+                    {
+                        <div class="work-line" role="status" aria-label="@($"Checking {group.ModuleName}")">
+                            <span class="neba-skeleton work-skeleton-count"></span>
+                            <span class="neba-skeleton work-skeleton-text"></span>
+                        </div>
+                    }
+                    else if (group.Status == WaitingWorkStatus.Failed)
+                    {
+                        <div class="work-failed">
+                            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                            <span>Could not check @group.ModuleName</span>
+                            <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="() => OnRetry.InvokeAsync(group)">
+                                Try again
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var line in group.Lines)
+                        {
+                            <a class="work-line" href="@line.Href">
+                                <span class="work-count">@line.Count</span>
+                                <span>@line.Text</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                            </a>
+                        }
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>One group for each module the person may open.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<WaitingWorkGroup> Groups { get; set; } = [];
+
+    /// <summary>Raised with the group whose count should be asked for again.</summary>
+    [Parameter]
+    public EventCallback<WaitingWorkGroup> OnRetry { get; set; }
+
+    private bool IsLoading => Groups.Any(group => group.Status == WaitingWorkStatus.Loading);
+
+    // Only when every count arrived. A failed or pending count may still hold work.
+    private bool NothingWaiting => !Groups.Any(HasSomethingToShow);
+
+    private static bool HasSomethingToShow(WaitingWorkGroup group)
+        => group.Status != WaitingWorkStatus.Loaded || group.Lines.Count > 0;
+}
