@@ -5,7 +5,8 @@ Rules for every portal page, module and endpoint. The frame came with #293; modu
 ## What belongs here
 
 A module belongs in the portal when only staff use it, it covers records or compliance work across many items, and it
-has an owner and its own permissions. Editing something on the page where people see it stays on that page.
+has an owner and its own permissions. Editing something on the page where people see it stays on that page. Running one
+tournament belongs in the Tournament Portal.
 
 ## Access
 
@@ -74,7 +75,7 @@ Sonar scan. When you delete the folder, also remove both `Management/Samples` en
 
 ## The frame as a pattern
 
-The frame may be used again. When tournament functionality is planned, settle whether it gets a portal of its own or lives in this one (the product owner leans toward this one). What exists to build on:
+The Tournament Portal uses the frame again. What it builds on:
 
 | Part | Depends on | Specific to Management |
 | --- | --- | --- |
@@ -84,8 +85,16 @@ The frame may be used again. When tournament functionality is planned, settle wh
 | `ManagementPortalConfiguration` | Cookie events, status pages, endpoint conventions | The `/management` prefix and the policy names |
 | Home, `IWaitingWorkSource`, `WaitingWorkLoader` | The catalog | Nothing |
 
-A second portal would make the prefix, the name and the policy names into parameters. Do not do that before there is one.
+The Tournament Portal makes the name and the policy names into parameters, and the prefix into a route pattern, since its addresses start with the tournament.
 
 ## What does not belong here
 
-If there is a public page where the result shows, the edit stays on that page: news, sponsors, logos, Hall of Fame photos, documents, and creating or editing a tournament or Series. A Home line may link to such a page. The same action never lives in both places.
+Ask in order and stop at the first yes:
+
+1. Does it cover many tournaments, or people outside a tournament? It belongs here.
+2. Is it part of running one tournament: its setup, check-in, lanes, scores, finals, closing out? It belongs in the Tournament Portal.
+3. Does it describe something to the people who read the site? The edit stays on the public page where it shows: news, sponsors, logos, documents, and creating or editing a tournament. A Home line may link to such a page.
+
+Editing Hall of Fame photos stays on its page. Creating and editing a Series stays on its page too, and may move here later.
+
+Public pages show a tournament's running data and never change it. The same action never lives in two places.

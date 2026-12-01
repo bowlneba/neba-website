@@ -1,0 +1,434 @@
+# Tournament Portal
+
+The guide for the Tournament Portal across its releases. It says what belongs in the portal, what is decided, and what is still open. It is not an implementation plan: each ticket gets its own plan and links here. Keep this folder when a release merges to `main`.
+
+| | |
+| --- | --- |
+| Started | 2026-12-01 |
+| Last revised | 2026-12-01 |
+| Status | Design. Nothing is built |
+| Next | v1.6.0, in #305 and its sub-issues |
+
+**Words used here**
+
+- **Management software:** the desktop program NEBA runs tournaments with today. The portal takes its work over, one area at a time, until it can be shut down.
+- **PO:** the product owner.
+- **Staff:** anyone signed in with a permission that lets them do tournament work.
+- **Decided** is settled in the decision log. **Proposed** is a recommendation nobody has confirmed. **Open** has no answer yet, and its question number is given.
+- Other terms are in the [ubiquitous language](../../ubiquitous-language.md).
+
+## How to change this document
+
+- **The decision log wins** when another section disagrees with it. Fix the other section.
+- Add a decision with the next number and its date.
+- To change a decision, add a new one and mark the old one *Superseded by D-n*. Never reuse a number or delete a row.
+- When an open question is settled, add the decision and remove the question. Never reuse its number. A number missing from the lists below has been settled.
+- This repository is public. Leave out personal data, security detail and how the management software is built.
+
+## What belongs where
+
+Decided (D-3, D-28). Ask in order and stop at the first yes:
+
+| # | Question | Goes to |
+| --- | --- | --- |
+| 1 | Does it cover many tournaments, or people outside a tournament? | Management Portal |
+| 2 | Is it part of running the event: its setup, check-in, lanes, scores, finals, closing out? | Tournament Portal |
+| 3 | Does it describe the tournament to bowlers? | Public page, edited there by permission |
+
+- **Public pages show running data and never change it.** A lane assignment or a score is one fact with two views: staff change it in the portal, and bowlers see it on the public page.
+- Content that bowlers read, such as a name, date, logo or sponsor, is still edited on the public page (D-5). Hall of Fame photos stay on theirs, and editing a Series may move to the Management Portal later (D-58).
+- **The same action never lives in both places.**
+- Scores are entered in the portal too, so the rule needs no exception (D-11).
+
+Where the main pieces go. What is not in the decision log is proposed.
+
+| Piece | Place |
+| --- | --- |
+| Create, edit, cancel or delete a tournament; sponsors, logo, added money | Public site |
+| Squad dates, times and largest size | Public site, on edit, once squads are managed on the website |
+| Pattern length and ratio categories | Public site, on create and edit (D-37) |
+| Actual lane pattern and its reveal time | Tournament Portal (D-37) |
+| Library of lane patterns | Management Portal (D-6) |
+| Running settings: games, ratios, points for entering, finals format | Tournament Portal |
+| Reservations, check-in, lanes, teams, recap sheets | Tournament Portal |
+| Entering, importing and correcting scores | Tournament Portal (D-11) |
+| Lane assignments, scores and standings as bowlers see them | Public site, read only |
+| Cuts, seeding, roll call, high out of money | Tournament Portal |
+| Prize fund and points | Tournament Portal (D-24) |
+| Completing or truncating a tournament, and corrections afterward | Tournament Portal |
+| Reports on one tournament | Tournament Portal |
+| Bowlers, memberships, credits outside a tournament, tax forms | Management Portal |
+
+### Why a separate portal
+
+Decided (D-2), instead of one module in the Management Portal (D-1). It is a second area of the same website and API, with the same sign-in, on the frame built for the [Management Portal](../../architecture/management-portal.md) in #293. It is not a separate application or a copy of the frame.
+
+| Point | Why separate |
+| --- | --- |
+| Purpose | The Management Portal holds records and compliance work across many items. Running one event is neither |
+| Sidebar | The Management Portal's lists modules. This one lists the areas of one tournament |
+| Permissions | One permission opens a Management module. Here each area needs its own, so that someone who enters scores sees nothing else |
+| Who uses it | Desk and score helpers do not belong among personal and tax records |
+| Device | A tablet at the desk and a phone on the lanes, instead of dense pages on a desktop |
+| Offline | Score entry needs its own rules for keeping data on a device |
+| Home | What this tournament still needs, instead of waiting work across modules |
+
+The cost is that the frame must first be made reusable, and that managers use two portals.
+
+## Routes
+
+### Website
+
+The address is decided (D-20), and so is the way in: an "Open in Tournament Portal" link on the tournament's public page, shown by permission (D-4). The areas below it are proposed, except the lane pattern (D-37).
+
+```text
+/tournaments/{id}                    public page, with lane assignments and the link to the portal
+
+/tournaments/{id}/portal             overview: what is set up, what is missing, which squad is next
+  /lane-pattern                      actual pattern and its reveal
+  /setup                             running settings
+  /squads/{squadId}                  check-in and lanes, recap sheets
+  /squads/{squadId}/scores           score entry and import
+  /finals                            cuts, projection, roll call, seeding, high out of money
+  /prize-fund                        amounts
+  /close-out                         points, checklist, complete or truncate
+  /reports                           reports on this tournament
+```
+
+There is no page that lists portals. The portal always shows a way back to the tournament's public page.
+
+### API
+
+Decided (D-21): routes follow REST practice and the website's [API conventions](../../architecture/backend.md), and do not mention the portal. **The routes below are only illustrations.** Each ticket settles its own.
+
+| Purpose | Route |
+| --- | --- |
+| Public lane assignments | `GET /tournaments/{id}/squads/{squadId}/lane-assignments` |
+| Public stream of changes | `GET /tournaments/{id}/events` |
+| Registrations, for staff | `GET`, `POST /tournaments/{id}/squads/{squadId}/registrations` |
+| Change or remove a registration | `PUT`, `DELETE .../registrations/{registrationId}` |
+| Assign or clear a lane | `PUT`, `DELETE .../registrations/{registrationId}/lane-assignment` |
+| One score | `PUT`, `DELETE /tournaments/{id}/squads/{squadId}/scores/{bowlerId}/{game}` |
+| Prize fund | `GET`, `PUT /tournaments/{id}/prize-fund` |
+| Lane pattern library | `/oil-patterns` |
+
+Proposed: what the public reads and what staff read are separate resources.
+
+## Direction
+
+### Check-in and lanes
+
+| Point | Status |
+| --- | --- |
+| Check-in and lanes are one page: lane pairs with drag and drop, a list of bowlers with no lane, and a window to create a check-in, with or without a lane | Decided, subject to design (D-14) |
+| Mock up one page and two pages before building, and compare them | Decided (D-14). The result is open (Q-11) |
+| What the check-in window asks for, and in what order | Open (Q-12) |
+| How reservations work, and whether they come from a third party | Open (Q-13) |
+| How payment and refunds are recorded | Open (Q-15) |
+| A lane shows to the public as soon as it is assigned | Decided (D-33) |
+| The public sees name and lane only, and lanes go away when the tournament is Completed, Truncated or Cancelled | Decided (D-8, D-32) |
+| A spot on a lane holds one bowler, and a bowler has one place in a squad. The second save is refused and told why | Proposed |
+
+Proposed: compare the mockups with the same three tasks: check in a walk-up and place them, check in a group of three, and move a bowler when a pair breaks down. Try them on a tablet and a phone, with a full squad and with two people working at once.
+
+The [tournament day page](../management-portal/dash-tournament-day.html) in the Management Portal's design folder is an idea for the overview.
+
+### Team check-in
+
+Decided: the website does not keep working teams out from lane order (D-39). How a team checks in instead is open (Q-14).
+
+| Option | How it works | For | Against |
+| --- | --- | --- | --- |
+| A. As today | Check in bowlers one by one, and work teams out from their lanes later | Familiar | A wrong lane makes a wrong team, and a forfeit is found late |
+| B. Team first | Check in the whole team, each bowler with their own payment | The team, a re-entry and a forfeit are known at the desk, and the team moves as one | Needs a path for a partner who is late or unknown |
+| C. Bowler first | Check in a bowler, then add them to a team or mark that they need a partner | Handles late partners | More steps, and unfinished teams to chase |
+
+Proposed: start from B and allow an incomplete team. The team is the Entry in the [registration plan](../../plans/registration.md), and each bowler keeps their own Registration, so "2 of 3 paid" is an ordinary state.
+
+To discuss: one person paying for everyone; a team with an open place at squad time; a partner swap before and after bowling; undoing a forfeit (#81); a re-entry by the same team; Baker substitutes; team eligibility.
+
+### Spot letters
+
+Decided (D-38) for when lanes are assigned on the website. v1.6.0 does not use it: the management software's letters are kept as sent. The odd lane is the left lane and the even lane is the right. When staff drop a bowler on a pair, the letter comes from the most bowlers the pair can hold (D-33).
+
+| Most per pair | Fill order | Left (odd) | Right (even) |
+| --- | --- | --- | --- |
+| 2 | A, B | A | B |
+| 3 | A, C, B | A B | C |
+| 4 | A, C, B, D | A B | C D |
+| 5 | A, C, B, D, E | A B | C D E |
+| 6 | Open (Q-49) | | |
+| Baker | Whole team | A B C D E | AA BB CC DD EE |
+
+**Six to a pair** is open (D-40, Q-49). A bowler gets their letter before anyone knows whether the pair ends with 5 or 6.
+
+| Option | A pair of 5 | A pair of 6 |
+| --- | --- | --- |
+| 1. As first decided | A B E / C D | A B E / C D F |
+| 2. As the management software does | A B C / D E | A B C / D E F |
+| 3. The sixth goes left | A B / C D E | A B F / C D E |
+
+To settle at design: what happens to bowlers already placed if the most per pair changes, and which letters partners take in doubles and trios.
+
+### Live updates
+
+| Point | Status |
+| --- | --- |
+| Bowlers see lane assignments live, first from the management software and later from the portal | Decided (D-7) |
+| The public gets changes through server-sent events (SSE), one way, from the API | Decided (D-30) |
+| As soon as an update is saved, every connected page is told | Decided (D-36) |
+| People entering scores use a WebSocket (SignalR), for notices and for who is working where | Decided (D-30), the PO's preference |
+| Saves go over plain HTTP, even from the score entry page | Proposed (D-30) |
+| One stream for each tournament. Squads run one at a time, so it needs no more | Proposed |
+| A message says that something changed, never what. The page then asks again | Proposed |
+| A page that reconnects asks again, and checks now and then in case it missed a message | Proposed |
+| A live change never overwrites what someone is typing | Proposed |
+| Squad scores do not update live in v1.6.0 | Decided (D-31) |
+| Feature flags can hide lane assignments during an event, enforced in the API | Decided (D-35) |
+
+### Offline
+
+Offline is its own feature (D-15, decided). Score entry needs it most. Check-in happens at a desk.
+
+Proposed (D-16): score entry starts with four parts, so that offline can be added without rewriting it.
+
+1. The score entry page runs in the browser (WebAssembly). This is the part that cannot be added later.
+2. A save is one score, with the value the person saw before changing it and an ID for the save.
+3. A save sent twice counts once, and the value the person saw is compared with the value stored.
+4. The page sends every save through one queue. At first the queue only retries. The offline feature makes it last on the device.
+
+Proposed, for several people entering scores while some are offline:
+
+| While offline | On reconnecting |
+| --- | --- |
+| Different bowlers or games | Both save |
+| The same score, the same value | Saved once |
+| The same score, different values | Both show, with who and when, and a person picks from the paper recap |
+| A bowler's lane changed | No conflict. A score belongs to the bowler and the game |
+| A bowler was removed or did not finish | Held for review |
+| The squad or tournament was completed | Held for review, never dropped and never applied without anyone knowing |
+
+Proposed, for check-in, in order: a hotspot; then retrying, with a printed list; and only if those fail, one device that holds the squad's desk while offline, with no credits or new memberships until it reconnects.
+
+Open: Q-19 to Q-23.
+
+### Permissions
+
+Decided: permissions become fine-grained as work moves to the website (D-19). Only people who may set the lane pattern see it before the reveal (D-42). That has its own permission, held by Tournament Directors and Webmasters (D-52), and Admins hold every permission. The length and ratio categories always show (D-55). Each feature's ticket settles whether it needs a new permission or can use an existing one, and a new one is the default (D-53).
+
+Proposed: each area has one permission that opens it, each action checks its own, the API is the real gate, and anything not listed is refused. This is how the Management Portal works. Names, and who holds each one, are open (#306's Q1).
+
+| What it covers | Tournament Director | Manager | Desk helper | Score helper |
+| --- | --- | --- | --- | --- |
+| Opening the portal's overview | Yes | Yes | Yes | Yes |
+| Lane pattern (decided, D-52; Webmaster too) | Yes | | | |
+| Setup | Yes | Yes | | |
+| Reservations | Yes | Yes | Yes | |
+| Check-in | Yes | Yes | Yes | |
+| Lanes and recap sheets | Yes | Yes | Open | |
+| Removing a check-in or refunding it | Yes | Yes | | |
+| Teams and forfeits | Yes | Yes | Open | |
+| Entering scores | Yes | Yes | Open | Yes |
+| Importing or repairing scores | Yes | Yes | | |
+| Finals | Yes | Yes | | Open |
+| High out of money credits | Yes | Yes | | |
+| Closing out | Yes | Yes | | |
+| Corrections after completion | | Yes | | |
+| Reports | Yes | Yes | | |
+| Lane pattern library (Management Portal) | Open | Yes | | |
+
+- Desk helper and score helper would be new roles.
+- A score helper sees the overview and the scores area only. The overview shows nothing private or financial.
+- A desk helper takes the entry fee, so "no finance" cannot mean no money. It can mean no reversals, no credits and no financial reports.
+- Whether a helper's permission covers every tournament or one is open (Q-17, #306's Q2).
+
+### Working beside the management software
+
+- The website is built behind feature flags while the management software feeds it, then switched (D-18, decided).
+- **Once the website can edit something, the management software cannot** (D-12, decided). This happens one area at a time, for every tournament at once.
+- Match play is not needed now. Results keep coming from the management software until match play and its records move (D-23, decided).
+- An area switches between tournaments, never while one is being bowled (proposed).
+- Before an area switches, the website works out cuts and seeding beside the management software for real tournaments, and reports where they differ (proposed).
+
+## v1.6.0
+
+| Ticket | What it does |
+| --- | --- |
+| #305 | Parent |
+| #306 | The portal's layout, navigation and access |
+| #307 | The lane pattern, the portal's first area |
+| #308 | Evening squads on a tournament's last day |
+| #309 | Registrations and lane assignments from the management software |
+| #310 | Live lane assignments on the tournament page |
+| #311 | Squad scores and cut lines on the tournament page |
+
+**Included:** the portal and its first area, the lane pattern and its reveal; registrations and lane assignments from the management software; live lane assignments for every format, with no team grouping; squad scores and squad cut lines for the singles formats, with no live update.
+
+**Not included:** checking bowlers in, assigning lanes or entering scores on the website; the prize fund; offline use; teams; Baker scores; any cut but the squad cut; finals and match play; the lane pattern library's own page.
+
+## Later order of work
+
+Proposed. Steps 1 to 6 are useful by themselves. Steps 7 to 9 move together, unless changes made on the website are also written back to the management software (Q-18). They can still be built behind flags over several releases.
+
+| Step | Contents |
+| --- | --- |
+| 1 | Lane pattern library in the Management Portal. Any time after #293 |
+| 2 | v1.6.0 |
+| 3 | Portal setup, prize fund, reports. A setting the management software still edits shows read only |
+| 4 | Standings, and live updates for squad scores |
+| 5 | Cuts and seeding worked out beside the management software, with differences reported to staff |
+| 6 | Bowlers, memberships and credits in the Management Portal |
+| 7 | Check-in, lanes, teams and recap sheets |
+| 8 | Score entry, with the four parts listed under Offline. Offline follows as its own feature |
+| 9 | Finals, points, closing out and season stats. Match play and results when ready (D-23) |
+| 10 | Shut down the management software and remove what connects it to the website |
+
+Open issues that touch this work: #81 (reverse a team forfeit), #123 (tournament links, such as a live stream), #131 (merge bowlers) and #300 (block registration until an SSN is on file).
+
+### Reports
+
+**The Tournament Director's Excel reports have not arrived (as of 2026-12-01).** When they do, they will be reviewed and worked into the portal tickets (D-29, Q-6, #305's Q1). Until then the reports work waits, and nothing else does.
+
+Do not call the number of games the center bills for "Lineage". The [ubiquitous language](../../ubiquitous-language.md) uses that word for the editions of one tournament. A name is open (Q-30).
+
+## Open questions
+
+### For v1.6.0
+
+Each is an unchecked box in its ticket.
+
+| # | Question | Ticket |
+| --- | --- | --- |
+| Q-7 | Do reservations come to the website, and who sees them? A list before the tournament may have value | #309's Q1, #310's Q2 |
+| Q-38 | Confirm the target: 10 seconds or less from saving in the management software to showing on the page | #310's Q1 |
+| Q-44 | Is money captured with a registration now or later? | #309's Q3 |
+| Q-46 | Is "check-in" called Registration for staff too? | #309's Q2 |
+| Q-47 | Squad scores: where will at large and side cuts sit? | #311's Q2 |
+| Q-48 | Pattern: one or several, changes after the reveal, Mark Truncated | #307's Q1, Q2 and Q4 |
+| Q-51 | Recording "did not finish" on a registration when scores come over | #309's Q5 |
+| Q-53 | What shows for a tournament with scores and no number of games per squad? | #311's Q3 |
+| Q-54 | What shows for a squad where only some bowlers have every game because the import is not finished? | #311's Q4 |
+| Q-55 | Do past tournaments of a type no longer offered show squad scores? | #311's Q5 |
+| Q-56 | What do the create and edit pages offer while the portal's feature flag is off? | #307's Q5 |
+
+Three more are only in the tickets: the names of the areas and permissions and who holds them (#306's Q1), whether a permission covers one tournament (#306's Q2, also Q-17), and whether past tournaments' registrations come over (#309's Q4).
+
+### Not blocking
+
+| # | Question |
+| --- | --- |
+| Q-6 | Review the Tournament Director's Excel files when they arrive (D-29) |
+| Q-8 | A way to opt out of showing a name, and whether youth names should show (D-25) |
+| Q-42 | The points pattern, written down |
+| Q-45 | Teams come over after v1.6.0 (D-43). When, and how does that fit the new team check-in? |
+| Q-50 | How to store Baker scores, for Baker qualifying and for Baker finals in team events |
+
+### Before check-in and lanes
+
+| # | Question |
+| --- | --- |
+| Q-11 | One page or two, from mockups of both |
+| Q-12 | What the check-in window does, step by step |
+| Q-13 | How reservations work, and whether a third-party feed is real and near |
+| Q-14 | How does a team check in? Who may break or change a team? |
+| Q-15 | How is payment taken, and are the amount and method recorded? What are the refund rules? |
+| Q-16 | May Invitational bowlers with fewer than three results be checked in? |
+| Q-17 | Does a helper's permission cover every tournament or one? |
+| Q-18 | Write changes back to the management software, or move check-in through completion together? |
+| Q-49 | Letters for six to a pair. Not needed while the management software assigns letters |
+
+### Before score entry and offline
+
+| # | Question |
+| --- | --- |
+| Q-19 | What marks a game's or squad's scores as verified and closed? |
+| Q-20 | Who may settle a conflict, and who may change a score after the squad closes? |
+| Q-21 | May a score be entered for a bowler with no lane, or one moved after a breakdown? |
+| Q-22 | How long may a device stay offline and signed in? Shared or personal devices? |
+| Q-23 | Does the Google Sheet stay as a fallback, and which copy is right if both are used? |
+
+### Before finals, closing out and reports
+
+| # | Question |
+| --- | --- |
+| Q-24 | Are ratios, entry points and finals tiers set per tournament, or fixed by type and season? If fixed, they are rules and not fields |
+| Q-25 | Prize fund: by place, side cut, or both? Who sets it, and when? How do ties and added money work? |
+| Q-26 | Do the $75 and 5 point high qualifier bonus, the ball for first out and the $50 high game credit stay fixed? |
+| Q-27 | Is the projected cut public? |
+| Q-28 | Later (D-23): how are match play, double elimination (Masters), round robin (Invitational), Baker and step ladder modeled? |
+| Q-29 | What may be corrected after completion, by whom, and do results, stats, Series and 1099 totals follow? |
+| Q-30 | Games billed by the center: definition, who records it, what the center is sent, and a name that does not clash |
+| Q-31 | Does "bracket and side cut management" mean the Senior and Women side cuts, or money side pots and brackets? |
+| Q-52 | Guaranteed finals spots: where to store them. Masters always has 16. The Tournament of Champions has at least 16 finalists (D-57), with the normal squad cut. The Invitational guarantees the top bowlers in points at the time, and how many needs confirming |
+
+### Any time
+
+| # | Question |
+| --- | --- |
+| Q-34 | How long are check-ins, payments and lane assignments kept? |
+| Q-35 | Is a training or demo tournament needed so helpers can practice? |
+
+## Decision log
+
+PO = product owner. *Proposed* decisions are recommendations nobody has confirmed.
+
+| # | Date | Decision | Status |
+| --- | --- | --- | --- |
+| D-1 | 2026-12-01 | Run tournaments from one module in the Management Portal | Superseded by D-2 |
+| D-2 | 2026-12-01 | A separate Tournament Portal, in the same website, on the Management Portal's frame. #293 does not change | Accepted direction |
+| D-3 | 2026-12-01 | Announcing is the public site, running one tournament is the Tournament Portal, across tournaments or people is the Management Portal | Accepted with D-2 |
+| D-4 | 2026-12-01 | Entry is a link on the public tournament page, "Open in Tournament Portal", shown by permission | PO |
+| D-5 | 2026-12-01 | Creating a tournament stays on the public site with today's fields. The other settings the management software asks for are set later in the portal | PO idea, agreed |
+| D-6 | 2026-12-01 | Lane pattern library is a Management Portal module. Assigning the pattern and reveal time moves to the portal | PO idea, agreed |
+| D-7 | 2026-12-01 | Bowlers see lane assignments live. First mirrored from the management software, later from the portal | PO |
+| D-8 | 2026-12-01 | Lane assignments stop showing when a tournament is Completed, Truncated or Cancelled | PO |
+| D-9 | 2026-12-01 | Scores are loaded in batch from the Google Sheet until entry is on the website. Then the public sees them live | PO |
+| D-10 | 2026-12-01 | Score entry was first proposed on the public scores page | Superseded by D-11 |
+| D-11 | 2026-12-01 | Score entry is in the portal; public scores are read only | PO |
+| D-12 | 2026-12-01 | Once the website can edit something, the management software cannot. Its page for it is removed; its records may be updated from the website. No per-tournament marker of which system owns it | PO. Replaces a proposed marker, which would have blocked website edits while the management software runs |
+| D-13 | 2026-12-01 | Check-in and lanes as two screens | Superseded by D-14 |
+| D-14 | 2026-12-01 | Check-in and lanes on one page: drag and drop, an unassigned list, and a window to create a check-in with an optional lane. Mock up both ways before building | PO, subject to design (Q-11) |
+| D-15 | 2026-12-01 | Offline is its own feature. Score entry needs it most; check-in is at the desk | PO |
+| D-16 | 2026-12-01 | Score entry starts with the four parts listed under Offline so offline can be added later | Proposed |
+| D-17 | 2026-12-01 | One SSE stream per squad from the API; saves over HTTP; no custom WebSocket; WebAssembly only for score entry | Superseded by D-30 |
+| D-18 | 2026-12-01 | Build on the website behind feature flags while the management software feeds it, then switch | PO |
+| D-19 | 2026-12-01 | Permissions become fine-grained as work moves to the website | PO. The list under Permissions is proposed |
+| D-20 | 2026-12-01 | Website routes: `/tournaments/{id}/portal`. Replaces the proposed `/tournament-portal` | PO |
+| D-21 | 2026-12-01 | API routes follow REST practice and do not mention the portal | PO |
+| D-22 | 2026-12-01 | Release 1 is lane assignments mirrored from the management software into the website's own tables, with SSE to the tournament page | PO |
+| D-23 | 2026-12-01 | Match play is not needed now. Results keep coming from the management software until match play and its records move | PO |
+| D-24 | 2026-12-01 | Points and prize fund can be portal features. Prize fund 1.0 only sets amounts | PO. How the amounts are compared with those recorded in the management software is proposed |
+| D-25 | 2026-12-01 | Youth names show, as today. No opt-out exists; a follow-up may add one | PO (current behavior, not an endorsement) |
+| D-26 | 2026-12-01 | Deploy on a tournament day only for an emergency hotfix | PO |
+| D-27 | 2026-12-01 | An outage plan is a general question for the whole system, outside the portal | PO |
+| D-28 | 2026-12-01 | The Management Portal rule is reworded to match "What belongs where" | PO |
+| D-29 | 2026-12-01 | The Tournament Director's Excel reports are incorporated when the portal tickets are written | PO |
+| D-30 | 2026-12-01 | SSE for the public. WebSocket (SignalR) for people entering scores, for notices and presence; saves over HTTP. WebAssembly only for score entry | SSE: PO. WebSocket: PO's preference, adopted. HTTP saves and WebAssembly: proposed |
+| D-31 | 2026-12-01 | The portal starts in v1.6.0: a parent ticket with sub-issues, as v1.5.0 did for Management. It includes bringing over registrations with lane assignments, and displaying squad scores with no SSE | PO. Extends D-22 |
+| D-32 | 2026-12-01 | Earlier squads' lanes stay until the tournament ends. Name and lane only for now; side cut marks come when the website does advancement | PO |
+| D-33 | 2026-12-01 | A lane shows publicly as soon as it is assigned. In the portal, dropping on a pair picks the letter from the max per pair | PO |
+| D-34 | 2026-12-01 | The real Registration model is built, not a temporary table. "Check-in" may be renamed Registration | PO |
+| D-35 | 2026-12-01 | The problem with evening squads on a tournament's last day (#308) is fixed in v1.6.0. The feature flag can hide lanes mid-event, enforced in the API | PO |
+| D-36 | 2026-12-01 | After an update from the management software is saved, the event is pushed so connected pages update at once | PO. How to shorten the wait before the work starts is proposed |
+| D-37 | 2026-12-01 | The portal ships in v1.6.0 with the functions that belong in it as if it had always existed. First: the actual lane pattern and its reveal time. Pattern categories stay on create and edit. Prize fund is in the portal, but later than v1.6.0 | PO. Settles Q-43, refines D-6 and D-24 |
+| D-38 | 2026-12-01 | Spot letters by max per pair: 2 is A-B; 3 to 5 fill A-C-B-D-E with E on the right lane; 6 adds F, with E on the left and F on the right. Baker is A to E and AA to EE. For lanes assigned on the website | PO. Refines D-33. **The six case is superseded by D-40** |
+| D-39 | 2026-12-01 | Team check-in should change from working teams out from lane order | PO. How is open (Q-14) |
+| D-40 | 2026-12-01 | Letters for six to a pair are a follow-up for when the website assigns letters (Q-49). Max 2 is one bowler on each lane | PO |
+| D-41 | 2026-12-01 | Pattern and saved categories may disagree. Where a viewer may see the pattern, the display is built from the pattern, whatever categories were saved. Otherwise the saved categories show | Superseded by D-55 |
+| D-42 | 2026-12-01 | Only people permitted to set the pattern see it before the reveal, and they see it on the public page as today | PO |
+| D-43 | 2026-12-01 | Team events show lane assignments like singles in v1.6.0. No teams come over | PO |
+| D-44 | 2026-12-01 | Squad scores show for Singles, Non-Champions, Tournament of Champions and Senior / Women, for every tournament that has them. Doubles and trios wait for teams | PO |
+| D-45 | 2026-12-01 | Squad score order: total, then high game, then next high game, and so on | PO |
+| D-46 | 2026-12-01 | The management software's squad cut ratio comes over in v1.6.0 and squad cut lines show | PO |
+| D-47 | 2026-12-01 | Baker scores need their own storage, shared by Baker finals, for 2026 forward. 2019 to 2025 have only win or loss | PO. Design open (Q-50) |
+| D-48 | 2026-12-01 | Squad scores show for Senior, Women and Senior / Women, though only the combined type is run today. Cancelled tournaments hide squad scores; Truncated show them. Youth has no scores. Masters and Invitational wait. Tournament of Champions shows scores and the normal squad cut line | PO. Refines D-44 |
+| D-49 | 2026-12-01 | A bowler without every game did not finish and cannot advance. Until a registration records it, the API returns them as a separate group | PO. Recording it is open (Q-51) |
+| D-50 | 2026-12-01 | While a tournament is still to finish, the page says at large and side cuts are not shown yet. Past tournaments do not. A tab for them is the likely later design | PO |
+| D-51 | 2026-12-01 | The PO brings in the Baker scores that already exist, once there is somewhere to store them | PO. Refines D-47 |
+| D-52 | 2026-12-01 | Setting a tournament's lane pattern has its own permission. Tournament Directors and Webmasters hold it | PO. Settles Q-32 |
+| D-53 | 2026-12-01 | Each feature's ticket settles whether it needs a new permission or can use an existing one. A new one is the default | PO. Refines D-19 |
+| D-54 | 2026-12-01 | The management software's pattern screen no longer matters, since the website manages lane patterns | PO. Settles part of Q-48 |
+| D-55 | 2026-12-01 | The length and ratio categories always show, before and after the reveal, as today. With no pattern set they are the saved ones; with one set they come from the pattern. Only the pattern's details, such as its name or Kegel link, wait for the reveal | PO. Replaces D-41 |
+| D-56 | 2026-12-01 | A paid entry counts toward the cut, even one who did not finish or has no scores. A refunded entry does not | PO. Settles part of Q-47 |
+| D-57 | 2026-12-01 | The Tournament of Champions has at least 16 finalists. More entries move it to a higher tier: 81 entries would make 24 finalists | PO. Refines D-48 |
+| D-58 | 2026-12-01 | Editing Hall of Fame photos stays where it is. Editing a Series may move to the Management Portal | PO. Refines D-28. The Series move is not planned |
