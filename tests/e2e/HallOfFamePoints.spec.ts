@@ -28,6 +28,8 @@ test.describe('Hall of Fame points page', () => {
     });
 
     test('filters by name without a round trip and says when nothing matches', async ({ page }) => {
+      // The box stays hidden until the filter script attaches, and pressSequentially does not wait for it to show.
+      await expect(page.locator('[data-pts-search]')).toBeVisible();
       await page.locator('[data-pts-search]').pressSequentially('jose');
       await expect(page.locator('.pts-name', { hasText: 'José Marchetti' })).toBeVisible();
       await expect(page.locator('.pts-name', { hasText: 'Ken Almeida' })).toBeHidden();

@@ -160,3 +160,8 @@ When you add a spec:
 ### A test host in `Neba.Website.Tests` must read no settings files
 
 The project builds against the website and the API, so either one's `appsettings` files can land in its output folder, by build order. The API's Development file allows only the host `localhost`, so a host built with `CreateBuilder` or `CreateSlimBuilder` can answer 400 to `127.0.0.1` on one machine and work on another. Use `WebApplication.CreateEmptyBuilder` with `UseKestrelCore()` (see `ManagementPortalPipelineTests`).
+
+### E2E: two causes of flaky tests
+
+- **`pressSequentially` does not wait for the field to show.** `fill` and `click` do. On a field that stays hidden until a script attaches (the Hall of Fame search boxes), the letters can be lost. Assert `toBeVisible()` first.
+- **A `/__mock/fail` override is keyed by path alone, and one mock server serves every file and browser project.** A reset in one test can clear another's override, and an override can break another's request. Give the failing case its own data: an id or value that always fails (`MOCK_CONFLICT_USER_EMAIL`), or a per-project copy (`perProjectTournamentId`).

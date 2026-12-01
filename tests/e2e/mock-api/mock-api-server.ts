@@ -236,6 +236,9 @@ const MOCK_SPONSOR_PRO_SHOP_PLUS = {
 // not-found for callers without the Sponsors management permission (see SponsorDetail.razor).
 
 export const PRIMARY_BOWLER_ID = '01JX1111111111111111111111';
+// Creating a user with this email answers 409. A /__mock/fail override cannot do that safely: it is keyed by path
+// alone, and every browser project's Create User and Users tests share '/security/users' on this one server.
+export const MOCK_CONFLICT_USER_EMAIL = 'conflict@bowlneba.com';
 export const SECONDARY_BOWLER_ID = '01JX2222222222222222222222';
 export const MOCK_SEASON_ID = '01JX0000000000000000020001';
 export const MOCK_TOURNAMENT_ID = '01JX0000000000000000000010';
@@ -3145,9 +3148,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
 
   if (req.method === 'POST' && pathname === '/security/users') {
-    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+    // No path override here: Users.spec.ts fails the list on this same path.
+    const body = await readRequestBody(req);
 
-    lastRequestBodies.set('POST /security/users', await readRequestBody(req));
+    if ((JSON.parse(body) as { user: { email: string } }).user.email === MOCK_CONFLICT_USER_EMAIL) {
+      sendJsonResponse(res, { error: 'Mock error' }, 409);
+      return;
+    }
+
+    lastRequestBodies.set('POST /security/users', body);
 
     sendJsonResponse(res, { userId: '01JX0000000000000000000399', rolesAssigned: true, permissionOverridesApplied: true }, 201);
     return;

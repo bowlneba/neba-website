@@ -29,6 +29,8 @@ test.describe('Hall of Fame page', () => {
   });
 
   test('filters inductees by name', async ({ page }) => {
+    // The box stays hidden until the filter script attaches, and pressSequentially does not wait for it to show.
+    await expect(page.locator('#hof-search')).toBeVisible();
     await page.locator('#hof-search').pressSequentially('alice');
     await expect(page.locator('.inductee-name', { hasText: 'Alice Williams' })).toBeVisible();
     await expect(page.locator('.inductee-name', { hasText: 'Jane Smith' })).toBeHidden();
