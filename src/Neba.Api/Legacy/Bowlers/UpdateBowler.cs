@@ -106,6 +106,27 @@ internal static class UpdateBowler
             return (row.Deceased || bowler.IsDeceased) && LegacyBowlerMapping.ApplyContact(bowler, row).Changed;
         }
     }
+
+    extension(AppDbContext db)
+    {
+        /// <summary>
+        /// For a row the database rejects: discards the rejected changes, then saves only the deceased mark, so a bad
+        /// value elsewhere on the row never leaves a deceased bowler in pickers.
+        /// </summary>
+        public async Task SaveLegacyDeceasedMarkAloneAsync(LegacyBowlerRow row, CancellationToken ct)
+        {
+            ArgumentNullException.ThrowIfNull(row);
+
+            db.ChangeTracker.Clear();
+
+            var bowler = await db.Set<Bowler>().SingleOrDefaultAsync(bowler => bowler.LegacyId == row.Id, ct);
+
+            if (bowler?.ApplyLegacyDeceasedMark(row) == true)
+            {
+                await db.SaveChangesAsync(ct);
+            }
+        }
+    }
 }
 
 internal static class UpdateBowlerEndpoint
@@ -217,20 +238,27 @@ internal sealed class UpdateBowlerSyncJob(
             if (existing.ApplyLegacyDeceasedMark(row))
             {
                 await db.SaveChangesAsync(ct);
-                await cache.RemoveByTagAsync("neba:bowlers", token: ct);
             }
+
+            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
 
             return;
         }
 
         await NotifyContactProblemsAsync(legacyBowlerId, applied.Value.Problems, ct);
 
-        // A save in the Software that touches no synced field: no write, audit event or cache clear.
-        if (!applied.Value.Changed)
+        // A save in the Software that touches no synced field: no write or audit event.
+        if (applied.Value.Changed)
         {
-            return;
+            await SaveUpdateAsync(existing, row, ct);
         }
 
+        // Cleared even when nothing changed: a retry after a save that never reached this line finds nothing to change.
+        await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+    }
+
+    private async Task SaveUpdateAsync(Bowler existing, LegacyBowlerRow row, CancellationToken ct)
+    {
         // Name is an owned type table-split into the bowlers row. Reassigning it replaces the
         // owned entity's tracked instance, so EF only marks the owned "Name" entry as
         // Added/Deleted - Bowler's own entry stays Unchanged when only the name changes (the
@@ -239,9 +267,18 @@ internal sealed class UpdateBowlerSyncJob(
         // Bowler's own entry to Modified puts it in the same audit event's Entries array.
         db.Entry(existing).State = EntityState.Modified;
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            await db.SaveLegacyDeceasedMarkAloneAsync(row, ct);
+            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
 
-        await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            // The rest of the row is still unsaved, so the job must fail and retry.
+            throw;
+        }
     }
 
     // Alert before saving. If the post fails, the retry still has everything to report; once saved, a stand-in's

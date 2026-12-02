@@ -210,6 +210,27 @@ public sealed class SeriesFinalePanelTests : IDisposable
         cut.FindAll(ReplaceSave).Count.ShouldBe(1);
     }
 
+    [Fact(DisplayName = "A 422 should reload the Series and move the pick off a bowler who can no longer be chosen")]
+    public async Task Replace_ShouldReloadAndMovePick_OnValidationError()
+    {
+        // Arrange
+        var requests = _host.SetupReplaceFinalist(
+            await _host.RejectedWriteAsync(HttpStatusCode.UnprocessableEntity, "This bowler cannot be chosen."));
+        _host.SignInAsManager();
+        _host.SetupDetailFor(Finale());
+        _host.SetupAdvancementSequence(Finale(), Finale(annCanBeChosen: false));
+        var cut = _host.Render();
+        await ReplaceAsync(cut, "Fin Two");
+        await cut.Find(ReplaceSave).ClickAsync();
+
+        // Act
+        await cut.Find(ReplaceSave).ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("This bowler cannot be chosen.");
+        requests.Select(r => r.Replacement.IncomingBowlerId).ShouldBe(["b3", "b4"]);
+    }
+
     [Fact(DisplayName = "Cancel should close an unchanged Replace pop-up at once, and ask after another bowler was chosen")]
     public async Task Replace_ShouldAskBeforeDiscarding()
     {

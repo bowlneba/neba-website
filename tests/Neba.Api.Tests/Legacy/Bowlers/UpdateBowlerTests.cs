@@ -1185,8 +1185,8 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         valueAfterSync.ShouldBe("fresh-value");
     }
 
-    [Fact(DisplayName = "SyncAsync should write nothing and evict nothing when the row matches the website")]
-    public async Task SyncAsync_ShouldWriteNothingAndEvictNothing_WhenRowMatches()
+    [Fact(DisplayName = "SyncAsync should write nothing but still evict when the row matches the website")]
+    public async Task SyncAsync_ShouldWriteNothingButEvict_WhenRowMatches()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -1210,7 +1210,33 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         saves.ShouldBe(0);
-        (await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("cached");
+        (await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
+    [Fact(DisplayName = "SyncAsync should save the deceased mark alone and rethrow when the database rejects the row")]
+    public async Task SyncAsync_ShouldSaveMarkAloneAndRethrow_WhenDatabaseRejectsRow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, emailAddress: EmailAddressFactory.Create());
+        await SeedExistingBowlerAsync(2, usbcId: "4821-09317");
+        await InsertLegacyBowlerAsync(1, usbcId: "4821-09317", deceased: true);
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string cacheKey = "bowlers-cache-test-rejected";
+        await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("stale"), tags: ["neba:bowlers"], token: ct);
+        var job = CreateJob();
+
+        // Act
+        var act = () => job.SyncAsync(1, ct);
+
+        // Assert
+        await act.ShouldThrowAsync<DbUpdateException>();
+        var bowler = await ReloadAsync(1);
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.EmailAddress.ShouldBeNull();
+        bowler.UsbcId.ShouldBeNull();
+        (await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
     }
 
     [Fact(DisplayName = "SyncAsync should still mark a bowler deceased when the legacy name is invalid")]

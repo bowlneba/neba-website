@@ -416,7 +416,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         logger.Collector.GetSnapshot().Single().Message.ShouldContain("1 already current");
     }
 
-    [Fact(DisplayName = "SyncAsync should be idempotent: a second run changes nothing and evicts nothing")]
+    [Fact(DisplayName = "SyncAsync should be idempotent: a second run changes nothing but still evicts")]
     public async Task SyncAsync_ShouldBeIdempotent_WhenRunTwice()
     {
         // Arrange
@@ -436,7 +436,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         // Assert
         (await _dbContext.Set<Bowler>().CountAsync(ct)).ShouldBe(1);
         var stillCached = await cache.GetOrSetAsync("weekly-sync-test", _ => Task.FromResult("fresh"), token: ct);
-        stillCached.ShouldBe("cached");
+        stillCached.ShouldBe("fresh");
         logger.Collector.GetSnapshot().Single().Message.ShouldContain("1 already current");
     }
 
@@ -528,6 +528,31 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         alert.Metadata.ShouldNotBeNull();
         alert.Metadata["LegacyBowlerIds"].ShouldBe(DiscordFieldFormatter.JoinLines(["1"]));
         alert.Metadata["EmailInvalid"].ShouldBe("2");
+    }
+
+    [Fact(DisplayName = "SyncAsync should save the deceased mark alone when the database rejects the row")]
+    public async Task SyncAsync_ShouldSaveMarkAlone_WhenDatabaseRejectsDeceasedRow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, emailAddress: EmailAddressFactory.Create());
+        await SeedExistingBowlerAsync(2, usbcId: "4821-09317");
+        await InsertLegacyBowlerAsync(1, Since.AddDays(1), usbcId: "4821-09317", deceased: true);
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.Is<DiscordAlert>(alert => alert.Title == "Bowlers failed in weekly sync"), ct))
+            .Returns(Task.CompletedTask);
+        var job = CreateJob(notifier: notifier);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        var bowler = await _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(b => b.LegacyId == 1, ct);
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.EmailAddress.ShouldBeNull();
+        bowler.UsbcId.ShouldBeNull();
+        notifier.VerifyAll();
     }
 
     [Fact(DisplayName = "SyncAsync should skip a bad row, save the rest, and send one alert")]
@@ -641,7 +666,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         bowler.Address!.Region.ShouldBe("MA");
     }
 
-    [Fact(DisplayName = "SyncAsync should report a re-read deceased row as already current, write nothing and evict nothing")]
+    [Fact(DisplayName = "SyncAsync should report a re-read deceased row as already current, write nothing and still evict")]
     public async Task SyncAsync_ShouldReportDeceasedRowCurrent_WhenReRead()
     {
         // Arrange
@@ -660,7 +685,32 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         logger.Collector.GetSnapshot().Single().Message.ShouldContain("1 already current");
-        (await cache.GetOrSetAsync("weekly-sync-test", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("cached");
+        (await cache.GetOrSetAsync("weekly-sync-test", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
+    [Fact(DisplayName = "SyncAsync should apply only the mark to a deceased row not updated since the since value")]
+    public async Task SyncAsync_ShouldApplyMarkOnly_WhenDeceasedRowIsOutsideWindow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var websiteName = NameFactory.Create(firstName: "Robert", middleName: "James", lastName: "Original");
+        await SeedExistingBowlerAsync(1, name: websiteName, gender: Gender.Male, emailAddress: EmailAddressFactory.Create());
+        await InsertLegacyBowlerAsync(
+            1, OldTimestamp, firstName: "Bob", lastName: "Different", gender: 1, usbcId: "4821-09317", deceased: true);
+        var logger = new FakeLogger<BowlerWeeklySyncJob>();
+        var job = CreateJob(logger);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        var bowler = await ReloadSingleAsync();
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.EmailAddress.ShouldBeNull();
+        bowler.Name.ShouldBe(websiteName);
+        bowler.Gender.ShouldBe(Gender.Male);
+        bowler.UsbcId.ShouldBeNull();
+        logger.Collector.GetSnapshot().Single().Message.ShouldContain("1 updated");
     }
 
     [Fact(DisplayName = "SyncAsync should still mark a bowler deceased, evict and alert when the legacy name is invalid")]
@@ -669,7 +719,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await SeedMatchingBowlerAsync(1, emailAddress: EmailAddressFactory.Create());
-        await InsertLegacyBowlerAsync(1, OldTimestamp, firstName: string.Empty, deceased: true);
+        await InsertLegacyBowlerAsync(1, Since.AddDays(1), firstName: string.Empty, deceased: true);
 
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
         await cache.GetOrSetAsync("weekly-sync-mark", _ => Task.FromResult("stale"), tags: ["neba:bowlers"], token: ct);
