@@ -1221,7 +1221,7 @@ The two dates combine to **Eligible**, **Ineligible**, or **Depends on date** (e
 
 The **Vincent Hall Memorial Series** (formerly the Paul Forry Memorial Cup) is a sponsor-funded competition that runs across chosen NEBA tournaments in one season. Bowlers qualify by finishing position, are cut down by squad score over one or more Survivor Rounds, and are ranked and paid by tournament position in a Placement Round. A Series may also have a **Finale**, a last event bowled outside the system. If it does, the top finishers of the Placement Round go to it and its result sets their final order. If it does not, the Placement Round positions are the final standings and everyone is paid from them. Earlier Series had no Finale. The system tracks the field at each stage, the prize amount set for each Series Position and the payout each bowler was awarded.
 
-**Series** here means the Vincent Hall competition only. The chain of editions of one tournament type, used for Defending Champions, is called a **Lineage** and has its own entry with that work. A Series bowler is not the same as a Defending Champion.
+**Series** here means the Vincent Hall competition only. The chain of editions of one tournament type, used for Defending Champions, is built from each tournament's **Previous Tournament**. (In tournament money, **Lineage** means what NEBA pays a bowling center for games bowled; see the Tournament Portal design guide, D-60.) A Series bowler is not the same as a Defending Champion.
 
 **Rules basis**: the posted 2025 Series rules (the reference instance), the special tournament committee (which sets the prize amounts together with the sponsor), and USBC rules, which outrank tournament rules. The Tournament Rules do not yet cover the Series.
 
@@ -2603,6 +2603,8 @@ Not the Vincent Hall Memorial Series (formerly the Paul Forry Memorial Cup). Cup
 ### Credit
 
 **Definition**: A non-cash award applied as a discount toward a future tournament entry fee. Credits may be earned by achieving a qualifying score above a defined threshold without advancing to Finals, or may be granted by the Tournament Director at their discretion.
+
+**Note**: NEBA no longer gives credits. The term stays for past season stats.
 
 **In Code**: `BowlerSeasonStats.Credits`
 

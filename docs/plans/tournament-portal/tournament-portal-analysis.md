@@ -28,7 +28,7 @@ Read for this document:
 | Management Portal plan and design README | branch `293-feature-management-portal-layout-navigation-and-access`, read 2026-12-01 |
 | tournament-director (Megabucks) | `main` at `0feb4e1` |
 
-The TD's Excel reports have not been seen yet, so section 8 is a placeholder.
+The TD's Excel workbook was reviewed on 2026-12-02. Section 8 is out of date: the [design guide](../../design/tournament-portal/README.md) (D-59 to D-73) and tickets #313 and #315 to #320 replace it. NEBA no longer gives credits (D-67), so the credit rows below are history.
 
 ## Contents
 
@@ -489,7 +489,7 @@ To discuss: one person paying for everyone; a team with a place open at squad ti
 
 ## 8. Reports and lineage
 
-> **Still waiting on the TD's Excel files (as of 2026-12-01).** When the Tournament Portal tickets are written, check whether they have arrived. If so, review them and incorporate them. If not, the Reports ticket stays blocked; nothing else waits for it.
+> **Superseded on 2026-12-02.** The TD's workbook was reviewed. See the [design guide](../../design/tournament-portal/README.md)'s Reports section and decisions D-59 to D-73. Lineage keeps its name (D-60); the rename suggested below was not taken.
 
 For each file, record:
 

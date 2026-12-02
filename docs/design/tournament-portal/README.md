@@ -5,7 +5,7 @@ The guide for the Tournament Portal across its releases. It says what belongs in
 | | |
 | --- | --- |
 | Started | 2026-12-01 |
-| Last revised | 2026-12-01 |
+| Last revised | 2026-12-02 |
 | Status | Design. Nothing is built |
 | Next | v1.6.0, in #305 and its sub-issues |
 
@@ -35,6 +35,7 @@ Decided (D-3, D-28). Ask in order and stop at the first yes:
 | 2 | Is it part of running the event: its setup, check-in, lanes, scores, finals, closing out? | Tournament Portal |
 | 3 | Does it describe the tournament to bowlers? | Public page, edited there by permission |
 
+- **Rule of thumb: if it can be done without a tournament ID, it does not belong in the Tournament Portal** (D-61). 1099s cover every tournament. Adding a bowler could happen at a tournament's desk, but it can be done without one, so it belongs in the Management Portal, and the portal may link to it.
 - **Public pages show running data and never change it.** A lane assignment or a score is one fact with two views: staff change it in the portal, and bowlers see it on the public page.
 - Content that bowlers read, such as a name, date, logo or sponsor, is still edited on the public page (D-5). Hall of Fame photos stay on theirs, and editing a Series may move to the Management Portal later (D-58).
 - **The same action never lives in both places.**
@@ -56,7 +57,12 @@ Where the main pieces go. What is not in the decision log is proposed.
 | Cuts, seeding, roll call, high out of money | Tournament Portal |
 | Prize fund and points | Tournament Portal (D-24) |
 | Completing or truncating a tournament, and corrections afterward | Tournament Portal |
-| Reports on one tournament | Tournament Portal |
+| Reports on one tournament | Tournament Portal (#316 to #320) |
+| Lineage rate, trophy donation, added money received, expense overrides | Tournament Portal (D-60, D-70) |
+| Tournament artifacts: reports and uploaded files | Tournament Portal; public ones also on the public page (D-62) |
+| Expense amounts per entry for the season | Management Portal (D-70) |
+| Bowler fines: giving, changing, deleting, waiving, and payment at a tournament | Tournament Portal (D-76, D-81) |
+| The list of fines, bowler fines for a year, and payment between tournaments | Management Portal (D-75, D-76) |
 | Bowlers, memberships, credits outside a tournament, tax forms | Management Portal |
 
 ### Why a separate portal
@@ -92,6 +98,7 @@ The address is decided (D-20), and so is the way in: an "Open in Tournament Port
   /finals                            cuts, projection, roll call, seeding, high out of money
   /prize-fund                        amounts
   /close-out                         points, checklist, complete or truncate
+  /fines                             fines given or paid here, and unpaid fines of bowlers registered
   /reports                           reports on this tournament
 ```
 
@@ -208,7 +215,7 @@ Proposed, for several people entering scores while some are offline:
 | A bowler was removed or did not finish | Held for review |
 | The squad or tournament was completed | Held for review, never dropped and never applied without anyone knowing |
 
-Proposed, for check-in, in order: a hotspot; then retrying, with a printed list; and only if those fail, one device that holds the squad's desk while offline, with no credits or new memberships until it reconnects.
+Proposed, for check-in, in order: a hotspot; then retrying, with a printed list; and only if those fail, one device that holds the squad's desk while offline, with no new memberships until it reconnects.
 
 Open: Q-19 to Q-23.
 
@@ -231,15 +238,15 @@ Proposed: each area has one permission that opens it, each action checks its own
 | Entering scores | Yes | Yes | Open | Yes |
 | Importing or repairing scores | Yes | Yes | | |
 | Finals | Yes | Yes | | Open |
-| High out of money credits | Yes | Yes | | |
 | Closing out | Yes | Yes | | |
 | Corrections after completion | | Yes | | |
-| Reports | Yes | Yes | | |
+| Reports and money: lineage, financial report, prize list, USBC (decided, D-71; Admin and Webmaster too) | Yes | Yes | | |
 | Lane pattern library (Management Portal) | Open | Yes | | |
+| Fines, one permission for each action (decided, D-80; Admin and Webmaster too) | Yes | Yes | | |
 
 - Desk helper and score helper would be new roles.
 - A score helper sees the overview and the scores area only. The overview shows nothing private or financial.
-- A desk helper takes the entry fee, so "no finance" cannot mean no money. It can mean no reversals, no credits and no financial reports.
+- A desk helper takes the entry fee, so "no finance" cannot mean no money. It can mean no reversals and no financial reports.
 - Whether a helper's permission covers every tournament or one is open (Q-17, #306's Q2).
 
 ### Working beside the management software
@@ -261,10 +268,18 @@ Proposed: each area has one permission that opens it, each action checks its own
 | #309 | Registrations and lane assignments from the management software |
 | #310 | Live lane assignments on the tournament page |
 | #311 | Squad scores and cut lines on the tournament page |
+| #313 | Tournament artifacts: reports and uploaded files, public or staff only |
+| #315 | Finalists and match play from the management software, read only |
+| #316 | Lineage statement for the center |
+| #317 | Prize and award list |
+| #318 | Tournament financial report (depends on fines, #321) |
+| #319 | USBC wrap-up |
+| #320 | Cut sheet and match play bracket |
+| #321 | Fines |
 
-**Included:** the portal and its first area, the lane pattern and its reveal; registrations and lane assignments from the management software; live lane assignments for every format, with no team grouping; squad scores and squad cut lines for the singles formats, with no live update.
+**Included:** the portal and its first area, the lane pattern and its reveal; registrations and lane assignments from the management software; live lane assignments for every format, with no team grouping; squad scores and squad cut lines for the singles formats, with no live update; tournament artifacts; finalists and matches from the management software; fines; the reports that replace the Tournament Director's workbook (D-59). If some of them do not fit, they move to a later release then.
 
-**Not included:** checking bowlers in, assigning lanes or entering scores on the website; the prize fund; offline use; teams; Baker scores; any cut but the squad cut; finals and match play; the lane pattern library's own page.
+**Not included:** checking bowlers in, assigning lanes or entering scores on the website; the prize fund; offline use; teams; Baker scores; working out cuts other than the squad cut, or running finals and match play, on the website; the lane pattern library's own page.
 
 ## Later order of work
 
@@ -274,7 +289,7 @@ Proposed. Steps 1 to 6 are useful by themselves. Steps 7 to 9 move together, unl
 | --- | --- |
 | 1 | Lane pattern library in the Management Portal. Any time after #293 |
 | 2 | v1.6.0 |
-| 3 | Portal setup, prize fund, reports. A setting the management software still edits shows read only |
+| 3 | Portal setup, prize fund. A setting the management software still edits shows read only |
 | 4 | Standings, and live updates for squad scores |
 | 5 | Cuts and seeding worked out beside the management software, with differences reported to staff |
 | 6 | Bowlers, memberships and credits in the Management Portal |
@@ -287,9 +302,17 @@ Open issues that touch this work: #81 (reverse a team forfeit), #123 (tournament
 
 ### Reports
 
-**The Tournament Director's Excel reports have not arrived (as of 2026-12-01).** When they do, they will be reviewed and worked into the portal tickets (D-29, Q-6, #305's Q1). Until then the reports work waits, and nothing else does.
+The Tournament Director's workbook was reviewed on 2026-12-02 (D-59). The reports are built around what each recipient gets, not the workbook's tabs:
 
-Do not call the number of games the center bills for "Lineage". The [ubiquitous language](../../ubiquitous-language.md) uses that word for the editions of one tournament. A name is open (Q-30).
+| Recipient | Gets | Ticket |
+| --- | --- | --- |
+| Bowling center | Lineage statement, with its payment | #316 |
+| Bowlers | Prize and award list, tournament financial report, cut sheet and bracket | #317, #318, #320 |
+| USBC, within 30 days | Financial report figures, prize list, participation report, SMART list | #319 |
+
+- **Lineage** is what NEBA pays the center for games bowled: both the rate for one bowler's game and the total owed (D-60).
+- Reports are saved as tournament artifacts (D-62) and printed as PDFs made with QuestPDF (D-63, [ADR-0012](../../adr/0012-questpdf-for-printed-reports.md)).
+- Fines (#321) come before the financial report (#318).
 
 ## Open questions
 
@@ -310,6 +333,7 @@ Each is an unchecked box in its ticket.
 | Q-54 | What shows for a squad where only some bowlers have every game because the import is not finished? | #311's Q4 |
 | Q-55 | Do past tournaments of a type no longer offered show squad scores? | #311's Q5 |
 | Q-56 | What do the create and edit pages offer while the portal's feature flag is off? | #307's Q5 |
+| Q-57 | Walk through USBC's portal: what it shows and asks for, and what changes so the website's figures agree (including the $67.65 prize fee per entry) | #319's Q1 |
 
 Three more are only in the tickets: the names of the areas and permissions and who holds them (#306's Q1), whether a permission covers one tournament (#306's Q2, also Q-17), and whether past tournaments' registrations come over (#309's Q4).
 
@@ -317,7 +341,6 @@ Three more are only in the tickets: the names of the areas and permissions and w
 
 | # | Question |
 | --- | --- |
-| Q-6 | Review the Tournament Director's Excel files when they arrive (D-29) |
 | Q-8 | A way to opt out of showing a name, and whether youth names should show (D-25) |
 | Q-42 | The points pattern, written down |
 | Q-45 | Teams come over after v1.6.0 (D-43). When, and how does that fit the new team check-in? |
@@ -329,9 +352,9 @@ Three more are only in the tickets: the names of the areas and permissions and w
 | --- | --- |
 | Q-11 | One page or two, from mockups of both |
 | Q-12 | What the check-in window does, step by step |
-| Q-13 | How reservations work, and whether a third-party feed is real and near |
+| Q-13 | How reservations work, and whether a third-party feed is real and near. Pinwheel already takes pre-paid entries (D-69) |
 | Q-14 | How does a team check in? Who may break or change a team? |
-| Q-15 | How is payment taken, and are the amount and method recorded? What are the refund rules? |
+| Q-15 | How is payment taken, and are the amount and method recorded? What are the refund rules? Registrations already record pre-paid and NEBA-paid entries (D-69) |
 | Q-16 | May Invitational bowlers with fewer than three results be checked in? |
 | Q-17 | Does a helper's permission cover every tournament or one? |
 | Q-18 | Write changes back to the management software, or move check-in through completion together? |
@@ -351,15 +374,12 @@ Three more are only in the tickets: the names of the areas and permissions and w
 
 | # | Question |
 | --- | --- |
-| Q-24 | Are ratios, entry points and finals tiers set per tournament, or fixed by type and season? If fixed, they are rules and not fields |
+| Q-24 | Are entry points set per tournament, or fixed by type and season? Finals tiers and side cut ratios are settled (D-64) |
 | Q-25 | Prize fund: by place, side cut, or both? Who sets it, and when? How do ties and added money work? |
-| Q-26 | Do the $75 and 5 point high qualifier bonus, the ball for first out and the $50 high game credit stay fixed? |
 | Q-27 | Is the projected cut public? |
 | Q-28 | Later (D-23): how are match play, double elimination (Masters), round robin (Invitational), Baker and step ladder modeled? |
 | Q-29 | What may be corrected after completion, by whom, and do results, stats, Series and 1099 totals follow? |
-| Q-30 | Games billed by the center: definition, who records it, what the center is sent, and a name that does not clash |
-| Q-31 | Does "bracket and side cut management" mean the Senior and Women side cuts, or money side pots and brackets? |
-| Q-52 | Guaranteed finals spots: where to store them. Masters always has 16. The Tournament of Champions has at least 16 finalists (D-57), with the normal squad cut. The Invitational guarantees the top bowlers in points at the time, and how many needs confirming |
+| Q-52 | Guaranteed finals spots: where to store them. Masters always has 16. The Tournament of Champions has at least 16 finalists (D-57, D-65), with the normal squad cut. The Invitational guarantees the top bowlers in points at the time, and how many needs confirming |
 
 ### Any time
 
@@ -432,3 +452,27 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-56 | 2026-12-01 | A paid entry counts toward the cut, even one who did not finish or has no scores. A refunded entry does not | PO. Settles part of Q-47 |
 | D-57 | 2026-12-01 | The Tournament of Champions has at least 16 finalists. More entries move it to a higher tier: 81 entries would make 24 finalists | PO. Refines D-48 |
 | D-58 | 2026-12-01 | Editing Hall of Fame photos stays where it is. Editing a Series may move to the Management Portal | PO. Refines D-28. The Series move is not planned |
+| D-59 | 2026-12-02 | The Tournament Director's workbook is replaced by reports built around what the center, bowlers and USBC each get: #313 and #315 to #320, all in v1.6.0 for now. Data the website holds or can work out is never typed again | PO. Settles Q-6, fulfils D-29 and #305's Q1 |
+| D-60 | 2026-12-02 | Lineage is what NEBA pays the center for games bowled: the rate for one bowler's game, and the total. Games bowled = qualifying games bowled + finals games bowled; games not finished, roll-offs and forfeits are not billed. The rate and the trophy donation (default $50) are set for each tournament in the portal | PO. Settles Q-30. The glossary's earlier use of Lineage for the chain of editions became Previous Tournament |
+| D-61 | 2026-12-02 | If something can be done without a tournament ID, it does not belong in the Tournament Portal. 1099s and adding bowlers are Management Portal work | PO. Refines D-3 |
+| D-62 | 2026-12-02 | Tournament artifacts: files kept for one tournament, made by the portal or uploaded (PDF, Word, Excel, images). Each has a display name and is public or staff only, file by file. Making a report again replaces it, with no history. The workbook printouts already made are uploaded for past tournaments | PO |
+| D-63 | 2026-12-02 | Printed reports are PDFs made with QuestPDF (ADR-0012) | PO |
+| D-64 | 2026-12-02 | Finalists are set by entries so that at worst 1 in 5 advance (80 entries take 16, 81 take 24). Each tournament side cut stores its own ratio, 1 in 7 today. A side-cut bowler who advances another way still takes a side cut spot | PO. Settles part of Q-24 |
+| D-65 | 2026-12-02 | Senior / Women finals work as singles. Tournament of Champions matches are two games, single elimination, on total | PO. Refines D-57 |
+| D-66 | 2026-12-02 | Finalists and matches come over read only from the management software in v1.6.0 (#315), for tournaments bowled after release. Past finals come later with a port plan, and until then the uploaded printouts are the record. Team brackets wait for teams; team results show partners by shared place | PO. Refines D-23 and D-31 |
+| D-67 | 2026-12-02 | NEBA no longer gives credits, including high game out of the money credits | PO |
+| D-68 | 2026-12-02 | Side prizes: high qualifier ($75, and 5 points already counted in the result's points), high side-cut score out of the money, balls by score and by raffle, and a ball to the first bowler out of the money. Amounts are set for each tournament in the portal. A youth bowler's prize goes to SMART unless staff mark that they have gone adult | PO. Settles Q-26 |
+| D-69 | 2026-12-02 | Registrations record an entry NEBA pays for (counted at the entry fee), an entry pre-paid through Pinwheel, the membership bought at check-in, and USBC's participation fee for a non-member (#309) | PO. Informs Q-13, Q-15 and Q-44 |
+| D-70 | 2026-12-02 | Expenses per entry (Invitational prize fund, salaries for the Tournament Director and manager, technology, general fund) are set for the season in the Management Portal and can change for one tournament. Added money received starts from the tournament page and can be overridden. A tournament's income and expenses are public | PO |
+| D-71 | 2026-12-02 | The money and report permissions are held by Tournament Directors, Managers, Admins and Webmasters | PO |
+| D-72 | 2026-12-02 | "Bracket and side cut management" meant the Senior / Super Senior / Women side cuts and the finals bracket (#315) | PO. Settles Q-31 |
+| D-73 | 2026-12-02 | The website is where staff fill in USBC's portal from. Submitting the USBC report on the website saves the files sent to USBC as tournament artifacts. Checking prize lists against USBC Rule 308 is a possible backlog item | PO |
+| D-74 | 2026-12-02 | The financial report's other income line covers fines only (#321). Name tags, shirts and other income are left out, and the ambassador program has ended. Replaces the planned fines and other income module | PO |
+| D-75 | 2026-12-02 | Fines are a list kept in the Management Portal, each with a name and default amount, starting with Incomplete scoresheet $10, Improper shirt $10 and Conduct $25. The Tournament Director decides the amount of each bowler fine. No change of price for one tournament | PO |
+| D-76 | 2026-12-02 | A bowler fine records the bowler, fine, amount, optional note, the tournament where given (required) and optionally the squad. Payment is in full, in cash, with a date and the tournament and squad where paid; it may differ from where given, or be between tournaments. Fines outside a tournament wait for a real case | PO |
+| D-77 | 2026-12-02 | A bowler fine entered by mistake is deleted; one the bowler is let off is waived with a reason. Both apply only to unpaid fines, even after completion. A complete tournament takes no new fines or payments; an older debt that turns up is added by script | PO |
+| D-78 | 2026-12-02 | Only paid fines are income, at the tournament and squad where paid, with a Finals line in the cash check. They go to the general fund. The public report shows one Fines total with no names | PO |
+| D-79 | 2026-12-02 | A bowler with an unpaid fine cannot enter a tournament. Enforced when check-in moves to the website; until then the portal lists unpaid fines of bowlers registered | PO |
+| D-80 | 2026-12-02 | Each fine action has its own permission, held by Tournament Directors, Managers, Admins and Webmasters | PO. Refines D-53 and D-71 |
+| D-81 | 2026-12-02 | Bowler fines are changed, deleted and waived in the Tournament Portal, also after the tournament is complete, since they relate to tournaments. Fines outside a tournament are discussed if ever allowed | PO. Settles Q-58 |
+| D-82 | 2026-12-02 | A fine can be paid at a Truncated tournament. A Cancelled tournament takes no fines or payments, since no one is there | PO. Settles Q-59 |
