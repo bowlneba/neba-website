@@ -504,7 +504,7 @@ public sealed class NewBowlerSyncJobTests(AppDbContextFixture fixture, LegacySql
         var job = CreateJob(notifier: notifier);
 
         // Act
-        var act = () => job.SyncAsync(7, ct);
+        Task act() => job.SyncAsync(7, ct);
 
         // Assert
         await Should.ThrowAsync<InvalidOperationException>(act);

@@ -11,6 +11,7 @@ using Hangfire;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
@@ -224,7 +225,7 @@ internal sealed class UpdateBowlerSyncJob(
             await db.Set<Bowler>().AddAsync(created.Value.Bowler, ct);
             await db.SaveChangesAsync(ct);
 
-            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
 
             return;
         }
@@ -240,7 +241,7 @@ internal sealed class UpdateBowlerSyncJob(
                 await db.SaveChangesAsync(ct);
             }
 
-            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
 
             return;
         }
@@ -254,7 +255,7 @@ internal sealed class UpdateBowlerSyncJob(
         }
 
         // Cleared even when nothing changed: a retry after a save that never reached this line finds nothing to change.
-        await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+        await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
     }
 
     private async Task SaveUpdateAsync(Bowler existing, LegacyBowlerRow row, CancellationToken ct)
@@ -274,7 +275,7 @@ internal sealed class UpdateBowlerSyncJob(
         catch (DbUpdateException)
         {
             await db.SaveLegacyDeceasedMarkAloneAsync(row, ct);
-            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
 
             // The rest of the row is still unsaved, so the job must fail and retry.
             throw;

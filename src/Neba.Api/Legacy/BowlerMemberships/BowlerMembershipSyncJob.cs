@@ -7,6 +7,7 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
@@ -215,7 +216,7 @@ internal sealed class BowlerMembershipSyncJob(
 
         if (bowlerCreated)
         {
-            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
         }
     }
 

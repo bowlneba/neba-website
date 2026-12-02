@@ -5,6 +5,7 @@ using Dapper;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
@@ -71,7 +72,7 @@ internal sealed class BowlerWeeklySyncJob(
         {
             // Cleared even when this run changed nothing or stops part way: an earlier run may have saved
             // rows and stopped before clearing, and its retry finds them already current.
-            await cache.RemoveByTagAsync("neba:bowlers", token: CancellationToken.None);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: CancellationToken.None);
         }
 
         logger.LogBowlerWeeklySyncCompleted(rows.Count, created, updated, unchanged, failedLegacyIds.Count);

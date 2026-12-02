@@ -59,7 +59,7 @@ public sealed class BowlerApplyLegacyUpdateTests
             gender: Gender.Male,
             dateOfBirth: new DateOnly(1980, 1, 1));
         var row = LegacyBowlerRowFactory.Create(
-            firstName: "David \"Dave\"", lastName: "Smith", middleInitial: "M", suffix: "Jr", gender: 1, dateOfBirth: Unspecified1990);
+            firstName: "David \"Dave\"", middleInitial: "M", lastName: "Smith", suffix: "Jr", gender: 1, dateOfBirth: Unspecified1990);
 
         // Act
         var result = bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
@@ -620,10 +620,10 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
 
     private const string SavedText = "123 MAIN ST, HARTFORD, CT 06103";
 
-    private async Task<Bowler> ReloadAsync(int legacyId)
+    private Task<Bowler> ReloadAsync(int legacyId)
     {
         _dbContext.ChangeTracker.Clear();
-        return await _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(b => b.LegacyId == legacyId, TestContext.Current.CancellationToken);
+        return _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(b => b.LegacyId == legacyId, TestContext.Current.CancellationToken);
     }
 
     private static Address WebsiteAddress(bool coordinates = true)
@@ -822,7 +822,7 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         var job = CreateJob(notifier: notifier);
 
         // Act
-        var act = () => job.SyncAsync(7, ct);
+        Task act() => job.SyncAsync(7, ct);
 
         // Assert
         await Should.ThrowAsync<InvalidOperationException>(act);
@@ -982,7 +982,7 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await InsertLegacyBowlerAsync(7, state: "XX", street: "1 A St", city: "B", zip: "06103");
+        await InsertLegacyBowlerAsync(7, street: "1 A St", city: "B", state: "XX", zip: "06103");
         var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
         notifier
             .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
@@ -990,7 +990,7 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         var job = CreateJob(notifier: notifier);
 
         // Act
-        var act = () => job.SyncAsync(7, ct);
+        Task act() => job.SyncAsync(7, ct);
 
         // Assert
         await Should.ThrowAsync<InvalidOperationException>(act);

@@ -6,6 +6,7 @@ using Dapper;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Database;
 using Neba.Api.Discord;
@@ -286,7 +287,7 @@ internal sealed class BowlerMembershipWeeklySyncJob(
 
         if (bowlerCreated)
         {
-            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
         }
 
         return counts;

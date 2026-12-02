@@ -203,7 +203,7 @@ internal sealed class EditTournamentCommandHandler(
         if (championDetailsChanged)
         {
             await cache.RemoveByTagAsync("neba:tournaments:champions", token: cancellationToken);
-            await cache.RemoveByTagAsync("neba:bowlers", token: cancellationToken);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: cancellationToken);
         }
 
         // Season stat minimums count stats-eligible tournaments, so flipping eligibility or moving a

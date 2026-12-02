@@ -511,7 +511,7 @@ public sealed class AddressTests
         // Arrange
 
         // Act
-        var act = () => Address.CreateRegionOnly((UsState)null);
+        static void act() => Address.CreateRegionOnly((UsState)null);
 
         // Assert
         Should.Throw<ArgumentNullException>(act);
@@ -523,7 +523,7 @@ public sealed class AddressTests
         // Arrange
 
         // Act
-        var act = () => Address.CreateRegionOnly((CanadianProvince)null);
+        static void act() => Address.CreateRegionOnly((CanadianProvince)null);
 
         // Assert
         Should.Throw<ArgumentNullException>(act);

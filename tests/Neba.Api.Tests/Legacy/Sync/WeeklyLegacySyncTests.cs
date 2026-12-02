@@ -623,10 +623,10 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         return notifier;
     }
 
-    private async Task<Bowler> ReloadSingleAsync()
+    private Task<Bowler> ReloadSingleAsync()
     {
         _dbContext.ChangeTracker.Clear();
-        return await _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        return _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact(DisplayName = "SyncAsync should read a deceased row updated before the since value and mark the bowler")]
@@ -693,7 +693,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var websiteName = NameFactory.Create(firstName: "Robert", middleName: "James", lastName: "Original");
+        var websiteName = NameFactory.Create(firstName: "Robert", lastName: "Original", middleName: "James");
         await SeedExistingBowlerAsync(1, name: websiteName, gender: Gender.Male, emailAddress: EmailAddressFactory.Create());
         await InsertLegacyBowlerAsync(
             1, OldTimestamp, firstName: "Bob", lastName: "Different", gender: 1, usbcId: "4821-09317", deceased: true);

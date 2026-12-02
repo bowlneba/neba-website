@@ -80,17 +80,14 @@ internal static partial class LegacyContactMapping
         ArgumentNullException.ThrowIfNull(row);
 
         var code = StateCode(row.State);
-        if (code is null || IsStandIn(row.Zip))
+        return code switch
         {
-            return null;
-        }
-
-        if (UsState.TryFromValue(code, out var state))
-        {
-            return Address.CreateRegionOnly(state);
-        }
-
-        return CanadianProvince.TryFromValue(code, out var province) ? Address.CreateRegionOnly(province) : null;
+            null => null,
+            _ when IsStandIn(row.Zip) => null,
+            _ when UsState.TryFromValue(code, out var state) => Address.CreateRegionOnly(state),
+            _ when CanadianProvince.TryFromValue(code, out var province) => Address.CreateRegionOnly(province),
+            _ => null
+        };
     }
 
     public static LegacyEmailRead ReadEmail(LegacyBowlerRow row)
