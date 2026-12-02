@@ -7,12 +7,14 @@ internal static class ReturnUrlValidator
     // Rejects protocol-relative ("//evil.com"), backslash-based ("\/evil.com"), and absolute URLs,
     // which would otherwise let a crafted `?ReturnUrl=` redirect a logged-in user off-site after login.
     // Leading "/\" is normalized to "//" by some browsers and treated as protocol-relative.
+    // Browsers also drop tabs and line breaks from a URL, so "/<tab>/evil.com" becomes "//evil.com".
     public static string GetSafeReturnUrl(string? returnUrl)
     {
         return !string.IsNullOrWhiteSpace(returnUrl)
             && returnUrl.StartsWith('/')
             && !returnUrl.StartsWith("//", StringComparison.Ordinal)
             && !returnUrl.Contains('\\', StringComparison.Ordinal)
+            && !returnUrl.Any(char.IsControl)
             ? returnUrl
             : "/";
     }
