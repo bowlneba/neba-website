@@ -388,7 +388,7 @@ public sealed class AccountMenuTests : IDisposable
 
         // Assert
         var link = cut.Find("a[href='/management']");
-        link.TextContent.ShouldBe("Management");
+        link.TextContent.ShouldBe("Management Portal");
         link.GetAttribute("data-enhance-nav").ShouldBe("false");
         cut.FindAll("a.account-dropdown-link")[0].ShouldBe(link);
     }
