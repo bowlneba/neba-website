@@ -90,4 +90,16 @@ public sealed class SeriesAdvancementErrorsTests
         SeriesAdvancementErrors.StageNotSurvivor.Type.ShouldBe(ErrorType.Validation);
         SeriesAdvancementErrors.SquadNotInTournament.Type.ShouldBe(ErrorType.Validation);
     }
+
+    [Fact(DisplayName = "BowlerNotSelectable should be a Validation error with the message \"This bowler cannot be chosen.\"")]
+    public void BowlerNotSelectable_ShouldBeValidationWithNeutralMessage()
+    {
+        // Arrange & Act
+        var error = SeriesAdvancementErrors.BowlerNotSelectable;
+
+        // Assert
+        error.Type.ShouldBe(ErrorType.Validation);
+        error.Code.ShouldBe("Series.Bowler.NotSelectable");
+        error.Description.ShouldBe("This bowler cannot be chosen.");
+    }
 }

@@ -197,7 +197,7 @@ These work while the list is Computed. An Official list rejects them: run a conf
 ### Add a bowler to the point list
 
 1. Open the point list and click **Add bowler**.
-2. Type at least three letters of the name and pick the bowler. Bowlers already in the field are not listed.
+2. Type at least three letters of the name and pick the bowler. Bowlers already in the field are not listed. Bowlers who have died are not listed.
 3. Type their Bowler of the Year points and a reason.
 4. Click **Add bowler**.
 
@@ -233,7 +233,7 @@ Every override needs a reason. The reason can be up to 500 characters, and other
 Use this to put a bowler in the field who did not qualify by place.
 
 1. Open the tournament and click **Add bowler**.
-2. Pick a bowler. The list holds bowlers with a result in this tournament, whatever their place or membership. Bowlers already in the field are not listed.
+2. Pick a bowler. The list holds bowlers with a result in this tournament, whatever their place or membership. Bowlers already in the field are not listed. Bowlers who have died are not listed.
 3. Type a reason.
 4. Click **Add bowler**.
 

@@ -1,16 +1,27 @@
 using ErrorOr;
 
+using Microsoft.EntityFrameworkCore;
+
+using Neba.Api.Database;
+using Neba.Api.Features.Series.Domain;
 using Neba.Api.Messaging;
 
 namespace Neba.Api.Features.Series.ReplaceFinalist;
 
 internal sealed class ReplaceFinalistCommandHandler(
-        SeriesAdvancement advancement, ILogger<ReplaceFinalistCommandHandler> logger)
+        AppDbContext appDbContext, SeriesAdvancement advancement, ILogger<ReplaceFinalistCommandHandler> logger)
     : ICommandHandler<ReplaceFinalistCommand, Updated>
 {
     public async Task<ErrorOr<Updated>> HandleAsync(ReplaceFinalistCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+
+        // The rail still lists deceased bowlers (hiding them is a UI follow-up), so refuse here, before the Series lock.
+        if (await appDbContext.Bowlers.AnyAsync(
+                bowler => bowler.Id == command.IncomingBowlerId && bowler.IsDeceased, cancellationToken))
+        {
+            return SeriesAdvancementErrors.BowlerNotSelectable;
+        }
 
         var result = await advancement.RunWithoutFactsAsync(
             command.SeriesId,

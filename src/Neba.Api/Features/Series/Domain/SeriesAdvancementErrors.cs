@@ -225,4 +225,9 @@ internal static class SeriesAdvancementErrors
     public static readonly Error OutcomeInvalid = Error.Validation(
         code: "Series.SurvivorOutcome.Invalid",
         description: "A block total cannot be negative, and an advancing bowler needs one.");
+
+    /// <summary>A pick of a bowler who can never be chosen (deceased). Neutral wording: the reason is not shown.</summary>
+    public static readonly Error BowlerNotSelectable = Error.Validation(
+        code: "Series.Bowler.NotSelectable",
+        description: "This bowler cannot be chosen.");
 }
