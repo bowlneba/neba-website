@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Auditing;
 using Neba.Api.Database;
-using Neba.Api.Discord;
 using Neba.Api.Database.Interceptors;
+using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy.Bowlers;
 using Neba.TestFactory.Attributes;
