@@ -60,12 +60,12 @@ A Finale in a Series with no Placement tournament cannot be run here. The sectio
 Use this when a finalist cannot bowl.
 
 1. Click **Replace** next to the finalist.
-2. The best-placed bowler below the cut is already chosen. Pick another if needed.
+2. The best-placed bowler below the cut is already chosen. Pick another if needed. Bowlers who have died are not listed.
 3. Read what moves, then click **Replace finalist**.
 
 ![The Replace pop-up](images/series-payouts/replace.png)
 
-The two bowlers swap position. A saved payout stays with its position, so it moves to the other bowler. A finishing order you entered is cleared. Swap the same two back to undo. You cannot replace a finalist once the Finale is official.
+The two bowlers swap position. A saved payout stays with its position, so it moves to the other bowler. A finishing order you entered is cleared. Swap the same two back to undo, unless the bowler you replaced has died. You cannot replace a finalist once the Finale is official.
 
 ### Enter the finishing order
 

@@ -21,7 +21,8 @@ internal static class SeriesPositionDtoFactory
         int? finalePosition = null,
         PayoutStep? settledBy = null,
         decimal? prizeAmount = null,
-        decimal? paidAmount = null)
+        decimal? paidAmount = null,
+        bool canBeChosen = true)
         => new(bowlerId ?? BowlerId.New(), bowlerName ?? ValidBowlerName, position ?? ValidPosition, bowled ?? ValidBowled, isFinalist)
         {
             ComputedPosition = computedPosition ?? position ?? ValidPosition,
@@ -29,6 +30,7 @@ internal static class SeriesPositionDtoFactory
             SettledBy = (settledBy ?? PayoutStep.Placement).ToString(),
             PrizeAmount = prizeAmount,
             PaidAmount = paidAmount,
+            CanBeChosen = canBeChosen,
         };
 
     /// <summary>Positions 1..count, each a new bowler.</summary>

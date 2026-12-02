@@ -56,7 +56,7 @@ When two parts disagree: the decisions win, then the Phase 1 notes, then the cod
 
 - **Commit 3:** Docker running (integration tests). The audit inventory snapshot gains 11 rows; review the received file, then accept it (rename `.received.txt` to `.verified.txt`). Check the generated migration against the list under "Migration `AddBowlerContactAndDeceased`" and stop if any check fails.
 - **Commits 4, 6, 7:** Docker running; the legacy tests start a SQL Server container.
-- **After commit 10:** run the whole suite, then open the follow-up issue described in Phase 2.
+- **After commit 10:** run the whole suite. The replace-a-finalist follow-up is done; see Phase 2.
 
 ### Commit to section map
 
@@ -1922,7 +1922,6 @@ The website reads only. No change to the Software's database schema or to the we
 
 ### Deferred
 
-- Hiding deceased bowlers from the replace-a-finalist list (UI follow-up issue; the handler already refuses).
 - Marking a bowler deceased on the website, and what it clears beyond this plan.
 - A website search for adding a Hall of Famer.
 - `Scripts/Merge Bowler.sql` in the Software, which neither the timestamp nor the adapter sees (#131).
@@ -1951,7 +1950,7 @@ The website reads only. No change to the Software's database schema or to the we
 | Series page, point list **Add** search (`SeriesDetail.PointsList.razor.cs`) | Same | Same endpoint |
 | Tournament page, Invitational **Eligible bowlers** (`EligibleBowlers.razor`) | Deceased bowlers leave the list (at once after the post-import cache clear; otherwise within the one-day cache expiry or the next bowler sync) | `ListEligibleBowlers` leaves them out |
 | Series page, stage override **Add** (`StageOverrideModal.razor`) | Deceased bowlers leave the choices | `ListStageResults` leaves them out |
-| Series page, **Replace** a finalist (`FinaleReplaceModal.razor`) | A deceased bowler is still listed; choosing one shows "Couldn't replace the finalist: This bowler cannot be chosen." | The modal already shows the first error's description in a `NebaAlert` |
+| Series page, **Replace** a finalist (`FinaleReplaceModal.razor`) | Deceased bowlers leave the choices | Changed after commit 10; see "Replace-a-finalist choices" |
 
 ### Help docs
 
@@ -1959,9 +1958,13 @@ The website reads only. No change to the Software's database schema or to the we
 - `docs/help/series-advancement.md`, "Add a bowler to the point list" and the stage override section: one sentence each, "Bowlers who have died are not listed."
 - No change to public help (`check-team-eligibility.md`, `invitational-eligibility.md`): the public pages say nothing about deceased bowlers, and the mark is never public.
 
-### Follow-up issue (not in this release)
+### Replace-a-finalist choices
 
-Hide deceased bowlers from the replace-a-finalist choices instead of refusing after the pick. That needs an admin-only flag on the advancement data (`GET /series/{id}/advancement`, behind `CanViewSeriesAdvancement`) or a filtered candidates list, plus a `FinaleReplaceModal` change and its bUnit test. Open it as its own issue when this plan merges.
+Built on this branch after commit 10 (product owner, 2026-12-02), so no issue is needed. This replaces the "backend only" statements above for the replace-a-finalist list.
+
+- Each position in `GET /series/{id}/advancement` (behind `CanViewSeriesAdvancement`) has `CanBeChosen`, false for a deceased bowler. The name gives no reason.
+- `FinaleReplaceModal` lists and pre-selects only bowlers who can be chosen, and drops the "Swap the same two back" line when the outgoing finalist cannot be chosen.
+- The server refusal stays, for a page loaded before the mark arrived.
 
 ## Commit plan
 
@@ -2036,4 +2039,4 @@ Each commit builds and passes its own tests (`dotnet build`, then the tests name
     - `docs/learnings/backend.md` ("Deceased bowlers" section and table), `CLAUDE.md` (one line under Backend), `docs/ubiquitous-language.md` (Bowler fields and **Deceased** entry)
     - Why: every future bowler search must decide whether deceased bowlers come back, and the glossary must name the new fields.
 
-After commit 10: run the full suite (`dotnet test --filter-trait "Category=Unit"` and `--filter-trait "Category=Integration"`; check each project's summary line, since a project with no matching tests exits 8), then open the follow-up issue for hiding deceased bowlers from the replace-a-finalist list. The LINQPad script and the Software change are not commits on this branch; they use the hand-over prompts after deploy.
+After commit 10: run the full suite (`dotnet test --filter-trait "Category=Unit"` and `--filter-trait "Category=Integration"`; check each project's summary line, since a project with no matching tests exits 8), then see "Replace-a-finalist choices" in Phase 2. The LINQPad script and the Software change are not commits on this branch; they use the hand-over prompts after deploy.

@@ -136,7 +136,7 @@ Confirmed and fixed for `Sponsor.PhoneNumbers`, `Sponsor.TournamentsSponsored`, 
 
 ### Deceased bowlers
 
-`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it. The website returns no address, email or mark from any endpoint (`BowlerContactExposureTests`).
+`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it. The website returns no address, email or mark from any endpoint (`BowlerContactExposureTests`). A staff-only read may say that a bowler cannot be chosen, without the reason.
 
 Every new bowler search or picker must decide whether deceased bowlers come back. Filter by name in the query (`.Where(bowler => !bowler.IsDeceased)`). Do not add a global EF query filter: it would drop deceased bowlers from results, titles and the Hall of Fame. Do not add an `includeDeceased` option to a public endpoint: it would let anyone learn who has died. A future admin search that must show them gets its own protected route.
 
@@ -146,6 +146,7 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | `ListEligibleBowlers` (public Invitational list) | No | Filtered |
 | `ListStageResults` (stage override Add picker) | No | Filtered (`StageResultRowsReader.ReadAsync` only) |
 | `CreateStageOverride` kind Add; `ReplaceFinalist` incoming bowler | No | Refused with 422 `Series.Bowler.NotSelectable` |
+| Replace-a-finalist choices (`GET /series/{id}/advancement`, behind `CanViewSeriesAdvancement`) | No | `CanBeChosen` is false; the page leaves them out. The field says nothing about why |
 | `CreateStageOverride` kind Clear, point list Clear, `ReplaceFinalist` outgoing bowler | Yes | None: removes a bowler already there |
 | `CheckTeamEligibility`, `CreatePointsListOverride` | Yes | None: looks up an ID already chosen |
 | Series advancement (`ReadForTournamentsAsync`, `ReadHistoricalAsync`) | Yes | None: history |

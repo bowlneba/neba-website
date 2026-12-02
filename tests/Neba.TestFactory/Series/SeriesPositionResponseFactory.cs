@@ -21,7 +21,8 @@ public static class SeriesPositionResponseFactory
         int? finalePosition = null,
         string? settledBy = null,
         decimal? prizeAmount = null,
-        decimal? paidAmount = null)
+        decimal? paidAmount = null,
+        bool canBeChosen = true)
         => new()
         {
             BowlerId = bowlerId ?? ValidBowlerId,
@@ -35,6 +36,7 @@ public static class SeriesPositionResponseFactory
             SettledBy = settledBy ?? "Placement",
             PrizeAmount = prizeAmount,
             PaidAmount = paidAmount,
+            CanBeChosen = canBeChosen,
         };
 
     /// <summary>Positions 1..count, each a new bowler.</summary>

@@ -343,7 +343,7 @@ else
         <EditPayoutsModal Model="@_editPayouts" OnClose="@(() => _editPayouts = null)" OnSubmitRequestedAsync="SubmitEditPayoutsAsync" />
 
         <FinaleReplaceModal Outgoing="@_replaceTarget"
-                            Candidates="@(_advancement?.NonFinalists ?? [])"
+                            Candidates="@(_advancement?.ReplacementCandidates ?? [])"
                             HasOrder="@(_advancement?.Finalists.Any(f => f.FinalePosition is not null) == true)"
                             OnClose="@(() => _replaceTarget = null)"
                             OnSubmitRequestedAsync="SubmitReplaceAsync" />

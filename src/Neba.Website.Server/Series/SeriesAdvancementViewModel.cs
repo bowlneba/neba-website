@@ -73,8 +73,9 @@ internal sealed record SeriesAdvancementViewModel
     public IReadOnlyList<PositionViewModel> Finalists
         => [.. Positions.Where(p => p.IsFinalist == true).OrderBy(p => p.PayPosition)];
 
-    public IReadOnlyList<PositionViewModel> NonFinalists
-        => [.. Positions.Where(p => p.IsFinalist == false).OrderBy(p => p.Position)];
+    /// <summary>The bowlers below the cut who may replace a finalist.</summary>
+    public IReadOnlyList<PositionViewModel> ReplacementCandidates
+        => [.. Positions.Where(p => p.IsFinalist == false && p.CanBeChosen).OrderBy(p => p.Position)];
 
     public IReadOnlyList<PositionViewModel> Paid
         => [.. Positions.Where(p => p.PaidAmount is not null).OrderBy(p => p.PayPosition)];
@@ -226,10 +227,11 @@ public sealed record SurvivorOutcomeViewModel(string BowlerId, string BowlerName
 /// <param name="SettledBy">The step that pays this position: see <see cref="PayoutSteps"/>.</param>
 /// <param name="PrizeAmount">The prize amount for the paying position; null when not set.</param>
 /// <param name="PaidAmount">The amount saved for this bowler.</param>
+/// <param name="CanBeChosen">False when the bowler cannot be picked as a replacement finalist.</param>
 public sealed record PositionViewModel(
     string BowlerId, string BowlerName, int Position, bool Bowled, bool? IsFinalist, int? TournamentPlace = null,
     int? ComputedPosition = null, int? FinalePosition = null, string SettledBy = PayoutSteps.Placement,
-    decimal? PrizeAmount = null, decimal? PaidAmount = null)
+    decimal? PrizeAmount = null, decimal? PaidAmount = null, bool CanBeChosen = true)
 {
     /// <summary>The position the prize and any saved payout belong to.</summary>
     public int PayPosition => FinalePosition ?? Position;

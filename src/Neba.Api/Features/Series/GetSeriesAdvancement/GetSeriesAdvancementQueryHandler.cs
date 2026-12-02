@@ -123,6 +123,7 @@ internal sealed class GetSeriesAdvancementQueryHandler(
             {
                 ComputedPosition = p.ComputedPosition,
                 FinalePosition = p.FinalePosition,
+                CanBeChosen = p.CanBeChosen,
                 SettledBy = SeriesPayoutRules.SettledBy(p.Position, finalistCount).ToString(),
                 PrizeAmount = prizes.TryGetValue(p.FinalePosition ?? p.Position, out var amount) ? amount : (decimal?)null,
                 PaidAmount = paid.TryGetValue(p.BowlerId, out var paidAmount) ? paidAmount : (decimal?)null,

@@ -80,6 +80,7 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
                         SettledBy = "Placement",
                         PrizeAmount = 200m,
                         PaidAmount = 175m,
+                        CanBeChosen = true,
                     },
                 ],
                 Finale = new AdvancementFinaleResponse
