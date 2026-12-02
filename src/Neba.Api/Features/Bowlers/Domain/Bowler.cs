@@ -1,6 +1,7 @@
 
 using ErrorOr;
 
+using Neba.Api.Contacts.Domain;
 using Neba.Api.Contracts.Compliance;
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Domain;
@@ -13,9 +14,9 @@ namespace Neba.Api.Features.Bowlers.Domain;
 /// Represents a bowler in the NEBA system. This is an aggregate root entity that encapsulates all information and behavior related to a bowler.
 /// </summary>
 /// <remarks>
-/// The current implementation is minimal, focused on website display needs. The bowler owns its memberships
-/// (see <see cref="AddMembership"/>). Additional properties for member management (contact details) will be
-/// added when migrating from the organization management software.
+/// The bowler owns its memberships (see <see cref="AddMembership"/>). Address, email and the deceased mark come from
+/// the organization management software through the <c>/legacy</c> sync. A deceased bowler stays in history but is
+/// left out of searches and pickers.
 /// </remarks>
 public sealed class Bowler
     : AggregateRoot
@@ -55,6 +56,39 @@ public sealed class Bowler
     /// Gets the bowler's USBC membership ID; null until known.
     /// </summary>
     public string? UsbcId { get; internal set; }
+
+    /// <summary>Gets the bowler's mailing address; null until known. Verified when it has coordinates.</summary>
+    [PersonalData]
+    public Address? Address { get; internal set; }
+
+    /// <summary>Gets the bowler's email address; null until known.</summary>
+    [PersonalData]
+    public EmailAddress? EmailAddress { get; internal set; }
+
+    /// <summary>Gets whether the bowler is deceased. Set once by <see cref="MarkDeceased"/>; never cleared.</summary>
+    [PrivateData]
+    public bool IsDeceased { get; private set; }
+
+    /// <summary>Gets the last address text synced from the organization management software, normalized. Sync use only; removed at Software sunset.</summary>
+    [PersonalData]
+    public string? LegacyAddressText { get; internal set; }
+
+    /// <summary>
+    /// Marks the bowler deceased: clears the email, keeps only the address's region and country (no coordinates) and
+    /// clears the synced address text. Does nothing when already marked.
+    /// </summary>
+    public void MarkDeceased()
+    {
+        if (IsDeceased)
+        {
+            return;
+        }
+
+        IsDeceased = true;
+        EmailAddress = null;
+        Address = Address?.ToRegionOnly();
+        LegacyAddressText = null;
+    }
 
     private readonly List<BowlerSeasonStats> _seasonStats = [];
     internal IReadOnlyCollection<BowlerSeasonStats> SeasonStats

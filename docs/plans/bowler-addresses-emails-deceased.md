@@ -81,7 +81,7 @@ None. There is no UI work.
 
 - [x] 1. Add the bowler contact and deceased plan
 - [x] 2. Add region-only addresses
-- [ ] 3. Store bowler address, email and deceased mark
+- [x] 3. Store bowler address, email and deceased mark
 - [ ] 4. Read the Software's address, email and deceased columns
 - [ ] 5. Read and normalize Software addresses and emails
 - [ ] 6. Create bowlers with Software contact details
@@ -1929,6 +1929,7 @@ The website reads only. No change to the Software's database schema or to the we
 
 ### Notes: plan versus code, and not checked
 
+- Commit 3: `HallOfFameInductionConfigurationTests` builds its own model and registers `Bowler` by hand, so it now also ignores `Bowler.Address` and `Bowler.EmailAddress`; without that EF reads `Address` as an entity and fails on `Country`. The migration generated as predicted with no version warning (`ProductVersion` 10.0.15), and the `BowlerContactPersistenceTests` assumption held (region-only address round-trips).
 - The functional draft said the test copy of the Software's table runs on Postgres. It is SQL Server.
 - The functional draft listed `AppDbContext` injection for `ReplaceFinalist` only; `CreateStageOverride` needs it too.
 - `ListStageResults` also reads historical results; the code filters that branch with its own query.

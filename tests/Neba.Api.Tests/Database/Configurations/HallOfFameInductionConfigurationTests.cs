@@ -214,6 +214,8 @@ public sealed class HallOfFameInductionConfigurationTests
             {
                 bowler.Ignore(x => x.Name);
                 bowler.Ignore(x => x.Gender);
+                bowler.Ignore(x => x.Address);
+                bowler.Ignore(x => x.EmailAddress);
 
                 bowler.Property(x => x.Id)
                     .IsUlid<BowlerId, UlidTypedIdConverter<BowlerId>>();
