@@ -134,6 +134,28 @@ Confirmed and fixed for `Sponsor.PhoneNumbers`, `Sponsor.TournamentsSponsored`, 
 - A bowler owns its memberships (`Bowler.AddMembership`). The eligibility rules read the loaded `Bowler.Memberships`, so every handler that adds one must load the bowler with `Include(b => b.Memberships)`. A bowler loaded without them passes every rule.
 - `Bowler.AddLegacyMembership` copies a legacy record as stored (no eligibility rules, cost and dates untouched). Skip legacy `System Import` (id 8) before calling; resolve the type with `MembershipType.TryFromLegacyId`.
 
+### Deceased bowlers
+
+`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it. The website returns no address, email or mark from any endpoint (`BowlerContactExposureTests`).
+
+Every new bowler search or picker must decide whether deceased bowlers come back. Filter by name in the query (`.Where(bowler => !bowler.IsDeceased)`). Do not add a global EF query filter: it would drop deceased bowlers from results, titles and the Hall of Fame. Do not add an `includeDeceased` option to a public endpoint: it would let anyone learn who has died. A future admin search that must show them gets its own protected route.
+
+| Where | Deceased? | Change |
+| --- | --- | --- |
+| `GET /bowlers` (`SearchBowlers`): team eligibility picker and Series point list Add | No | Filtered |
+| `ListEligibleBowlers` (public Invitational list) | No | Filtered |
+| `ListStageResults` (stage override Add picker) | No | Filtered (`StageResultRowsReader.ReadAsync` only) |
+| `CreateStageOverride` kind Add; `ReplaceFinalist` incoming bowler | No | Refused with 422 `Series.Bowler.NotSelectable` |
+| `CreateStageOverride` kind Clear, point list Clear, `ReplaceFinalist` outgoing bowler | Yes | None: removes a bowler already there |
+| `CheckTeamEligibility`, `CreatePointsListOverride` | Yes | None: looks up an ID already chosen |
+| Series advancement (`ReadForTournamentsAsync`, `ReadHistoricalAsync`) | Yes | None: history |
+| Season stats, champions, bowler titles, Hall of Fame, every other `/legacy` and stats job | Yes | None: history, matched by legacy ID |
+| Future: add a Hall of Famer on the website | Yes | Own protected route |
+| Future: #295 address check, #304 not renewed | No | A region-only address can never be verified or renewed |
+| Future: #297 1099 | Left out | List them with the reason |
+
+Date of birth stays on a deceased bowler: the Senior, Super Senior and Youth Bowler of the Year races compute age from it for every past season.
+
 ### Legacy season stats calculator performance
 
 Unmeasured, sized by reading the code (about 1k members, a few hundred bowlers per season, a few thousand qualifying rows): `LegacySeasonStatsCalculator.Compute` is fast enough today. We plan to move stats calculation off the Software, so if stats generation slows down or you port it, look here first:

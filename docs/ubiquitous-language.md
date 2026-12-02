@@ -672,6 +672,10 @@ A Bowler record may represent a fully registered active participant or a histori
 | `LegacyId` | `int?` | Legacy ID from the organization management software. Retained for data migration traceability only. Not exposed in search or UI |
 
 | `UsbcId` | `string?` | The bowler's USBC membership ID. Null until known. Shown beside the name in the public bowler search so bowlers with the same name can be told apart. Not the same as a bowling center's [Certification Number](#certification-number) |
+| `Address` | `Address?` | The bowler's mailing address. Null until known. Verified when it has coordinates. A [Deceased](#deceased) bowler keeps only region and country. Never returned by an endpoint |
+| `EmailAddress` | `EmailAddress?` | The bowler's email. Null until known. Cleared when the bowler is marked [Deceased](#deceased). Never returned by an endpoint |
+| `IsDeceased` | `bool` | Whether the bowler is [Deceased](#deceased). Never returned by an endpoint |
+| `LegacyAddressText` | `string?` | The last address text synced from the organization management software, normalized. Sync use only; removed at Software sunset |
 
 **Primary lookup pattern**: Search by name → select from result list → navigate by `Id`.
 
@@ -680,6 +684,21 @@ A Bowler record may represent a fully registered active participant or a histori
 - Namespace: `Neba.Api.Features.Bowlers.Domain`
 - Type: `Bowler` (aggregate root)
 - Identity type: `BowlerId` (ULID-backed strongly-typed ID)
+
+---
+
+### Deceased
+
+**Definition**: A Bowler the organization knows has died. The mark comes from the organization management software through the `/legacy` sync and goes one way: once set, it is never cleared.
+
+A deceased bowler stays in every place history is shown (results, titles, Bowler of the Year races, the Hall of Fame). They are left out of searches and pickers where they cannot be chosen: the bowler search, the Invitational eligible list, and the stage and finalist pickers. Marking removes the email, cuts the address to region and country, and clears the saved address text. Date of birth is kept, because past age-based races read it.
+
+> **Usage note**: No page or endpoint shows the mark. Staff help pages say only that a bowler "cannot be chosen".
+
+**In Code**:
+
+- Property: `Bowler.IsDeceased` (`[PrivateData]`); operation: `Bowler.MarkDeceased()`
+- Refusal: `SeriesAdvancementErrors.BowlerNotSelectable` (`Series.Bowler.NotSelectable`, 422)
 
 ---
 

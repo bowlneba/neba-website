@@ -88,7 +88,7 @@ None. There is no UI work.
 - [x] 7. Apply Software updates to address, email and deceased mark
 - [x] 8. Leave deceased bowlers out of searches and pickers
 - [x] 9. Refuse deceased bowlers as stage or finalist picks
-- [ ] 10. Document the deceased bowler rules
+- [x] 10. Document the deceased bowler rules
 
 ## Decisions locked in during scoping
 
