@@ -18,8 +18,7 @@ internal sealed record LegacyContactResult(bool Changed, IReadOnlyList<LegacyCon
 internal sealed record LegacyCreatedBowler(Bowler Bowler, IReadOnlyList<LegacyContactProblem> ContactProblems);
 
 // Shared by NewBowlerSyncJob, UpdateBowlerSyncJob and BowlerWeeklySyncJob: how a legacy bowler row's
-// coded and free-text columns become website values. Callers log when MapSuffix returns null for a
-// non-blank legacy value, since the log message carries each job's own logger type.
+// coded and free-text columns become website values.
 internal static class LegacyBowlerMapping
 {
     public static Gender? MapGender(int legacyGender)
@@ -114,7 +113,7 @@ internal static class LegacyBowlerMapping
         {
             if (bowler.Address is null && LegacyContactMapping.ReadRegionOnly(row) is { } regionOnly)
             {
-                bowler.Address = regionOnly;
+                bowler.ChangeAddress(regionOnly);
                 changed = true;
             }
 
@@ -180,7 +179,7 @@ internal static class LegacyBowlerMapping
         }
 
         // A new Address carries no coordinates, so a changed address is no longer verified.
-        bowler.Address = read.Address;
+        bowler.ChangeAddress(read.Address!);
         return true;
     }
 
@@ -200,7 +199,7 @@ internal static class LegacyBowlerMapping
             return false;
         }
 
-        bowler.EmailAddress = email;
+        bowler.ChangeEmailAddress(email);
         return true;
     }
 
@@ -211,7 +210,7 @@ internal static class LegacyBowlerMapping
             return false;
         }
 
-        bowler.LegacyAddressText = text;
+        bowler.ChangeLegacyAddressText(text);
         return true;
     }
 }

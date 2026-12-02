@@ -59,11 +59,11 @@ public sealed class Bowler
 
     /// <summary>Gets the bowler's mailing address; null until known. Verified when it has coordinates.</summary>
     [PersonalData]
-    public Address? Address { get; internal set; }
+    public Address? Address { get; private set; }
 
     /// <summary>Gets the bowler's email address; null until known.</summary>
     [PersonalData]
-    public EmailAddress? EmailAddress { get; internal set; }
+    public EmailAddress? EmailAddress { get; private set; }
 
     /// <summary>Gets whether the bowler is deceased. Set once by <see cref="MarkDeceased"/>; never cleared.</summary>
     [PrivateData]
@@ -71,7 +71,7 @@ public sealed class Bowler
 
     /// <summary>Gets the last address text synced from the organization management software, normalized. Sync use only; removed at Software sunset.</summary>
     [PersonalData]
-    public string? LegacyAddressText { get; internal set; }
+    public string? LegacyAddressText { get; private set; }
 
     /// <summary>
     /// Marks the bowler deceased: clears the email, keeps only the address's region and country (no coordinates) and
@@ -88,6 +88,34 @@ public sealed class Bowler
         EmailAddress = null;
         Address = Address?.ToRegionOnly();
         LegacyAddressText = null;
+    }
+
+    /// <summary>Sets the mailing address. A deceased bowler keeps only its region and country.</summary>
+    internal void ChangeAddress(Address address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+
+        Address = IsDeceased ? address.ToRegionOnly() : address;
+    }
+
+    /// <summary>Sets the email address. Does nothing for a deceased bowler.</summary>
+    internal void ChangeEmailAddress(EmailAddress emailAddress)
+    {
+        ArgumentNullException.ThrowIfNull(emailAddress);
+
+        if (!IsDeceased)
+        {
+            EmailAddress = emailAddress;
+        }
+    }
+
+    /// <summary>Saves the synced address text. Does nothing for a deceased bowler.</summary>
+    internal void ChangeLegacyAddressText(string? text)
+    {
+        if (!IsDeceased)
+        {
+            LegacyAddressText = text;
+        }
     }
 
     private readonly List<BowlerSeasonStats> _seasonStats = [];

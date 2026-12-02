@@ -117,8 +117,6 @@ public sealed class BowlerDeceasedTests
         // Arrange
         var bowler = BowlerFactory.Create(address: AddressFactory.CreateUsAddress(), isDeceased: true);
         var address = bowler.Address;
-        bowler.LegacyAddressText = "KEPT";
-        bowler.EmailAddress = EmailAddressFactory.Create();
 
         // Act
         bowler.MarkDeceased();
@@ -126,7 +124,47 @@ public sealed class BowlerDeceasedTests
         // Assert
         bowler.IsDeceased.ShouldBeTrue();
         bowler.Address.ShouldBe(address);
-        bowler.LegacyAddressText.ShouldBe("KEPT");
-        bowler.EmailAddress.ShouldNotBeNull();
+        bowler.LegacyAddressText.ShouldBeNull();
+        bowler.EmailAddress.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ChangeAddress should keep only the region and country for a deceased bowler")]
+    public void ChangeAddress_ShouldKeepRegionOnly_WhenDeceased()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(isDeceased: true);
+        var address = AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates);
+
+        // Act
+        bowler.ChangeAddress(address);
+
+        // Assert
+        bowler.Address.ShouldBe(address.ToRegionOnly());
+    }
+
+    [Fact(DisplayName = "ChangeEmailAddress should do nothing for a deceased bowler")]
+    public void ChangeEmailAddress_ShouldDoNothing_WhenDeceased()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(isDeceased: true);
+
+        // Act
+        bowler.ChangeEmailAddress(EmailAddressFactory.Create());
+
+        // Assert
+        bowler.EmailAddress.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ChangeLegacyAddressText should do nothing for a deceased bowler")]
+    public void ChangeLegacyAddressText_ShouldDoNothing_WhenDeceased()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(isDeceased: true);
+
+        // Act
+        bowler.ChangeLegacyAddressText("123 MAIN ST");
+
+        // Assert
+        bowler.LegacyAddressText.ShouldBeNull();
     }
 }

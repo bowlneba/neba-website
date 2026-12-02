@@ -27,11 +27,20 @@ public static class BowlerFactory
             LegacyId = legacyId,
             Gender = gender ?? Gender.Male,
             DateOfBirth = dateOfBirth ?? new DateOnly(2000, 5, 1),
-            UsbcId = usbcId,
-            Address = address,
-            EmailAddress = emailAddress,
-            LegacyAddressText = legacyAddressText
+            UsbcId = usbcId
         };
+
+        if (address is not null)
+        {
+            bowler.ChangeAddress(address);
+        }
+
+        if (emailAddress is not null)
+        {
+            bowler.ChangeEmailAddress(emailAddress);
+        }
+
+        bowler.ChangeLegacyAddressText(legacyAddressText);
 
         // IsDeceased has a private setter. Marking through the domain also reduces the address
         // to region and country and clears the email, the only state a deceased bowler can have.
@@ -69,8 +78,15 @@ public static class BowlerFactory
         // No bowler is deceased, so lists stay predictable.
         foreach (var bowler in bowlers)
         {
-            bowler.Address = faker.Random.Bool(0.8f) ? AddressFactory.BogusUs(faker) : null;
-            bowler.EmailAddress = faker.Random.Bool(0.8f) ? EmailAddressFactory.Create(faker.Internet.Email()) : null;
+            if (faker.Random.Bool(0.8f))
+            {
+                bowler.ChangeAddress(AddressFactory.BogusUs(faker));
+            }
+
+            if (faker.Random.Bool(0.8f))
+            {
+                bowler.ChangeEmailAddress(EmailAddressFactory.Create(faker.Internet.Email()));
+            }
         }
 
         return bowlers;
