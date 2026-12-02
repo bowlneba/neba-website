@@ -200,6 +200,8 @@ public sealed class BowlerConfigurationTests
     [Fact(DisplayName = "Address is an optional complex property with the eight address columns")]
     public void Configure_ShouldConfigureAddressAsOptionalComplexProperty()
     {
+        // Arrange
+
         // Act
         var address = _bowlerType.FindComplexProperty(nameof(Bowler.Address))!;
         var columns = address.ComplexType.GetProperties()
@@ -217,6 +219,8 @@ public sealed class BowlerConfigurationTests
     [Fact(DisplayName = "email_address is optional")]
     public void Configure_ShouldConfigureEmailAddressAsOptional()
     {
+        // Arrange
+
         // Act
         var email = _bowlerType.FindComplexProperty(nameof(Bowler.EmailAddress))!;
 
@@ -228,6 +232,8 @@ public sealed class BowlerConfigurationTests
     [Fact(DisplayName = "is_deceased is a required boolean that defaults to false")]
     public void Configure_ShouldConfigureIsDeceasedColumn()
     {
+        // Arrange
+
         // Act
         var property = _bowlerType.FindProperty(nameof(Bowler.IsDeceased))!;
 
@@ -240,6 +246,8 @@ public sealed class BowlerConfigurationTests
     [Fact(DisplayName = "legacy_address_text is varchar(150), nullable")]
     public void Configure_ShouldConfigureLegacyAddressTextColumn()
     {
+        // Arrange
+
         // Act
         var property = _bowlerType.FindProperty(nameof(Bowler.LegacyAddressText))!;
 

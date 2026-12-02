@@ -7,6 +7,7 @@ public static class PositionViewModelFactory
     public const string ValidBowlerId = "01JBQ5Y7K3M9N2P4R6T8V0W2A1";
     public const string ValidBowlerName = "Dave Smith";
     public const int ValidPosition = 1;
+    public const bool ValidCanBeChosen = true;
 
     /// <summary>First position, bowled, no Finale (finalist flag null).</summary>
     internal static PositionViewModel Create(
@@ -21,10 +22,10 @@ public static class PositionViewModelFactory
         string? settledBy = null,
         decimal? prizeAmount = null,
         decimal? paidAmount = null,
-        bool canBeChosen = true)
+        bool? canBeChosen = null)
         => new(
             bowlerId ?? ValidBowlerId, bowlerName ?? ValidBowlerName, position ?? ValidPosition, bowled, isFinalist, tournamentPlace,
-            computedPosition ?? position ?? ValidPosition, finalePosition, settledBy ?? PayoutSteps.Placement, prizeAmount, paidAmount, canBeChosen);
+            computedPosition ?? position ?? ValidPosition, finalePosition, settledBy ?? PayoutSteps.Placement, prizeAmount, paidAmount, canBeChosen ?? ValidCanBeChosen);
 
     /// <summary>Positions 1..count, all with a Finale flag (the first four are finalists).</summary>
     internal static IReadOnlyList<PositionViewModel> Bogus(int count, int? seed = null)

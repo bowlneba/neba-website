@@ -119,8 +119,6 @@ public sealed class LegacyBowlerMappingTests
         result.ShouldBeNull();
     }
 
-    #region CreateBowler
-
     private const string SavedText = "123 MAIN ST, HARTFORD, CT 06103";
 
     [Fact(DisplayName = "CreateBowler should set the address, email and saved Software text from a readable row, with no coordinates")]
@@ -227,8 +225,8 @@ public sealed class LegacyBowlerMappingTests
     }
 
     [Theory(DisplayName = "CreateBowler should give a deceased row with only a state a region-only address and report no problem")]
-    [InlineData("CT", "US")]
-    [InlineData("ON", "CA")]
+    [InlineData("CT", "US", TestDisplayName = "CT, US")]
+    [InlineData("ON", "CA", TestDisplayName = "ON, CA")]
     public void CreateBowler_ShouldGiveRegionOnlyAddress_WhenDeceasedRowHasOnlyState(string state, string country)
     {
         // Arrange
@@ -294,10 +292,6 @@ public sealed class LegacyBowlerMappingTests
             && !record.Message.Contains("secret", StringComparison.OrdinalIgnoreCase));
     }
 
-    #endregion
-
-    #region ApplyContact
-
     private static Bowler BowlerWithAddress(string? savedText = SavedText, bool withCoordinates = true)
         => BowlerFactory.Create(
             address: AddressFactory.CreateUsAddress(
@@ -355,9 +349,9 @@ public sealed class LegacyBowlerMappingTests
     }
 
     [Theory(DisplayName = "ApplyContact should change nothing for the same address written differently")]
-    [InlineData("123 MAIN ST", "Hartford", "CT", "06103")]
-    [InlineData("  123   main   st ", " hartford ", "ct", " 06103 ")]
-    [InlineData("123 Main St", "Hartford", "CT", "06103")]
+    [InlineData("123 MAIN ST", "Hartford", "CT", "06103", TestDisplayName = "123 MAIN ST, Hartford, CT, 06103")]
+    [InlineData("  123   main   st ", " hartford ", "ct", " 06103 ", TestDisplayName = "padded 123 main st, padded hartford, ct, padded 06103")]
+    [InlineData("123 Main St", "Hartford", "CT", "06103", TestDisplayName = "123 Main St, Hartford, CT, 06103")]
     public void ApplyContact_ShouldChangeNothing_WhenAddressIsTheSameWrittenDifferently(
         string street, string city, string state, string zip)
     {
@@ -617,6 +611,4 @@ public sealed class LegacyBowlerMappingTests
         second.Changed.ShouldBeFalse();
         bowler.Address!.Region.ShouldBe("CT");
     }
-
-    #endregion
 }

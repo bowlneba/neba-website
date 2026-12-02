@@ -94,7 +94,9 @@ public sealed class SeriesAdvancementErrorsTests
     [Fact(DisplayName = "BowlerNotSelectable should be a Validation error with the message \"This bowler cannot be chosen.\"")]
     public void BowlerNotSelectable_ShouldBeValidationWithNeutralMessage()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var error = SeriesAdvancementErrors.BowlerNotSelectable;
 
         // Assert

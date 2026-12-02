@@ -433,8 +433,6 @@ public sealed class AddressTests
 
     #endregion
 
-    #region Region only
-
     [Theory(DisplayName = "ToRegionOnly keeps region and country and empties the street, city and postal code")]
     [InlineData(true, TestDisplayName = "US address")]
     [InlineData(false, TestDisplayName = "Canadian address")]
@@ -474,6 +472,8 @@ public sealed class AddressTests
     [Fact(DisplayName = "CreateRegionOnly builds a US address with only the state")]
     public void CreateRegionOnly_US_ShouldBuildAddressWithOnlyState()
     {
+        // Arrange
+
         // Act
         var result = Address.CreateRegionOnly(UsState.Connecticut);
 
@@ -490,6 +490,8 @@ public sealed class AddressTests
     [Fact(DisplayName = "CreateRegionOnly builds a Canadian address with only the province")]
     public void CreateRegionOnly_Canada_ShouldBuildAddressWithOnlyProvince()
     {
+        // Arrange
+
         // Act
         var result = Address.CreateRegionOnly(CanadianProvince.Ontario);
 
@@ -506,6 +508,8 @@ public sealed class AddressTests
     [Fact(DisplayName = "CreateRegionOnly throws when the state is null")]
     public void CreateRegionOnly_US_ShouldThrow_WhenStateIsNull()
     {
+        // Arrange
+
         // Act
         var act = () => Address.CreateRegionOnly((UsState)null);
 
@@ -516,6 +520,8 @@ public sealed class AddressTests
     [Fact(DisplayName = "CreateRegionOnly throws when the province is null")]
     public void CreateRegionOnly_Canada_ShouldThrow_WhenProvinceIsNull()
     {
+        // Arrange
+
         // Act
         var act = () => Address.CreateRegionOnly((CanadianProvince)null);
 
@@ -523,6 +529,4 @@ public sealed class AddressTests
         Should.Throw<ArgumentNullException>(act);
     }
 #nullable enable
-
-    #endregion
 }

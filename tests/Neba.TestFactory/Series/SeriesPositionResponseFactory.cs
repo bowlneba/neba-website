@@ -7,6 +7,7 @@ public static class SeriesPositionResponseFactory
     public const string ValidBowlerId = "01JBQ5Y7K3M9N2P4R6T8V0W2A1";
     public const string ValidBowlerName = "Dave Smith";
     public const int ValidPosition = 1;
+    public const bool ValidCanBeChosen = true;
     public const bool ValidBowled = true;
 
     /// <summary>Position 1, bowled, with no finalist marker (a Series with no Finale).</summary>
@@ -22,7 +23,7 @@ public static class SeriesPositionResponseFactory
         string? settledBy = null,
         decimal? prizeAmount = null,
         decimal? paidAmount = null,
-        bool canBeChosen = true)
+        bool? canBeChosen = null)
         => new()
         {
             BowlerId = bowlerId ?? ValidBowlerId,
@@ -36,7 +37,7 @@ public static class SeriesPositionResponseFactory
             SettledBy = settledBy ?? "Placement",
             PrizeAmount = prizeAmount,
             PaidAmount = paidAmount,
-            CanBeChosen = canBeChosen,
+            CanBeChosen = canBeChosen ?? ValidCanBeChosen,
         };
 
     /// <summary>Positions 1..count, each a new bowler.</summary>

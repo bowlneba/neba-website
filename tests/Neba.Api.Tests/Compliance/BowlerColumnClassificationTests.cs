@@ -23,16 +23,16 @@ public sealed class BowlerColumnClassificationTests
     }
 
     [Theory(DisplayName = "Each bowler address, email and saved Software text column should be Personal")]
-    [InlineData("street")]
-    [InlineData("unit")]
-    [InlineData("city")]
-    [InlineData("region")]
-    [InlineData("country")]
-    [InlineData("postal_code")]
-    [InlineData("latitude")]
-    [InlineData("longitude")]
-    [InlineData("email_address")]
-    [InlineData("legacy_address_text")]
+    [InlineData("street", TestDisplayName = "street")]
+    [InlineData("unit", TestDisplayName = "unit")]
+    [InlineData("city", TestDisplayName = "city")]
+    [InlineData("region", TestDisplayName = "region")]
+    [InlineData("country", TestDisplayName = "country")]
+    [InlineData("postal_code", TestDisplayName = "postal_code")]
+    [InlineData("latitude", TestDisplayName = "latitude")]
+    [InlineData("longitude", TestDisplayName = "longitude")]
+    [InlineData("email_address", TestDisplayName = "email_address")]
+    [InlineData("legacy_address_text", TestDisplayName = "legacy_address_text")]
     public void For_ShouldClassifyBowlerContactColumn_AsPersonal(string column)
     {
         // Arrange
