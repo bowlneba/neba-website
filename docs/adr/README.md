@@ -72,6 +72,7 @@ ADRs are numbered sequentially:
 - [ADR-0009](0009-reference-data-feature-area.md): Reference Data as a Dedicated Feature Area
 - [ADR-0010](0010-humanizer-for-ui-display-formatting.md): Humanizer for UI Display Formatting
 - [ADR-0011](0011-envelope-encryption-for-sensitive-values.md): Envelope Encryption and a Second Key Vault for Sensitive Values
+- [ADR-0012](0012-questpdf-for-printed-reports.md): QuestPDF for Printed Reports
 
 ## Resources
 
