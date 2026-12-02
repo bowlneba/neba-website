@@ -378,8 +378,8 @@ internal sealed class BowlerMembershipWeeklySyncJob(
                     continue;
                 }
 
-                db.Set<Bowler>().Add(created.Value);
-                bowlers[bowlerRow.Id] = created.Value;
+                db.Set<Bowler>().Add(created.Value.Bowler);
+                bowlers[bowlerRow.Id] = created.Value.Bowler;
                 createdBowlerIds.Add(bowlerRow.Id);
             }
         }

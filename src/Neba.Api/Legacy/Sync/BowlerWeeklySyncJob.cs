@@ -164,7 +164,7 @@ internal sealed class BowlerWeeklySyncJob(
                 return Outcome.Failed;
             }
 
-            db.Set<Bowler>().Add(bowler.Value);
+            db.Set<Bowler>().Add(bowler.Value.Bowler);
             return Outcome.Created;
         }
 

@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 
 using ZiggyCreatures.Caching.Fusion;
@@ -78,6 +79,7 @@ internal sealed class UpdateBowlerSyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
     IFusionCache cache,
+    IManualInterventionNotifier manualInterventionNotifier,
     ILogger<UpdateBowlerSyncJob> logger)
 {
     public async Task SyncAsync(int legacyBowlerId, CancellationToken ct)
@@ -126,7 +128,9 @@ internal sealed class UpdateBowlerSyncJob(
                 return;
             }
 
-            await db.Set<Bowler>().AddAsync(created.Value, ct);
+            await NotifyContactProblemsAsync(legacyBowlerId, created.Value.ContactProblems, ct);
+
+            await db.Set<Bowler>().AddAsync(created.Value.Bowler, ct);
             await db.SaveChangesAsync(ct);
 
             await cache.RemoveByTagAsync("neba:bowlers", token: ct);
@@ -168,6 +172,13 @@ internal sealed class UpdateBowlerSyncJob(
 
         await cache.RemoveByTagAsync("neba:bowlers", token: ct);
     }
+
+    // Alert before saving. If the post fails, the retry still has everything to report; once saved, a stand-in's
+    // new text is stored and a retry would report nothing.
+    private Task NotifyContactProblemsAsync(int legacyBowlerId, IReadOnlyList<LegacyContactProblem> problems, CancellationToken ct)
+        => problems.Count == 0
+            ? Task.CompletedTask
+            : manualInterventionNotifier.NotifyAsync(LegacyContactAlerts.Create(legacyBowlerId, problems), ct);
 }
 
 internal static partial class UpdateBowlerSyncJobLogMessages

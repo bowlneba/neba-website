@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.BowlerMemberships;
@@ -335,13 +336,27 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         string? suffix = null,
         int gender = 0,
         DateTime? dateOfBirth = null,
-        string? usbcId = null)
+        string? usbcId = null,
+        string street = "",
+        string city = "",
+        string state = "",
+        string zip = "",
+        string email = "",
+        bool deceased = false)
     {
         await using var insert = _legacyConnection.CreateCommand();
         insert.CommandText = """
-            INSERT INTO Bowlers (Id, FirstName, MiddleInitial, LastName, Suffix, Gender, DateOfBirth, UsbcId)
-            VALUES (@Id, @FirstName, @MiddleInitial, @LastName, @Suffix, @Gender, @DateOfBirth, @UsbcId)
+            INSERT INTO Bowlers (Id, FirstName, MiddleInitial, LastName, Suffix, Gender, DateOfBirth, UsbcId,
+                MailingAddress_Street, MailingAddress_City, MailingAddress_State, MailingAddress_Zip, Email, Deceased)
+            VALUES (@Id, @FirstName, @MiddleInitial, @LastName, @Suffix, @Gender, @DateOfBirth, @UsbcId,
+                @Street, @City, @State, @Zip, @Email, @Deceased)
             """;
+        insert.Parameters.AddWithValue("@Street", street);
+        insert.Parameters.AddWithValue("@City", city);
+        insert.Parameters.AddWithValue("@State", state);
+        insert.Parameters.AddWithValue("@Zip", zip);
+        insert.Parameters.AddWithValue("@Email", email);
+        insert.Parameters.AddWithValue("@Deceased", deceased);
         insert.Parameters.AddWithValue("@Id", id);
         insert.Parameters.AddWithValue("@FirstName", firstName);
         insert.Parameters.AddWithValue("@MiddleInitial", (object?)middleInitial ?? DBNull.Value);
@@ -362,11 +377,14 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         return bowler;
     }
 
-    private UpdateBowlerSyncJob CreateJob(FakeLogger<UpdateBowlerSyncJob>? logger = null) =>
+    private UpdateBowlerSyncJob CreateJob(
+        FakeLogger<UpdateBowlerSyncJob>? logger = null,
+        Mock<IManualInterventionNotifier>? notifier = null) =>
         new(
             _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
+            (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<UpdateBowlerSyncJob>());
 
     [Fact(DisplayName = "SyncAsync should not persist anything and should log a warning when the legacy id is not found")]
@@ -458,6 +476,80 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         _dbContext.ChangeTracker.Clear();
         var bowler = await _dbContext.Set<Bowler>().SingleAsync(ct);
         bowler.UsbcId.ShouldBe("1111-11111");
+    }
+
+    private static Mock<IManualInterventionNotifier> CapturingNotifier(List<DiscordAlert> alerts)
+    {
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Callback<DiscordAlert, CancellationToken>((alert, _) => alerts.Add(alert))
+            .Returns(Task.CompletedTask);
+
+        return notifier;
+    }
+
+    [Fact(DisplayName = "SyncAsync should apply the address, email and mark when it falls back to create")]
+    public async Task SyncAsync_ShouldApplyContactAndMark_WhenFallingBackToCreate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1, street: "123 Main St", city: "Hartford", state: "CT", zip: "06103", email: "test@domain.com");
+        await InsertLegacyBowlerAsync(2, state: "MA", email: "gone@domain.com", deceased: true);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+        await job.SyncAsync(2, ct);
+
+        // Assert
+        var living = await _dbContext.Set<Bowler>().SingleAsync(b => b.LegacyId == 1, ct);
+        living.Address!.Street.ShouldBe("123 Main St");
+        living.EmailAddress!.Value.ShouldBe("test@domain.com");
+        living.LegacyAddressText.ShouldBe("123 MAIN ST, HARTFORD, CT 06103");
+        var deceased = await _dbContext.Set<Bowler>().SingleAsync(b => b.LegacyId == 2, ct);
+        deceased.IsDeceased.ShouldBeTrue();
+        deceased.EmailAddress.ShouldBeNull();
+        deceased.Address!.Region.ShouldBe("MA");
+    }
+
+    [Fact(DisplayName = "SyncAsync should alert on a contact problem when it falls back to create")]
+    public async Task SyncAsync_ShouldAlert_WhenContactProblemOnFallbackToCreate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(7, street: "123 Secret Lane", city: "Hiddenville", state: "XX", zip: "06103");
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(notifier: CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(7, ct);
+
+        // Assert
+        var alert = alerts.ShouldHaveSingleItem();
+        alert.Metadata!["AddressUnreadable"].ShouldBe("7");
+        string.Join(" ", alert.Title, alert.Body, string.Join(" ", alert.Metadata.Values)).ShouldNotContain("Secret", Case.Insensitive);
+        (await _dbContext.Set<Bowler>().SingleAsync(b => b.LegacyId == 7, ct)).Address.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SyncAsync should send the alert before saving when it falls back to create")]
+    public async Task SyncAsync_ShouldAlertBeforeSaving_WhenFallingBackToCreate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(7, state: "XX", street: "1 A St", city: "B", zip: "06103");
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("discord down"));
+        var job = CreateJob(notifier: notifier);
+
+        // Act
+        var act = () => job.SyncAsync(7, ct);
+
+        // Assert
+        await Should.ThrowAsync<InvalidOperationException>(act);
+        (await _dbContext.Set<Bowler>().AnyAsync(ct)).ShouldBeFalse();
     }
 
     [Fact(DisplayName = "SyncAsync should store the legacy UsbcId when it falls back to create")]

@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 
 namespace Neba.Api.Legacy.Bowlers;
@@ -56,6 +57,7 @@ internal sealed class NewBowlerRequestValidator
 internal sealed class NewBowlerSyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
+    IManualInterventionNotifier manualInterventionNotifier,
     ILogger<NewBowlerSyncJob> logger)
 {
     public async Task SyncAsync(int legacyBowlerId, CancellationToken ct)
@@ -88,9 +90,6 @@ internal sealed class NewBowlerSyncJob(
             return;
         }
 
-        var gender = LegacyBowlerMapping.MapGender(row.Gender);
-        var dateOfBirth = LegacyBowlerMapping.MapDateOfBirth(row.DateOfBirth);
-
         var existing = await db.Set<Bowler>().SingleOrDefaultAsync(b => b.LegacyId == legacyBowlerId, ct);
         if (existing is not null)
         {
@@ -105,29 +104,22 @@ internal sealed class NewBowlerSyncJob(
             return;
         }
 
-        var suffix = LegacyBowlerMapping.MapSuffix(row.Suffix);
-        if (suffix is null && !string.IsNullOrWhiteSpace(row.Suffix))
-        {
-            logger.LogLegacySuffixUnmapped(legacyBowlerId, row.Suffix);
-        }
+        var created = LegacyBowlerMapping.CreateBowler(row, logger);
 
-        var bowler = Bowler.CreateFromLegacy(
-            row.FirstName,
-            row.LastName,
-            middleName: row.MiddleInitial,
-            suffix: suffix,
-            legacyId: row.Id,
-            gender: gender,
-            dateOfBirth: dateOfBirth,
-            usbcId: LegacyBowlerMapping.MapUsbcId(row.UsbcId));
-
-        if (bowler.IsError)
+        if (created.IsError)
         {
-            logger.LogLegacyBowlerCreateFailed(legacyBowlerId, string.Join("; ", bowler.Errors.Select(e => e.Description)));
+            logger.LogLegacyBowlerCreateFailed(legacyBowlerId, string.Join("; ", created.Errors.Select(e => e.Description)));
             return;
         }
 
-        await db.Set<Bowler>().AddAsync(bowler.Value, ct);
+        // Alert before saving: once saved, a retry is a no-op (create-only) and the alert would be lost.
+        if (created.Value.ContactProblems.Count > 0)
+        {
+            await manualInterventionNotifier.NotifyAsync(
+                LegacyContactAlerts.Create(legacyBowlerId, created.Value.ContactProblems), ct);
+        }
+
+        await db.Set<Bowler>().AddAsync(created.Value.Bowler, ct);
         await db.SaveChangesAsync(ct);
     }
 }

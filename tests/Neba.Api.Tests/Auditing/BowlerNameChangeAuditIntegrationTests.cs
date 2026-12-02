@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Auditing;
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Database.Interceptors;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy.Bowlers;
@@ -164,6 +165,7 @@ public sealed class BowlerNameChangeAuditIntegrationTests(
             dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
+            new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object,
             new FakeLogger<UpdateBowlerSyncJob>());
 
         // Act

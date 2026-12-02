@@ -274,7 +274,7 @@ internal sealed class BowlerMembershipSyncJob(
 
         logger.LogLegacyBowlerCreatedForMembership(membership.BowlerId, membership.Id);
 
-        return created.Value;
+        return created.Value.Bowler;
     }
 }
 

@@ -84,7 +84,7 @@ None. There is no UI work.
 - [x] 3. Store bowler address, email and deceased mark
 - [x] 4. Read the Software's address, email and deceased columns
 - [x] 5. Read and normalize Software addresses and emails
-- [ ] 6. Create bowlers with Software contact details
+- [x] 6. Create bowlers with Software contact details
 - [ ] 7. Apply Software updates to address, email and deceased mark
 - [ ] 8. Leave deceased bowlers out of searches and pickers
 - [ ] 9. Refuse deceased bowlers as stage or finalist picks
@@ -1932,6 +1932,7 @@ The website reads only. No change to the Software's database schema or to the we
 - Commit 3: `HallOfFameInductionConfigurationTests` builds its own model and registers `Bowler` by hand, so it now also ignores `Bowler.Address` and `Bowler.EmailAddress`; without that EF reads `Address` as an entity and fails on `Country`. The migration generated as predicted with no version warning (`ProductVersion` 10.0.15), and the `BowlerContactPersistenceTests` assumption held (region-only address round-trips).
 - Commit 4: Dapper matched `LegacyBowlerRow`'s constructor with the aliased columns, and no analyzer rejected the interpolated SQL (the `DAP005` pragmas stay where they were). The test classes are not all named after their files, so run the legacy tests with `--filter-namespace "Neba.Api.Tests.Legacy*"`. The test insert helpers gain their contact parameters in commits 6 and 7, when a test first needs them.
 - Commit 5: `LegacyContactMapping.cs` compiled as drafted, and `FeatureBoundaryTests` raised no objection to `Legacy` using `Contacts.Domain`.
+- Commit 6: the code compiled as drafted. `UpdateBowlerSyncJob` gets its `NotifyContactProblemsAsync` helper here (commit 7 reuses it for the update path). The test insert helpers in the five legacy test classes now take `street`, `city`, `state`, `zip`, `email` and `deceased` (blank or false by default).
 - The functional draft said the test copy of the Software's table runs on Postgres. It is SQL Server.
 - The functional draft listed `AppDbContext` injection for `ReplaceFinalist` only; `CreateStageOverride` needs it too.
 - `ListStageResults` also reads historical results; the code filters that branch with its own query.
