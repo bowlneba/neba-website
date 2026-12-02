@@ -228,7 +228,7 @@ internal static partial class BowlerWeeklySyncJobLogMessages
 {
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Weekly bowler sync finished: {Total} changed in the Software, {Created} created, {Updated} updated, {Unchanged} already current, {Failed} failed.")]
+        Message = "Weekly bowler sync finished: {Total} read from the Software, {Created} created, {Updated} updated, {Unchanged} already current, {Failed} failed.")]
     public static partial void LogBowlerWeeklySyncCompleted(this ILogger<BowlerWeeklySyncJob> logger, int total, int created, int updated, int unchanged, int failed);
 
     [LoggerMessage(

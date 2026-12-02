@@ -128,7 +128,8 @@ public sealed class GetSeriesAdvancementEndpointTests
             bowlerName: "Override Name", kind: "Clear", reason: "Moved.", createdBy: "admin-1",
             createdAt: new DateTimeOffset(2025, 4, 1, 8, 0, 0, TimeSpan.Zero), applied: false);
         var outcome = SurvivorOutcomeDtoFactory.Create(bowlerName: "Outcome Name", blockTotal: 1234, advanced: false);
-        var position = SeriesPositionDtoFactory.Create(bowlerName: "Position Name", position: 4, bowled: false, isFinalist: true);
+        var position = SeriesPositionDtoFactory.Create(
+            bowlerName: "Position Name", position: 4, bowled: false, isFinalist: true, canBeChosen: false);
         var squadId = SquadId.New();
         var stage = StageAdvancementDtoFactory.Create(
             stageId: stageId, order: 2, kind: "Survivor", status: "Official", isStale: true, needsSquad: true,
@@ -228,6 +229,7 @@ public sealed class GetSeriesAdvancementEndpointTests
         mappedOutcome.Advanced.ShouldBeFalse();
 
         var mappedPosition = response.Positions.Single();
+        mappedPosition.CanBeChosen.ShouldBeFalse();
         mappedPosition.BowlerId.ShouldBe(position.BowlerId.Value.ToString());
         mappedPosition.BowlerName.ShouldBe("Position Name");
         mappedPosition.Position.ShouldBe(4);

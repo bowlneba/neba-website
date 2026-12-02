@@ -923,6 +923,10 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         text.ShouldNotContain("Hiddenville", Case.Insensitive);
         text.ShouldNotContain("06103");
         text.ShouldNotContain("private", Case.Insensitive);
+        logger.Collector.GetSnapshot().ShouldContain(record =>
+            record.Level == LogLevel.Warning
+            && record.Message.Contains("Legacy bowler 7", StringComparison.Ordinal)
+            && record.Message.Contains("AddressUnreadable", StringComparison.Ordinal));
         logger.Collector.GetSnapshot().ShouldAllBe(record =>
             !record.Message.Contains("Secret", StringComparison.OrdinalIgnoreCase)
             && !record.Message.Contains("Hiddenville", StringComparison.OrdinalIgnoreCase)

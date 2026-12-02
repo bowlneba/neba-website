@@ -507,7 +507,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         var ct = TestContext.Current.CancellationToken;
         // Passes domain validation but exceeds the bowlers.last_name column length.
         await InsertLegacyBowlerAsync(1, Since.AddDays(1), lastName: new string('x', 100));
-        await InsertLegacyBowlerAsync(2, Since.AddDays(1), lastName: "Jones");
+        await InsertMatchingLegacyBowlerAsync(2, Since.AddDays(1), email: "not an email");
 
         DiscordAlert? alert = null;
         var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
@@ -526,7 +526,8 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         logger.Collector.GetSnapshot().ShouldContain(record => record.Level == LogLevel.Error && record.Exception != null);
         alert.ShouldNotBeNull();
         alert.Metadata.ShouldNotBeNull();
-        alert.Metadata["LegacyBowlerIds"].ShouldContain("1");
+        alert.Metadata["LegacyBowlerIds"].ShouldBe(DiscordFieldFormatter.JoinLines(["1"]));
+        alert.Metadata["EmailInvalid"].ShouldBe("2");
     }
 
     [Fact(DisplayName = "SyncAsync should skip a bad row, save the rest, and send one alert")]
@@ -802,8 +803,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         // Assert
         var alert = alerts.ShouldHaveSingleItem();
         alert.Title.ShouldBe(LegacyContactAlerts.Title);
-        alert.Metadata!["AddressUnreadable"].ShouldContain("1");
-        alert.Metadata["AddressUnreadable"].ShouldContain("2");
+        alert.Metadata!["AddressUnreadable"].ShouldBe(DiscordFieldFormatter.JoinLines(["1", "2"]));
         alert.Metadata["EmailInvalid"].ShouldBe("3");
     }
 
@@ -823,6 +823,9 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         // Assert
         var alert = alerts.ShouldHaveSingleItem();
         alert.Title.ShouldBe("Bowlers failed in weekly sync");
+        alert.Severity.ShouldBe(DiscordAlertSeverity.Warning);
+        alert.Body.ShouldContain("could not be synced to the website");
+        alert.Body.ShouldContain(LegacyContactAlerts.Body);
         alert.Metadata!["FailedBowlerCount"].ShouldBe("1");
         alert.Metadata["LegacyBowlerIds"].ShouldContain("1");
         alert.Metadata["EmailInvalid"].ShouldBe("2");

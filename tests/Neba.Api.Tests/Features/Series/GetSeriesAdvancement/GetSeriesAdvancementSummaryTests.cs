@@ -42,6 +42,7 @@ public sealed class GetSeriesAdvancementSummaryTests
         example.Stages.ShouldNotBeEmpty();
         example.Stages[0].Kind.ShouldBe("Qualifying");
         example.Positions[0].SettledBy.ShouldBe("Placement");
+        example.Positions[0].CanBeChosen.ShouldBeTrue();
         example.Finale.ShouldNotBeNull();
     }
 }

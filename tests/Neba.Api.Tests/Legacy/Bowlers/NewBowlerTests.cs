@@ -210,6 +210,8 @@ public sealed class LegacyBowlerExtensionsTests
     [Fact(DisplayName = "CreateFromLegacy should return a Bowler with the mapped fields when the name is valid")]
     public void CreateFromLegacy_ShouldReturnBowlerWithMappedFields_WhenNameIsValid()
     {
+        // Arrange
+
         // Act
         var result = Bowler.CreateFromLegacy(
             "David",
@@ -235,6 +237,8 @@ public sealed class LegacyBowlerExtensionsTests
     [Fact(DisplayName = "CreateFromLegacy should return a Bowler with the nickname mapped when a nickname is provided")]
     public void CreateFromLegacy_ShouldReturnBowlerWithNicknameMapped_WhenNicknameIsProvided()
     {
+        // Arrange
+
         // Act
         var result = Bowler.CreateFromLegacy(
             "William",
@@ -249,6 +253,8 @@ public sealed class LegacyBowlerExtensionsTests
     [Fact(DisplayName = "CreateFromLegacy should return an error when the first name is blank")]
     public void CreateFromLegacy_ShouldReturnError_WhenFirstNameIsBlank()
     {
+        // Arrange
+
         // Act
         var result = Bowler.CreateFromLegacy(string.Empty, "Smith");
 
@@ -480,7 +486,29 @@ public sealed class NewBowlerSyncJobTests(AppDbContextFixture fixture, LegacySql
         var bowler = await _dbContext.Set<Bowler>().SingleAsync(b => b.LegacyId == 7, ct);
         bowler.Address.ShouldBeNull();
         var alert = alerts.ShouldHaveSingleItem();
+        alert.Severity.ShouldBe(DiscordAlertSeverity.Warning);
+        alert.Body.ShouldBe(LegacyContactAlerts.Body);
         alert.Metadata!["AddressUnreadable"].ShouldBe("7");
+    }
+
+    [Fact(DisplayName = "SyncAsync should send the alert before saving, so a failed alert saves no bowler")]
+    public async Task SyncAsync_ShouldSaveNothing_WhenAlertFails()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(7, email: "not an email");
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("discord down"));
+        var job = CreateJob(notifier: notifier);
+
+        // Act
+        var act = () => job.SyncAsync(7, ct);
+
+        // Assert
+        await Should.ThrowAsync<InvalidOperationException>(act);
+        (await _dbContext.Set<Bowler>().AnyAsync(ct)).ShouldBeFalse();
     }
 
     [Fact(DisplayName = "SyncAsync should create the bowler and alert when the email is invalid")]
