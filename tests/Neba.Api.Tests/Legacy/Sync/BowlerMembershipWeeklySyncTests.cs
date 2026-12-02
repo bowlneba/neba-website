@@ -114,7 +114,13 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
                 Suffix nvarchar(10) NULL,
                 Gender int NOT NULL,
                 DateOfBirth datetime NULL,
-                UsbcId nvarchar(20) NULL
+                UsbcId nvarchar(20) NULL,
+                MailingAddress_Street nvarchar(50) NOT NULL DEFAULT '',
+                MailingAddress_City nvarchar(50) NOT NULL DEFAULT '',
+                MailingAddress_State nvarchar(2) NOT NULL DEFAULT '',
+                MailingAddress_Zip nvarchar(9) NOT NULL DEFAULT '',
+                Email nvarchar(50) NOT NULL DEFAULT '',
+                Deceased bit NOT NULL DEFAULT 0
             );
             CREATE TABLE Memberships (
                 Id int PRIMARY KEY,

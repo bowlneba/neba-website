@@ -32,16 +32,9 @@ internal sealed class BowlerWeeklySyncJob(
         // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
 #pragma warning disable DAP005
         var rows = (await legacyConnection.QueryAsync<LegacyBowlerRow>(
-            """
+            $"""
             SELECT
-                Id,
-                FirstName,
-                MiddleInitial,
-                LastName,
-                Suffix,
-                Gender,
-                DateOfBirth,
-                UsbcId
+                {LegacyBowlerRow.SelectColumns}
             FROM
                 Bowlers
             WHERE

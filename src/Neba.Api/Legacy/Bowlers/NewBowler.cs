@@ -68,16 +68,9 @@ internal sealed class NewBowlerSyncJob(
         // in the AOT package for one call site.
 #pragma warning disable DAP005
         var row = await legacyConnection.QuerySingleOrDefaultAsync<LegacyBowlerRow>(
-            """
+            $"""
             SELECT
-                Id,
-                FirstName,
-                MiddleInitial,
-                LastName,
-                Suffix,
-                Gender,
-                DateOfBirth,
-                UsbcId
+                {LegacyBowlerRow.SelectColumns}
             FROM
                 Bowlers
             WHERE
@@ -138,8 +131,6 @@ internal sealed class NewBowlerSyncJob(
         await db.SaveChangesAsync(ct);
     }
 }
-
-internal sealed record LegacyBowlerRow(int Id, string FirstName, string? MiddleInitial, string LastName, string? Suffix, int Gender, DateTime? DateOfBirth, string? UsbcId);
 
 internal static class LegacyBowlerExtensions
 {

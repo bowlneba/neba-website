@@ -242,16 +242,9 @@ internal sealed class BowlerMembershipSyncJob(
     {
 #pragma warning disable DAP005
         var row = await legacyConnection.QuerySingleOrDefaultAsync<LegacyBowlerRow>(
-            """
+            $"""
             SELECT
-                Id,
-                FirstName,
-                MiddleInitial,
-                LastName,
-                Suffix,
-                Gender,
-                DateOfBirth,
-                UsbcId
+                {LegacyBowlerRow.SelectColumns}
             FROM
                 Bowlers
             WHERE
