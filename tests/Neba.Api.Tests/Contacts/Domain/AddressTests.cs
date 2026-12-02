@@ -432,4 +432,97 @@ public sealed class AddressTests
     }
 
     #endregion
+
+    #region Region only
+
+    [Theory(DisplayName = "ToRegionOnly keeps region and country and empties the street, city and postal code")]
+    [InlineData(true, TestDisplayName = "US address")]
+    [InlineData(false, TestDisplayName = "Canadian address")]
+    public void ToRegionOnly_ShouldKeepRegionAndCountry(bool isUs)
+    {
+        // Arrange
+        var address = isUs
+            ? Address.Create("123 Main St", unit: null, "Hartford", UsState.Connecticut, "06103").Value
+            : Address.Create("123 Maple Ave", unit: null, "Toronto", CanadianProvince.Ontario, "M5V3A8").Value;
+
+        // Act
+        var result = address.ToRegionOnly();
+
+        // Assert
+        result.Region.ShouldBe(address.Region);
+        result.Country.ShouldBe(address.Country);
+        result.Street.ShouldBeEmpty();
+        result.City.ShouldBeEmpty();
+        result.PostalCode.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "ToRegionOnly drops the unit and coordinates")]
+    public void ToRegionOnly_ShouldDropUnitAndCoordinates()
+    {
+        // Arrange
+        var address = Address.Create(
+            "123 Main St", "Apt 4", "Hartford", UsState.Connecticut, "06103", CoordinatesFactory.Create()).Value;
+
+        // Act
+        var result = address.ToRegionOnly();
+
+        // Assert
+        result.Unit.ShouldBeNull();
+        result.Coordinates.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "CreateRegionOnly builds a US address with only the state")]
+    public void CreateRegionOnly_US_ShouldBuildAddressWithOnlyState()
+    {
+        // Act
+        var result = Address.CreateRegionOnly(UsState.Connecticut);
+
+        // Assert
+        result.Region.ShouldBe(UsState.Connecticut.Value);
+        result.Country.ShouldBe(Country.UnitedStates);
+        result.Street.ShouldBeEmpty();
+        result.City.ShouldBeEmpty();
+        result.PostalCode.ShouldBeEmpty();
+        result.Unit.ShouldBeNull();
+        result.Coordinates.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "CreateRegionOnly builds a Canadian address with only the province")]
+    public void CreateRegionOnly_Canada_ShouldBuildAddressWithOnlyProvince()
+    {
+        // Act
+        var result = Address.CreateRegionOnly(CanadianProvince.Ontario);
+
+        // Assert
+        result.Region.ShouldBe(CanadianProvince.Ontario.Value);
+        result.Country.ShouldBe(Country.Canada);
+        result.Street.ShouldBeEmpty();
+        result.City.ShouldBeEmpty();
+        result.PostalCode.ShouldBeEmpty();
+        result.Coordinates.ShouldBeNull();
+    }
+
+#nullable disable
+    [Fact(DisplayName = "CreateRegionOnly throws when the state is null")]
+    public void CreateRegionOnly_US_ShouldThrow_WhenStateIsNull()
+    {
+        // Act
+        var act = () => Address.CreateRegionOnly((UsState)null);
+
+        // Assert
+        Should.Throw<ArgumentNullException>(act);
+    }
+
+    [Fact(DisplayName = "CreateRegionOnly throws when the province is null")]
+    public void CreateRegionOnly_Canada_ShouldThrow_WhenProvinceIsNull()
+    {
+        // Act
+        var act = () => Address.CreateRegionOnly((CanadianProvince)null);
+
+        // Assert
+        Should.Throw<ArgumentNullException>(act);
+    }
+#nullable enable
+
+    #endregion
 }

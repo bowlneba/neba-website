@@ -80,7 +80,7 @@ None. There is no UI work.
 ### Progress
 
 - [x] 1. Add the bowler contact and deceased plan
-- [ ] 2. Add region-only addresses
+- [x] 2. Add region-only addresses
 - [ ] 3. Store bowler address, email and deceased mark
 - [ ] 4. Read the Software's address, email and deceased columns
 - [ ] 5. Read and normalize Software addresses and emails
