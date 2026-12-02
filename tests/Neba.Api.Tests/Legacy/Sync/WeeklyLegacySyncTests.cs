@@ -663,6 +663,34 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         (await cache.GetOrSetAsync("weekly-sync-test", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("cached");
     }
 
+    [Fact(DisplayName = "SyncAsync should still mark a bowler deceased, evict and alert when the legacy name is invalid")]
+    public async Task SyncAsync_ShouldMarkBowlerDeceased_WhenNameIsInvalid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedMatchingBowlerAsync(1, emailAddress: EmailAddressFactory.Create());
+        await InsertLegacyBowlerAsync(1, OldTimestamp, firstName: string.Empty, deceased: true);
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        await cache.GetOrSetAsync("weekly-sync-mark", _ => Task.FromResult("stale"), tags: ["neba:bowlers"], token: ct);
+
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.Is<DiscordAlert>(alert => alert.Title == "Bowlers failed in weekly sync"), ct))
+            .Returns(Task.CompletedTask);
+        var job = CreateJob(notifier: notifier);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        var bowler = await ReloadSingleAsync();
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.EmailAddress.ShouldBeNull();
+        (await cache.GetOrSetAsync("weekly-sync-mark", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+        notifier.VerifyAll();
+    }
+
     [Fact(DisplayName = "SyncAsync should keep a deceased bowler's birth date and report it current when the row has none")]
     public async Task SyncAsync_ShouldKeepBirthDateAndReportCurrent_WhenDeceasedRowHasNoBirthDate()
     {

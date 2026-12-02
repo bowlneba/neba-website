@@ -25,7 +25,7 @@ internal static class UpdateBowler
     {
         /// <summary>
         /// Applies a Software row: name, gender, birth date, USBC ID, then contact details and the deceased mark.
-        /// Changes only what differs. On a name error nothing is applied.
+        /// Changes only what differs. On a name error nothing is applied; see <c>ApplyLegacyDeceasedMark</c>.
         /// </summary>
         public ErrorOr<LegacyContactResult> ApplyLegacyUpdate(LegacyBowlerRow row, ILogger logger)
         {
@@ -93,6 +93,17 @@ internal static class UpdateBowler
             LegacyBowlerMapping.LogContactProblems(logger, row.Id, contact.Problems);
 
             return contact with { Changed = changed || contact.Changed };
+        }
+
+        /// <summary>
+        /// For a row whose name is rejected: applies only the deceased mark, and the region a marked bowler with no
+        /// address gets, so bad name text never leaves a deceased bowler in pickers. True when something changed.
+        /// </summary>
+        public bool ApplyLegacyDeceasedMark(LegacyBowlerRow row)
+        {
+            ArgumentNullException.ThrowIfNull(row);
+
+            return (row.Deceased || bowler.IsDeceased) && LegacyBowlerMapping.ApplyContact(bowler, row).Changed;
         }
     }
 }
@@ -203,10 +214,22 @@ internal sealed class UpdateBowlerSyncJob(
         {
             logger.LogLegacyBowlerUpdateFailed(legacyBowlerId, string.Join("; ", applied.Errors.Select(error => error.Description)));
 
+            if (existing.ApplyLegacyDeceasedMark(row))
+            {
+                await db.SaveChangesAsync(ct);
+                await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            }
+
             return;
         }
 
         await NotifyContactProblemsAsync(legacyBowlerId, applied.Value.Problems, ct);
+
+        // A save in the Software that touches no synced field: no write, audit event or cache clear.
+        if (!applied.Value.Changed)
+        {
+            return;
+        }
 
         // Name is an owned type table-split into the bowlers row. Reassigning it replaces the
         // owned entity's tracked instance, so EF only marks the owned "Name" entry as

@@ -52,6 +52,7 @@ internal sealed class BowlerWeeklySyncJob(
         var updated = 0;
         var unchanged = 0;
         var failedLegacyIds = new List<int>();
+        var markedDespiteFailure = false;
         var contactIssues = new List<(int LegacyBowlerId, LegacyContactProblem Problem)>();
 
         foreach (var chunk in rows.Chunk(SaveBatchSize))
@@ -60,8 +61,9 @@ internal sealed class BowlerWeeklySyncJob(
             {
                 if (applied.Outcome == Outcome.Failed)
                 {
-                    // Nothing saved for this row, so its contact problems are dropped with it.
+                    // At most the deceased mark saved for this row, so it has no contact problems to report.
                     failedLegacyIds.Add(applied.Row.Id);
+                    markedDespiteFailure |= applied.Marked;
                     continue;
                 }
 
@@ -84,7 +86,7 @@ internal sealed class BowlerWeeklySyncJob(
 
         logger.LogBowlerWeeklySyncCompleted(rows.Count, created, updated, unchanged, failedLegacyIds.Count);
 
-        if (created + updated > 0)
+        if (created + updated > 0 || markedDespiteFailure)
         {
             await cache.RemoveByTagAsync("neba:bowlers", token: ct);
         }
@@ -198,7 +200,7 @@ internal sealed class BowlerWeeklySyncJob(
         if (applied.IsError)
         {
             logger.LogLegacyBowlerWeeklySyncFailed(row.Id, string.Join("; ", applied.Errors.Select(error => error.Description)));
-            return new Applied(row, Outcome.Failed, []);
+            return new Applied(row, Outcome.Failed, [], existing.ApplyLegacyDeceasedMark(row));
         }
 
         // Most of the window already matches, and every deceased row comes back each run: skip the no-op write and audit.
@@ -213,7 +215,9 @@ internal sealed class BowlerWeeklySyncJob(
         return new Applied(row, Outcome.Updated, applied.Value.Problems);
     }
 
-    private sealed record Applied(LegacyBowlerRow Row, Outcome Outcome, IReadOnlyList<LegacyContactProblem> Problems);
+    // Marked: a failed row whose deceased mark was still applied.
+    private sealed record Applied(
+        LegacyBowlerRow Row, Outcome Outcome, IReadOnlyList<LegacyContactProblem> Problems, bool Marked = false);
 
     private enum Outcome
     {

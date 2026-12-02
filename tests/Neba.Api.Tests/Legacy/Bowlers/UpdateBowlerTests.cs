@@ -1185,6 +1185,64 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         valueAfterSync.ShouldBe("fresh-value");
     }
 
+    [Fact(DisplayName = "SyncAsync should write nothing and evict nothing when the row matches the website")]
+    public async Task SyncAsync_ShouldWriteNothingAndEvictNothing_WhenRowMatches()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(
+            1,
+            name: NameFactory.Create(firstName: "David", lastName: "Smith"),
+            gender: Gender.Male,
+            dateOfBirth: new DateOnly(1990, 6, 15));
+        await InsertLegacyBowlerAsync(1, dateOfBirth: new DateTime(1990, 6, 15, 0, 0, 0, DateTimeKind.Unspecified));
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string cacheKey = "bowlers-cache-test-unchanged";
+        await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("cached"), tags: ["neba:bowlers"], token: ct);
+
+        var saves = 0;
+        _dbContext.SavingChanges += (_, _) => saves++;
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        saves.ShouldBe(0);
+        (await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("cached");
+    }
+
+    [Fact(DisplayName = "SyncAsync should still mark a bowler deceased when the legacy name is invalid")]
+    public async Task SyncAsync_ShouldMarkBowlerDeceased_WhenNameIsInvalid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(
+            1,
+            name: NameFactory.Create(firstName: "Original", lastName: "Bowler"),
+            emailAddress: EmailAddressFactory.Create());
+        await InsertLegacyBowlerAsync(1, firstName: string.Empty, deceased: true);
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string cacheKey = "bowlers-cache-test-mark";
+        await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("stale"), tags: ["neba:bowlers"], token: ct);
+
+        var fakeLogger = new FakeLogger<UpdateBowlerSyncJob>();
+        var job = CreateJob(fakeLogger);
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.EmailAddress.ShouldBeNull();
+        bowler.Name.FirstName.ShouldBe("Original");
+        fakeLogger.Collector.GetSnapshot().ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Error);
+        (await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
     [Fact(DisplayName = "SyncAsync should evict the bowlers cache tag when falling back to create")]
     public async Task SyncAsync_ShouldEvictBowlersCacheTag_WhenFallingBackToCreate()
     {
