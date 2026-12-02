@@ -23,17 +23,76 @@ internal static class UpdateBowler
 {
     extension(Bowler bowler)
     {
-        public void ApplyLegacyUpdate(
-            Name name,
-            Gender? gender = null,
-            DateOnly? dateOfBirth = null,
-            string? usbcId = null)
+        /// <summary>
+        /// Applies a Software row: name, gender, birth date, USBC ID, then contact details and the deceased mark.
+        /// Changes only what differs. On a name error nothing is applied.
+        /// </summary>
+        public ErrorOr<LegacyContactResult> ApplyLegacyUpdate(LegacyBowlerRow row, ILogger logger)
         {
-            bowler.Name = name;
-            bowler.Gender = gender;
-            bowler.DateOfBirth = dateOfBirth;
+            ArgumentNullException.ThrowIfNull(row);
+            ArgumentNullException.ThrowIfNull(logger);
+
+            var suffix = LegacyBowlerMapping.MapSuffix(row.Suffix);
+            if (suffix is null && !string.IsNullOrWhiteSpace(row.Suffix))
+            {
+                logger.LogLegacySuffixUnmapped(row.Id, row.Suffix);
+            }
+
+            var (firstName, nickname) = row.FirstName.ExtractQuotedNickname();
+
+            // The Software has no nickname field, so a name without quotes says nothing about the nickname.
+            nickname ??= bowler.Name.Nickname;
+
+            var name = Name.Create(firstName, row.LastName, row.MiddleInitial, suffix, nickname);
+            if (name.IsError)
+            {
+                return name.Errors;
+            }
+
+            var gender = LegacyBowlerMapping.MapGender(row.Gender);
+
             // A blank Software value is not a removal: keep the ID the website already has.
-            bowler.UsbcId = usbcId ?? bowler.UsbcId;
+            var usbcId = LegacyBowlerMapping.MapUsbcId(row.UsbcId) ?? bowler.UsbcId;
+
+            // Past age-based races read a deceased bowler's birth date, so a blank one never clears it. The row's own
+            // mark counts: the update that brings the mark can also bring the Software's erased birth date.
+            var dateOfBirth = LegacyBowlerMapping.MapDateOfBirth(row.DateOfBirth);
+            if (dateOfBirth is null && (bowler.IsDeceased || row.Deceased))
+            {
+                dateOfBirth = bowler.DateOfBirth;
+            }
+
+            var changed = false;
+
+            // Name is owned: assigning an equal new instance would still write, so assign only on a change.
+            if (bowler.Name != name.Value)
+            {
+                bowler.Name = name.Value;
+                changed = true;
+            }
+
+            if (bowler.Gender != gender)
+            {
+                bowler.Gender = gender;
+                changed = true;
+            }
+
+            if (bowler.DateOfBirth != dateOfBirth)
+            {
+                bowler.DateOfBirth = dateOfBirth;
+                changed = true;
+            }
+
+            if (!string.Equals(bowler.UsbcId, usbcId, StringComparison.Ordinal))
+            {
+                bowler.UsbcId = usbcId;
+                changed = true;
+            }
+
+            var contact = LegacyBowlerMapping.ApplyContact(bowler, row);
+            LegacyBowlerMapping.LogContactProblems(logger, row.Id, contact.Problems);
+
+            return contact with { Changed = changed || contact.Changed };
         }
     }
 }
@@ -138,27 +197,16 @@ internal sealed class UpdateBowlerSyncJob(
             return;
         }
 
-        var gender = LegacyBowlerMapping.MapGender(row.Gender);
-        var dateOfBirth = LegacyBowlerMapping.MapDateOfBirth(row.DateOfBirth);
+        var applied = existing.ApplyLegacyUpdate(row, logger);
 
-        var suffix = LegacyBowlerMapping.MapSuffix(row.Suffix);
-        if (suffix is null && !string.IsNullOrWhiteSpace(row.Suffix))
+        if (applied.IsError)
         {
-            logger.LogLegacySuffixUnmappedForUpdate(legacyBowlerId, row.Suffix);
-        }
-
-        var (firstName, nickname) = row.FirstName.ExtractQuotedNickname();
-
-        var name = Name.Create(firstName, row.LastName, row.MiddleInitial, suffix, nickname);
-
-        if (name.IsError)
-        {
-            logger.LogLegacyBowlerUpdateFailed(legacyBowlerId, string.Join("; ", name.Errors.Select(error => error.Description)));
+            logger.LogLegacyBowlerUpdateFailed(legacyBowlerId, string.Join("; ", applied.Errors.Select(error => error.Description)));
 
             return;
         }
 
-        existing.ApplyLegacyUpdate(name.Value, gender, dateOfBirth, LegacyBowlerMapping.MapUsbcId(row.UsbcId));
+        await NotifyContactProblemsAsync(legacyBowlerId, applied.Value.Problems, ct);
 
         // Name is an owned type table-split into the bowlers row. Reassigning it replaces the
         // owned entity's tracked instance, so EF only marks the owned "Name" entry as
@@ -192,11 +240,6 @@ internal static partial class UpdateBowlerSyncJobLogMessages
         Level = LogLevel.Information,
         Message = "Legacy bowler {LegacyBowlerId} has no existing website record; creating instead of updating.")]
     public static partial void LogLegacyBowlerNotSyncedYetForUpdate(this ILogger<UpdateBowlerSyncJob> logger, int legacyBowlerId);
-
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "Could not map legacy suffix '{LegacySuffix}' (bowler {LegacyBowlerId}) to a known NameSuffix; leaving suffix blank.")]
-    public static partial void LogLegacySuffixUnmappedForUpdate(this ILogger logger, int legacyBowlerId, string legacySuffix);
 
     [LoggerMessage(
         Level = LogLevel.Error,

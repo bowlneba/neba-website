@@ -30,6 +30,8 @@ internal sealed class BowlerWeeklySyncJob(
         using var _ = LegacyActor.EnterActorScope();
 
         // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
+        // Deceased rows are read every run: the Software's Deceased() changes no timestamp.
+        // The OR scans the table; a few thousand rows once a week is fine.
 #pragma warning disable DAP005
         var rows = (await legacyConnection.QueryAsync<LegacyBowlerRow>(
             $"""
@@ -39,6 +41,7 @@ internal sealed class BowlerWeeklySyncJob(
                 Bowlers
             WHERE
                 Audit_UpdatedTimestamp >= @Since
+                OR Deceased = 1
             ORDER BY
                 Id
             """,
@@ -49,14 +52,20 @@ internal sealed class BowlerWeeklySyncJob(
         var updated = 0;
         var unchanged = 0;
         var failedLegacyIds = new List<int>();
+        var contactIssues = new List<(int LegacyBowlerId, LegacyContactProblem Problem)>();
 
         foreach (var chunk in rows.Chunk(SaveBatchSize))
         {
-            var outcomes = await SaveChunkAsync(chunk, ct);
-
-            foreach (var (row, outcome) in outcomes)
+            foreach (var applied in await SaveChunkAsync(chunk, ct))
             {
-                switch (outcome)
+                if (applied.Outcome == Outcome.Failed)
+                {
+                    // Nothing saved for this row, so its contact problems are dropped with it.
+                    failedLegacyIds.Add(applied.Row.Id);
+                    continue;
+                }
+
+                switch (applied.Outcome)
                 {
                     case Outcome.Created:
                         created++;
@@ -64,13 +73,12 @@ internal sealed class BowlerWeeklySyncJob(
                     case Outcome.Updated:
                         updated++;
                         break;
-                    case Outcome.Unchanged:
+                    default:
                         unchanged++;
                         break;
-                    default:
-                        failedLegacyIds.Add(row.Id);
-                        break;
                 }
+
+                contactIssues.AddRange(applied.Problems.Select(problem => (applied.Row.Id, problem)));
             }
         }
 
@@ -81,27 +89,44 @@ internal sealed class BowlerWeeklySyncJob(
             await cache.RemoveByTagAsync("neba:bowlers", token: ct);
         }
 
+        if (failedLegacyIds.Count > 0 || contactIssues.Count > 0)
+        {
+            await manualInterventionNotifier.NotifyAsync(BuildAlert(failedLegacyIds, contactIssues), ct);
+        }
+    }
+
+    // One end-of-run alert: failed rows (existing title and fields) plus contact problems grouped by reason.
+    private static DiscordAlert BuildAlert(
+        List<int> failedLegacyIds, List<(int LegacyBowlerId, LegacyContactProblem Problem)> contactIssues)
+    {
+        var fields = new Dictionary<string, string>();
+        var body = new List<string>();
+
         if (failedLegacyIds.Count > 0)
         {
-            await manualInterventionNotifier.NotifyAsync(
-                new DiscordAlert(
-                    DiscordAlertSeverity.Warning,
-                    "Bowlers failed in weekly sync",
-                    "These legacy bowlers could not be synced to the website (see the job log for each reason). Fix the data in the Software; next week's run picks them up.",
-                    new Dictionary<string, string>
-                    {
-                        ["FailedBowlerCount"] = failedLegacyIds.Count.ToString(CultureInfo.InvariantCulture),
-                        ["LegacyBowlerIds"] = DiscordFieldFormatter.JoinLines(
-                            [.. failedLegacyIds.Select(id => id.ToString(CultureInfo.InvariantCulture))])
-                    }),
-                ct);
+            fields["FailedBowlerCount"] = failedLegacyIds.Count.ToString(CultureInfo.InvariantCulture);
+            fields["LegacyBowlerIds"] = DiscordFieldFormatter.JoinLines(
+                [.. failedLegacyIds.Select(id => id.ToString(CultureInfo.InvariantCulture))]);
+            body.Add("These legacy bowlers could not be synced to the website (see the job log for each reason). Fix the data in the Software; next week's run picks them up.");
         }
+
+        if (contactIssues.Count > 0)
+        {
+            LegacyContactAlerts.AddFields(fields, contactIssues);
+            body.Add(LegacyContactAlerts.Body);
+        }
+
+        return new DiscordAlert(
+            DiscordAlertSeverity.Warning,
+            failedLegacyIds.Count > 0 ? "Bowlers failed in weekly sync" : LegacyContactAlerts.Title,
+            string.Join(" ", body),
+            fields);
     }
 
     // Saves the chunk in one call. If the database rejects it (a unique-key race with NewBowlerSyncJob,
     // a concurrency conflict), retry row by row so one bad bowler goes to the alert and the rest still
     // save, instead of the whole run failing and retrying.
-    private async Task<List<(LegacyBowlerRow Row, Outcome Outcome)>> SaveChunkAsync(LegacyBowlerRow[] chunk, CancellationToken ct)
+    private async Task<List<Applied>> SaveChunkAsync(LegacyBowlerRow[] chunk, CancellationToken ct)
     {
         try
         {
@@ -118,7 +143,7 @@ internal sealed class BowlerWeeklySyncJob(
             db.ChangeTracker.Clear();
         }
 
-        var results = new List<(LegacyBowlerRow, Outcome)>(chunk.Length);
+        var results = new List<Applied>(chunk.Length);
 
         foreach (var row in chunk)
         {
@@ -131,7 +156,7 @@ internal sealed class BowlerWeeklySyncJob(
             catch (DbUpdateException exception)
             {
                 logger.LogBowlerWeeklySyncRowSaveFailed(exception, row.Id);
-                results.Add((row, Outcome.Failed));
+                results.Add(new Applied(row, Outcome.Failed, []));
             }
             finally
             {
@@ -142,70 +167,53 @@ internal sealed class BowlerWeeklySyncJob(
         return results;
     }
 
-    private async Task<List<(LegacyBowlerRow Row, Outcome Outcome)>> ApplyAsync(LegacyBowlerRow[] chunk, CancellationToken ct)
+    private async Task<List<Applied>> ApplyAsync(LegacyBowlerRow[] chunk, CancellationToken ct)
     {
         var legacyIds = chunk.Select(row => (int?)row.Id).ToList();
         var existingByLegacyId = await db.Set<Bowler>()
             .Where(bowler => legacyIds.Contains(bowler.LegacyId))
             .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, ct);
 
-        return [.. chunk.Select(row => (row, Apply(row, existingByLegacyId.GetValueOrDefault(row.Id))))];
+        return [.. chunk.Select(row => Apply(row, existingByLegacyId.GetValueOrDefault(row.Id)))];
     }
 
-    private Outcome Apply(LegacyBowlerRow row, Bowler? existing)
+    private Applied Apply(LegacyBowlerRow row, Bowler? existing)
     {
         if (existing is null)
         {
-            var bowler = LegacyBowlerMapping.CreateBowler(row, logger);
+            var created = LegacyBowlerMapping.CreateBowler(row, logger);
 
-            if (bowler.IsError)
+            if (created.IsError)
             {
-                logger.LogLegacyBowlerWeeklySyncFailed(row.Id, string.Join("; ", bowler.Errors.Select(error => error.Description)));
-                return Outcome.Failed;
+                logger.LogLegacyBowlerWeeklySyncFailed(row.Id, string.Join("; ", created.Errors.Select(error => error.Description)));
+                return new Applied(row, Outcome.Failed, []);
             }
 
-            db.Set<Bowler>().Add(bowler.Value.Bowler);
-            return Outcome.Created;
+            db.Set<Bowler>().Add(created.Value.Bowler);
+            return new Applied(row, Outcome.Created, created.Value.ContactProblems);
         }
 
-        var gender = LegacyBowlerMapping.MapGender(row.Gender);
-        var dateOfBirth = LegacyBowlerMapping.MapDateOfBirth(row.DateOfBirth);
-        // Fall back before comparing, so a blank Software value does not count as a change.
-        var usbcId = LegacyBowlerMapping.MapUsbcId(row.UsbcId) ?? existing.UsbcId;
-        var suffix = LegacyBowlerMapping.MapSuffix(row.Suffix);
-        if (suffix is null && !string.IsNullOrWhiteSpace(row.Suffix))
+        var applied = existing.ApplyLegacyUpdate(row, logger);
+
+        if (applied.IsError)
         {
-            logger.LogLegacySuffixUnmappedForWeeklySync(row.Id, row.Suffix);
+            logger.LogLegacyBowlerWeeklySyncFailed(row.Id, string.Join("; ", applied.Errors.Select(error => error.Description)));
+            return new Applied(row, Outcome.Failed, []);
         }
 
-        var (firstName, nickname) = row.FirstName.ExtractQuotedNickname();
-
-        // The Software has no nickname field, so a name without quotes says nothing about the nickname.
-        // Keep the one on the website; only a quoted nickname in the legacy first name replaces it.
-        nickname ??= existing.Name.Nickname;
-
-        var name = Name.Create(firstName, row.LastName, row.MiddleInitial, suffix, nickname);
-        if (name.IsError)
+        // Most of the window already matches, and every deceased row comes back each run: skip the no-op write and audit.
+        if (!applied.Value.Changed)
         {
-            logger.LogLegacyBowlerWeeklySyncFailed(row.Id, string.Join("; ", name.Errors.Select(error => error.Description)));
-            return Outcome.Failed;
+            return new Applied(row, Outcome.Unchanged, applied.Value.Problems);
         }
-
-        // Most of the window already matches (the per-action call usually landed). Skipping those
-        // avoids a no-op write and audit event per row.
-        if (existing.Name == name.Value && existing.Gender == gender && existing.DateOfBirth == dateOfBirth
-            && existing.UsbcId == usbcId)
-        {
-            return Outcome.Unchanged;
-        }
-
-        existing.ApplyLegacyUpdate(name.Value, gender, dateOfBirth, usbcId);
 
         // Same owned-Name audit workaround as UpdateBowlerSyncJob: force Bowler's own entry to
         // Modified so the audit event carries the bowler's ids, not just the owned Name entry.
         db.Entry(existing).State = EntityState.Modified;
-        return Outcome.Updated;
+        return new Applied(row, Outcome.Updated, applied.Value.Problems);
     }
+
+    private sealed record Applied(LegacyBowlerRow Row, Outcome Outcome, IReadOnlyList<LegacyContactProblem> Problems);
 
     private enum Outcome
     {
@@ -227,11 +235,6 @@ internal static partial class BowlerWeeklySyncJobLogMessages
         Level = LogLevel.Error,
         Message = "Weekly sync could not apply legacy bowler {LegacyBowlerId}: {Errors}.")]
     public static partial void LogLegacyBowlerWeeklySyncFailed(this ILogger<BowlerWeeklySyncJob> logger, int legacyBowlerId, string errors);
-
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "Could not map legacy suffix '{LegacySuffix}' (bowler {LegacyBowlerId}) to a known NameSuffix; leaving suffix blank.")]
-    public static partial void LogLegacySuffixUnmappedForWeeklySync(this ILogger<BowlerWeeklySyncJob> logger, int legacyBowlerId, string legacySuffix);
 
     [LoggerMessage(
         Level = LogLevel.Warning,

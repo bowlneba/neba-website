@@ -85,7 +85,7 @@ None. There is no UI work.
 - [x] 4. Read the Software's address, email and deceased columns
 - [x] 5. Read and normalize Software addresses and emails
 - [x] 6. Create bowlers with Software contact details
-- [ ] 7. Apply Software updates to address, email and deceased mark
+- [x] 7. Apply Software updates to address, email and deceased mark
 - [ ] 8. Leave deceased bowlers out of searches and pickers
 - [ ] 9. Refuse deceased bowlers as stage or finalist picks
 - [ ] 10. Document the deceased bowler rules
@@ -1933,6 +1933,7 @@ The website reads only. No change to the Software's database schema or to the we
 - Commit 4: Dapper matched `LegacyBowlerRow`'s constructor with the aliased columns, and no analyzer rejected the interpolated SQL (the `DAP005` pragmas stay where they were). The test classes are not all named after their files, so run the legacy tests with `--filter-namespace "Neba.Api.Tests.Legacy*"`. The test insert helpers gain their contact parameters in commits 6 and 7, when a test first needs them.
 - Commit 5: `LegacyContactMapping.cs` compiled as drafted, and `FeatureBoundaryTests` raised no objection to `Legacy` using `Contacts.Domain`.
 - Commit 6: the code compiled as drafted. `UpdateBowlerSyncJob` gets its `NotifyContactProblemsAsync` helper here (commit 7 reuses it for the update path). The test insert helpers in the five legacy test classes now take `street`, `city`, `state`, `zip`, `email` and `deceased` (blank or false by default).
+- Commit 7: in `BowlerWeeklySyncJob.SyncAsync` the draft's `_ = outcome switch { ... }` does not compile (`_` is the `using var _` actor scope), so the outcome counts use a plain `switch`. Everything else compiled as drafted.
 - The functional draft said the test copy of the Software's table runs on Postgres. It is SQL Server.
 - The functional draft listed `AppDbContext` injection for `ReplaceFinalist` only; `CreateStageOverride` needs it too.
 - `ListStageResults` also reads historical results; the code filters that branch with its own query.
