@@ -30,6 +30,10 @@
                                       Placeholder="Type a name"
                                       EmptyLabel="Type a name"
                                       NoResultsText="No bowler matches." />
+                    @if (Candidates.Count == 0)
+                    {
+                        <p data-testid="replace-none">No bowler below the cut can be chosen.</p>
+                    }
                     @if (Incoming is { } incoming)
                     {
                         <ul class="finale-replace__effect" data-testid="replace-effect">

@@ -2,6 +2,8 @@ using System.Net;
 
 using Bunit;
 
+using Microsoft.AspNetCore.Components.Web;
+
 using Neba.Api.Contracts.Series.GetSeriesAdvancement;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Series;
@@ -24,7 +26,7 @@ public sealed class SeriesFinalePanelTests : IDisposable
     // A two-bowler Finale after an Official Placement Round; positions 3 and 4 are below the cut, 3 is paid.
     private static SeriesAdvancementResponse Finale(
         string placementStatus = "Official", bool placement = true, bool canReplace = true, bool isStale = false,
-        bool finOneCanBeChosen = true, bool annCanBeChosen = true)
+        bool finOneCanBeChosen = true, bool annCanBeChosen = true, bool boCanBeChosen = true)
         => SeriesAdvancementResponseFactory.Create(
             version: 9,
             stages: placement
@@ -39,7 +41,8 @@ public sealed class SeriesFinalePanelTests : IDisposable
                         bowlerId: "f2", bowlerName: "Fin Two", position: 2, isFinalist: true, computedPosition: 3, settledBy: "Finale"),
                     SeriesPositionResponseFactory.Create(
                         bowlerId: "b3", bowlerName: "Ann Three", position: 3, isFinalist: false, paidAmount: 200m, canBeChosen: annCanBeChosen),
-                    SeriesPositionResponseFactory.Create(bowlerId: "b4", bowlerName: "Bo Four", position: 4, isFinalist: false),
+                    SeriesPositionResponseFactory.Create(
+                        bowlerId: "b4", bowlerName: "Bo Four", position: 4, isFinalist: false, canBeChosen: boCanBeChosen),
                 ]
                 : [],
             finale: AdvancementFinaleResponseFactory.Create(2, canReplace: canReplace, canEnterOrder: true));
@@ -150,14 +153,29 @@ public sealed class SeriesFinalePanelTests : IDisposable
         var requests = _host.SetupReplaceFinalist(_host.NoContent());
         var cut = RenderAs(_host.SignInAsManager, Finale(annCanBeChosen: false));
         await ReplaceAsync(cut, "Fin Two");
-        var popUp = cut.Find(".finale-replace").TextContent;
+        await cut.InvokeAsync(() => cut.Find("#finale-incoming").TriggerEvent("onfocus", new FocusEventArgs()));
+        var options = cut.FindAll(".finale-replace .neba-autocomplete-option").Select(o => o.TextContent.Trim()).ToList();
 
         // Act
         await cut.Find(ReplaceSave).ClickAsync();
 
         // Assert
-        popUp.ShouldNotContain("Ann Three");
+        options.ShouldBe(["Bo Four (4th)"]);
         requests.ShouldHaveSingleItem().Replacement.IncomingBowlerId.ShouldBe("b4");
+    }
+
+    [Fact(DisplayName = "Replace should say so when no bowler below the cut can be chosen")]
+    public async Task Replace_ShouldExplain_WhenNoCandidateCanBeChosen()
+    {
+        // Arrange
+        var cut = RenderAs(_host.SignInAsManager, Finale(annCanBeChosen: false, boCanBeChosen: false));
+
+        // Act
+        await ReplaceAsync(cut, "Fin Two");
+
+        // Assert
+        cut.Find("[data-testid='replace-none']").TextContent.ShouldBe("No bowler below the cut can be chosen.");
+        cut.Find(ReplaceSave).HasAttribute("disabled").ShouldBeTrue();
     }
 
     [Theory(DisplayName = "Replace should offer the swap back only when the outgoing finalist can be chosen again")]
