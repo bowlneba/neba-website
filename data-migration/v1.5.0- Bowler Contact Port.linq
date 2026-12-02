@@ -54,7 +54,7 @@ using Microsoft.Data.SqlClient;
 /// <summary>
 /// Set to true to write to Bowlers. False is a dry run (validate + dump only).
 /// </summary>
-const bool Commit = true;
+const bool Commit = false;
 
 async Task Main()
 {	
@@ -93,6 +93,7 @@ const bool TakeUnverifiedCoordinates = true;
 /// <summary>
 /// Filled by the product owner before committing. Keyed by legacy id; overrides a stand-in's parsed address or an
 /// unreadable address. Region is the two-letter state or province code, which decides the country.
+/// These are home addresses: NEVER COMMIT filled-in entries. Remove them before saving to git.
 /// </summary>
 static readonly Dictionary<int, ManualAddress> ManualAddresses = new()
 {
