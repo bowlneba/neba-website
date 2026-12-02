@@ -116,6 +116,10 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - **No version in path** — API versioning is handled via request headers, not URL segments (no `/v1/`, `/api/v1/`, etc.)
 - **Standard REST outside `/legacy`** — a resource path with the id in the URL, and the HTTP verb names the action (POST create, PUT/PATCH update, DELETE remove). The `/legacy` backdoor's action-in-path POST routes (`/bowlers/new`, `/bowler-memberships/delete`) exist only because the whole folder is deleted at Software sunset; never copy that shape into a permanent route.
 
+### Migrations
+
+- Order a new migration's columns by meaning (address parts together, in reading order), not as EF lists them. Reorder by hand before it ships (`.claude/skills/add-ef-migration`).
+
 ### Software data migration
 
 - Once a Software (legacy) table is migrated, read the website's own copy, not the legacy database. When you port data, also move the jobs that still query the migrated legacy table (stats, awards) onto the website tables. Migrated so far: bowler memberships (the stats job reads them from the website; run the membership port or sync before the stats job).

@@ -311,20 +311,20 @@ Generate it (run in `src/Neba.Api`; the connection string is a dummy, per the `a
 ConnectionStrings__bowlneba="Host=x;Database=x" dotnet ef migrations add AddBowlerContactAndDeceased --context AppDbContext --output-dir Database/Migrations
 ```
 
-Expected `Up` (EF may order the calls differently; `Down` drops the same eleven columns):
+Expected `Up`, with the calls reordered by hand into this order (columns by meaning, not as EF lists them; `Down` drops the same eleven columns in the same order):
 
 ```csharp
-migrationBuilder.AddColumn<string>(name: "city", schema: "app", table: "bowlers", type: "character varying(50)", maxLength: 50, nullable: true);
-migrationBuilder.AddColumn<string>(name: "country", schema: "app", table: "bowlers", type: "character(2)", fixedLength: true, maxLength: 2, nullable: true);
-migrationBuilder.AddColumn<string>(name: "email_address", schema: "app", table: "bowlers", type: "character varying(255)", maxLength: 255, nullable: true);
-migrationBuilder.AddColumn<bool>(name: "is_deceased", schema: "app", table: "bowlers", type: "boolean", nullable: false, defaultValue: false);
-migrationBuilder.AddColumn<double>(name: "latitude", schema: "app", table: "bowlers", type: "double precision", nullable: true);
-migrationBuilder.AddColumn<string>(name: "legacy_address_text", schema: "app", table: "bowlers", type: "character varying(150)", maxLength: 150, nullable: true);
-migrationBuilder.AddColumn<double>(name: "longitude", schema: "app", table: "bowlers", type: "double precision", nullable: true);
-migrationBuilder.AddColumn<string>(name: "postal_code", schema: "app", table: "bowlers", type: "character varying(10)", maxLength: 10, nullable: true);
-migrationBuilder.AddColumn<string>(name: "region", schema: "app", table: "bowlers", type: "character(2)", fixedLength: true, maxLength: 2, nullable: true);
 migrationBuilder.AddColumn<string>(name: "street", schema: "app", table: "bowlers", type: "character varying(100)", maxLength: 100, nullable: true);
 migrationBuilder.AddColumn<string>(name: "unit", schema: "app", table: "bowlers", type: "character varying(50)", maxLength: 50, nullable: true);
+migrationBuilder.AddColumn<string>(name: "city", schema: "app", table: "bowlers", type: "character varying(50)", maxLength: 50, nullable: true);
+migrationBuilder.AddColumn<string>(name: "region", schema: "app", table: "bowlers", type: "character(2)", fixedLength: true, maxLength: 2, nullable: true);
+migrationBuilder.AddColumn<string>(name: "postal_code", schema: "app", table: "bowlers", type: "character varying(10)", maxLength: 10, nullable: true);
+migrationBuilder.AddColumn<string>(name: "country", schema: "app", table: "bowlers", type: "character(2)", fixedLength: true, maxLength: 2, nullable: true);
+migrationBuilder.AddColumn<double>(name: "latitude", schema: "app", table: "bowlers", type: "double precision", nullable: true);
+migrationBuilder.AddColumn<double>(name: "longitude", schema: "app", table: "bowlers", type: "double precision", nullable: true);
+migrationBuilder.AddColumn<string>(name: "legacy_address_text", schema: "app", table: "bowlers", type: "character varying(150)", maxLength: 150, nullable: true);
+migrationBuilder.AddColumn<string>(name: "email_address", schema: "app", table: "bowlers", type: "character varying(255)", maxLength: 255, nullable: true);
+migrationBuilder.AddColumn<bool>(name: "is_deceased", schema: "app", table: "bowlers", type: "boolean", nullable: false, defaultValue: false);
 ```
 
 Check the generated files; stop and report if any check fails:
