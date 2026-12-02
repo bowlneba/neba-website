@@ -86,7 +86,7 @@ None. There is no UI work.
 - [x] 5. Read and normalize Software addresses and emails
 - [x] 6. Create bowlers with Software contact details
 - [x] 7. Apply Software updates to address, email and deceased mark
-- [ ] 8. Leave deceased bowlers out of searches and pickers
+- [x] 8. Leave deceased bowlers out of searches and pickers
 - [ ] 9. Refuse deceased bowlers as stage or finalist picks
 - [ ] 10. Document the deceased bowler rules
 

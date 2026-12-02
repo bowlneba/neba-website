@@ -50,7 +50,7 @@ internal sealed class ListEligibleBowlersQueryHandler(AppDbContext appDbContext)
 
         var rows = await appDbContext.Bowlers
             .AsNoTracking()
-            .Where(bowler => eligibleBowlerIds.Contains(bowler.Id))
+            .Where(bowler => !bowler.IsDeceased && eligibleBowlerIds.Contains(bowler.Id))
             .OrderBy(bowler => bowler.Id)
             .Take(MaxBowlers)
             .Select(bowler => new { bowler.Id, bowler.Name, bowler.UsbcId })

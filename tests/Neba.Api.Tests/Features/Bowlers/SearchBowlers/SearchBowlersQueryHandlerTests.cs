@@ -162,4 +162,38 @@ public sealed class SearchBowlersQueryHandlerTests(AppDbContextFixture fixture)
         // Assert
         results.Count.ShouldBe(SearchBowlersQueryHandler.MaxResults);
     }
+
+    [Fact(DisplayName = "HandleAsync leaves out a deceased bowler whose name matches")]
+    public async Task HandleAsync_ShouldLeaveOutDeceasedBowler()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var deceased = BowlerFactory.Create(name: NameFactory.Create(firstName: "David", lastName: "Smith"), isDeceased: true);
+        await SeedAsync(ct, deceased, Bowler("Davina", "Smithers"));
+
+        // Act
+        var results = await CreateHandler().HandleAsync(new SearchBowlersQuery { Name = "smith" }, ct);
+
+        // Assert
+        results.ShouldHaveSingleItem().Name.LastName.ShouldBe("Smithers");
+    }
+
+    [Fact(DisplayName = "HandleAsync still returns the maximum number of living bowlers when deceased bowlers sort first")]
+    public async Task HandleAsync_ShouldStillReturnMaximumLivingBowlers_WhenDeceasedBowlersSortFirst()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var deceased = Enumerable.Range(0, 5)
+            .Select(index => BowlerFactory.Create(name: NameFactory.Create(firstName: "Aaron", lastName: $"Smith{index:00}"), isDeceased: true));
+        var living = Enumerable.Range(0, SearchBowlersQueryHandler.MaxResults)
+            .Select(index => Bowler("Zed", $"Smith{index + 10:00}"));
+        await SeedAsync(ct, [.. deceased, .. living]);
+
+        // Act
+        var results = await CreateHandler().HandleAsync(new SearchBowlersQuery { Name = "smith" }, ct);
+
+        // Assert
+        results.Count.ShouldBe(SearchBowlersQueryHandler.MaxResults);
+        results.ShouldAllBe(result => result.Name.FirstName == "Zed");
+    }
 }
