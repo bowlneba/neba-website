@@ -145,10 +145,10 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | `GET /bowlers` (`SearchBowlers`): team eligibility picker and Series point list Add | No | Filtered |
 | `ListEligibleBowlers` (public Invitational list) | No | Filtered |
 | `ListStageResults` (stage override Add picker) | No | Filtered (`StageResultRowsReader.ReadAsync` only) |
-| `CreateStageOverride` kind Add; `ReplaceFinalist` incoming bowler | No | Refused with 422 `Series.Bowler.NotSelectable` |
+| `CreateStageOverride` and `CreatePointsListOverride` kind Add; `ReplaceFinalist` incoming bowler | No | Refused with 422 `Series.Bowler.NotSelectable` |
 | Replace-a-finalist choices (`GET /series/{id}/advancement`, behind `CanViewSeriesAdvancement`) | No | `CanBeChosen` is false; the page leaves them out. The field says nothing about why |
 | `CreateStageOverride` kind Clear, point list Clear, `ReplaceFinalist` outgoing bowler | Yes | None: removes a bowler already there |
-| `CheckTeamEligibility`, `CreatePointsListOverride` | Yes | None: looks up an ID already chosen |
+| `CheckTeamEligibility` | Yes | None: looks up an ID already chosen |
 | Series advancement (`ReadForTournamentsAsync`, `ReadHistoricalAsync`) | Yes | None: history |
 | Season stats, champions, bowler titles, Hall of Fame, every other `/legacy` and stats job | Yes | None: history, matched by legacy ID |
 | Future: add a Hall of Famer on the website | Yes | Own protected route |

@@ -104,7 +104,7 @@ public sealed class ReplaceFinalistCommandHandlerTests(AppDbContextFixture fixtu
         await db.SaveChangesAsync(ct);
     }
 
-    [Fact(DisplayName = "HandleAsync should return BowlerNotSelectable and change nothing when the incoming bowler is deceased")]
+    [Fact(DisplayName = "HandleAsync should return BowlerNotSelectable, take no lock and change nothing when the incoming bowler is deceased")]
     public async Task HandleAsync_ShouldRefuse_WhenIncomingBowlerIsDeceased()
     {
         // Arrange
@@ -114,7 +114,7 @@ public sealed class ReplaceFinalistCommandHandlerTests(AppDbContextFixture fixtu
         var finalist = before.Positions.Single(p => p.Position == 4);
         var below = before.Positions.Single(p => p.Position == 5);
         await MarkDeceasedAsync(below.BowlerId, ct);
-        var run = _context.Run(cache: SeriesCache.Untouched());
+        var run = _context.Run(locks: KeyedLockDoubles.Untouched(), cache: SeriesCache.Untouched());
         var handler = new ReplaceFinalistCommandHandler(_db, run.Run, _logger);
 
         // Act

@@ -15,7 +15,8 @@ internal sealed class CreateStageOverrideCommandHandler(AppDbContext appDbContex
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // Checked before the Series lock: the mark is permanent, so no Series state makes this pick valid.
+        // Checked before the Series lock: the mark is permanent, so no Series state makes this pick valid
+        // (docs/learnings/domain-design.md).
         if (command.Kind == OverrideKind.Add
             && await appDbContext.Bowlers.AnyAsync(bowler => bowler.Id == command.BowlerId && bowler.IsDeceased, cancellationToken))
         {

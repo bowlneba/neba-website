@@ -35,6 +35,8 @@ public ErrorOr<Success> AssignHighBlockAward(BowlerId bowlerId, int blockScore)
 
 When an assign method's invariant depends on data owned by another aggregate, the handler queries that data and passes it as a parameter. The aggregate enforces the rule; the handler provides the facts.
 
+**Exception: a permanent refusal checked before a lock**. The handlers that pick a bowler (`CreateStageOverride` and `CreatePointsListOverride` kind Add, `ReplaceFinalist` incoming bowler) refuse a deceased bowler themselves, before taking the Series lock. The mark is never cleared, so no Series state can make the pick valid, and the refusal needs no lock, facts read or recompute. Use this only when the fact can never change back; otherwise pass it to the aggregate.
+
 **The deciding factor — persist on aggregate vs. pass as parameter**:
 
 - **Live data owned by another aggregate** → pass as a parameter. The other aggregate remains the single source of truth. Duplicating it creates redundancy. Example: `statEligibleTournamentCount` for `AssignHighAverageWinner` — tournaments own this fact, not Season.

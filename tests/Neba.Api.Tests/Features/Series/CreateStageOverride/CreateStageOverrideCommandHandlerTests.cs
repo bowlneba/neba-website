@@ -272,9 +272,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         await AdvanceAsync(ct);
         var version = (await _context.StoredAsync(ct)).Version;
         await MarkDeceasedAsync(Ninth, ct);
-        var (locks, _) = KeyedLockDoubles.Granting(_context.SeriesId, SeriesAdvancement.AdminLockWait);
-        var reader = _context.Reader();
-        var run = _context.Run(reader, locks, SeriesCache.Untouched());
+        var run = _context.Run(FactsReaderDoubles.Untouched(), KeyedLockDoubles.Untouched(), SeriesCache.Untouched());
 
         // Act
         var result = await new CreateStageOverrideCommandHandler(_db, run.Run).HandleAsync(Command(OverrideKind.Add, Ninth, version), ct);
@@ -283,8 +281,6 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         result.IsError.ShouldBeTrue();
         result.FirstError.ShouldBe(SeriesAdvancementErrors.BowlerNotSelectable);
         result.FirstError.Type.ShouldBe(ErrorType.Validation);
-        locks.Verify(l => l.TryAcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Never);
-        FactsReaderDoubles.VerifyReadTimes(reader, Times.Never);
         run.Saves.Saves.ShouldBe(0);
     }
 

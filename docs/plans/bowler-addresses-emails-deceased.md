@@ -146,7 +146,8 @@ Filter each query by name. No global EF query filter: it would drop deceased bow
 | `CreateStageOverride` (kind Add) | Saves the pick | **No** | Refuse with 422 |
 | `ReplaceFinalist` (incoming bowler) | Admin picks a replacement from the Series rail | **No** | Refuse with 422 (the rail still lists them; hiding them is a UI follow-up) |
 | `CreateStageOverride` (kind Clear), point list Clear, `ReplaceFinalist` outgoing | Removes a bowler already there | Yes | None |
-| `CheckTeamEligibility`, `CreatePointsListOverride` | Look up an ID already chosen | Yes | None |
+| `CheckTeamEligibility` | Look up an ID already chosen | Yes | None |
+| `CreatePointsListOverride` kind Add (added at pull request review) | A pick | No | Refused with 422 `Series.Bowler.NotSelectable` |
 | Series advancement computation (`ReadForTournamentsAsync`, `ReadHistoricalAsync`) | Computes who advanced | Yes | None |
 | Season stats search, champions, bowler titles | History | Yes | None |
 | Hall of Fame points, inductions, points detail | History and candidates | Yes | None |

@@ -12,7 +12,7 @@ internal sealed class CreatePointsListOverrideSummary : Summary<CreatePointsList
     public CreatePointsListOverrideSummary()
     {
         Summary = "Adds a bowler to the Bowler of the Year point list or clears one.";
-        Description = "Kind 1 (Add) puts any bowler who is not already in the field on the list, with their points; an added bowler takes a vacancy, and the list may exceed the vacancies. Kind 2 (Clear) removes a bowler the calculation put on the list and bars them from it, so the next bowler in points takes the spot. The list must be Computed. The Series recomputes before the response. Requires the Series.ManageAdvancement permission.";
+        Description = "Kind 1 (Add) puts a bowler who can be chosen and is not already in the field on the list, with their points; an added bowler takes a vacancy, and the list may exceed the vacancies. Kind 2 (Clear) removes a bowler the calculation put on the list and bars them from it, so the next bowler in points takes the spot. The list must be Computed. The Series recomputes before the response. Requires the Series.ManageAdvancement permission.";
 
         ExampleRequest = new CreatePointsListOverrideRequest
         {
@@ -36,6 +36,6 @@ internal sealed class CreatePointsListOverrideSummary : Summary<CreatePointsList
         Response(403, "The caller lacks Series.ManageAdvancement.");
         Response(404, "Series not found.");
         Response(409, "The Version is stale, advancement is running, the point list is not Computed or cannot be recalculated, the bowler is already in the field, the bowler to clear is not on the list, or the bowler already has an override on the list. Also returned when Placement match play cannot be read.");
-        Response(422, "The bowler does not exist.");
+        Response(422, "The bowler does not exist, or the bowler to add cannot be chosen (Series.Bowler.NotSelectable).");
     }
 }
