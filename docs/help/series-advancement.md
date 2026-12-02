@@ -305,6 +305,8 @@ If someone else changed the Series after you opened the page, your change does n
 | "Tournament status could not load" | Click **Retry**. |
 | "The tournament status could not refresh" | Reload the page. |
 | A tournament shows **Tournament cancelled: remove it from the Series** | See [Remove a cancelled tournament](#remove-a-cancelled-tournament). |
+| "Couldn't save the change: This bowler cannot be chosen." when you add a bowler to a tournament | This bowler can no longer be picked, for example because they have died. Pick another bowler. |
+| "This bowler cannot be chosen." when you add a bowler to the point list | The same: pick another bowler. |
 | You cannot add an override to a tournament | The tournament may be Official, or not a Qualifying tournament. Run a confirmed Recompute to reset an Official tournament. |
 | No Season progress section | You hold none of `Series.EditSeries`, `Series.MakeStageOfficial` or `Series.ManageFinale`. |
 | A tournament has no **Mark official** button | The tournament may be Pending, Stale or Official, an earlier tournament may not be official yet, or a Survivor or Placement tournament may be waiting for the point list to be official. You may also lack `Series.MakeStageOfficial`. |

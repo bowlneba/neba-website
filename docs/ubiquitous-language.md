@@ -337,13 +337,15 @@ Blob path convention: `uploads/news/attachments/{ulid}-{filename}`
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| Street | Yes | e.g., `123 Main St` |
+| Street | Yes, except region-only | e.g., `123 Main St` |
 | Unit | No | Suite, apt, or lane number |
-| City | Yes | |
+| City | Yes, except region-only | |
 | Region | Yes | `UsState` (US) or `CanadianProvince` (CA) — internal code term, never user-facing |
 | Country | Yes | `US` or `CA`; defaults to `US` |
-| PostalCode | Yes | US: `12345` or `12345-6789`; CA: `A1A 1A1` |
+| PostalCode | Yes, except region-only | US: `12345` or `12345-6789`; CA: `A1A 1A1` |
 | Coordinates | No | Set by geocoding, never entered manually |
+
+**Region-only form**: Only a [Deceased](#deceased) bowler's address holds just a region and country, with street, unit, city, postal code and coordinates empty.
 
 **UI Note**: The `Region` field label renders as **State** when country is US, and **Province** when country is Canada. The term *Region* is an internal code concept and is never shown to users.
 
@@ -670,7 +672,6 @@ A Bowler record may represent a fully registered active participant or a histori
 | `Id` | ULID | System-generated permanent identifier. Never changes. Used as the primary key for all API routes |
 | `WebsiteId` | `int?` | Legacy ID from the old NEBA website database. Retained for data migration traceability only. Not exposed in search or UI |
 | `LegacyId` | `int?` | Legacy ID from the organization management software. Retained for data migration traceability only. Not exposed in search or UI |
-
 | `UsbcId` | `string?` | The bowler's USBC membership ID. Null until known. Shown beside the name in the public bowler search so bowlers with the same name can be told apart. Not the same as a bowling center's [Certification Number](#certification-number) |
 | `Address` | `Address?` | The bowler's mailing address. Null until known. Verified when it has coordinates. A [Deceased](#deceased) bowler keeps only region and country. Never returned by an endpoint |
 | `EmailAddress` | `EmailAddress?` | The bowler's email. Null until known. Cleared when the bowler is marked [Deceased](#deceased). Never returned by an endpoint |
@@ -691,9 +692,9 @@ A Bowler record may represent a fully registered active participant or a histori
 
 **Definition**: A Bowler the organization knows has died. The mark comes from the organization management software through the `/legacy` sync and goes one way: once set, it is never cleared.
 
-A deceased bowler stays in every place history is shown (results, titles, Bowler of the Year races, the Hall of Fame). They are left out of searches and pickers where they cannot be chosen: the bowler search, the Invitational eligible list, and the stage and finalist pickers. Marking removes the email, cuts the address to region and country, and clears the saved address text. Date of birth is kept, because past age-based races read it.
+A deceased bowler stays in every place history is shown (results, titles, Bowler of the Year races, the Hall of Fame). They are left out of searches and pickers where they cannot be chosen: the bowler search, the Invitational eligible list, and the stage, point list and finalist pickers. Marking removes the email, cuts the address to region and country, and clears the saved address text. Date of birth is kept, because past age-based races read it.
 
-> **Usage note**: No page or endpoint shows the mark. Staff help pages say only that a bowler "cannot be chosen".
+> **Usage note**: No page or endpoint shows the mark. Pages and API errors say only that a bowler "cannot be chosen". The staff help pages for Series name death as the reason; public help says nothing.
 
 **In Code**:
 
