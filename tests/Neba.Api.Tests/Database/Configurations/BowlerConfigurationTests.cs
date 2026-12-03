@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Neba.Api.Contacts.Domain;
 using Neba.Api.Database;
 using Neba.Api.Database.Interceptors;
 using Neba.Api.Database.Options;
@@ -194,5 +195,64 @@ public sealed class BowlerConfigurationTests
         index.ShouldNotBeNull();
         index.IsUnique.ShouldBeTrue();
         index.GetFilter().ShouldBe("usbc_id IS NOT NULL AND usbc_id <> ''");
+    }
+
+    [Fact(DisplayName = "Address is an optional complex property with the eight address columns")]
+    public void Configure_ShouldConfigureAddressAsOptionalComplexProperty()
+    {
+        // Arrange
+
+        // Act
+        var address = _bowlerType.FindComplexProperty(nameof(Bowler.Address))!;
+        var columns = address.ComplexType.GetProperties()
+            .Select(p => p.GetColumnName())
+            .Concat(address.ComplexType.FindComplexProperty(nameof(Address.Coordinates))!.ComplexType.GetProperties()
+                .Select(p => p.GetColumnName()))
+            .Order()
+            .ToList();
+
+        // Assert
+        address.IsNullable.ShouldBeTrue();
+        columns.ShouldBe(["city", "country", "latitude", "longitude", "postal_code", "region", "street", "unit"]);
+    }
+
+    [Fact(DisplayName = "email_address is optional")]
+    public void Configure_ShouldConfigureEmailAddressAsOptional()
+    {
+        // Arrange
+
+        // Act
+        var email = _bowlerType.FindComplexProperty(nameof(Bowler.EmailAddress))!;
+
+        // Assert
+        email.IsNullable.ShouldBeTrue();
+        email.ComplexType.FindProperty(nameof(EmailAddress.Value))!.GetColumnName().ShouldBe("email_address");
+    }
+
+    [Fact(DisplayName = "is_deceased is a required boolean that defaults to false")]
+    public void Configure_ShouldConfigureIsDeceasedColumn()
+    {
+        // Arrange
+
+        // Act
+        var property = _bowlerType.FindProperty(nameof(Bowler.IsDeceased))!;
+
+        // Assert
+        property.ClrType.ShouldBe(typeof(bool));
+        property.IsNullable.ShouldBeFalse();
+        property.GetDefaultValue().ShouldBe(false);
+    }
+
+    [Fact(DisplayName = "legacy_address_text is varchar(150), nullable")]
+    public void Configure_ShouldConfigureLegacyAddressTextColumn()
+    {
+        // Arrange
+
+        // Act
+        var property = _bowlerType.FindProperty(nameof(Bowler.LegacyAddressText))!;
+
+        // Assert
+        property.GetMaxLength().ShouldBe(150);
+        property.IsNullable.ShouldBeTrue();
     }
 }

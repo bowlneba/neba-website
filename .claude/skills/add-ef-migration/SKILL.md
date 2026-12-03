@@ -18,6 +18,7 @@ Read `docs/learnings/backend.md` (the EF navigation section) and the `dotnet-ent
 
    The security context uses `--context SecurityDbContext --output-dir Database/Migrations/Security`. This `add` form is inferred from the file layout and `migrations list` was verified; check where the files land. The global `dotnet ef` tool is 11.x and the EF packages are 10.x, so stop and report a version warning or odd output.
 3. **Review the generated code line by line.** Look for a rename emitted as drop plus add, a column drop or type narrowing, and a new required column on a populated table (it needs a default or a backfill). Never hand-edit the model snapshot, and never edit a migration that has shipped. Add a new one.
+   **Order the columns by meaning.** EF often lists new columns alphabetically. Reorder the `AddColumn` calls (or the `CreateTable` columns) by hand so related columns sit together in reading order, for example `street`, `unit`, `city`, `region`, `postal_code`, `country`, `latitude`, `longitude`. PostgreSQL keeps the order it was given. Keep `Down` in the same order. Do this before the migration ships; the `.Designer.cs` file and the snapshot stay as generated.
 4. **Backfill data in the same migration** with `migrationBuilder.Sql(...)`, after the schema change it depends on, and safe to run twice (guard with `WHERE`). Quote identifiers for PostgreSQL (snake case).
 5. **Test a data change.** Copy `tests/Neba.Api.Tests/Database/Migrations/AddArticleAnnouncedAtMigrationTests.cs`: it migrates to the previous migration, inserts rows, applies the new one, and asserts the result. Add a configuration test beside `tests/Neba.Api.Tests/Database/Configurations/`.
 6. **Run** `dotnet build` and `dotnet test --filter-trait "Component=<Feature>"` (integration tests need Docker).
@@ -33,6 +34,7 @@ Read `docs/learnings/backend.md` (the EF navigation section) and the `dotnet-ent
 
 - [ ] Configuration matches the copied pattern
 - [ ] Migration reviewed for data loss
+- [ ] Columns ordered by meaning, not alphabetically
 - [ ] Backfill is re-runnable and has a migration test
 - [ ] Snapshot untouched by hand
 - [ ] No hotfix depends on it

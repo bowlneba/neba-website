@@ -118,4 +118,31 @@ public sealed class ListStageResultsQueryHandlerTests(AppDbContextFixture fixtur
         ]);
         result.Value.Select(row => row.BowlerName).ShouldBe(["Bob Adams", "Alan Smith", "Zoe Smith", "Carl Brown, Jr.", "Aaron Aaronson"]);
     }
+
+    [Fact(DisplayName = "HandleAsync should leave out the rows of deceased bowlers")]
+    public async Task HandleAsync_ShouldLeaveOutDeceasedBowlersRows()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, 2025, ct);
+        var living = BowlerFactory.Create(name: NameFactory.Create(firstName: "Dana", lastName: "Jones"));
+        var deceased = BowlerFactory.Create(name: NameFactory.Create(firstName: "David", lastName: "Smith"), isDeceased: true);
+        _dbContext.Bowlers.AddRange(living, deceased);
+        await _dbContext.SaveChangesAsync(ct);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", new DateOnly(2025, 2, 1), null, ct,
+            status: TournamentStatus.Completed,
+            results: [AdvancementReaderSeed.Result(deceased, 1), AdvancementReaderSeed.Result(living, 2)]);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Survivor", new DateOnly(2025, 3, 1), null, ct);
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Placement", new DateOnly(2025, 4, 1), null, ct);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+        var stage = series.Stages.Single(s => s.Kind == StageKind.Qualifying);
+
+        // Act
+        var result = await ReadAsync(series.Id, stage.Id);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.Select(row => row.BowlerId).ShouldBe([living.Id]);
+    }
 }

@@ -197,7 +197,7 @@ These work while the list is Computed. An Official list rejects them: run a conf
 ### Add a bowler to the point list
 
 1. Open the point list and click **Add bowler**.
-2. Type at least three letters of the name and pick the bowler. Bowlers already in the field are not listed.
+2. Type at least three letters of the name and pick the bowler. Bowlers already in the field are not listed. Bowlers who have died are not listed.
 3. Type their Bowler of the Year points and a reason.
 4. Click **Add bowler**.
 
@@ -233,7 +233,7 @@ Every override needs a reason. The reason can be up to 500 characters, and other
 Use this to put a bowler in the field who did not qualify by place.
 
 1. Open the tournament and click **Add bowler**.
-2. Pick a bowler. The list holds bowlers with a result in this tournament, whatever their place or membership. Bowlers already in the field are not listed.
+2. Pick a bowler. The list holds bowlers with a result in this tournament, whatever their place or membership. Bowlers already in the field are not listed. Bowlers who have died are not listed.
 3. Type a reason.
 4. Click **Add bowler**.
 
@@ -305,6 +305,8 @@ If someone else changed the Series after you opened the page, your change does n
 | "Tournament status could not load" | Click **Retry**. |
 | "The tournament status could not refresh" | Reload the page. |
 | A tournament shows **Tournament cancelled: remove it from the Series** | See [Remove a cancelled tournament](#remove-a-cancelled-tournament). |
+| "Couldn't save the change: This bowler cannot be chosen." when you add a bowler to a tournament | This bowler can no longer be picked, for example because they have died. Pick another bowler. |
+| "This bowler cannot be chosen." when you add a bowler to the point list | The same: pick another bowler. |
 | You cannot add an override to a tournament | The tournament may be Official, or not a Qualifying tournament. Run a confirmed Recompute to reset an Official tournament. |
 | No Season progress section | You hold none of `Series.EditSeries`, `Series.MakeStageOfficial` or `Series.ManageFinale`. |
 | A tournament has no **Mark official** button | The tournament may be Pending, Stale or Official, an earlier tournament may not be official yet, or a Survivor or Placement tournament may be waiting for the point list to be official. You may also lack `Series.MakeStageOfficial`. |

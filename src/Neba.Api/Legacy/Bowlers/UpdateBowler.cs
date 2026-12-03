@@ -11,7 +11,9 @@ using Hangfire;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 
 using ZiggyCreatures.Caching.Fusion;
@@ -22,17 +24,108 @@ internal static class UpdateBowler
 {
     extension(Bowler bowler)
     {
-        public void ApplyLegacyUpdate(
-            Name name,
-            Gender? gender = null,
-            DateOnly? dateOfBirth = null,
-            string? usbcId = null)
+        /// <summary>
+        /// Applies a Software row: name, gender, birth date, USBC ID, then contact details and the deceased mark.
+        /// Changes only what differs. On a name error nothing is applied; see <c>ApplyLegacyDeceasedMark</c>.
+        /// </summary>
+        public ErrorOr<LegacyContactResult> ApplyLegacyUpdate(LegacyBowlerRow row, ILogger logger)
         {
-            bowler.Name = name;
-            bowler.Gender = gender;
-            bowler.DateOfBirth = dateOfBirth;
+            ArgumentNullException.ThrowIfNull(row);
+            ArgumentNullException.ThrowIfNull(logger);
+
+            var suffix = LegacyBowlerMapping.MapSuffix(row.Suffix);
+            if (suffix is null && !string.IsNullOrWhiteSpace(row.Suffix))
+            {
+                logger.LogLegacySuffixUnmapped(row.Id, row.Suffix);
+            }
+
+            var (firstName, nickname) = row.FirstName.ExtractQuotedNickname();
+
+            // The Software has no nickname field, so a name without quotes says nothing about the nickname.
+            nickname ??= bowler.Name.Nickname;
+
+            var name = Name.Create(firstName, row.LastName, row.MiddleInitial, suffix, nickname);
+            if (name.IsError)
+            {
+                return name.Errors;
+            }
+
+            var gender = LegacyBowlerMapping.MapGender(row.Gender);
+
             // A blank Software value is not a removal: keep the ID the website already has.
-            bowler.UsbcId = usbcId ?? bowler.UsbcId;
+            var usbcId = LegacyBowlerMapping.MapUsbcId(row.UsbcId) ?? bowler.UsbcId;
+
+            // Past age-based races read a deceased bowler's birth date, so a blank one never clears it. The row's own
+            // mark counts: the update that brings the mark can also bring the Software's erased birth date.
+            var dateOfBirth = LegacyBowlerMapping.MapDateOfBirth(row.DateOfBirth);
+            if (dateOfBirth is null && (bowler.IsDeceased || row.Deceased))
+            {
+                dateOfBirth = bowler.DateOfBirth;
+            }
+
+            var changed = false;
+
+            // Name is owned: assigning an equal new instance would still write, so assign only on a change.
+            if (bowler.Name != name.Value)
+            {
+                bowler.Name = name.Value;
+                changed = true;
+            }
+
+            if (bowler.Gender != gender)
+            {
+                bowler.Gender = gender;
+                changed = true;
+            }
+
+            if (bowler.DateOfBirth != dateOfBirth)
+            {
+                bowler.DateOfBirth = dateOfBirth;
+                changed = true;
+            }
+
+            if (!string.Equals(bowler.UsbcId, usbcId, StringComparison.Ordinal))
+            {
+                bowler.UsbcId = usbcId;
+                changed = true;
+            }
+
+            var contact = LegacyBowlerMapping.ApplyContact(bowler, row);
+            LegacyBowlerMapping.LogContactProblems(logger, row.Id, contact.Problems);
+
+            return contact with { Changed = changed || contact.Changed };
+        }
+
+        /// <summary>
+        /// For a row whose name is rejected: applies only the deceased mark, and the region a marked bowler with no
+        /// address gets, so bad name text never leaves a deceased bowler in pickers. True when something changed.
+        /// </summary>
+        public bool ApplyLegacyDeceasedMark(LegacyBowlerRow row)
+        {
+            ArgumentNullException.ThrowIfNull(row);
+
+            return (row.Deceased || bowler.IsDeceased) && LegacyBowlerMapping.ApplyContact(bowler, row).Changed;
+        }
+    }
+
+    extension(AppDbContext db)
+    {
+        /// <summary>
+        /// For a row the database rejects: discards the rejected changes, then saves only the deceased mark, so a bad
+        /// value elsewhere on the row never leaves a deceased bowler in pickers.
+        /// </summary>
+        public async Task SaveLegacyDeceasedMarkAloneAsync(LegacyBowlerRow row, CancellationToken ct)
+        {
+            ArgumentNullException.ThrowIfNull(row);
+
+            db.ChangeTracker.Clear();
+
+            var bowler = await db.Set<Bowler>().SingleOrDefaultAsync(bowler => bowler.LegacyId == row.Id, ct);
+
+            if (bowler?.ApplyLegacyDeceasedMark(row) == true)
+            {
+                await db.SaveChangesAsync(ct);
+            }
         }
     }
 }
@@ -78,6 +171,7 @@ internal sealed class UpdateBowlerSyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
     IFusionCache cache,
+    IManualInterventionNotifier manualInterventionNotifier,
     ILogger<UpdateBowlerSyncJob> logger)
 {
     public async Task SyncAsync(int legacyBowlerId, CancellationToken ct)
@@ -87,16 +181,9 @@ internal sealed class UpdateBowlerSyncJob(
         // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
 #pragma warning disable DAP005
         var row = await legacyConnection.QuerySingleOrDefaultAsync<LegacyBowlerRow>(
-            """
+            $"""
             SELECT
-                Id,
-                FirstName,
-                MiddleInitial,
-                LastName,
-                Suffix,
-                Gender,
-                DateOfBirth,
-                UsbcId
+                {LegacyBowlerRow.SelectColumns}
             FROM
                 Bowlers
             WHERE
@@ -133,36 +220,46 @@ internal sealed class UpdateBowlerSyncJob(
                 return;
             }
 
-            await db.Set<Bowler>().AddAsync(created.Value, ct);
+            await NotifyContactProblemsAsync(legacyBowlerId, created.Value.ContactProblems, ct);
+
+            await db.Set<Bowler>().AddAsync(created.Value.Bowler, ct);
             await db.SaveChangesAsync(ct);
 
-            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
 
             return;
         }
 
-        var gender = LegacyBowlerMapping.MapGender(row.Gender);
-        var dateOfBirth = LegacyBowlerMapping.MapDateOfBirth(row.DateOfBirth);
+        var applied = existing.ApplyLegacyUpdate(row, logger);
 
-        var suffix = LegacyBowlerMapping.MapSuffix(row.Suffix);
-        if (suffix is null && !string.IsNullOrWhiteSpace(row.Suffix))
+        if (applied.IsError)
         {
-            logger.LogLegacySuffixUnmappedForUpdate(legacyBowlerId, row.Suffix);
-        }
+            logger.LogLegacyBowlerUpdateFailed(legacyBowlerId, string.Join("; ", applied.Errors.Select(error => error.Description)));
 
-        var (firstName, nickname) = row.FirstName.ExtractQuotedNickname();
+            if (existing.ApplyLegacyDeceasedMark(row))
+            {
+                await db.SaveChangesAsync(ct);
+            }
 
-        var name = Name.Create(firstName, row.LastName, row.MiddleInitial, suffix, nickname);
-
-        if (name.IsError)
-        {
-            logger.LogLegacyBowlerUpdateFailed(legacyBowlerId, string.Join("; ", name.Errors.Select(error => error.Description)));
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
 
             return;
         }
 
-        existing.ApplyLegacyUpdate(name.Value, gender, dateOfBirth, LegacyBowlerMapping.MapUsbcId(row.UsbcId));
+        await NotifyContactProblemsAsync(legacyBowlerId, applied.Value.Problems, ct);
 
+        // A save in the Software that touches no synced field: no write or audit event.
+        if (applied.Value.Changed)
+        {
+            await SaveUpdateAsync(existing, row, ct);
+        }
+
+        // Cleared even when nothing changed: a retry after a save that never reached this line finds nothing to change.
+        await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
+    }
+
+    private async Task SaveUpdateAsync(Bowler existing, LegacyBowlerRow row, CancellationToken ct)
+    {
         // Name is an owned type table-split into the bowlers row. Reassigning it replaces the
         // owned entity's tracked instance, so EF only marks the owned "Name" entry as
         // Added/Deleted - Bowler's own entry stays Unchanged when only the name changes (the
@@ -171,10 +268,26 @@ internal sealed class UpdateBowlerSyncJob(
         // Bowler's own entry to Modified puts it in the same audit event's Entries array.
         db.Entry(existing).State = EntityState.Modified;
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            await db.SaveLegacyDeceasedMarkAloneAsync(row, ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
 
-        await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            // The rest of the row is still unsaved, so the job must fail and retry.
+            throw;
+        }
     }
+
+    // Alert before saving. If the post fails, the retry still has everything to report; once saved, a stand-in's
+    // new text is stored and a retry would report nothing.
+    private Task NotifyContactProblemsAsync(int legacyBowlerId, IReadOnlyList<LegacyContactProblem> problems, CancellationToken ct)
+        => problems.Count == 0
+            ? Task.CompletedTask
+            : manualInterventionNotifier.NotifyAsync(LegacyContactAlerts.Create(legacyBowlerId, problems), ct);
 }
 
 internal static partial class UpdateBowlerSyncJobLogMessages
@@ -188,11 +301,6 @@ internal static partial class UpdateBowlerSyncJobLogMessages
         Level = LogLevel.Information,
         Message = "Legacy bowler {LegacyBowlerId} has no existing website record; creating instead of updating.")]
     public static partial void LogLegacyBowlerNotSyncedYetForUpdate(this ILogger<UpdateBowlerSyncJob> logger, int legacyBowlerId);
-
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "Could not map legacy suffix '{LegacySuffix}' (bowler {LegacyBowlerId}) to a known NameSuffix; leaving suffix blank.")]
-    public static partial void LogLegacySuffixUnmappedForUpdate(this ILogger logger, int legacyBowlerId, string legacySuffix);
 
     [LoggerMessage(
         Level = LogLevel.Error,

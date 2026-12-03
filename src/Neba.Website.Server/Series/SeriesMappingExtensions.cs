@@ -109,7 +109,7 @@ internal static class SeriesMappingExtensions
                 Positions = [.. response.Positions.OrderBy(p => p.Position)
                     .Select(p => new PositionViewModel(
                         p.BowlerId, p.BowlerName, p.Position, p.Bowled, p.IsFinalist, p.TournamentPlace,
-                        p.ComputedPosition, p.FinalePosition, p.SettledBy, p.PrizeAmount, p.PaidAmount))],
+                        p.ComputedPosition, p.FinalePosition, p.SettledBy, p.PrizeAmount, p.PaidAmount, p.CanBeChosen))],
                 Finale = response.Finale is { } finale
                     ? new AdvancementFinaleViewModel(
                         finale.FinalistCount, finale.OfficialAt, finale.CanReplace, finale.CanEnterOrder, finale.CanMarkOfficial)

@@ -12,7 +12,7 @@ internal sealed class ListStageResultsSummary : Summary<ListStageResultsEndpoint
     public ListStageResultsSummary()
     {
         Summary = "Lists the result rows of a Series tournament.";
-        Description = "Lists every result row of the Series tournament, best place first, for the add-bowler picker. Empty until the tournament has results. Requires the Series.ManageAdvancement permission.";
+        Description = "Lists the result rows of the Series tournament, best place first, for the add-bowler picker. Bowlers who cannot be chosen are left out. Empty until the tournament has results. Requires the Series.ManageAdvancement permission.";
 
         Response(200, "The result rows.",
             contentType: MediaTypeNames.Application.Json,

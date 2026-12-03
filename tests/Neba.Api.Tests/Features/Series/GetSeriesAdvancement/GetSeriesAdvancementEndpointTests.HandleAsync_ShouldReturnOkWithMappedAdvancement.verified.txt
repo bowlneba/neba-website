@@ -120,7 +120,8 @@
       Position: 1,
       Bowled: true,
       ComputedPosition: 1,
-      SettledBy: Placement
+      SettledBy: Placement,
+      CanBeChosen: true
     },
     {
       BowlerId: 01H8EAY2D0BXJFGPMW0KWFR6YZ,
@@ -128,7 +129,8 @@
       Position: 2,
       Bowled: true,
       ComputedPosition: 2,
-      SettledBy: Placement
+      SettledBy: Placement,
+      CanBeChosen: true
     }
   ]
 }

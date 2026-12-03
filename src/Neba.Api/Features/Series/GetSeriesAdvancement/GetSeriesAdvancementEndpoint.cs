@@ -124,6 +124,7 @@ internal sealed class GetSeriesAdvancementEndpoint(
                 SettledBy = p.SettledBy,
                 PrizeAmount = p.PrizeAmount,
                 PaidAmount = p.PaidAmount,
+                CanBeChosen = p.CanBeChosen,
             })],
             Finale = dto.Finale is { } finale
                 ? new AdvancementFinaleResponse

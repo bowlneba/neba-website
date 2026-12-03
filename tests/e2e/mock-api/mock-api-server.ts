@@ -532,6 +532,7 @@ interface AdvPosition {
   isFinalist?: boolean;
   finalePosition?: number;
   computedPosition?: number;
+  canBeChosen?: boolean;
 }
 
 interface AdvResultRow {
@@ -957,6 +958,7 @@ function mockAdvancementResponse(state: AdvState): object {
       settledBy: p.isFinalist === true ? 'Finale' : 'Placement',
       prizeAmount: state.prizeFund?.[p.finalePosition ?? p.position] ?? null,
       paidAmount: state.payouts?.[p.finalePosition ?? p.position] ?? null,
+      canBeChosen: p.canBeChosen ?? true,
     })),
     finale: mockAdvancementFinale(state),
   };

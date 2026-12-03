@@ -14,10 +14,13 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Contacts.Domain;
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.BowlerMemberships;
@@ -29,7 +32,9 @@ using Neba.Api.Legacy.Tournaments.Complete;
 using Neba.Api.Legacy.Tournaments.Stats;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.Contact;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Legacy;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -43,6 +48,8 @@ namespace Neba.Api.Tests.Legacy.Bowlers;
 [Component("Legacy")]
 public sealed class BowlerApplyLegacyUpdateTests
 {
+    private static readonly DateTime Unspecified1990 = new(1990, 6, 15, 0, 0, 0, DateTimeKind.Unspecified);
+
     [Fact(DisplayName = "ApplyLegacyUpdate should update Name, Gender and DateOfBirth when the name is valid")]
     public void ApplyLegacyUpdate_ShouldUpdateNameGenderAndDateOfBirth_WhenNameIsValid()
     {
@@ -51,14 +58,15 @@ public sealed class BowlerApplyLegacyUpdateTests
             name: NameFactory.Create(firstName: "Original", lastName: "Bowler"),
             gender: Gender.Male,
             dateOfBirth: new DateOnly(1980, 1, 1));
+        var row = LegacyBowlerRowFactory.Create(
+            firstName: "David \"Dave\"", middleInitial: "M", lastName: "Smith", suffix: "Jr", gender: 1, dateOfBirth: Unspecified1990);
 
         // Act
-        bowler.ApplyLegacyUpdate(
-            NameFactory.Create(firstName: "David", lastName: "Smith", middleName: "M", suffix: NameSuffix.Jr, nickname: "Dave"),
-            gender: Gender.Female,
-            dateOfBirth: new DateOnly(1990, 6, 15));
+        var result = bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
 
         // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.Changed.ShouldBeTrue();
         bowler.Name.FirstName.ShouldBe("David");
         bowler.Name.LastName.ShouldBe("Smith");
         bowler.Name.MiddleName.ShouldBe("M");
@@ -75,10 +83,9 @@ public sealed class BowlerApplyLegacyUpdateTests
         var bowler = BowlerFactory.Create(usbcId: "1111-11111");
 
         // Act
-        var name = NameFactory.Create(firstName: "David", lastName: "Smith");
-        bowler.ApplyLegacyUpdate(name, usbcId: "4821-09317");
+        bowler.ApplyLegacyUpdate(LegacyBowlerRowFactory.Create(usbcId: "4821-09317"), NullLogger.Instance);
         var usbcIdAfterSet = bowler.UsbcId;
-        bowler.ApplyLegacyUpdate(name);
+        bowler.ApplyLegacyUpdate(LegacyBowlerRowFactory.Create(), NullLogger.Instance);
 
         // Assert
         usbcIdAfterSet.ShouldBe("4821-09317");
@@ -90,13 +97,125 @@ public sealed class BowlerApplyLegacyUpdateTests
     {
         // Arrange
         var bowler = BowlerFactory.Create(gender: Gender.Male, dateOfBirth: new DateOnly(1980, 1, 1));
+        var row = LegacyBowlerRowFactory.Create(gender: 2, dateOfBirth: null);
 
         // Act
-        bowler.ApplyLegacyUpdate(NameFactory.Create(firstName: "David", lastName: "Smith"));
+        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
 
         // Assert
         bowler.Gender.ShouldBeNull();
         bowler.DateOfBirth.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should keep the website nickname when the first name has no quoted nickname")]
+    public void ApplyLegacyUpdate_ShouldKeepNickname_WhenFirstNameHasNoQuotedNickname()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(name: NameFactory.Create(firstName: "David", lastName: "Smith", nickname: "Dave"));
+        var row = LegacyBowlerRowFactory.Create(firstName: "David", lastName: "Smith");
+
+        // Act
+        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+
+        // Assert
+        bowler.Name.Nickname.ShouldBe("Dave");
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should keep a deceased bowler's date of birth when none is provided")]
+    public void ApplyLegacyUpdate_ShouldKeepDateOfBirth_WhenBowlerIsDeceased()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(dateOfBirth: new DateOnly(1950, 3, 4), isDeceased: true);
+        var row = LegacyBowlerRowFactory.Create(dateOfBirth: null);
+
+        // Act
+        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+
+        // Assert
+        bowler.DateOfBirth.ShouldBe(new DateOnly(1950, 3, 4));
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should keep the date of birth when the row brings the mark and no birth date")]
+    public void ApplyLegacyUpdate_ShouldKeepDateOfBirth_WhenRowBringsTheMark()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(dateOfBirth: new DateOnly(1950, 3, 4));
+        var row = LegacyBowlerRowFactory.Create(dateOfBirth: null, deceased: true);
+
+        // Act
+        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+
+        // Assert
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.DateOfBirth.ShouldBe(new DateOnly(1950, 3, 4));
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should replace a deceased bowler's date of birth when one is provided")]
+    public void ApplyLegacyUpdate_ShouldReplaceDateOfBirth_WhenOneIsProvided()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(dateOfBirth: new DateOnly(1950, 3, 4), isDeceased: true);
+        var row = LegacyBowlerRowFactory.Create(dateOfBirth: Unspecified1990);
+
+        // Act
+        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+
+        // Assert
+        bowler.DateOfBirth.ShouldBe(new DateOnly(1990, 6, 15));
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should still clear a living bowler's date of birth when none is provided")]
+    public void ApplyLegacyUpdate_ShouldClearDateOfBirth_WhenBowlerIsLiving()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(dateOfBirth: new DateOnly(1980, 1, 1));
+        var row = LegacyBowlerRowFactory.Create(dateOfBirth: null);
+
+        // Act
+        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+
+        // Assert
+        bowler.DateOfBirth.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should return Changed false when nothing differs")]
+    public void ApplyLegacyUpdate_ShouldReturnChangedFalse_WhenNothingDiffers()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(
+            name: NameFactory.Create(firstName: "David", lastName: "Smith"),
+            gender: Gender.Male,
+            dateOfBirth: new DateOnly(1990, 6, 15),
+            emailAddress: EmailAddressFactory.Create());
+        var row = LegacyBowlerRowFactory.Create(
+            firstName: "David", lastName: "Smith", gender: 0, dateOfBirth: Unspecified1990,
+            street: string.Empty, city: string.Empty, state: string.Empty, zip: string.Empty);
+
+        // Act
+        var result = bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.Changed.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should apply nothing and return the error when the name is invalid")]
+    public void ApplyLegacyUpdate_ShouldApplyNothing_WhenNameIsInvalid()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(gender: Gender.Male, dateOfBirth: new DateOnly(1980, 1, 1));
+        var original = bowler.Name;
+        var row = LegacyBowlerRowFactory.Create(firstName: " ", gender: 1, dateOfBirth: Unspecified1990, deceased: true);
+
+        // Act
+        var result = bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        bowler.Name.ShouldBe(original);
+        bowler.Gender.ShouldBe(Gender.Male);
+        bowler.DateOfBirth.ShouldBe(new DateOnly(1980, 1, 1));
+        bowler.IsDeceased.ShouldBeFalse();
     }
 }
 
@@ -308,7 +427,13 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
                 Suffix nvarchar(10) NULL,
                 Gender int NOT NULL,
                 DateOfBirth datetime NULL,
-                UsbcId nvarchar(20) NULL
+                UsbcId nvarchar(20) NULL,
+                MailingAddress_Street nvarchar(50) NOT NULL DEFAULT '',
+                MailingAddress_City nvarchar(50) NOT NULL DEFAULT '',
+                MailingAddress_State nvarchar(2) NOT NULL DEFAULT '',
+                MailingAddress_Zip nvarchar(9) NOT NULL DEFAULT '',
+                Email nvarchar(50) NOT NULL DEFAULT '',
+                Deceased bit NOT NULL DEFAULT 0
             )
             """;
         await create.ExecuteNonQueryAsync();
@@ -329,13 +454,27 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         string? suffix = null,
         int gender = 0,
         DateTime? dateOfBirth = null,
-        string? usbcId = null)
+        string? usbcId = null,
+        string street = "",
+        string city = "",
+        string state = "",
+        string zip = "",
+        string email = "",
+        bool deceased = false)
     {
         await using var insert = _legacyConnection.CreateCommand();
         insert.CommandText = """
-            INSERT INTO Bowlers (Id, FirstName, MiddleInitial, LastName, Suffix, Gender, DateOfBirth, UsbcId)
-            VALUES (@Id, @FirstName, @MiddleInitial, @LastName, @Suffix, @Gender, @DateOfBirth, @UsbcId)
+            INSERT INTO Bowlers (Id, FirstName, MiddleInitial, LastName, Suffix, Gender, DateOfBirth, UsbcId,
+                MailingAddress_Street, MailingAddress_City, MailingAddress_State, MailingAddress_Zip, Email, Deceased)
+            VALUES (@Id, @FirstName, @MiddleInitial, @LastName, @Suffix, @Gender, @DateOfBirth, @UsbcId,
+                @Street, @City, @State, @Zip, @Email, @Deceased)
             """;
+        insert.Parameters.AddWithValue("@Street", street);
+        insert.Parameters.AddWithValue("@City", city);
+        insert.Parameters.AddWithValue("@State", state);
+        insert.Parameters.AddWithValue("@Zip", zip);
+        insert.Parameters.AddWithValue("@Email", email);
+        insert.Parameters.AddWithValue("@Deceased", deceased);
         insert.Parameters.AddWithValue("@Id", id);
         insert.Parameters.AddWithValue("@FirstName", firstName);
         insert.Parameters.AddWithValue("@MiddleInitial", (object?)middleInitial ?? DBNull.Value);
@@ -347,20 +486,34 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         await insert.ExecuteNonQueryAsync();
     }
 
-    private async Task<Bowler> SeedExistingBowlerAsync(int legacyId, Name? name = null, Gender? gender = null, DateOnly? dateOfBirth = null, string? usbcId = null)
+    private async Task<Bowler> SeedExistingBowlerAsync(
+        int legacyId,
+        Name? name = null,
+        Gender? gender = null,
+        DateOnly? dateOfBirth = null,
+        string? usbcId = null,
+        Address? address = null,
+        EmailAddress? emailAddress = null,
+        string? legacyAddressText = null,
+        bool isDeceased = false)
     {
-        var bowler = BowlerFactory.Create(name: name, legacyId: legacyId, gender: gender, dateOfBirth: dateOfBirth, usbcId: usbcId);
+        var bowler = BowlerFactory.Create(
+            name: name, legacyId: legacyId, gender: gender, dateOfBirth: dateOfBirth, usbcId: usbcId,
+            address: address, emailAddress: emailAddress, legacyAddressText: legacyAddressText, isDeceased: isDeceased);
         await _dbContext.Set<Bowler>().AddAsync(bowler, TestContext.Current.CancellationToken);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         _dbContext.ChangeTracker.Clear();
         return bowler;
     }
 
-    private UpdateBowlerSyncJob CreateJob(FakeLogger<UpdateBowlerSyncJob>? logger = null) =>
+    private UpdateBowlerSyncJob CreateJob(
+        FakeLogger<UpdateBowlerSyncJob>? logger = null,
+        Mock<IManualInterventionNotifier>? notifier = null) =>
         new(
             _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
+            (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<UpdateBowlerSyncJob>());
 
     [Fact(DisplayName = "SyncAsync should not persist anything and should log a warning when the legacy id is not found")]
@@ -452,6 +605,396 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         _dbContext.ChangeTracker.Clear();
         var bowler = await _dbContext.Set<Bowler>().SingleAsync(ct);
         bowler.UsbcId.ShouldBe("1111-11111");
+    }
+
+    private static Mock<IManualInterventionNotifier> CapturingNotifier(List<DiscordAlert> alerts)
+    {
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Callback<DiscordAlert, CancellationToken>((alert, _) => alerts.Add(alert))
+            .Returns(Task.CompletedTask);
+
+        return notifier;
+    }
+
+    private const string SavedText = "123 MAIN ST, HARTFORD, CT 06103";
+
+    private Task<Bowler> ReloadAsync(int legacyId)
+    {
+        _dbContext.ChangeTracker.Clear();
+        return _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(b => b.LegacyId == legacyId, TestContext.Current.CancellationToken);
+    }
+
+    private static Address WebsiteAddress(bool coordinates = true)
+        => AddressFactory.CreateUsAddress(
+            street: "123 Main St", city: "Hartford", postalCode: "06103",
+            coordinates: coordinates ? AddressFactory.ValidCoordinates : null);
+
+    [Fact(DisplayName = "SyncAsync should keep the website nickname when the legacy first name has no quoted nickname")]
+    public async Task SyncAsync_ShouldKeepNickname_WhenLegacyFirstNameHasNoQuotedNickname()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, name: NameFactory.Create(firstName: "William", lastName: "Smith", nickname: "Bill"));
+        await InsertLegacyBowlerAsync(1, firstName: "William", lastName: "Smythe");
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.Name.LastName.ShouldBe("Smythe");
+        bowler.Name.Nickname.ShouldBe("Bill");
+    }
+
+    [Fact(DisplayName = "SyncAsync should save the address, email and saved text from the legacy row")]
+    public async Task SyncAsync_ShouldSaveAddressEmailAndText()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1);
+        await InsertLegacyBowlerAsync(1, street: "123 Main St", city: "Hartford", state: "CT", zip: "06103", email: "test@domain.com");
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.Address!.Street.ShouldBe("123 Main St");
+        bowler.EmailAddress!.Value.ShouldBe("test@domain.com");
+        bowler.LegacyAddressText.ShouldBe(SavedText);
+    }
+
+    [Fact(DisplayName = "SyncAsync should keep the website address and email and send no alert when the legacy values are blank")]
+    public async Task SyncAsync_ShouldKeepContactAndSendNoAlert_WhenLegacyValuesAreBlank()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, address: WebsiteAddress(), emailAddress: EmailAddressFactory.Create(), legacyAddressText: SavedText);
+        await InsertLegacyBowlerAsync(1);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.Address.ShouldNotBeNull();
+        bowler.EmailAddress.ShouldNotBeNull();
+        bowler.LegacyAddressText.ShouldBe(SavedText);
+    }
+
+    [Fact(DisplayName = "SyncAsync should replace a changed address, clear its coordinates and evict the bowlers cache tag")]
+    public async Task SyncAsync_ShouldReplaceChangedAddressAndEvictCache()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, address: WebsiteAddress(), legacyAddressText: SavedText);
+        await InsertLegacyBowlerAsync(1, street: "456 Elm St", city: "Hartford", state: "CT", zip: "06103");
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        await cache.GetOrSetAsync("update-contact-bowlers", _ => Task.FromResult("stale"), tags: ["neba:bowlers"], token: ct);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.Address!.Street.ShouldBe("456 Elm St");
+        bowler.Address.Coordinates.ShouldBeNull();
+        (await cache.GetOrSetAsync("update-contact-bowlers", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
+    [Fact(DisplayName = "SyncAsync should keep the address and coordinates when the legacy address is the same written differently")]
+    public async Task SyncAsync_ShouldKeepAddressAndCoordinates_WhenAddressIsTheSameWrittenDifferently()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, address: WebsiteAddress(), legacyAddressText: SavedText);
+        await InsertLegacyBowlerAsync(1, street: " 123  MAIN ST ", city: "hartford", state: "ct", zip: "06103");
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.Address!.Street.ShouldBe("123 Main St");
+        bowler.Address.Coordinates.ShouldNotBeNull();
+    }
+
+    [Fact(DisplayName = "SyncAsync should keep the website address and alert with the legacy bowler id when a stand-in address changed")]
+    public async Task SyncAsync_ShouldAlert_WhenStandInAddressChanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(7, address: WebsiteAddress(), legacyAddressText: "OLD TEXT");
+        await InsertLegacyBowlerAsync(7, street: "10 Rue Main", city: "Granby", state: "CT", zip: "99999");
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(notifier: CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(7, ct);
+
+        // Assert
+        alerts.ShouldHaveSingleItem().Metadata!["StandInChanged"].ShouldBe("7");
+        var bowler = await ReloadAsync(7);
+        bowler.Address!.Street.ShouldBe("123 Main St");
+        bowler.LegacyAddressText.ShouldBe("10 RUE MAIN, GRANBY, CT 99999");
+    }
+
+    [Fact(DisplayName = "SyncAsync should alert when a stand-in row has no website address")]
+    public async Task SyncAsync_ShouldAlert_WhenStandInRowHasNoWebsiteAddress()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(7);
+        await InsertLegacyBowlerAsync(7, street: "10 Rue Main", city: "Granby", state: "CT", zip: "99999");
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(notifier: CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(7, ct);
+
+        // Assert
+        alerts.ShouldHaveSingleItem().Metadata!["StandInWithoutAddress"].ShouldBe("7");
+        (await ReloadAsync(7)).Address.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SyncAsync should save the name, gender and birth date and alert when the address cannot be read")]
+    public async Task SyncAsync_ShouldSaveRestAndAlert_WhenAddressCannotBeRead()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(7, address: WebsiteAddress(), legacyAddressText: SavedText);
+        await InsertLegacyBowlerAsync(
+            7, lastName: "Smythe", gender: 1, dateOfBirth: new DateTime(1990, 6, 15, 0, 0, 0, DateTimeKind.Unspecified),
+            street: "1 A St", city: "B", state: "XX", zip: "06103");
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(notifier: CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(7, ct);
+
+        // Assert
+        alerts.ShouldHaveSingleItem().Metadata!["AddressUnreadable"].ShouldBe("7");
+        var bowler = await ReloadAsync(7);
+        bowler.Name.LastName.ShouldBe("Smythe");
+        bowler.Gender.ShouldBe(Gender.Female);
+        bowler.DateOfBirth.ShouldBe(new DateOnly(1990, 6, 15));
+        bowler.Address!.Street.ShouldBe("123 Main St");
+    }
+
+    [Fact(DisplayName = "SyncAsync should save the rest and alert when the email is invalid")]
+    public async Task SyncAsync_ShouldSaveRestAndAlert_WhenEmailIsInvalid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(7, emailAddress: EmailAddressFactory.Create("keep@domain.com"));
+        await InsertLegacyBowlerAsync(7, lastName: "Smythe", email: "not an email");
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(notifier: CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(7, ct);
+
+        // Assert
+        alerts.ShouldHaveSingleItem().Metadata!["EmailInvalid"].ShouldBe("7");
+        var bowler = await ReloadAsync(7);
+        bowler.Name.LastName.ShouldBe("Smythe");
+        bowler.EmailAddress!.Value.ShouldBe("keep@domain.com");
+    }
+
+    [Fact(DisplayName = "SyncAsync should send the alert before saving")]
+    public async Task SyncAsync_ShouldSendAlertBeforeSaving()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(7, name: NameFactory.Create(firstName: "David", lastName: "Smith"));
+        await InsertLegacyBowlerAsync(7, lastName: "Smythe", street: "1 A St", city: "B", state: "XX", zip: "06103");
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("discord down"));
+        var job = CreateJob(notifier: notifier);
+
+        // Act
+        Task act() => job.SyncAsync(7, ct);
+
+        // Assert
+        await Should.ThrowAsync<InvalidOperationException>(act);
+        (await ReloadAsync(7)).Name.LastName.ShouldBe("Smith");
+    }
+
+    [Fact(DisplayName = "SyncAsync should mark a bowler deceased: clear the email, keep only the region and drop the coordinates")]
+    public async Task SyncAsync_ShouldMarkBowlerDeceased()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, address: WebsiteAddress(), emailAddress: EmailAddressFactory.Create(), legacyAddressText: SavedText);
+        await InsertLegacyBowlerAsync(1, state: "CT", deceased: true);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.EmailAddress.ShouldBeNull();
+        bowler.LegacyAddressText.ShouldBeNull();
+        bowler.Address!.Region.ShouldBe("CT");
+        bowler.Address.Street.ShouldBeEmpty();
+        bowler.Address.Coordinates.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SyncAsync should keep the birth date when a deceased row has none")]
+    public async Task SyncAsync_ShouldKeepBirthDate_WhenDeceasedRowHasNone()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, dateOfBirth: new DateOnly(1950, 3, 4));
+        await InsertLegacyBowlerAsync(1, dateOfBirth: null, state: "CT", deceased: true);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        (await ReloadAsync(1)).DateOfBirth.ShouldBe(new DateOnly(1950, 3, 4));
+    }
+
+    [Fact(DisplayName = "SyncAsync should keep a bowler deceased when the legacy row is not marked")]
+    public async Task SyncAsync_ShouldKeepBowlerDeceased_WhenRowIsNotMarked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, isDeceased: true);
+        await InsertLegacyBowlerAsync(1, deceased: false);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        (await ReloadAsync(1)).IsDeceased.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "SyncAsync should give a deceased bowler with no website address a region-only address from the legacy state")]
+    public async Task SyncAsync_ShouldGiveRegionOnlyAddress_WhenDeceasedBowlerHasNone()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, isDeceased: true);
+        await InsertLegacyBowlerAsync(1, state: "MA", deceased: true);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.Address!.Region.ShouldBe("MA");
+        bowler.Address.Street.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SyncAsync should name only legacy bowler ids and reasons in the alert and log")]
+    public async Task SyncAsync_ShouldNameOnlyIdsAndReasons_InAlertAndLog()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(7);
+        await InsertLegacyBowlerAsync(
+            7, street: "123 Secret Lane", city: "Hiddenville", state: "XX", zip: "06103", email: "private person@x");
+        var alerts = new List<DiscordAlert>();
+        var logger = new FakeLogger<UpdateBowlerSyncJob>();
+        var job = CreateJob(logger, CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(7, ct);
+
+        // Assert
+        var alert = alerts.ShouldHaveSingleItem();
+        var text = alert.Title + " " + alert.Body + " " + string.Join(" ", alert.Metadata!.Values);
+        text.ShouldNotContain("Secret", Case.Insensitive);
+        text.ShouldNotContain("Hiddenville", Case.Insensitive);
+        text.ShouldNotContain("06103");
+        text.ShouldNotContain("private", Case.Insensitive);
+        logger.Collector.GetSnapshot().ShouldContain(record =>
+            record.Level == LogLevel.Warning
+            && record.Message.Contains("Legacy bowler 7", StringComparison.Ordinal)
+            && record.Message.Contains("AddressUnreadable", StringComparison.Ordinal));
+        logger.Collector.GetSnapshot().ShouldAllBe(record =>
+            !record.Message.Contains("Secret", StringComparison.OrdinalIgnoreCase)
+            && !record.Message.Contains("Hiddenville", StringComparison.OrdinalIgnoreCase)
+            && !record.Message.Contains("private", StringComparison.OrdinalIgnoreCase));
+    }
+
+
+    [Fact(DisplayName = "SyncAsync should apply the address, email and mark when it falls back to create")]
+    public async Task SyncAsync_ShouldApplyContactAndMark_WhenFallingBackToCreate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1, street: "123 Main St", city: "Hartford", state: "CT", zip: "06103", email: "test@domain.com");
+        await InsertLegacyBowlerAsync(2, state: "MA", email: "gone@domain.com", deceased: true);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+        await job.SyncAsync(2, ct);
+
+        // Assert
+        var living = await _dbContext.Set<Bowler>().SingleAsync(b => b.LegacyId == 1, ct);
+        living.Address!.Street.ShouldBe("123 Main St");
+        living.EmailAddress!.Value.ShouldBe("test@domain.com");
+        living.LegacyAddressText.ShouldBe("123 MAIN ST, HARTFORD, CT 06103");
+        var deceased = await _dbContext.Set<Bowler>().SingleAsync(b => b.LegacyId == 2, ct);
+        deceased.IsDeceased.ShouldBeTrue();
+        deceased.EmailAddress.ShouldBeNull();
+        deceased.Address!.Region.ShouldBe("MA");
+    }
+
+    [Fact(DisplayName = "SyncAsync should alert on a contact problem when it falls back to create")]
+    public async Task SyncAsync_ShouldAlert_WhenContactProblemOnFallbackToCreate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(7, street: "123 Secret Lane", city: "Hiddenville", state: "XX", zip: "06103");
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(notifier: CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(7, ct);
+
+        // Assert
+        var alert = alerts.ShouldHaveSingleItem();
+        alert.Metadata!["AddressUnreadable"].ShouldBe("7");
+        string.Join(" ", alert.Title, alert.Body, string.Join(" ", alert.Metadata.Values)).ShouldNotContain("Secret", Case.Insensitive);
+        (await _dbContext.Set<Bowler>().SingleAsync(b => b.LegacyId == 7, ct)).Address.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SyncAsync should send the alert before saving when it falls back to create")]
+    public async Task SyncAsync_ShouldAlertBeforeSaving_WhenFallingBackToCreate()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(7, street: "1 A St", city: "B", state: "XX", zip: "06103");
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("discord down"));
+        var job = CreateJob(notifier: notifier);
+
+        // Act
+        Task act() => job.SyncAsync(7, ct);
+
+        // Assert
+        await Should.ThrowAsync<InvalidOperationException>(act);
+        (await _dbContext.Set<Bowler>().AnyAsync(ct)).ShouldBeFalse();
     }
 
     [Fact(DisplayName = "SyncAsync should store the legacy UsbcId when it falls back to create")]
@@ -640,6 +1183,90 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         // Assert - a stale cached value would be returned by GetOrSetAsync instead of invoking the factory.
         var valueAfterSync = await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh-value"), token: ct);
         valueAfterSync.ShouldBe("fresh-value");
+    }
+
+    [Fact(DisplayName = "SyncAsync should write nothing but still evict when the row matches the website")]
+    public async Task SyncAsync_ShouldWriteNothingButEvict_WhenRowMatches()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(
+            1,
+            name: NameFactory.Create(firstName: "David", lastName: "Smith"),
+            gender: Gender.Male,
+            dateOfBirth: new DateOnly(1990, 6, 15));
+        await InsertLegacyBowlerAsync(1, dateOfBirth: new DateTime(1990, 6, 15, 0, 0, 0, DateTimeKind.Unspecified));
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string cacheKey = "bowlers-cache-test-unchanged";
+        await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("cached"), tags: ["neba:bowlers"], token: ct);
+
+        var saves = 0;
+        _dbContext.SavingChanges += (_, _) => saves++;
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        saves.ShouldBe(0);
+        (await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
+    [Fact(DisplayName = "SyncAsync should save the deceased mark alone and rethrow when the database rejects the row")]
+    public async Task SyncAsync_ShouldSaveMarkAloneAndRethrow_WhenDatabaseRejectsRow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, emailAddress: EmailAddressFactory.Create());
+        await SeedExistingBowlerAsync(2, usbcId: "4821-09317");
+        await InsertLegacyBowlerAsync(1, usbcId: "4821-09317", deceased: true);
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string cacheKey = "bowlers-cache-test-rejected";
+        await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("stale"), tags: ["neba:bowlers"], token: ct);
+        var job = CreateJob();
+
+        // Act
+        var act = () => job.SyncAsync(1, ct);
+
+        // Assert
+        await act.ShouldThrowAsync<DbUpdateException>();
+        var bowler = await ReloadAsync(1);
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.EmailAddress.ShouldBeNull();
+        bowler.UsbcId.ShouldBeNull();
+        (await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
+    [Fact(DisplayName = "SyncAsync should still mark a bowler deceased when the legacy name is invalid")]
+    public async Task SyncAsync_ShouldMarkBowlerDeceased_WhenNameIsInvalid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(
+            1,
+            name: NameFactory.Create(firstName: "Original", lastName: "Bowler"),
+            emailAddress: EmailAddressFactory.Create());
+        await InsertLegacyBowlerAsync(1, firstName: string.Empty, deceased: true);
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string cacheKey = "bowlers-cache-test-mark";
+        await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("stale"), tags: ["neba:bowlers"], token: ct);
+
+        var fakeLogger = new FakeLogger<UpdateBowlerSyncJob>();
+        var job = CreateJob(fakeLogger);
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var bowler = await ReloadAsync(1);
+        bowler.IsDeceased.ShouldBeTrue();
+        bowler.EmailAddress.ShouldBeNull();
+        bowler.Name.FirstName.ShouldBe("Original");
+        fakeLogger.Collector.GetSnapshot().ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Error);
+        (await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
     }
 
     [Fact(DisplayName = "SyncAsync should evict the bowlers cache tag when falling back to create")]

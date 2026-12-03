@@ -1,5 +1,8 @@
 using ErrorOr;
 
+using Microsoft.EntityFrameworkCore;
+
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series;
 using Neba.Api.Features.Series.CreatePointsListOverride;
 using Neba.Api.Features.Series.Domain;
@@ -54,7 +57,35 @@ public sealed class CreatePointsListOverrideCommandHandlerTests(AppDbContextFixt
         (await _context.StoredAsync(ct)).FieldEntries.Where(e => e.IsBackfill).Select(e => e.BowlerId).ShouldBe([bowler]);
     }
 
-    [Fact(DisplayName = "HandleAsync should clear a bowler the calculation put on the point list")]
+    private async Task MarkDeceasedAsync(BowlerId bowlerId, CancellationToken ct)
+    {
+        await using var db = fixture.CreateDbContext();
+        var bowler = await db.Bowlers.SingleAsync(b => b.Id == bowlerId, ct);
+        bowler.MarkDeceased();
+        await db.SaveChangesAsync(ct);
+    }
+
+    [Fact(DisplayName = "HandleAsync should return BowlerNotSelectable, take no lock, read no facts and save nothing when an Add names a deceased bowler")]
+    public async Task HandleAsync_ShouldRefuseAdd_WhenBowlerIsDeceased()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await _context.AdvanceAllAsync(ct);
+        var bowler = _context.Scenario.Bowlers[9];
+        var command = CreatePointsListOverrideCommandFactory.Create(
+            seriesId: _context.SeriesId, bowlerId: bowler, version: await VersionAsync(ct));
+        await MarkDeceasedAsync(bowler, ct);
+        var run = _context.Run(FactsReaderDoubles.Untouched(), KeyedLockDoubles.Untouched(), SeriesCache.Untouched());
+
+        // Act
+        var result = await new CreatePointsListOverrideCommandHandler(_db, run.Run).HandleAsync(command, ct);
+
+        // Assert
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.BowlerNotSelectable);
+        run.Saves.Saves.ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "HandleAsync should clear a bowler the calculation put on the point list, even a deceased one")]
     public async Task HandleAsync_ShouldClearACalculatedBowler()
     {
         // Arrange
@@ -67,6 +98,7 @@ public sealed class CreatePointsListOverrideCommandHandlerTests(AppDbContextFixt
         (await _context.StoredAsync(ct)).FieldEntries.Where(e => e.IsBackfill).Select(e => e.BowlerId).ShouldBe([bowler]);
         var command = CreatePointsListOverrideCommandFactory.Create(
             seriesId: _context.SeriesId, kind: OverrideKind.Clear, bowlerId: bowler, version: await VersionAsync(ct));
+        await MarkDeceasedAsync(bowler, ct); // a Clear still removes a deceased bowler
         var run = _context.Run();
 
         // Act

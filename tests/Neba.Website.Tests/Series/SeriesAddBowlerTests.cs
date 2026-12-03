@@ -188,6 +188,27 @@ public sealed class SeriesAddBowlerTests : IDisposable
         cut.Find("[data-testid='stage-override-bowler']").ShouldNotBeNull();
     }
 
+    [Fact(DisplayName = "Should load the Stage's results again after a refused Add")]
+    public async Task Reopen_ShouldReloadResults_AfterRefusedAdd()
+    {
+        // Arrange
+        _host.SetupResults("q1", Rows());
+        _host.SetupCreateOverride("q1", await _host.RejectedCreateAsync(HttpStatusCode.UnprocessableEntity, "This bowler cannot be chosen."));
+        var cut = RenderPage(Advancement());
+        await OpenAddAsync(cut, "q1");
+        await PickBowlerAsync(cut, "Cara Cole (3rd)");
+        await TypeReasonAsync(cut, "Entry confirmed.");
+        await cut.Find(Save).ClickAsync();
+        await CancelAsync(cut);
+        await cut.Find(DiscardConfirm).ClickAsync();
+
+        // Act
+        await OpenAddAsync(cut, "q1");
+
+        // Assert
+        _host.VerifyResultsCalls("q1", Times.Exactly(2));
+    }
+
     [Fact(DisplayName = "Should call the results endpoint again for a different Stage")]
     public async Task Open_ShouldLoadResultsAgain_ForDifferentStage()
     {

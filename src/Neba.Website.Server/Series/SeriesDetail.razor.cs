@@ -429,6 +429,11 @@ public partial class SeriesDetail
                 return Result.Success;
             }
 
+            if (isAdd)
+            {
+                _stageResults.Remove(target.StageId); // a refused pick may mean the list is out of date: reload on next open
+            }
+
             if (StaysInDialog(result.FirstError))
             {
                 return result;

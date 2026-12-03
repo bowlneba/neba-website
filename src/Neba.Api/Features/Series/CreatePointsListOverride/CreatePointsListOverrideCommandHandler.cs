@@ -15,10 +15,22 @@ internal sealed class CreatePointsListOverrideCommandHandler(AppDbContext appDbC
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // Any bowler may be added, so nothing else proves the bowler exists.
-        if (!await appDbContext.Bowlers.AnyAsync(bowler => bowler.Id == command.BowlerId, cancellationToken))
+        // Any living bowler may be added, so nothing else proves the bowler exists.
+        var isDeceased = await appDbContext.Bowlers
+            .Where(bowler => bowler.Id == command.BowlerId)
+            .Select(bowler => (bool?)bowler.IsDeceased)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (isDeceased is null)
         {
             return SeriesAdvancementErrors.PointsListBowlerNotFound;
+        }
+
+        // Checked before the Series lock: the mark is permanent, so no Series state makes this pick valid
+        // (docs/learnings/domain-design.md). A Clear still removes a deceased bowler.
+        if (command.Kind == OverrideKind.Add && isDeceased.Value)
+        {
+            return SeriesAdvancementErrors.BowlerNotSelectable;
         }
 
         var createdBy = command.CallerUserId.ToString();

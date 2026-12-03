@@ -180,6 +180,33 @@ public sealed partial record Address
             };
     }
 
+    /// <summary>A copy with only the region and country; for a deceased bowler. Coordinates are cleared.</summary>
+    internal Address ToRegionOnly()
+        => this with
+        {
+            Street = string.Empty,
+            Unit = null,
+            City = string.Empty,
+            PostalCode = string.Empty,
+            Coordinates = null
+        };
+
+    /// <summary>A region-only address in <paramref name="state"/>; for a deceased bowler with no address.</summary>
+    internal static Address CreateRegionOnly(UsState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        return new Address { Region = state.Value, Country = Country.UnitedStates };
+    }
+
+    /// <summary>A region-only address in <paramref name="province"/>; for a deceased bowler with no address.</summary>
+    internal static Address CreateRegionOnly(CanadianProvince province)
+    {
+        ArgumentNullException.ThrowIfNull(province);
+
+        return new Address { Region = province.Value, Country = Country.Canada };
+    }
+
     private static bool IsValidZipCode(string zipCode)
     {
         // Simple US ZIP code validation: 5 digits or 5 digits + 4 digits

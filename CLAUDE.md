@@ -116,6 +116,10 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - **No version in path** — API versioning is handled via request headers, not URL segments (no `/v1/`, `/api/v1/`, etc.)
 - **Standard REST outside `/legacy`** — a resource path with the id in the URL, and the HTTP verb names the action (POST create, PUT/PATCH update, DELETE remove). The `/legacy` backdoor's action-in-path POST routes (`/bowlers/new`, `/bowler-memberships/delete`) exist only because the whole folder is deleted at Software sunset; never copy that shape into a permanent route.
 
+### Migrations
+
+- Order a new migration's columns by meaning (address parts together, in reading order), not as EF lists them. Reorder by hand before it ships (`.claude/skills/add-ef-migration`).
+
 ### Software data migration
 
 - Once a Software (legacy) table is migrated, read the website's own copy, not the legacy database. When you port data, also move the jobs that still query the migrated legacy table (stats, awards) onto the website tables. Migrated so far: bowler memberships (the stats job reads them from the website; run the membership port or sync before the stats job).
@@ -151,6 +155,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - Reuse an existing query and project down before adding a lightweight one. Name the DTO `*Summary`, not the query or route.
 - Put `[PersonalData]`/`[PrivateData]` on any `[LoggerMessage]` parameter carrying PII. `AddRedaction()` needs `EnableRedaction()` too.
 - Cached query DTOs hold primitives, never SmartEnum instances.
+- Every bowler search or picker decides whether deceased bowlers come back; filter by name, never a global query filter (`docs/learnings/backend.md`).
 - Never initialize an EF collection navigation with `= []` on an `IReadOnlyCollection<T>` auto-property (it becomes a fixed-size array); use a `List<T>` backing field. Suppress IDE0305 and IDE0028 where you must use `new List<T>()`, and add an `ICollection<T>.Add` regression test.
 - `[LogProperties]` tags are `<param>.<Property>` and skip the formatted message; log enrichers also need `Logging.EnableEnrichment()`; resource monitoring is Linux/Windows only (`docs/learnings/backend.md`).
 - Emails: inline styles, `<table>` layout, hosted logo URL, `WebUtility.HtmlEncode` on user values.

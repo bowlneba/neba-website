@@ -122,6 +122,17 @@ namespace Neba.Api.Database.Migrations
                         .HasColumnName("domain_id")
                         .IsFixedLength();
 
+                    b.Property<bool>("IsDeceased")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deceased");
+
+                    b.Property<string>("LegacyAddressText")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("legacy_address_text");
+
                     b.Property<int?>("LegacyId")
                         .HasColumnType("integer")
                         .HasColumnName("legacy_id");
@@ -134,6 +145,66 @@ namespace Neba.Api.Database.Migrations
                     b.Property<int?>("WebsiteId")
                         .HasColumnType("integer")
                         .HasColumnName("website_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Address", "Neba.Api.Features.Bowlers.Domain.Bowler.Address#Address", b1 =>
+                        {
+                            b1.Property<string>("City")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("city");
+
+                            b1.Property<string>("Country")
+                                .IsRequired()
+                                .HasMaxLength(2)
+                                .HasColumnType("character(2)")
+                                .HasColumnName("country")
+                                .IsFixedLength();
+
+                            b1.Property<string>("PostalCode")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)")
+                                .HasColumnName("postal_code");
+
+                            b1.Property<string>("Region")
+                                .IsRequired()
+                                .HasMaxLength(2)
+                                .HasColumnType("character(2)")
+                                .HasColumnName("region")
+                                .IsFixedLength();
+
+                            b1.Property<string>("Street")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("street");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("unit");
+
+                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Coordinates", "Neba.Api.Features.Bowlers.Domain.Bowler.Address#Address.Coordinates#Coordinates", b2 =>
+                                {
+                                    b2.Property<double>("Latitude")
+                                        .HasColumnType("double precision")
+                                        .HasColumnName("latitude");
+
+                                    b2.Property<double>("Longitude")
+                                        .HasColumnType("double precision")
+                                        .HasColumnName("longitude");
+                                });
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "EmailAddress", "Neba.Api.Features.Bowlers.Domain.Bowler.EmailAddress#EmailAddress", b1 =>
+                        {
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("email_address");
+                        });
 
                     b.HasKey("db_id")
                         .HasName("pk_bowlers");

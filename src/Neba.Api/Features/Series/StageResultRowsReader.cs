@@ -29,25 +29,30 @@ internal static class StageResultRowsReader
             return null;
         }
 
+        // The pick list leaves out deceased bowlers; ReadForTournamentsAsync and ReadHistoricalAsync keep them for advancement.
         var rows = await appDbContext.Tournaments.AsNoTracking()
                 .Where(tournament => tournament.Id == stage.TournamentId)
-                .SelectMany(tournament => tournament.Results.Where(result => result.Place > 0))
+                .SelectMany(tournament => tournament.Results.Where(result => result.Place > 0 && !result.Bowler.IsDeceased))
                 .OrderBy(result => result.Place)
                 .ThenBy(result => result.Bowler.Name.LastName)
                 .ThenBy(result => result.Bowler.Name.FirstName)
                 .Select(result => new StageResultPickRow(result.BowlerId, result.Bowler.Name, result.Place))
                 .ToListAsync(cancellationToken);
 
+        // The AnyAsync "website has results" check stays unfiltered: if every website result were deceased, a filtered
+        // check would wrongly fall back to history.
         if (rows.Count > 0 || await appDbContext.Tournaments.AsNoTracking()
                 .AnyAsync(tournament => tournament.Id == stage.TournamentId && tournament.Results.Any(), cancellationToken))
         {
             return rows;
         }
 
-        var historical = await ReadHistoricalAsync(appDbContext, [stage.TournamentId], cancellationToken);
+        var historical = await appDbContext.HistoricalTournamentResults.AsNoTracking()
+            .Where(result => result.Tournament.Id == stage.TournamentId && result.Place > 0 && !result.Bowler.IsDeceased)
+            .Select(result => new { BowlerId = result.Bowler.Id, BowlerName = result.Bowler.Name, Place = result.Place!.Value })
+            .ToListAsync(cancellationToken);
 
         return [.. historical
-            .Where(row => row.Place > 0)
             .OrderBy(row => row.Place)
             .ThenBy(row => row.BowlerName.LastName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(row => row.BowlerName.FirstName, StringComparer.OrdinalIgnoreCase)

@@ -480,4 +480,25 @@ public sealed class ListEligibleBowlersQueryHandlerTests(AppDbContextFixture fix
         // Assert
         result.Value.Bowlers.Select(bowler => bowler.UsbcId).ShouldBe(["1111-11111", "2222-22222"]);
     }
+
+    [Fact(DisplayName = "HandleAsync leaves out a deceased bowler who meets the threshold")]
+    public async Task HandleAsync_ShouldLeaveOutDeceasedBowler_WhoMeetsThreshold()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var invitational = await SeedInvitationalAsync(ct);
+        var living = await SeedBowlerAsync(ct, NameFactory.Create(firstName: "Dana", lastName: "Jones"));
+        var deceased = BowlerFactory.Create(name: NameFactory.Create(firstName: "David", lastName: "Smith"), isDeceased: true);
+        await _dbContext.Bowlers.AddAsync(deceased, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        await SeedParticipationAsync(
+            _season, ct, (living, Tournament.InvitationalEligibilityThreshold), (deceased, Tournament.InvitationalEligibilityThreshold));
+
+        // Act
+        var result = await CreateHandler().HandleAsync(Query(invitational), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        Names(result).ShouldBe(["Dana Jones"]);
+    }
 }

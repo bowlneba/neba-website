@@ -114,7 +114,13 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
                 Suffix nvarchar(10) NULL,
                 Gender int NOT NULL,
                 DateOfBirth datetime NULL,
-                UsbcId nvarchar(20) NULL
+                UsbcId nvarchar(20) NULL,
+                MailingAddress_Street nvarchar(50) NOT NULL DEFAULT '',
+                MailingAddress_City nvarchar(50) NOT NULL DEFAULT '',
+                MailingAddress_State nvarchar(2) NOT NULL DEFAULT '',
+                MailingAddress_Zip nvarchar(9) NOT NULL DEFAULT '',
+                Email nvarchar(50) NOT NULL DEFAULT '',
+                Deceased bit NOT NULL DEFAULT 0
             );
             CREATE TABLE Memberships (
                 Id int PRIMARY KEY,
@@ -148,13 +154,29 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
         await insert.ExecuteNonQueryAsync();
     }
 
-    private async Task InsertLegacyBowlerAsync(int id, string lastName = "Smith")
+    private async Task InsertLegacyBowlerAsync(
+        int id,
+        string lastName = "Smith",
+        string street = "",
+        string city = "",
+        string state = "",
+        string zip = "",
+        string email = "",
+        bool deceased = false)
     {
         await using var insert = _legacyConnection.CreateCommand();
         insert.CommandText = """
-            INSERT INTO Bowlers (Id, FirstName, MiddleInitial, LastName, Suffix, Gender, DateOfBirth)
-            VALUES (@Id, 'David', NULL, @LastName, NULL, 0, NULL)
+            INSERT INTO Bowlers (Id, FirstName, MiddleInitial, LastName, Suffix, Gender, DateOfBirth,
+                MailingAddress_Street, MailingAddress_City, MailingAddress_State, MailingAddress_Zip, Email, Deceased)
+            VALUES (@Id, 'David', NULL, @LastName, NULL, 0, NULL,
+                @Street, @City, @State, @Zip, @Email, @Deceased)
             """;
+        insert.Parameters.AddWithValue("@Street", street);
+        insert.Parameters.AddWithValue("@City", city);
+        insert.Parameters.AddWithValue("@State", state);
+        insert.Parameters.AddWithValue("@Zip", zip);
+        insert.Parameters.AddWithValue("@Email", email);
+        insert.Parameters.AddWithValue("@Deceased", deceased);
         insert.Parameters.AddWithValue("@Id", id);
         insert.Parameters.AddWithValue("@LastName", lastName);
         await insert.ExecuteNonQueryAsync();
@@ -218,6 +240,50 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
             _serviceProvider.GetRequiredService<IFusionCache>(),
             notifier.Object,
             logger ?? new FakeLogger<BowlerMembershipWeeklySyncJob>());
+    }
+
+    [Fact(DisplayName = "SyncAsync should create a missing bowler with the Software address, email and deceased mark")]
+    public async Task SyncAsync_ShouldCreateMissingBowlerWithContactAndMark()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1, street: "123 Main St", city: "Hartford", state: "CT", zip: "06103", email: "test@domain.com");
+        await InsertLegacyBowlerAsync(2, state: "MA", email: "gone@domain.com", deceased: true);
+        await InsertLegacyMembershipAsync(10, Since.AddDays(1), bowlerId: 1);
+        await InsertLegacyMembershipAsync(11, Since.AddDays(1), bowlerId: 2);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        var living = await _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(b => b.LegacyId == 1, ct);
+        living.Address!.Street.ShouldBe("123 Main St");
+        living.EmailAddress!.Value.ShouldBe("test@domain.com");
+        var deceased = await _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(b => b.LegacyId == 2, ct);
+        deceased.IsDeceased.ShouldBeTrue();
+        deceased.EmailAddress.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SyncAsync should log, not alert, a contact problem when it creates a missing bowler")]
+    public async Task SyncAsync_ShouldLogNotAlert_WhenContactProblemOnCreatedBowler()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1, street: "123 Secret Lane", city: "Hiddenville", state: "XX", zip: "06103");
+        await InsertLegacyMembershipAsync(10, Since.AddDays(1));
+        var logger = new FakeLogger<BowlerMembershipWeeklySyncJob>();
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(logger, alerts);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        alerts.ShouldBeEmpty();
+        var records = logger.Collector.GetSnapshot();
+        records.ShouldContain(record => record.Message.Contains("AddressUnreadable", StringComparison.Ordinal));
+        records.ShouldAllBe(record => !record.Message.Contains("Secret", StringComparison.OrdinalIgnoreCase));
     }
 
     // ---- window query ----

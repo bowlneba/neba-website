@@ -21,13 +21,17 @@ public static class CacheDescriptors
     private const string ManagementScope = "management";
     private const string PublicScope = "public";
     private const string AuthenticatedScope = "authenticated";
-    private const string BowlersTag = "neba:bowlers";
 
     /// <summary>
     /// Cache descriptors for bowler data.
     /// </summary>
     public static class Bowlers
     {
+        /// <summary>
+        /// The tag every cached value that shows bowler data carries.
+        /// </summary>
+        public const string Tag = "neba:bowlers";
+
         /// <summary>
         /// Returns a cache descriptor for the titles won by a specific bowler.
         /// </summary>
@@ -41,7 +45,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"neba:bowlers:{bowlerId}:titles",
-                Tags = ["neba", BowlersTag, $"neba:bowlers:{bowlerId}"]
+                Tags = ["neba", Bowlers.Tag, $"neba:bowlers:{bowlerId}"]
             };
     }
 
@@ -154,7 +158,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = "neba:hall-of-fame:points:list",
-                Tags = ["neba", "neba:hall-of-fame", PointsTag, BowlersTag]
+                Tags = ["neba", "neba:hall-of-fame", PointsTag, Bowlers.Tag]
             };
 
         /// <summary>
@@ -164,7 +168,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"neba:hall-of-fame:points:{bowlerId}",
-                Tags = ["neba", "neba:hall-of-fame", PointsTag, BowlersTag, $"neba:bowlers:{bowlerId}"]
+                Tags = ["neba", "neba:hall-of-fame", PointsTag, Bowlers.Tag, $"neba:bowlers:{bowlerId}"]
             };
     }
 
@@ -468,7 +472,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"{Tag}:{id}:eligible-bowlers",
-                Tags = ["neba", Tag, $"{Tag}:{id}", EligibleBowlersTag, BowlersTag]
+                Tags = ["neba", Tag, $"{Tag}:{id}", EligibleBowlersTag, Bowlers.Tag]
             };
     }
 
@@ -491,7 +495,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = "neba:series:list",
-                Tags = ["neba", Tournaments.Tag, BowlersTag, Tag]
+                Tags = ["neba", Tournaments.Tag, Bowlers.Tag, Tag]
             };
 
         /// <summary>
@@ -515,7 +519,7 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"neba:series:{id}:advancers",
-                Tags = ["neba", Tournaments.Tag, BowlersTag, Tag, $"{Tag}:{id}"]
+                Tags = ["neba", Tournaments.Tag, Bowlers.Tag, Tag, $"{Tag}:{id}"]
             };
 
         /// <summary>

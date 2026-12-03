@@ -84,7 +84,7 @@ public sealed class Series2025ReplayTests(AppDbContextFixture fixture)
     {
         await using var db = fixture.CreateDbContext();
 
-        var handler = new CreateStageOverrideCommandHandler(CreateAdvancement(db));
+        var handler = new CreateStageOverrideCommandHandler(db, CreateAdvancement(db));
 
         return await handler.HandleAsync(
             CreateStageOverrideCommandFactory.Create(

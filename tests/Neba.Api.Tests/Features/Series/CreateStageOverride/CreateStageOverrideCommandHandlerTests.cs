@@ -1,5 +1,8 @@
 using ErrorOr;
 
+using Microsoft.EntityFrameworkCore;
+
+using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series;
 using Neba.Api.Features.Series.CreateStageOverride;
@@ -17,6 +20,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {
     private readonly AdvancementWriteContext _context = new(fixture);
+    private readonly AppDbContext _db = fixture.CreateDbContext();
 
     public async ValueTask InitializeAsync()
     {
@@ -27,6 +31,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
     public async ValueTask DisposeAsync()
     {
         await fixture.ResetAsync();
+        await _db.DisposeAsync();
         await _context.DisposeAsync();
     }
 
@@ -72,7 +77,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
             reason: "Entry confirmed.",
             callerUserId: caller,
             version: before.Version);
-        var handler = new CreateStageOverrideCommandHandler(_context.Run(reader, locks).Run);
+        var handler = new CreateStageOverrideCommandHandler(_db, _context.Run(reader, locks).Run);
 
         // Act
         var result = await handler.HandleAsync(command, ct);
@@ -102,7 +107,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         await AdvanceAsync(ct);
         var before = await _context.StoredAsync(ct);
         var caller = Ulid.NewUlid();
-        var handler = new CreateStageOverrideCommandHandler(_context.Run().Run);
+        var handler = new CreateStageOverrideCommandHandler(_db, _context.Run().Run);
 
         // Act
         var result = await handler.HandleAsync(Command(OverrideKind.Clear, Holder, before.Version, caller: caller), ct);
@@ -126,7 +131,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var ct = TestContext.Current.CancellationToken;
         await AdvanceAsync(ct);
         var version = (await _context.StoredAsync(ct)).Version;
-        var handler = new CreateStageOverrideCommandHandler(_context.Run(cache: SeriesCache.Untouched()).Run);
+        var handler = new CreateStageOverrideCommandHandler(_db, _context.Run(cache: SeriesCache.Untouched()).Run);
 
         // Act
         var result = await handler.HandleAsync(Command(OverrideKind.Add, Holder, version), ct);
@@ -143,7 +148,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var ct = TestContext.Current.CancellationToken;
         await AdvanceAsync(ct);
         var version = (await _context.StoredAsync(ct)).Version;
-        var handler = new CreateStageOverrideCommandHandler(_context.Run(cache: SeriesCache.Untouched()).Run);
+        var handler = new CreateStageOverrideCommandHandler(_db, _context.Run(cache: SeriesCache.Untouched()).Run);
 
         // Act
         var result = await handler.HandleAsync(Command(OverrideKind.Clear, Ninth, version), ct);
@@ -164,7 +169,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var run = _context.Run(cache: SeriesCache.Untouched());
 
         // Act
-        var result = await new CreateStageOverrideCommandHandler(run.Run).HandleAsync(Command(OverrideKind.Add, NoResult, version), ct);
+        var result = await new CreateStageOverrideCommandHandler(_db, run.Run).HandleAsync(Command(OverrideKind.Add, NoResult, version), ct);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -178,13 +183,13 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await AdvanceAsync(ct);
-        var first = await new CreateStageOverrideCommandHandler(_context.Run().Run)
+        var first = await new CreateStageOverrideCommandHandler(_db, _context.Run().Run)
             .HandleAsync(Command(OverrideKind.Clear, Holder, (await _context.StoredAsync(ct)).Version), ct);
         first.IsError.ShouldBeFalse();
         var run = _context.Run(cache: SeriesCache.Untouched());
 
         // Act
-        var result = await new CreateStageOverrideCommandHandler(run.Run).HandleAsync(Command(OverrideKind.Clear, Holder, first.Value.Version), ct);
+        var result = await new CreateStageOverrideCommandHandler(_db, run.Run).HandleAsync(Command(OverrideKind.Clear, Holder, first.Value.Version), ct);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -206,7 +211,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var run = _context.Run(cache: SeriesCache.Untouched());
 
         // Act
-        var result = await new CreateStageOverrideCommandHandler(run.Run).HandleAsync(Command(kind, bowler, version + 5), ct);
+        var result = await new CreateStageOverrideCommandHandler(_db, run.Run).HandleAsync(Command(kind, bowler, version + 5), ct);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -225,7 +230,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var version = (await _context.StoredAsync(ct)).Version;
 
         // Act
-        var result = await new CreateStageOverrideCommandHandler(_context.Run(cache: SeriesCache.Untouched()).Run)
+        var result = await new CreateStageOverrideCommandHandler(_db, _context.Run(cache: SeriesCache.Untouched()).Run)
             .HandleAsync(Command(OverrideKind.Add, Ninth, version), ct);
 
         // Assert
@@ -243,12 +248,59 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var version = (await _context.StoredAsync(ct)).Version;
 
         // Act
-        var result = await new CreateStageOverrideCommandHandler(_context.Run(cache: SeriesCache.Untouched()).Run)
+        var result = await new CreateStageOverrideCommandHandler(_db, _context.Run(cache: SeriesCache.Untouched()).Run)
             .HandleAsync(Command(OverrideKind.Add, Ninth, version, stageOrder: 2), ct);
 
         // Assert
         result.IsError.ShouldBeTrue();
         result.FirstError.ShouldBe(SeriesAdvancementErrors.NotQualifyingStage);
+    }
+
+    private async Task MarkDeceasedAsync(BowlerId bowlerId, CancellationToken ct)
+    {
+        await using var db = fixture.CreateDbContext();
+        var bowler = await db.Bowlers.SingleAsync(b => b.Id == bowlerId, ct);
+        bowler.MarkDeceased();
+        await db.SaveChangesAsync(ct);
+    }
+
+    [Fact(DisplayName = "HandleAsync should return BowlerNotSelectable, take no lock, read no facts and save nothing when an Add names a deceased bowler")]
+    public async Task HandleAsync_ShouldRefuseAdd_WhenBowlerIsDeceased()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await AdvanceAsync(ct);
+        var version = (await _context.StoredAsync(ct)).Version;
+        await MarkDeceasedAsync(Ninth, ct);
+        var run = _context.Run(FactsReaderDoubles.Untouched(), KeyedLockDoubles.Untouched(), SeriesCache.Untouched());
+
+        // Act
+        var result = await new CreateStageOverrideCommandHandler(_db, run.Run).HandleAsync(Command(OverrideKind.Add, Ninth, version), ct);
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.FirstError.ShouldBe(SeriesAdvancementErrors.BowlerNotSelectable);
+        result.FirstError.Type.ShouldBe(ErrorType.Validation);
+        run.Saves.Saves.ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "HandleAsync should save a Clear override for a deceased bowler who holds a slot")]
+    public async Task HandleAsync_ShouldSaveClear_WhenDeceasedBowlerHoldsSlot()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await AdvanceAsync(ct);
+        var version = (await _context.StoredAsync(ct)).Version;
+        await MarkDeceasedAsync(Holder, ct);
+
+        // Act
+        var result = await new CreateStageOverrideCommandHandler(_db, _context.Run().Run)
+            .HandleAsync(Command(OverrideKind.Clear, Holder, version), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var stored = await _context.StoredAsync(ct);
+        stored.FieldEntries.Select(entry => entry.BowlerId).ShouldNotContain(Holder);
     }
 
     [Fact(DisplayName = "HandleAsync should return NotFound for an unknown Series")]
@@ -258,7 +310,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var ct = TestContext.Current.CancellationToken;
         var unknown = SeriesId.New();
         var (locks, _) = KeyedLockDoubles.Granting(unknown, SeriesAdvancement.AdminLockWait);
-        var handler = new CreateStageOverrideCommandHandler(_context.Run(locks: locks).Run);
+        var handler = new CreateStageOverrideCommandHandler(_db, _context.Run(locks: locks).Run);
 
         // Act
         var result = await handler.HandleAsync(Command(OverrideKind.Add, Ninth, 0, seriesId: unknown), ct);
@@ -274,7 +326,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var command = CreateStageOverrideCommandFactory.Create(seriesId: _context.SeriesId, bowlerId: Ninth, version: 0);
-        var handler = new CreateStageOverrideCommandHandler(_context.Run().Run);
+        var handler = new CreateStageOverrideCommandHandler(_db, _context.Run().Run);
 
         // Act
         var result = await handler.HandleAsync(command, ct);
@@ -294,7 +346,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var run = _context.Run(FactsReaderDoubles.Untouched(), locks, SeriesCache.Untouched());
 
         // Act
-        var result = await new CreateStageOverrideCommandHandler(run.Run).HandleAsync(Command(OverrideKind.Add, Ninth, 0), ct);
+        var result = await new CreateStageOverrideCommandHandler(_db, run.Run).HandleAsync(Command(OverrideKind.Add, Ninth, 0), ct);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -316,7 +368,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
         var run = _context.Run(cache: SeriesCache.Untouched(), interceptor: racing);
 
         // Act
-        var result = await new CreateStageOverrideCommandHandler(run.Run).HandleAsync(Command(kind, bowler, before.Version), ct);
+        var result = await new CreateStageOverrideCommandHandler(_db, run.Run).HandleAsync(Command(kind, bowler, before.Version), ct);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -331,7 +383,7 @@ public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture f
     public async Task HandleAsync_ShouldThrow_WhenCommandIsNull()
     {
         // Arrange
-        var handler = new CreateStageOverrideCommandHandler(_context.Run().Run);
+        var handler = new CreateStageOverrideCommandHandler(_db, _context.Run().Run);
 
         // Act
         Task Act() => handler.HandleAsync(null, TestContext.Current.CancellationToken);

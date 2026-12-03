@@ -7,6 +7,7 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
@@ -215,7 +216,7 @@ internal sealed class BowlerMembershipSyncJob(
 
         if (bowlerCreated)
         {
-            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
         }
     }
 
@@ -242,16 +243,9 @@ internal sealed class BowlerMembershipSyncJob(
     {
 #pragma warning disable DAP005
         var row = await legacyConnection.QuerySingleOrDefaultAsync<LegacyBowlerRow>(
-            """
+            $"""
             SELECT
-                Id,
-                FirstName,
-                MiddleInitial,
-                LastName,
-                Suffix,
-                Gender,
-                DateOfBirth,
-                UsbcId
+                {LegacyBowlerRow.SelectColumns}
             FROM
                 Bowlers
             WHERE
@@ -281,7 +275,7 @@ internal sealed class BowlerMembershipSyncJob(
 
         logger.LogLegacyBowlerCreatedForMembership(membership.BowlerId, membership.Id);
 
-        return created.Value;
+        return created.Value.Bowler;
     }
 }
 

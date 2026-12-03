@@ -76,5 +76,21 @@ internal sealed class BowlerConfiguration
         builder.HasIndex(bowler => bowler.UsbcId)
             .IsUnique()
             .HasFilter("usbc_id IS NOT NULL AND usbc_id <> ''");
+
+        // Optional: every address column is nullable. Coordinates stay optional too (an address with coordinates is verified).
+        // Keeps the default column names; region and postal_code are not renamed to state, since a bowler's address can be Canadian.
+        builder.HasAddress(bowler => bowler.Address);
+
+        builder.HasEmailAddress(bowler => bowler.EmailAddress);
+
+        // False is the CLR default, so HasDefaultValue(false) is safe and fills existing rows. Private setter; EF maps it by convention.
+        builder.Property(bowler => bowler.IsDeceased)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        // Normalized Software address text. Never displayed or returned; dropped with /legacy at Software sunset.
+        builder.Property(bowler => bowler.LegacyAddressText)
+            .HasMaxLength(150)
+            .IsRequired(false);
     }
 }

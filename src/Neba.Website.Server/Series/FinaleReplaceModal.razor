@@ -30,6 +30,10 @@
                                       Placeholder="Type a name"
                                       EmptyLabel="Type a name"
                                       NoResultsText="No bowler matches." />
+                    @if (Candidates.Count == 0)
+                    {
+                        <p data-testid="replace-none">No bowler below the cut can be chosen.</p>
+                    }
                     @if (Incoming is { } incoming)
                     {
                         <ul class="finale-replace__effect" data-testid="replace-effect">
@@ -43,7 +47,10 @@
                             {
                                 <li>The finishing order you entered is cleared.</li>
                             }
-                            <li>Swap the same two back to undo this.</li>
+                            @if (outgoing.CanBeChosen)
+                            {
+                                <li>Swap the same two back to undo this.</li>
+                            }
                         </ul>
                     }
                 }
@@ -64,7 +71,7 @@
     [Parameter]
     public PositionViewModel? Outgoing { get; set; }
 
-    /// <summary>Non-finalists, best position first.</summary>
+    /// <summary>Non-finalists who may be picked, best position first.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<PositionViewModel> Candidates { get; set; } = [];
 
@@ -94,6 +101,10 @@
             _incomingId = DefaultId;
             _error = null;
             _isDiscardOpen = false;
+        }
+        else if (_incomingId is not null && Incoming is null)
+        {
+            _incomingId = DefaultId; // a reload took the pick off the list
         }
     }
 

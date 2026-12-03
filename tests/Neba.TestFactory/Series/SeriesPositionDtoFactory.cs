@@ -8,6 +8,7 @@ internal static class SeriesPositionDtoFactory
 {
     public const string ValidBowlerName = "Dave Smith";
     public const int ValidPosition = 1;
+    public const bool ValidCanBeChosen = true;
     public const bool ValidBowled = true;
 
     /// <summary>Position 1, bowled, with no finalist marker (a Series with no Finale).</summary>
@@ -21,7 +22,8 @@ internal static class SeriesPositionDtoFactory
         int? finalePosition = null,
         PayoutStep? settledBy = null,
         decimal? prizeAmount = null,
-        decimal? paidAmount = null)
+        decimal? paidAmount = null,
+        bool? canBeChosen = null)
         => new(bowlerId ?? BowlerId.New(), bowlerName ?? ValidBowlerName, position ?? ValidPosition, bowled ?? ValidBowled, isFinalist)
         {
             ComputedPosition = computedPosition ?? position ?? ValidPosition,
@@ -29,6 +31,7 @@ internal static class SeriesPositionDtoFactory
             SettledBy = (settledBy ?? PayoutStep.Placement).ToString(),
             PrizeAmount = prizeAmount,
             PaidAmount = paidAmount,
+            CanBeChosen = canBeChosen ?? ValidCanBeChosen,
         };
 
     /// <summary>Positions 1..count, each a new bowler.</summary>

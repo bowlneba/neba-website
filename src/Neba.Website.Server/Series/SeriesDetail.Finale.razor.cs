@@ -283,7 +283,7 @@ public partial class SeriesDetail
         }
     }
 
-    private Task<ErrorOr<Success>> SubmitReplaceAsync(string incomingBowlerId)
+    private async Task<ErrorOr<Success>> SubmitReplaceAsync(string incomingBowlerId)
     {
         var request = new ReplaceFinalistRequest
         {
@@ -295,8 +295,15 @@ public partial class SeriesDetail
                 IncomingBowlerId = incomingBowlerId,
             },
         };
-        return SubmitDialogAsync("ReplaceFinalist", ct => SeriesApi.ReplaceFinalistAsync(Id, request, ct),
+        var result = await SubmitDialogAsync("ReplaceFinalist", ct => SeriesApi.ReplaceFinalistAsync(Id, request, ct),
             "Finalist Replaced", SeriesDisplay.FinalistReplacedMessage);
+
+        if (result.IsError && result.FirstError.Type == ErrorType.Validation)
+        {
+            await LoadAdvancementAsync(); // a refused pick may mean the candidates are out of date
+        }
+
+        return result;
     }
 
     // ---- Finale finishing order ----

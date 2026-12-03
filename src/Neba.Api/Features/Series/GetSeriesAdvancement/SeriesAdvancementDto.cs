@@ -105,4 +105,6 @@ internal sealed record SeriesPositionDto(BowlerId BowlerId, string BowlerName, i
     public decimal? PrizeAmount { get; init; }
 
     public decimal? PaidAmount { get; init; }
+
+    public required bool CanBeChosen { get; init; }
 }

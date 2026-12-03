@@ -1,5 +1,7 @@
 using ErrorOr;
 
+using Microsoft.EntityFrameworkCore;
+
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series;
@@ -640,6 +642,24 @@ public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fi
         dto.Finale.CanReplace.ShouldBeTrue();
         dto.Finale.CanEnterOrder.ShouldBeTrue();
         dto.Finale.CanMarkOfficial.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "HandleAsync should say a position cannot be chosen only for a deceased bowler")]
+    public async Task HandleAsync_ShouldFlagDeceasedBowlerAsNotChoosable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await SeedPaidFinaleScenarioAsync();
+        var deceasedId = scenario.Series.Positions.Single(p => p.Position == 3).BowlerId;
+        var bowler = await _dbContext.Bowlers.SingleAsync(b => b.Id == deceasedId, ct);
+        bowler.MarkDeceased();
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var result = await ReadAsync(scenario.Series.Id);
+
+        // Assert
+        result.Value.Positions.Where(p => !p.CanBeChosen).Select(p => p.BowlerId).ShouldBe([deceasedId]);
     }
 
     [Fact(DisplayName = "HandleAsync should price a finalist by the entered finishing position and allow the Finale to be marked Official, then not replaced")]

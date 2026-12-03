@@ -189,4 +189,102 @@ public sealed class StageResultRowsReaderTests(AppDbContextFixture fixture)
         rows.ShouldNotBeNull();
         rows.Select(row => (row.BowlerId, row.Place)).ShouldBe([(bowlers[1].Id, 1), (bowlers[0].Id, 2)]);
     }
+
+    private async Task<(Tournament Qualifier, SeriesStage Stage, SeriesId SeriesId)> SeedSeriesAsync(
+        int year, IReadOnlyCollection<TournamentResult>? results, CancellationToken ct)
+    {
+        var season = await SeriesSeed.AddSeasonAsync(_dbContext, year, ct);
+        var qualifier = await AdvancementReaderSeed.AddTournamentAsync(
+            _dbContext, season, "Qualifier", new DateOnly(year, 2, 1), null, ct, status: TournamentStatus.Completed, results: results);
+        var survivor = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Survivor", new DateOnly(year, 3, 1), null, ct);
+        var placement = await AdvancementReaderSeed.AddTournamentAsync(_dbContext, season, "Placement", new DateOnly(year, 4, 1), null, ct);
+        var series = await AdvancementReaderSeed.AddSeriesAsync(_dbContext, season, qualifier, survivor, placement, ct);
+        return (qualifier, series.Stages.Single(stage => stage.Kind == StageKind.Qualifying), series.Id);
+    }
+
+    [Fact(DisplayName = "ReadAsync should leave out deceased bowlers from website results")]
+    public async Task ReadAsync_ShouldLeaveOutDeceasedBowlers_FromWebsiteResults()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var living = BowlerFactory.Create();
+        var deceased = BowlerFactory.Create(isDeceased: true);
+        _dbContext.Bowlers.AddRange(living, deceased);
+        await _dbContext.SaveChangesAsync(ct);
+        var (_, stage, seriesId) = await SeedSeriesAsync(
+            2025, [AdvancementReaderSeed.Result(deceased, 1), AdvancementReaderSeed.Result(living, 2)], ct);
+
+        // Act
+        var rows = await StageResultRowsReader.ReadAsync(_dbContext, seriesId, stage.Id, ct);
+
+        // Assert
+        rows.ShouldNotBeNull();
+        rows.Select(row => row.BowlerId).ShouldBe([living.Id]);
+    }
+
+    [Fact(DisplayName = "ReadAsync should leave out deceased bowlers from the historical fallback")]
+    public async Task ReadAsync_ShouldLeaveOutDeceasedBowlers_FromHistoricalFallback()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var living = BowlerFactory.Create();
+        var deceased = BowlerFactory.Create(isDeceased: true);
+        _dbContext.Bowlers.AddRange(living, deceased);
+        await _dbContext.SaveChangesAsync(ct);
+        var (qualifier, stage, seriesId) = await SeedSeriesAsync(2022, null, ct);
+        _dbContext.HistoricalTournamentResults.AddRange(
+            HistoricalTournamentResultFactory.Create(deceased, qualifier, place: 1),
+            HistoricalTournamentResultFactory.Create(living, qualifier, place: 2));
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var rows = await StageResultRowsReader.ReadAsync(_dbContext, seriesId, stage.Id, ct);
+
+        // Assert
+        rows.ShouldNotBeNull();
+        rows.Select(row => row.BowlerId).ShouldBe([living.Id]);
+    }
+
+    [Fact(DisplayName = "ReadAsync should return an empty list, not historical rows, when every placed website bowler is deceased")]
+    public async Task ReadAsync_ShouldReturnEmptyList_WhenEveryWebsiteBowlerIsDeceased()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var deceased = BowlerFactory.Create(isDeceased: true);
+        var historicalOnly = BowlerFactory.Create();
+        _dbContext.Bowlers.AddRange(deceased, historicalOnly);
+        await _dbContext.SaveChangesAsync(ct);
+        var (qualifier, stage, seriesId) = await SeedSeriesAsync(2025, [AdvancementReaderSeed.Result(deceased, 1)], ct);
+        _dbContext.HistoricalTournamentResults.Add(HistoricalTournamentResultFactory.Create(historicalOnly, qualifier, place: 1));
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var rows = await StageResultRowsReader.ReadAsync(_dbContext, seriesId, stage.Id, ct);
+
+        // Assert
+        rows.ShouldNotBeNull();
+        rows.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "ReadForTournamentsAsync and ReadHistoricalAsync should keep deceased bowlers")]
+    public async Task ReadForTournamentsAndReadHistorical_ShouldKeepDeceasedBowlers()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var deceased = BowlerFactory.Create(isDeceased: true);
+        _dbContext.Bowlers.Add(deceased);
+        await _dbContext.SaveChangesAsync(ct);
+        var (website, _, _) = await SeedSeriesAsync(2025, [AdvancementReaderSeed.Result(deceased, 1)], ct);
+        var (historical, _, _) = await SeedSeriesAsync(2022, null, ct);
+        _dbContext.HistoricalTournamentResults.Add(HistoricalTournamentResultFactory.Create(deceased, historical, place: 1));
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var websiteRows = await StageResultRowsReader.ReadForTournamentsAsync(_dbContext, [website.Id], ct);
+        var historicalRows = await StageResultRowsReader.ReadHistoricalAsync(_dbContext, [historical.Id], ct);
+
+        // Assert
+        websiteRows[website.Id].Select(row => row.BowlerId).ShouldBe([deceased.Id]);
+        historicalRows.Select(row => row.BowlerId).ShouldBe([deceased.Id]);
+    }
 }

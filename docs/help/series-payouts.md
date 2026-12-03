@@ -60,12 +60,12 @@ A Finale in a Series with no Placement tournament cannot be run here. The sectio
 Use this when a finalist cannot bowl.
 
 1. Click **Replace** next to the finalist.
-2. The best-placed bowler below the cut is already chosen. Pick another if needed.
+2. The best-placed bowler below the cut is already chosen. Pick another if needed. Bowlers who have died are not listed.
 3. Read what moves, then click **Replace finalist**.
 
 ![The Replace pop-up](images/series-payouts/replace.png)
 
-The two bowlers swap position. A saved payout stays with its position, so it moves to the other bowler. A finishing order you entered is cleared. Swap the same two back to undo. You cannot replace a finalist once the Finale is official.
+The two bowlers swap position. A saved payout stays with its position, so it moves to the other bowler. A finishing order you entered is cleared. Swap the same two back to undo, unless the bowler you replaced has died. You cannot replace a finalist once the Finale is official.
 
 ### Enter the finishing order
 
@@ -168,6 +168,7 @@ Everyone, staff included, sees a **Prize fund** card with the note "Prize fund i
 | No **Mark Finale official** button | No finishing order is entered, the Finale is already official, or you do not hold `Series.MakeStageOfficial`. |
 | **Mark Finale official** is off | The Placement Round is out of date. Recompute it. |
 | No **Replace** link | The Finale is official, or you do not hold `Series.ManageFinale`. |
+| "Couldn't replace the finalist: This bowler cannot be chosen." | This bowler can no longer be picked, for example because they have died. Pick another bowler. |
 | A payout is wrong | Click **Edit payouts**. |
 
 ## Related

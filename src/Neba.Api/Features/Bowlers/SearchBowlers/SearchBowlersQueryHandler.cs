@@ -27,6 +27,8 @@ internal sealed class SearchBowlersQueryHandler(AppDbContext appDbContext)
         // followed by the suffix if any, with or without the comma ("Smith, Jr." or "Smith Jr").
         return await appDbContext.Bowlers
             .AsNoTracking()
+            // Deceased bowlers cannot be picked (docs/learnings/backend.md, "Deceased bowlers").
+            .Where(bowler => !bowler.IsDeceased)
             .Where(bowler =>
                 EF.Functions.ILike(
                     bowler.Name.FirstName + " " + bowler.Name.LastName

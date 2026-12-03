@@ -69,6 +69,8 @@ internal sealed record AdvancementPositionRow(
     public int ComputedPosition { get; init; }
 
     public int? FinalePosition { get; init; }
+
+    public bool CanBeChosen { get; init; }
 }
 
 internal sealed record AdvancementOverrideRow(
@@ -365,6 +367,7 @@ internal static class SeriesAdvancementReader
             {
                 ComputedPosition = position.ComputedPosition,
                 FinalePosition = position.FinalePosition,
+                CanBeChosen = !position.Bowler.IsDeceased,
             })
             .ToListAsync(cancellationToken);
 

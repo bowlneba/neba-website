@@ -17,6 +17,10 @@ public sealed class ReturnUrlValidatorTests
     [InlineData("/path\\..\\evil.com", TestDisplayName = "Backslash in path segment is rejected")]
     [InlineData("https://evil.com", TestDisplayName = "Absolute URL is rejected")]
     [InlineData("evil.com", TestDisplayName = "URL without leading slash is rejected")]
+    [InlineData("/\t/evil.com", TestDisplayName = "Tab that browsers strip to //evil.com is rejected")]
+    [InlineData("/\r/evil.com", TestDisplayName = "Carriage return that browsers strip to //evil.com is rejected")]
+    [InlineData("/\n/evil.com", TestDisplayName = "Line feed that browsers strip to //evil.com is rejected")]
+    [InlineData("/tournaments\0", TestDisplayName = "Other control character is rejected")]
     public void GetSafeReturnUrl_ShouldReturnRoot_WhenUrlIsUnsafe(string? input)
     {
         // Arrange
@@ -51,6 +55,7 @@ public sealed class ReturnUrlValidatorTests
     [InlineData("/account/change-password", "/", TestDisplayName = "An account page")]
     [InlineData("/management-team", "/management-team", TestDisplayName = "A public address that starts like the portal")]
     [InlineData("https://evil.com", "/", TestDisplayName = "Another site")]
+    [InlineData("/\t/evil.com", "/", TestDisplayName = "Another site hidden by a tab")]
     [InlineData(null, "/", TestDisplayName = "No address")]
     public void GetCancelUrl_ShouldLeaveAddress_WhenItNeedsSignIn(string? input, string expected)
     {

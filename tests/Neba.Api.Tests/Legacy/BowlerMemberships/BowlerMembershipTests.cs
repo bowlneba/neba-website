@@ -19,6 +19,7 @@ using Microsoft.Extensions.Options;
 
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Legacy;
@@ -515,7 +516,13 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
                 Suffix nvarchar(10) NULL,
                 Gender int NOT NULL,
                 DateOfBirth datetime NULL,
-                UsbcId nvarchar(20) NULL
+                UsbcId nvarchar(20) NULL,
+                MailingAddress_Street nvarchar(50) NOT NULL DEFAULT '',
+                MailingAddress_City nvarchar(50) NOT NULL DEFAULT '',
+                MailingAddress_State nvarchar(2) NOT NULL DEFAULT '',
+                MailingAddress_Zip nvarchar(9) NOT NULL DEFAULT '',
+                Email nvarchar(50) NOT NULL DEFAULT '',
+                Deceased bit NOT NULL DEFAULT 0
             );
             CREATE TABLE Memberships (
                 Id int PRIMARY KEY,
@@ -548,13 +555,30 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         await insert.ExecuteNonQueryAsync();
     }
 
-    private async Task InsertLegacyBowlerAsync(int id, string firstName = "David", string lastName = "Smith")
+    private async Task InsertLegacyBowlerAsync(
+        int id,
+        string firstName = "David",
+        string lastName = "Smith",
+        string street = "",
+        string city = "",
+        string state = "",
+        string zip = "",
+        string email = "",
+        bool deceased = false)
     {
         await using var insert = _legacyConnection.CreateCommand();
         insert.CommandText = """
-            INSERT INTO Bowlers (Id, FirstName, MiddleInitial, LastName, Suffix, Gender, DateOfBirth)
-            VALUES (@Id, @FirstName, NULL, @LastName, NULL, 0, NULL)
+            INSERT INTO Bowlers (Id, FirstName, MiddleInitial, LastName, Suffix, Gender, DateOfBirth,
+                MailingAddress_Street, MailingAddress_City, MailingAddress_State, MailingAddress_Zip, Email, Deceased)
+            VALUES (@Id, @FirstName, NULL, @LastName, NULL, 0, NULL,
+                @Street, @City, @State, @Zip, @Email, @Deceased)
             """;
+        insert.Parameters.AddWithValue("@Street", street);
+        insert.Parameters.AddWithValue("@City", city);
+        insert.Parameters.AddWithValue("@State", state);
+        insert.Parameters.AddWithValue("@Zip", zip);
+        insert.Parameters.AddWithValue("@Email", email);
+        insert.Parameters.AddWithValue("@Deceased", deceased);
         insert.Parameters.AddWithValue("@Id", id);
         insert.Parameters.AddWithValue("@FirstName", firstName);
         insert.Parameters.AddWithValue("@LastName", lastName);
@@ -818,6 +842,51 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         record.Message.ShouldContain("7");
     }
 
+    [Fact(DisplayName = "UpsertAsync should create a missing bowler with the Software address, email and deceased mark")]
+    public async Task UpsertAsync_ShouldCreateMissingBowlerWithContactAndMark()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1, street: "123 Main St", city: "Hartford", state: "CT", zip: "06103", email: "test@domain.com");
+        await InsertLegacyBowlerAsync(2, state: "MA", email: "gone@domain.com", deceased: true);
+        await InsertLegacyMembershipAsync(10, bowlerId: 1);
+        await InsertLegacyMembershipAsync(11, bowlerId: 2);
+        var job = CreateJob();
+
+        // Act
+        await job.UpsertAsync(10, ct);
+        await job.UpsertAsync(11, ct);
+
+        // Assert
+        var living = await _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(b => b.LegacyId == 1, ct);
+        living.Address!.Street.ShouldBe("123 Main St");
+        living.EmailAddress!.Value.ShouldBe("test@domain.com");
+        var deceased = await _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(b => b.LegacyId == 2, ct);
+        deceased.IsDeceased.ShouldBeTrue();
+        deceased.EmailAddress.ShouldBeNull();
+        deceased.Address!.Region.ShouldBe("MA");
+    }
+
+    [Fact(DisplayName = "UpsertAsync should log a contact problem without the address when it creates a missing bowler")]
+    public async Task UpsertAsync_ShouldLogContactProblem_WhenCreatingMissingBowler()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1, street: "123 Secret Lane", city: "Hiddenville", state: "XX", zip: "06103");
+        await InsertLegacyMembershipAsync(10);
+        var logger = new FakeLogger<BowlerMembershipSyncJob>();
+        var job = CreateJob(logger);
+
+        // Act
+        await job.UpsertAsync(10, ct);
+
+        // Assert
+        var records = logger.Collector.GetSnapshot();
+        records.ShouldContain(record => record.Message.Contains("AddressUnreadable", StringComparison.Ordinal));
+        records.ShouldAllBe(record => !record.Message.Contains("Secret", StringComparison.OrdinalIgnoreCase)
+            && !record.Message.Contains("Hiddenville", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact(DisplayName = "UpsertAsync should leave one bowler and one membership when the membership job runs before NewBowlerSyncJob")]
     public async Task UpsertAsync_ShouldConverge_WhenMembershipJobRunsBeforeNewBowlerJob()
     {
@@ -827,7 +896,7 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         await InsertLegacyMembershipAsync(10);
         await CreateJob().UpsertAsync(10, ct);
         _dbContext.ChangeTracker.Clear();
-        var newBowlerJob = new NewBowlerSyncJob(_dbContext, _legacyConnection, new FakeLogger<NewBowlerSyncJob>());
+        var newBowlerJob = new NewBowlerSyncJob(_dbContext, _legacyConnection, new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object, new FakeLogger<NewBowlerSyncJob>());
 
         // Act
         await newBowlerJob.SyncAsync(1, ct);
@@ -844,7 +913,7 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         var ct = TestContext.Current.CancellationToken;
         await InsertLegacyBowlerAsync(1);
         await InsertLegacyMembershipAsync(10);
-        await new NewBowlerSyncJob(_dbContext, _legacyConnection, new FakeLogger<NewBowlerSyncJob>()).SyncAsync(1, ct);
+        await new NewBowlerSyncJob(_dbContext, _legacyConnection, new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object, new FakeLogger<NewBowlerSyncJob>()).SyncAsync(1, ct);
         _dbContext.ChangeTracker.Clear();
 
         // Act

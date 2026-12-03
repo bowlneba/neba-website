@@ -6,6 +6,7 @@ using Dapper;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Database;
 using Neba.Api.Discord;
@@ -286,7 +287,7 @@ internal sealed class BowlerMembershipWeeklySyncJob(
 
         if (bowlerCreated)
         {
-            await cache.RemoveByTagAsync("neba:bowlers", token: ct);
+            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
         }
 
         return counts;
@@ -355,16 +356,9 @@ internal sealed class BowlerMembershipWeeklySyncJob(
         {
 #pragma warning disable DAP005
             var bowlerRows = await legacyConnection.QueryAsync<LegacyBowlerRow>(
-                """
+                $"""
                 SELECT
-                    Id,
-                    FirstName,
-                    MiddleInitial,
-                    LastName,
-                    Suffix,
-                    Gender,
-                    DateOfBirth,
-                    UsbcId
+                    {LegacyBowlerRow.SelectColumns}
                 FROM
                     Bowlers
                 WHERE
@@ -385,8 +379,8 @@ internal sealed class BowlerMembershipWeeklySyncJob(
                     continue;
                 }
 
-                db.Set<Bowler>().Add(created.Value);
-                bowlers[bowlerRow.Id] = created.Value;
+                db.Set<Bowler>().Add(created.Value.Bowler);
+                bowlers[bowlerRow.Id] = created.Value.Bowler;
                 createdBowlerIds.Add(bowlerRow.Id);
             }
         }
