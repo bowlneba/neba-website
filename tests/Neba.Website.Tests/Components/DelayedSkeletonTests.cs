@@ -81,6 +81,31 @@ public sealed class DelayedSkeletonTests : IDisposable
         cut.FindAll("[role=status]").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "A load that ends just as the delay runs out should not leave the skeleton up")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Major Code Smell", "S2925:\"Thread.Sleep\" should not be used in tests",
+        Justification = "Holding the renderer's thread is how the delay's continuation is queued behind the end of the load.")]
+    public async Task Finish_ShouldShowContent_WhenDelayHasElapsedButNotYetRun()
+    {
+        // Arrange
+        var cut = Render(isLoading: true, delayMs: 20, minimumDisplayMs: 0);
+
+        // Act
+        await cut.InvokeAsync(() =>
+        {
+#pragma warning disable CA1849 // Blocking the renderer is the point.
+            Thread.Sleep(300);
+#pragma warning restore CA1849
+            return cut.Instance.SetParametersAsync(ParameterView.FromDictionary(
+                new Dictionary<string, object?> { [nameof(DelayedSkeleton.IsLoading)] = false }));
+        });
+        await cut.InvokeAsync(Task.Yield);
+
+        // Assert
+        cut.FindAll("[role=status]").ShouldBeEmpty();
+        cut.Find("p").TextContent.ShouldBe("Content");
+    }
+
     private IRenderedComponent<DelayedSkeleton> Render(bool isLoading, int delayMs, int minimumDisplayMs)
         => _ctx.Render<DelayedSkeleton>(parameters => parameters
             .Add(p => p.IsLoading, isLoading)

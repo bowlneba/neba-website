@@ -81,12 +81,14 @@ else if (!IsLoading)
         try
         {
             await Task.Delay(milliseconds, token);
-            return true;
         }
         catch (OperationCanceledException)
         {
             return false;
         }
+
+        // The delay can end, and the load end too, before this runs. A cancel that came in between still counts.
+        return !token.IsCancellationRequested;
     }
 
     private void CancelWait()
