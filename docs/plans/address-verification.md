@@ -123,7 +123,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 12. Add bowler address save and resend endpoints
 - [x] 13. Add the bowling center address save endpoint
 - [x] 14. Add a Canadian provinces list
-- [ ] 15. Keep address bodies out of website errors and stop unsafe retries
+- [x] 15. Keep address bodies out of website errors and stop unsafe retries
 - [ ] 16. Re-arm the unsaved-changes guard after a confirmed leave
 - [ ] 17. Add address routes to the e2e mock
 - [ ] 18. Add shared address form parts
@@ -6840,7 +6840,7 @@ Not verified (surfaces in the commit shown):
 
 - `ClearDefaultAccepts()` lets the body-less resend POST through without a content type. Test the call from Refit (commit 12, again in 19). Confirmed in commit 12: `BowlerAddressWriteAuthorizationTests` gets a 202 through the generated Refit client.
 - `PreProcessor<...>` sets the header on 400 responses too, but not on 401, 403 or a body that fails to parse (commit 9).
-- `ConfigureHttpClientDefaults` plus a per-client handler stack, and `RemoveAllResilienceHandlers` fixing it; whether `DisableForUnsafeHttpMethods` needs the same pragma (commit 15).
+- `ConfigureHttpClientDefaults` plus a per-client handler stack, and `RemoveAllResilienceHandlers` fixing it; whether `DisableForUnsafeHttpMethods` needs the same pragma (commit 15). Confirmed in commit 15: one handler per client with its own timeouts; only `RemoveAllResilienceHandlers` needs the `EXTEXP0001` pragma.
 - `OpenApiSmartEnum("PinFallType")` and `("SoftwareAddressStatus")` resolve by type name (commits 9 and 10).
 - A 400 from a JSON parse error does not repeat submitted values (commit 12).
 - `AddressErrors.InvalidPostalCode` keeps the postal code in error metadata. Responses and tracing use only code and description; confirm nothing logs metadata (commit 12).
@@ -13336,12 +13336,27 @@ using Neba.Api.Contracts.AddressLookups;
 
                 if (CarriesAddresses(apiException.RequestMessage.RequestUri) && !IsClientProblem(apiException))
                 {
-                    apiException.Content = null;
+                    ClearBody(apiException);
                 }
             }
         }
 
     // class members
+    private static void ClearBody(ApiException exception)
+    {
+        exception.Content = null;
+
+        // Refit also keeps a parsed copy of a problem details body.
+        if (exception is ValidationApiException { Content: { } problem })
+        {
+            problem.Detail = null;
+            problem.Title = null;
+            problem.Instance = null;
+            problem.Errors.Clear();
+            problem.Extensions.Clear();
+        }
+    }
+
     // Responses from these paths can hold addresses. The public /bowling-centers list is not one of them.
     private static bool CarriesAddresses(Uri? uri)
     {
@@ -13461,7 +13476,8 @@ using Neba.Api.Contracts.AddressLookups;
 - `NavigationLock` against the static sidebar and plain row links, and query-only navigation under the static router. The page flow and focus rule depend on both.
 - Whether `LocationChangingContext.TargetLocation` is relative or absolute in each case (`ToAbsoluteUri` should cover both), and the order of history entries after a confirmed leave.
 - `@bind:get`/`@bind:set` putting the filter drop-down back after "Stay"; `@bind-Value:after` on `InputText`/`InputSelect` with Enter submitting afterward.
-- Refit: that `ContentHeaders` is set when the redactor runs and the redactor runs before `ApiExecutor` reads content; a `ValidationApiException` may keep parsed problem details after `Content` is cleared on a 5xx. That the API base address has no path prefix (the path match assumes none).
+- Refit (settled in commit 15 through the real registered client): `ContentHeaders` is set when the redactor runs, and it runs before `ApiExecutor` reads content. A `ValidationApiException` did keep parsed problem details after `Content` was cleared on a 5xx, so `ClearBody` empties them too. Still not checked: that the API base address has no path prefix (the path match assumes none).
+- Refit sets its own primary handler, so a test that stubs the network on a registered client must set `PrimaryHandler` through `PostConfigureAll<HttpClientFactoryOptions>`; `ConfigureHttpClientDefaults` is overridden.
 - `DisableForUnsafeHttpMethods` and `RemoveAllResilienceHandlers` namespaces and pragmas (taken from the Phase 1 draft).
 - Contract, Refit and permission names come from the Phase 1 draft; `CanadianProvinceResponse` is assumed.
 - The `BlockableButton` CSS override winning over its scoped rule; the center phone grid variables; `::deep` in `CenterAddressCheck.razor.css` (with no wrapper element it may match nothing; a wrapper `div` would fix it).
@@ -15366,7 +15382,7 @@ If either test shows another content type, fix the API's error setup or the reda
 #### Test support: checked and not checked
 
 - Checked with a small throwaway program on Refit 17.1.0 and a stub handler: the redactor runs before the `IApiResponse` comes back; `ContentHeaders` is set at that point; a problem+json body with an `errors` array gives a `ValidationApiException` without throwing; a 409 keeps its `Content`; clearing `Content` on a 500 leaves it empty.
-- Not checked: the DI-registered client with `ApiExecutor`; a 2xx body that fails to parse; whether `ValidationApiException` keeps parsed problem details after `Content` is cleared.
+- Settled in commit 15 (`ApiServicesAddressClientTests`): the DI-registered client with `ApiExecutor`; a 2xx body that fails to parse; `ValidationApiException` keeping parsed problem details after `Content` is cleared.
 - None of this code has been compiled, linted or run.
 - That the real API's 409 and 422 responses carry `application/problem+json`; `AddressProblemContentTypeTests` above settles it.
 - bUnit 2.15.2: that `[SupplyParameterFromQuery]` follows `NavigationManager` in these hosts, including the page's own replace navigations; `ChangeAsync` on the match radios.

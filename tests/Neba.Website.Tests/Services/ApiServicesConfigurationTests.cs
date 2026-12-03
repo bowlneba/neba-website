@@ -5,6 +5,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Contracts.AddressLookups;
+using Neba.Api.Contracts.Bowlers;
+using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.Documents;
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
@@ -76,10 +79,16 @@ public sealed class ApiServicesConfigurationTests
         // Act
         var documentsApi = provider.GetRequiredService<IDocumentsApi>();
         var securityApi = provider.GetRequiredService<ISecurityApi>();
+        var bowlersApi = provider.GetRequiredService<IBowlersApi>();
+        var centersApi = provider.GetRequiredService<IBowlingCentersApi>();
+        var lookupsApi = provider.GetRequiredService<IAddressLookupsApi>();
 
         // Assert
         documentsApi.ShouldNotBeNull();
         securityApi.ShouldNotBeNull();
+        bowlersApi.ShouldNotBeNull();
+        centersApi.ShouldNotBeNull();
+        lookupsApi.ShouldNotBeNull();
     }
 
     [Fact(DisplayName = "AddApiServices should throw on start validation when BaseUrl is missing")]
@@ -173,5 +182,56 @@ public sealed class ApiServicesConfigurationTests
     {
         // Assert
         ApiServicesConfiguration.RefitSettings.MaxExceptionContentLength.ShouldBe(2048);
+    }
+
+    private static async Task<ApiException> RedactAsync(string path, HttpStatusCode status, string mediaType)
+    {
+        using var requestMessage = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com" + path);
+        using var responseMessage = new HttpResponseMessage(status)
+        {
+            Content = new StringContent("""{"detail":"body"}""", System.Text.Encoding.UTF8, mediaType)
+        };
+
+        var exception = await ApiException.Create(requestMessage, HttpMethod.Get, responseMessage, ApiServicesConfiguration.RefitSettings);
+        ApiServicesConfiguration.RefitSettings.ExceptionRedactor!.Invoke(exception);
+
+        return exception;
+    }
+
+    [Theory(DisplayName = "A failed response from an address path should lose its body")]
+    [InlineData("/bowlers?name=pell", TestDisplayName = "Bowler search")]
+    [InlineData("/bowlers/addresses", TestDisplayName = "Bowler address list")]
+    [InlineData("/bowlers/01JSTX1234567890ABCDEFGHJK/address", TestDisplayName = "Bowler address")]
+    [InlineData("/address-lookups", TestDisplayName = "Lookup")]
+    [InlineData("/bowling-centers/records", TestDisplayName = "Center records")]
+    [InlineData("/bowling-centers/records/12345", TestDisplayName = "Center record")]
+    [InlineData("/bowling-centers/12345/address", TestDisplayName = "Center address")]
+    public async Task ExceptionRedactor_ShouldClearBody_ForAddressPaths(string path)
+    {
+        // Arrange
+
+        // Act
+        var serverFailure = await RedactAsync(path, HttpStatusCode.InternalServerError, "application/problem+json");
+        var plainRefusal = await RedactAsync(path, HttpStatusCode.BadRequest, "text/plain");
+
+        // Assert
+        serverFailure.Content.ShouldBeNull();
+        plainRefusal.Content.ShouldBeNull();
+    }
+
+    [Theory(DisplayName = "A refusal in problem details, and any other client's response, should keep its body")]
+    [InlineData("/bowlers/01JSTX1234567890ABCDEFGHJK/address", HttpStatusCode.UnprocessableEntity, TestDisplayName = "422 on a bowler")]
+    [InlineData("/bowling-centers/12345/address", HttpStatusCode.Conflict, TestDisplayName = "409 on a center")]
+    [InlineData("/documents/bylaws", HttpStatusCode.InternalServerError, TestDisplayName = "Documents")]
+    [InlineData("/bowling-centers", HttpStatusCode.InternalServerError, TestDisplayName = "Public center list")]
+    public async Task ExceptionRedactor_ShouldKeepBody(string path, HttpStatusCode status)
+    {
+        // Arrange
+
+        // Act
+        var exception = await RedactAsync(path, status, "application/problem+json");
+
+        // Assert
+        exception.Content.ShouldNotBeNull().ShouldContain("body");
     }
 }
