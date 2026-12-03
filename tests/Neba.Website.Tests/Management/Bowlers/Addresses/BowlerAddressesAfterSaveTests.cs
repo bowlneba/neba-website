@@ -42,42 +42,88 @@ public sealed class BowlerAddressesAfterSaveTests : IDisposable
     public void Dispose() => _host.Dispose();
 
     [Fact(DisplayName = "Leaving the page while a save finishes should not pull the person back")]
-    public async Task Save_ShouldNotNavigate_WhenPersonLeftDuringCounts()
+    public async Task Save_ShouldNotNavigate_WhenPersonLeftDuringSave()
     {
         // Arrange
-        _host.SetupSave(_first.BowlerId, _host.Responses.Accepted());
+        var pending = new TaskCompletionSource<IApiResponse>();
+        _host.SetupSave(_first.BowlerId, () => pending.Task);
         var cut = await OpenWithPickedMatchAsync();
-        var counts = HoldCounts();
         var save = ClickAsync(cut, "Save");
         await cut.InvokeAsync(() => _host.Navigation.NavigateTo(Elsewhere));
+        await ClickAsync(cut, "Leave");
 
         // Act
-        counts.SetResult(_host.Responses.Ok(BowlerAddressCountsResponseFactory.Create()));
+        pending.SetResult(_host.Responses.Accepted());
         await save;
 
         // Assert
         _host.Navigation.Uri.ShouldEndWith(Elsewhere);
     }
 
-    [Fact(DisplayName = "Changing the filter while a save finishes should still load the new list")]
-    public async Task Save_ShouldLeaveNewListLoading_WhenFilterChangedDuringCounts()
+    [Fact(DisplayName = "Changing the filter while a save finishes should load the new list and open its first bowler")]
+    public async Task Save_ShouldOpenFirstOfNewList_WhenFilterChangedDuringSave()
     {
         // Arrange
-        _host.SetupSave(_first.BowlerId, _host.Responses.Accepted());
+        var pending = new TaskCompletionSource<IApiResponse>();
+        _host.SetupSave(_first.BowlerId, () => pending.Task);
         var cut = await OpenWithPickedMatchAsync();
-        var counts = HoldCounts();
         var save = ClickAsync(cut, "Save");
         var verified = new TaskCompletionSource<IApiResponse<PaginationResponse<BowlerAddressListItemResponse>>>();
         _host.SetupLists((_, _, _) => verified.Task);
         await cut.InvokeAsync(() => _host.Navigation.NavigateTo(BowlerAddressesModule.Href("verified")));
+        await ClickAsync(cut, "Leave");
 
         // Act
-        counts.SetResult(_host.Responses.Ok(BowlerAddressCountsResponseFactory.Create()));
+        await cut.InvokeAsync(() => pending.SetResult(_host.Responses.Accepted()));
         await cut.InvokeAsync(() => verified.SetResult(Page([_third])));
         await save;
 
         // Assert
         await cut.WaitForAssertionAsync(() => cut.Find("h2").TextContent.ShouldBe("Cole, Cy"));
+        _host.Navigation.Uri.ShouldContain("filter=verified");
+    }
+
+    [Fact(DisplayName = "A save should open the next bowler without waiting for the counts")]
+    public async Task Save_ShouldOpenNextBowler_WhileCountsStillLoad()
+    {
+        // Arrange
+        _host.SetupSave(_first.BowlerId, _host.Responses.Accepted());
+        var cut = await OpenWithPickedMatchAsync();
+        var counts = HoldCounts();
+
+        // Act
+        var save = ClickAsync(cut, "Save");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find("h2").TextContent.ShouldBe("Baker, Bo"));
+        counts.SetResult(_host.Responses.Ok(BowlerAddressCountsResponseFactory.Create()));
+        await save;
+    }
+
+    [Fact(DisplayName = "Older counts that arrive late should not replace newer ones")]
+    public async Task Save_ShouldKeepNewestCounts_WhenOlderAnswerArrivesLast()
+    {
+        // Arrange
+        _host.SetupSave(_first.BowlerId, _host.Responses.Accepted());
+        _host.SetupSave(_second.BowlerId, _host.Responses.Accepted());
+        var cut = await OpenWithPickedMatchAsync();
+        var older = HoldCounts();
+        var firstSave = ClickAsync(cut, "Save");
+        await cut.WaitForAssertionAsync(() => cut.Find("h2").TextContent.ShouldBe("Baker, Bo"));
+        await LookUpAsync(cut);
+        await PickMatchAsync(cut);
+        var newer = HoldCounts();
+        var secondSave = ClickAsync(cut, "Save");
+
+        // Act
+        await cut.InvokeAsync(() => newer.SetResult(_host.Responses.Ok(BowlerAddressCountsResponseFactory.Create(unverified: 5))));
+        await cut.InvokeAsync(() => older.SetResult(_host.Responses.Ok(BowlerAddressCountsResponseFactory.Create(unverified: 9))));
+        await firstSave;
+        await secondSave;
+
+        // Assert
+        cut.Markup.ShouldContain("5 bowler addresses are not verified");
+        cut.Markup.ShouldNotContain("9 bowler addresses are not verified");
     }
 
     [Fact(DisplayName = "Paging while the next bowler loads should reload the saved bowler")]
@@ -157,6 +203,53 @@ public sealed class BowlerAddressesAfterSaveTests : IDisposable
 
         // Assert
         _host.Navigation.Uri.ShouldEndWith(Elsewhere);
+    }
+
+    [Fact(DisplayName = "A second Skip should cancel the first one's fetch and ignore its answer")]
+    public async Task Skip_ShouldCancelEarlierFetch_WhenClickedAgain()
+    {
+        // Arrange
+        var earlier = new TaskCompletionSource<IApiResponse<PaginationResponse<BowlerAddressListItemResponse>>>();
+        var later = new TaskCompletionSource<IApiResponse<PaginationResponse<BowlerAddressListItemResponse>>>();
+        var pages = new Queue<TaskCompletionSource<IApiResponse<PaginationResponse<BowlerAddressListItemResponse>>>>([earlier, later]);
+        _host.SetupLists((_, _, page) => page == 2 ? pages.Dequeue().Task : Task.FromResult(Page([_first], totalItems: 26)));
+        var cut = Open();
+        await LookUpAsync(cut);
+        var firstSkip = ClickAsync(cut, "Skip");
+        var secondSkip = ClickAsync(cut, "Skip");
+
+        // Act
+        await cut.InvokeAsync(() => earlier.SetResult(
+            _host.Responses.Failed<PaginationResponse<BowlerAddressListItemResponse>>(HttpStatusCode.BadRequest)));
+        await firstSkip;
+
+        // Assert
+        var fetches = _host.ListCalls.Where(call => call.Page == 2).ToList();
+        fetches[0].Token.IsCancellationRequested.ShouldBeTrue();
+        fetches[1].Token.IsCancellationRequested.ShouldBeFalse();
+        _host.Toasts.Current.ShouldBeNull();
+        await cut.InvokeAsync(() => later.SetResult(Page([_second], totalItems: 26, pageNumber: 2)));
+        await secondSkip;
+    }
+
+    [Fact(DisplayName = "Opening another bowler should cancel a Skip's fetch")]
+    public async Task Skip_ShouldCancelFetch_WhenAnotherBowlerOpened()
+    {
+        // Arrange
+        var next = new TaskCompletionSource<IApiResponse<PaginationResponse<BowlerAddressListItemResponse>>>();
+        _host.SetupLists((_, _, page) => page == 2 ? next.Task : Task.FromResult(Page([_first], totalItems: 26)));
+        var cut = Open();
+        await LookUpAsync(cut);
+        var skip = ClickAsync(cut, "Skip");
+
+        // Act
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo(BowlerAddressesModule.Href(bowlerId: _third.BowlerId)));
+
+        // Assert
+        _host.ListCalls.Single(call => call.Page == 2).Token.IsCancellationRequested.ShouldBeTrue();
+        await cut.InvokeAsync(() => next.SetResult(Page([_second], totalItems: 26, pageNumber: 2)));
+        await skip;
+        _host.Navigation.Uri.ShouldContain(_third.BowlerId);
     }
 
     [Fact(DisplayName = "A late list answer past the last page should not pull a person who left back")]

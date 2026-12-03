@@ -43,6 +43,8 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
     private CancellationTokenSource? _listWork;
     private CancellationTokenSource? _panelWork;
     private CancellationTokenSource? _lookupWork;
+    private CancellationTokenSource? _countsWork;
+    private CancellationTokenSource? _skipWork;
     private bool _isDisposed;
 
     private bool _canVerify;
@@ -283,7 +285,15 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
     private async Task LoadCountsAsync()
     {
-        var result = await Executor.ExecuteAsync("Bowlers", "GetBowlerAddressCounts", BowlersApi.GetBowlerAddressCountsAsync, CancellationToken.None);
+        // Saves can overlap, so an older answer must not replace a newer one.
+        var token = Restart(ref _countsWork);
+        var result = await Executor.ExecuteAsync("Bowlers", "GetBowlerAddressCounts", BowlersApi.GetBowlerAddressCountsAsync, token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
         _counts = result.IsError ? null : result.Value;
     }
 
@@ -306,6 +316,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
     {
         Cancel(ref _panelWork);
         Cancel(ref _lookupWork);
+        Cancel(ref _skipWork);
         _openBowlerId = null;
         _bowler = null;
         _panelStatus = PanelStatus.Empty;
@@ -453,12 +464,15 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         // The form stays locked until the next load replaces it: it still holds the version just saved over.
         _editState = AddressEditState.Clean;
         Toasts.Show("Address saved", bowler.BowlerName + "'s address was saved.", NotifySeverity.Success);
-        await LoadCountsAsync();
+        // Only the header and the filter need the counts, so the next bowler does not wait for them.
+        var counts = LoadCountsAsync();
 
         if (IsStillOpen(bowler.BowlerId))
         {
             await AdvanceAfterSaveAsync(bowler.BowlerId, index, listAtSave);
         }
+
+        await counts;
     }
 
     private async Task HandleSaveErrorAsync(Error error)
@@ -615,9 +629,10 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             }
             else
             {
-                var result = await FetchPageAsync(page, CancellationToken.None);
+                var token = Restart(ref _skipWork);
+                var result = await FetchPageAsync(page, token);
 
-                if (!IsStillOpen(bowler.BowlerId))
+                if (token.IsCancellationRequested || !IsStillOpen(bowler.BowlerId))
                 {
                     return;
                 }
@@ -729,5 +744,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         Cancel(ref _listWork);
         Cancel(ref _panelWork);
         Cancel(ref _lookupWork);
+        Cancel(ref _countsWork);
+        Cancel(ref _skipWork);
     }
 }
