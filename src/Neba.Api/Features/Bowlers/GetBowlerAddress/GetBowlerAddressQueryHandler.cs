@@ -2,8 +2,8 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
-using Neba.Api.Contacts.Domain;
 using Neba.Api.Contacts;
+using Neba.Api.Contacts.Domain;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Messaging;
