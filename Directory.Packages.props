@@ -7,25 +7,25 @@
     <PackageVersion Include="Ardalis.SmartEnum" Version="9.0.0" />
     <PackageVersion Include="Ardalis.SmartEnum.EFCore" Version="9.0.0" />
     <PackageVersion Include="Ardalis.SmartEnum.SystemTextJson" Version="9.0.0" />
-    <PackageVersion Include="Aspire.Azure.Data.Tables" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Azure.Npgsql" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Azure.Data.Tables" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Npgsql" Version="17.0.1" />
     <!-- No stable 17.0.0 yet: NuGet has only 17.0.0-preview.1.26567.5 (checked 2026-11-22). Move to 17.0.0 when it ships. -->
-    <PackageVersion Include="Aspire.Azure.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Azure.Security.KeyVault" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.AppContainers" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.KeyVault" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.PostgreSQL" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Azure.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Security.KeyVault" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.AppContainers" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.KeyVault" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
     <!-- Preview only: the package has never had a stable release, and this is the newest build (checked 2026-11-22). -->
-    <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.0-preview.1.26567.5" />
+    <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.1-preview.1.26602.2" />
     <PackageVersion Include="AspNetCore.HealthChecks.Hangfire" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
     <!-- v33 reviewed against Verify.XunitV3's v33 paid-tier precedent: unlike Verify, Audit.NET's
          v33 stayed MIT-licensed with no pricing change. Its one breaking change (EfEntitySettings
          override callbacks gaining a PropertyOverrideContext argument) has no call site in this
@@ -60,7 +60,7 @@
     <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <PackageVersion Include="HtmlAgilityPack" Version="1.13.1" />
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.74" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.75" />
     <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
@@ -109,11 +109,11 @@
     <PackageVersion Include="Refit.HttpClientFactory" Version="17.1.0" />
     <PackageVersion Include="Refit.Testing" Version="17.1.0" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.1" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.2" />
     <PackageVersion Include="Scrutor.AspNetCore" Version="3.3.0" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.4" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" />
+    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
     <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <PackageVersion Include="StronglyTypedId" Version="1.0.0-beta08" />
