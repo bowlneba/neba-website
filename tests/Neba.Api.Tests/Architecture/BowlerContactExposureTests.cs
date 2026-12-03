@@ -10,6 +10,7 @@ using Neba.Api.Contracts;
 using Neba.Api.Contracts.Bowlers.GetBowlerAddress;
 using Neba.Api.Contracts.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
+using Neba.Api.Contracts.Bowlers.SaveBowlerAddress;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.GetBowlerAddress;
@@ -47,7 +48,9 @@ public sealed partial class BowlerContactExposureTests
         (typeof(BowlerAddressCountsResponse), nameof(BowlerAddressCountsResponse.NoAddress)),
         (typeof(BowlerAddressResponse), nameof(BowlerAddressResponse.Street)),
         (typeof(BowlerAddressResponse), nameof(BowlerAddressResponse.City)),
-        (typeof(BowlerAddressResponse), nameof(BowlerAddressResponse.PostalCode))
+        (typeof(BowlerAddressResponse), nameof(BowlerAddressResponse.PostalCode)),
+        // A request: the address staff send in, behind Bowlers.VerifyAddresses.
+        (typeof(SaveBowlerAddressRequest), nameof(SaveBowlerAddressRequest.Address))
     ];
 
     // The given types and everything reachable from their public properties.

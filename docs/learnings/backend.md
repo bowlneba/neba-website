@@ -154,6 +154,7 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | Future: add a Hall of Famer on the website | Yes | Own protected route |
 | `ListBowlerAddresses`, `GetBowlerAddressCounts` (behind `Bowlers.ViewAddresses`) | No | Filtered in `BowlerAddressPredicates.ClassifyAddresses` |
 | `GetBowlerAddress` | No | 404, the same as an unknown bowler |
+| `SaveBowlerAddress`, `ResendBowlerAddress` (behind `Bowlers.VerifyAddresses`) | No | 404, the same as an unknown bowler; the domain methods refuse too |
 | `SendBowlerAddressToSoftware` job | No | Stops; also refuses a row the Software marks deceased |
 | Future: #304 not renewed | No | A region-only address can never be renewed |
 | Future: #297 1099 | Left out | List them with the reason |

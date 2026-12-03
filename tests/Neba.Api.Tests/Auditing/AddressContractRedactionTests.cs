@@ -11,10 +11,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Auditing;
 using Neba.Api.Contracts.AddressLookups.LookUpAddress;
+using Neba.Api.Contracts.Bowlers.SaveBowlerAddress;
 using Neba.Api.Contracts.Compliance;
 using Neba.Api.Features.AddressLookups.LookUpAddress;
+using Neba.Api.Features.Bowlers.SaveBowlerAddress;
 using Neba.TestFactory.AddressLookups;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Bowlers;
 
 namespace Neba.Api.Tests.Auditing;
 
@@ -28,6 +31,9 @@ public sealed class AddressContractRedactionTests
     [InlineData(typeof(LookUpAddressRequest), "", TestDisplayName = "Lookup request")]
     [InlineData(typeof(LookUpAddressResponse), "IsAvailable,Matches", TestDisplayName = "Lookup response")]
     [InlineData(typeof(AddressMatchResponse), "CanBeSelected,Confidence,IsPartial", TestDisplayName = "Match")]
+    [InlineData(typeof(SaveBowlerAddressRequest), "Address,BowlerId", TestDisplayName = "Bowler save request")]
+    [InlineData(typeof(SaveBowlerAddressInput), "CannotBeVerified,Typed,Version", TestDisplayName = "Bowler save input")]
+    [InlineData(typeof(TypedAddressInput), "", TestDisplayName = "Typed address")]
     public void Contract_ShouldLeaveOnlyTheseUnclassified(Type contract, string allowed)
     {
         // Arrange
@@ -74,5 +80,35 @@ public sealed class AddressContractRedactionTests
         JsonSerializer.Serialize(auditEvent.Action.RequestBody!.Value).ShouldBe("{}");
         JsonSerializer.Serialize(auditEvent.Action.ResponseBody!.Value)
             .ShouldBe("""{"IsAvailable":true,"Matches":[{"Confidence":"High","IsPartial":false,"CanBeSelected":true}]}""");
+    }
+
+    [Fact(DisplayName = "An audited bowler save should keep no part of the typed address or unit")]
+    public void Scrub_ShouldDropAddressFromBowlerSaveBody()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.SetEndpoint(new Microsoft.AspNetCore.Http.Endpoint(
+            _ => Task.CompletedTask,
+            new EndpointMetadataCollection(new EndpointDefinition(
+                typeof(SaveBowlerAddressEndpoint), typeof(SaveBowlerAddressRequest), typeof(object))),
+            "test"));
+        var sut = new ApiAuditPayloadScrubbingAction(
+            new HttpContextAccessor { HttpContext = httpContext }, NullLogger<ApiAuditPayloadScrubbingAction>.Instance);
+        var request = SaveBowlerAddressRequestFactory.Create(address: SaveBowlerAddressInputFactory.Create(
+            unit: "Unit 77", typed: TypedAddressInputFactory.Create()));
+        var auditEvent = new AuditEventWebApi
+        {
+            Action = new AuditApiAction
+            {
+                RequestBody = new BodyContent { Value = JsonSerializer.Serialize(request, Web) }
+            }
+        };
+
+        // Act
+        sut.Scrub(auditEvent);
+
+        // Assert
+        JsonSerializer.Serialize(auditEvent.Action.RequestBody!.Value).ShouldBe(
+            "{\"BowlerId\":\"" + request.BowlerId + "\",\"Address\":{\"Version\":1234,\"CannotBeVerified\":false,\"Typed\":{}}}");
     }
 }

@@ -120,7 +120,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 9. Add bowler address read endpoints
 - [x] 10. Add bowling center record endpoints
 - [x] 11. Add the address lookup endpoint
-- [ ] 12. Add bowler address save and resend endpoints
+- [x] 12. Add bowler address save and resend endpoints
 - [ ] 13. Add the bowling center address save endpoint
 - [ ] 14. Add a Canadian provinces list
 - [ ] 15. Keep address bodies out of website errors and stop unsafe retries
@@ -6838,7 +6838,7 @@ Choices made in this code (all confirmed or defaults the product owner accepted)
 
 Not verified (surfaces in the commit shown):
 
-- `ClearDefaultAccepts()` lets the body-less resend POST through without a content type. Test the call from Refit (commit 12, again in 19).
+- `ClearDefaultAccepts()` lets the body-less resend POST through without a content type. Test the call from Refit (commit 12, again in 19). Confirmed in commit 12: `BowlerAddressWriteAuthorizationTests` gets a 202 through the generated Refit client.
 - `PreProcessor<...>` sets the header on 400 responses too, but not on 401, 403 or a body that fails to parse (commit 9).
 - `ConfigureHttpClientDefaults` plus a per-client handler stack, and `RemoveAllResilienceHandlers` fixing it; whether `DisableForUnsafeHttpMethods` needs the same pragma (commit 15).
 - `OpenApiSmartEnum("PinFallType")` and `("SoftwareAddressStatus")` resolve by type name (commits 9 and 10).
