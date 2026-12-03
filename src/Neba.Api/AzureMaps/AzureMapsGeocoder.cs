@@ -133,7 +133,7 @@ internal sealed class AzureMapsGeocoder(
 
 internal static partial class AzureMapsGeocoderLogMessages
 {
-    [LoggerMessage(Level = LogLevel.Information, Message = "Address lookup is not configured: no Azure Maps account ID.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Address lookup is not configured: no Azure Maps account ID.")]
     public static partial void LogAddressLookupNotConfigured(this ILogger<AzureMapsGeocoder> logger);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Address lookup was refused with status {StatusCode}.")]
