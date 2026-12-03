@@ -1332,4 +1332,21 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         records.ShouldContain(r => r.Level == LogLevel.Information);
         records.ShouldContain(r => r.Level == LogLevel.Error);
     }
+
+    [Fact(DisplayName = "SyncAsync should keep an unsent verified address when the Software text is unchanged")]
+    public async Task SyncAsync_ShouldKeepUnsentVerifiedAddress_WhenSoftwareTextIsUnchanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var verified = AddressFactory.CreateUsAddress(street: "9 New St", coordinates: AddressFactory.ValidCoordinates);
+        await SeedExistingBowlerAsync(1, address: verified, legacyAddressText: SavedText);
+        await InsertLegacyBowlerAsync(1, street: "123 Main St", city: "Hartford", state: "CT", zip: "06103");
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        (await ReloadAsync(1)).Address.ShouldBe(verified);
+    }
 }

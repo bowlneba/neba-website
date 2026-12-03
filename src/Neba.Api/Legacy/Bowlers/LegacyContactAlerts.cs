@@ -10,10 +10,13 @@ internal static class LegacyContactAlerts
     public const string Title = "Bowler contact details need a person";
 
     public const string Body =
-        "The website kept its own address or email for these legacy bowlers; the rest of each bowler saved. "
-        + "AddressUnreadable: fix the address in the Software. EmailInvalid: fix the email in the Software. "
+        "These legacy bowlers need a person to check their contact details; the rest of each bowler saved. "
+        + "AddressUnreadable: the website kept its own address; fix it in the Software. "
+        + "EmailInvalid: the website kept its own email; fix it in the Software. "
         + "StandInChanged: the ZIP 99999 address changed in the Software; update the website by hand. "
-        + "StandInWithoutAddress: the Software has a ZIP 99999 address and the website has none; enter it by hand.";
+        + "StandInWithoutAddress: the Software has a ZIP 99999 address and the website has none; enter it by hand. "
+        + "OldAddressReturned: the Software shows again an address the website had replaced, perhaps from an old screen "
+        + "saved there; check which is right and verify the address again.";
 
     public static DiscordAlert Create(int legacyBowlerId, IReadOnlyList<LegacyContactProblem> problems)
     {

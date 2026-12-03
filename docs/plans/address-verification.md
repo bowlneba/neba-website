@@ -112,7 +112,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 1. Add address verification plan
 - [x] 2. Add address verification terms to the ubiquitous language
 - [x] 3. Add address state and row versions
-- [ ] 4. Keep verified addresses through the Software sync
+- [x] 4. Keep verified addresses through the Software sync
 - [ ] 5. Add the Azure Maps address lookup
 - [ ] 6. Add the Software write login settings
 - [ ] 7. Send verified bowler addresses to the Software

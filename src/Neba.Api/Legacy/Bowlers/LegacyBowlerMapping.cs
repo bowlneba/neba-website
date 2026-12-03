@@ -10,7 +10,8 @@ internal enum LegacyContactProblem
     AddressUnreadable,
     EmailInvalid,
     StandInChanged,
-    StandInWithoutAddress
+    StandInWithoutAddress,
+    OldAddressReturned
 }
 
 internal sealed record LegacyContactResult(bool Changed, IReadOnlyList<LegacyContactProblem> Problems);
@@ -138,43 +139,62 @@ internal static class LegacyBowlerMapping
         }
     }
 
+    // The Software's address is taken only when its own text changed since the last sync.
     private static bool ApplyAddress(Bowler bowler, LegacyBowlerRow row, List<LegacyContactProblem> problems)
     {
         var read = LegacyContactMapping.ReadAddress(row);
 
+        // Before the switch on kind, so blank, unreadable and stand-in rows count too.
+        var changed = ReportOldAddressReturned(bowler, read.Text ?? string.Empty, problems);
+
         if (read.Kind == LegacyAddressKind.Blank)
         {
-            return false;
+            return changed;
         }
 
         if (read.Kind == LegacyAddressKind.Unreadable)
         {
             // The saved text stays as the last address applied, so it is not updated here.
             problems.Add(LegacyContactProblem.AddressUnreadable);
-            return false;
+            return changed;
         }
+
+        var textChanged = !string.Equals(bowler.LegacyAddressText, read.Text, StringComparison.Ordinal);
 
         if (read.Kind == LegacyAddressKind.StandIn)
         {
-            // A stand-in never replaces the website's address. It is compared with the last synced text, and staff
-            // update the website by hand. No saved text with an address present counts as changed.
+            // A stand-in never replaces the website's address; staff update the website by hand.
             if (bowler.Address is null)
             {
                 problems.Add(LegacyContactProblem.StandInWithoutAddress);
             }
-            else if (!string.Equals(bowler.LegacyAddressText, read.Text, StringComparison.Ordinal))
+            else if (textChanged)
             {
                 problems.Add(LegacyContactProblem.StandInChanged);
             }
 
-            return SetLegacyAddressText(bowler, read.Text);
+            if (textChanged)
+            {
+                changed |= SetLegacyAddressText(bowler, read.Text);
+                changed |= ClearSoftwareAddressStatus(bowler);
+            }
+
+            return changed;
         }
 
-        var changed = SetLegacyAddressText(bowler, read.Text);
+        // Same text as last time: the website keeps its own, which may be verified or not yet sent.
+        if (!textChanged && bowler.Address is not null)
+        {
+            return changed;
+        }
+
+        changed |= SetLegacyAddressText(bowler, read.Text);
 
         if (bowler.Address is not null
             && string.Equals(LegacyContactMapping.Normalize(bowler.Address), read.Text, StringComparison.Ordinal))
         {
+            // Both systems agree, so nothing is outstanding. Coordinates and the mark stay.
+            changed |= ClearSoftwareAddressStatus(bowler);
             return changed;
         }
 
@@ -203,6 +223,32 @@ internal static class LegacyBowlerMapping
         return true;
     }
 
+    // The Software saves every column at once, so an old screen saved there can bring back the replaced address.
+    private static bool ReportOldAddressReturned(Bowler bowler, string text, List<LegacyContactProblem> problems)
+    {
+        if (bowler.SoftwarePreviousAddressText is not { } previous
+            || !string.Equals(previous, text, StringComparison.Ordinal)
+            || string.Equals(bowler.LegacyAddressText ?? string.Empty, text, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        problems.Add(LegacyContactProblem.OldAddressReturned);
+        bowler.ClearSoftwarePreviousAddressText();
+        return true;
+    }
+
+    private static bool ClearSoftwareAddressStatus(Bowler bowler)
+    {
+        if (bowler.SoftwareAddressStatus is null)
+        {
+            return false;
+        }
+
+        bowler.ClearSoftwareAddressStatus();
+        return true;
+    }
+
     private static bool SetLegacyAddressText(Bowler bowler, string? text)
     {
         if (string.Equals(bowler.LegacyAddressText, text, StringComparison.Ordinal))
@@ -219,6 +265,6 @@ internal static partial class LegacyBowlerMappingLogMessages
 {
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "Legacy bowler {LegacyBowlerId} has contact problem {Problem}; the website kept its own value.")]
+        Message = "Legacy bowler {LegacyBowlerId} has contact problem {Problem}.")]
     public static partial void LogLegacyContactProblem(this ILogger logger, int legacyBowlerId, LegacyContactProblem problem);
 }

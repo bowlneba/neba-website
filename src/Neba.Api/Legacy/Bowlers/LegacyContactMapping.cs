@@ -37,9 +37,7 @@ internal static partial class LegacyContactMapping
     {
         ArgumentNullException.ThrowIfNull(row);
 
-        // Blank means street, city and ZIP all blank. A state alone is blank too: the Software leaves only the state
-        // on a deceased bowler. Any other gap (a street with no city, say) is unreadable.
-        if (string.IsNullOrWhiteSpace(row.Street) && string.IsNullOrWhiteSpace(row.City) && string.IsNullOrWhiteSpace(row.Zip))
+        if (IsBlank(row.Street, row.City, row.Zip))
         {
             return BlankAddress;
         }
@@ -70,6 +68,13 @@ internal static partial class LegacyContactMapping
         // Neither a US state nor a Canadian province: the country cannot be known.
         return new LegacyAddressRead(LegacyAddressKind.Unreadable, null, text);
     }
+
+    /// <summary>
+    /// Blank means street, city and ZIP all blank. A state alone is blank too: the Software leaves only the state on a
+    /// deceased bowler. Any other gap (a street with no city, say) is unreadable.
+    /// </summary>
+    public static bool IsBlank(string? street, string? city, string? zip)
+        => string.IsNullOrWhiteSpace(street) && string.IsNullOrWhiteSpace(city) && string.IsNullOrWhiteSpace(zip);
 
     /// <summary>
     /// A region-only address from the Software's state, for a deceased bowler with none. Null when the state is not a
@@ -121,9 +126,12 @@ internal static partial class LegacyContactMapping
         return Normalize($"{address.Street} {address.Unit}", address.City, address.Region, address.PostalCode);
     }
 
-    // Upper case, single spaces, postal code letters and digits only, so case, spacing and ZIP punctuation never read
-    // as a change. Each part is cleaned before joining, so a trailing space cannot shift a separator.
-    private static string Normalize(string? street, string? city, string? region, string? postalCode)
+    /// <summary>
+    /// The one-line form of the Software's four address columns. Upper case, single spaces, postal code letters and
+    /// digits only, so case, spacing and ZIP punctuation never read as a change. Each part is cleaned before joining,
+    /// so a trailing space cannot shift a separator.
+    /// </summary>
+    public static string Normalize(string? street, string? city, string? region, string? postalCode)
         => $"{Clean(street)}, {Clean(city)}, {Clean(region)} {PostalCharacters(postalCode)}".TrimEnd();
 
     private static string Clean(string? value)

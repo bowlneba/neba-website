@@ -995,4 +995,37 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         // Assert
         (await _dbContext.Set<Bowler>().CountAsync(ct)).ShouldBe(120);
     }
+
+    [Fact(DisplayName = "SyncAsync should alert once when the Software shows again an address the website replaced")]
+    public async Task SyncAsync_ShouldAlertOnce_WhenReplacedAddressReturns()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        const string oldText = "456 ELM ST, HARTFORD, CT 06103";
+        var bowler = BowlerFactory.Create(
+            name: NameFactory.Create(firstName: "David", lastName: "Smith"),
+            legacyId: 1,
+            gender: Gender.Male,
+            dateOfBirth: DateOnly.FromDateTime(Dob),
+            address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates),
+            legacyAddressText: oldText);
+        bowler.RecordSoftwareAddressWritten("123 MAIN ST, HARTFORD, CT 06103", stillCurrent: true);
+        _dbContext.Set<Bowler>().Add(bowler);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await InsertMatchingLegacyBowlerAsync(1, Since.AddDays(1), street: "456 Elm St", city: "Hartford", state: "CT", zip: "06103");
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(notifier: CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(Since, ct);
+        _dbContext.ChangeTracker.Clear();
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        var alert = alerts.ShouldHaveSingleItem();
+        alert.Metadata.ShouldNotBeNull();
+        alert.Metadata["OldAddressReturned"].ShouldBe("1");
+        (await ReloadSingleAsync()).Address!.Street.ShouldBe("456 Elm St");
+    }
 }
