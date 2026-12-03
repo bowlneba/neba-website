@@ -126,7 +126,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 15. Keep address bodies out of website errors and stop unsafe retries
 - [x] 16. Re-arm the unsaved-changes guard after a confirmed leave
 - [x] 17. Add address routes to the e2e mock
-- [ ] 18. Add shared address form parts
+- [x] 18. Add shared address form parts
 - [ ] 19. Add the bowler addresses page
 - [ ] 20. Add the bowling center pages
 - [ ] 21. Remove the sample management modules

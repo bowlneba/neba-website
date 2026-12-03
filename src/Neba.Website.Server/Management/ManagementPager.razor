@@ -1,0 +1,75 @@
+<nav class="mgmt-pager @(ShowPageNumber ? "mgmt-pager-start" : null)" aria-label="@AriaLabel">
+    @if (PageNumber > 1 && TotalItems > 0)
+    {
+        <a class="neba-btn neba-btn-sm neba-btn-secondary" href="@PageHref(PageNumber - 1)">Previous</a>
+    }
+    else
+    {
+        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled>Previous</button>
+    }
+
+    <span>@Middle</span>
+
+    @if (PageNumber < TotalPages)
+    {
+        <a class="neba-btn neba-btn-sm neba-btn-secondary" href="@PageHref(PageNumber + 1)">Next</a>
+    }
+    else
+    {
+        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled>Next</button>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired]
+    public int PageNumber { get; set; }
+
+    [Parameter, EditorRequired]
+    public int PageSize { get; set; }
+
+    [Parameter, EditorRequired]
+    public int TotalItems { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<int, string> PageHref { get; set; } = default!;
+
+    /// <summary>Shows "Page 1 of 2" between the buttons in place of the range.</summary>
+    [Parameter]
+    public bool ShowPageNumber { get; set; }
+
+    [Parameter]
+    public string AriaLabel { get; set; } = "Pages";
+
+    private int TotalPages => PageSize <= 0 ? 0 : (int)Math.Ceiling(TotalItems / (double)PageSize);
+
+    private string Middle
+    {
+        get
+        {
+            if (TotalItems == 0)
+            {
+                return string.Empty;
+            }
+
+            return ShowPageNumber
+                ? "Page " + Number(PageNumber) + " of " + Number(TotalPages)
+                : RangeText(PageNumber, PageSize, TotalItems);
+        }
+    }
+
+    /// <summary>"1–25 of 312", or empty when there is nothing.</summary>
+    internal static string RangeText(int pageNumber, int pageSize, int totalItems)
+    {
+        if (totalItems == 0)
+        {
+            return string.Empty;
+        }
+
+        var first = ((pageNumber - 1) * pageSize) + 1;
+        var last = Math.Min(pageNumber * pageSize, totalItems);
+
+        return Number(first) + "–" + Number(last) + " of " + Number(totalItems);
+    }
+
+    private static string Number(int value) => value.ToString("N0", DisplayCulture.English);
+}

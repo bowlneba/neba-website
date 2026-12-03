@@ -1,0 +1,117 @@
+@using Neba.Website.Server.Management.AddressChecking
+
+<div class="address-fields @(ShowCountry ? null : "address-fields-no-country")">
+    <div class="address-field address-field-wide">
+        <FormLabel TargetId="@Id("street")" For="@(() => Model.Street)">Street</FormLabel>
+        <InputText id="@Id("street")" class="neba-input" maxlength="100" autocomplete="off"
+                   aria-describedby="@Id("street-error")"
+                   @bind-Value="Model.Street" @bind-Value:after="NotifyLookupFieldAsync" />
+        <NebaValidationMessage For="@(() => Model.Street)" Id="@Id("street-error")" />
+    </div>
+    <div class="address-field">
+        <label for="@Id("unit")" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Unit</label>
+        <InputText id="@Id("unit")" class="neba-input" maxlength="50" autocomplete="off"
+                   aria-describedby="@Id("unit-warning")"
+                   @bind-Value="Model.Unit" @bind-Value:after="NotifyUnitAsync" />
+        <span id="@Id("unit-warning")" class="address-warning" role="status">@UnitWarning</span>
+    </div>
+    <div class="address-field address-field-half">
+        <FormLabel TargetId="@Id("city")" For="@(() => Model.City)">City</FormLabel>
+        <InputText id="@Id("city")" class="neba-input" maxlength="50" autocomplete="off"
+                   aria-describedby="@Id("city-error")"
+                   @bind-Value="Model.City" @bind-Value:after="NotifyLookupFieldAsync" />
+        <NebaValidationMessage For="@(() => Model.City)" Id="@Id("city-error")" />
+    </div>
+    @if (ShowCountry)
+    {
+        <div class="address-field address-field-half">
+            <FormLabel TargetId="@Id("country")" For="@(() => Model.Country)">Country</FormLabel>
+            <InputSelect id="@Id("country")" class="neba-select"
+                         @bind-Value="Model.Country" @bind-Value:after="ChangeCountryAsync">
+                <option value="@AddressFormModel.UnitedStates">United States</option>
+                <option value="@AddressFormModel.Canada">Canada</option>
+            </InputSelect>
+        </div>
+    }
+    <div class="address-field address-field-half">
+        <FormLabel TargetId="@Id("region")" For="@(() => Model.Region)">@(ShowCountry ? "State or province" : "State")</FormLabel>
+        <InputSelect id="@Id("region")" class="neba-select" aria-describedby="@Id("region-error")"
+                     @bind-Value="Model.Region" @bind-Value:after="NotifyLookupFieldAsync">
+            <option value=""></option>
+            @foreach (var region in Regions)
+            {
+                <option @key="region.Code" value="@region.Code">@region.Name</option>
+            }
+        </InputSelect>
+        <NebaValidationMessage For="@(() => Model.Region)" Id="@Id("region-error")" />
+    </div>
+    <div class="address-field address-field-half">
+        <FormLabel TargetId="@Id("postal-code")" For="@(() => Model.PostalCode)">@(ShowCountry ? "ZIP or postal code" : "ZIP")</FormLabel>
+        <InputText id="@Id("postal-code")" class="neba-input" maxlength="10" autocomplete="off"
+                   aria-describedby="@Id("postal-code-error")"
+                   @bind-Value="Model.PostalCode" @bind-Value:after="NotifyLookupFieldAsync" />
+        <NebaValidationMessage For="@(() => Model.PostalCode)" Id="@Id("postal-code-error")" />
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private EditContext EditContext { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public AddressFormModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string IdPrefix { get; set; } = string.Empty;
+
+    /// <summary>Null until loaded. Any order; the list shows them by name.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<RegionOption>? UsStates { get; set; }
+
+    /// <summary>Null until loaded. Not needed without a country.</summary>
+    [Parameter]
+    public IReadOnlyList<RegionOption>? CanadianProvinces { get; set; }
+
+    [Parameter]
+    public bool ShowCountry { get; set; } = true;
+
+    [Parameter]
+    public string? UnitWarning { get; set; }
+
+    [Parameter]
+    public EventCallback OnUnitChanged { get; set; }
+
+    /// <summary>Raised when a field a lookup depends on changes: any but the unit.</summary>
+    [Parameter]
+    public EventCallback OnLookupFieldChanged { get; set; }
+
+    private IEnumerable<RegionOption> Regions
+    {
+        get
+        {
+            var loaded = Model.Country == AddressFormModel.Canada ? CanadianProvinces : UsStates;
+
+            if (loaded is not null)
+            {
+                return loaded.OrderBy(region => region.Name, StringComparer.Create(DisplayCulture.English, ignoreCase: true));
+            }
+
+            // The current value stays as an option, by its code, while its list is still loading.
+            return string.IsNullOrEmpty(Model.Region) ? [] : [new RegionOption(Model.Region, Model.Region)];
+        }
+    }
+
+    private string Id(string field) => IdPrefix + "-" + field;
+
+    private Task NotifyUnitAsync() => OnUnitChanged.InvokeAsync();
+
+    private Task NotifyLookupFieldAsync() => OnLookupFieldChanged.InvokeAsync();
+
+    private Task ChangeCountryAsync()
+    {
+        Model.Region = string.Empty;
+        EditContext.NotifyFieldChanged(EditContext.Field(nameof(AddressFormModel.Region)));
+
+        return OnLookupFieldChanged.InvokeAsync();
+    }
+}

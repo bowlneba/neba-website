@@ -1,0 +1,73 @@
+@using Neba.Api.Contracts.AddressLookups.LookUpAddress
+@using Neba.Website.Server.Management.AddressChecking
+
+<fieldset class="mgmt-matches">
+    <legend>@Legend</legend>
+    @if (Matches.Count == 0 && EmptyText is not null)
+    {
+        <p class="mgmt-muted mt-2">@EmptyText</p>
+    }
+    @* Keyed by position: two unselectable results can be equal records, and Blazor rejects duplicate keys. *@
+    @foreach (var (match, position) in Matches.Select((match, position) => (match, position)))
+    {
+        <label @key="position" class="mgmt-match @(match.CanBeSelected ? null : "mgmt-match-off")">
+            <input type="radio" name="@Name" disabled="@(!match.CanBeSelected)"
+                   checked="@(match.MatchToken is not null && match.MatchToken == SelectedToken)"
+                   @onchange="@(() => OnSelected.InvokeAsync(match))" />
+            <span>
+                <b>@AddressText.StreetLine(match.Street, match.CanBeSelected ? Unit : null)</b><br />
+                <span class="mgmt-muted">@AddressText.Locality(match.City, match.Region, match.PostalCode)</span>
+                @if (!match.CanBeSelected)
+                {
+                    <br />
+                    <span class="mgmt-small">@(match.IsPartial ? PartialReason : NotSelectableReason)</span>
+                }
+            </span>
+            <span class="mgmt-pill @PillClass(match)">@(match.IsPartial ? "Partial" : match.Confidence)</span>
+        </label>
+    }
+    @ChildContent
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Legend { get; set; } = string.Empty;
+
+    /// <summary>The radio group name. Extra choices in <see cref="ChildContent"/> use the same one.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<AddressMatchResponse> Matches { get; set; } = [];
+
+    [Parameter]
+    public string? SelectedToken { get; set; }
+
+    [Parameter]
+    public string? Unit { get; set; }
+
+    [Parameter, EditorRequired]
+    public string PartialReason { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string NotSelectableReason { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? EmptyText { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<AddressMatchResponse> OnSelected { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private static string? PillClass(AddressMatchResponse match)
+    {
+        if (match.IsPartial)
+        {
+            return "mgmt-pill-warn";
+        }
+
+        return match.Confidence == "High" ? "mgmt-pill-good" : null;
+    }
+}

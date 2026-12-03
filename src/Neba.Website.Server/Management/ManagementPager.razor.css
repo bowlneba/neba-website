@@ -1,0 +1,13 @@
+.mgmt-pager {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    color: var(--neba-text-muted);
+}
+
+.mgmt-pager-start {
+    justify-content: flex-start;
+    gap: 0.625rem;
+}
