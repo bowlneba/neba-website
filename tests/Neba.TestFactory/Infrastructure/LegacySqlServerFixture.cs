@@ -137,6 +137,10 @@ public sealed class LegacySqlServerDatabase(
 {
     public SqlConnection Connection { get; } = connection;
 
+    // Built from the container's string: an opened SqlConnection drops the password from its own.
+    public string ConnectionString
+        => new SqlConnectionStringBuilder(masterConnectionString) { InitialCatalog = databaseName }.ConnectionString;
+
     // Resets this database's data between test methods within the owning test class - the
     // schema itself is created once (see LegacySqlServerFixture.GetOrCreateDatabaseAsync) and
     // reused for the lifetime of the run, mirroring AppDbContextFixture.ResetAsync for Postgres.

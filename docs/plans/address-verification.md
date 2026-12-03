@@ -115,7 +115,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 4. Keep verified addresses through the Software sync
 - [x] 5. Add the Azure Maps address lookup
 - [x] 6. Add the Software write login settings
-- [ ] 7. Send verified bowler addresses to the Software
+- [x] 7. Send verified bowler addresses to the Software
 - [ ] 8. Add bowler and center address permissions
 - [ ] 9. Add bowler address read endpoints
 - [ ] 10. Add bowling center record endpoints
@@ -2970,7 +2970,7 @@ internal sealed record LegacyAddressWriteRow(
     internal const int MaxCityLength = 50;
     private const int CoordinateDecimals = 5;
 
-    public bool Verified => true;
+    internal const bool Verified = true;
 
     public bool FitsSoftwareColumns
         => Street.Length <= MaxStreetLength && City.Length <= MaxCityLength;
@@ -3005,7 +3005,7 @@ internal sealed record LegacyAddressWriteRow(
         return string.Equals(current.Text, Text, StringComparison.Ordinal)
             && current.Latitude == Latitude
             && current.Longitude == Longitude
-            && current.Verified;
+            && current.Verified == Verified;
     }
 
     private static decimal Round(double value)
@@ -3055,24 +3055,31 @@ using Microsoft.Data.SqlClient;
 
 namespace Neba.Api.Legacy.Bowlers;
 
-// Replaces whatever the Software call threw. SQL Server and Dapper messages can quote values, and Hangfire, the logs
-// and the job failure alert would keep them, so there is never an inner exception.
-internal sealed class LegacyAddressWriteException
+/// <summary>
+/// Replaces whatever a call to the organization management software threw. Those messages can quote values, and
+/// Hangfire, the logs and the job failure alert would keep them, so <see cref="Sanitize"/> adds no inner exception.
+/// </summary>
+public sealed class LegacyAddressWriteException
     : Exception
 {
+    /// <summary>Creates the exception.</summary>
     public LegacyAddressWriteException()
     { }
 
+    /// <summary>Creates the exception with a message.</summary>
     public LegacyAddressWriteException(string message)
         : base(message)
     { }
 
+    /// <summary>Creates the exception with a message and a cause.</summary>
     public LegacyAddressWriteException(string message, Exception innerException)
         : base(message, innerException)
     { }
 
+    /// <summary>The SQL Server error number, when the cause was a SQL error.</summary>
     public int? ErrorNumber { get; private init; }
 
+    /// <summary>A replacement that carries only the error number or the type name of <paramref name="exception"/>.</summary>
     public static LegacyAddressWriteException Sanitize(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
@@ -3265,7 +3272,7 @@ internal sealed class SendBowlerAddressToSoftware(
                 target.Zip,
                 target.Latitude,
                 target.Longitude,
-                target.Verified,
+                LegacyAddressWriteRow.Verified,
                 CurrentStreet = current.Street,
                 CurrentCity = current.City,
                 CurrentState = current.State,
@@ -3339,8 +3346,11 @@ internal sealed class SendBowlerAddressToSoftware(
     // Reloads and applies again when another writer moved the row version. False when there was nothing to save.
     private async Task<bool> SaveAsync(BowlerId bowlerId, Func<Bowler, bool> apply, CancellationToken ct)
     {
-        for (var attempt = 1; ; attempt++)
+        var attempt = 0;
+
+        while (true)
         {
+            attempt++;
             db.ChangeTracker.Clear();
             var bowler = await LoadAsync(bowlerId, ct);
 
@@ -6933,13 +6943,14 @@ Not verified (surfaces in the commit shown):
 - `Legacy/BowlerMemberships/BowlerMembershipTests.cs` and `Legacy/Sync/BowlerMembershipWeeklySyncTests.cs` (I): membership sync succeeds after the bowler row changed and does not update it.
 
 ##### G. Write-back job
-- `Legacy/Bowlers/SendBowlerAddressToSoftwareTests.cs` (new, I, `LegacyDatabasesTestScope`, strict notifier and lock mocks): stops unless living, `Pending`, verified, US, `LegacyId`; street or city over 50 gives `TooLong`, alert, no Software call; exactly 50 writes; unit joined; verified and rounded coordinates.
+- `Legacy/Bowlers/SendBowlerAddressToSoftwareTests.cs` (new, I, `LegacyDatabasesTestScope`, strict notifier and lock mocks): stops unless living, `Pending`, verified, US, `LegacyId`; street (with unit) over 50 gives `TooLong`, alert, no Software call (the website city column is also 50, so a long city is only tested on `LegacyAddressWriteRow`); exactly 50 writes; unit joined; verified and rounded coordinates.
 - Same file, row outcomes: missing (`Failed`, alert, no rethrow); deceased; already target (no write); target text with different coordinates or mark (update); blank; matches saved text, including 99999; other (`ChangedInSoftware`, no alert); change between read and update, both re-read outcomes.
 - Same file, after success: `LegacyAddressText` and previous text; newer website address leaves `Pending`; concurrent website change reloads and reapplies; three conflicts throw; same for status saves; rerun is a no-op; lock key and wait.
 - Same file, failures: earlier attempts rethrow; last marks `Failed`, alerts, returns; mark or notify failure throws; sanitized exception has number only, no inner; logs and alerts carry legacy ID and reason only.
 - `Legacy/Bowlers/SoftwareAddressRoundTripTests.cs` (new, I): verify, write, weekly sync changes nothing; stale Software save restores old text, sync clears verification and alerts.
 - `Legacy/SoftwareWriteLoginGrantsTests.cs` (new, I): with exactly the grants, the job succeeds; refused: SSN read, `SELECT *`, name read and update, `Deceased` and `Id` update, insert, delete, another table.
 - `Legacy/LegacyWriteConnectionFactoryTests.cs` (new, U): same server and database; user and password replaced (awkward characters); integrated security and `Authentication` cleared; not an `IDbConnection`.
+- `Legacy/Bowlers/LegacyAddressWriteRowTests.cs` (new, U): unit joined, rounding, null for unverified or Canadian, column limits, `IsHeldBy`.
 - `Legacy/LegacySoftwareAddressWriteBackTests.cs` (new, U): `IsEnabled` only with all three settings.
 - `BackgroundJobs/JobAttemptTests.cs` (new, U): first, last, no context.
 - `Legacy/LegacyActorTests.cs` or the job file (I): the job's save is audited under `LegacyActor`.
@@ -8666,8 +8677,8 @@ internal static class LegacySoftwareBowlersTable
         update.Parameters.AddWithValue("@City", address.City);
         update.Parameters.AddWithValue("@State", address.State);
         update.Parameters.AddWithValue("@Zip", address.Zip);
-        update.Parameters.AddWithValue("@Latitude", (object?)address.Latitude ?? DBNull.Value);
-        update.Parameters.AddWithValue("@Longitude", (object?)address.Longitude ?? DBNull.Value);
+        update.Parameters.AddWithValue("@Latitude", address.Latitude.HasValue ? (object)address.Latitude.Value : DBNull.Value);
+        update.Parameters.AddWithValue("@Longitude", address.Longitude.HasValue ? (object)address.Longitude.Value : DBNull.Value);
         update.Parameters.AddWithValue("@Verified", address.Verified);
         update.Parameters.AddWithValue("@Deceased", address.Deceased);
         update.Parameters.AddWithValue("@UpdatedAt", updatedAt ?? ValidUpdatedAt);

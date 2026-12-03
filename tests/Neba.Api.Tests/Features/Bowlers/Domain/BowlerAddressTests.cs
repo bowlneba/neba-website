@@ -61,6 +61,7 @@ public sealed class BowlerAddressTests
         bowler.Address.ShouldBe(address);
         bowler.SoftwareAddressStatus.ShouldBe(SoftwareAddressStatus.Pending);
         bowler.SoftwareAddressStatusAt.ShouldBe(Now);
+        bowler.DomainEvents.ShouldHaveSingleItem().ShouldBe(new BowlerAddressSendRequested { BowlerId = bowler.Id });
     }
 
     [Fact(DisplayName = "VerifyAddress should not queue a send when write-back is off")]
@@ -75,6 +76,7 @@ public sealed class BowlerAddressTests
         // Assert
         bowler.SoftwareAddressStatus.ShouldBeNull();
         bowler.SoftwareAddressStatusAt.ShouldBeNull();
+        bowler.DomainEvents.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "VerifyAddress should not queue a send for an address outside the United States")]
@@ -89,6 +91,7 @@ public sealed class BowlerAddressTests
 
         // Assert
         bowler.SoftwareAddressStatus.ShouldBeNull();
+        bowler.DomainEvents.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "VerifyAddress should not queue a send for a bowler the software does not know")]
@@ -102,6 +105,7 @@ public sealed class BowlerAddressTests
 
         // Assert
         bowler.SoftwareAddressStatus.ShouldBeNull();
+        bowler.DomainEvents.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "ChangeAddress should clear the cannot-be-verified mark")]
@@ -247,6 +251,7 @@ public sealed class BowlerAddressTests
         result.IsError.ShouldBeFalse();
         bowler.SoftwareAddressStatus.ShouldBe(SoftwareAddressStatus.Pending);
         bowler.SoftwareAddressStatusAt.ShouldBe(Now);
+        bowler.DomainEvents.ShouldHaveSingleItem().ShouldBe(new BowlerAddressSendRequested { BowlerId = bowler.Id });
     }
 
     [Theory(DisplayName = "RetrySoftwareSend should accept a pending send only once it is older than the cutoff")]
@@ -285,6 +290,7 @@ public sealed class BowlerAddressTests
         // Assert
         result.FirstError.ShouldBe(BowlerErrors.AddressSendNotRetryable);
         bowler.SoftwareAddressStatus.ShouldBe(status);
+        bowler.DomainEvents.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "RetrySoftwareSend should refuse when write-back is off")]

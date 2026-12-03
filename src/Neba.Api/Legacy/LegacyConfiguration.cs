@@ -7,6 +7,7 @@ using Hangfire;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Series;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
@@ -45,6 +46,7 @@ internal static class LegacyConfiguration
 
             builder.Services.AddSingleton<LegacyDecryptor>();
             builder.Services.AddSingleton<LegacyWriteConnectionFactory>();
+            builder.Services.AddSingleton<ISoftwareAddressWriteBack, LegacySoftwareAddressWriteBack>();
 
             builder.Services.AddScoped<IDbConnection>(sp =>
                 new SqlConnection(sp.GetRequiredService<IOptions<LegacySettings>>().Value.ConnectionString));

@@ -355,6 +355,7 @@ public sealed class Bowler
     private void QueueSoftwareSend(DateTimeOffset now)
     {
         SetSoftwareAddressStatus(Domain.SoftwareAddressStatus.Pending, now);
+        AddDomainEvent(new BowlerAddressSendRequested { BowlerId = Id });
     }
 
     private void SetSoftwareAddressStatus(SoftwareAddressStatus status, DateTimeOffset now)

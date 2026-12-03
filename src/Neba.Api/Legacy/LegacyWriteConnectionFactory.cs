@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 
 namespace Neba.Api.Legacy;
 
-// The only way to a connection that can write to the Software's database. Only the job that sends addresses to the
-// Software may take it. Not an IDbConnection registration, which is what the read jobs take.
+// The only way to a connection that can write to the Software's database. Only SendBowlerAddressToSoftware may take it
+// (architecture test). Not an IDbConnection registration, which is what the read jobs take.
 internal sealed class LegacyWriteConnectionFactory(IOptions<LegacySettings> settings)
 {
     public DbConnection Create()

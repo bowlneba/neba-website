@@ -86,6 +86,7 @@ internal static class BackgroundJobsConfiguration
             services.AddScoped<IBackgroundJobScheduler, HangfireBackgroundJobScheduler>();
             services.AddSingleton<IDomainEventPublisher, DomainEventPublisher>();
             services.AddScoped<IKeyedLockProvider, HangfireKeyedLockProvider>();
+            services.AddSingleton<IJobAttempt, HangfireJobAttempt>();
 
             services.Scan(scan => scan
                 .FromAssemblies(typeof(BackgroundJobsConfiguration).Assembly)

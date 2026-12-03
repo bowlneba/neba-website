@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Series;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.Tournaments;
@@ -238,6 +239,22 @@ public sealed class LegacyConfigurationTests
             sd.ServiceType == typeof(LegacyWriteConnectionFactory) &&
             sd.Lifetime == ServiceLifetime.Singleton);
         builder.Services.Count(sd => sd.ServiceType == typeof(IDbConnection)).ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "AddLegacy should register the Software address write-back, off without a write login")]
+    public void AddLegacy_ShouldRegisterAddressWriteBack()
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder(
+            new WebApplicationOptions { EnvironmentName = Environments.Development });
+        builder.Configuration.Sources.Clear();
+
+        // Act
+        builder.AddLegacy();
+
+        // Assert
+        using var serviceProvider = builder.Services.BuildServiceProvider();
+        serviceProvider.GetRequiredService<ISoftwareAddressWriteBack>().IsEnabled.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "UseLegacyWeeklySync should register the weekly job in Eastern time when a connection string is set")]
