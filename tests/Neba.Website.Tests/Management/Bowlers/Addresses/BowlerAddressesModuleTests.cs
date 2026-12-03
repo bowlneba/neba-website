@@ -14,8 +14,7 @@ public sealed class BowlerAddressesModuleTests
     public void Catalog_ShouldRegisterAddresses_WhenOutsideDevelopment()
     {
         // Arrange
-        var catalog = ManagementModuleCatalog.For(
-            new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Production" });
+        var catalog = ManagementModuleCatalog.Create();
 
         // Act
         var module = catalog.FindOwner(BowlerAddressesModule.Route);

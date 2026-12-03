@@ -2,8 +2,6 @@ using System.Security.Claims;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Hosting.Internal;
 
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
@@ -15,11 +13,11 @@ namespace Neba.Website.Tests.Management;
 [Component("Website.Management.ManagementPortalPolicy")]
 public sealed class ManagementPortalPolicyTests
 {
-    private static async Task<bool> AuthorizeAsync(string policy, ClaimsPrincipal user, string environmentName, ManagementModuleCatalog? catalog = null)
+    private static async Task<bool> AuthorizeAsync(string policy, ClaimsPrincipal user, ManagementModuleCatalog? catalog = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddManagementPortal(new HostingEnvironment { EnvironmentName = environmentName }, catalog);
+        services.AddManagementPortal(catalog);
         await using var provider = services.BuildServiceProvider();
 
         var result = await provider.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, policy);
@@ -39,7 +37,7 @@ public sealed class ManagementPortalPolicyTests
         var services = new ServiceCollection();
 
         // Act
-        services.AddManagementPortal(new HostingEnvironment { EnvironmentName = Environments.Production });
+        services.AddManagementPortal();
 
         // Assert
         var source = services.Where(service => service.ServiceType == typeof(IWaitingWorkSource)).ShouldHaveSingleItem();
@@ -47,14 +45,16 @@ public sealed class ManagementPortalPolicyTests
         source.Lifetime.ShouldBe(ServiceLifetime.Scoped);
     }
 
-    [Fact(DisplayName = "A person with one module's permission should pass")]
-    public async Task AccessPolicy_ShouldPass_WhenPersonHasOneModule()
+    [Theory(DisplayName = "A person with one module's permission should pass")]
+    [InlineData("Bowlers.ViewAddresses", TestDisplayName = "Addresses")]
+    [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "Bowling Centers")]
+    public async Task AccessPolicy_ShouldPass_WhenPersonHasOneModule(string permission)
     {
         // Arrange
-        var user = User([Permissions.GetUsers]);
+        var user = User([Permissions.FromValue(permission)]);
 
         // Act
-        var passed = await AuthorizeAsync(ManagementPortal.AccessPolicy, user, Environments.Development);
+        var passed = await AuthorizeAsync(ManagementPortal.AccessPolicy, user);
 
         // Assert
         passed.ShouldBeTrue();
@@ -67,7 +67,7 @@ public sealed class ManagementPortalPolicyTests
         var user = User([Permissions.CreateArticle, Permissions.EditTournament]);
 
         // Act
-        var passed = await AuthorizeAsync(ManagementPortal.AccessPolicy, user, Environments.Development);
+        var passed = await AuthorizeAsync(ManagementPortal.AccessPolicy, user);
 
         // Assert
         passed.ShouldBeFalse();
@@ -80,7 +80,7 @@ public sealed class ManagementPortalPolicyTests
         var user = User(Permissions.List, signedIn: false);
 
         // Act
-        var passed = await AuthorizeAsync(ManagementPortal.AccessPolicy, user, Environments.Development);
+        var passed = await AuthorizeAsync(ManagementPortal.AccessPolicy, user);
 
         // Assert
         passed.ShouldBeFalse();
@@ -94,7 +94,7 @@ public sealed class ManagementPortalPolicyTests
 
         // Act
         var passed = await AuthorizeAsync(
-            ManagementPortal.AccessPolicy, user, Environments.Production, new ManagementModuleCatalog([]));
+            ManagementPortal.AccessPolicy, user, new ManagementModuleCatalog([]));
 
         // Assert
         passed.ShouldBeFalse();
@@ -107,7 +107,7 @@ public sealed class ManagementPortalPolicyTests
         var user = User(Permissions.List);
 
         // Act
-        var passed = await AuthorizeAsync(ManagementPortal.RefuseAllPolicy, user, Environments.Development);
+        var passed = await AuthorizeAsync(ManagementPortal.RefuseAllPolicy, user);
 
         // Assert
         passed.ShouldBeFalse();

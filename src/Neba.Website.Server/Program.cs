@@ -30,7 +30,7 @@ builder.Services.AddApexCharts();
 builder.Services.AddScoped<IStatsApiService, StatsApiService>();
 
 builder.Services.AddAccountServices(builder.Configuration, builder.Environment);
-builder.Services.AddManagementPortal(builder.Environment);
+builder.Services.AddManagementPortal();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

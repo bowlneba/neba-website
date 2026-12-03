@@ -6,8 +6,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Hosting.Internal;
 
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
@@ -24,8 +22,7 @@ public sealed class ManagementPortalLockTests
     private static readonly ManagementModuleCatalog Catalog = new(
         [ManagementModuleFactory.Create(route: "/management/addresses", permission: Permissions.GetUsers)]);
 
-    private static readonly ManagementModuleCatalog DevelopmentCatalog =
-        ManagementModuleCatalog.For(new HostingEnvironment { EnvironmentName = Environments.Development });
+    private static readonly ManagementModuleCatalog RealCatalog = ManagementModuleCatalog.Create();
 
     private static IReadOnlyList<(Type Page, string Route)> PortalPages()
         => [.. typeof(ManagementHome).Assembly.GetTypes()
@@ -107,21 +104,6 @@ public sealed class ManagementPortalLockTests
         attributes.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "The sample pages should be refused outside Development, where no module owns them")]
-    public void Lock_ShouldRefuseSamplePages_WhenOutsideDevelopment()
-    {
-        // Arrange
-        var catalog = ManagementModuleCatalog.For(new HostingEnvironment { EnvironmentName = Environments.Production });
-        var routes = PortalPages().Select(entry => entry.Route).Where(route => route.Contains("/samples/", StringComparison.Ordinal)).ToList();
-
-        // Act
-        var policies = routes.SelectMany(route => Lock(route, catalog)).Select(attribute => attribute.Policy);
-
-        // Assert
-        routes.ShouldNotBeEmpty();
-        policies.ShouldAllBe(policy => policy == ManagementPortal.RefuseAllPolicy);
-    }
-
     [Fact(DisplayName = "Every portal page should declare the policy the lock would give it")]
     public void PortalPages_ShouldDeclareTheirPolicy_WhenUnderPortal()
     {
@@ -142,7 +124,7 @@ public sealed class ManagementPortalLockTests
             {
                 ManagementPortal.HomeRoute => ManagementPortal.AccessPolicy,
                 ManagementPortal.NoAccessRoute => null,
-                _ => DevelopmentCatalog.FindOwner(entry.Route)?.Permission.PolicyName ?? "a registered module",
+                _ => RealCatalog.FindOwner(entry.Route)?.Permission.PolicyName ?? "a registered module",
             };
 
             return attribute.Policy != expected;

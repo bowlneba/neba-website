@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 
 using Neba.Website.Server.Management.Bowlers.Addresses;
-using Neba.Website.Server.Management.Samples;
 
 namespace Neba.Website.Server.Management;
 
@@ -21,9 +20,9 @@ internal static class ManagementPortalConfiguration
         /// Call after <c>AddAccountServices</c>, which sets up the cookie. Only tests pass
         /// <paramref name="catalog"/>.
         /// </summary>
-        public IServiceCollection AddManagementPortal(IHostEnvironment environment, ManagementModuleCatalog? catalog = null)
+        public IServiceCollection AddManagementPortal(ManagementModuleCatalog? catalog = null)
         {
-            catalog ??= ManagementModuleCatalog.For(environment);
+            catalog ??= ManagementModuleCatalog.Create();
 
             services.AddSingleton(catalog);
             services.AddScoped<WaitingWorkLoader>();
@@ -45,12 +44,6 @@ internal static class ManagementPortalConfiguration
                     ? RefuseAsync(context.HttpContext)
                     : redirectToAccessDenied(context);
             });
-
-            if (environment.IsDevelopment())
-            {
-                services.AddScoped<IWaitingWorkSource, SamplePeopleWork>();
-                services.AddScoped<IWaitingWorkSource, SampleTaxWork>();
-            }
 
             return services;
         }

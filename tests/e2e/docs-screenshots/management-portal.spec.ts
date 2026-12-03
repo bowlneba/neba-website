@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { gotoInteractive } from '../blazor';
+import { useMockLock } from '../mock-lock';
+import { MOCK_ADDRESS_VIEW_BOWLER_ID } from '../mock-api/mock-api-server';
 
 /**
  * Generates the screenshots embedded in docs/help/management-portal.md.
@@ -10,6 +12,10 @@ import { gotoInteractive } from '../blazor';
  */
 
 const outDir = path.join('docs', 'help', 'images', 'management-portal');
+const MOCK_API = 'http://localhost:5151';
+const PERMISSIONS = 'Bowlers.ViewAddresses,BowlingCenters.ViewCenters';
+
+useMockLock('bowler-address-counts');
 
 async function waitForDropdownAnimation(page: Page): Promise<void> {
   await page.locator('.account-dropdown').evaluate(async (el) => {
@@ -21,7 +27,7 @@ test.describe('management-portal help screenshots', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
   test.beforeEach(async ({ page }) => {
-    await page.request.post('/__test/login?permissions=System.GetUsers,BackgroundJobs.ViewDashboard');
+    await page.request.post(`/__test/login?permissions=${PERMISSIONS}`);
   });
 
   test('account menu + home', async ({ page }) => {
@@ -36,17 +42,22 @@ test.describe('management-portal help screenshots', () => {
     await page.screenshot({ path: path.join(outDir, 'account-menu.png') });
 
     await link.click();
-    await expect(page.getByText('sample people need verification')).toBeVisible();
+    await expect(page.getByText('bowler addresses are not verified')).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'home.png') });
   });
 
-  for (const [name, userId, text] of [
-    ['nothing-waiting', 'sample-nothing-waiting', 'Nothing is waiting'],
-    ['could-not-check', 'sample-cannot-check', 'Could not check Sample people'],
+  test.afterEach(async ({ page }) => {
+    await page.request.post(`${MOCK_API}/__mock/bowler-addresses/counts/reset`);
+    await page.request.post(`${MOCK_API}/__mock/reset?path=/bowlers/addresses/counts`);
+  });
+
+  for (const [name, setUp, text] of [
+    ['nothing-waiting', '/__mock/bowler-addresses/counts?unverified=0&notSent=0', 'Nothing is waiting'],
+    ['could-not-check', '/__mock/fail?path=/bowlers/addresses/counts&status=400', 'Could not check Addresses'],
   ]) {
     test(name, async ({ page }) => {
-      await page.request.post(`/__test/login?permissions=System.GetUsers,BackgroundJobs.ViewDashboard&userId=${userId}`);
+      await page.request.post(`${MOCK_API}${setUp}`);
       await page.goto('/management');
       await expect(page.getByText(text)).toBeVisible();
       await expect(page.locator('.work')).toHaveAttribute('aria-busy', 'false');
@@ -56,9 +67,13 @@ test.describe('management-portal help screenshots', () => {
   }
 
   test('grayed-out button', async ({ page }) => {
-    await page.request.post('/__test/login?permissions=BackgroundJobs.ViewDashboard,Cache.Clear');
-    await gotoInteractive(page, '/management/samples/tax');
-    await expect(page.getByText('The sample payouts are not settled.')).toBeVisible();
+    await page.request.post('/__test/login?permissions=Bowlers.ViewAddresses,Bowlers.VerifyAddresses');
+    await gotoInteractive(page, `/management/bowlers/addresses?filter=all&bowler=${MOCK_ADDRESS_VIEW_BOWLER_ID}`);
+    await page.getByRole('searchbox', { name: 'Search by name' }).pressSequentially('w');
+    await expect(page.locator('a.list-row').filter({ hasText: 'Filler' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Look up' }).click();
+    await expect(page.getByText('Choose a match, or keep what you typed.')).toBeVisible();
+    await page.getByRole('button', { name: 'Save', exact: true }).scrollIntoViewIfNeeded();
 
     await page.screenshot({ path: path.join(outDir, 'blocked-button.png') });
   });
@@ -75,7 +90,7 @@ test.describe('management-portal help screenshots on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('menu', async ({ page }) => {
-    await page.request.post('/__test/login?permissions=System.GetUsers,BackgroundJobs.ViewDashboard');
+    await page.request.post(`/__test/login?permissions=${PERMISSIONS}`);
     await gotoInteractive(page, '/management');
 
     await page.getByRole('button', { name: 'Open menu' }).click();

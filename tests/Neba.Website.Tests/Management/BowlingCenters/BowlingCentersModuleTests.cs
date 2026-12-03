@@ -1,6 +1,3 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Hosting.Internal;
-
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Management;
@@ -17,7 +14,7 @@ public sealed class BowlingCentersModuleTests
     public void Catalog_ShouldRegisterCenters_WhenBuilt()
     {
         // Arrange
-        var catalog = ManagementModuleCatalog.For(new HostingEnvironment { EnvironmentName = Environments.Production });
+        var catalog = ManagementModuleCatalog.Create();
 
         // Act
         var module = catalog.FindOwner(BowlingCentersModule.RecordHref("12345"));

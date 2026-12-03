@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Neba.Api.Contracts.Security;
 using Neba.Website.Server.Management.BowlingCenters;
 using Neba.Website.Server.Management.Bowlers.Addresses;
-using Neba.Website.Server.Management.Samples;
 
 namespace Neba.Website.Server.Management;
 
@@ -17,8 +16,7 @@ internal sealed class ManagementModuleCatalog(IReadOnlyCollection<ManagementModu
 
     public IReadOnlyCollection<ManagementModule> Modules => modules;
 
-    public static ManagementModuleCatalog For(IHostEnvironment environment)
-        => new(environment.IsDevelopment() ? [.. Registered, .. SampleModules.All] : Registered);
+    public static ManagementModuleCatalog Create() => new(Registered);
 
     public IReadOnlyCollection<ManagementModule> VisibleTo(ClaimsPrincipal user)
         => [.. modules.Where(module => user.HasAnyPermission([module.Permission]))];

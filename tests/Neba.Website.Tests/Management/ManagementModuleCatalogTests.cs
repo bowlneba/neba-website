@@ -1,8 +1,5 @@
 using System.Security.Claims;
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Hosting.Internal;
-
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Management;
@@ -105,28 +102,26 @@ public sealed class ManagementModuleCatalogTests
         owner.ShouldBeNull();
     }
 
-    [Theory(DisplayName = "The sample modules should exist in Development only")]
-    [InlineData("Development", true, TestDisplayName = "Development")]
-    [InlineData("Staging", false, TestDisplayName = "Staging")]
-    [InlineData("Production", false, TestDisplayName = "Production")]
-    [InlineData("Testing", false, TestDisplayName = "Testing")]
-    public void For_ShouldIncludeSamples_WhenInDevelopmentOnly(string environmentName, bool expected)
+    [Fact(DisplayName = "The two real modules should be registered with their routes, groups, icons and permissions, in order")]
+    public void Create_ShouldRegisterRealModules_WhenCalled()
     {
         // Arrange
-        IHostEnvironment environment = new HostingEnvironment { EnvironmentName = environmentName };
-
         // Act
-        var catalog = ManagementModuleCatalog.For(environment);
+        var modules = ManagementModuleCatalog.Create().Modules;
 
         // Assert
-        catalog.Modules.Any(module => module.Route.Contains("/samples/", StringComparison.Ordinal)).ShouldBe(expected);
+        modules.Select(module => (module.Name, module.Group, module.Route, module.Icon, module.Permission)).ShouldBe(
+        [
+            ("Addresses", "Bowlers", "/management/bowlers/addresses", "home_pin", Permissions.ViewBowlerAddresses),
+            ("Bowling Centers", null, "/management/bowling-centers", "domain", Permissions.ViewBowlingCenters),
+        ]);
     }
 
     [Fact(DisplayName = "Every module should live under /management and have a name, a group and an icon of its own address")]
     public void Modules_ShouldBeComplete_WhenRegistered()
     {
         // Arrange
-        var modules = ManagementModuleCatalog.For(new HostingEnvironment { EnvironmentName = Environments.Development }).Modules;
+        var modules = ManagementModuleCatalog.Create().Modules;
 
         // Act
         var incomplete = modules.Where(module =>

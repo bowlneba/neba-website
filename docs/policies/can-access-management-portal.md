@@ -15,8 +15,8 @@ Addresses into Tax. The API does not know the name, so it cannot be used there; 
 
 ## Who satisfies it
 
-Whoever holds a module's view permission. No role is granted the policy itself. In Development, two sample modules use
-`System.GetUsers` and `BackgroundJobs.ViewDashboard`, so Admin and Webmaster pass locally.
+Whoever holds a module's view permission. No role is granted the policy itself. Bowlers > Addresses opens with
+`Bowlers.ViewAddresses`, and Bowling Centers with `BowlingCenters.ViewCenters`.
 
 ## Where it's enforced
 
