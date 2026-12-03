@@ -604,7 +604,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         return false;
     }
 
-    private async Task ShowAdvancedAsync(
+    private Task ShowAdvancedAsync(
         PaginationResponse<BowlerAddressListItemResponse> shown, int page, string savedId, string? target)
     {
         _list = shown;
@@ -615,7 +615,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         if (target is not null)
         {
             Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, page, target));
-            return;
+            return Task.CompletedTask;
         }
 
         Toasts.Show("End of the list", "That was the last bowler in this list.", NotifySeverity.Info);
@@ -625,7 +625,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, page, savedId), replace: true);
         }
 
-        await ReloadAsync();
+        return ReloadAsync();
     }
 
     // The person opened another bowler while the next one was being found. Opening one does not load the list, and the

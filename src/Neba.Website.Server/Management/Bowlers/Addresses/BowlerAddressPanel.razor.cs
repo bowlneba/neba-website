@@ -84,22 +84,13 @@ public sealed partial class BowlerAddressPanel : ComponentBase, IDisposable
             : null;
 
     private string StatusText
-    {
-        get
+        => Bowler switch
         {
-            if (Bowler.Latitude is not null)
-            {
-                return "Verified";
-            }
-
-            return Bowler switch
-            {
-                _ when string.IsNullOrWhiteSpace(Bowler.Street) => "No address",
-                { CannotBeVerified: true } => "Can't be verified",
-                _ => "Not verified",
-            };
-        }
-    }
+            { Latitude: not null } => "Verified",
+            _ when string.IsNullOrWhiteSpace(Bowler.Street) => "No address",
+            { CannotBeVerified: true } => "Can't be verified",
+            _ => "Not verified",
+        };
 
     private string? StatusClass
         => StatusText switch
