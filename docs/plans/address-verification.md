@@ -122,7 +122,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 11. Add the address lookup endpoint
 - [x] 12. Add bowler address save and resend endpoints
 - [x] 13. Add the bowling center address save endpoint
-- [ ] 14. Add a Canadian provinces list
+- [x] 14. Add a Canadian provinces list
 - [ ] 15. Keep address bodies out of website errors and stop unsafe retries
 - [ ] 16. Re-arm the unsaved-changes guard after a confirmed leave
 - [ ] 17. Add address routes to the e2e mock

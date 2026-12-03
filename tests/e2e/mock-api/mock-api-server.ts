@@ -2785,6 +2785,14 @@ const MOCK_US_STATES = {
   ],
 };
 
+const MOCK_CANADIAN_PROVINCES = {
+  items: [
+    ['Alberta', 'AB'], ['British Columbia', 'BC'], ['Manitoba', 'MB'], ['New Brunswick', 'NB'],
+    ['Newfoundland and Labrador', 'NL'], ['Nova Scotia', 'NS'], ['Ontario', 'ON'], ['Prince Edward Island', 'PE'],
+    ['Quebec', 'QC'], ['Saskatchewan', 'SK'], ['Northwest Territories', 'NT'], ['Nunavut', 'NU'], ['Yukon', 'YT'],
+  ].map(([name, code]) => ({ name, code })),
+};
+
 const MOCK_PHONE_NUMBER_TYPES = {
   items: [
     { name: 'Home', code: 'H' },
@@ -2908,6 +2916,7 @@ const routes: Record<string, unknown> = {
   '/documents/tournament-rules': { html: MOCK_TOURNAMENT_RULES_HTML },
   '/documents/bylaws': { html: MOCK_BYLAWS_HTML },
   '/reference-data/us-states': MOCK_US_STATES,
+  '/reference-data/canadian-provinces': MOCK_CANADIAN_PROVINCES,
   '/reference-data/phone-number-types': MOCK_PHONE_NUMBER_TYPES,
   '/bowling-centers': MOCK_BOWLING_CENTERS,
   '/oil-patterns': MOCK_OIL_PATTERNS,

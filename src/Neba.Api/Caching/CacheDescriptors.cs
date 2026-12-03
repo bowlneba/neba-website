@@ -115,6 +115,16 @@ public static class CacheDescriptors
             };
 
         /// <summary>
+        /// Returns a cache descriptor for the list of Canadian provinces, with a key and tags that allow for efficient caching and invalidation of reference data.
+        /// </summary>
+        public static CacheDescriptor CanadianProvinces
+            => new()
+            {
+                Key = "neba:reference-data:canadian-provinces:list",
+                Tags = ["neba", "neba:reference-data"]
+            };
+
+        /// <summary>
         /// Returns a cache descriptor for the list of phone number types, with a key and tags that allow for efficient caching and invalidation of reference data.
         /// </summary>
         public static CacheDescriptor PhoneNumberTypes
