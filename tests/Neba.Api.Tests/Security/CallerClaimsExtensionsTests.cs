@@ -96,7 +96,7 @@ public sealed class CallerClaimsExtensionsTests
             new Claim("other", "value"));
 
         // Act
-        var result = principal.CallerPermissions;
+        var result = principal.CallerPermissions();
 
         // Assert
         result.ShouldBe([Permissions.EditArticle.Value, Permissions.CreateArticle.Value], ignoreOrder: true);
@@ -109,7 +109,7 @@ public sealed class CallerClaimsExtensionsTests
         var principal = CreatePrincipal();
 
         // Act
-        var result = principal.CallerPermissions;
+        var result = principal.CallerPermissions();
 
         // Assert
         result.ShouldBeEmpty();

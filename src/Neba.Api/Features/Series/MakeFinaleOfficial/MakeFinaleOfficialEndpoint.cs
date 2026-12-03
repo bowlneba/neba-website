@@ -49,7 +49,7 @@ internal sealed class MakeFinaleOfficialEndpoint(Messaging.ICommandHandler<MakeF
                 SeriesId = new SeriesId(req.Id),
                 Version = req.Official.Version,
                 Amounts = [.. (req.Official.Amounts ?? []).Select(a => new SeriesPayoutAmountDefinition { Position = a.Position, Amount = a.Amount })],
-                CallerPermissions = User.CallerPermissions,
+                CallerPermissions = User.CallerPermissions(),
             }, ct);
 
         if (result.IsError)

@@ -685,7 +685,7 @@ public sealed class SeriesAdvancementDisplayTests
 
         // Assert
         blocked.ShouldBe([true, true, false]);
-        missing.MissingPositions.ShouldBe([6]);
+        missing.MissingPositions().ShouldBe([6]);
         invalid.HasInvalid.ShouldBeTrue();
         unchanged.ChangedAmounts().ShouldBeEmpty();
     }

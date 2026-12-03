@@ -70,14 +70,14 @@ internal sealed record SeriesAdvancementViewModel
     public bool IsFinaleOfficial => Finale?.OfficialAt is not null;
 
     /// <summary>Finalists: by finishing place once entered, else by seed.</summary>
-    public IReadOnlyList<PositionViewModel> Finalists
+    public IReadOnlyList<PositionViewModel> Finalists()
         => [.. Positions.Where(p => p.IsFinalist == true).OrderBy(p => p.PayPosition)];
 
     /// <summary>The bowlers below the cut who may replace a finalist.</summary>
-    public IReadOnlyList<PositionViewModel> ReplacementCandidates
+    public IReadOnlyList<PositionViewModel> ReplacementCandidates()
         => [.. Positions.Where(p => p.IsFinalist == false && p.CanBeChosen).OrderBy(p => p.Position)];
 
-    public IReadOnlyList<PositionViewModel> Paid
+    public IReadOnlyList<PositionViewModel> Paid()
         => [.. Positions.Where(p => p.PaidAmount is not null).OrderBy(p => p.PayPosition)];
 
     /// <summary>Standings for the Official Placement card. Finalists have no place or amount until the Finale is Official.</summary>

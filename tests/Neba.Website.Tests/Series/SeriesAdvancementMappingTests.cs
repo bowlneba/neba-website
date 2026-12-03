@@ -488,8 +488,8 @@ public sealed class SeriesAdvancementMappingTests
 
         // Assert
         model.Champion.ShouldBe(new SeriesChampionViewModel("b1", "Dave Smith"));
-        model.Standings.Single().Amount.ShouldBe(175.50m);
-        model.Standings.Single().Position.ShouldBe(1);
+        model.Standings().Single().Amount.ShouldBe(175.50m);
+        model.Standings().Single().Position.ShouldBe(1);
     }
 
     [Theory(DisplayName = "Standings should hide a finalist's place and amount until the Finale is Official, then use the finishing order")]
