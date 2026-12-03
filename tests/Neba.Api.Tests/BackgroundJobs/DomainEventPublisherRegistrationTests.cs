@@ -52,4 +52,19 @@ public sealed class DomainEventPublisherRegistrationTests
         fromRoot.ShouldBeOfType<DomainEventPublisher>();
         fromScope.ShouldBeSameAs(fromRoot);
     }
+
+    [Fact(DisplayName = "AddBackgroundJobs should register IJobAttempt once, as a singleton HangfireJobAttempt")]
+    public void AddBackgroundJobs_ShouldRegisterJobAttemptAsSingleton()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddBackgroundJobs(new ConfigurationBuilder().Build());
+
+        // Assert
+        var descriptor = services.Where(d => d.ServiceType == typeof(IJobAttempt)).ShouldHaveSingleItem();
+        descriptor.Lifetime.ShouldBe(ServiceLifetime.Singleton);
+        descriptor.ImplementationType.ShouldBe(typeof(HangfireJobAttempt));
+    }
 }

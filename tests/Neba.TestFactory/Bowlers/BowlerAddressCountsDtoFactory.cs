@@ -27,4 +27,22 @@ internal static class BowlerAddressCountsDtoFactory
             All = all ?? ((unverified ?? ValidUnverified) + (noAddress ?? ValidNoAddress)
                 + (cannotBeVerified ?? ValidCannotBeVerified) + (verified ?? ValidVerified))
         };
+
+    internal static IReadOnlyCollection<BowlerAddressCountsDto> Bogus(int count, Faker faker)
+    {
+        ArgumentNullException.ThrowIfNull(faker);
+        return [.. Enumerable.Range(0, count).Select(_ => Create(
+            unverified: faker.Random.Int(0, 500),
+            noAddress: faker.Random.Int(0, 200),
+            cannotBeVerified: faker.Random.Int(0, 20),
+            notSent: faker.Random.Int(0, 20),
+            verified: faker.Random.Int(0, 5000)))];
+    }
+
+    public static IReadOnlyCollection<BowlerAddressCountsDto> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker();
+        if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
+        return Bogus(count, faker);
+    }
 }

@@ -135,6 +135,10 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
             WritePassword = "not-the-password"
         };
 
+    private void ShouldLog(LogLevel level, string start)
+        => _logger.Collector.GetSnapshot()
+            .ShouldContain(record => record.Level == level && record.Message.StartsWith(start, StringComparison.Ordinal));
+
     private void ShouldLogNoAddress()
         => _logger.Collector.GetSnapshot().ShouldAllBe(record =>
             !record.Message.Contains("Main", StringComparison.OrdinalIgnoreCase)
@@ -163,6 +167,7 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
         bowler.SoftwareAddressStatusAt.ShouldBeNull();
         bowler.LegacyAddressText.ShouldBe(row!.Text);
         bowler.SoftwarePreviousAddressText.ShouldBe(OldText);
+        ShouldLog(LogLevel.Information, "Address written to the Software for legacy bowler");
 
         _lockProvider.Verify(p => p.TryAcquireAsync(
             SendBowlerAddressToSoftware.LockKey(id), SendBowlerAddressToSoftware.LockWait, It.IsAny<CancellationToken>()), Times.Once);
@@ -237,6 +242,7 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
 
         // Assert
         exception.ShouldBeNull();
+        ShouldLog(LogLevel.Information, "No address send needed for bowler");
     }
 
     // The website's own city column is as short as the Software's, so only the street can overflow.
@@ -343,6 +349,7 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
         var bowler = await LoadBowlerAsync(id);
         bowler.SoftwareAddressStatus.ShouldBe(SoftwareAddressStatus.ChangedInSoftware);
         bowler.LegacyAddressText.ShouldBe(OldText);
+        ShouldLog(LogLevel.Warning, "Address not written: the Software's address changed for legacy bowler");
         ShouldLogNoAddress();
     }
 
@@ -399,6 +406,9 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
 
         // Assert
         conflicts.Injected.ShouldBe(2);
+        _logger.Collector.GetSnapshot()
+            .Count(record => record.Level == LogLevel.Warning && record.Message.Contains("changed while saving its send state", StringComparison.Ordinal))
+            .ShouldBe(2);
         var bowler = await LoadBowlerAsync(id);
         bowler.SoftwareAddressStatus.ShouldBeNull();
         bowler.LegacyAddressText.ShouldBe(BowlerFactory.ValidWrittenAddressText);
@@ -492,6 +502,31 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
         alert.Metadata["Reason"].ShouldBe("Failed");
         _logger.Collector.GetSnapshot().ShouldContain(record => record.Level == LogLevel.Error);
         ShouldLogNoAddress();
+    }
+
+    [Fact(DisplayName = "The last failure should neither mark nor alert when the website's address has moved on")]
+    public async Task HandleAsync_ShouldNotAlert_WhenAddressMovedOnBeforeTheLastFailure()
+    {
+        // Arrange
+        var id = await SeedBowlerAsync();
+        var newer = AddressFactory.CreateUsAddress(street: OtherStreet, coordinates: AddressFactory.ValidCoordinates);
+
+        // Asked after the write has failed, so the newer save lands between the failure and the mark.
+        _jobAttempt.SetupGet(a => a.IsFinal).Returns(() =>
+        {
+            using var other = fixture.CreateDbContext();
+            other.Bowlers.Single(b => b.Id == id).VerifyAddress(newer, writeBackAvailable: true, Now);
+            other.SaveChanges();
+            return true;
+        });
+
+        // Act: the strict notifier allows no alert.
+        await RunAsync(id, settings: WrongPassword());
+
+        // Assert
+        var bowler = await LoadBowlerAsync(id);
+        bowler.SoftwareAddressStatus.ShouldBe(SoftwareAddressStatus.Pending);
+        bowler.Address!.Street.ShouldBe(OtherStreet);
     }
 
     [Fact(DisplayName = "An alert that cannot be posted should fail the job")]

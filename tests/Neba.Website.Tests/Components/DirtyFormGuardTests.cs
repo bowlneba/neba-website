@@ -2,6 +2,9 @@ using Bunit;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+using Microsoft.JSInterop;
 
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Components;
@@ -21,6 +24,67 @@ public sealed class DirtyFormGuardTests : IDisposable
     }
 
     public void Dispose() => _ctx.Dispose();
+
+    [Fact(DisplayName = "Disposing the guard should tell the script to stop watching")]
+    public async Task Dispose_ShouldStopWatching_WhenWatching()
+    {
+        // Arrange
+        var module = _ctx.JSInterop.SetupModule("./Components/DirtyFormGuard.razor.js");
+        var watch = module.SetupModule(invocation => invocation.Identifier == "watch");
+        var dispose = watch.SetupVoid("dispose");
+        dispose.SetVoidResult();
+        _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, false));
+
+        // Act
+        await _ctx.DisposeComponentsAsync();
+
+        // Assert
+        dispose.VerifyInvoke("dispose");
+    }
+
+    [Fact(DisplayName = "A circuit that drops before the guard watches links should be logged")]
+    public void Render_ShouldLog_WhenCircuitDropsBeforeWatch()
+    {
+        // Arrange
+        var logger = new FakeLogger<DirtyFormGuard>();
+        _ctx.Services.AddSingleton<ILogger<DirtyFormGuard>>(logger);
+        var runtime = new Mock<IJSRuntime>(MockBehavior.Strict);
+        var modalModule = new Mock<IJSObjectReference>(MockBehavior.Strict);
+        modalModule.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        runtime.Setup(x => x.InvokeAsync<IJSObjectReference>("import", It.IsAny<object?[]?>()))
+            .ReturnsAsync((string _, object?[]? args) => (string)args![0]! == "./Components/DirtyFormGuard.razor.js"
+                ? throw new JSDisconnectedException("gone")
+                : modalModule.Object);
+        _ctx.Services.AddSingleton(runtime.Object);
+
+        // Act
+        _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, false));
+
+        // Assert
+        var record = logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldContain("Not watching links");
+    }
+
+    [Fact(DisplayName = "A circuit that drops before the guard is disposed should be logged")]
+    public async Task Dispose_ShouldLog_WhenCircuitHasDropped()
+    {
+        // Arrange
+        var logger = new FakeLogger<DirtyFormGuard>();
+        _ctx.Services.AddSingleton<ILogger<DirtyFormGuard>>(logger);
+        var module = _ctx.JSInterop.SetupModule("./Components/DirtyFormGuard.razor.js");
+        var watch = module.SetupModule(invocation => invocation.Identifier == "watch");
+        watch.SetupVoid("dispose").SetException(new JSDisconnectedException("gone"));
+        _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, false));
+
+        // Act
+        await _ctx.DisposeComponentsAsync();
+
+        // Assert
+        var record = logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldContain("disposal skipped");
+    }
 
     [Fact(DisplayName = "Should not show a confirmation prompt when navigating away and the form is not dirty")]
     public void Navigate_ShouldNotShowPrompt_WhenFormIsNotDirty()

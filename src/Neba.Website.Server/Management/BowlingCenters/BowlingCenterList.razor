@@ -142,6 +142,11 @@
 
         if (page > lastPage)
         {
+            if (!IsAtThisPage())
+            {
+                return;
+            }
+
             _list = null;
             Navigation.NavigateTo(PageHref(lastPage), replace: true);
             return;

@@ -13,6 +13,12 @@ if ! [[ "$command" =~ (^|[[:space:]])git([[:space:]]+[^[:space:]]+)*[[:space:]]+
     exit 0
 fi
 
+# From here a commit is being made, so a failure of the scan itself must block it: only exit 2 does.
+set -E
+trap 'echo "Blocked: the secret scan failed." >&2; exit 2' ERR
+# Read the diff as bytes: macOS sed stops at a binary file or other text that is not UTF-8.
+export LC_ALL=C
+
 exclude_paths=(
     ':(exclude,glob)**/appsettings.Development.json'
     ':(exclude,glob)**/launchSettings.json'
@@ -58,7 +64,8 @@ patterns=(
 )
 
 for pattern in "${patterns[@]}"; do
-    if printf '%s' "$staged" | grep -qiE "$pattern"; then
+    # Not a pipe: grep -q stops at the first match, and with pipefail the broken pipe would read as no match.
+    if grep -qiE "$pattern" <<<"$staged"; then
         {
             echo "Blocked: staged changes match secret pattern '$pattern'."
             echo "Move the value to user secrets or environment variables, then commit."

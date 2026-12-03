@@ -1,5 +1,7 @@
 using FastEndpoints;
 
+using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterAddress;
+
 namespace Neba.Api.Features.BowlingCenters.SaveBowlingCenterAddress;
 
 internal sealed class SaveBowlingCenterAddressSummary
@@ -9,6 +11,12 @@ internal sealed class SaveBowlingCenterAddressSummary
     {
         Summary = "Saves a bowling center's address.";
         Description = "Saves a picked map match as the center's address. Requires the BowlingCenters.VerifyAddress permission.";
+
+        ExampleRequest = new SaveBowlingCenterAddressRequest
+        {
+            CertificationNumber = "12345",
+            Address = new SaveBowlingCenterAddressInput { Version = 1, MatchToken = "example-match-token" }
+        };
 
         Response(204, "Address saved.");
         Response(400, "The request is not well formed.");

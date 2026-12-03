@@ -260,6 +260,27 @@ public sealed class BowlerAddressPanelTests : IDisposable
         _host.LookupsApi.Verify(x => x.LookUpAddressAsync(It.IsAny<LookUpAddressRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Theory(DisplayName = "Saving a typed address short of a field should say so under it and save nothing")]
+    [InlineData("bowler-city", "Enter a city.", TestDisplayName = "City")]
+    [InlineData("bowler-postal-code", "Enter a ZIP or postal code.", TestDisplayName = "Postal code")]
+    public async Task SaveTyped_ShouldShowFieldError_WhenFieldIsMissing(string id, string message)
+    {
+        // Arrange
+        var row = Row();
+        _host.SetupLookUp(LookUpAddressResponseFactory.Create(matches: []));
+        var cut = Open(row, Unverified(row));
+        await cut.Find("#" + id).ChangeAsync(new ChangeEventArgs { Value = string.Empty });
+        await LookUpAsync(cut);
+        await KeepTypedAsync(cut);
+
+        // Act
+        await ClickAsync(cut, "Save");
+
+        // Assert
+        cut.Find("#" + id + "-error").TextContent.ShouldBe(message);
+        _host.Api.Verify(x => x.SaveBowlerAddressAsync(It.IsAny<string>(), It.IsAny<Api.Contracts.Bowlers.SaveBowlerAddress.SaveBowlerAddressRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact(DisplayName = "Matches should be offered with Keep what I typed and Skip, and Save blocked until a choice")]
     public async Task LookUp_ShouldOfferChoices_WhenMatchesCome()
     {

@@ -43,15 +43,17 @@ public sealed class SaveBowlingCenterAddressRequestValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
+#nullable disable
     public static TheoryData<string, SaveBowlingCenterAddressRequest> InvalidRequests => new()
     {
         { "CertificationNumberRequired", SaveBowlingCenterAddressRequestFactory.Create(certificationNumber: "") },
         { "CertificationNumberTooLong", SaveBowlingCenterAddressRequestFactory.Create(certificationNumber: "1234567") },
-        { "AddressRequired", SaveBowlingCenterAddressRequestFactory.Create() with { Address = null! } },
+        { "AddressRequired", SaveBowlingCenterAddressRequestFactory.Create() with { Address = null } },
         { "MatchTokenRequired", With(SaveBowlingCenterAddressInputFactory.Create(matchToken: "")) },
         { "MatchTokenTooLong", With(SaveBowlingCenterAddressInputFactory.Create(matchToken: new string('t', 4097))) },
         { "UnitTooLong", With(SaveBowlingCenterAddressInputFactory.Create(unit: new string('u', 51))) }
     };
+#nullable enable
 
     [Theory(DisplayName = "A badly formed request should fail with its own error code")]
     [MemberData(nameof(InvalidRequests), DisableDiscoveryEnumeration = true)]

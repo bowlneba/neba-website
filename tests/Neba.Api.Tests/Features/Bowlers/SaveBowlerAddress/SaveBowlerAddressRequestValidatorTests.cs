@@ -51,10 +51,12 @@ public sealed class SaveBowlerAddressRequestValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
+#nullable disable
     public static TheoryData<string, SaveBowlerAddressRequest> InvalidRequests => new()
     {
         { "BowlerIdInvalid", SaveBowlerAddressRequestFactory.Create() with { BowlerId = "short" } },
-        { "AddressRequired", SaveBowlerAddressRequestFactory.Create() with { Address = null! } },
+        { "BowlerIdInvalid", SaveBowlerAddressRequestFactory.Create() with { BowlerId = new string('!', 26) } },
+        { "AddressRequired", SaveBowlerAddressRequestFactory.Create() with { Address = null } },
         { "ExactlyOneAddress", With(SaveBowlerAddressInputFactory.Create() with { MatchToken = null }) },
         { "ExactlyOneAddress", With(SaveBowlerAddressInputFactory.Create() with { Typed = TypedAddressInputFactory.Create() }) },
         { "CannotBeVerifiedNeedsTyped", With(SaveBowlerAddressInputFactory.Create(cannotBeVerified: true)) },
@@ -68,6 +70,7 @@ public sealed class SaveBowlerAddressRequestValidatorTests
         { "PostalCodeRequired", Typed(TypedAddressInputFactory.Create(postalCode: "")) },
         { "PostalCodeTooLong", Typed(TypedAddressInputFactory.Create(postalCode: new string('1', 11))) }
     };
+#nullable enable
 
     [Theory(DisplayName = "A badly formed request should fail with its own error code")]
     [MemberData(nameof(InvalidRequests), DisableDiscoveryEnumeration = true)]

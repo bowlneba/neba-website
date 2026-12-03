@@ -223,12 +223,24 @@ internal static class LegacyBowlerMapping
         return true;
     }
 
+    /// <summary>Whether the row holds the address that the last send to the Software replaced.</summary>
+    public static bool ShowsReplacedAddress(Bowler bowler, LegacyBowlerRow row)
+    {
+        ArgumentNullException.ThrowIfNull(bowler);
+        ArgumentNullException.ThrowIfNull(row);
+
+        return ShowsReplacedAddress(bowler, LegacyContactMapping.ReadAddress(row).Text ?? string.Empty);
+    }
+
+    private static bool ShowsReplacedAddress(Bowler bowler, string text)
+        => bowler.SoftwarePreviousAddressText is { } previous
+            && string.Equals(previous, text, StringComparison.Ordinal)
+            && !string.Equals(bowler.LegacyAddressText ?? string.Empty, text, StringComparison.Ordinal);
+
     // The Software saves every column at once, so an old screen saved there can bring back the replaced address.
     private static bool ReportOldAddressReturned(Bowler bowler, string text, List<LegacyContactProblem> problems)
     {
-        if (bowler.SoftwarePreviousAddressText is not { } previous
-            || !string.Equals(previous, text, StringComparison.Ordinal)
-            || string.Equals(bowler.LegacyAddressText ?? string.Empty, text, StringComparison.Ordinal))
+        if (!ShowsReplacedAddress(bowler, text))
         {
             return false;
         }

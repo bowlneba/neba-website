@@ -85,6 +85,20 @@ public sealed class SearchBowlersQueryHandlerTests(AppDbContextFixture fixture)
         results.ShouldHaveSingleItem().Name.Suffix.ShouldBe(NameSuffix.Jr);
     }
 
+    [Fact(DisplayName = "HandleAsync does not search names in the staff list's last-name-first order")]
+    public async Task HandleAsync_ShouldNotMatchLastNameFirst()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(ct, Bowler("David", "Smith"));
+
+        // Act
+        var results = await CreateHandler().HandleAsync(new SearchBowlersQuery { Name = "Smith, David" }, ct);
+
+        // Assert
+        results.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "HandleAsync returns the USBC ID, and null when the bowler has none")]
     public async Task HandleAsync_ShouldReturnUsbcId()
     {

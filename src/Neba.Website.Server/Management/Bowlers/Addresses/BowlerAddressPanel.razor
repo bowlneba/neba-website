@@ -82,9 +82,11 @@ else
     }
 
     <EditForm EditContext="_editContext" OnSubmit="LookUpAsync">
-        <AddressFields Model="@_model" IdPrefix="bowler" UsStates="@UsStates" CanadianProvinces="@CanadianProvinces"
-                       UnitWarning="@UnitWarningText" OnUnitChanged="NotifyEditStateAsync"
-                       OnLookupFieldChanged="LookupFieldChangedAsync" />
+        <fieldset class="panel-lock" disabled="@IsLocked">
+            <AddressFields Model="@_model" IdPrefix="bowler" UsStates="@UsStates" CanadianProvinces="@CanadianProvinces"
+                           UnitWarning="@UnitWarningText" OnUnitChanged="NotifyEditStateAsync"
+                           OnLookupFieldChanged="LookupFieldChangedAsync" />
+        </fieldset>
         <div class="mgmt-actions">
             <button type="submit" class="neba-btn @(HasRun ? "neba-btn-secondary" : "neba-btn-primary")"
                     disabled="@IsLookingUp" aria-busy="@(IsLookingUp ? "true" : "false")">
@@ -111,35 +113,38 @@ else
                 </div>
             }
 
-            <AddressMatchList Legend="@(isUnavailable ? "Save without a match" : "Possible matches")" Name="bowler-match"
-                              Matches="@Lookup.Matches" SelectedToken="@_selectedToken" Unit="@_model.UnitOrNull"
-                              PartialReason="Only part of the address matched, so it can't be saved as verified."
-                              NotSelectableReason="This result can't be saved as verified."
-                              EmptyText="@(isUnavailable ? null : "No matches. Check the spelling and look up again.")"
-                              OnSelected="PickMatchAsync">
-                <label class="mgmt-match">
-                    <input type="radio" name="bowler-match" value="typed" checked="@_keepTyped" @onchange="PickTypedAsync" />
-                    <span>
-                        <b>Keep what I typed</b><br />
-                        <span class="mgmt-muted">
-                            @(IsVerifiedUnchanged
-                                ? "This is already the verified address, so keeping it changes nothing."
-                                : "Saves the address as not verified.")
+            <fieldset class="panel-lock" disabled="@IsLocked">
+                <AddressMatchList Legend="@(isUnavailable ? "Save without a match" : "Possible matches")" Name="bowler-match"
+                                  Matches="@Lookup.Matches" SelectedToken="@_selectedToken" Unit="@_model.UnitOrNull"
+                                  PartialReason="Only part of the address matched, so it can't be saved as verified."
+                                  NotSelectableReason="This result can't be saved as verified."
+                                  EmptyText="@(isUnavailable ? null : "No matches. Check the spelling and look up again.")"
+                                  OnSelected="PickMatchAsync">
+                    <label class="mgmt-match">
+                        <input type="radio" name="bowler-match" value="typed" checked="@_keepTyped" @onchange="PickTypedAsync" />
+                        <span>
+                            <b>Keep what I typed</b><br />
+                            <span class="mgmt-muted">
+                                @(IsVerifiedUnchanged
+                                    ? "This is already the verified address, so keeping it changes nothing."
+                                    : "Saves the address as not verified.")
+                            </span>
                         </span>
-                    </span>
-                    <span></span>
-                </label>
-                @if (OffersCannotBeVerified)
-                {
-                    <label class="mgmt-choice-aside">
-                        <input type="checkbox" @bind="_cannotBeVerified" @bind:after="NotifyEditStateAsync" />
-                        <span><b>This address can't be verified.</b> Take it off the unverified count. A new address from the software puts it back.</span>
+                        <span></span>
                     </label>
-                }
-            </AddressMatchList>
+                    @if (OffersCannotBeVerified)
+                    {
+                        <label class="mgmt-choice-aside">
+                            <input type="checkbox" @bind="_cannotBeVerified" @bind:after="NotifyEditStateAsync" />
+                            <span><b>This address can't be verified.</b> Take it off the unverified count. A new address from the software puts it back.</span>
+                        </label>
+                    }
+                </AddressMatchList>
+            </fieldset>
 
             <div class="mgmt-actions">
-                <BlockableButton BlockedReason="@(HasChoice ? null : "Choose a match, or keep what you typed.")" OnClick="SaveAsync">
+                <BlockableButton BlockedReason="@(HasChoice ? null : "Choose a match, or keep what you typed.")"
+                                 IsBusy="@IsSaving" OnClick="SaveAsync">
                     @(IsSaving ? "Saving..." : "Save")
                 </BlockableButton>
                 <button type="button" class="neba-btn neba-btn-secondary" disabled="@IsSaving" @onclick="OnSkip">Skip</button>

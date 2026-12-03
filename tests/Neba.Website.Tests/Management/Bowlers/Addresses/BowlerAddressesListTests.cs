@@ -343,7 +343,8 @@ public sealed class BowlerAddressesListTests : IDisposable
         var cut = _host.Render();
 
         // Assert
-        cut.FindComponent<Microsoft.AspNetCore.Components.Web.PageTitle>().ShouldNotBeNull();
+        var title = cut.FindComponent<Microsoft.AspNetCore.Components.Web.PageTitle>().Instance.ChildContent!;
+        _host.Ctx.Render(title).Markup.Trim().ShouldBe("Bowler Addresses - BowlNEBA");
         cut.Find("input[type=search]").GetAttribute("aria-label").ShouldBe("Search by name");
         cut.FindComponent<ManagementPageHeader>().Instance.HelpDocName.ShouldBe("verify-bowler-address");
         typeof(BowlerAddresses)

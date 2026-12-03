@@ -149,6 +149,16 @@ test.describe('Bowler address checking', () => {
     await expect(page.locator('#bowler-region option[value="ON"]')).toHaveText('Ontario');
   });
 
+  test('a lookup with no street says so under the field and offers no matches', async ({ page }) => {
+    await openBowler(page, MOCK_ADDRESS_CONFLICT_BOWLER_ID);
+
+    await typeStreet(page, '');
+    await lookUp(page);
+
+    await expect(page.locator('#bowler-street-error')).toHaveText('Enter a street.');
+    await expect(page.getByRole('radio')).toHaveCount(0);
+  });
+
   test('Enter in a field looks up and does not save', async ({ page }) => {
     await openBowler(page, MOCK_ADDRESS_CONFLICT_BOWLER_ID);
     await expect(page.locator('#bowler-street')).toBeVisible();

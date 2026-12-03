@@ -2,14 +2,20 @@ using System.Net;
 
 using Bunit;
 
-using Microsoft.AspNetCore.Components;
+using ErrorOr;
 
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+using Neba.Api.Contacts.Domain;
 using Neba.Api.Contracts.AddressLookups.LookUpAddress;
 using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.TestFactory.AddressLookups;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.BowlingCenters;
+using Neba.TestFactory.Contact;
+using Neba.TestFactory.ReferenceData;
 using Neba.Website.Server.Management;
 using Neba.Website.Server.Management.BowlingCenters;
 
@@ -385,6 +391,157 @@ public sealed class BowlingCenterRecordTests : IDisposable
         // Assert
         calls.ShouldHaveSingleItem().Token.IsCancellationRequested.ShouldBeTrue();
     }
+
+    [Fact(DisplayName = "Try again after a failed load should show the record")]
+    public async Task Load_ShouldShowRecord_WhenTriedAgain()
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create();
+        _host.SignInAsVerifier();
+        _host.SetupRecord(
+            record.CertificationNumber,
+            _host.Responses.Failed<BowlingCenterRecordResponse>(HttpStatusCode.InternalServerError),
+            _host.Responses.Ok(record));
+        var cut = _host.Render(record.CertificationNumber);
+        await cut.WaitForAssertionAsync(() => cut.Find("[role=alert]").TextContent.ShouldContain("could not be loaded"));
+
+        // Act
+        await ClickAsync(cut, "Try again");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".record-address").TextContent.ShouldContain(record.Street));
+    }
+
+    [Fact(DisplayName = "Facts should label phone and fax, format the numbers, and say None for a missing email and website")]
+    public async Task Record_ShouldLabelContacts_WhenLoaded()
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create(
+            status: BowlingCenterStatus.Open,
+            phoneNumbers:
+            [
+                PhoneNumberResponseFactory.Create(type: PhoneNumberType.Work, number: "15085551234"),
+                PhoneNumberResponseFactory.Create(type: PhoneNumberType.Fax, number: "15085559876"),
+            ]);
+
+        // Act
+        var cut = await OpenAsync(record);
+
+        // Assert
+        var facts = cut.FindAll(".record-facts dt")
+            .Zip(cut.FindAll(".record-facts dd"), (term, value) => (Term: term.TextContent.Trim(), Value: value.TextContent.Trim()))
+            .ToList();
+        facts.ShouldContain(("Phone", "(508) 555-1234"));
+        facts.ShouldContain(("Fax", "(508) 555-9876"));
+        facts.ShouldContain(("Email", "None"));
+        facts.ShouldContain(("Website", "None"));
+        var pill = cut.Find(".record-facts .mgmt-pill");
+        pill.TextContent.ShouldBe("Open");
+        pill.ClassList.ShouldContain("mgmt-pill-good");
+    }
+
+    [Fact(DisplayName = "The page title should name the center")]
+    public async Task Title_ShouldNameCenter_WhenLoaded()
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create(name: "Alpha Lanes");
+
+        // Act
+        var cut = await OpenAsync(record);
+
+        // Assert
+        Title(cut).ShouldBe("Alpha Lanes - BowlNEBA");
+    }
+
+    [Fact(DisplayName = "The page title of a missing center should fall back to Bowling Center")]
+    public async Task Title_ShouldFallBack_WhenCenterIsMissing()
+    {
+        // Arrange
+        _host.SignInAsVerifier();
+        _host.SetupRecord(CenterRecordHost.Number, _host.Responses.Failed<BowlingCenterRecordResponse>(HttpStatusCode.NotFound));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Bowling center not found."));
+        Title(cut).ShouldBe("Bowling Center - BowlNEBA");
+    }
+
+    [Theory(DisplayName = "A lookup short of a field should say so under it and send nothing")]
+    [InlineData("center-street", "Enter a street.", TestDisplayName = "Street")]
+    [InlineData("center-region", "Choose a state or province.", TestDisplayName = "State")]
+    public async Task LookUp_ShouldShowFieldError_WhenFieldIsMissing(string id, string message)
+    {
+        // Arrange
+        var cut = await OpenFormAsync();
+        await cut.Find("#" + id).ChangeAsync(new ChangeEventArgs { Value = string.Empty });
+
+        // Act
+        await LookUpAsync(cut);
+
+        // Assert
+        cut.Find("#" + id + "-error").TextContent.ShouldBe(message);
+        _host.LookupsApi.Verify(x => x.LookUpAddressAsync(It.IsAny<LookUpAddressRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "Picking a match that drops a typed unit should warn")]
+    public async Task Pick_ShouldWarnAboutUnit_WhenMatchDropsIt()
+    {
+        // Arrange
+        _host.SetupLookUp(LookUpAddressResponseFactory.Create());
+        var cut = await OpenFormAsync();
+        await cut.Find("#center-street").ChangeAsync(new ChangeEventArgs { Value = "5 Main St Suite 4" });
+        await LookUpAsync(cut);
+
+        // Act
+        await PickMatchAsync(cut);
+
+        // Assert
+        cut.Find("#center-unit-warning").TextContent.ShouldContain("names a unit that this match leaves out");
+    }
+
+    [Fact(DisplayName = "States that fail to load should offer to try again")]
+    public async Task Check_ShouldOfferRetry_WhenStatesFail()
+    {
+        // Arrange
+        _host.ReferenceData.SetupSequence(x => x.GetUsStatesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Error.Failure())
+            .ReturnsAsync(UsStateResponseFactory.CreateAll().ToList());
+        var cut = await OpenFormAsync();
+        await cut.WaitForAssertionAsync(() => cut.Find("[role=alert]").TextContent.ShouldContain("The states could not be loaded."));
+
+        // Act
+        await ClickAsync(cut, "Try again");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll("#center-region option").Count.ShouldBeGreaterThan(2));
+        cut.Markup.ShouldNotContain("The states could not be loaded.");
+    }
+
+    [Fact(DisplayName = "Reload after a save with no answer should load the record again and reopen a clean form")]
+    public async Task Reload_ShouldReopenCleanForm_WhenSaveHadNoAnswer()
+    {
+        // Arrange
+        _host.SetupLookUp(LookUpAddressResponseFactory.Create());
+        _host.SetupSave(CenterRecordHost.Number, _host.Responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = await OpenFormAsync();
+        await LookUpAsync(cut);
+        await PickMatchAsync(cut);
+        await ClickAsync(cut, "Save");
+
+        // Act
+        await ClickAsync(cut, "Reload");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll("form").Count.ShouldBe(1));
+        cut.FindAll(".mgmt-note-bad").ShouldBeEmpty();
+        cut.FindAll(".mgmt-match").ShouldBeEmpty();
+        _host.Api.Verify(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    private string Title(IRenderedComponent<BowlingCenterRecord> cut)
+        => _host.Ctx.Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup.Trim();
 
     private async Task<IRenderedComponent<BowlingCenterRecord>> OpenAsync(BowlingCenterRecordResponse record)
     {

@@ -64,6 +64,8 @@ public sealed partial class BowlerAddressPanel : ComponentBase, IDisposable
     /// <summary>What a navigation would now lose.</summary>
     [Parameter, EditorRequired] public EventCallback<AddressEditState> OnEditStateChanged { get; set; }
 
+    // A save or resend ends in a load that replaces the form, so typing now would be lost.
+    private bool IsLocked => IsSaving || IsResending;
     private bool IsLookingUp => Lookup.Status == AddressLookupStatus.Running;
     private bool HasRun => Lookup.Status is AddressLookupStatus.Completed or AddressLookupStatus.Unavailable;
     private bool HasChoice => _keepTyped || _selectedToken is not null;

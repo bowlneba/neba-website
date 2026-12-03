@@ -6,6 +6,7 @@ using Azure.Identity;
 
 using ErrorOr;
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 
@@ -346,5 +347,60 @@ public sealed class AzureMapsGeocoderTests : IDisposable
         // Assert
         result.FirstError.ShouldBe(GeocodingErrors.NotAvailable);
         _handler.Requests.ShouldBeEmpty();
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Warning);
+        record.Message.ShouldBe("Address lookup is not configured: no Azure Maps account ID.");
+    }
+
+    [Theory(DisplayName = "SearchAsync should leave out a feature it cannot read")]
+    [InlineData("""{"properties":{"address":{}}}""", TestDisplayName = "No geometry")]
+    [InlineData("""{"geometry":{"coordinates":[-72.6]},"properties":{"address":{}}}""", TestDisplayName = "One coordinate")]
+    [InlineData("""{"geometry":{"coordinates":[-72.6,41.7]}}""", TestDisplayName = "No properties")]
+    [InlineData("""{"geometry":{"coordinates":[-72.6,41.7]},"properties":{}}""", TestDisplayName = "No address")]
+    [InlineData("""{"geometry":{"coordinates":[-72.6,141.7]},"properties":{"address":{}}}""", TestDisplayName = "Latitude out of range")]
+    public async Task SearchAsync_ShouldSkipUnreadableFeature(string feature)
+    {
+        // Arrange
+        _handler.Respond(HttpStatusCode.OK, GeocodeResponses.Batch(feature, GeocodeResponses.Feature()));
+
+        // Act
+        var result = await SearchAsync();
+
+        // Assert
+        result.Value.ShouldHaveSingleItem().Street.ShouldBe("123 Main St");
+    }
+
+    [Theory(DisplayName = "SearchAsync should log an unusable answer at the level that fits it")]
+    [InlineData(HttpStatusCode.Forbidden, "", LogLevel.Error, "Address lookup was refused with status 403.", TestDisplayName = "Refused")]
+    [InlineData(HttpStatusCode.OK, """{"batchItems":[]}""", LogLevel.Error, "Address lookup returned no batch item.", TestDisplayName = "No batch item")]
+    [InlineData(HttpStatusCode.OK, """{"batchItems":[{"error":{"code":"BadArgument"}}]}""", LogLevel.Warning, "Address lookup item failed with code BadArgument.", TestDisplayName = "Item error")]
+    [InlineData(HttpStatusCode.OK, "null", LogLevel.Error, "Address lookup returned no batch item.", TestDisplayName = "Null body")]
+    public async Task SearchAsync_ShouldLogByLevel(HttpStatusCode status, string body, LogLevel level, string message)
+    {
+        // Arrange
+        _handler.Respond(status, body);
+
+        // Act
+        await SearchAsync();
+
+        // Assert
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(level);
+        record.Message.ShouldBe(message);
+    }
+
+    [Fact(DisplayName = "SearchAsync should log a failed request as an error naming only its type")]
+    public async Task SearchAsync_ShouldLogFailureType_WhenRequestThrows()
+    {
+        // Arrange
+        _handler.Throw(new HttpRequestException("secret"));
+
+        // Act
+        await SearchAsync();
+
+        // Assert
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Error);
+        record.Message.ShouldBe("Address lookup failed (HttpRequestException).");
     }
 }

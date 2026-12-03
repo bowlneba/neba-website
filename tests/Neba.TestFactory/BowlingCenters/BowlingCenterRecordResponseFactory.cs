@@ -3,6 +3,7 @@ using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
 using Neba.Api.Contracts.Contact;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.TestFactory.Contact;
+using System.Globalization;
 
 namespace Neba.TestFactory.BowlingCenters;
 
@@ -45,4 +46,35 @@ public static class BowlingCenterRecordResponseFactory
             LaneRanges = laneRanges ?? [BowlingCenterRecordLaneRangeResponseFactory.Create()],
             Version = version ?? ValidVersion
         };
+
+    internal static IReadOnlyCollection<BowlingCenterRecordResponse> Bogus(int count, Faker faker)
+    {
+        ArgumentNullException.ThrowIfNull(faker);
+        var certificationNumbers = UniquePool.Create(
+            Enumerable.Range(10000, 90000).Select(i => i.ToString(CultureInfo.InvariantCulture)),
+            faker.Random.Int());
+
+        return [.. Enumerable.Range(0, count).Select(_ => Create(
+            certificationNumber: certificationNumbers.GetNext(),
+            name: faker.Company.CompanyName(),
+            status: faker.PickRandom(BowlingCenterStatus.List.ToArray()),
+            street: faker.Address.StreetAddress(),
+            city: faker.Address.City(),
+            region: faker.PickRandom(UsState.List.ToArray()).Value,
+            postalCode: faker.Address.ZipCode(),
+            latitude: faker.Address.Latitude(),
+            longitude: faker.Address.Longitude(),
+            phoneNumbers: PhoneNumberResponseFactory.Bogus(2, faker),
+            emailAddress: faker.Internet.Email(),
+            website: faker.Internet.Url(),
+            laneRanges: BowlingCenterRecordLaneRangeResponseFactory.Bogus(1, faker),
+            version: faker.Random.UInt(1)))];
+    }
+
+    public static IReadOnlyCollection<BowlingCenterRecordResponse> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker();
+        if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
+        return Bogus(count, faker);
+    }
 }

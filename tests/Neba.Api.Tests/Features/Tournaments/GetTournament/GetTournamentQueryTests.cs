@@ -95,6 +95,8 @@ public sealed class GetTournamentDetailQueryTests
     [Fact(DisplayName = "Cache tags should contain exactly 4 tags")]
     public void Cache_Tags_ShouldContainExactly4Tags()
     {
+        // Arrange
+
         // Act
         var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
 

@@ -288,8 +288,6 @@ public sealed class Permissions
 
     #endregion
 
-    #region Bowler addresses
-
     /// <summary>
     /// Permission to see bowler addresses and their counts. Held by Admin, Webmaster, Manager and Tournament Director.
     /// </summary>
@@ -301,10 +299,6 @@ public sealed class Permissions
     /// </summary>
     public static readonly Permissions VerifyBowlerAddresses = new("Bowlers.VerifyAddresses", "Verify Bowler Addresses");
 
-    #endregion
-
-    #region Bowling Centers
-
     /// <summary>
     /// Permission to see the staff bowling center pages. Held by Admin, Webmaster and Manager.
     /// </summary>
@@ -314,10 +308,6 @@ public sealed class Permissions
     /// Permission to check and save a bowling center's address. Held by Admin, Webmaster and Manager.
     /// </summary>
     public static readonly Permissions VerifyBowlingCenterAddress = new("BowlingCenters.VerifyAddress", "Verify Bowling Center Address");
-
-    #endregion
-
-    #region Address lookup
 
     /// <summary>
     /// Permissions that let a caller look an address up.
@@ -332,8 +322,6 @@ public sealed class Permissions
     /// Policy name satisfied when the caller holds any permission in <see cref="AddressLookupPermissions"/>.
     /// </summary>
     public const string CanLookUpAddressesPolicyName = "CanLookUpAddresses";
-
-    #endregion
 
     private Permissions(string key, string name)
         : base(name, key)

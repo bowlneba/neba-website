@@ -2,6 +2,7 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Database.Configurations;
 using Neba.Api.Features.BowlingCenters.Domain;
@@ -64,7 +65,7 @@ internal sealed class SaveBowlingCenterAddressCommandHandler(
         }
 
         // The public center list, and the tournament and Series entries that embed a center, carry this tag.
-        await cache.RemoveByTagAsync("neba:bowling-centers", token: cancellationToken);
+        await cache.RemoveByTagAsync(CacheDescriptors.BowlingCenters.Tag, token: CancellationToken.None);
 
         return Result.Updated;
     }

@@ -129,6 +129,8 @@ public sealed class ListBowlerAddressesQueryHandlerTests(AppDbContextFixture fix
     [InlineData("Mo Pell", TestDisplayName = "Nickname then last")]
     [InlineData("Pell, Mo", TestDisplayName = "Last then nickname")]
     [InlineData("Pell, Jr", TestDisplayName = "Last and suffix")]
+    [InlineData("Pell, Marcus, Jr", TestDisplayName = "As the list shows it")]
+    [InlineData("Pell, Mo, Jr", TestDisplayName = "Nickname, as the list shows it")]
     public async Task HandleAsync_ShouldSearchByName(string search)
     {
         // Arrange

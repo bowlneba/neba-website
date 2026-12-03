@@ -10,7 +10,7 @@ internal sealed class GetBowlerAddressRequestValidator
     public GetBowlerAddressRequestValidator()
     {
         RuleFor(r => r.BowlerId)
-            .Must(id => id is { Length: 26 } && Ulid.TryParse(id, out _))
+            .Must(BowlerIdFormat.IsUlid)
             .WithErrorCode("GetBowlerAddressRequest.BowlerIdInvalid")
             .WithMessage("Bowler ID must be a 26-character ULID.");
     }

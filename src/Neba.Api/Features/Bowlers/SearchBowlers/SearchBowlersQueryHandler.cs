@@ -16,7 +16,7 @@ internal sealed class SearchBowlersQueryHandler(AppDbContext appDbContext)
             .AsNoTracking()
             // Deceased bowlers cannot be picked (docs/learnings/backend.md, "Deceased bowlers").
             .Where(bowler => !bowler.IsDeceased)
-            .WhereNameContains(query.Name, includeLastFirst: false)
+            .WhereNameContains(query.Name)
             .OrderBy(bowler => bowler.Name.LastName)
             .ThenBy(bowler => bowler.Name.FirstName)
             .Take(MaxResults)

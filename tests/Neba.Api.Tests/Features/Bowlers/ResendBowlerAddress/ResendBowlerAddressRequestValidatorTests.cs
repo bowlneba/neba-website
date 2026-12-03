@@ -25,10 +25,11 @@ public sealed class ResendBowlerAddressRequestValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory(DisplayName = "A value of the wrong length should fail")]
+    [Theory(DisplayName = "A value that is not a ULID should fail")]
     [InlineData("", TestDisplayName = "Empty")]
     [InlineData("01JSTX1234567890ABCDEFGHJ", TestDisplayName = "Short")]
     [InlineData("01JSTX1234567890ABCDEFGHJKM", TestDisplayName = "Long")]
+    [InlineData("!!!!!!!!!!!!!!!!!!!!!!!!!!", TestDisplayName = "Right length, wrong characters")]
     public async Task Validate_ShouldFail(string bowlerId)
     {
         // Arrange

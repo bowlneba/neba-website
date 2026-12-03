@@ -228,7 +228,41 @@ internal sealed class BowlerWeeklySyncJob(
             .Where(bowler => legacyIds.Contains(bowler.LegacyId))
             .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, ct);
 
-        return [.. chunk.Select(pending => Apply(pending, existingByLegacyId.GetValueOrDefault(pending.Row.Id)))];
+        var applied = new List<Applied>(chunk.Length);
+
+        foreach (var pending in chunk)
+        {
+            var existing = existingByLegacyId.GetValueOrDefault(pending.Row.Id);
+            applied.Add(Apply(await RefreshAsync(pending, existing), existing));
+        }
+
+        return applied;
+    }
+
+    // The rows are all read before any is applied, so an address sent in between makes its row look like the replaced
+    // address came back. Read that row again: only the Software's present value says whether it did.
+    private async Task<PendingRow> RefreshAsync(PendingRow pending, Bowler? existing)
+    {
+        if (pending.MarkOnly || existing is null || !LegacyBowlerMapping.ShowsReplacedAddress(existing, pending.Row))
+        {
+            return pending;
+        }
+
+        const string sql = $"""
+            SELECT
+                {LegacyBowlerRow.SelectColumns}
+            FROM
+                Bowlers
+            WHERE
+                Id = @Id
+            """;
+
+        // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
+#pragma warning disable DAP005
+        var current = await legacyConnection.QuerySingleOrDefaultAsync<LegacyBowlerRow>(sql, new { pending.Row.Id });
+#pragma warning restore DAP005
+
+        return current is null ? pending : pending with { Row = current };
     }
 
     private Applied Apply(PendingRow pending, Bowler? existing)

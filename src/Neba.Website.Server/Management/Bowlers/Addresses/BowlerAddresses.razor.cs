@@ -38,6 +38,8 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
     private enum PanelStatus { Empty, Loading, Loaded, NotFound, Failed }
 
+    private enum PanelFocus { Unchanged, Heading }
+
     private CancellationTokenSource? _listWork;
     private CancellationTokenSource? _panelWork;
     private CancellationTokenSource? _lookupWork;
@@ -147,7 +149,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
             if (Bowler is not null)
             {
-                panel = OpenBowlerAsync(Bowler, focus: _hasShownBowler && !isAutoOpen);
+                panel = OpenBowlerAsync(Bowler, _hasShownBowler && !isAutoOpen ? PanelFocus.Heading : PanelFocus.Unchanged);
             }
         }
 
@@ -170,6 +172,10 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
     private bool IsAtThisPage()
         => string.Equals(
             Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath, BowlerAddressesModule.Route, StringComparison.OrdinalIgnoreCase);
+
+    // False once the person has left the page or opened someone else. Check after an await, before acting on that bowler.
+    private bool IsStillOpen(string bowlerId)
+        => !_isDisposed && IsAtThisPage() && _openBowlerId == bowlerId;
 
     private string PageHref(int page) => BowlerAddressesModule.Href(_filter, page, _openBowlerId);
 
@@ -262,6 +268,11 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
         if (_pageNumber > lastPage)
         {
+            if (!IsAtThisPage())
+            {
+                return;
+            }
+
             _list = null;
             Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, lastPage, Bowler), replace: true);
             return;
@@ -305,13 +316,13 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         _isResending = false;
     }
 
-    private async Task OpenBowlerAsync(string bowlerId, bool focus)
+    private async Task OpenBowlerAsync(string bowlerId, PanelFocus focus)
     {
         ClosePanel();
         var token = Restart(ref _panelWork);
         _openBowlerId = bowlerId;
         _panelStatus = PanelStatus.Loading;
-        _focusPanel = focus;
+        _focusPanel = focus == PanelFocus.Heading;
 
         var result = await Executor.ExecuteAsync(
             "Bowlers", "GetBowlerAddress", ct => BowlersApi.GetBowlerAddressAsync(bowlerId, ct), token);
@@ -352,14 +363,23 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
     {
         if (_openBowlerId is { } bowlerId)
         {
-            await OpenBowlerAsync(bowlerId, focus: true);
+            await OpenBowlerAsync(bowlerId, PanelFocus.Heading);
         }
     }
 
     private async Task ReloadWithNoticeAsync(AddressNotice notice)
     {
+        if (_openBowlerId is not { } bowlerId)
+        {
+            return;
+        }
+
         await ReloadAsync();
-        _notice = notice;
+
+        if (IsStillOpen(bowlerId))
+        {
+            _notice = notice;
+        }
     }
 
     private async Task LookUpAsync(LookUpAddressRequest request)
@@ -393,6 +413,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         _isSaving = true;
         _notice = null;
         var index = IndexOf(bowler.BowlerId);
+        var listAtSave = _listWork;
         var request = new SaveBowlerAddressRequest { BowlerId = bowler.BowlerId, Address = input };
 
         // A save is not cancelled: leaving the bowler must not leave its outcome unknown.
@@ -415,21 +436,32 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             return;
         }
 
-        _isSaving = false;
-
         if (result.IsError)
         {
-            await HandleSaveErrorAsync(result.FirstError, input.MatchToken is not null);
+            _isSaving = false;
+
+            if (result.FirstError.Type == ErrorType.Validation && input.MatchToken is not null)
+            {
+                // The refused match cannot be sent again.
+                ClearLookup();
+            }
+
+            await HandleSaveErrorAsync(result.FirstError);
             return;
         }
 
+        // The form stays locked until the next load replaces it: it still holds the version just saved over.
         _editState = AddressEditState.Clean;
         Toasts.Show("Address saved", bowler.BowlerName + "'s address was saved.", NotifySeverity.Success);
         await LoadCountsAsync();
-        await AdvanceAfterSaveAsync(bowler.BowlerId, index);
+
+        if (IsStillOpen(bowler.BowlerId))
+        {
+            await AdvanceAfterSaveAsync(bowler.BowlerId, index, listAtSave);
+        }
     }
 
-    private async Task HandleSaveErrorAsync(Error error, bool savedMatch)
+    private async Task HandleSaveErrorAsync(Error error)
     {
         switch (error.Type)
         {
@@ -441,12 +473,6 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
                 break;
             case ErrorType.Validation:
                 _notice = new(null, error.Description);
-
-                if (savedMatch)
-                {
-                    ClearLookup();
-                }
-
                 break;
             default:
                 _notice = new(null, "The save may or may not have gone through. Reload to check.", OfferReload: true);
@@ -462,12 +488,21 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         await RefreshAsync();
     }
 
-    private async Task AdvanceAfterSaveAsync(string savedId, int index)
+    private async Task AdvanceAfterSaveAsync(string savedId, int index, CancellationTokenSource? listAtSave)
     {
-        if (index < 0)
+        // A list the person has since changed no longer says who comes next.
+        if (index < 0 || !ReferenceEquals(listAtSave, _listWork))
         {
-            await LoadListAsync();
-            await ReloadAsync();
+            if (index < 0)
+            {
+                await LoadListAsync();
+            }
+
+            if (IsStillOpen(savedId))
+            {
+                await ReloadAsync();
+            }
+
             return;
         }
 
@@ -482,13 +517,20 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             index = int.MaxValue;
         }
 
-        if (token.IsCancellationRequested || _openBowlerId != savedId)
+        if (!IsStillOpen(savedId))
         {
+            return;
+        }
+
+        if (token.IsCancellationRequested)
+        {
+            await ReloadAsync();
             return;
         }
 
         if (result.IsError)
         {
+            _listLoading = false;
             _listFailed = true;
             _list = null;
             await ReloadAsync();
@@ -504,6 +546,17 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         if (target is null && shown.HasNextPage)
         {
             var following = await FetchPageAsync(page + 1, token);
+
+            if (!IsStillOpen(savedId))
+            {
+                return;
+            }
+
+            if (token.IsCancellationRequested)
+            {
+                await ReloadAsync();
+                return;
+            }
 
             if (!following.IsError && following.Value.Items.Count > 0)
             {
@@ -564,7 +617,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             {
                 var result = await FetchPageAsync(page, CancellationToken.None);
 
-                if (_isDisposed || _openBowlerId != bowler.BowlerId)
+                if (!IsStillOpen(bowler.BowlerId))
                 {
                     return;
                 }
@@ -608,26 +661,37 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             "Bowlers", "ResendBowlerAddress", ct => BowlersApi.ResendBowlerAddressAsync(bowler.BowlerId, ct),
             CancellationToken.None);
 
-        if (_isDisposed || _openBowlerId != bowler.BowlerId)
+        if (!IsStillOpen(bowler.BowlerId))
         {
+            return;
+        }
+
+        if (!result.IsError)
+        {
+            // The form stays locked until the reload replaces it.
+            Toasts.Show("Send queued", bowler.BowlerName + "'s address will be sent to the software.", NotifySeverity.Success);
+            await RefreshAsync();
+
+            if (IsStillOpen(bowler.BowlerId))
+            {
+                await ReloadAsync();
+            }
+
             return;
         }
 
         _isResending = false;
 
-        if (!result.IsError)
-        {
-            Toasts.Show("Send queued", bowler.BowlerName + "'s address will be sent to the software.", NotifySeverity.Success);
-            await RefreshAsync();
-            await ReloadAsync();
-            return;
-        }
-
         switch (result.FirstError.Type)
         {
             case ErrorType.Conflict:
                 await RefreshAsync();
-                await ReloadWithNoticeAsync(new(null, result.FirstError.Description));
+
+                if (IsStillOpen(bowler.BowlerId))
+                {
+                    await ReloadWithNoticeAsync(new(null, result.FirstError.Description));
+                }
+
                 break;
             case ErrorType.NotFound:
                 await ShowGoneAsync();

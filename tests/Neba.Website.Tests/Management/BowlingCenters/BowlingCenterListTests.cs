@@ -192,6 +192,25 @@ public sealed class BowlingCenterListTests : IDisposable
         _host.ListCalls.Count.ShouldBe(calls);
     }
 
+    [Fact(DisplayName = "A late answer past the last page should not pull a person who left back")]
+    public async Task Load_ShouldNotNavigate_WhenPersonLeftBeforePastEndAnswer()
+    {
+        // Arrange
+        var past = new TaskCompletionSource<IApiResponse<PaginationResponse<BowlingCenterRecordSummaryResponse>>>();
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        _host.SetupLists((_, _) => past.Task);
+#pragma warning restore VSTHRD003
+        var cut = _host.Render("?page=9");
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo("/management/bowling-centers/701"));
+
+        // Act
+        await cut.InvokeAsync(() => past.SetResult(
+            _host.Responses.Ok(PaginationResponseFactory.Create<BowlingCenterRecordSummaryResponse>([], totalItems: 30, pageNumber: 9))));
+
+        // Assert
+        _host.Navigation.Uri.ShouldEndWith("/management/bowling-centers/701");
+    }
+
     [Fact(DisplayName = "The grid should have its title, help and the module policy, and no unsaved-changes guard")]
     public void Render_ShouldNameParts_WhenShown()
     {
@@ -202,7 +221,7 @@ public sealed class BowlingCenterListTests : IDisposable
         var cut = _host.Render();
 
         // Assert
-        cut.FindComponent<PageTitle>().ShouldNotBeNull();
+        _host.Ctx.Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup.Trim().ShouldBe("Bowling Centers - BowlNEBA");
         cut.FindComponent<ManagementPageHeader>().Instance.HelpDocName.ShouldBe("verify-bowling-center-address");
         cut.FindComponents<DirtyFormGuard>().ShouldBeEmpty();
         typeof(BowlingCenterList)

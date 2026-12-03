@@ -31,7 +31,14 @@ public sealed class BowlingCenter
     /// <summary>
     /// The address of the bowling center. Change it only through <see cref="VerifyAddress"/>.
     /// </summary>
-    public Address Address { get; internal set; } = Address.Empty;
+    [SuppressMessage("Design", "S2292:Trivial properties should be auto-implemented", Justification = "VerifyAddress writes the field, so the property can stay init-only.")]
+    public Address Address
+    {
+        get => _address;
+        init => _address = value;
+    }
+
+    private Address _address = Address.Empty;
 
     /// <summary>
     /// The phone numbers of the bowling center.
@@ -88,7 +95,7 @@ public sealed class BowlingCenter
             return BowlingCenterErrors.AddressCoordinatesRequired;
         }
 
-        Address = address;
+        _address = address;
 
         return Result.Success;
     }

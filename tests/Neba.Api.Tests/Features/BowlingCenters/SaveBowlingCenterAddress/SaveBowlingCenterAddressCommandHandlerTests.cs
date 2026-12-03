@@ -3,7 +3,9 @@ using ErrorOr;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Caching;
 using Neba.Api.Contacts.Domain;
@@ -29,6 +31,7 @@ public sealed class SaveBowlingCenterAddressCommandHandlerTests(AppDbContextFixt
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
+    private readonly FakeLogger<SaveBowlingCenterAddressCommandHandler> _logger = new();
     private readonly FusionCache _cache = new(new FusionCacheOptions());
     private readonly EphemeralDataProtectionProvider _dataProtection = new();
 
@@ -69,7 +72,7 @@ public sealed class SaveBowlingCenterAddressCommandHandlerTests(AppDbContextFixt
         await using var context = fixture.CreateDbContext();
         var handler = new SaveBowlingCenterAddressCommandHandler(
             context, protector ?? CreateProtector(), _cache,
-            NullLogger<SaveBowlingCenterAddressCommandHandler>.Instance);
+            _logger);
 
         return await handler.HandleAsync(command, TestContext.Current.CancellationToken);
     }
@@ -150,6 +153,9 @@ public sealed class SaveBowlingCenterAddressCommandHandlerTests(AppDbContextFixt
             SaveBowlingCenterAddressCommandFactory.Create(version: center.Version), protector.Object);
 
         // Assert
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldContain("changed while its address was being saved");
         result.FirstError.ShouldBe(BowlingCenterErrors.AddressConcurrentChange);
         (await ReadAsync()).Address.Street.ShouldBe("9 Elsewhere Ave");
     }

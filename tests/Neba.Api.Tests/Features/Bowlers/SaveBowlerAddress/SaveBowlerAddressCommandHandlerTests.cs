@@ -2,7 +2,9 @@ using ErrorOr;
 
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.BackgroundJobs;
@@ -28,6 +30,7 @@ public sealed class SaveBowlerAddressCommandHandlerTests(AppDbContextFixture fix
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
+    private readonly FakeLogger<SaveBowlerAddressCommandHandler> _logger = new();
     private readonly List<IDomainEvent> _published = [];
     private readonly Mock<IDomainEventPublisher> _publisher = new(MockBehavior.Strict);
     private readonly Mock<ISoftwareAddressWriteBack> _writeBack = new(MockBehavior.Strict);
@@ -88,7 +91,7 @@ public sealed class SaveBowlerAddressCommandHandlerTests(AppDbContextFixture fix
         await using var context = CreateHandlerContext();
         var handler = new SaveBowlerAddressCommandHandler(
             context, protector ?? CreateProtector(), _writeBack.Object, _clock,
-            NullLogger<SaveBowlerAddressCommandHandler>.Instance);
+            _logger);
 
         return await handler.HandleAsync(command, TestContext.Current.CancellationToken);
     }
@@ -184,6 +187,9 @@ public sealed class SaveBowlerAddressCommandHandlerTests(AppDbContextFixture fix
             SaveBowlerAddressCommandFactory.Create(bowlerId: bowler.Id, version: bowler.Version), protector.Object);
 
         // Assert
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldContain("changed while its address was being saved");
         result.FirstError.ShouldBe(BowlerErrors.AddressConcurrentChange);
         (await ReadAsync(bowler.Id)).Address.ShouldNotBeNull().Street.ShouldBe("9 Elsewhere Ave");
     }

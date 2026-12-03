@@ -55,4 +55,26 @@ public static class BowlerAddressResponseFactory
             IsInSoftware = isInSoftware ?? ValidIsInSoftware,
             Version = version ?? ValidVersion
         };
+
+    internal static IReadOnlyCollection<BowlerAddressResponse> Bogus(int count, Faker faker)
+    {
+        ArgumentNullException.ThrowIfNull(faker);
+        return [.. Enumerable.Range(0, count).Select(_ => Create(
+            bowlerId: new BowlerId(Ulid.BogusString(faker)),
+            bowlerName: $"{faker.Name.LastName()}, {faker.Name.FirstName()}",
+            street: faker.Address.StreetAddress(),
+            city: faker.Address.City(),
+            region: faker.PickRandom(UsState.List.ToArray()).Value,
+            postalCode: faker.Address.ZipCode(),
+            latitude: faker.Address.Latitude(),
+            longitude: faker.Address.Longitude(),
+            version: faker.Random.UInt(1)))];
+    }
+
+    public static IReadOnlyCollection<BowlerAddressResponse> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker();
+        if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
+        return Bogus(count, faker);
+    }
 }

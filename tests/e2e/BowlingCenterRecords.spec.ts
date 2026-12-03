@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
+import { useMockLock } from './mock-lock';
 import {
   MOCK_CENTER_CLOSED, MOCK_CENTER_CONFLICT, MOCK_CENTER_OPEN, MOCK_CENTER_SAVE, MOCK_LOOKUP_PARTIAL,
   MOCK_LOOKUP_UNAVAILABLE, perProjectCertificationNumber,
@@ -7,6 +8,10 @@ import {
 
 const MOCK_API = 'http://localhost:5151';
 const CENTERS_PAGE = '/management/bowling-centers';
+const CENTERS_LIST_PATH = '/bowling-centers/records';
+
+// One test here makes the list fail for every caller of the mock.
+useMockLock('bowling-center-records');
 
 // The sidebar prompt is in AddressUnsavedChanges.spec.ts and the refused save in AddressSaveRefusals.spec.ts. The test
 // here that saves writes only to its own project's center, and puts it back first.
@@ -72,6 +77,24 @@ test.describe('Bowling center grid', () => {
   });
 });
 
+test.describe('Bowling center grid failure', () => {
+  test.afterEach(async ({ page }) => {
+    await page.request.post(`${MOCK_API}/__mock/reset?path=${encodeURIComponent(CENTERS_LIST_PATH)}`);
+  });
+
+  test('a list that fails says so, and Try again loads it', async ({ page }) => {
+    await signIn(page);
+    await page.request.post(`${MOCK_API}/__mock/fail?path=${encodeURIComponent(CENTERS_LIST_PATH)}&status=400`);
+    await gotoInteractive(page, CENTERS_PAGE);
+    await expect(page.getByRole('alert')).toContainText('Bowling centers could not be loaded');
+
+    await page.request.post(`${MOCK_API}/__mock/reset?path=${encodeURIComponent(CENTERS_LIST_PATH)}`);
+    await page.getByRole('button', { name: 'Try again' }).click();
+
+    await expect(page.getByRole('link', { name: 'Birchwood Lanes' })).toBeVisible();
+  });
+});
+
 test.describe('Bowling center record', () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -110,6 +133,17 @@ test.describe('Bowling center record', () => {
       await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveAttribute('aria-disabled', 'true');
     });
   }
+
+  test('a lookup with no street says so under the field and offers no matches', async ({ page }) => {
+    await openRecord(page, MOCK_CENTER_OPEN);
+    await checkAddress(page);
+
+    await typeStreet(page, '');
+    await lookUp(page);
+
+    await expect(page.locator('#center-street-error')).toHaveText('Enter a street.');
+    await expect(page.getByRole('radio')).toHaveCount(0);
+  });
 
   test('a conflict reloads the record and closes the matches', async ({ page }) => {
     await openRecord(page, MOCK_CENTER_CONFLICT);

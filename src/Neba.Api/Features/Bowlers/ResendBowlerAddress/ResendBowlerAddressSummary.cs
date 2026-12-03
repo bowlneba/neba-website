@@ -10,6 +10,8 @@ internal sealed class ResendBowlerAddressSummary
         Summary = "Sends a bowler's address to the management software again.";
         Description = "Queues a failed or stale send again. Requires the Bowlers.VerifyAddresses permission.";
 
+        ExampleRequest = new ResendBowlerAddressRequest { BowlerId = "01000000000000000000000001" };
+
         Response(202, "Send queued.");
         Response(400, "The bowler ID is not a ULID.");
         Response(401, "No valid bearer token provided.");

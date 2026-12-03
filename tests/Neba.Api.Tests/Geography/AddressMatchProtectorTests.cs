@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
@@ -112,7 +113,10 @@ public sealed class AddressMatchProtectorTests
 
         // Assert
         result.FirstError.ShouldBe(AddressErrors.MatchNotValid);
-        _logger.Collector.GetSnapshot().ShouldHaveSingleItem().Exception.ShouldBeNull();
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Warning);
+        record.Message.ShouldStartWith("An address match token was rejected (");
+        record.Exception.ShouldBeNull();
     }
 
     [Fact(DisplayName = "A token protected for another purpose should be refused")]
@@ -123,6 +127,23 @@ public sealed class AddressMatchProtectorTests
 
         // Act
         var result = CreateProtector().Unprotect(foreign);
+
+        // Assert
+        result.FirstError.ShouldBe(AddressErrors.MatchNotValid);
+    }
+
+    [Theory(DisplayName = "A readable token that does not hold a usable address should be refused")]
+    [InlineData("null", TestDisplayName = "Null payload")]
+    [InlineData("""{"Street":"123 Main St","City":"Hartford","Region":"CT","Country":"MX","PostalCode":"06103","Latitude":41.7,"Longitude":-72.6,"ExpiresAt":"2099-01-01T00:00:00Z"}""", TestDisplayName = "Unknown country")]
+    [InlineData("""{"Street":"123 Main St","City":"Hartford","Region":"CT","Country":"US","PostalCode":"06103","Latitude":141.7,"Longitude":-72.6,"ExpiresAt":"2099-01-01T00:00:00Z"}""", TestDisplayName = "Bad coordinates")]
+    [InlineData("""{"Street":"","City":"Hartford","Region":"CT","Country":"US","PostalCode":"06103","Latitude":41.7,"Longitude":-72.6,"ExpiresAt":"2099-01-01T00:00:00Z"}""", TestDisplayName = "Invalid address")]
+    public void Unprotect_ShouldRefuseUnusablePayload(string payload)
+    {
+        // Arrange
+        var token = _dataProtection.CreateProtector(AddressMatchProtector.Purpose).Protect(payload);
+
+        // Act
+        var result = CreateProtector().Unprotect(token);
 
         // Assert
         result.FirstError.ShouldBe(AddressErrors.MatchNotValid);

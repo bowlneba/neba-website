@@ -15,7 +15,7 @@ internal sealed class ListBowlerAddressesQueryHandler(AppDbContext appDbContext,
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            bowlers = bowlers.WhereNameContains(query.Search, includeLastFirst: true);
+            bowlers = bowlers.WhereNameOrListNameContains(query.Search);
         }
 
         var matching = bowlers
