@@ -1,0 +1,8 @@
+﻿{
+  Unverified: 120,
+  NoAddress: 40,
+  CannotBeVerified: 3,
+  NotSent: 2,
+  Verified: 2500,
+  All: 2663
+}

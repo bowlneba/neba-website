@@ -10,39 +10,13 @@ internal sealed class SearchBowlersQueryHandler(AppDbContext appDbContext)
 {
     internal const int MaxResults = 20;
 
-    // Said out loud in the query so the escaping below does not depend on the database's default.
-    private const string EscapeCharacter = "\\";
-
     public async Task<IReadOnlyCollection<BowlerSearchSummary>> HandleAsync(
         SearchBowlersQuery query, CancellationToken cancellationToken)
-    {
-        // Escape the LIKE wildcards so "%" or "_" in the text match themselves.
-        var pattern = "%"
-            + query.Name.Trim().Replace("\\", "\\\\", StringComparison.Ordinal)
-                .Replace("%", "\\%", StringComparison.Ordinal)
-                .Replace("_", "\\_", StringComparison.Ordinal)
-            + "%";
-
-        // A bowler is found by "first last" or by "nickname last", the name the public pages show,
-        // followed by the suffix if any, with or without the comma ("Smith, Jr." or "Smith Jr").
-        return await appDbContext.Bowlers
+        => await appDbContext.Bowlers
             .AsNoTracking()
             // Deceased bowlers cannot be picked (docs/learnings/backend.md, "Deceased bowlers").
             .Where(bowler => !bowler.IsDeceased)
-            .Where(bowler =>
-                EF.Functions.ILike(
-                    bowler.Name.FirstName + " " + bowler.Name.LastName
-                    + (bowler.Name.Suffix == null ? "" : ", " + (string)(object)bowler.Name.Suffix), pattern, EscapeCharacter)
-                || EF.Functions.ILike(
-                    bowler.Name.FirstName + " " + bowler.Name.LastName
-                    + (bowler.Name.Suffix == null ? "" : " " + (string)(object)bowler.Name.Suffix), pattern, EscapeCharacter)
-                || (bowler.Name.Nickname != null
-                    && (EF.Functions.ILike(
-                            bowler.Name.Nickname + " " + bowler.Name.LastName
-                            + (bowler.Name.Suffix == null ? "" : ", " + (string)(object)bowler.Name.Suffix), pattern, EscapeCharacter)
-                        || EF.Functions.ILike(
-                            bowler.Name.Nickname + " " + bowler.Name.LastName
-                            + (bowler.Name.Suffix == null ? "" : " " + (string)(object)bowler.Name.Suffix), pattern, EscapeCharacter))))
+            .WhereNameContains(query.Name, includeLastFirst: false)
             .OrderBy(bowler => bowler.Name.LastName)
             .ThenBy(bowler => bowler.Name.FirstName)
             .Take(MaxResults)
@@ -53,5 +27,4 @@ internal sealed class SearchBowlersQueryHandler(AppDbContext appDbContext)
                 UsbcId = bowler.UsbcId
             })
             .ToListAsync(cancellationToken);
-    }
 }

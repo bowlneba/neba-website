@@ -1,4 +1,7 @@
+using Neba.Api.Contracts.Bowlers.GetBowlerAddress;
+using Neba.Api.Contracts.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Contracts.Bowlers.GetBowlerTitles;
+using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
 using Neba.Api.Contracts.Bowlers.SearchBowlers;
 
 using Refit;
@@ -29,4 +32,21 @@ public interface IBowlersApi
     Task<IApiResponse<CollectionResponse<BowlerSearchResponse>>> SearchBowlersAsync(
         string name,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Lists living bowlers by address state. Requires Bowlers.ViewAddresses.</summary>
+    [Get("/bowlers/addresses")]
+    Task<IApiResponse<PaginationResponse<BowlerAddressListItemResponse>>> ListBowlerAddressesAsync(
+        string? filter = null,
+        string? search = null,
+        int page = 1,
+        int pageSize = 25,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Counts living bowlers by address state. Requires Bowlers.ViewAddresses.</summary>
+    [Get("/bowlers/addresses/counts")]
+    Task<IApiResponse<BowlerAddressCountsResponse>> GetBowlerAddressCountsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Gets one living bowler's address. Requires Bowlers.ViewAddresses.</summary>
+    [Get("/bowlers/{bowlerId}/address")]
+    Task<IApiResponse<BowlerAddressResponse>> GetBowlerAddressAsync(string bowlerId, CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,17 @@
+﻿{
+  BowlerId: 01F1PFGG0M4YVJ5HPFYFF0E8RK,
+  BowlerName: Ratke, Margaret,
+  Street: 0561 Alec Ford,
+  Unit: Apt. 164,
+  City: Maryseport,
+  Region: GA,
+  Country: US,
+  PostalCode: 06682,
+  Latitude: -73.2711,
+  Longitude: 112.4509,
+  CannotBeVerified: false,
+  IsNotSent: false,
+  CanRetrySend: false,
+  IsInSoftware: true,
+  Version: 11584
+}

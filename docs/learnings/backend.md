@@ -136,7 +136,7 @@ Confirmed and fixed for `Sponsor.PhoneNumbers`, `Sponsor.TournamentsSponsored`, 
 
 ### Deceased bowlers
 
-`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it, and applies it even when it rejects the row's name (`ApplyLegacyDeceasedMark`). The website returns no address, email or mark from any endpoint (`BowlerContactExposureTests`). A staff-only read may say that a bowler cannot be chosen, without the reason.
+`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it, and applies it even when it rejects the row's name (`ApplyLegacyDeceasedMark`). The website returns no email or deceased mark from any endpoint, and no bowler address except from the address endpoints behind `Bowlers.ViewAddresses` (`BowlerContactExposureTests` lists the allowed type and property pairs). A staff-only read may say that a bowler cannot be chosen, without the reason.
 
 Every new bowler search or picker must decide whether deceased bowlers come back. Filter by name in the query (`.Where(bowler => !bowler.IsDeceased)`). Do not add a global EF query filter: it would drop deceased bowlers from results, titles and the Hall of Fame. Do not add an `includeDeceased` option to a public endpoint: it would let anyone learn who has died. A future admin search that must show them gets its own protected route.
 
@@ -152,7 +152,10 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | Series advancement (`ReadForTournamentsAsync`, `ReadHistoricalAsync`) | Yes | None: history |
 | Season stats, champions, bowler titles, Hall of Fame, every other `/legacy` and stats job | Yes | None: history, matched by legacy ID |
 | Future: add a Hall of Famer on the website | Yes | Own protected route |
-| Future: #295 address check, #304 not renewed | No | A region-only address can never be verified or renewed |
+| `ListBowlerAddresses`, `GetBowlerAddressCounts` (behind `Bowlers.ViewAddresses`) | No | Filtered in `BowlerAddressPredicates.ClassifyAddresses` |
+| `GetBowlerAddress` | No | 404, the same as an unknown bowler |
+| `SendBowlerAddressToSoftware` job | No | Stops; also refuses a row the Software marks deceased |
+| Future: #304 not renewed | No | A region-only address can never be renewed |
 | Future: #297 1099 | Left out | List them with the reason |
 
 Date of birth stays on a deceased bowler: the Senior, Super Senior and Youth Bowler of the Year races compute age from it for every past season.
@@ -214,6 +217,13 @@ The website reads the Software's database. It writes there rarely, and only thro
 - Run the script on every copy of the database too, such as one staging uses.
 - Remove a grant when the code that needed it goes away. Use `REVOKE`. A `DENY` on the schema overrides the column grants.
 - Check the result with `sys.database_permissions`, `sys.database_role_members`, and `HAS_PERMS_BY_NAME` under `EXECUTE AS USER`. Test at least one column the login must not touch.
+
+## Address verification
+
+- Coordinates are trusted only from the protected match token (`IAddressMatchProtector`, one hour). Never accept coordinates from a request.
+- Addresses never appear in URLs, logs, telemetry or alerts. Audit stores non-GET bodies, so mark address and token properties in those contracts `[PrivateData]` (`[PersonalData]` keeps the first character). Validation messages never repeat a value.
+- Every address response uses `NoStorePreProcessor<TRequest>`.
+- An unavailable lookup answers 200 with `isAvailable: false`, so nothing retries it.
 
 ## ULID validation
 

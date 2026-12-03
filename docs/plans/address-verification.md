@@ -117,7 +117,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 6. Add the Software write login settings
 - [x] 7. Send verified bowler addresses to the Software
 - [x] 8. Add bowler and center address permissions
-- [ ] 9. Add bowler address read endpoints
+- [x] 9. Add bowler address read endpoints
 - [ ] 10. Add bowling center record endpoints
 - [ ] 11. Add the address lookup endpoint
 - [ ] 12. Add bowler address save and resend endpoints
@@ -15424,7 +15424,7 @@ All commits go on branch `295-feature-address-verification-for-bowlers-and-bowli
     Both forms call it before they can save. Files: `Features/AddressLookups/`, its contracts and `IAddressLookupsApi`, `AddressRegions.cs`, factories. Tests: group D for lookup, `AddressRegionsTests`, lookup cases in `AddressContractRedactionTests`.
 
 12. **Add bowler address save and resend endpoints**
-    The first way to change an address from the website; the sync rule and job are already in place. Files: `SaveBowlerAddress/`, `ResendBowlerAddress/`, `BowlerAddressResultSender.cs`, `BowlerAddressSaving.cs`, contracts, `IBowlersApi` methods, factories. Tests: group D for these, redaction and exposure additions.
+    The first way to change an address from the website; the sync rule and job are already in place. Files: `SaveBowlerAddress/`, `ResendBowlerAddress/`, `BowlerAddressResultSender.cs`, `BowlerAddressSaving.cs`, contracts, `IBowlersApi` methods, factories. Tests: group D for these, redaction and exposure additions. Also add the `SaveBowlerAddressRequest.Address` allowance to `BowlerContactExposureTests`, the save and resend methods to `IBowlersApi`, and the `SaveBowlerAddress`/`ResendBowlerAddress` row to the deceased table in `docs/learnings/backend.md` (commit 9 added only the read rows).
 
 13. **Add the bowling center address save endpoint**
     Includes the cache tag so public pages show the new address. Files: `SaveBowlingCenterAddress/`, `BowlingCenter.cs` and `BowlingCenterErrors.cs` (US-only rule), `CacheDescriptors.cs` (bowling centers tag), the two tournament query tests, contracts, factories, `docs/learnings/backend.md`. Tests: group D for this, `AddressProblemContentTypeTests` (it needs both save endpoints).
