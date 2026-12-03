@@ -2,9 +2,9 @@ using System.Net.Mime;
 
 using FastEndpoints;
 
-using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
-using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts;
+using Neba.Api.Contracts.Bowlers;
+using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
 
 namespace Neba.Api.Features.Bowlers.ListBowlerAddresses;
 

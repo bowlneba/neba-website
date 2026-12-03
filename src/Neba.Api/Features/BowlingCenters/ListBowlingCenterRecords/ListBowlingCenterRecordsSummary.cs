@@ -2,8 +2,8 @@ using System.Net.Mime;
 
 using FastEndpoints;
 
-using Neba.Api.Contracts.BowlingCenters.ListBowlingCenterRecords;
 using Neba.Api.Contracts;
+using Neba.Api.Contracts.BowlingCenters.ListBowlingCenterRecords;
 
 namespace Neba.Api.Features.BowlingCenters.ListBowlingCenterRecords;
 
