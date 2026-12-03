@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Neba.Api.Auditing;
 using Neba.Api.Contracts.AddressLookups.LookUpAddress;
 using Neba.Api.Contracts.Bowlers.SaveBowlerAddress;
+using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterAddress;
 using Neba.Api.Contracts.Compliance;
 using Neba.Api.Features.AddressLookups.LookUpAddress;
 using Neba.Api.Features.Bowlers.SaveBowlerAddress;
@@ -34,6 +35,8 @@ public sealed class AddressContractRedactionTests
     [InlineData(typeof(SaveBowlerAddressRequest), "Address,BowlerId", TestDisplayName = "Bowler save request")]
     [InlineData(typeof(SaveBowlerAddressInput), "CannotBeVerified,Typed,Version", TestDisplayName = "Bowler save input")]
     [InlineData(typeof(TypedAddressInput), "", TestDisplayName = "Typed address")]
+    [InlineData(typeof(SaveBowlingCenterAddressRequest), "Address,CertificationNumber", TestDisplayName = "Center save request")]
+    [InlineData(typeof(SaveBowlingCenterAddressInput), "Version", TestDisplayName = "Center save input")]
     public void Contract_ShouldLeaveOnlyTheseUnclassified(Type contract, string allowed)
     {
         // Arrange

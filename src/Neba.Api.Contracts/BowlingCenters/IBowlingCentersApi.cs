@@ -2,6 +2,7 @@
 using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
 using Neba.Api.Contracts.BowlingCenters.ListBowlingCenterRecords;
 using Neba.Api.Contracts.BowlingCenters.ListBowlingCenters;
+using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterAddress;
 
 using Refit;
 
@@ -36,4 +37,9 @@ public interface IBowlingCentersApi
     [Get("/bowling-centers/records/{certificationNumber}")]
     Task<IApiResponse<BowlingCenterRecordResponse>> GetBowlingCenterRecordAsync(
         string certificationNumber, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves a bowling center's address. Requires BowlingCenters.VerifyAddress.</summary>
+    [Put("/bowling-centers/{certificationNumber}/address")]
+    Task<IApiResponse> SaveBowlingCenterAddressAsync(
+        string certificationNumber, SaveBowlingCenterAddressRequest request, CancellationToken cancellationToken = default);
 }

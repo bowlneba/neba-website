@@ -415,7 +415,8 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"{Tag}:{seasonId}:list:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission)}",
-                Tags = ["neba", Tag, $"{Tag}:{seasonId}"]
+                // The bowling centers tag, because it embeds each host center's city and state.
+                Tags = ["neba", Tag, $"{Tag}:{seasonId}", "neba:bowling-centers"]
             };
 
         /// <summary>
@@ -440,7 +441,8 @@ public static class CacheDescriptors
             => new()
             {
                 Key = $"{Tag}:{id}:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission)}",
-                Tags = ["neba", Tag, $"{Tag}:{id}"]
+                // The bowling centers tag, because it embeds the host center's city and state.
+                Tags = ["neba", Tag, $"{Tag}:{id}", "neba:bowling-centers"]
             };
 
         /// <summary>

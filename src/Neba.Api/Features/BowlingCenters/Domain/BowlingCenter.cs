@@ -73,10 +73,15 @@ public sealed class BowlingCenter
     /// <summary>Gets the row version used to refuse a save based on an old read. Set by the database.</summary>
     public uint Version { get; private set; }
 
-    /// <summary>Replaces the address with a map match. A center must always have coordinates.</summary>
+    /// <summary>Replaces the address with a US map match. A center must always have coordinates.</summary>
     internal ErrorOr<Success> VerifyAddress(Address address)
     {
         ArgumentNullException.ThrowIfNull(address);
+
+        if (address.Country != Country.UnitedStates)
+        {
+            return BowlingCenterErrors.AddressMustBeInUnitedStates;
+        }
 
         if (address.Coordinates is null)
         {

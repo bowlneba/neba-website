@@ -58,4 +58,23 @@ public sealed class BowlingCenterTests
         result.FirstError.ShouldBe(BowlingCenterErrors.AddressCoordinatesRequired);
         bowlingCenter.Address.ShouldBe(current);
     }
+
+    [Theory(DisplayName = "VerifyAddress should refuse an address outside the United States")]
+    [InlineData(true, TestDisplayName = "With coordinates")]
+    [InlineData(false, TestDisplayName = "Without coordinates")]
+    public void VerifyAddress_ShouldFail_WhenAddressIsNotInUnitedStates(bool hasCoordinates)
+    {
+        // Arrange
+        var bowlingCenter = BowlingCenterFactory.Create();
+        var current = bowlingCenter.Address;
+        var canadian = AddressFactory.CreateCanadianAddress(
+            coordinates: hasCoordinates ? AddressFactory.ValidCoordinates : null);
+
+        // Act
+        var result = bowlingCenter.VerifyAddress(canadian);
+
+        // Assert
+        result.FirstError.ShouldBe(BowlingCenterErrors.AddressMustBeInUnitedStates);
+        bowlingCenter.Address.ShouldBe(current);
+    }
 }

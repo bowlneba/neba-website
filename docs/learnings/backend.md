@@ -225,6 +225,7 @@ The website reads the Software's database. It writes there rarely, and only thro
 - Addresses never appear in URLs, logs, telemetry or alerts. Audit stores non-GET bodies, so mark address and token properties in those contracts `[PrivateData]` (`[PersonalData]` keeps the first character). Validation messages never repeat a value.
 - Every address response uses `NoStorePreProcessor<TRequest>`.
 - An unavailable lookup answers 200 with `isAvailable: false`, so nothing retries it.
+- A read that embeds a bowling center's address carries the `neba:bowling-centers` cache tag; the center address save evicts only that tag.
 
 ## ULID validation
 

@@ -22,4 +22,9 @@ internal static class BowlingCenterErrors
         Error.Validation(
             code: "BowlingCenter.Address.CoordinatesRequired",
             description: "A bowling center address needs coordinates.");
+
+    public static readonly Error AddressMustBeInUnitedStates =
+        Error.Validation(
+            code: "BowlingCenter.Address.MustBeInUnitedStates",
+            description: "A bowling center address must be in the United States.");
 }
