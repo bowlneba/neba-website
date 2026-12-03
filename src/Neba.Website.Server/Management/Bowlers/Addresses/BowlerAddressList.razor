@@ -1,0 +1,176 @@
+@using Neba.Api.Contracts
+@using Neba.Api.Contracts.Bowlers
+@using Neba.Api.Contracts.Bowlers.GetBowlerAddressCounts
+@using Neba.Api.Contracts.Bowlers.ListBowlerAddresses
+@implements IDisposable
+
+<div class="list-filters">
+    <input type="search" class="neba-input" aria-label="Search by name" placeholder="Search by name" autocomplete="off"
+           @bind="_term" @bind:event="oninput" @bind:after="DebounceAsync" />
+    <select class="neba-select" aria-label="Show" @bind:get="Filter" @bind:set="ChangeFilterAsync">
+        <option value="@BowlerAddressFilterValues.Unverified">@Label("Unverified", Counts?.Unverified)</option>
+        <option value="@BowlerAddressFilterValues.NoAddress">@Label("No address", Counts?.NoAddress)</option>
+        <option value="@BowlerAddressFilterValues.CannotBeVerified">@Label("Can't be verified", Counts?.CannotBeVerified)</option>
+        <option value="@BowlerAddressFilterValues.NotSent">@Label("Not sent to the software", Counts?.NotSent)</option>
+        <option value="@BowlerAddressFilterValues.Verified">@Label("Verified", Counts?.Verified)</option>
+        <option value="@BowlerAddressFilterValues.All">@Label("All", Counts?.All)</option>
+    </select>
+</div>
+
+<div class="list-rows" aria-busy="@(IsLoading ? "true" : "false")">
+    <DelayedSkeleton IsLoading="@(IsLoading && Result is null)" Label="Loading bowlers">
+        <Skeleton><div class="list-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="8" /></div></Skeleton>
+        <ChildContent>
+            @if (LoadFailed)
+            {
+                <div class="list-pad" role="alert">
+                    <p>The bowlers could not be loaded.</p>
+                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnRetry">Try again</button>
+                </div>
+            }
+            else if (Result is { Items.Count: 0 })
+            {
+                <p class="list-pad mgmt-muted">@EmptyText</p>
+            }
+            else if (Result is not null)
+            {
+                @foreach (var item in Result.Items)
+                {
+                    <a @key="item.BowlerId" class="list-row" href="@RowHref(item.BowlerId)"
+                       aria-current="@(item.BowlerId == OpenBowlerId ? "true" : null)">
+                        <b>@item.BowlerName</b>
+                        @if (!string.IsNullOrWhiteSpace(item.UsbcId))
+                        {
+                            <span class="mgmt-usbc"><span class="sr-only">USBC ID </span>@item.UsbcId</span>
+                        }
+                        <span>@Place(item)</span>
+                        @if (Reason(item) is { } reason)
+                        {
+                            <small>@reason</small>
+                        }
+                    </a>
+                }
+            }
+        </ChildContent>
+    </DelayedSkeleton>
+</div>
+
+<div class="list-pager">
+    <ManagementPager PageNumber="@(Result?.PageNumber ?? 1)" PageSize="@(Result?.PageSize ?? 25)"
+                     TotalItems="@(Result?.TotalItems ?? 0)" PageHref="@PageHref" AriaLabel="Bowler pages" />
+</div>
+
+@code {
+    private CancellationTokenSource? _debounce;
+    private string _term = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Filter { get; set; } = BowlerAddressFilterValues.Unverified;
+
+    [Parameter]
+    public BowlerAddressCountsResponse? Counts { get; set; }
+
+    [Parameter, EditorRequired]
+    public PaginationResponse<BowlerAddressListItemResponse>? Result { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public bool LoadFailed { get; set; }
+
+    [Parameter]
+    public bool IsSearching { get; set; }
+
+    [Parameter]
+    public string? OpenBowlerId { get; set; }
+
+    [Parameter]
+    public int DebounceMilliseconds { get; set; } = 300;
+
+    [Parameter, EditorRequired]
+    public Func<int, string> PageHref { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<string, string> RowHref { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnFilterChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnSearch { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRetry { get; set; }
+
+    private string EmptyText
+    {
+        get
+        {
+            var isWorkQueue = Filter == BowlerAddressFilterValues.Unverified || Filter == BowlerAddressFilterValues.NotSent;
+            return isWorkQueue && !IsSearching ? "Nothing is waiting." : "No bowlers match.";
+        }
+    }
+
+    private static string Label(string name, int? count)
+        => count is { } value ? name + " (" + value.ToString("N0", DisplayCulture.English) + ")" : name;
+
+    private static string Place(BowlerAddressListItemResponse item)
+    {
+        if (string.IsNullOrWhiteSpace(item.City))
+        {
+            return "No city";
+        }
+
+        return string.IsNullOrWhiteSpace(item.Region) ? item.City : item.City + ", " + item.Region;
+    }
+
+    private static string? Reason(BowlerAddressListItemResponse item)
+    {
+        if (!item.IsNotSent)
+        {
+            return null;
+        }
+
+        return item.SoftwareSendStatus switch
+        {
+            "Failed" => "Sending failed",
+            "TooLong" => "Too long for the software",
+            "ChangedInSoftware" => "Changed in the software",
+            "Pending" => "The send did not run",
+            _ => null,
+        };
+    }
+
+    private Task ChangeFilterAsync(string filter) => OnFilterChanged.InvokeAsync(filter);
+
+    private async Task DebounceAsync()
+    {
+        CancelDebounce();
+
+        if (DebounceMilliseconds > 0)
+        {
+            var debounce = _debounce = new CancellationTokenSource();
+
+            try
+            {
+                await Task.Delay(DebounceMilliseconds, debounce.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return; // A newer keystroke replaced this search.
+            }
+        }
+
+        await OnSearch.InvokeAsync(_term);
+    }
+
+    private void CancelDebounce()
+    {
+        _debounce?.Cancel();
+        _debounce?.Dispose();
+        _debounce = null;
+    }
+
+    public void Dispose() => CancelDebounce();
+}

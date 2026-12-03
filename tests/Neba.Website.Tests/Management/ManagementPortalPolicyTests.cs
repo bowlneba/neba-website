@@ -32,6 +32,21 @@ public sealed class ManagementPortalPolicyTests
             permissions.Select(permission => new Claim(Permissions.ClaimType, permission.Value)),
             signedIn ? "Test" : null));
 
+    [Fact(DisplayName = "The portal should register the Addresses source for Home, one per request")]
+    public void AddManagementPortal_ShouldRegisterAddressSource_WhenCalled()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddManagementPortal(new HostingEnvironment { EnvironmentName = Environments.Production });
+
+        // Assert
+        var source = services.Where(service => service.ServiceType == typeof(IWaitingWorkSource)).ShouldHaveSingleItem();
+        source.ImplementationType.ShouldBe(typeof(Neba.Website.Server.Management.Bowlers.Addresses.BowlerAddressWaitingWork));
+        source.Lifetime.ShouldBe(ServiceLifetime.Scoped);
+    }
+
     [Fact(DisplayName = "A person with one module's permission should pass")]
     public async Task AccessPolicy_ShouldPass_WhenPersonHasOneModule()
     {

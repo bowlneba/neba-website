@@ -1,0 +1,669 @@
+using ErrorOr;
+
+using Humanizer;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.WebUtilities;
+
+using Neba.Api.Contracts;
+using Neba.Api.Contracts.AddressLookups;
+using Neba.Api.Contracts.AddressLookups.LookUpAddress;
+using Neba.Api.Contracts.Bowlers;
+using Neba.Api.Contracts.Bowlers.GetBowlerAddress;
+using Neba.Api.Contracts.Bowlers.GetBowlerAddressCounts;
+using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
+using Neba.Api.Contracts.Bowlers.SaveBowlerAddress;
+using Neba.Api.Contracts.Security;
+using Neba.Website.Server.Management.AddressChecking;
+using Neba.Website.Server.Notifications;
+using Neba.Website.Server.ReferenceData;
+using Neba.Website.Server.Services;
+using Neba.Website.Server.Time;
+
+namespace Neba.Website.Server.Management.Bowlers.Addresses;
+
+/// <summary>Bowlers &gt; Addresses: the list of bowlers and the one open beside it.</summary>
+public sealed partial class BowlerAddresses : ComponentBase, IDisposable
+{
+    private const int PageSize = 25;
+
+    private static readonly string[] Filters =
+    [
+        BowlerAddressFilterValues.Unverified, BowlerAddressFilterValues.NoAddress,
+        BowlerAddressFilterValues.CannotBeVerified, BowlerAddressFilterValues.NotSent,
+        BowlerAddressFilterValues.Verified, BowlerAddressFilterValues.All,
+    ];
+
+    private enum PanelStatus { Empty, Loading, Loaded, NotFound, Failed }
+
+    private CancellationTokenSource? _listWork;
+    private CancellationTokenSource? _panelWork;
+    private CancellationTokenSource? _lookupWork;
+    private bool _isDisposed;
+
+    private bool _canVerify;
+    private string _filter = BowlerAddressFilterValues.Unverified;
+    private int _pageNumber = 1;
+    private string _search = string.Empty;
+    private (string Filter, int Page)? _loaded;
+    private PaginationResponse<BowlerAddressListItemResponse>? _list;
+    private bool _listLoading = true;
+    private bool _listFailed;
+    private BowlerAddressCountsResponse? _counts;
+
+    private IReadOnlyList<RegionOption>? _usStates;
+    private IReadOnlyList<RegionOption>? _provinces;
+    private bool _regionsFailed;
+
+    private string? _openBowlerId;
+    private string? _autoOpenedId;
+    private bool _hasShownBowler;
+    private BowlerAddressResponse? _bowler;
+    private DateTimeOffset? _sendStatusLocal;
+    private PanelStatus _panelStatus;
+    private int _panelKey;
+    private bool _focusPanel;
+    private AddressLookupState _lookup = AddressLookupState.NotRun;
+    private AddressEditState _editState;
+    private AddressNotice? _notice;
+    private bool _isSaving;
+    private bool _isResending;
+
+    [Inject] private ApiExecutor Executor { get; set; } = default!;
+    [Inject] private IBowlersApi BowlersApi { get; set; } = default!;
+    [Inject] private IAddressLookupsApi LookupsApi { get; set; } = default!;
+    [Inject] private IReferenceDataService ReferenceData { get; set; } = default!;
+    [Inject] private IClientTimeZoneService TimeZone { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Authentication { get; set; } = default!;
+    [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+
+    /// <summary>Which list is shown.</summary>
+    [SupplyParameterFromQuery(Name = "filter")]
+    public string? Filter { get; set; }
+
+    /// <summary>The page of that list.</summary>
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    /// <summary>The open bowler.</summary>
+    [SupplyParameterFromQuery(Name = "bowler")]
+    public string? Bowler { get; set; }
+
+    /// <summary>How long typing must pause before the list is searched.</summary>
+    [Parameter]
+    public int SearchDebounceMilliseconds { get; set; } = 300;
+
+    private string? HeaderText
+    {
+        get
+        {
+            if (_counts is null)
+            {
+                return null;
+            }
+
+            return "bowler address".ToQuantity(_counts.Unverified, "N0", DisplayCulture.English)
+                + (_counts.Unverified == 1 ? " is not verified" : " are not verified");
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await Authentication.GetAuthenticationStateAsync();
+        var result = await Authorization.AuthorizeAsync(state.User, Permissions.VerifyBowlerAddresses.PolicyName);
+        _canVerify = result.Succeeded;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        // On the way to another portal page, this one still hears the new address, with no bowler in it.
+        if (!IsAtThisPage())
+        {
+            return;
+        }
+
+        var filter = Filter is not null && Filters.Contains(Filter, StringComparer.Ordinal)
+            ? Filter
+            : BowlerAddressFilterValues.Unverified;
+        var page = Page is > 0 ? Page.Value : 1;
+        var listChanged = _loaded != (filter, page);
+        _filter = filter;
+        _pageNumber = page;
+
+        var panel = Task.CompletedTask;
+
+        if (!string.Equals(Bowler, _openBowlerId, StringComparison.Ordinal))
+        {
+            // The person has already left the open bowler, so nothing of theirs is left to guard.
+            var isAutoOpen = Bowler is not null && Bowler == _autoOpenedId;
+            _autoOpenedId = null;
+            ClosePanel();
+
+            if (Bowler is not null)
+            {
+                panel = OpenBowlerAsync(Bowler, focus: _hasShownBowler && !isAutoOpen);
+            }
+        }
+
+        var list = listChanged ? LoadListAsync() : Task.CompletedTask;
+
+        await Task.WhenAll(panel, list);
+        OpenFirstWhenNoneChosen();
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Task.WhenAll(LoadCountsAsync(), LoadRegionsAsync());
+            StateHasChanged();
+        }
+    }
+
+    private bool IsAtThisPage()
+        => string.Equals(
+            Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath, BowlerAddressesModule.Route, StringComparison.OrdinalIgnoreCase);
+
+    private string PageHref(int page) => BowlerAddressesModule.Href(_filter, page, _openBowlerId);
+
+    private string RowHref(string bowlerId) => BowlerAddressesModule.Href(_filter, _pageNumber, bowlerId);
+
+    private void ChangeFilter(string filter) => Navigation.NavigateTo(BowlerAddressesModule.Href(filter));
+
+    // The guard asks this at the moment of a navigation. Its IsDirty parameter is only as new as the last render, and a
+    // save or skip that then navigates has not rendered yet.
+    private bool PassesGuard(Uri target)
+        => _editState == AddressEditState.Clean || KeepsOpenBowler(target);
+
+    private bool KeepsOpenBowler(Uri target)
+        => _openBowlerId is not null
+            && string.Equals(target.AbsolutePath, BowlerAddressesModule.Route, StringComparison.OrdinalIgnoreCase)
+            && QueryHelpers.ParseQuery(target.Query).TryGetValue("bowler", out var bowler)
+            && string.Equals(bowler.ToString(), _openBowlerId, StringComparison.Ordinal);
+
+    private async Task SearchAsync(string term)
+    {
+        _search = term.Trim();
+
+        if (_pageNumber != 1)
+        {
+            Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, 1, _openBowlerId), replace: true);
+            return;
+        }
+
+        await LoadListAsync();
+        OpenFirstWhenNoneChosen();
+    }
+
+    private async Task RetryListAsync()
+    {
+        await LoadListAsync();
+        OpenFirstWhenNoneChosen();
+    }
+
+    private void OpenFirstWhenNoneChosen()
+    {
+        if (_isDisposed || !IsAtThisPage() || Bowler is not null || _listLoading || _list?.Items.FirstOrDefault() is not { } first)
+        {
+            return;
+        }
+
+        _autoOpenedId = first.BowlerId;
+        Navigation.NavigateTo(RowHref(first.BowlerId), replace: true);
+    }
+
+    private Task<ErrorOr<PaginationResponse<BowlerAddressListItemResponse>>> FetchPageAsync(int page, CancellationToken token)
+    {
+        var filter = _filter;
+        var search = _search.Length == 0 ? null : _search;
+
+        return Executor.ExecuteAsync(
+            "Bowlers", "ListBowlerAddresses",
+            ct => BowlersApi.ListBowlerAddressesAsync(filter, search, page, PageSize, ct), token);
+    }
+
+    private async Task LoadListAsync()
+    {
+        var token = Restart(ref _listWork);
+
+        if (_loaded is { } prior && prior.Filter != _filter)
+        {
+            _list = null;
+        }
+
+        _loaded = (_filter, _pageNumber);
+        _listLoading = true;
+        _listFailed = false;
+
+        var result = await FetchPageAsync(_pageNumber, token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _listLoading = false;
+
+        if (result.IsError)
+        {
+            _listFailed = true;
+            _list = null;
+            return;
+        }
+
+        var lastPage = Math.Max(result.Value.TotalPages, 1);
+
+        if (_pageNumber > lastPage)
+        {
+            _list = null;
+            Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, lastPage, Bowler), replace: true);
+            return;
+        }
+
+        _list = result.Value;
+    }
+
+    private async Task LoadCountsAsync()
+    {
+        var result = await Executor.ExecuteAsync("Bowlers", "GetBowlerAddressCounts", BowlersApi.GetBowlerAddressCountsAsync, CancellationToken.None);
+        _counts = result.IsError ? null : result.Value;
+    }
+
+    private Task RefreshAsync() => Task.WhenAll(LoadListAsync(), LoadCountsAsync());
+
+    private async Task LoadRegionsAsync()
+    {
+        _regionsFailed = false;
+        var states = await ReferenceData.GetUsStatesAsync(CancellationToken.None);
+        var provinces = await ReferenceData.GetCanadianProvincesAsync(CancellationToken.None);
+
+        _usStates = states.IsError ? null : [.. states.Value.Select(state => new RegionOption(state.Code, state.Name))];
+        _provinces = provinces.IsError
+            ? null
+            : [.. provinces.Value.Select(province => new RegionOption(province.Code, province.Name))];
+        _regionsFailed = states.IsError || provinces.IsError;
+    }
+
+    private void ClosePanel()
+    {
+        Cancel(ref _panelWork);
+        Cancel(ref _lookupWork);
+        _openBowlerId = null;
+        _bowler = null;
+        _panelStatus = PanelStatus.Empty;
+        _lookup = AddressLookupState.NotRun;
+        _editState = AddressEditState.Clean;
+        _notice = null;
+        _isSaving = false;
+        _isResending = false;
+    }
+
+    private async Task OpenBowlerAsync(string bowlerId, bool focus)
+    {
+        ClosePanel();
+        var token = Restart(ref _panelWork);
+        _openBowlerId = bowlerId;
+        _panelStatus = PanelStatus.Loading;
+        _focusPanel = focus;
+
+        var result = await Executor.ExecuteAsync(
+            "Bowlers", "GetBowlerAddress", ct => BowlersApi.GetBowlerAddressAsync(bowlerId, ct), token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (result.IsError)
+        {
+            var isGone = result.FirstError.Type == ErrorType.NotFound;
+            _panelStatus = isGone ? PanelStatus.NotFound : PanelStatus.Failed;
+
+            if (isGone)
+            {
+                await LoadListAsync();
+            }
+
+            return;
+        }
+
+        var local = await TimeZone.ToLocalOrNullAsync(result.Value.SoftwareSendStatusAt);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _sendStatusLocal = local;
+        _bowler = result.Value;
+        _panelKey++;
+        _panelStatus = PanelStatus.Loaded;
+        _hasShownBowler = true;
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (_openBowlerId is { } bowlerId)
+        {
+            await OpenBowlerAsync(bowlerId, focus: true);
+        }
+    }
+
+    private async Task ReloadWithNoticeAsync(AddressNotice notice)
+    {
+        await ReloadAsync();
+        _notice = notice;
+    }
+
+    private async Task LookUpAsync(LookUpAddressRequest request)
+    {
+        var token = Restart(ref _lookupWork);
+        _lookup = AddressLookupState.Running;
+        _notice = null;
+
+        var result = await Executor.ExecuteAsync(
+            "AddressLookups", "LookUpAddress", ct => LookupsApi.LookUpAddressAsync(request, ct), token);
+
+        if (!token.IsCancellationRequested)
+        {
+            _lookup = AddressLookupState.From(result);
+        }
+    }
+
+    private void ClearLookup()
+    {
+        Cancel(ref _lookupWork);
+        _lookup = AddressLookupState.NotRun;
+    }
+
+    private async Task SaveAsync(SaveBowlerAddressInput input)
+    {
+        if (_isSaving || _bowler is not { } bowler)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _notice = null;
+        var index = IndexOf(bowler.BowlerId);
+        var request = new SaveBowlerAddressRequest { BowlerId = bowler.BowlerId, Address = input };
+
+        // A save is not cancelled: leaving the bowler must not leave its outcome unknown.
+        var result = await Executor.ExecuteAsync(
+            "Bowlers", "SaveBowlerAddress", ct => BowlersApi.SaveBowlerAddressAsync(bowler.BowlerId, request, ct),
+            CancellationToken.None);
+
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        if (_openBowlerId != bowler.BowlerId)
+        {
+            Toasts.Show(
+                result.IsError ? "Address not saved" : "Address saved",
+                result.IsError ? bowler.BowlerName + "'s address may not have saved." : bowler.BowlerName + "'s address was saved.",
+                result.IsError ? NotifySeverity.Error : NotifySeverity.Success);
+            await RefreshAsync();
+            return;
+        }
+
+        _isSaving = false;
+
+        if (result.IsError)
+        {
+            await HandleSaveErrorAsync(result.FirstError, input.MatchToken is not null);
+            return;
+        }
+
+        _editState = AddressEditState.Clean;
+        Toasts.Show("Address saved", bowler.BowlerName + "'s address was saved.", NotifySeverity.Success);
+        await LoadCountsAsync();
+        await AdvanceAfterSaveAsync(bowler.BowlerId, index);
+    }
+
+    private async Task HandleSaveErrorAsync(Error error, bool savedMatch)
+    {
+        switch (error.Type)
+        {
+            case ErrorType.Conflict:
+                await ReloadWithNoticeAsync(new("Someone else changed this bowler first.", "It has been reloaded. Look up again."));
+                break;
+            case ErrorType.NotFound:
+                await ShowGoneAsync();
+                break;
+            case ErrorType.Validation:
+                _notice = new(null, error.Description);
+
+                if (savedMatch)
+                {
+                    ClearLookup();
+                }
+
+                break;
+            default:
+                _notice = new(null, "The save may or may not have gone through. Reload to check.", OfferReload: true);
+                break;
+        }
+    }
+
+    private async Task ShowGoneAsync()
+    {
+        _bowler = null;
+        _editState = AddressEditState.Clean;
+        _panelStatus = PanelStatus.NotFound;
+        await RefreshAsync();
+    }
+
+    private async Task AdvanceAfterSaveAsync(string savedId, int index)
+    {
+        if (index < 0)
+        {
+            await LoadListAsync();
+            await ReloadAsync();
+            return;
+        }
+
+        var token = Restart(ref _listWork);
+        var page = _pageNumber;
+        var result = await FetchPageAsync(page, token);
+
+        if (!result.IsError && result.Value.Items.Count == 0 && page > 1)
+        {
+            page = Math.Max(result.Value.TotalPages, 1);
+            result = await FetchPageAsync(page, token);
+            index = int.MaxValue;
+        }
+
+        if (token.IsCancellationRequested || _openBowlerId != savedId)
+        {
+            return;
+        }
+
+        if (result.IsError)
+        {
+            _listFailed = true;
+            _list = null;
+            await ReloadAsync();
+            return;
+        }
+
+        var items = result.Value.Items.ToList();
+        var stayed = items.FindIndex(item => item.BowlerId == savedId);
+        var next = stayed >= 0 ? stayed + 1 : index;
+        var target = next < items.Count ? items[next].BowlerId : null;
+        var shown = result.Value;
+
+        if (target is null && shown.HasNextPage)
+        {
+            var following = await FetchPageAsync(page + 1, token);
+
+            if (!following.IsError && following.Value.Items.Count > 0)
+            {
+                shown = following.Value;
+                page++;
+                target = shown.Items.First().BowlerId;
+            }
+        }
+
+        _list = shown;
+        _listLoading = false;
+        _listFailed = false;
+        _loaded = (_filter, page);
+
+        if (target is not null)
+        {
+            Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, page, target));
+            return;
+        }
+
+        Toasts.Show("End of the list", "That was the last bowler in this list.", NotifySeverity.Info);
+
+        if (page != _pageNumber)
+        {
+            Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, page, savedId), replace: true);
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task SkipAsync()
+    {
+        if (_bowler is not { } bowler || _list is not { } list)
+        {
+            return;
+        }
+
+        var items = list.Items.ToList();
+        var index = IndexOf(bowler.BowlerId);
+        var page = _pageNumber;
+        string? target;
+
+        if (index + 1 < items.Count)
+        {
+            // Not in the list gives -1, so the first row.
+            target = items[index + 1].BowlerId;
+        }
+        else
+        {
+            // The next page, or round to the start.
+            page = index >= 0 && list.HasNextPage ? _pageNumber + 1 : 1;
+
+            if (page == _pageNumber)
+            {
+                target = items.FirstOrDefault()?.BowlerId;
+            }
+            else
+            {
+                var result = await FetchPageAsync(page, CancellationToken.None);
+
+                if (_isDisposed || _openBowlerId != bowler.BowlerId)
+                {
+                    return;
+                }
+
+                if (result.IsError)
+                {
+                    Toasts.Show("Could not skip", "The next bowler could not be loaded.", NotifySeverity.Error);
+                    return;
+                }
+
+                target = result.Value.Items.FirstOrDefault()?.BowlerId;
+            }
+        }
+
+        if (target is null || target == bowler.BowlerId)
+        {
+            Toasts.Show("Nothing to skip to", "This list has no other bowler.", NotifySeverity.Info);
+            return;
+        }
+
+        if (_editState != AddressEditState.TextEdited)
+        {
+            // A dropped choice is not worth a prompt.
+            _editState = AddressEditState.Clean;
+        }
+
+        Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, page, target));
+    }
+
+    private async Task ResendAsync()
+    {
+        if (_isResending || _bowler is not { } bowler)
+        {
+            return;
+        }
+
+        _isResending = true;
+        _notice = null;
+
+        var result = await Executor.ExecuteAsync(
+            "Bowlers", "ResendBowlerAddress", ct => BowlersApi.ResendBowlerAddressAsync(bowler.BowlerId, ct),
+            CancellationToken.None);
+
+        if (_isDisposed || _openBowlerId != bowler.BowlerId)
+        {
+            return;
+        }
+
+        _isResending = false;
+
+        if (!result.IsError)
+        {
+            Toasts.Show("Send queued", bowler.BowlerName + "'s address will be sent to the software.", NotifySeverity.Success);
+            await RefreshAsync();
+            await ReloadAsync();
+            return;
+        }
+
+        switch (result.FirstError.Type)
+        {
+            case ErrorType.Conflict:
+                await RefreshAsync();
+                await ReloadWithNoticeAsync(new(null, result.FirstError.Description));
+                break;
+            case ErrorType.NotFound:
+                await ShowGoneAsync();
+                break;
+            case ErrorType.Validation:
+                _notice = new(null, result.FirstError.Description);
+                break;
+            default:
+                _notice = new(null, "The address may or may not have been queued. Reload to check.", OfferReload: true);
+                break;
+        }
+    }
+
+    private int IndexOf(string bowlerId)
+        => _list?.Items.ToList().FindIndex(item => item.BowlerId == bowlerId) ?? -1;
+
+    private static CancellationToken Restart(ref CancellationTokenSource? source)
+    {
+        Cancel(ref source);
+        source = new CancellationTokenSource();
+        return source.Token;
+    }
+
+    private static void Cancel(ref CancellationTokenSource? source)
+    {
+        source?.Cancel();
+        source?.Dispose();
+        source = null;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _isDisposed = true;
+        Cancel(ref _listWork);
+        Cancel(ref _panelWork);
+        Cancel(ref _lookupWork);
+    }
+}

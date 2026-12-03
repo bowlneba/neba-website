@@ -130,6 +130,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - Per-keystroke input behavior (auto-advance, key filtering) lives in a colocated `.razor.js` module, never in C# `@onkeydown` handlers (SignalR round-trips race).
 - Every data-entry page uses `DirtyFormGuard`; the page owns dirty tracking and calls `MarkDirty()` for anything not bound through an `InputBase`.
 - `NavigationLock` misses link clicks and browser Back (the router is static); `DirtyFormGuard`'s scripts catch them. Prove guard changes in Playwright.
+- A page with query parameters hears the next page's address before it is removed: check the path is still its own before navigating on its own.
 - Mark required fields with `FormLabel` ("(required)"), not optional ones. Login forms are exempt.
 - Pickers over ~20 items use `NebaAutocomplete`, not `InputSelect`.
 - Admin list pages on the public site add items through `FabCreateButton`. Lists under `/management` put Create in the page header (`ManagementPageHeader`), never floating.

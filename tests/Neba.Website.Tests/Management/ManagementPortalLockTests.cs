@@ -60,6 +60,7 @@ public sealed class ManagementPortalLockTests
     [InlineData("/management/other", TestDisplayName = "An unknown portal address")]
     [InlineData("/management/addresses-export", TestDisplayName = "An address that only starts like a module")]
     [InlineData("/management/no-access/extra", TestDisplayName = "A page below no-access")]
+    [InlineData("/management/bowlers", TestDisplayName = "A group's address")]
     public void Lock_ShouldRefuseAll_WhenNoModuleOwnsPage(string route)
     {
         // Arrange

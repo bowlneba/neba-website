@@ -127,7 +127,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 16. Re-arm the unsaved-changes guard after a confirmed leave
 - [x] 17. Add address routes to the e2e mock
 - [x] 18. Add shared address form parts
-- [ ] 19. Add the bowler addresses page
+- [x] 19. Add the bowler addresses page
 - [ ] 20. Add the bowling center pages
 - [ ] 21. Remove the sample management modules
 
@@ -266,6 +266,14 @@ Defaults taken in the Phase 2 draft (correct any):
 - The 21-commit plan under "Commit plan" is confirmed.
 
 ### Confirmed while building (2026-12-03)
+
+- **A save or skip that then navigates must not rely on `StateHasChanged()` to update the guard.** Blazor holds the
+  render until the event handler first yields, and `NavigationLock` runs before that, so the guard still saw a dirty
+  form: Save and Skip prompted "Discard unsaved changes?". The page passes `KeepsForm` a method that reads its edit
+  state when asked. Do the same on any center page that navigates after clearing its edit state (commit 20).
+- **A portal page still hears the next page's address before it is removed.** With no `?bowler=` in it, the bowler page
+  opened the first row and pulled the person back after **Leave**. `OnParametersSetAsync` and any automatic
+  `NavigateTo` first check that the path is still the page's own. The center pages need the same check (commit 20).
 
 - A real browser showed that `NavigationLock` misses link clicks (list rows, sidebar, plain links) and browser Back and Forward, on this page and on existing pages such as `/news/new`, because the router renders on the server only. The product owner chose to fix the shared guard with a script, over an interactive router on portal pages (which broke the refusal and no-access tests and would skip the server's permission lock on clicks inside the portal). *Supersedes* the drafts that rely on `NavigationLock` alone.
 - The fix is `DirtyFormGuard.razor.js`, `wwwroot/js/navigation-hold.js` (loaded before `blazor.web.js`, since Chrome runs window `popstate` listeners in the order added), `DirtyFormGuard.MayFollow`, and `UnsavedChangesGuard.spec.ts`. It landed as its own commit before commit 19.
@@ -11122,7 +11130,7 @@ internal static class BowlingCentersModule
     </div>
 </div>
 
-<DirtyFormGuard IsDirty="@(_editState != AddressEditState.Clean)" KeepsForm="@KeepsOpenBowler" />
+<DirtyFormGuard IsDirty="@(_editState != AddressEditState.Clean)" KeepsForm="@PassesGuard" />
 ```
 
 ##### `src/Neba.Website.Server/Management/Bowlers/Addresses/BowlerAddresses.razor.cs` (new)
@@ -11236,6 +11244,12 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
+        // On the way to another portal page, this one still hears the new address, with no bowler in it.
+        if (!IsAtThisPage())
+        {
+            return;
+        }
+
         var filter = Filter is not null && Filters.Contains(Filter, StringComparer.Ordinal)
             ? Filter
             : BowlerAddressFilterValues.Unverified;
@@ -11274,11 +11288,20 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         }
     }
 
+    private bool IsAtThisPage()
+        => string.Equals(
+            Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath, BowlerAddressesModule.Route, StringComparison.OrdinalIgnoreCase);
+
     private string PageHref(int page) => BowlerAddressesModule.Href(_filter, page, _openBowlerId);
 
     private string RowHref(string bowlerId) => BowlerAddressesModule.Href(_filter, _pageNumber, bowlerId);
 
     private void ChangeFilter(string filter) => Navigation.NavigateTo(BowlerAddressesModule.Href(filter));
+
+    // The guard asks this at the moment of a navigation. Its IsDirty parameter is only as new as the last render, and a
+    // save or skip that then navigates has not rendered yet.
+    private bool PassesGuard(Uri target)
+        => _editState == AddressEditState.Clean || KeepsOpenBowler(target);
 
     private bool KeepsOpenBowler(Uri target)
         => _openBowlerId is not null
@@ -11308,7 +11331,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
     private void OpenFirstWhenNoneChosen()
     {
-        if (_isDisposed || Bowler is not null || _listLoading || _list?.Items.FirstOrDefault() is not { } first)
+        if (_isDisposed || !IsAtThisPage() || Bowler is not null || _listLoading || _list?.Items.FirstOrDefault() is not { } first)
         {
             return;
         }
@@ -11684,9 +11707,8 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
         if (_editState != AddressEditState.TextEdited)
         {
-            // A dropped choice is not worth a prompt. The guard must see that before the navigation.
+            // A dropped choice is not worth a prompt.
             _editState = AddressEditState.Clean;
-            StateHasChanged();
         }
 
         Navigation.NavigateTo(BowlerAddressesModule.Href(_filter, page, target));

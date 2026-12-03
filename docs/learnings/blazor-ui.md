@@ -35,6 +35,8 @@ Every data-entry page (any page with an `EditForm`, file uploads, or similar use
   - Anything **not** wired through `EditContext` needs an explicit `MarkDirty()` call: components that aren't `InputBase` (e.g. a custom `RichTextEditor` using plain `Value`/`ValueChanged`, not `@bind-Value` through an Input component), raw `<select>`/`@onchange` bindings, file upload add/remove callbacks, etc.
   - Reset `_isDirty = false` right before navigating away after a **successful** save — otherwise the guard fires again on the post-save `NavigateTo`.
   - Unsubscribe `_editContext.OnFieldChanged` in `DisposeAsync`.
+- **Clearing the flag and navigating in one step**: Blazor holds the render until the event handler first yields, and `StateHasChanged()` inside it does not change that, so the guard's `IsDirty` is still true when `NavigationLock` runs. Pass `KeepsForm` a method that reads the page's state when asked (see `BowlerAddresses.razor.cs`).
+- **A page with query parameters hears the next page's address before it is removed.** The parameters arrive empty. A page that navigates on its own (opening the first row of a list) must first check that the path is still its own, or it pulls the person back after **Leave**.
 - Login/credential-only forms are excluded — losing a half-typed password isn't the kind of "lost work" this guards against.
 
 Enforced going forward via `.github/instructions/pull-request-review.instructions.md` (Blazor section + Review Checklist).
