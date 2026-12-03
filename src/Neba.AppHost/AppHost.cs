@@ -260,7 +260,12 @@ if (builder.ExecutionContext.IsPublishMode)
     var dataProtectionKey = builder.AddBicepTemplate("dataprotectionkey", "dataprotectionkey.bicep")
         .WithParameter(keyVaultNameParameter, keyVault.Resource.NameOutputReference);
 
+    // The api's identity, declared so maps.bicep can grant it a role. It keeps the name Aspire gives the identity it
+    // would otherwise create, so the deploy must not replace it.
+    var apiIdentity = builder.AddAzureUserAssignedIdentity("api-identity");
+
     api
+        .WithAzureUserAssignedIdentity(apiIdentity)
         .WithReference(appInsights)
         .WithReference(keyVault)
         .WithRoleAssignments(keyVault, KeyVaultBuiltInRole.KeyVaultSecretsUser, KeyVaultBuiltInRole.KeyVaultCryptoUser)
@@ -271,10 +276,13 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithEnvironment("Encryption__Keys__BowlerPii__KeyVaultKeyUri", bowlerPiiKey.GetOutput("keyUriWithVersion"));
 
     // No Aspire.Hosting.Azure.Maps / Azure.Provisioning.Maps package exists, so the Maps
-    // account is provisioned via a handwritten Bicep template. See maps.bicep and issue #28
-    // for why this stays on subscription-key auth (via Key Vault) instead of managed identity.
+    // account is provisioned via a handwritten Bicep template. The website uses the subscription
+    // key (via Key Vault, issues #28 and #115); the api uses its managed identity and a role on the account.
     var maps = builder.AddBicepTemplate("maps", "maps.bicep")
-        .WithParameter(keyVaultNameParameter, keyVault.Resource.NameOutputReference);
+        .WithParameter(keyVaultNameParameter, keyVault.Resource.NameOutputReference)
+        .WithParameter("apiPrincipalId", apiIdentity.Resource.PrincipalId);
+
+    api.WithEnvironment("AzureMaps__AccountId", maps.GetOutput("mapsAccountUniqueId"));
 
     web
         .WithReference(appInsights)

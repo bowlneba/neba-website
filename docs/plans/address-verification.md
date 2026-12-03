@@ -113,7 +113,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 2. Add address verification terms to the ubiquitous language
 - [x] 3. Add address state and row versions
 - [x] 4. Keep verified addresses through the Software sync
-- [ ] 5. Add the Azure Maps address lookup
+- [x] 5. Add the Azure Maps address lookup
 - [ ] 6. Add the Software write login settings
 - [ ] 7. Send verified bowler addresses to the Software
 - [ ] 8. Add bowler and center address permissions
@@ -218,7 +218,7 @@ Journalist and Member get none. The public bowling centers page stays anonymous.
 - A Software row that cannot be read ends a send as "changed in the Software"; the panel says to fix it there.
 - Staff center routes are `GET /bowling-centers/records` and `/bowling-centers/records/{certificationNumber}`. The public `GET /bowling-centers` does not change.
 - An unavailable lookup answers 200 with `isAvailable: false`, so nothing retries it.
-- The API's Maps role is granted in Bicep after a short spike; if Aspire cannot expose the API identity safely, by a one-time `az role assignment create` per environment.
+- The API's Maps role is granted in Bicep after a short spike; if Aspire cannot expose the API identity safely, by a one-time `az role assignment create` per environment. **Spike done 2026-12-03:** the search-only role is refused (403) for `geocode:batch`; the product owner approved **Azure Maps Data Read and Batch Role** (`d6470a16-71bd-43ab-86b3-6f3a73f4e787`), which returned 200 on a non-production account. `aspire publish` before and after shows `api-identity` and every API role assignment unchanged, so it is granted in `maps.bicep`. A what-if against a deployed environment has not been run.
 - A bowler with no Software record is never marked as waiting to be sent; the panel says it is not in the Software.
 - Supersedes the learnings rule, `BowlerContactExposureTests` and the glossary line that say no endpoint returns a bowler address: the permission-guarded address responses are a named exception. The deceased mark and email are still never returned.
 
@@ -654,7 +654,7 @@ Also `BowlerAddressFilterValues` constants, `PaginationResponse<T>` for both lis
 
 - api `appsettings.json`: `AzureMaps:AccountId` empty. Local: user secret plus a role grant for the developer's sign-in.
 - `AppHost.cs`: `api.WithEnvironment("AzureMaps__AccountId", maps.GetOutput("mapsAccountUniqueId"))`.
-- Role: "Azure Maps Search and Render Data Reader" (see "API layer: verify before relying on it"). Grant it in Bicep after a short spike, or by hand (see Decisions). The what-if guard will see the change; it cannot go by hotfix without care.
+- Role: "Azure Maps Data Read and Batch Role" (see Decisions; the search-only role is refused). Grant it in Bicep after a short spike, or by hand (see Decisions). The what-if guard will see the change; it cannot go by hotfix without care.
 - Website subscription key stays untouched (#115).
 
 #### Design choices
@@ -687,7 +687,7 @@ Also `BowlerAddressFilterValues` constants, `PaginationResponse<T>` for both lis
 
 #### API layer: verify before relying on it
 
-- **Maps role.** "Azure Maps Search and Render Data Reader" is `6be48352-4f82-47c9-ad5e-0acacefdb005` (data actions `accounts/services/render/read` and `search/read`). A Microsoft authentication page suggests batch search may need a stronger role, because the batch call is a POST. Test `geocode:batch` with the search role against the real account early; if refused, ask the product owner before granting more.
+- **Maps role (settled 2026-12-03).** "Azure Maps Search and Render Data Reader" (`6be48352-...`) is refused for `geocode:batch`, which needs `accounts/services/batch/action`. Use "Azure Maps Data Read and Batch Role" `d6470a16-71bd-43ab-86b3-6f3a73f4e787` (`accounts/services/*/read` and `batch/action`).
 - **Batch API shape** was read from the 2026-01-01 reference on 2026-12-02: up to 100 items, structured fields are ignored when `query` is set, coordinates are `[longitude, latitude]`, scope `https://atlas.microsoft.com/.default`, header `x-ms-client-id` is the account's unique ID.
 
 ### Database code
@@ -2618,7 +2618,7 @@ internal sealed class AzureMapsGeocoder(
 
             IReadOnlyList<AddressMatch> matches = [.. (item.Features ?? []).Select(ToMatch).OfType<AddressMatch>()];
 
-            return ErrorOrFactory.From(matches);
+            return matches.ToErrorOr(); // ErrorOrFactory.From fails the build (S6966).
         }
         catch (Exception exception) when (IsUnavailable(exception, cancellationToken))
         {
@@ -3634,19 +3634,19 @@ internal enum LegacyContactProblem
 @description('Principal id of the api managed identity, which looks addresses up.')
 param apiPrincipalId string
 
-// Azure Maps Search and Render Data Reader. Test geocode:batch with it against the real account:
-// the batch call is a POST, and may need a stronger role. Ask the product owner before granting more.
-var searchReaderRoleId = '6be48352-4f82-47c9-ad5e-0acacefdb005'
+// Azure Maps Data Read and Batch Role. The search-only role is refused for geocode:batch (tested 2026-12-03): the
+// batch call needs services/batch/action. This is the smallest built-in role with it, and it cannot write or delete.
+var dataReadAndBatchRoleId = 'd6470a16-71bd-43ab-86b3-6f3a73f4e787'
 
 // ... existing keyVault, mapsAccount and mapsSubscriptionKeySecret
 
-resource apiSearchRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+resource apiMapsRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   scope: mapsAccount
-  name: guid(mapsAccount.id, apiPrincipalId, searchReaderRoleId)
+  name: guid(mapsAccount.id, apiPrincipalId, dataReadAndBatchRoleId)
   properties: {
     principalId: apiPrincipalId
     principalType: 'ServicePrincipal'
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', searchReaderRoleId)
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', dataReadAndBatchRoleId)
   }
 }
 
@@ -3809,7 +3809,7 @@ LegacyContactProblem.OldAddressReturned
 
 Nothing was built, tested or run, and no file changed.
 
-Maps role spike (do before relying on `AppHost.cs` and `maps.bicep`):
+Maps role spike (done 2026-12-03; steps 1 to 3 settled, the staging what-if in step 2 not run, step 4 not needed):
 1. The Aspire 17 XML docs show that `AddAzureUserAssignedIdentity`, `WithAzureUserAssignedIdentity` and `PrincipalId` exist. That the implicit identity is also named `api-identity`, so nothing is replaced, is from memory.
 2. Run `aspire publish` before and after, and compare the identity module name, the identity's Azure resource name and every api role assignment (storage, both vaults, App Insights, Postgres). Then run a what-if on staging. `whatif-guard.sh` protects only Postgres and storage, so read the identity lines by hand. Check `PiiVaultAccessTests` still passes.
 3. Test `geocode:batch` with role `6be48352-4f82-47c9-ad5e-0acacefdb005` against the real account.
@@ -15392,7 +15392,7 @@ All commits go on branch `295-feature-address-verification-for-bowlers-and-bowli
    Without this, the next sync would undo a verified address, so it lands before anything can verify one. Files: `LegacyBowlerMapping.cs`, `LegacyContactMapping.cs`, `LegacyContactAlerts.cs`. Tests: the rest of group F.
 
 5. **Add the Azure Maps address lookup**
-   The lookup stands alone and nothing calls it yet. First test `geocode:batch` with the search-only role against the real account; if refused, ask the product owner before granting more. Files: `Geography/`, `AzureMaps/`, `InfrastructureConfiguration.cs`, `appsettings.json` (`AzureMaps`), `AppHost.cs` and `maps.bicep` (Maps account and role), any matching workflow settings, `StubHttpMessageHandler.cs`, geography factories, `docs/learnings/aspire-deploy.md`. Tests: group E, `AzureMapsWiringTests`, `InfrastructureConfigurationTests`.
+   The lookup stands alone and nothing calls it yet. First test `geocode:batch` with the search-only role against the real account; if refused, ask the product owner before granting more. Files: `Geography/`, `AzureMaps/`, `InfrastructureConfiguration.cs`, `appsettings.json` (`AzureMaps`), `AppHost.cs` and `maps.bicep` (Maps account and role; no workflow settings were needed), `StubHttpMessageHandler.cs`, geography factories, `docs/learnings/aspire-deploy.md`. Tests: group E, `AzureMapsWiringTests`, `InfrastructureConfigurationTests`.
 
 6. **Add the Software write login settings**
    Puts the new secrets and grants in place before any code writes. Files: `LegacySettings.cs`, `LegacyWriteConnectionFactory.cs`, `LegacyConfiguration.cs` (settings and validation), `appsettings.json` (`Legacy`), `AppHost.cs` (`piivault` secrets), `cd.yml`, `hotfix.yml`, `staging.yml`, the grant script under `data-migration/`. Tests: group I for settings and vault access, `LegacyWriteConnectionFactoryTests`. Keep the login's name out of commit text.

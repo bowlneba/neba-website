@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Encryption;
+using Neba.Api.Geography;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests;
@@ -26,6 +27,22 @@ public sealed class InfrastructureConfigurationTests
         // Assert
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IEncryptor<BowlerPii>));
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IHasher<BowlerPii>));
+    }
+
+    [Fact(DisplayName = "AddInfrastructure should register the address geocoder and match protector")]
+    public void AddInfrastructure_ShouldRegisterAddressLookup_WhenCalled()
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration.Sources.Clear();
+        builder.Services.AddDomain().AddApplication();
+
+        // Act
+        builder.AddInfrastructure();
+
+        // Assert
+        builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IAddressGeocoder));
+        builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IAddressMatchProtector));
     }
 
     [Theory(DisplayName = "Only the vaults with a connection string should load")]

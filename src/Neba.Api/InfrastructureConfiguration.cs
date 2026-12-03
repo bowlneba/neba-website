@@ -1,5 +1,6 @@
 
 using Neba.Api.Auditing;
+using Neba.Api.AzureMaps;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
 using Neba.Api.Clock;
@@ -60,6 +61,7 @@ public static class InfrastructureConfiguration
             builder.Services.AddNews(builder.Configuration);
             builder.Services.AddTournaments(builder.Configuration);
             builder.Services.AddSeries();
+            builder.AddAzureMaps();
 
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<IStopwatchProvider, StopwatchProvider>();
