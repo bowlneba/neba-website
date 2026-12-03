@@ -119,4 +119,115 @@ public sealed class DirtyFormGuardTests : IDisposable
         cut.Find("button.confirm-action-modal-confirm").TextContent.Trim().ShouldBe("Leave");
         cut.Find("button.confirm-action-modal-cancel").TextContent.ShouldBe("Stay");
     }
+
+    [Fact(DisplayName = "Should prompt again for another target after one confirmed leave, while the page stays mounted")]
+    public void Navigate_ShouldShowPromptAgain_WhenLeavingForAnotherTargetAfterOneConfirmedLeave()
+    {
+        // Arrange
+        var cut = _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, true));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/news");
+        cut.Find("button.confirm-action-modal-confirm").Click();
+
+        // Act
+        nav.NavigateTo("/tournaments");
+
+        // Assert
+        cut.FindAll(".neba-modal-backdrop").ShouldNotBeEmpty();
+        nav.Uri.ShouldEndWith("/news");
+    }
+
+    [Fact(DisplayName = "Should forget the confirmed target once a navigation goes somewhere else")]
+    public void Navigate_ShouldShowPromptForConfirmedTarget_WhenAnotherNavigationCameBetween()
+    {
+        // Arrange
+        var cut = _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, true));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/news");
+        cut.Find("button.confirm-action-modal-confirm").Click();
+        nav.NavigateTo("/tournaments");
+        cut.Find("button.confirm-action-modal-cancel").Click();
+        nav.NavigateTo("/sponsors");
+        cut.Find("button.confirm-action-modal-confirm").Click();
+
+        // Act
+        nav.NavigateTo("/news");
+
+        // Assert
+        cut.FindAll(".neba-modal-backdrop").ShouldNotBeEmpty();
+        nav.Uri.ShouldEndWith("/sponsors");
+    }
+
+    [Fact(DisplayName = "Should prompt again after the user chose to stay")]
+    public void Navigate_ShouldShowPromptAgain_WhenUserCancelledBefore()
+    {
+        // Arrange
+        var cut = _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, true));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/news");
+        cut.Find("button.confirm-action-modal-cancel").Click();
+
+        // Act
+        nav.NavigateTo("/news");
+
+        // Assert
+        cut.FindAll(".neba-modal-backdrop").ShouldNotBeEmpty();
+    }
+
+    [Fact(DisplayName = "Should pass a navigation that keeps the form without a prompt, handing over the absolute target")]
+    public void Navigate_ShouldNotShowPrompt_WhenNavigationKeepsForm()
+    {
+        // Arrange
+        Uri? asked = null;
+        var cut = _ctx.Render<DirtyFormGuard>(p => p
+            .Add(x => x.IsDirty, true)
+            .Add(x => x.KeepsForm, target =>
+            {
+                asked = target;
+                return true;
+            }));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+
+        // Act
+        nav.NavigateTo("/news?page=2");
+
+        // Assert
+        cut.FindAll(".neba-modal-backdrop").ShouldBeEmpty();
+        nav.Uri.ShouldEndWith("/news?page=2");
+        asked.ShouldBe(new Uri(nav.Uri));
+    }
+
+    [Fact(DisplayName = "Should prompt for a navigation that does not keep the form")]
+    public void Navigate_ShouldShowPrompt_WhenNavigationDoesNotKeepForm()
+    {
+        // Arrange
+        var cut = _ctx.Render<DirtyFormGuard>(p => p
+            .Add(x => x.IsDirty, true)
+            .Add(x => x.KeepsForm, _ => false));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+
+        // Act
+        nav.NavigateTo("/news");
+
+        // Assert
+        cut.FindAll(".neba-modal-backdrop").ShouldNotBeEmpty();
+    }
+
+    [Fact(DisplayName = "Should stay on guard for the next navigation after one that kept the form")]
+    public void Navigate_ShouldShowPrompt_WhenLeavingAfterANavigationThatKeptForm()
+    {
+        // Arrange
+        var cut = _ctx.Render<DirtyFormGuard>(p => p
+            .Add(x => x.IsDirty, true)
+            .Add(x => x.KeepsForm, target => target.AbsolutePath == "/news"));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/news");
+
+        // Act
+        nav.NavigateTo("/tournaments");
+
+        // Assert
+        cut.FindAll(".neba-modal-backdrop").ShouldNotBeEmpty();
+        nav.Uri.ShouldEndWith("/news");
+    }
 }

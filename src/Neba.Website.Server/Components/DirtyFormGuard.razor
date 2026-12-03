@@ -12,8 +12,8 @@
 
 @code {
     private string? _pendingLocation;
+    private string? _confirmedTarget;
     private bool _isConfirmOpen;
-    private bool _allowNextNavigation;
 
     /// <summary>
     /// Whether the guarded form currently has unsaved changes. Pages own their own dirty-tracking
@@ -35,21 +35,31 @@
     [Parameter]
     public string CancelLabel { get; set; } = "Stay";
 
+    /// <summary>
+    /// Returns true for a navigation that keeps the form on screen with its input, such as paging a list beside it.
+    /// Such a navigation passes without a prompt. Receives the absolute target.
+    /// </summary>
+    [Parameter]
+    public Func<Uri, bool>? KeepsForm { get; set; }
+
     private void HandleBeforeInternalNavigation(LocationChangingContext context)
     {
-        // Don't reset _allowNextNavigation back to false here: once the user has confirmed
-        // leaving, NavigateTo can re-invoke this handler more than once for the same confirmed
-        // navigation (observed on the tournament edit page), and resetting the flag on the first
-        // invocation let the second one see IsDirty still true (it's only cleared by a page's own
-        // "save succeeded" path, not by discarding) and re-show the same prompt a second time.
-        // This component's own instance is disposed once real navigation completes, so leaving the
-        // flag set has no effect beyond this confirmed episode.
-        if (_allowNextNavigation)
+        var target = NavigationManager.ToAbsoluteUri(context.TargetLocation);
+
+        if (_confirmedTarget is not null)
         {
-            return;
+            // One confirmed navigation can call this more than once (seen on the tournament edit page), so its target
+            // keeps passing. Any other target means that navigation is over, and a page that stays open must be guarded
+            // again.
+            if (string.Equals(target.AbsoluteUri, _confirmedTarget, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _confirmedTarget = null;
         }
 
-        if (!IsDirty)
+        if (!IsDirty || KeepsForm?.Invoke(target) == true)
         {
             return;
         }
@@ -68,7 +78,7 @@
 
         if (target is not null)
         {
-            _allowNextNavigation = true;
+            _confirmedTarget = NavigationManager.ToAbsoluteUri(target).AbsoluteUri;
             NavigationManager.NavigateTo(target);
         }
     }
