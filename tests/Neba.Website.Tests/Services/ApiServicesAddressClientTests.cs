@@ -52,10 +52,7 @@ public sealed class ApiServicesAddressClientTests : IDisposable
         services.AddLogging();
 
         // As AddServiceDefaults does for every client.
-        services.ConfigureHttpClientDefaults(http =>
-        {
-            http.AddStandardResilienceHandler();
-        });
+        services.ConfigureHttpClientDefaults(http => http.AddStandardResilienceHandler());
 
         services.AddApiServices(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["NebaApi:BaseUrl"] = "https://api.example.com" })

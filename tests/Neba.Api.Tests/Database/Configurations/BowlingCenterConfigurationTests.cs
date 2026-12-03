@@ -338,7 +338,7 @@ public sealed class BowlingCenterAddressPersistenceTests(AppDbContextFixture fix
         await first.SaveChangesAsync(ct);
 
         // Act
-        var act = () => second.SaveChangesAsync(ct);
+        Task act() => second.SaveChangesAsync(ct);
 
         // Assert
         await Should.ThrowAsync<DbUpdateConcurrencyException>(act);
@@ -370,7 +370,7 @@ public sealed class BowlingCenterAddressPersistenceTests(AppDbContextFixture fix
         context.BowlingCenters.Add(BowlingCenterFactory.Create(address: AddressFactory.CreateUsAddress()));
 
         // Act
-        var act = () => context.SaveChangesAsync(ct);
+        Task act() => context.SaveChangesAsync(ct);
 
         // Assert
         await Should.ThrowAsync<Exception>(act);

@@ -14,8 +14,8 @@ public sealed class LookUpAddressRequestValidatorTests
 {
     private readonly LookUpAddressRequestValidator _validator = new();
 
-    private async Task<TestValidationResult<LookUpAddressRequest>> ValidateAsync(LookUpAddressRequest request)
-        => await _validator.TestValidateAsync(request, cancellationToken: TestContext.Current.CancellationToken);
+    private Task<TestValidationResult<LookUpAddressRequest>> ValidateAsync(LookUpAddressRequest request)
+        => _validator.TestValidateAsync(request, cancellationToken: TestContext.Current.CancellationToken);
 
     public static TheoryData<string, LookUpAddressRequest> ValidRequests => new()
     {

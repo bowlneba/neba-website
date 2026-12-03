@@ -35,7 +35,7 @@ public sealed class BowlingCentersModuleTests
         var permission = BowlingCentersModule.Module.Permission;
 
         // Act
-        var policy = BowlingCentersModule.Policy;
+        const string policy = BowlingCentersModule.Policy;
 
         // Assert
         policy.ShouldBe(permission.PolicyName);

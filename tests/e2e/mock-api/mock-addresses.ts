@@ -230,7 +230,7 @@ function lookUp(request: LookUp): object {
     return { isAvailable: true, unit, matches: [match(request, request.street, 'Low', null)] };
   }
 
-  const street = request.street.replace(/\s+(apt|unit|suite|bldg|lot|#).*$/i, '');
+  const street = request.street.replace(/\s(apt|unit|suite|bldg|lot|#).*$/i, '').trimEnd();
   const matches = [
     match(request, street, 'High', `high:${request.street}`),
     match(request, `${street} Rear`, 'Medium', `medium:${request.street}`),

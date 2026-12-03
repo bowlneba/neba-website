@@ -52,7 +52,7 @@ public sealed class BowlerConcurrencyTests(AppDbContextFixture fixture)
         await first.SaveChangesAsync(ct);
 
         // Act
-        var act = () => second.SaveChangesAsync(ct);
+        Task act() => second.SaveChangesAsync(ct);
 
         // Assert
         await Should.ThrowAsync<DbUpdateConcurrencyException>(act);

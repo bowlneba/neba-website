@@ -92,12 +92,12 @@ public sealed partial class BowlerAddressPanel : ComponentBase, IDisposable
                 return "Verified";
             }
 
-            if (string.IsNullOrWhiteSpace(Bowler.Street))
+            return Bowler switch
             {
-                return "No address";
-            }
-
-            return Bowler.CannotBeVerified ? "Can't be verified" : "Not verified";
+                _ when string.IsNullOrWhiteSpace(Bowler.Street) => "No address",
+                { CannotBeVerified: true } => "Can't be verified",
+                _ => "Not verified",
+            };
         }
     }
 

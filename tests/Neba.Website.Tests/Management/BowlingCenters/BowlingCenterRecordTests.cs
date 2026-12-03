@@ -37,7 +37,7 @@ public sealed class BowlingCenterRecordTests : IDisposable
     public async Task Record_ShouldShowFacts_WhenLoaded()
     {
         // Arrange
-        var record = BowlingCenterRecordResponseFactory.Create(emailAddress: "desk@example.com", latitude: 42.5, longitude: -71.25);
+        var record = BowlingCenterRecordResponseFactory.Create(latitude: 42.5, longitude: -71.25, emailAddress: "desk@example.com");
 
         // Act
         var cut = await OpenAsync(record);

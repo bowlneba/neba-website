@@ -311,7 +311,7 @@ public sealed class BowlerAddressTests
     public void RecordSoftwareAddressWritten_ShouldKeepReplacedText()
     {
         // Arrange
-        var bowler = BowlerFactory.Create(softwareAddressStatus: SoftwareAddressStatus.Failed, legacyAddressText: "OLD TEXT");
+        var bowler = BowlerFactory.Create(legacyAddressText: "OLD TEXT", softwareAddressStatus: SoftwareAddressStatus.Failed);
 
         // Act
         bowler.RecordSoftwareAddressWritten("NEW TEXT", replacedText: null, stillCurrent: true);

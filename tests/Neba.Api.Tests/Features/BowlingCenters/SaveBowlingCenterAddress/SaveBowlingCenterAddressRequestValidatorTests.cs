@@ -13,8 +13,8 @@ public sealed class SaveBowlingCenterAddressRequestValidatorTests
 {
     private readonly SaveBowlingCenterAddressRequestValidator _validator = new();
 
-    private async Task<TestValidationResult<SaveBowlingCenterAddressRequest>> ValidateAsync(SaveBowlingCenterAddressRequest request)
-        => await _validator.TestValidateAsync(request, cancellationToken: TestContext.Current.CancellationToken);
+    private Task<TestValidationResult<SaveBowlingCenterAddressRequest>> ValidateAsync(SaveBowlingCenterAddressRequest request)
+        => _validator.TestValidateAsync(request, cancellationToken: TestContext.Current.CancellationToken);
 
     private static SaveBowlingCenterAddressRequest With(SaveBowlingCenterAddressInput input)
         => SaveBowlingCenterAddressRequestFactory.Create(address: input);

@@ -33,7 +33,7 @@ public sealed class BowlerAddressesModuleTests
     {
         // Arrange
         // Act
-        var policy = BowlerAddressesModule.Policy;
+        const string policy = BowlerAddressesModule.Policy;
 
         // Assert
         policy.ShouldBe(BowlerAddressesModule.Module.Permission.PolicyName);

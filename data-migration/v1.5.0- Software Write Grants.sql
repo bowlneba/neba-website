@@ -2,7 +2,7 @@
 -- The product owner runs this as an administrator on every copy of the database, before the code deploys.
 -- Replace <write-user>, <password> and <ssn-column>. Keep the real names out of the repository.
 
-IF DATABASE_PRINCIPAL_ID(N'<write-user>') IS NULL
+IF DATABASE_PRINCIPAL_ID(N'<write-user>') IS NULL  -- NOSONAR
     CREATE USER [<write-user>] WITH PASSWORD = N'<password>';  -- or: FOR LOGIN [<write-login>]
 GO
 
@@ -26,7 +26,7 @@ WHERE member_principal_id = DATABASE_PRINCIPAL_ID(N'<write-user>');
 
 EXECUTE AS USER = N'<write-user>';
 SELECT
-    HAS_PERMS_BY_NAME(N'dbo.Bowlers', N'OBJECT', N'UPDATE', N'MailingAddress_Street', N'COLUMN') AS update_street,  -- 1
+    HAS_PERMS_BY_NAME(N'dbo.Bowlers', N'OBJECT', N'UPDATE', N'MailingAddress_Street', N'COLUMN') AS update_street,  -- 1 NOSONAR
     HAS_PERMS_BY_NAME(N'dbo.Bowlers', N'OBJECT', N'SELECT', N'<ssn-column>', N'COLUMN') AS read_ssn,                -- 0
     HAS_PERMS_BY_NAME(N'dbo.Bowlers', N'OBJECT', N'UPDATE', N'LastName', N'COLUMN') AS update_name,                 -- 0
     HAS_PERMS_BY_NAME(N'dbo.Bowlers', N'OBJECT', N'UPDATE', N'Deceased', N'COLUMN') AS update_deceased;             -- 0

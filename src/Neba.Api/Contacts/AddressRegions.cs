@@ -10,13 +10,11 @@ internal static class AddressRegions
 
     public static bool IsRegionOf(string? country, string? region)
     {
-        if (country is null || region is null || !Country.TryFromValue(country, out var known))
-        {
-            return false;
-        }
-
-        return known == Country.UnitedStates
-            ? UsState.TryFromValue(region, out _)
-            : CanadianProvince.TryFromValue(region, out _);
+        return country is not null
+            && region is not null
+            && Country.TryFromValue(country, out var known)
+            && (known == Country.UnitedStates
+                ? UsState.TryFromValue(region, out _)
+                : CanadianProvince.TryFromValue(region, out _));
     }
 }

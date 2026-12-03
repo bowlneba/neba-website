@@ -173,7 +173,7 @@ public sealed class BowlingCenterListTests : IDisposable
     }
 
     [Fact(DisplayName = "An empty list should say no centers match")]
-    public async Task Load_ShouldSayNoMatch_WhenEmpty()
+    public Task Load_ShouldSayNoMatch_WhenEmpty()
     {
         // Arrange
         _host.SetupRows();
@@ -182,7 +182,7 @@ public sealed class BowlingCenterListTests : IDisposable
         var cut = _host.Render();
 
         // Assert
-        await cut.WaitForAssertionAsync(() => cut.Find(".centers-empty").TextContent.Trim().ShouldBe("No bowling centers match."));
+        return cut.WaitForAssertionAsync(() => cut.Find(".centers-empty").TextContent.Trim().ShouldBe("No bowling centers match."));
     }
 
     [Fact(DisplayName = "A failed list should offer to try again, in fixed words")]

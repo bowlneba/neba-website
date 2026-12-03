@@ -165,7 +165,7 @@ public sealed class AzureMapsGeocoderTests : IDisposable
     {
         // Arrange
         _handler.Respond(HttpStatusCode.OK, GeocodeResponses.Batch(GeocodeResponses.Feature(
-            type: type, matchCode: matchCode, confidence: confidence, country: country, region: region, postalCode: postalCode)));
+            region: region, postalCode: postalCode, country: country, type: type, confidence: confidence, matchCode: matchCode)));
 
         // Act
         var result = await SearchAsync();
@@ -305,7 +305,7 @@ public sealed class AzureMapsGeocoderTests : IDisposable
         var geocoder = CreateGeocoder();
 
         // Act
-        var act = () => geocoder.SearchAsync(AddressSearchFactory.Create(), cancellation.Token);
+        Task act() => geocoder.SearchAsync(AddressSearchFactory.Create(), cancellation.Token);
 
         // Assert
         await Should.ThrowAsync<OperationCanceledException>(act);

@@ -28,18 +28,15 @@ internal sealed record LegacyAddressWriteRow(
     {
         ArgumentNullException.ThrowIfNull(address);
 
-        if (address.Coordinates is not { } coordinates || address.Country != Country.UnitedStates)
-        {
-            return null;
-        }
-
-        return new LegacyAddressWriteRow(
-            $"{address.Street.Trim()} {address.Unit?.Trim()}".Trim(),
-            address.City.Trim(),
-            address.Region,
-            address.PostalCode,
-            Round(coordinates.Latitude),
-            Round(coordinates.Longitude));
+        return address.Coordinates is not { } coordinates || address.Country != Country.UnitedStates
+            ? null
+            : new LegacyAddressWriteRow(
+                $"{address.Street.Trim()} {address.Unit?.Trim()}".Trim(),
+                address.City.Trim(),
+                address.Region,
+                address.PostalCode,
+                Round(coordinates.Latitude),
+                Round(coordinates.Longitude));
     }
 
     /// <summary>Whether the Software already holds this address, its coordinates and the verified mark.</summary>

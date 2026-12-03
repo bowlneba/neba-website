@@ -85,7 +85,7 @@ public sealed class SaveBowlingCenterAddressCommandHandlerTests(AppDbContextFixt
 
         // Act
         var result = await HandleAsync(SaveBowlingCenterAddressCommandFactory.Create(
-            version: center.Version, unit: " 2B ", matchToken: CreateProtector().Protect(Match())));
+            version: center.Version, matchToken: CreateProtector().Protect(Match()), unit: " 2B "));
 
         // Assert
         result.IsError.ShouldBeFalse();

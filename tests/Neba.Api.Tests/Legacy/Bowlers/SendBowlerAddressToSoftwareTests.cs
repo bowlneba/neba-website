@@ -224,13 +224,13 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
         var bowler = BowlerFactory.Create(
             legacyId: LegacyId,
             address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates),
+            isDeceased: state == "Deceased",
             softwareAddressStatus: state switch
             {
                 "Failed" => SoftwareAddressStatus.Failed,
                 "Deceased" => SoftwareAddressStatus.Pending,
                 _ => null
-            },
-            isDeceased: state == "Deceased");
+            });
 
         if (state != "Unknown")
         {

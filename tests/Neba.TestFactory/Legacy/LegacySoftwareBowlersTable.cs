@@ -113,19 +113,19 @@ internal static class LegacySoftwareBowlersTable
         select.Parameters.AddWithValue("@Id", id);
         await using var reader = await select.ExecuteReaderAsync();
 
-        if (!await reader.ReadAsync())
-        {
-            return null;
-        }
-
-        return new LegacySoftwareAddressRow(
-            reader.GetString(0),
-            reader.GetString(1),
-            reader.GetString(2),
-            reader.GetString(3),
-            await reader.IsDBNullAsync(4) ? null : reader.GetDecimal(4),
-            await reader.IsDBNullAsync(5) ? null : reader.GetDecimal(5),
-            reader.GetBoolean(6),
-            reader.GetBoolean(7));
+        return !await reader.ReadAsync()
+            ? null
+            : new LegacySoftwareAddressRow(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                await ReadNullableDecimalAsync(reader, 4),
+                await ReadNullableDecimalAsync(reader, 5),
+                reader.GetBoolean(6),
+                reader.GetBoolean(7));
     }
+
+    private static async Task<decimal?> ReadNullableDecimalAsync(SqlDataReader reader, int ordinal)
+        => await reader.IsDBNullAsync(ordinal) ? null : reader.GetDecimal(ordinal);
 }

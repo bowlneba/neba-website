@@ -57,8 +57,10 @@ internal sealed class GetBowlingCenterRecordQueryHandler(AppDbContext appDbConte
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-        return record is null
-            ? BowlingCenterErrors.NotFound(query.CertificationNumber)
-            : record;
+        return record switch
+        {
+            null => BowlingCenterErrors.NotFound(query.CertificationNumber),
+            _ => record,
+        };
     }
 }

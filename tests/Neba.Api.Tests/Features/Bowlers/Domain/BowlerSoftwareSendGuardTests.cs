@@ -40,7 +40,7 @@ public sealed class BowlerSoftwareSendGuardTests
     public void RetrySoftwareSend_ShouldSayNotFound_WhenDeceased()
     {
         // Arrange
-        var bowler = BowlerFactory.Create(softwareAddressStatus: SoftwareAddressStatus.Failed, isDeceased: true);
+        var bowler = BowlerFactory.Create(isDeceased: true, softwareAddressStatus: SoftwareAddressStatus.Failed);
 
         // Act
         var result = bowler.RetrySoftwareSend(writeBackAvailable: true, Now);

@@ -29,8 +29,8 @@ internal static class BowlerAddressSeed
         => BowlerFactory.Create(
             name: NameFactory.Create(lastName: lastName),
             address: address,
-            addressCannotBeVerified: cannotBeVerified,
-            isDeceased: isDeceased);
+            isDeceased: isDeceased,
+            addressCannotBeVerified: cannotBeVerified);
 
     public static Bowler[] Create()
         =>

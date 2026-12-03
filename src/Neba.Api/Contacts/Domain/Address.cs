@@ -227,17 +227,14 @@ public sealed partial record Address
 
         var cleanUnit = string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
 
-        if (country == Country.UnitedStates && UsState.TryFromValue(region, out var state))
+        return country switch
         {
-            return Create(street.Trim(), cleanUnit, city.Trim(), state, postalCode.Trim(), coordinates);
-        }
-
-        if (country == Country.Canada && CanadianProvince.TryFromValue(region, out var province))
-        {
-            return Create(street.Trim(), cleanUnit, city.Trim(), province, postalCode.Trim(), coordinates);
-        }
-
-        return AddressErrors.InvalidRegion;
+            _ when country == Country.UnitedStates && UsState.TryFromValue(region, out var state)
+                => Create(street.Trim(), cleanUnit, city.Trim(), state, postalCode.Trim(), coordinates),
+            _ when country == Country.Canada && CanadianProvince.TryFromValue(region, out var province)
+                => Create(street.Trim(), cleanUnit, city.Trim(), province, postalCode.Trim(), coordinates),
+            _ => AddressErrors.InvalidRegion,
+        };
     }
 
     /// <summary>Whether every text part matches, ignoring case and outer spaces. Coordinates are not compared.</summary>

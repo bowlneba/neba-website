@@ -23,7 +23,7 @@ internal sealed class SaveBowlerAddressCommandHandler(
         var bowler = await appDbContext.Bowlers
             .SingleOrDefaultAsync(candidate => candidate.Id == command.BowlerId, cancellationToken);
 
-        if (bowler is null || bowler.IsDeceased)
+        if (bowler is not { IsDeceased: false })
         {
             return BowlerErrors.NotFound(command.BowlerId);
         }

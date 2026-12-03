@@ -20,12 +20,9 @@ internal sealed class LookUpAddressQueryHandler(IAddressGeocoder geocoder, IAddr
                 Country = query.Country
             }, cancellationToken);
 
-        if (matches.IsError)
-        {
-            return matches.Errors;
-        }
-
-        return new AddressLookupDto { Matches = [.. matches.Value.Select(ToDto)] };
+        return matches.IsError
+            ? matches.Errors
+            : new AddressLookupDto { Matches = [.. matches.Value.Select(ToDto)] };
     }
 
     private AddressLookupMatchDto ToDto(AddressMatch match)

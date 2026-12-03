@@ -32,6 +32,7 @@ public sealed class BowlingCenter
     /// The address of the bowling center. Change it only through <see cref="VerifyAddress"/>.
     /// </summary>
     [SuppressMessage("Design", "S2292:Trivial properties should be auto-implemented", Justification = "VerifyAddress writes the field, so the property can stay init-only.")]
+    [SuppressMessage("Roslynator", "RCS1085:Use auto-implemented property", Justification = "VerifyAddress writes the field, so the property can stay init-only.")]
     public Address Address
     {
         get => _address;
@@ -78,6 +79,8 @@ public sealed class BowlingCenter
     public int? LegacyId { get; init; }
 
     /// <summary>Gets the row version used to refuse a save based on an old read. Set by the database.</summary>
+    [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed", Justification = "EF writes the database's row version through the setter.")]
+    [SuppressMessage("Roslynator", "RCS1170:Use read-only auto-implemented property", Justification = "EF writes the database's row version through the setter.")]
     public uint Version { get; private set; }
 
     /// <summary>Replaces the address with a US map match. A center must always have coordinates.</summary>

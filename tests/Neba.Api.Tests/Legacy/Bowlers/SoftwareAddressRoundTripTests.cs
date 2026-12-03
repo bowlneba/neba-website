@@ -75,9 +75,9 @@ public sealed class SoftwareAddressRoundTripTests(AppDbContextFixture fixture, L
         await LegacySoftwareBowlersTable.InsertAsync(_legacyDatabase.Connection, LegacyId, OldRow, Updated);
 
         var bowler = BowlerFactory.Create(
-            legacyId: LegacyId,
             name: NameFactory.Create(
                 firstName: LegacyBowlerRowFactory.ValidFirstName, lastName: LegacyBowlerRowFactory.ValidLastName),
+            legacyId: LegacyId,
             legacyAddressText: OldRow.Text);
         bowler.VerifyAddress(
             AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates), writeBackAvailable: true, Now)

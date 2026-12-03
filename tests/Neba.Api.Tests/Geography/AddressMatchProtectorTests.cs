@@ -59,7 +59,7 @@ public sealed class AddressMatchProtectorTests
         var protector = CreateProtector();
 
         // Act
-        var act = () => protector.Protect(AddressFactory.CreateUsAddress());
+        void act() => protector.Protect(AddressFactory.CreateUsAddress());
 
         // Assert
         Should.Throw<ArgumentException>(act);

@@ -2,6 +2,7 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.Contacts.Domain;
 using Neba.Api.Contacts;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
@@ -40,37 +41,37 @@ internal sealed class GetBowlerAddressQueryHandler(
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (row is null)
-        {
-            return BowlerErrors.NotFound(query.BowlerId);
-        }
-
-        return new BowlerAddressDto
-        {
-            Id = row.Id,
-            Name = row.Name,
-            UsbcId = row.UsbcId,
-            Address = row.Address is null
-                ? null
-                : new AddressDto
-                {
-                    Street = row.Address.Street,
-                    Unit = row.Address.Unit,
-                    City = row.Address.City,
-                    Region = row.Address.Region,
-                    Country = row.Address.Country.Value,
-                    PostalCode = row.Address.PostalCode,
-                    Latitude = row.Address.Coordinates?.Latitude,
-                    Longitude = row.Address.Coordinates?.Longitude
-                },
-            CannotBeVerified = row.AddressCannotBeVerified,
-            SoftwareSendStatus = row.SoftwareAddressStatus?.Name,
-            SoftwareSendStatusAt = row.SoftwareAddressStatusAt,
-            IsNotSent = row.IsNotSent,
-            CanRetrySend = writeBack.IsEnabled
-                  && Bowler.IsSoftwareSendRetryable(row.SoftwareAddressStatus, row.SoftwareAddressStatusAt, now),
-            IsInSoftware = row.IsInSoftware,
-            Version = row.Version
-        };
+        return row is null
+            ? BowlerErrors.NotFound(query.BowlerId)
+            : new BowlerAddressDto
+            {
+                Id = row.Id,
+                Name = row.Name,
+                UsbcId = row.UsbcId,
+                Address = ToDto(row.Address),
+                CannotBeVerified = row.AddressCannotBeVerified,
+                SoftwareSendStatus = row.SoftwareAddressStatus?.Name,
+                SoftwareSendStatusAt = row.SoftwareAddressStatusAt,
+                IsNotSent = row.IsNotSent,
+                CanRetrySend = writeBack.IsEnabled
+                      && Bowler.IsSoftwareSendRetryable(row.SoftwareAddressStatus, row.SoftwareAddressStatusAt, now),
+                IsInSoftware = row.IsInSoftware,
+                Version = row.Version
+            };
     }
+
+    private static AddressDto? ToDto(Address? address)
+        => address is null
+            ? null
+            : new AddressDto
+            {
+                Street = address.Street,
+                Unit = address.Unit,
+                City = address.City,
+                Region = address.Region,
+                Country = address.Country.Value,
+                PostalCode = address.PostalCode,
+                Latitude = address.Coordinates?.Latitude,
+                Longitude = address.Coordinates?.Longitude
+            };
 }

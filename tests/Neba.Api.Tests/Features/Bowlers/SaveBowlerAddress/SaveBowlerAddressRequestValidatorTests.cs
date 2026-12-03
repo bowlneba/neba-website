@@ -14,8 +14,8 @@ public sealed class SaveBowlerAddressRequestValidatorTests
 {
     private readonly SaveBowlerAddressRequestValidator _validator = new();
 
-    private async Task<TestValidationResult<SaveBowlerAddressRequest>> ValidateAsync(SaveBowlerAddressRequest request)
-        => await _validator.TestValidateAsync(request, cancellationToken: TestContext.Current.CancellationToken);
+    private Task<TestValidationResult<SaveBowlerAddressRequest>> ValidateAsync(SaveBowlerAddressRequest request)
+        => _validator.TestValidateAsync(request, cancellationToken: TestContext.Current.CancellationToken);
 
     private static SaveBowlerAddressRequest With(SaveBowlerAddressInput input)
         => SaveBowlerAddressRequestFactory.Create(address: input);

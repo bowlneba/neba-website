@@ -619,7 +619,7 @@ public sealed class LegacyBowlerMappingTests
 
     // A website address the software has not caught up with: it still shows the older text, which is the one last synced.
     private static Bowler UnsentBowler()
-        => BowlerFactory.Create(softwareAddressStatus: SoftwareAddressStatus.Failed, legacyAddressText: OtherText);
+        => BowlerFactory.Create(legacyAddressText: OtherText, softwareAddressStatus: SoftwareAddressStatus.Failed);
 
     // A write-back replaced OtherText (or a blank) with the website's address.
     private static Bowler WrittenBackBowler(string replacedText = OtherText)
@@ -681,7 +681,7 @@ public sealed class LegacyBowlerMappingTests
     public void ApplyContact_ShouldClearMark_WhenTextChanged()
     {
         // Arrange
-        var bowler = BowlerFactory.Create(addressCannotBeVerified: true, legacyAddressText: WebsiteText);
+        var bowler = BowlerFactory.Create(legacyAddressText: WebsiteText, addressCannotBeVerified: true);
 
         // Act
         LegacyBowlerMapping.ApplyContact(bowler, ElmRow());
@@ -710,7 +710,7 @@ public sealed class LegacyBowlerMappingTests
     public void ApplyContact_ShouldKeepMark_WhenChangedTextMatchesWebsite()
     {
         // Arrange
-        var bowler = BowlerFactory.Create(addressCannotBeVerified: true, legacyAddressText: OtherText);
+        var bowler = BowlerFactory.Create(legacyAddressText: OtherText, addressCannotBeVerified: true);
 
         // Act
         LegacyBowlerMapping.ApplyContact(bowler, LegacyBowlerRowFactory.Create(email: string.Empty));
@@ -760,7 +760,7 @@ public sealed class LegacyBowlerMappingTests
     public void ApplyContact_ShouldClearStatusForStandIn_OnlyWhenTextChanged(string savedText, bool cleared)
     {
         // Arrange
-        var bowler = BowlerFactory.Create(softwareAddressStatus: SoftwareAddressStatus.Failed, legacyAddressText: savedText);
+        var bowler = BowlerFactory.Create(legacyAddressText: savedText, softwareAddressStatus: SoftwareAddressStatus.Failed);
         var row = LegacyBowlerRowFactory.Create(zip: LegacyBowlerRowFactory.StandInZip, email: string.Empty);
 
         // Act

@@ -63,7 +63,7 @@ test.describe('Bowling center grid', () => {
   });
 
   test('on a phone the name has room, a closed center is tagged, and a tapped row shows its status', async ({ page }) => {
-    test.skip(!isPhone(page), 'phone layout only');
+    test.skip(!isPhone(page), 'phone layout only'); // NOSONAR: skips only off a phone
     const closed = page.locator('tbody tr').filter({ hasText: 'Harbor Bowl' });
 
     await expect(closed.locator('.centers-tag')).toBeVisible();

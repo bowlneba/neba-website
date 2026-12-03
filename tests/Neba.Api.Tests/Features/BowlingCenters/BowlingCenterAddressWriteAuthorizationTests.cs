@@ -115,8 +115,8 @@ public sealed class BowlingCenterAddressWriteAuthorizationTests(SecurityDbContex
         return RestService.ForGenerated<IBowlingCentersApi>(_client, ClientSettings);
     }
 
-    private async Task<IApiResponse> SaveAsync(IReadOnlyCollection<Permissions>? permissions)
-        => await Client(permissions).SaveBowlingCenterAddressAsync(
+    private Task<IApiResponse> SaveAsync(IReadOnlyCollection<Permissions>? permissions)
+        => Client(permissions).SaveBowlingCenterAddressAsync(
             BowlingCenterFactory.ValidCertificationNumber,
             SaveBowlingCenterAddressRequestFactory.Create(),
             TestContext.Current.CancellationToken);

@@ -289,7 +289,7 @@ public sealed class BowlerAddressPanelTests : IDisposable
         _host.SetupLookUp(LookUpAddressResponseFactory.Create(matches:
         [
             AddressMatchResponseFactory.Create(matchToken: "one"),
-            AddressMatchResponseFactory.Create(matchToken: "two", confidence: "Medium"),
+            AddressMatchResponseFactory.Create(confidence: "Medium", matchToken: "two"),
         ]));
         var cut = Open(row, Unverified(row));
 
@@ -531,7 +531,7 @@ public sealed class BowlerAddressPanelTests : IDisposable
         var row = Row();
         _host.SetupLookUp(LookUpAddressResponseFactory.Create(matches:
         [
-            AddressMatchResponseFactory.Create(matchToken: "part", isPartial: true),
+            AddressMatchResponseFactory.Create(isPartial: true, matchToken: "part"),
             AddressMatchResponseFactory.Create(matchToken: "full"),
         ]));
         var cut = Open(row, Unverified(row));

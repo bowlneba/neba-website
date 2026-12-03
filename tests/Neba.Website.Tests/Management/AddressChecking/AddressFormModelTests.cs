@@ -15,7 +15,7 @@ public sealed class AddressFormModelTests
     public void From_ShouldCopyAddress_WhenBowlerHasOne()
     {
         // Arrange
-        var bowler = BowlerAddressResponseFactory.Create(unit: "Apt 2", country: Country.Canada, region: "ON");
+        var bowler = BowlerAddressResponseFactory.Create(unit: "Apt 2", region: "ON", country: Country.Canada);
 
         // Act
         var model = AddressFormModel.From(bowler);
@@ -99,7 +99,7 @@ public sealed class AddressFormModelTests
         string street, string region, string city, string postalCode, string expected)
     {
         // Arrange
-        var model = AddressFormModelFactory.Create(street: street, region: region, city: city, postalCode: postalCode);
+        var model = AddressFormModelFactory.Create(street: street, city: city, region: region, postalCode: postalCode);
 
         // Act
         var errors = model.ValidateForLookUp();

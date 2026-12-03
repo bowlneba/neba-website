@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Database;
@@ -24,6 +26,8 @@ internal static class BowlerNameSearch
         public IQueryable<Bowler> WhereNameOrListNameContains(string text)
             => bowlers.WhereNameMatches(text, NameForms.SpokenAndListed);
 
+        [SuppressMessage("Critical Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+            Justification = "One expression tree that EF turns into SQL, so its parts cannot move into methods.")]
         private IQueryable<Bowler> WhereNameMatches(string text, NameForms forms)
         {
             var pattern = LikePattern.Contains(text);

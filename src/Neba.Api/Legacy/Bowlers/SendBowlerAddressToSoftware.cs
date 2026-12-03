@@ -194,10 +194,10 @@ internal sealed class SendBowlerAddressToSoftware(
             : WriteOutcome.ChangedInSoftware);
     }
 
-    private static async Task<LegacySoftwareAddressRow?> ReadAsync(DbConnection connection, int legacyId, CancellationToken ct)
+    private static Task<LegacySoftwareAddressRow?> ReadAsync(DbConnection connection, int legacyId, CancellationToken ct)
     {
 #pragma warning disable DAP005
-        return await connection.QuerySingleOrDefaultAsync<LegacySoftwareAddressRow>(new CommandDefinition(
+        return connection.QuerySingleOrDefaultAsync<LegacySoftwareAddressRow>(new CommandDefinition(
             $"""
             SELECT
                 {LegacySoftwareAddressRow.SelectColumns}

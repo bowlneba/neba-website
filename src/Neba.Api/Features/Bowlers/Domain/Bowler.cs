@@ -1,4 +1,6 @@
 
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Neba.Api.Contacts.Domain;
@@ -91,6 +93,8 @@ public sealed class Bowler
     public string? SoftwarePreviousAddressText { get; private set; }
 
     /// <summary>Gets the row version used to refuse a save based on an old read. Set by the database.</summary>
+    [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed", Justification = "EF writes the database's row version through the setter.")]
+    [SuppressMessage("Roslynator", "RCS1170:Use read-only auto-implemented property", Justification = "EF writes the database's row version through the setter.")]
     public uint Version { get; private set; }
 
     /// <summary>Whether a send with this status counts as not sent.</summary>

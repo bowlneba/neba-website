@@ -135,7 +135,7 @@ public sealed class ListBowlerAddressesQueryHandlerTests(AppDbContextFixture fix
     {
         // Arrange
         await SeedAsync(
-            BowlerFactory.Create(name: NameFactory.Create(firstName: "Marcus", lastName: "Pell", nickname: "Mo", suffix: NameSuffix.Jr)),
+            BowlerFactory.Create(name: NameFactory.Create(firstName: "Marcus", lastName: "Pell", suffix: NameSuffix.Jr, nickname: "Mo")),
             BowlerFactory.Create(name: NameFactory.Create(firstName: "Dana", lastName: "Jones")));
 
         // Act

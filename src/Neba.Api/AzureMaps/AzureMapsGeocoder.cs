@@ -106,25 +106,23 @@ internal sealed class AzureMapsGeocoder(
         }
 
         var coordinates = Coordinates.Create(latitude, longitude);
+        var region = address.AdminDistricts is [var district, ..] ? district.ShortName ?? string.Empty : string.Empty;
 
-        if (coordinates.IsError)
-        {
-            return null;
-        }
-
-        return new AddressMatch
-        {
-            FormattedAddress = address.FormattedAddress ?? string.Empty,
-            Street = NullIfBlank(address.AddressLine) ?? $"{address.StreetNumber} {address.StreetName}".Trim(),
-            City = address.Locality ?? string.Empty,
-            Region = address.AdminDistricts is [var district, ..] ? district.ShortName ?? string.Empty : string.Empty,
-            PostalCode = address.PostalCode ?? string.Empty,
-            CountryCode = address.CountryRegion?.Iso ?? string.Empty,
-            Coordinates = coordinates.Value,
-            Confidence = properties.Confidence ?? string.Empty,
-            MatchCodes = [.. properties.MatchCodes ?? []],
-            Type = properties.Type ?? string.Empty
-        };
+        return coordinates.IsError
+            ? null
+            : new AddressMatch
+            {
+                FormattedAddress = address.FormattedAddress ?? string.Empty,
+                Street = NullIfBlank(address.AddressLine) ?? $"{address.StreetNumber} {address.StreetName}".Trim(),
+                City = address.Locality ?? string.Empty,
+                Region = region,
+                PostalCode = address.PostalCode ?? string.Empty,
+                CountryCode = address.CountryRegion?.Iso ?? string.Empty,
+                Coordinates = coordinates.Value,
+                Confidence = properties.Confidence ?? string.Empty,
+                MatchCodes = [.. properties.MatchCodes ?? []],
+                Type = properties.Type ?? string.Empty
+            };
     }
 
     private static string? NullIfBlank(string? value)

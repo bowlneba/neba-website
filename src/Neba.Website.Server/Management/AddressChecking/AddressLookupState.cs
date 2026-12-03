@@ -41,32 +41,23 @@ public sealed record AddressLookupState
 
     /// <summary>Text for the polite live region.</summary>
     public string Announcement
-    {
-        get
+        => Status switch
         {
-            if (Status != AddressLookupStatus.Completed)
-            {
-                return string.Empty;
-            }
-
-            return Matches.Count == 0
-                ? "No matches"
-                : "possible match".ToQuantity(Matches.Count, formatProvider: DisplayCulture.English);
-        }
-    }
+            not AddressLookupStatus.Completed => string.Empty,
+            _ when Matches.Count == 0 => "No matches",
+            _ => "possible match".ToQuantity(Matches.Count, formatProvider: DisplayCulture.English),
+        };
 
     /// <summary>The state an answer leaves.</summary>
     public static AddressLookupState From(ErrorOr<LookUpAddressResponse> result)
     {
-        if (result.IsError)
+        return result switch
         {
-            return result.FirstError.Type == ErrorType.Validation
-                ? new() { Status = AddressLookupStatus.Rejected, Message = result.FirstError.Description }
-                : new() { Status = AddressLookupStatus.Unavailable };
-        }
-
-        return result.Value.IsAvailable
-            ? new() { Status = AddressLookupStatus.Completed, Matches = result.Value.Matches }
-            : new() { Status = AddressLookupStatus.Unavailable };
+            { IsError: true, FirstError.Type: ErrorType.Validation }
+                => new() { Status = AddressLookupStatus.Rejected, Message = result.FirstError.Description },
+            { IsError: false, Value.IsAvailable: true }
+                => new() { Status = AddressLookupStatus.Completed, Matches = result.Value.Matches },
+            _ => new() { Status = AddressLookupStatus.Unavailable },
+        };
     }
 }

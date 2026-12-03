@@ -13,11 +13,9 @@ internal sealed class BowlerConfiguration
     public void Configure(EntityTypeBuilder<Bowler> builder)
     {
         builder.ToTable("bowlers", AppDbContext.DefaultSchema, table =>
-        {
             table.HasCheckConstraint(
                 "ck_bowlers_software_address_status_time",
-                "(software_address_status IS NULL) = (software_address_status_at_utc IS NULL)");
-        });
+                "(software_address_status IS NULL) = (software_address_status_at_utc IS NULL)"));
 
         builder.ConfigureShadowId();
 
