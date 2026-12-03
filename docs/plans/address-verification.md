@@ -119,7 +119,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 8. Add bowler and center address permissions
 - [x] 9. Add bowler address read endpoints
 - [x] 10. Add bowling center record endpoints
-- [ ] 11. Add the address lookup endpoint
+- [x] 11. Add the address lookup endpoint
 - [ ] 12. Add bowler address save and resend endpoints
 - [ ] 13. Add the bowling center address save endpoint
 - [ ] 14. Add a Canadian provinces list
