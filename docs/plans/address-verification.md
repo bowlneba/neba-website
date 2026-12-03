@@ -199,6 +199,7 @@ Journalist and Member get none. The public bowling centers page stays anonymous.
 - **A blank Software address** (including a bowler who never had one there) is written over.
 - **A verified US address for a bowler the Software marks with ZIP 99999 is sent.** The mark goes, so the bowler re-enters the Software's 1099 report.
 - **Picking a match saves the match's address and coordinates**, as #295 says. **Release blocker:** the product owner reads the Azure Maps section of the Microsoft Product Terms (or gets advice) before release. Planning read only a partial summary: coordinates may be kept while the Azure account is active; other results have storage limits.
+  - **Confirmed 2026-12-03:** the product owner keeps this as built, after weighing saving only the coordinates with the typed address. The website's and the Software's databases are both in Azure. The terms check still blocks release; also ask whether sending a center's coordinates in the existing Google Maps directions link is allowed.
 
 ### Defaults taken (correct any of these)
 
