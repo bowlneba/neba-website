@@ -67,7 +67,7 @@ Commit 1 includes this file. Include later plan edits and ticks in the commit th
 | --- | --- |
 | 3 | Follow `.claude/skills/add-ef-migration`. Check the migration script adds no `xmin` column; if the tool's output looks odd, stop and tell the product owner. Read `docs/learnings/backend.md`. |
 | 5 | Do the Maps role spike ("API layer: verify before relying on it" and "Part A code: not checked"). It needs the real Azure account, so ask the product owner. If the search-only role is refused for `geocode:batch`, ask before granting more. If the API identity cannot be exposed safely, use the one-time role assignment. |
-| 6 | Ask the product owner to add `LEGACY_DB_WEBSITE_USERNAME` and `LEGACY_DB_WEBSITE_PASSWORD` for Production and Staging before the next deploy. |
+| 6 | Ask the product owner to add `LEGACY_DB_WEBSITE_USERNAME` and `LEGACY_DB_WEBSITE_PASSWORD` for Production and Staging before the next deploy. (Done: both exist in both environments, checked 2026-12-03.) |
 | 7 | Read `docs/learnings/hangfire-postgres.md`. The Software column types in the test table helper came from the Software's model, not the live database. |
 | 12 | Check early that the body-less resend call works from Refit. |
 | 15 | Confirm the redactor runs before `ApiExecutor` reads content through the real registered client. |
@@ -114,7 +114,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 3. Add address state and row versions
 - [x] 4. Keep verified addresses through the Software sync
 - [x] 5. Add the Azure Maps address lookup
-- [ ] 6. Add the Software write login settings
+- [x] 6. Add the Software write login settings
 - [ ] 7. Send verified bowler addresses to the Software
 - [ ] 8. Add bowler and center address permissions
 - [ ] 9. Add bowler address read endpoints
@@ -15447,5 +15447,5 @@ All commits go on branch `295-feature-address-verification-for-bowlers-and-bowli
 ### Outside the commits, before release
 
 - Read the Azure Maps section of the Microsoft Product Terms on storing results. This blocks release.
-- Run the write-login grant script, and add the GitHub secrets `LEGACY_DB_WEBSITE_USERNAME` and `LEGACY_DB_WEBSITE_PASSWORD` for Production and Staging.
+- Run the write-login grant script on each copy of the database. The login already holds the address column grants; `SELECT` on `Deceased` is new. The GitHub secrets `LEGACY_DB_WEBSITE_USERNAME` and `LEGACY_DB_WEBSITE_PASSWORD` already exist for Production and Staging.
 - Grant your own Azure sign-in a Maps role for local lookups.

@@ -197,6 +197,9 @@ if (builder.ExecutionContext.IsPublishMode)
     [
         ("Encryption--Keys--BowlerPii--HashKey", "bowlerPiiHashKey"),
         ("Legacy--SsnPassphrase", "legacySsnPassphrase"),
+        // The login that writes to the Software's database. Only api may read it.
+        ("Legacy--WriteUsername", "legacyWriteUsername"),
+        ("Legacy--WritePassword", "legacyWritePassword"),
     ];
 
     foreach (var (secretName, parameterName) in piiSecrets)

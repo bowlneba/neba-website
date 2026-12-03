@@ -81,7 +81,9 @@ public sealed class LegacyConfigurationTests
         {
             ["Legacy:ApiKey"] = "config-api-key",
             ["Legacy:ConnectionString"] = "data source=test;initial catalog=neba",
-            ["Legacy:SsnPassphrase"] = "config-passphrase"
+            ["Legacy:SsnPassphrase"] = "config-passphrase",
+            ["Legacy:WriteUsername"] = "config-writer",
+            ["Legacy:WritePassword"] = "config-write-password"
         });
 
         // Act
@@ -93,6 +95,8 @@ public sealed class LegacyConfigurationTests
         settings.ApiKey.ShouldBe("config-api-key");
         settings.ConnectionString.ShouldBe("data source=test;initial catalog=neba");
         settings.SsnPassphrase.ShouldBe("config-passphrase");
+        settings.WriteUsername.ShouldBe("config-writer");
+        settings.WritePassword.ShouldBe("config-write-password");
     }
 
     [Fact(DisplayName = "AddLegacy should use empty defaults when the Legacy section is absent")]
@@ -112,6 +116,8 @@ public sealed class LegacyConfigurationTests
         settings.ApiKey.ShouldBe(string.Empty);
         settings.ConnectionString.ShouldBe(string.Empty);
         settings.SsnPassphrase.ShouldBe(string.Empty);
+        settings.WriteUsername.ShouldBe(string.Empty);
+        settings.WritePassword.ShouldBe(string.Empty);
     }
 
     [Theory(DisplayName = "Startup should fail outside Development when the legacy passphrase is missing")]
@@ -124,7 +130,13 @@ public sealed class LegacyConfigurationTests
         // Arrange
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.Configuration.Sources.Clear();
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Legacy:SsnPassphrase"] = passphrase });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Legacy:SsnPassphrase"] = passphrase,
+            // Present in every case, so only the passphrase decides the result.
+            ["Legacy:WriteUsername"] = "writer",
+            ["Legacy:WritePassword"] = "write-password"
+        });
         builder.AddLegacy();
         using var serviceProvider = builder.Services.BuildServiceProvider();
 
@@ -140,6 +152,92 @@ public sealed class LegacyConfigurationTests
         {
             exception.ShouldBeNull();
         }
+    }
+
+    [Theory(DisplayName = "Startup should fail outside Development when the Software write login is incomplete")]
+    [InlineData("Production", "", "write-password", true, TestDisplayName = "Production without a user")]
+    [InlineData("Production", "writer", " ", true, TestDisplayName = "Production with a blank password")]
+    [InlineData("Staging", "", "", true, TestDisplayName = "Staging without either")]
+    [InlineData("Production", "writer", "write-password", false, TestDisplayName = "Production with both")]
+    [InlineData("Development", "", "", false, TestDisplayName = "Development without either")]
+    public void AddLegacy_ShouldRequireWriteLogin_OutsideDevelopment(string environment, string username, string password, bool fails)
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Legacy:SsnPassphrase"] = "a-passphrase",
+            ["Legacy:WriteUsername"] = username,
+            ["Legacy:WritePassword"] = password
+        });
+        builder.AddLegacy();
+        using var serviceProvider = builder.Services.BuildServiceProvider();
+
+        // Act: the check the host runs at startup.
+        var exception = Record.Exception(() => serviceProvider.GetRequiredService<IStartupValidator>().Validate());
+
+        // Assert
+        if (fails)
+        {
+            exception.ShouldBeOfType<OptionsValidationException>().Message.ShouldContain("Legacy:WriteUsername");
+        }
+        else
+        {
+            exception.ShouldBeNull();
+        }
+    }
+
+    [Theory(DisplayName = "Startup should fail when the Software write login is the read login")]
+    [InlineData("data source=test;user id=reader;password=x", "reader", true, TestDisplayName = "Same name")]
+    [InlineData("data source=test;user id=Reader;password=x", "READER", true, TestDisplayName = "Different case")]
+    [InlineData("data source=test;user id=reader@server;password=x", "reader", true, TestDisplayName = "Server suffix on the read login")]
+    [InlineData("data source=test;user id=reader;password=x", " reader@server ", true, TestDisplayName = "Server suffix on the write login")]
+    [InlineData("data source=test;user id=reader;password=x", "writer", false, TestDisplayName = "Another login")]
+    [InlineData("data source=test;integrated security=true", "writer", false, TestDisplayName = "No read login named")]
+    public void AddLegacy_ShouldRequireSeparateWriteLogin(string connectionString, string writeUsername, bool fails)
+    {
+        // Arrange: Development, so only the comparison can fail.
+        var builder = WebApplication.CreateSlimBuilder(
+            new WebApplicationOptions { EnvironmentName = Environments.Development });
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Legacy:ConnectionString"] = connectionString,
+            ["Legacy:WriteUsername"] = writeUsername,
+            ["Legacy:WritePassword"] = "write-password"
+        });
+        builder.AddLegacy();
+        using var serviceProvider = builder.Services.BuildServiceProvider();
+
+        // Act
+        var exception = Record.Exception(() => serviceProvider.GetRequiredService<IStartupValidator>().Validate());
+
+        // Assert
+        if (fails)
+        {
+            exception.ShouldBeOfType<OptionsValidationException>().Message.ShouldContain("must not be the read login");
+        }
+        else
+        {
+            exception.ShouldBeNull();
+        }
+    }
+
+    [Fact(DisplayName = "AddLegacy should register the Software write connection factory as a singleton, apart from IDbConnection")]
+    public void AddLegacy_ShouldRegisterWriteConnectionFactory_AsSingleton()
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder();
+
+        // Act
+        builder.AddLegacy();
+
+        // Assert
+        builder.Services.ShouldContain(sd =>
+            sd.ServiceType == typeof(LegacyWriteConnectionFactory) &&
+            sd.Lifetime == ServiceLifetime.Singleton);
+        builder.Services.Count(sd => sd.ServiceType == typeof(IDbConnection)).ShouldBe(1);
     }
 
     [Fact(DisplayName = "UseLegacyWeeklySync should register the weekly job in Eastern time when a connection string is set")]
