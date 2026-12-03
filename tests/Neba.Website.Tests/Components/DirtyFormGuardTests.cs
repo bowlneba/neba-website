@@ -230,4 +230,92 @@ public sealed class DirtyFormGuardTests : IDisposable
         cut.FindAll(".neba-modal-backdrop").ShouldNotBeEmpty();
         nav.Uri.ShouldEndWith("/news");
     }
+
+    [Fact(DisplayName = "The script should be told to watch once the guard is on screen")]
+    public void Render_ShouldWatchNavigation_WhenFirstShown()
+    {
+        // Arrange
+        var module = _ctx.JSInterop.SetupModule("./Components/DirtyFormGuard.razor.js");
+        module.SetupModule(invocation => invocation.Identifier == "watch");
+
+        // Act
+        _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, false));
+
+        // Assert
+        module.VerifyInvoke("watch");
+    }
+
+    [Theory(DisplayName = "A link or Back should be let through when nothing would be lost")]
+    [InlineData(false, "/news", TestDisplayName = "Clean form")]
+    [InlineData(true, "#main-content-of-this-page", TestDisplayName = "A fragment of this page")]
+    public async Task MayFollow_ShouldAllow_WhenNothingWouldBeLost(bool isDirty, string target)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(target);
+        var cut = _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, isDirty));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+        var absolute = target.StartsWith('#') ? nav.Uri + target : target;
+
+        // Act
+        var stayAt = await cut.InvokeAsync(() => cut.Instance.MayFollow(absolute));
+
+        // Assert
+        stayAt.ShouldBeNull();
+        cut.FindAll(".neba-modal-backdrop").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A link or Back that keeps the form should be let through")]
+    public async Task MayFollow_ShouldAllow_WhenNavigationKeepsForm()
+    {
+        // Arrange
+        var cut = _ctx.Render<DirtyFormGuard>(p => p
+            .Add(x => x.IsDirty, true)
+            .Add(x => x.KeepsForm, target => target.Query == "?page=2"));
+
+        // Act
+        var stayAt = await cut.InvokeAsync(() => cut.Instance.MayFollow("/news?page=2"));
+
+        // Assert
+        stayAt.ShouldBeNull();
+        cut.FindAll(".neba-modal-backdrop").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A link or Back away from a dirty form should be refused, with the prompt and this page's address")]
+    public async Task MayFollow_ShouldRefuseAndPrompt_WhenFormIsDirty()
+    {
+        // Arrange
+        var cut = _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, true));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+
+        // Act
+        var stayAt = await cut.InvokeAsync(() => cut.Instance.MayFollow("/news"));
+
+        // Assert
+        stayAt.ShouldBe(nav.Uri);
+        cut.FindAll(".neba-modal-backdrop").ShouldNotBeEmpty();
+    }
+
+    [Theory(DisplayName = "The answer to a held link should go back to the script, which does the navigating")]
+    [InlineData("button.confirm-action-modal-confirm", "leave", TestDisplayName = "Leave")]
+    [InlineData("button.confirm-action-modal-cancel", "stay", TestDisplayName = "Stay")]
+    public async Task Answer_ShouldTellScript_WhenLinkWasHeld(string button, string expected)
+    {
+        // Arrange
+        var module = _ctx.JSInterop.SetupModule("./Components/DirtyFormGuard.razor.js");
+        var watch = module.SetupModule(invocation => invocation.Identifier == "watch");
+        var answer = watch.SetupVoid(expected);
+        answer.SetVoidResult();
+        var cut = _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, true));
+        var nav = _ctx.Services.GetRequiredService<NavigationManager>();
+        var originalUri = nav.Uri;
+        await cut.InvokeAsync(() => cut.Instance.MayFollow("/news"));
+
+        // Act
+        await cut.Find(button).ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        // Assert
+        answer.VerifyInvoke(expected);
+        nav.Uri.ShouldBe(originalUri);
+        cut.FindAll(".neba-modal-backdrop").ShouldBeEmpty();
+    }
 }

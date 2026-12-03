@@ -265,6 +265,11 @@ Defaults taken in the Phase 2 draft (correct any):
 
 - The 21-commit plan under "Commit plan" is confirmed.
 
+### Confirmed while building (2026-12-03)
+
+- A real browser showed that `NavigationLock` misses link clicks (list rows, sidebar, plain links) and browser Back and Forward, on this page and on existing pages such as `/news/new`, because the router renders on the server only. The product owner chose to fix the shared guard with a script, over an interactive router on portal pages (which broke the refusal and no-access tests and would skip the server's permission lock on clicks inside the portal). *Supersedes* the drafts that rely on `NavigationLock` alone.
+- The fix is `DirtyFormGuard.razor.js`, `wwwroot/js/navigation-hold.js` (loaded before `blazor.web.js`, since Chrome runs window `popstate` listeners in the order added), `DirtyFormGuard.MayFollow`, and `UnsavedChangesGuard.spec.ts`. It landed as its own commit before commit 19.
+
 ## Phase 1: API
 
 ### Database layer
@@ -9483,7 +9488,7 @@ Avoiding shared mutable data (`__test/login` gives the mock no caller identity, 
 
 #### Checks to make early
 
-- In a browser: whether `NavigationLock` catches clicks on the static sidebar and plain links, given that `Routes.razor` renders statically, and how query-only navigation updates these pages. The address-bar design and the guard changes depend on both.
+- Settled in commit 19: `NavigationLock` does not catch clicks on links, or Back (see "Confirmed while building"). Query-only navigation keeps the page and updates its query parameters.
 - The guard bug was found by reading `Components/DirtyFormGuard.razor`; it has not been reproduced.
 - Whether Refit exception content reaches logs or traces.
 - Phone behaviour of the `neba-data-table` first-column width override.

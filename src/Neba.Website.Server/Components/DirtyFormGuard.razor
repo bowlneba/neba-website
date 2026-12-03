@@ -1,4 +1,7 @@
+@implements IAsyncDisposable
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JsRuntime
+@inject ILogger<DirtyFormGuard> Logger
 
 <NavigationLock ConfirmExternalNavigation="@IsDirty" OnBeforeInternalNavigation="HandleBeforeInternalNavigation" />
 
@@ -14,6 +17,11 @@
     private string? _pendingLocation;
     private string? _confirmedTarget;
     private bool _isConfirmOpen;
+    private bool _isHeldByScript;
+    private bool _isDisposed;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _watch;
+    private DotNetObjectReference<DirtyFormGuard>? _self;
 
     /// <summary>
     /// Whether the guarded form currently has unsaved changes. Pages own their own dirty-tracking
@@ -42,6 +50,58 @@
     [Parameter]
     public Func<Uri, bool>? KeepsForm { get; set; }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/DirtyFormGuard.razor.js");
+
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _self = DotNetObjectReference.Create(this);
+            _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _self);
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogInformation(ex, "[DirtyFormGuard] Not watching links: the circuit disconnected.");
+        }
+    }
+
+    /// <summary>
+    /// Asked by the script before a link click or browser Back or Forward, which <see cref="NavigationLock"/> never
+    /// hears of. Returns null to let it through, or the page's own address after opening the prompt.
+    /// </summary>
+    [JSInvokable]
+    public string? MayFollow(string target)
+    {
+        var uri = NavigationManager.ToAbsoluteUri(target);
+        var current = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+
+        // A change of fragment alone stays on the page.
+        if (!IsDirty || SamePage(uri, current) || KeepsForm?.Invoke(uri) == true)
+        {
+            return null;
+        }
+
+        _isHeldByScript = true;
+        _isConfirmOpen = true;
+        StateHasChanged();
+
+        return NavigationManager.Uri;
+    }
+
+    private static bool SamePage(Uri target, Uri current)
+        => !string.IsNullOrEmpty(target.Fragment)
+            && string.Equals(target.GetLeftPart(UriPartial.Query), current.GetLeftPart(UriPartial.Query), StringComparison.Ordinal);
+
     private void HandleBeforeInternalNavigation(LocationChangingContext context)
     {
         var target = NavigationManager.ToAbsoluteUri(context.TargetLocation);
@@ -69,9 +129,16 @@
         context.PreventNavigation();
     }
 
-    private void ConfirmNavigation()
+    private async Task ConfirmNavigation()
     {
         _isConfirmOpen = false;
+
+        if (_isHeldByScript)
+        {
+            _isHeldByScript = false;
+            await AnswerScriptAsync("leave");
+            return;
+        }
 
         var target = _pendingLocation;
         _pendingLocation = null;
@@ -83,9 +150,50 @@
         }
     }
 
-    private void CancelNavigation()
+    private async Task CancelNavigation()
     {
         _isConfirmOpen = false;
         _pendingLocation = null;
+
+        if (_isHeldByScript)
+        {
+            _isHeldByScript = false;
+            await AnswerScriptAsync("stay");
+        }
+    }
+
+    private async Task AnswerScriptAsync(string answer)
+    {
+        if (_watch is not null)
+        {
+            await _watch.InvokeVoidAsync(answer);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _isDisposed = true;
+
+        try
+        {
+            if (_watch is not null)
+            {
+                await _watch.InvokeVoidAsync("dispose");
+                await _watch.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogInformation(ex, "[DirtyFormGuard] JS module disposal skipped because the circuit disconnected.");
+        }
+        finally
+        {
+            _self?.Dispose();
+        }
     }
 }
