@@ -343,7 +343,7 @@ Blob path convention: `uploads/news/attachments/{ulid}-{filename}`
 | Region | Yes | `UsState` (US) or `CanadianProvince` (CA) — internal code term, never user-facing |
 | Country | Yes | `US` or `CA`; defaults to `US` |
 | PostalCode | Yes, except region-only | US: `12345` or `12345-6789`; CA: `A1A 1A1` |
-| Coordinates | No | Set by geocoding, never entered manually |
+| Coordinates | No | Set only from a picked [Address Match](#address-match), never entered by hand |
 
 **Region-only form**: Only a [Deceased](#deceased) bowler's address holds just a region and country, with street, unit, city, postal code and coordinates empty.
 
@@ -354,6 +354,46 @@ Blob path convention: `uploads/news/attachments/{ulid}-{filename}`
 - Namespace: `Neba.Api.Contacts.Domain`
 - Type: `Address` (sealed record)
 - Related enums: `UsState`, `CanadianProvince` (SmartEnums)
+
+---
+
+### Verified Address
+
+**Definition**: An Address with Coordinates, taken from an [Address Match](#address-match) a staff member picked, or already held with coordinates. An address saved as typed is unverified.
+
+**Business Rule**: Any new address text from the organization management software replaces a verified address with an unverified one.
+
+---
+
+### Address Match
+
+**Definition**: One possible address the map service returns for a lookup. Only a full street address that is a valid US or Canadian address can be picked.
+
+**In Code**: `Neba.Api.Geography.AddressMatch`
+
+---
+
+### Partial Match
+
+**Definition**: An [Address Match](#address-match) where the map service found only part of what was asked, such as the city but not the street. It is shown and cannot be picked.
+
+---
+
+### Can't Be Verified
+
+**Definition**: A staff mark on an unverified bowler address that the map service cannot confirm. It takes the bowler out of the unverified count. A change of that address from the organization management software removes the mark.
+
+**In Code**: `Bowler.AddressCannotBeVerified`
+
+---
+
+### Software Send Status
+
+**Definition**: The state of an outstanding copy of a verified US bowler address to the organization management software: Pending, Failed, Too Long (it does not fit the software's fields) or Changed in Software (the software's address is no longer the one last synced). Nothing outstanding has no status.
+
+**Not Sent**: Failed, Too Long, Changed in Software, or Pending for more than one hour.
+
+**In Code**: `SoftwareAddressStatus`, `Bowler.SoftwareAddressStatus`. Removed at Software sunset.
 
 ---
 
@@ -450,7 +490,7 @@ Blob path convention: `uploads/news/attachments/{ulid}-{filename}`
 - **Latitude**: −90 to 90
 - **Longitude**: −180 to 180
 - **Source**: Geocoded via Azure Maps; never entered manually by staff or users
-- **Lifecycle**: Cleared and re-geocoded whenever the owning entity's address is updated
+- **Lifecycle**: Set when staff pick an [Address Match](#address-match). An address that changes any other way has none
 - **Not user-facing**: The term *Coordinates* does not appear in any UI; it has no public label
 
 **Usage**:
@@ -522,6 +562,7 @@ The USBC API only returns open (active) bowling centers. NEBA has a 60-year hist
 
 - Must always have a Work phone number on file
 - Must always have Coordinates — enforced as an aggregate invariant. A center without Coordinates cannot be created; geocoding failures during import require manual intervention before the record is committed
+- Staff may verify the address again at any time. The new address must be a US [Address Match](#address-match)
 - A center with a placeholder Certification Number cannot host sanctioned competition
 
 **In Code**:
@@ -673,10 +714,13 @@ A Bowler record may represent a fully registered active participant or a histori
 | `WebsiteId` | `int?` | Legacy ID from the old NEBA website database. Retained for data migration traceability only. Not exposed in search or UI |
 | `LegacyId` | `int?` | Legacy ID from the organization management software. Retained for data migration traceability only. Not exposed in search or UI |
 | `UsbcId` | `string?` | The bowler's USBC membership ID. Null until known. Shown beside the name in the public bowler search so bowlers with the same name can be told apart. Not the same as a bowling center's [Certification Number](#certification-number) |
-| `Address` | `Address?` | The bowler's mailing address. Null until known. Verified when it has coordinates. A [Deceased](#deceased) bowler keeps only region and country. Never returned by an endpoint |
+| `Address` | `Address?` | The bowler's mailing address. Null until known. A [Verified Address](#verified-address) has coordinates. A [Deceased](#deceased) bowler keeps only region and country. Returned only by the staff address endpoints |
 | `EmailAddress` | `EmailAddress?` | The bowler's email. Null until known. Cleared when the bowler is marked [Deceased](#deceased). Never returned by an endpoint |
 | `IsDeceased` | `bool` | Whether the bowler is [Deceased](#deceased). Never returned by an endpoint |
-| `LegacyAddressText` | `string?` | The last address text synced from the organization management software, normalized. Sync use only; removed at Software sunset |
+| `LegacyAddressText` | `string?` | The last address text synced from or written to the organization management software, normalized. Removed at Software sunset |
+| `AddressCannotBeVerified` | `bool` | The [Can't Be Verified](#cant-be-verified) mark |
+| `SoftwareAddressStatus` | `SoftwareAddressStatus?` | The [Software Send Status](#software-send-status). Removed at Software sunset |
+| `SoftwarePreviousAddressText` | `string?` | The software address text the last write-back replaced, kept to notice if it returns. Removed at Software sunset |
 
 **Primary lookup pattern**: Search by name → select from result list → navigate by `Id`.
 
@@ -692,7 +736,7 @@ A Bowler record may represent a fully registered active participant or a histori
 
 **Definition**: A Bowler the organization knows has died. The mark comes from the organization management software through the `/legacy` sync and goes one way: once set, it is never cleared.
 
-A deceased bowler stays in every place history is shown (results, titles, Bowler of the Year races, the Hall of Fame). They are left out of searches and pickers where they cannot be chosen: the bowler search, the Invitational eligible list, and the stage, point list and finalist pickers. Marking removes the email, cuts the address to region and country, and clears the saved address text. Date of birth is kept, because past age-based races read it.
+A deceased bowler stays in every place history is shown (results, titles, Bowler of the Year races, the Hall of Fame). They are left out of searches and pickers where they cannot be chosen: the bowler search, the Invitational eligible list, and the stage, point list and finalist pickers. Marking removes the email, cuts the address to region and country, and clears the saved address texts, the [Can't Be Verified](#cant-be-verified) mark and the [Software Send Status](#software-send-status). Date of birth is kept, because past age-based races read it.
 
 > **Usage note**: No page or endpoint shows the mark. Pages and API errors say only that a bowler "cannot be chosen". The staff help pages for Series name death as the reason; public help says nothing.
 

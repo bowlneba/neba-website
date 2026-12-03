@@ -110,7 +110,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 ### Progress
 
 - [x] 1. Add address verification plan
-- [ ] 2. Add address verification terms to the ubiquitous language
+- [x] 2. Add address verification terms to the ubiquitous language
 - [ ] 3. Add address state and row versions
 - [ ] 4. Keep verified addresses through the Software sync
 - [ ] 5. Add the Azure Maps address lookup
