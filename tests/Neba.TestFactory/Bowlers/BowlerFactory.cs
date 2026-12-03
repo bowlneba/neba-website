@@ -6,6 +6,13 @@ namespace Neba.TestFactory.Bowlers;
 
 public static class BowlerFactory
 {
+    public const int ValidSoftwareLegacyId = 100_001;
+    public const string ValidWrittenAddressText = "123 MAIN ST, HARTFORD, CT 06103";
+    public static readonly DateTimeOffset ValidSoftwareAddressStatusAt = new(2026, 12, 2, 15, 0, 0, TimeSpan.Zero);
+
+    // A status gives the bowler a verified US address and a legacy ID unless passed; seed several with distinct
+    // legacyId values. A status time without a status is ignored. A combination the domain refuses (Pending with an
+    // unverified or non-US address) leaves the status null.
     public static Bowler Create(
         BowlerId? id = null,
         Name? name = null,
@@ -17,22 +24,30 @@ public static class BowlerFactory
         Address? address = null,
         EmailAddress? emailAddress = null,
         string? legacyAddressText = null,
-        bool? isDeceased = null)
+        bool? isDeceased = null,
+        bool? addressCannotBeVerified = null,
+        SoftwareAddressStatus? softwareAddressStatus = null,
+        DateTimeOffset? softwareAddressStatusAt = null,
+        string? softwarePreviousAddressText = null)
     {
         var bowler = new Bowler
         {
             Id = id ?? BowlerId.New(),
             Name = name ?? NameFactory.Create(),
             WebsiteId = websiteId,
-            LegacyId = legacyId,
+            LegacyId = legacyId ?? (softwareAddressStatus is null ? null : ValidSoftwareLegacyId),
             Gender = gender ?? Gender.Male,
             DateOfBirth = dateOfBirth ?? new DateOnly(2000, 5, 1),
             UsbcId = usbcId
         };
 
-        if (address is not null)
+        if (addressCannotBeVerified ?? false)
         {
-            bowler.ChangeAddress(address);
+            bowler.KeepTypedAddress(address ?? AddressFactory.CreateUsAddress(), cannotBeVerified: true);
+        }
+        else if (address is not null || softwareAddressStatus is not null)
+        {
+            bowler.ChangeAddress(address ?? AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates));
         }
 
         if (emailAddress is not null)
@@ -40,14 +55,47 @@ public static class BowlerFactory
             bowler.ChangeEmailAddress(emailAddress);
         }
 
-        bowler.ChangeLegacyAddressText(legacyAddressText);
+        if (softwarePreviousAddressText is null)
+        {
+            bowler.ChangeLegacyAddressText(legacyAddressText);
+        }
+        else
+        {
+            // The previous text is only set by recording a write over it.
+            bowler.ChangeLegacyAddressText(softwarePreviousAddressText);
+            bowler.RecordSoftwareAddressWritten(legacyAddressText ?? ValidWrittenAddressText, stillCurrent: false);
+        }
 
-        // IsDeceased has a private setter. Marking through the domain also reduces the address
-        // to region and country and clears the email, the only state a deceased bowler can have.
+        if (softwareAddressStatus is not null)
+        {
+            var statusAt = softwareAddressStatusAt ?? ValidSoftwareAddressStatusAt;
+
+            if (softwareAddressStatus == SoftwareAddressStatus.Pending && bowler.Address is { } current)
+            {
+                bowler.VerifyAddress(current, writeBackAvailable: true, statusAt);
+            }
+            else if (softwareAddressStatus == SoftwareAddressStatus.Failed)
+            {
+                bowler.MarkSoftwareSendFailed(statusAt);
+            }
+            else if (softwareAddressStatus == SoftwareAddressStatus.TooLong)
+            {
+                bowler.MarkSoftwareSendTooLong(statusAt);
+            }
+            else if (softwareAddressStatus == SoftwareAddressStatus.ChangedInSoftware)
+            {
+                bowler.MarkSoftwareSendChangedInSoftware(statusAt);
+            }
+        }
+
+        // Last: marking clears everything a deceased bowler cannot have.
         if (isDeceased ?? false)
         {
             bowler.MarkDeceased();
         }
+
+        // Seeding must not enqueue a send.
+        bowler.ClearDomainEvents();
 
         return bowler;
     }

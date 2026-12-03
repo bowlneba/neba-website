@@ -1,3 +1,4 @@
+using Neba.TestFactory.BowlingCenters;
 using Neba.Api.Contacts.Domain;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.TestFactory.Attributes;
@@ -26,5 +27,35 @@ public sealed class BowlingCenterTests
 
         // Act & Assert — a fixed-size array throws NotSupportedException here instead
         Should.NotThrow(() => mutablePhoneNumbers.Add(PhoneNumberFactory.Create()));
+    }
+
+    [Fact(DisplayName = "VerifyAddress should replace the address")]
+    public void VerifyAddress_ShouldReplaceAddress()
+    {
+        // Arrange
+        var bowlingCenter = BowlingCenterFactory.Create();
+        var address = AddressFactory.CreateUsAddress(street: "9 New St", coordinates: AddressFactory.ValidCoordinates);
+
+        // Act
+        var result = bowlingCenter.VerifyAddress(address);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        bowlingCenter.Address.ShouldBe(address);
+    }
+
+    [Fact(DisplayName = "VerifyAddress should refuse an address without coordinates")]
+    public void VerifyAddress_ShouldFail_WhenAddressHasNoCoordinates()
+    {
+        // Arrange
+        var bowlingCenter = BowlingCenterFactory.Create();
+        var current = bowlingCenter.Address;
+
+        // Act
+        var result = bowlingCenter.VerifyAddress(AddressFactory.CreateUsAddress(street: "9 New St"));
+
+        // Assert
+        result.FirstError.ShouldBe(BowlingCenterErrors.AddressCoordinatesRequired);
+        bowlingCenter.Address.ShouldBe(current);
     }
 }

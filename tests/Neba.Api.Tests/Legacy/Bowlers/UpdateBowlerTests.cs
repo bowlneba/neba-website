@@ -508,9 +508,10 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
 
     private UpdateBowlerSyncJob CreateJob(
         FakeLogger<UpdateBowlerSyncJob>? logger = null,
-        Mock<IManualInterventionNotifier>? notifier = null) =>
+        Mock<IManualInterventionNotifier>? notifier = null,
+        AppDbContext? dbContext = null) =>
         new(
-            _dbContext,
+            dbContext ?? _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
@@ -685,6 +686,28 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
         bowler.Address.ShouldNotBeNull();
         bowler.EmailAddress.ShouldNotBeNull();
         bowler.LegacyAddressText.ShouldBe(SavedText);
+    }
+
+    [Fact(DisplayName = "SyncAsync should throw when the bowler changes before the save, and save cleanly on the rerun")]
+    public async Task SyncAsync_ShouldThrowThenSave_WhenBowlerChangesBeforeSave()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var seeded = await SeedExistingBowlerAsync(1);
+        await InsertLegacyBowlerAsync(1, lastName: "Changed");
+        var interceptor = ConflictInjectingInterceptor.ForBowler(fixture.ConnectionString, seeded.Id);
+        await using var context = fixture.CreateDbContext(interceptor);
+        var job = CreateJob(dbContext: context);
+
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() => job.SyncAsync(1, ct));
+        context.ChangeTracker.Clear();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        interceptor.Injected.ShouldBe(1);
+        (await ReloadAsync(1)).Name.LastName.ShouldBe("Changed");
     }
 
     [Fact(DisplayName = "SyncAsync should replace a changed address, clear its coordinates and evict the bowlers cache tag")]

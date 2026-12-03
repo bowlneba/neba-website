@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
+using ErrorOr;
+
 using Neba.Api.Contacts.Domain;
 using Neba.Api.Domain;
 
@@ -27,9 +29,9 @@ public sealed class BowlingCenter
     public BowlingCenterStatus Status { get; init; } = BowlingCenterStatus.Open;
 
     /// <summary>
-    /// The address of the bowling center.
+    /// The address of the bowling center. Change it only through <see cref="VerifyAddress"/>.
     /// </summary>
-    public Address Address { get; init; } = Address.Empty;
+    public Address Address { get; internal set; } = Address.Empty;
 
     /// <summary>
     /// The phone numbers of the bowling center.
@@ -67,4 +69,22 @@ public sealed class BowlingCenter
     /// The legacy ID of the bowling center.
     /// </summary>
     public int? LegacyId { get; init; }
+
+    /// <summary>Gets the row version used to refuse a save based on an old read. Set by the database.</summary>
+    public uint Version { get; private set; }
+
+    /// <summary>Replaces the address with a map match. A center must always have coordinates.</summary>
+    internal ErrorOr<Success> VerifyAddress(Address address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+
+        if (address.Coordinates is null)
+        {
+            return BowlingCenterErrors.AddressCoordinatesRequired;
+        }
+
+        Address = address;
+
+        return Result.Success;
+    }
 }

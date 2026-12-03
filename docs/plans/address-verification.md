@@ -111,7 +111,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 
 - [x] 1. Add address verification plan
 - [x] 2. Add address verification terms to the ubiquitous language
-- [ ] 3. Add address state and row versions
+- [x] 3. Add address state and row versions
 - [ ] 4. Keep verified addresses through the Software sync
 - [ ] 5. Add the Azure Maps address lookup
 - [ ] 6. Add the Software write login settings
@@ -1693,8 +1693,9 @@ internal sealed class GetBowlingCenterRecordQueryHandler(AppDbContext appDbConte
     private async Task<Applied> SaveRowAsync(PendingRow pending, CancellationToken ct)
     {
         var row = pending.Row;
+        var retried = false; // A `for` with no condition fails the build (S1994).
 
-        for (var attempt = 1; ; attempt++)
+        while (true)
         {
             try
             {
@@ -1702,8 +1703,9 @@ internal sealed class GetBowlingCenterRecordQueryHandler(AppDbContext appDbConte
                 await db.SaveChangesAsync(ct);
                 return outcome;
             }
-            catch (DbUpdateConcurrencyException exception) when (attempt == 1)
+            catch (DbUpdateConcurrencyException exception) when (!retried)
             {
+                retried = true;
                 logger.LogBowlerWeeklySyncRowConflict(exception, row.Id);
             }
             catch (DbUpdateException exception)
@@ -6960,7 +6962,8 @@ Not verified (surfaces in the commit shown):
 
 | Test | Why | Commit |
 |---|---|---|
-| `Auditing/AuditClassificationInventoryTests...verified.txt` | Four bowler rows, `xmin` on both, maybe owned `Name` | B |
+| `Auditing/AuditClassificationInventoryTests...verified.txt` | Four bowler rows, `xmin` on both (done; no owned `Name` token) | B |
+| `Database/Configurations/HallOfFameInductionConfigurationTests` | Its own small model must ignore `Bowler.SoftwareAddressStatus` (done) | B |
 | `Features/Tournaments/GetTournament/GetTournamentQueryTests` ("exactly 3 tags") | Becomes 4 if the descriptor option is taken | D |
 | `Architecture/BowlerContactExposureTests` (both exposure facts) | New address contracts and `NoAddress` | Contracts |
 | `Security/Infrastructure/SecurityRoleSeederTests` | Hard-coded role lists under a strict mock | H |
@@ -15383,7 +15386,7 @@ All commits go on branch `295-feature-address-verification-for-bowlers-and-bowli
    Fixes the words the code uses. Files: `docs/ubiquitous-language.md`.
 
 3. **Add address state and row versions**
-   Stores verification state and stops two writers from overwriting each other. Files: `Bowler.cs` (state and methods, **without** raising `BowlerAddressSendRequested`; commit 7 adds that), `SoftwareAddressStatus.cs`, `BowlerErrors.cs`, `Address.cs`, `BowlingCenter.cs` (`VerifyAddress`), `BowlingCenterErrors.cs`, both entity configurations, the `AddAddressVerification` migration, `BowlerWeeklySyncJob.cs` (conflict handling), `BowlerFactory.cs`, `ConflictInjectingInterceptor.cs`, the audit inventory snapshot. Tests: group A without the event cases, group B, the concurrency cases in group F.
+   Stores verification state and stops two writers from overwriting each other. Files: `Bowler.cs` (state and methods, **without** raising `BowlerAddressSendRequested`; commit 7 adds that), `SoftwareAddressStatus.cs`, `BowlerErrors.cs`, `Address.cs`, `BowlingCenter.cs` (`VerifyAddress`), `BowlingCenterErrors.cs`, both entity configurations, the `AddAddressVerification` migration, `BowlerWeeklySyncJob.cs` (conflict handling), `BowlerFactory.cs`, `ConflictInjectingInterceptor.cs`, the audit inventory snapshot, `HallOfFameInductionConfigurationTests.cs` (test model). Tests: group A without the event cases (plus `Contacts/Domain/AddressInRegionTests.cs`), group B, the concurrency cases in group F.
 
 4. **Keep verified addresses through the Software sync**
    Without this, the next sync would undo a verified address, so it lands before anything can verify one. Files: `LegacyBowlerMapping.cs`, `LegacyContactMapping.cs`, `LegacyContactAlerts.cs`. Tests: the rest of group F.

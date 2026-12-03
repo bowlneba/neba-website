@@ -242,6 +242,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
 
     private async Task SeedExistingBowlerAsync(
         int legacyId,
+        BowlerId? id = null,
         Name? name = null,
         Gender? gender = null,
         DateOnly? dateOfBirth = null,
@@ -252,7 +253,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         bool isDeceased = false)
     {
         var bowler = BowlerFactory.Create(
-            name: name, legacyId: legacyId, gender: gender, dateOfBirth: dateOfBirth, usbcId: usbcId,
+            id: id, name: name, legacyId: legacyId, gender: gender, dateOfBirth: dateOfBirth, usbcId: usbcId,
             address: address, emailAddress: emailAddress, legacyAddressText: legacyAddressText, isDeceased: isDeceased);
         await _dbContext.Set<Bowler>().AddAsync(bowler, TestContext.Current.CancellationToken);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -261,9 +262,10 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
 
     private BowlerWeeklySyncJob CreateJob(
         FakeLogger<BowlerWeeklySyncJob>? logger = null,
-        Mock<IManualInterventionNotifier>? notifier = null) =>
+        Mock<IManualInterventionNotifier>? notifier = null,
+        AppDbContext? dbContext = null) =>
         new(
-            _dbContext,
+            dbContext ?? _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
@@ -627,6 +629,30 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
     {
         _dbContext.ChangeTracker.Clear();
         return _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Theory(DisplayName = "SyncAsync should reload and save a bowler changed on the website during the run, with no failure alert")]
+    [InlineData(1, TestDisplayName = "One clash, on the chunk save")]
+    [InlineData(2, TestDisplayName = "A second clash, on the row save")]
+    public async Task SyncAsync_ShouldReloadAndSave_WhenRowChangesDuringRun(int clashes)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlerId = BowlerId.New();
+        await SeedExistingBowlerAsync(1, id: bowlerId);
+        await InsertLegacyBowlerAsync(1, Since.AddDays(1), lastName: "Changed");
+        var interceptor = ConflictInjectingInterceptor.ForBowler(fixture.ConnectionString, bowlerId, clashes);
+        await using var context = fixture.CreateDbContext(interceptor);
+        var logger = new FakeLogger<BowlerWeeklySyncJob>();
+        var job = CreateJob(logger, dbContext: context);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        interceptor.Injected.ShouldBe(clashes);
+        (await ReloadSingleAsync()).Name.LastName.ShouldBe("Changed");
+        logger.Collector.GetSnapshot().ShouldContain(record => record.Message.Contains("1 updated", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "SyncAsync should read a deceased row updated before the since value and mark the bowler")]

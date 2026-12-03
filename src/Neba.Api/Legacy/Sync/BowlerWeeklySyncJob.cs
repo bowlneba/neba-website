@@ -169,27 +169,43 @@ internal sealed class BowlerWeeklySyncJob(
 
         foreach (var pending in chunk)
         {
-            var row = pending.Row;
+            results.Add(await SaveRowAsync(pending, ct));
+        }
 
+        return results;
+    }
+
+    // A row changed on the website while it was being applied is reloaded and applied once more: the clash says
+    // nothing about the Software's data, so it must not reach the "fix it in the Software" alert.
+    private async Task<Applied> SaveRowAsync(PendingRow pending, CancellationToken ct)
+    {
+        var row = pending.Row;
+        var retried = false;
+
+        while (true)
+        {
             try
             {
                 var outcome = (await ApplyAsync([pending], ct)).Single();
                 await db.SaveChangesAsync(ct);
-                results.Add(outcome);
+                return outcome;
+            }
+            catch (DbUpdateConcurrencyException exception) when (!retried)
+            {
+                retried = true;
+                logger.LogBowlerWeeklySyncRowConflict(exception, row.Id);
             }
             catch (DbUpdateException exception)
             {
                 logger.LogBowlerWeeklySyncRowSaveFailed(exception, row.Id);
-                results.Add(new Applied(row, Outcome.Failed, []));
                 await TrySaveDeceasedMarkAsync(row, ct);
+                return new Applied(row, Outcome.Failed, []);
             }
             finally
             {
                 db.ChangeTracker.Clear();
             }
         }
-
-        return results;
     }
 
     // The row is already counted as failed; a rejected mark must not stop the rows after it.
@@ -298,4 +314,9 @@ internal static partial class BowlerWeeklySyncJobLogMessages
         Level = LogLevel.Error,
         Message = "Weekly sync could not save legacy bowler {LegacyBowlerId}.")]
     public static partial void LogBowlerWeeklySyncRowSaveFailed(this ILogger<BowlerWeeklySyncJob> logger, Exception exception, int legacyBowlerId);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Legacy bowler {LegacyBowlerId} changed on the website during the weekly sync; reloading and applying it again.")]
+    public static partial void LogBowlerWeeklySyncRowConflict(this ILogger<BowlerWeeklySyncJob> logger, Exception exception, int legacyBowlerId);
 }

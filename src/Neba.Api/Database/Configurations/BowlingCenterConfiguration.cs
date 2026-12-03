@@ -25,6 +25,13 @@ internal sealed class BowlingCenterConfiguration
 
         builder.ConfigureShadowId();
 
+        // Optimistic concurrency token: PostgreSQL's xmin. It does not change when only phone numbers or lane
+        // ranges change (child tables), so whoever adds editing for those must revisit this.
+        builder.Property(bowlingCenter => bowlingCenter.Version)
+            .HasColumnName("xmin")
+            .HasColumnType("xid")
+            .IsRowVersion();
+
         builder.Property(bowlingCenter => bowlingCenter.CertificationNumber)
             .HasColumnName("certification_number")
             .HasMaxLength(6)
