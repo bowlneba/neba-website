@@ -443,7 +443,11 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
                 result.IsError ? "Address not saved" : "Address saved",
                 result.IsError ? bowler.BowlerName + "'s address may not have saved." : bowler.BowlerName + "'s address was saved.",
                 result.IsError ? NotifySeverity.Error : NotifySeverity.Success);
-            await RefreshAsync();
+            var refreshedCounts = LoadCountsAsync();
+            await LoadListAsync();
+            // This load may have replaced a new filter's, which would have opened its first row.
+            OpenFirstWhenNoneChosen();
+            await refreshedCounts;
             return;
         }
 
