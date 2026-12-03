@@ -40,6 +40,14 @@ while IFS= read -r path; do
     staged+=$'\n'"$(cat -- "$path")"
 done < <(git ls-files --others --exclude-standard)
 
+# Two forms that name no secret are removed before matching, and nothing else on their lines:
+#  - an angle-bracket placeholder as the whole quoted value, as in the SQL grant scripts
+#  - a C# property set from another object's property, ending the line
+word='[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]'
+staged=$(printf '%s' "$staged" | sed -E \
+    -e "s/${word}[[:space:]]*=[[:space:]]*N?'<[A-Za-z0-9_-]+>'/allowed-placeholder/g" \
+    -e 's/\.Passwor[d] = [a-z][A-Za-z0-9_]*(\.[A-Z][A-Za-z0-9_]*)+;[[:space:]]*$/.allowed-reference;/')
+
 patterns=(
     'password\s*='
     'Server=.*;Password='
