@@ -19,7 +19,7 @@
 
 <div class="centers-tools">
     <input type="search" class="neba-input centers-search" aria-label="Search by name" placeholder="Search by name"
-           autocomplete="off" @bind="_term" @bind:event="oninput" @bind:after="DebounceAsync" />
+           autocomplete="off" maxlength="100" @bind="_term" @bind:event="oninput" @bind:after="DebounceAsync" />
     <span class="centers-range mgmt-muted mgmt-small">@Range</span>
 </div>
 
@@ -171,6 +171,12 @@
             {
                 return; // A newer keystroke replaced this search.
             }
+        }
+
+        // The typing pause can end after the person has left for another page.
+        if (!IsAtThisPage())
+        {
+            return;
         }
 
         if (PageNumber != 1)

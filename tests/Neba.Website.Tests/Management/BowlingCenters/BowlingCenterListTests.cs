@@ -117,6 +117,36 @@ public sealed class BowlingCenterListTests : IDisposable
         _host.Navigation.Uri.ShouldEndWith(BowlingCentersModule.Route);
     }
 
+    [Fact(DisplayName = "A search that fires after the person left the page should not pull them back")]
+    public async Task Search_ShouldNotNavigate_WhenPersonLeft()
+    {
+        // Arrange
+        var page = _host.Responses.Ok(PaginationResponseFactory.Create<BowlingCenterRecordSummaryResponse>(
+            [BowlingCenterRecordSummaryResponseFactory.Create()], totalItems: 80, pageNumber: 2));
+        _host.SetupLists((_, _) => Task.FromResult(page));
+        var cut = _host.Render("?page=2");
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo("/management/bowlers/addresses"));
+
+        // Act
+        await cut.Find("input[type=search]").InputAsync(new ChangeEventArgs { Value = "Zed" });
+
+        // Assert
+        _host.Navigation.Uri.ShouldEndWith("/management/bowlers/addresses");
+    }
+
+    [Fact(DisplayName = "The search box should stop at the longest search the API takes")]
+    public void Search_ShouldLimitLength()
+    {
+        // Arrange
+        _host.SetupRows(BowlingCenterRecordSummaryResponseFactory.Create());
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        cut.Find("input[type=search]").GetAttribute("maxlength").ShouldBe("100");
+    }
+
     [Fact(DisplayName = "A newer search should cancel the older one")]
     public async Task Search_ShouldCancelOlderCall_WhenNewerSearchRuns()
     {

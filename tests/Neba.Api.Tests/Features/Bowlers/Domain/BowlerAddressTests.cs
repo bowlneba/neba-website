@@ -314,7 +314,7 @@ public sealed class BowlerAddressTests
         var bowler = BowlerFactory.Create(softwareAddressStatus: SoftwareAddressStatus.Failed, legacyAddressText: "OLD TEXT");
 
         // Act
-        bowler.RecordSoftwareAddressWritten("NEW TEXT", stillCurrent: true);
+        bowler.RecordSoftwareAddressWritten("NEW TEXT", replacedText: null, stillCurrent: true);
 
         // Assert
         bowler.LegacyAddressText.ShouldBe("NEW TEXT");
@@ -329,10 +329,25 @@ public sealed class BowlerAddressTests
         var bowler = BowlerFactory.Create();
 
         // Act
-        bowler.RecordSoftwareAddressWritten("NEW TEXT", stillCurrent: true);
+        bowler.RecordSoftwareAddressWritten("NEW TEXT", replacedText: null, stillCurrent: true);
 
         // Assert
         bowler.SoftwarePreviousAddressText.ShouldBe(string.Empty);
+    }
+
+    [Theory(DisplayName = "RecordSoftwareAddressWritten should keep the text really replaced over the last synced one")]
+    [InlineData("", TestDisplayName = "Blank")]
+    [InlineData("SEEN TEXT", TestDisplayName = "Another text")]
+    public void RecordSoftwareAddressWritten_ShouldKeepSeenText_WhenGiven(string seen)
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(legacyAddressText: "OLD TEXT");
+
+        // Act
+        bowler.RecordSoftwareAddressWritten("NEW TEXT", replacedText: seen, stillCurrent: true);
+
+        // Assert
+        bowler.SoftwarePreviousAddressText.ShouldBe(seen);
     }
 
     [Fact(DisplayName = "RecordSoftwareAddressWritten should not overwrite the previous text when repeated")]
@@ -340,10 +355,10 @@ public sealed class BowlerAddressTests
     {
         // Arrange
         var bowler = BowlerFactory.Create(legacyAddressText: "OLD TEXT");
-        bowler.RecordSoftwareAddressWritten("NEW TEXT", stillCurrent: true);
+        bowler.RecordSoftwareAddressWritten("NEW TEXT", replacedText: null, stillCurrent: true);
 
         // Act
-        bowler.RecordSoftwareAddressWritten("NEW TEXT", stillCurrent: true);
+        bowler.RecordSoftwareAddressWritten("NEW TEXT", replacedText: null, stillCurrent: true);
 
         // Assert
         bowler.SoftwarePreviousAddressText.ShouldBe("OLD TEXT");
@@ -356,7 +371,7 @@ public sealed class BowlerAddressTests
         var bowler = BowlerFactory.Create(softwareAddressStatus: SoftwareAddressStatus.Pending);
 
         // Act
-        bowler.RecordSoftwareAddressWritten("NEW TEXT", stillCurrent: false);
+        bowler.RecordSoftwareAddressWritten("NEW TEXT", replacedText: null, stillCurrent: false);
 
         // Assert
         bowler.SoftwareAddressStatus.ShouldBe(SoftwareAddressStatus.Pending);

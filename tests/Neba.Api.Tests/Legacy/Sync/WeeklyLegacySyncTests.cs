@@ -1036,7 +1036,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
             dateOfBirth: DateOnly.FromDateTime(Dob),
             address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates),
             legacyAddressText: oldText);
-        bowler.RecordSoftwareAddressWritten("123 MAIN ST, HARTFORD, CT 06103", stillCurrent: true);
+        bowler.RecordSoftwareAddressWritten("123 MAIN ST, HARTFORD, CT 06103", replacedText: null, stillCurrent: true);
         _dbContext.Set<Bowler>().Add(bowler);
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();
@@ -1084,7 +1084,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
 
             await using var website = fixture.CreateDbContext();
             var bowler = await website.Set<Bowler>().SingleAsync(candidate => candidate.Id == bowlerId, ct);
-            bowler.RecordSoftwareAddressWritten(sentText, stillCurrent: true);
+            bowler.RecordSoftwareAddressWritten(sentText, replacedText: null, stillCurrent: true);
             await website.SaveChangesAsync(ct);
         });
         await using var context = fixture.CreateDbContext(send);

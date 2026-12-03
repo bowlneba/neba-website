@@ -4,6 +4,8 @@ using System.Net;
 
 using Bunit;
 
+using Microsoft.AspNetCore.Components;
+
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
@@ -377,6 +379,85 @@ public sealed class BowlerAddressesAfterSaveTests : IDisposable
         // Assert
         _host.Toasts.Current!.Title.ShouldBe("Could not skip");
         cut.Find("h2").TextContent.ShouldBe("Adams, Amy");
+    }
+
+    [Fact(DisplayName = "Opening another bowler while the next one loads should still drop the saved row from the list")]
+    public async Task Save_ShouldRefreshList_WhenAnotherBowlerOpenedDuringAdvance()
+    {
+        // Arrange
+        _host.SetupSave(_first.BowlerId, _host.Responses.Accepted());
+        _host.SetupRows(_first, _second, _third);
+        var cut = await OpenWithPickedMatchAsync();
+        var advance = new TaskCompletionSource<IApiResponse<PaginationResponse<BowlerAddressListItemResponse>>>();
+        var fetches = 0;
+        _host.SetupLists((_, _, _) => ++fetches == 1 ? advance.Task : Task.FromResult(Page([_second, _third])));
+        var save = ClickAsync(cut, "Save");
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo(BowlerAddressesModule.Href(bowlerId: _third.BowlerId)));
+
+        // Act
+        await cut.InvokeAsync(() => advance.SetResult(Page([_second, _third])));
+        await save;
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll("a.list-row").Count.ShouldBe(2));
+        cut.Find(".list-rows").GetAttribute("aria-busy").ShouldBe("false");
+        cut.Find("h2").TextContent.ShouldBe("Cole, Cy");
+    }
+
+    [Theory(DisplayName = "A resend that answers after another bowler was opened should still say how it went")]
+    [InlineData(HttpStatusCode.Accepted, "Send queued", TestDisplayName = "Queued")]
+    [InlineData(HttpStatusCode.InternalServerError, "Send not queued", TestDisplayName = "Failed")]
+    public async Task Resend_ShouldReportAndRefresh_WhenAnotherBowlerOpened(HttpStatusCode status, string title)
+    {
+        // Arrange
+        _host.SetupBowler(Unverified(_first) with { SoftwareSendStatus = "Failed", IsNotSent = true, CanRetrySend = true });
+        var pending = new TaskCompletionSource<IApiResponse>();
+        _host.Api.Setup(x => x.ResendBowlerAddressAsync(_first.BowlerId, It.IsAny<CancellationToken>())).Returns(pending.Task);
+        var cut = Open();
+        var resend = ClickAsync(cut, "Try again");
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo(BowlerAddressesModule.Href(bowlerId: _second.BowlerId)));
+        var lists = _host.ListCalls.Count;
+
+        // Act
+        await cut.InvokeAsync(() => pending.SetResult(status == HttpStatusCode.Accepted
+            ? _host.Responses.Accepted(status)
+            : _host.Responses.FailedWrite(status)));
+        await resend;
+
+        // Assert
+        _host.Toasts.Current!.Title.ShouldBe(title);
+        _host.Toasts.Current.Message.ShouldContain("Adams, Amy");
+        _host.ListCalls.Count.ShouldBe(lists + 1);
+        cut.Find("h2").TextContent.ShouldBe("Baker, Bo");
+    }
+
+    [Fact(DisplayName = "A search that fires after the person left the page should not pull them back")]
+    public async Task Search_ShouldNotNavigate_WhenPersonLeft()
+    {
+        // Arrange
+        _host.SetupLists((_, _, page) => Task.FromResult(Page([_first], totalItems: 40, pageNumber: page)));
+        var cut = _host.Render("?page=2&bowler=" + _first.BowlerId);
+        await cut.WaitForAssertionAsync(() => cut.Find("h2").TextContent.ShouldBe("Adams, Amy"));
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo(Elsewhere));
+
+        // Act
+        await cut.Find("input[type=search]").InputAsync(new ChangeEventArgs { Value = "Zed" });
+
+        // Assert
+        _host.Navigation.Uri.ShouldEndWith(Elsewhere);
+    }
+
+    [Fact(DisplayName = "The search box should stop at the longest search the API takes")]
+    public void Search_ShouldLimitLength()
+    {
+        // Arrange
+        _host.SetupRows(_first);
+
+        // Act
+        var cut = Open();
+
+        // Assert
+        cut.Find("input[type=search]").GetAttribute("maxlength").ShouldBe("100");
     }
 
     [Fact(DisplayName = "A refused typed save should show why and keep the choices")]

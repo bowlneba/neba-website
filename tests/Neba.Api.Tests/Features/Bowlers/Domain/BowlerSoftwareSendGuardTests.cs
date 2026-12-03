@@ -57,7 +57,7 @@ public sealed class BowlerSoftwareSendGuardTests
         var bowler = BowlerFactory.Create(isDeceased: true);
 
         // Act
-        bowler.RecordSoftwareAddressWritten(BowlerFactory.ValidWrittenAddressText, stillCurrent: true);
+        bowler.RecordSoftwareAddressWritten(BowlerFactory.ValidWrittenAddressText, replacedText: null, stillCurrent: true);
 
         // Assert
         bowler.LegacyAddressText.ShouldBeNull();

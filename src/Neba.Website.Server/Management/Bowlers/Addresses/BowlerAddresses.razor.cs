@@ -198,6 +198,12 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
     private async Task SearchAsync(string term)
     {
+        // The typing pause can end after the person has left for another page.
+        if (!IsAtThisPage())
+        {
+            return;
+        }
+
         _search = term.Trim();
 
         if (_pageNumber != 1)
@@ -439,15 +445,10 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
         if (_openBowlerId != bowler.BowlerId)
         {
-            Toasts.Show(
+            await ReportLeftBowlerAsync(
                 result.IsError ? "Address not saved" : "Address saved",
                 result.IsError ? bowler.BowlerName + "'s address may not have saved." : bowler.BowlerName + "'s address was saved.",
                 result.IsError ? NotifySeverity.Error : NotifySeverity.Success);
-            var refreshedCounts = LoadCountsAsync();
-            await LoadListAsync();
-            // This load may have replaced a new filter's, which would have opened its first row.
-            OpenFirstWhenNoneChosen();
-            await refreshedCounts;
             return;
         }
 
@@ -476,6 +477,17 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             await AdvanceAfterSaveAsync(bowler.BowlerId, index, listAtSave);
         }
 
+        await counts;
+    }
+
+    // The answer for a bowler no longer open: say how it went, and bring the list and counts up to date.
+    private async Task ReportLeftBowlerAsync(string title, string message, NotifySeverity severity)
+    {
+        Toasts.Show(title, message, severity);
+        var counts = LoadCountsAsync();
+        await LoadListAsync();
+        // This load may have replaced a new filter's, which would have opened its first row.
+        OpenFirstWhenNoneChosen();
         await counts;
     }
 
@@ -537,6 +549,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
         if (!IsStillOpen(savedId))
         {
+            await ReplaceAbandonedListAsync(token);
             return;
         }
 
@@ -567,6 +580,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
             if (!IsStillOpen(savedId))
             {
+                await ReplaceAbandonedListAsync(token);
                 return;
             }
 
@@ -603,6 +617,19 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         }
 
         await ReloadAsync();
+    }
+
+    // The person opened another bowler while the next one was being found. Opening one does not load the list, and the
+    // fetch just dropped had replaced whatever was loading it. A cancelled token means a newer load owns the list.
+    private async Task ReplaceAbandonedListAsync(CancellationToken token)
+    {
+        if (token.IsCancellationRequested || _isDisposed || !IsAtThisPage())
+        {
+            return;
+        }
+
+        await LoadListAsync();
+        OpenFirstWhenNoneChosen();
     }
 
     private async Task SkipAsync()
@@ -680,8 +707,19 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             "Bowlers", "ResendBowlerAddress", ct => BowlersApi.ResendBowlerAddressAsync(bowler.BowlerId, ct),
             CancellationToken.None);
 
+        if (_isDisposed)
+        {
+            return;
+        }
+
         if (!IsStillOpen(bowler.BowlerId))
         {
+            await ReportLeftBowlerAsync(
+                result.IsError ? "Send not queued" : "Send queued",
+                result.IsError
+                    ? bowler.BowlerName + "'s address may not have been queued."
+                    : bowler.BowlerName + "'s address will be sent to the software.",
+                result.IsError ? NotifySeverity.Error : NotifySeverity.Success);
             return;
         }
 

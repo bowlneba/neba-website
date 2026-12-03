@@ -5,7 +5,7 @@
 @implements IDisposable
 
 <div class="list-filters">
-    <input type="search" class="neba-input" aria-label="Search by name" placeholder="Search by name" autocomplete="off"
+    <input type="search" class="neba-input" aria-label="Search by name" placeholder="Search by name" autocomplete="off" maxlength="100"
            @bind="_term" @bind:event="oninput" @bind:after="DebounceAsync" />
     <select class="neba-select" aria-label="Show" @bind:get="Filter" @bind:set="ChangeFilterAsync">
         <option value="@BowlerAddressFilterValues.Unverified">@Label("Unverified", Counts?.Unverified)</option>

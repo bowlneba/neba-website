@@ -627,7 +627,7 @@ public sealed class LegacyBowlerMappingTests
         var bowler = BowlerFactory.Create(
             address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates),
             legacyAddressText: replacedText);
-        bowler.RecordSoftwareAddressWritten(WebsiteText, stillCurrent: true);
+        bowler.RecordSoftwareAddressWritten(WebsiteText, replacedText: null, stillCurrent: true);
         return bowler;
     }
 

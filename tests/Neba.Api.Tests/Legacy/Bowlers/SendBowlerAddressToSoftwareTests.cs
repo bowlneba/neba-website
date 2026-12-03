@@ -311,6 +311,20 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
         (await LoadBowlerAsync(id)).SoftwareAddressStatus.ShouldBeNull();
     }
 
+    [Fact(DisplayName = "Writing over a blanked Software address should record blank as the replaced text")]
+    public async Task HandleAsync_ShouldRecordBlankAsReplaced_WhenSoftwareAddressWasBlanked()
+    {
+        // Arrange
+        var id = await SeedBowlerAsync();
+        await InsertSoftwareRowAsync(OldSoftwareRow() with { Street = "", City = "", State = "", Zip = "" });
+
+        // Act
+        await RunAsync(id);
+
+        // Assert
+        (await LoadBowlerAsync(id)).SoftwarePreviousAddressText.ShouldBe(string.Empty);
+    }
+
     [Fact(DisplayName = "A Software row that already holds the address should count as sent without a write")]
     public async Task HandleAsync_ShouldNotWrite_WhenSoftwareAlreadyHoldsTheAddress()
     {

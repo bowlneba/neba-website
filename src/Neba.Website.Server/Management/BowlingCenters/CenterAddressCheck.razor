@@ -33,14 +33,16 @@
 
 <div class="check-gap">
     <EditForm EditContext="_editContext" OnSubmit="LookUpAsync">
-        <AddressFields Model="@_model" IdPrefix="center" UsStates="@UsStates" ShowCountry="false" UnitWarning="@UnitWarningText"
-                       OnUnitChanged="NotifyEditStateAsync" OnLookupFieldChanged="LookupFieldChangedAsync" />
-        <div class="mgmt-actions">
-            <button type="submit" class="neba-btn @(Lookup.Status == AddressLookupStatus.NotRun ? "neba-btn-primary" : "neba-btn-secondary")"
-                    disabled="@IsLookingUp" aria-busy="@(IsLookingUp ? "true" : "false")">
-                @(IsLookingUp ? "Looking up..." : "Look up")
-            </button>
-        </div>
+        <fieldset class="check-lock" disabled="@IsSaving">
+            <AddressFields Model="@_model" IdPrefix="center" UsStates="@UsStates" ShowCountry="false" UnitWarning="@UnitWarningText"
+                           OnUnitChanged="NotifyEditStateAsync" OnLookupFieldChanged="LookupFieldChangedAsync" />
+            <div class="mgmt-actions">
+                <button type="submit" class="neba-btn @(Lookup.Status == AddressLookupStatus.NotRun ? "neba-btn-primary" : "neba-btn-secondary")"
+                        disabled="@IsLookingUp" aria-busy="@(IsLookingUp ? "true" : "false")">
+                    @(IsLookingUp ? "Looking up..." : "Look up")
+                </button>
+            </div>
+        </fieldset>
     </EditForm>
 </div>
 
@@ -62,13 +64,13 @@ else if (Lookup.Status == AddressLookupStatus.Completed && Lookup.Matches.Count 
 }
 else if (Lookup.Status == AddressLookupStatus.Completed)
 {
-    <div class="check-gap">
+    <fieldset class="check-lock check-gap" disabled="@IsSaving">
         <AddressMatchList Legend="Possible matches" Name="center-match" Matches="@Lookup.Matches"
                           SelectedToken="@_selectedToken" Unit="@_model.UnitOrNull"
                           PartialReason="Only part of the address matched. A center needs a full match."
                           NotSelectableReason="This result can't be saved. A center needs a full match."
                           OnSelected="PickAsync" />
-    </div>
+    </fieldset>
 }
 
 <div class="mgmt-actions">

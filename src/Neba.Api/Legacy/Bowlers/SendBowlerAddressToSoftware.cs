@@ -64,11 +64,11 @@ internal sealed class SendBowlerAddressToSoftware(
             return;
         }
 
-        WriteOutcome outcome;
+        WriteResult result;
 
         try
         {
-            outcome = await WriteAsync(legacyId, bowler.LegacyAddressText, target, ct);
+            result = await WriteAsync(legacyId, bowler.LegacyAddressText, target, ct);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -89,10 +89,10 @@ internal sealed class SendBowlerAddressToSoftware(
             return;
         }
 
-        switch (outcome)
+        switch (result.Outcome)
         {
             case WriteOutcome.Written:
-                await RecordWrittenAsync(bowler.Id, target, ct);
+                await RecordWrittenAsync(bowler.Id, target, result.ReplacedText, ct);
                 logger.LogAddressSent(legacyId);
                 break;
             case WriteOutcome.Missing:
@@ -107,7 +107,7 @@ internal sealed class SendBowlerAddressToSoftware(
         }
     }
 
-    private async Task<WriteOutcome> WriteAsync(
+    private async Task<WriteResult> WriteAsync(
         int legacyId, string? syncedText, LegacyAddressWriteRow target, CancellationToken ct)
     {
         await using var connection = connectionFactory.Create();
@@ -116,17 +116,17 @@ internal sealed class SendBowlerAddressToSoftware(
 
         if (current is null)
         {
-            return WriteOutcome.Missing;
+            return new(WriteOutcome.Missing);
         }
 
         if (current.Deceased)
         {
-            return WriteOutcome.ChangedInSoftware;
+            return new(WriteOutcome.ChangedInSoftware);
         }
 
         if (target.IsHeldBy(current))
         {
-            return WriteOutcome.Written;
+            return new(WriteOutcome.Written);
         }
 
         var mayWrite = current.IsBlank
@@ -136,7 +136,7 @@ internal sealed class SendBowlerAddressToSoftware(
 
         if (!mayWrite)
         {
-            return WriteOutcome.ChangedInSoftware;
+            return new(WriteOutcome.ChangedInSoftware);
         }
 
         // The raw values just read are in the WHERE, so a change in between writes nothing.
@@ -184,14 +184,14 @@ internal sealed class SendBowlerAddressToSoftware(
 
         if (updated == 1)
         {
-            return WriteOutcome.Written;
+            return new(WriteOutcome.Written, current.IsBlank ? string.Empty : current.Text);
         }
 
         var after = await ReadAsync(connection, legacyId, ct);
 
-        return after is { Deceased: false } && target.IsHeldBy(after)
+        return new(after is { Deceased: false } && target.IsHeldBy(after)
             ? WriteOutcome.Written
-            : WriteOutcome.ChangedInSoftware;
+            : WriteOutcome.ChangedInSoftware);
     }
 
     private static async Task<LegacySoftwareAddressRow?> ReadAsync(DbConnection connection, int legacyId, CancellationToken ct)
@@ -211,13 +211,14 @@ internal sealed class SendBowlerAddressToSoftware(
 #pragma warning restore DAP005
     }
 
-    private Task<bool> RecordWrittenAsync(BowlerId bowlerId, LegacyAddressWriteRow written, CancellationToken ct)
+    private Task<bool> RecordWrittenAsync(
+        BowlerId bowlerId, LegacyAddressWriteRow written, string? replacedText, CancellationToken ct)
         => SaveAsync(
             bowlerId,
             bowler =>
             {
                 // Recorded even when the website moved on: the Software now holds this text.
-                bowler.RecordSoftwareAddressWritten(written.Text, IsStillCurrent(bowler, written));
+                bowler.RecordSoftwareAddressWritten(written.Text, replacedText, IsStillCurrent(bowler, written));
                 return true;
             },
             ct);
@@ -299,6 +300,9 @@ internal sealed class SendBowlerAddressToSoftware(
                 fields),
             ct);
     }
+
+    // ReplacedText is set only when this run wrote over the row.
+    private sealed record WriteResult(WriteOutcome Outcome, string? ReplacedText = null);
 
     private enum WriteOutcome
     {

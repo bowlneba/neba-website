@@ -258,6 +258,34 @@ public sealed class BowlingCenterRecordTests : IDisposable
 #pragma warning restore VSTHRD003
     }
 
+    [Fact(DisplayName = "The fields, Look up and the matches should be locked while a save is running")]
+    public async Task Save_ShouldLockForm_WhileRunning()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse>();
+        _host.SetupLookUp(LookUpAddressResponseFactory.Create());
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        _host.SetupSave(CenterRecordHost.Number, () => pending.Task);
+#pragma warning restore VSTHRD003
+        var cut = await OpenFormAsync();
+        await LookUpAsync(cut);
+        await PickMatchAsync(cut);
+
+        // Act
+        var save = ClickAsync(cut, "Save");
+
+        // Assert
+        var locks = cut.FindAll("fieldset.check-lock");
+        locks.Count.ShouldBe(2);
+        locks.ShouldAllBe(fieldset => fieldset.HasAttribute("disabled"));
+        locks[0].QuerySelector("button[type=submit]").ShouldNotBeNull();
+        locks[1].QuerySelector("input[type=radio]").ShouldNotBeNull();
+        pending.SetResult(_host.Responses.Accepted());
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        await save;
+#pragma warning restore VSTHRD003
+    }
+
     [Theory(DisplayName = "A save that does not go through should say why")]
     [InlineData(HttpStatusCode.Conflict, "Someone else saved this center first.", 0, TestDisplayName = "Conflict")]
     [InlineData(HttpStatusCode.UnprocessableEntity, "The match has expired.", 0, TestDisplayName = "Refused")]

@@ -67,7 +67,17 @@
             }
 
             _self = DotNetObjectReference.Create(this);
-            _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _self);
+            var watch = await _module.InvokeAsync<IJSObjectReference>("watch", _self);
+
+            // Removed while the watch was being set up: DisposeAsync found nothing to stop.
+            if (_isDisposed)
+            {
+                await watch.InvokeVoidAsync("dispose");
+                await watch.DisposeAsync();
+                return;
+            }
+
+            _watch = watch;
         }
         catch (JSDisconnectedException ex)
         {

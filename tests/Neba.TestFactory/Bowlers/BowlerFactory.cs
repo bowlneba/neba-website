@@ -63,7 +63,7 @@ public static class BowlerFactory
         {
             // The previous text is only set by recording a write over it.
             bowler.ChangeLegacyAddressText(softwarePreviousAddressText);
-            bowler.RecordSoftwareAddressWritten(legacyAddressText ?? ValidWrittenAddressText, stillCurrent: false);
+            bowler.RecordSoftwareAddressWritten(legacyAddressText ?? ValidWrittenAddressText, replacedText: null, stillCurrent: false);
         }
 
         if (softwareAddressStatus is not null)

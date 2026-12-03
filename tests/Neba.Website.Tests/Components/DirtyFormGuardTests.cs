@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.JSInterop;
+using Microsoft.JSInterop.Infrastructure;
 
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Components;
@@ -40,6 +41,34 @@ public sealed class DirtyFormGuardTests : IDisposable
 
         // Assert
         dispose.VerifyInvoke("dispose");
+    }
+
+    [Fact(DisplayName = "A guard removed while its watch is being set up should still stop watching")]
+    public async Task Dispose_ShouldStopWatching_WhenRemovedBeforeWatchAnswers()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IJSObjectReference>();
+        var watch = new Mock<IJSObjectReference>(MockBehavior.Strict);
+        watch.Setup(x => x.InvokeAsync<IJSVoidResult>("dispose", It.IsAny<object?[]?>()))
+            .ReturnsAsync(Mock.Of<IJSVoidResult>(MockBehavior.Strict));
+        watch.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        var module = new Mock<IJSObjectReference>(MockBehavior.Strict);
+        module.Setup(x => x.InvokeAsync<IJSObjectReference>("watch", It.IsAny<object?[]?>()))
+            .Returns(new ValueTask<IJSObjectReference>(pending.Task));
+        module.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        var runtime = new Mock<IJSRuntime>(MockBehavior.Strict);
+        runtime.Setup(x => x.InvokeAsync<IJSObjectReference>("import", It.IsAny<object?[]?>()))
+            .ReturnsAsync(module.Object);
+        _ctx.Services.AddSingleton(runtime.Object);
+        _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, false));
+        await _ctx.DisposeComponentsAsync();
+
+        // Act
+        await _ctx.Renderer.Dispatcher.InvokeAsync(() => pending.SetResult(watch.Object));
+
+        // Assert
+        watch.Verify(x => x.InvokeAsync<IJSVoidResult>("dispose", It.IsAny<object?[]?>()), Times.Once);
+        watch.Verify(x => x.DisposeAsync(), Times.Once);
     }
 
     [Fact(DisplayName = "A circuit that drops before the guard watches links should be logged")]

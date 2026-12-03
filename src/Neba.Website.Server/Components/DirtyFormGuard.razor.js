@@ -102,6 +102,12 @@ function onPopState(event) {
 
     event.stopImmediatePropagation();
 
+    // Pressed again before the guards answered. A second ask would put the page's address back twice, and Leave would
+    // then land on the first copy. The answer to the first ask settles both moves.
+    if (isAsking) {
+        return;
+    }
+
     // Back does not take focus from a field, so what was typed there has not reached the server yet.
     document.activeElement?.blur();
 

@@ -212,10 +212,10 @@ public sealed class Bowler
     }
 
     /// <summary>
-    /// Records the text written to the software. The status is cleared only when what was written is still the
-    /// website's address; otherwise a newer send owns it.
+    /// Records the text written to the software and the text it replaced, null when the software already held it. The
+    /// status is cleared only when what was written is still the website's address; otherwise a newer send owns it.
     /// </summary>
-    internal void RecordSoftwareAddressWritten(string writtenText, bool stillCurrent)
+    internal void RecordSoftwareAddressWritten(string writtenText, string? replacedText, bool stillCurrent)
     {
         ArgumentNullException.ThrowIfNull(writtenText);
 
@@ -224,7 +224,8 @@ public sealed class Bowler
             return;
         }
 
-        var replaced = LegacyAddressText ?? string.Empty;
+        // With nothing seen to be replaced, the last synced text is the best guess.
+        var replaced = replacedText ?? LegacyAddressText ?? string.Empty;
 
         // Only when different, so a repeated run cannot overwrite the real previous text.
         if (!string.Equals(replaced, writtenText, StringComparison.Ordinal))

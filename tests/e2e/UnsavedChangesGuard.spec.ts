@@ -28,6 +28,33 @@ test.describe('Unsaved changes on a public page', () => {
     await expect(page).toHaveURL('/contact');
   });
 
+  test('Back pressed twice before the guard answers still lets Leave go', async ({ page }) => {
+    // A second entry behind the form, in the same document, for the second Back to land on.
+    await page.goBack();
+    await page.locator('.confirm-action-modal-confirm').click();
+    await expect(page).toHaveURL('/news');
+    await page.evaluate(() => window.history.pushState(null, '', '/news?behind=1'));
+    await page.locator('a[href$="news/new"]').first().click();
+    await page.waitForFunction(() => 'nebaNavigationHold' in window);
+    await page.locator('#title').fill('Half written');
+    await page.locator('#title').press('Tab');
+
+    // The second press follows as soon as the first has moved the address, before the server can answer.
+    await page.evaluate(async () => {
+      const form = window.location.pathname;
+      window.history.back();
+      while (window.location.pathname === form) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      window.history.back();
+    });
+
+    await page.locator('.confirm-action-modal-confirm').click();
+
+    await expect(page).not.toHaveURL('/news/new');
+    await expect(page.locator('#title')).toHaveCount(0);
+  });
+
   test('the browser Back button asks first, Stay keeps the input, Leave goes back', async ({ page }) => {
     await page.goBack();
     await page.locator('.confirm-action-modal-cancel').click();
