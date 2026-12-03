@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
-import { MOCK_ADDRESS_CONFLICT_BOWLER_ID } from './mock-api/mock-api-server';
+import { MOCK_ADDRESS_CONFLICT_BOWLER_ID, MOCK_CENTER_OPEN } from './mock-api/mock-api-server';
 
 // Nothing here saves, so the mock's data never changes and the specs can share it.
 const ADDRESSES_PAGE = '/management/bowlers/addresses';
@@ -8,7 +8,8 @@ const START = `${ADDRESSES_PAGE}?filter=unverified&bowler=${MOCK_ADDRESS_CONFLIC
 const EDITED = '99 Unsaved Rd';
 
 async function signIn(page: Page): Promise<void> {
-  await page.request.post('/__test/login?permissions=Bowlers.ViewAddresses,Bowlers.VerifyAddresses');
+  await page.request.post('/__test/login?permissions=Bowlers.ViewAddresses,Bowlers.VerifyAddresses,'
+    + 'BowlingCenters.ViewCenters,BowlingCenters.VerifyAddress');
 }
 
 const prompt = (page: Page) => page.locator('.neba-modal-backdrop').filter({ hasText: 'Discard unsaved changes?' });
@@ -119,4 +120,17 @@ test('the browser Back button asks before it drops a bowler address', async ({ p
   await stay(page);
   await expect(street(page)).toHaveValue(EDITED);
   await expect(page.getByRole('heading', { name: /Filler, 02/, level: 2 })).toBeVisible();
+});
+
+test('a sidebar link asks before it drops a center address', async ({ page }) => {
+  await signIn(page);
+  await gotoInteractive(page, `/management/bowling-centers/${MOCK_CENTER_OPEN}`);
+  await page.getByRole('button', { name: 'Check address' }).click();
+  await edit(page, 'center');
+
+  await clickSidebar(page, 'Home');
+
+  await expect(prompt(page)).toBeVisible();
+  await stay(page);
+  await expect(street(page, 'center')).toHaveValue(EDITED);
 });

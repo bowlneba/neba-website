@@ -8,7 +8,7 @@ namespace Neba.TestFactory.Management;
 internal static class ManagementModuleFactory
 {
     public const string ValidName = "Addresses";
-    public const string ValidGroup = "People";
+    public const string ValidGroup = ManagementGroups.Bowlers;
     public const string ValidRoute = "/management/addresses";
     public const string ValidIcon = "home_pin";
     public static readonly Permissions ValidPermission = Permissions.GetUsers;
@@ -27,6 +27,14 @@ internal static class ManagementModuleFactory
             Icon = icon ?? ValidIcon,
             Permission = permission ?? ValidPermission,
         };
+
+    /// <summary>A module that is a link of its own: no group.</summary>
+    public static ManagementModule CreateWithoutGroup(
+        string? name = null,
+        string? route = null,
+        string? icon = null,
+        Permissions? permission = null)
+        => Create(name: name, route: route, icon: icon, permission: permission) with { Group = null };
 
     public static IReadOnlyCollection<ManagementModule> Bogus(int count, int? seed = null)
     {

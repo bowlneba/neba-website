@@ -132,7 +132,6 @@ public sealed class ManagementModuleCatalogTests
         var incomplete = modules.Where(module =>
             !module.Route.StartsWith(ManagementPortal.HomeRoute + "/", StringComparison.Ordinal)
             || string.IsNullOrWhiteSpace(module.Name)
-            || string.IsNullOrWhiteSpace(module.Group)
             || string.IsNullOrWhiteSpace(module.Icon));
 
         // Assert

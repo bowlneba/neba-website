@@ -138,14 +138,22 @@ function center(number: string, name: string, overrides: Partial<CenterRecord> =
   };
 }
 
+const FILLER_CENTER_NAMES = [
+  'Alder', 'Bayside', 'Cedar Park', 'Crossroads', 'Eastgate', 'Elm Street', 'Evergreen', 'Fairview', 'Foxglove', 'Granite',
+  'Hillcrest', 'Ironwood', 'Juniper', 'Lakeview', 'Maple', 'Meadowbrook', 'Millpond', 'Northfield', 'Orchard', 'Quarry',
+  'Ridgeway', 'Riverbend', 'Stonebridge', 'Westfield', 'Willow',
+];
+
 const INITIAL_CENTERS: CenterRecord[] = [
-  center(MOCK_CENTER_OPEN, 'Mock Open Lanes'),
-  center(MOCK_CENTER_CLOSED, 'Mock Closed Lanes', { status: 'Closed' }),
-  center(MOCK_CENTER_PLACEHOLDER, 'Mock Uncertified Lanes', { status: 'Uncertified' }),
-  center(MOCK_CENTER_CONFLICT, 'Mock Conflict Lanes'),
+  // Made-up names: the help pages' screenshots show them.
+  center(MOCK_CENTER_OPEN, 'Birchwood Lanes'),
+  center(MOCK_CENTER_CLOSED, 'Harbor Bowl', { status: 'Closed' }),
+  center(MOCK_CENTER_PLACEHOLDER, 'Pine Hill Lanes', { status: 'Uncertified' }),
+  center(MOCK_CENTER_CONFLICT, 'Conant Road Lanes'),
+  ...FILLER_CENTER_NAMES.map((name, index) => center(String(7300 + index), `${name} Lanes`)),
+  // Written by specs; kept off the first page.
   ...E2E_PROJECT_NAMES.map((project) =>
     center(perProjectCertificationNumber(MOCK_CENTER_SAVE, project), `Mock Save Lanes ${project}`)),
-  ...Array.from({ length: 25 }, (_, index) => center(String(7300 + index), `Mock Filler Lanes ${index + 1}`)),
 ];
 
 const bowlers = new Map(INITIAL_BOWLERS.map((record) => [record.bowlerId, structuredClone(record)]));

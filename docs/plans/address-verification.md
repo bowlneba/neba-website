@@ -128,7 +128,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 17. Add address routes to the e2e mock
 - [x] 18. Add shared address form parts
 - [x] 19. Add the bowler addresses page
-- [ ] 20. Add the bowling center pages
+- [x] 20. Add the bowling center pages
 - [ ] 21. Remove the sample management modules
 
 ## Decisions locked in during scoping
@@ -12547,8 +12547,13 @@ public sealed partial class BowlerAddressPanel : ComponentBase, IDisposable
 
     private string Range => _list is null ? string.Empty : ManagementPager.RangeText(_list.PageNumber, PageSize, _list.TotalItems);
 
+    // On the way to another portal page, this one still hears the new address.
     protected override Task OnParametersSetAsync()
-        => _loadedPage == PageNumber ? Task.CompletedTask : LoadAsync();
+        => !IsAtThisPage() || _loadedPage == PageNumber ? Task.CompletedTask : LoadAsync();
+
+    private bool IsAtThisPage()
+        => string.Equals(
+            Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath, BowlingCentersModule.Route, StringComparison.OrdinalIgnoreCase);
 
     private static string PageHref(int page)
         => page > 1 ? BowlingCentersModule.Route + "?page=" + page : BowlingCentersModule.Route;
@@ -12657,6 +12662,9 @@ public sealed partial class BowlerAddressPanel : ComponentBase, IDisposable
     }
 
     .centers-tag { display: inline-flex; }
+
+    /* In a tapped row's detail the pill would otherwise fill the cell. */
+    .centers-table td:nth-child(4) .mgmt-pill { width: fit-content; }
 }
 ```
 

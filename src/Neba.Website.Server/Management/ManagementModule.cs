@@ -9,8 +9,8 @@ internal sealed record ManagementModule
 {
     public required string Name { get; init; }
 
-    /// <summary>One of <see cref="ManagementGroups"/>.</summary>
-    public required string Group { get; init; }
+    /// <summary>One of <see cref="ManagementGroups"/>, or null for a link of its own below a dividing line.</summary>
+    public string? Group { get; init; }
 
     /// <summary>The module's first page. It owns this address and every address below it.</summary>
     public required string Route { get; init; }

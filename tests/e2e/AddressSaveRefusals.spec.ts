@@ -1,13 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
 import {
-  MOCK_ADDRESS_BAD_TOKEN_BOWLER_ID, MOCK_ADDRESS_CONFLICT_BOWLER_ID,
+  MOCK_ADDRESS_BAD_TOKEN_BOWLER_ID, MOCK_ADDRESS_CONFLICT_BOWLER_ID, MOCK_CENTER_CONFLICT,
 } from './mock-api/mock-api-server';
 
 // These records always refuse a save, so nothing in the mock changes. If the website dropped the error body, each page
 // would show its "may or may not have gone through" wording instead.
 async function signIn(page: Page): Promise<void> {
-  await page.request.post('/__test/login?permissions=Bowlers.ViewAddresses,Bowlers.VerifyAddresses');
+  await page.request.post('/__test/login?permissions=Bowlers.ViewAddresses,Bowlers.VerifyAddresses,'
+    + 'BowlingCenters.ViewCenters,BowlingCenters.VerifyAddress');
 }
 
 async function pickFirstMatchAndSave(page: Page): Promise<void> {
@@ -36,4 +37,14 @@ test('a bowler save conflict is reported as a conflict', async ({ page }) => {
   await pickFirstMatchAndSave(page);
 
   await expect(page.getByText('Someone else changed this bowler first.')).toBeVisible();
+});
+
+test('a center save conflict is reported as a conflict', async ({ page }) => {
+  await signIn(page);
+  await gotoInteractive(page, `/management/bowling-centers/${MOCK_CENTER_CONFLICT}`);
+  await page.getByRole('button', { name: 'Check address' }).click();
+
+  await pickFirstMatchAndSave(page);
+
+  await expect(page.getByText('Someone else saved this center first.')).toBeVisible();
 });

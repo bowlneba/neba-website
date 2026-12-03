@@ -1,0 +1,222 @@
+@using Neba.Api.Contracts.AddressLookups.LookUpAddress
+@using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord
+@using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterAddress
+@using Neba.Website.Server.Management.AddressChecking
+@implements IDisposable
+
+<h2>Check address</h2>
+
+@if (Notice is not null)
+{
+    <div class="mgmt-note mgmt-note-bad check-gap" role="alert">
+        <span>
+            @if (Notice.Heading is not null)
+            {
+                <b>@Notice.Heading </b>
+            }
+            @Notice.Text
+        </span>
+        @if (Notice.OfferReload)
+        {
+            <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnReload">Reload</button>
+        }
+    </div>
+}
+
+@if (RegionsFailed)
+{
+    <div class="mgmt-note mgmt-note-bad check-gap" role="alert">
+        <span>The states could not be loaded.</span>
+        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnRetryRegions">Try again</button>
+    </div>
+}
+
+<div class="check-gap">
+    <EditForm EditContext="_editContext" OnSubmit="LookUpAsync">
+        <AddressFields Model="@_model" IdPrefix="center" UsStates="@UsStates" ShowCountry="false" UnitWarning="@UnitWarningText"
+                       OnUnitChanged="NotifyEditStateAsync" OnLookupFieldChanged="LookupFieldChangedAsync" />
+        <div class="mgmt-actions">
+            <button type="submit" class="neba-btn @(Lookup.Status == AddressLookupStatus.NotRun ? "neba-btn-primary" : "neba-btn-secondary")"
+                    disabled="@IsLookingUp" aria-busy="@(IsLookingUp ? "true" : "false")">
+                @(IsLookingUp ? "Looking up..." : "Look up")
+            </button>
+        </div>
+    </EditForm>
+</div>
+
+<p class="sr-only" role="status" aria-live="polite">@Lookup.Announcement</p>
+
+@if (Lookup.Status == AddressLookupStatus.Unavailable)
+{
+    <div class="mgmt-note mgmt-note-bad check-gap" role="alert">
+        <span><b>Lookup isn't available right now.</b> Try again in a few minutes.</span>
+    </div>
+}
+else if (Lookup.Status == AddressLookupStatus.Rejected)
+{
+    <div class="mgmt-note mgmt-note-warn check-gap" role="alert">@Lookup.Message</div>
+}
+else if (Lookup.Status == AddressLookupStatus.Completed && Lookup.Matches.Count == 0)
+{
+    <p class="mgmt-muted check-gap">No matches. Check the spelling and look up again.</p>
+}
+else if (Lookup.Status == AddressLookupStatus.Completed)
+{
+    <div class="check-gap">
+        <AddressMatchList Legend="Possible matches" Name="center-match" Matches="@Lookup.Matches"
+                          SelectedToken="@_selectedToken" Unit="@_model.UnitOrNull"
+                          PartialReason="Only part of the address matched. A center needs a full match."
+                          NotSelectableReason="This result can't be saved. A center needs a full match."
+                          OnSelected="PickAsync" />
+    </div>
+}
+
+<div class="mgmt-actions">
+    <BlockableButton BlockedReason="@BlockedReason" OnClick="SaveAsync">@(IsSaving ? "Saving..." : "Save")</BlockableButton>
+    <button type="button" class="neba-btn neba-btn-secondary" disabled="@IsSaving" @onclick="OnCancel">Cancel</button>
+</div>
+
+@code {
+    private AddressFormModel _loaded = default!;
+    private AddressFormModel _model = default!;
+    private EditContext _editContext = default!;
+    private ValidationMessageStore _messages = default!;
+    private AddressLookupState? _seenLookup;
+    private AddressEditState _reported;
+    private string? _selectedToken;
+    private bool _warnUnit;
+
+    [Parameter, EditorRequired] public BowlingCenterRecordResponse Center { get; set; } = default!;
+    [Parameter, EditorRequired] public AddressLookupState Lookup { get; set; } = AddressLookupState.NotRun;
+    [Parameter, EditorRequired] public IReadOnlyList<RegionOption>? UsStates { get; set; }
+    [Parameter] public bool RegionsFailed { get; set; }
+    [Parameter] public AddressNotice? Notice { get; set; }
+    [Parameter] public bool IsSaving { get; set; }
+    [Parameter, EditorRequired] public EventCallback<LookUpAddressRequest> OnLookUp { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnLookupCleared { get; set; }
+    [Parameter, EditorRequired] public EventCallback<SaveBowlingCenterAddressInput> OnSave { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnCancel { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnReload { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnRetryRegions { get; set; }
+    [Parameter, EditorRequired] public EventCallback<AddressEditState> OnEditStateChanged { get; set; }
+
+    private bool IsLookingUp => Lookup.Status == AddressLookupStatus.Running;
+
+    private string? UnitWarningText
+        => _warnUnit
+            ? "The street you typed names a unit that this match leaves out. Put it in Unit if it belongs to the address."
+            : null;
+
+    private string? BlockedReason
+    {
+        get
+        {
+            if (_selectedToken is not null)
+            {
+                return null;
+            }
+
+            var canStillPick = Lookup.Status is AddressLookupStatus.NotRun or AddressLookupStatus.Running
+                || Lookup.Matches.Any(match => match.CanBeSelected);
+
+            return canStillPick ? "Look up and choose a match to save." : "Nothing here can be saved yet.";
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _loaded = AddressFormModel.From(Center);
+        _model = _loaded.Copy();
+        _editContext = new EditContext(_model);
+        _messages = new ValidationMessageStore(_editContext);
+        _editContext.OnFieldChanged += HandleFieldChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(Lookup, _seenLookup))
+        {
+            _seenLookup = Lookup;
+            _selectedToken = null;
+            _warnUnit = false;
+            await NotifyEditStateAsync();
+        }
+    }
+
+    private void HandleFieldChanged(object? sender, FieldChangedEventArgs args)
+    {
+        _messages.Clear(args.FieldIdentifier);
+        _editContext.NotifyValidationStateChanged();
+    }
+
+    private Task LookUpAsync()
+    {
+        if (IsLookingUp)
+        {
+            return Task.CompletedTask;
+        }
+
+        var errors = _model.ValidateForLookUp();
+        _messages.Clear();
+
+        foreach (var error in errors)
+        {
+            _messages.Add(_editContext.Field(error.FieldName), error.Message);
+        }
+
+        _editContext.NotifyValidationStateChanged();
+
+        return errors.Count == 0 ? OnLookUp.InvokeAsync(_model.ToLookUpRequest()) : Task.CompletedTask;
+    }
+
+    private async Task LookupFieldChangedAsync()
+    {
+        if (Lookup.Status != AddressLookupStatus.NotRun)
+        {
+            await OnLookupCleared.InvokeAsync();
+        }
+
+        await NotifyEditStateAsync();
+    }
+
+    private Task PickAsync(AddressMatchResponse match)
+    {
+        _selectedToken = match.MatchToken;
+        _warnUnit = UnitMarkers.IsMissingFromMatch(_model.Street, match.Street);
+        return NotifyEditStateAsync();
+    }
+
+    private Task SaveAsync()
+        => IsSaving || _selectedToken is null
+            ? Task.CompletedTask
+            : OnSave.InvokeAsync(new SaveBowlingCenterAddressInput
+            {
+                Version = Center.Version,
+                MatchToken = _selectedToken,
+                Unit = _model.UnitOrNull,
+            });
+
+    private Task NotifyEditStateAsync()
+    {
+        var state = AddressEditState.Clean;
+
+        if (!_model.Matches(_loaded))
+        {
+            state = AddressEditState.TextEdited;
+        }
+        else if (_selectedToken is not null)
+        {
+            state = AddressEditState.ChoiceOnly;
+        }
+
+        if (state == _reported)
+        {
+            return Task.CompletedTask;
+        }
+
+        _reported = state;
+        return OnEditStateChanged.InvokeAsync(state);
+    }
+
+    public void Dispose() => _editContext.OnFieldChanged -= HandleFieldChanged;
+}
