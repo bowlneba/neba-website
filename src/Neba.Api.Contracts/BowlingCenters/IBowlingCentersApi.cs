@@ -1,4 +1,6 @@
 
+using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
+using Neba.Api.Contracts.BowlingCenters.ListBowlingCenterRecords;
 using Neba.Api.Contracts.BowlingCenters.ListBowlingCenters;
 
 using Refit;
@@ -21,4 +23,17 @@ public interface IBowlingCentersApi
     /// </returns>
     [Get("/bowling-centers")]
     Task<IApiResponse<CollectionResponse<BowlingCenterSummaryResponse>>> ListBowlingCentersAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Lists every bowling center for staff. Requires BowlingCenters.ViewCenters.</summary>
+    [Get("/bowling-centers/records")]
+    Task<IApiResponse<PaginationResponse<BowlingCenterRecordSummaryResponse>>> ListBowlingCenterRecordsAsync(
+        string? search = null,
+        int page = 1,
+        int pageSize = 25,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Gets one bowling center for staff. Requires BowlingCenters.ViewCenters.</summary>
+    [Get("/bowling-centers/records/{certificationNumber}")]
+    Task<IApiResponse<BowlingCenterRecordResponse>> GetBowlingCenterRecordAsync(
+        string certificationNumber, CancellationToken cancellationToken = default);
 }

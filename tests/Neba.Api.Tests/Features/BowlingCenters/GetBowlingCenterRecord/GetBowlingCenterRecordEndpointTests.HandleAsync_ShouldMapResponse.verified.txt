@@ -1,0 +1,38 @@
+﻿{
+  CertificationNumber: 12345,
+  Name: AMF Testing Lanes,
+  Status: Closed,
+  Street: 123 Main St,
+  Unit: 2B,
+  City: Hartford,
+  Region: CT,
+  Country: US,
+  PostalCode: 06103,
+  Latitude: 41.7637,
+  Longitude: -72.6851,
+  PhoneNumbers: [
+    {
+      PhoneNumberType: Work,
+      PhoneNumber: 15551234567
+    },
+    {
+      PhoneNumberType: Fax,
+      PhoneNumber: 15551234567
+    }
+  ],
+  EmailAddress: info@example.com,
+  Website: https://example.com,
+  LaneRanges: [
+    {
+      StartLane: 1,
+      EndLane: 12,
+      PinFallType: Free Fall
+    },
+    {
+      StartLane: 21,
+      EndLane: 32,
+      PinFallType: Free Fall
+    }
+  ],
+  Version: 1234
+}
