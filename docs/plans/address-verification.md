@@ -116,7 +116,7 @@ In `docs/plans/mockups/address-verification/`, all confirmed: `bowler-addresses.
 - [x] 5. Add the Azure Maps address lookup
 - [x] 6. Add the Software write login settings
 - [x] 7. Send verified bowler addresses to the Software
-- [ ] 8. Add bowler and center address permissions
+- [x] 8. Add bowler and center address permissions
 - [ ] 9. Add bowler address read endpoints
 - [ ] 10. Add bowling center record endpoints
 - [ ] 11. Add the address lookup endpoint

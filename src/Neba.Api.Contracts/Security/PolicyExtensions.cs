@@ -33,6 +33,9 @@ public static class PolicyExtensions
             builder.AddPolicy(Permissions.CanViewSeriesAdvancementPolicyName, policy => policy
                 .RequireAssertion(context => context.User.HasAnyPermission(Permissions.SeriesAdvancementViewPermissions)));
 
+            builder.AddPolicy(Permissions.CanLookUpAddressesPolicyName, policy => policy
+                .RequireAssertion(context => context.User.HasAnyPermission(Permissions.AddressLookupPermissions)));
+
             return builder;
         }
     }
