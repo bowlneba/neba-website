@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowler addresses - BowlNEBA mockup (#295)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../../../design/management-portal/portal.css">
+<style>
+  .split { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 620px; }
+  .its { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .filters { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .filters > * { width: 100%; }
+  .rows { flex: 1; overflow: auto; max-height: 620px; }
+  .it { display: grid; width: 100%; text-align: left; gap: 1px; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 10px 16px; cursor: pointer; font-size: 14px; }
+  .it small { color: var(--muted); font-size: 13px; }
+  .it:hover { background: #f6f7fd; }
+  .it[aria-pressed=true] { background: var(--wash); box-shadow: inset 3px 0 var(--blue); }
+  .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .work { max-width: 700px; }
+  .form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .form label { font-size: 13px; font-weight: 500; display: grid; gap: 3px; grid-column: span 2; }
+  .form label.wide { grid-column: span 4; }
+  .form label.half { grid-column: span 3; }
+  .form input, .form select { width: 100%; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { font: 700 15px var(--neba-font-display); padding: 0; }
+  .m { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--neba-radius); margin-top: 8px; align-items: start; cursor: pointer; }
+  .m:has(input:checked) { border-color: var(--blue); background: #f6f7fe; }
+  .m.off { cursor: not-allowed; background: #f7f8fa; color: var(--muted); }
+  .aside { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0 36px; font-size: 13.5px; cursor: pointer; }
+  .aside[hidden] { display: none; }
+  .usbc { color: var(--muted); font-size: 13px; font-style: italic; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .side hr { border: 0; border-top: 1px solid #ffffff3d; margin: 14px 10px; }
+  .note { border: 1px solid var(--line-strong); border-left-width: 4px; border-radius: var(--neba-radius); padding: 10px 14px; margin: 0 0 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 14px; }
+  .note.warn { border-color: #e8c488; border-left-color: var(--warn); background: #fffaf1; }
+  .note.bad { border-color: #eab4b4; border-left-color: var(--bad); background: #fdf5f5; }
+  .actions-row { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; font-size: 14px; }
+  .facts dt { color: var(--muted); } .facts dd { margin: 0; }
+  .btn:disabled { background: #eceff4; border-color: #d5dae3; color: #6b7280; cursor: not-allowed; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } .its { border-right: 0; border-bottom: 1px solid var(--line); } .rows { max-height: 260px; } .form label, .form label.wide, .form label.half { grid-column: span 6; } }
+</style>
+</head>
+<body data-shell="a">
+<div class="shell">
+  <nav class="side" aria-label="Management">
+    <div class="brand"><img src="../../../../src/Neba.Website.Server/wwwroot/images/neba-logo.png" alt="">Management</div>
+    <a class="nav" href="#" style="margin-top:12px"><span class="ms" aria-hidden="true">home</span>Home</a>
+    <h2>Bowlers</h2>
+    <a class="nav" href="#" aria-current="page"><span class="ms" aria-hidden="true">home_pin</span>Addresses</a>
+    <hr>
+    <a class="nav" href="#"><span class="ms" aria-hidden="true">domain</span>Bowling Centers</a>
+  </nav>
+  <header class="bar"><span class="name brandlet">Management</span><a class="back push" href="#"><span class="ms" aria-hidden="true">arrow_back</span><span>Back to BowlNEBA</span></a><button class="who" type="button" aria-label="Account menu"><span class="ms" aria-hidden="true">account_circle</span></button></header>
+  <main class="main">
+    <div class="head"><div><h1>Addresses</h1><p>312 bowler addresses are not verified</p></div><div class="actions"><button class="help" type="button" aria-label="Help">?</button></div></div>
+    <div class="split sheet">
+      <div class="its">
+        <div class="filters">
+          <input type="search" id="q" aria-label="Search by name" placeholder="Search by name">
+          <select class="in" id="filter" aria-label="Show">
+            <option value="unverified">Unverified (312)</option>
+            <option value="noaddress">No address (1,046)</option>
+            <option value="cannot">Can't be verified (4)</option>
+            <option value="notsent">Not sent to the software (3)</option>
+            <option value="verified">Verified (188)</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+        <div class="rows" id="rows"></div>
+        <div class="pager"><button class="btn" type="button" disabled>Previous</button><span id="range"></span><button class="btn" type="button">Next</button></div>
+      </div>
+      <div class="pad"><div class="work" id="work"></div></div>
+    </div>
+  </main>
+  <footer class="foot">v1.5.0</footer>
+</div>
+
+<div class="review">
+  <strong>Mockup controls (not part of the page)</strong>
+  <label><input type="checkbox" id="viewonly"> View only</label>
+  <label><input type="checkbox" id="down"> Map service down</label>
+  <span>Pick different bowlers and filters to see each situation.</span>
+</div>
+
+<script>
+// Every person and address is made up.
+const B = [
+  { n: "Pell, Marcus", f: "unverified", s: "14 Orchard St", u: "", c: "Woburn", st: "MA", z: "01801", why: "Changed in the software Nov 28", r: "good" },
+  { n: "Ruiz, Dana", f: "unverified", s: "221 Elm Ave", u: "Apt 3B", c: "Pawtucket", st: "RI", z: "02860", why: "Never checked", r: "good" },
+  { n: "Lindqvist, Sara", f: "unverified", s: "1180 Mian St", u: "", c: "Nashua", st: "NH", z: "03060", why: "Never checked", r: "partial" },
+  { n: "Fennimore, Ty", f: "unverified", s: "RR 2 Box 88", u: "", c: "Barre", st: "VT", z: "05641", why: "Never checked", r: "none" },
+  { n: "Boucher, Alain", f: "unverified", s: "45 Rue Principale", u: "", c: "Granby", st: "QC", z: "J2G 1A1", why: "Outside the US", r: "good" },
+  { n: "Sousa, Marta", f: "noaddress", s: "", u: "", c: "", st: "", z: "", why: "No address", r: "good" },
+  { n: "Yates, Corey", f: "cannot", s: "General Delivery", u: "", c: "Bethel", st: "ME", z: "04217", why: "Marked Dec 1", r: "none" },
+  { n: "Amaral, Luis", f: "notsent", s: "5 Wharf St", u: "", c: "Fall River", st: "MA", z: "02721", why: "Sending failed", r: "good", v: true, send: "failed" },
+  { n: "Delacroix-Whitfield, Anne", f: "notsent", s: "1250 Massachusetts Memorial Highway", u: "Building 4 Apt 212", c: "Worcester", st: "MA", z: "01608", why: "Too long for the software", r: "good", v: true, send: "long" },
+  { n: "Silva, Paula", f: "notsent", s: "17 Cedar Ct", u: "", c: "Cranston", st: "RI", z: "02920", why: "Changed in the software", r: "good", v: true, send: "changed" },
+  { n: "Okafor, Ben", f: "verified", s: "9 Harbor Rd", u: "", c: "Groton", st: "CT", z: "06340", why: "Verified", r: "good", v: true },
+  { n: "Tremblay, Luc", f: "verified", s: "300 King St W", u: "", c: "Sherbrooke", st: "QC", z: "J1H 1R4", why: "Verified", r: "good", v: true, send: "abroad" }
+];
+const STATES = ["", "CT", "MA", "ME", "NH", "NY", "RI", "VT", "QC", "ON", "NB"];
+const CA = ["QC", "ON", "NB"];
+const $ = id => document.getElementById(id);
+let cur, looked = false;
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Invented IDs. Two bowlers have none, and two share a name.
+const ID = ["2041-1187", "318-44092", "", "7702-5518", "5519-2043", "880-12375", "", "1140-6629", "9043-3310", "615-77201", "4420-9087", "3308-1156"];
+B.forEach((b, i) => b.id = ID[i]);
+B.splice(1, 0, { ...B[0], n: "Pell, Marcus", id: "6630-4471", s: "88 Winter St", c: "Salem", z: "01970" });
+const usbc = b => b.id ? `<em class="usbc">${b.id}</em>` : "";
+const line = b => b.s ? [b.s + (b.u ? " " + b.u : ""), b.c, b.st + " " + b.z].join(", ") : "None on file";
+cur = B[2];
+const shown = () => B.filter(b => ($("filter").value === "all" || b.f === $("filter").value) && b.n.toLowerCase().includes($("q").value.toLowerCase()));
+
+function list() {
+  const rows = shown();
+  $("rows").innerHTML = rows.length
+    ? rows.map(b => `<button type="button" class="it" aria-pressed="${b === cur}" data-i="${B.indexOf(b)}"><b>${esc(b.n)}</b>${usbc(b)}<span>${b.c ? esc(b.c) + ", " + b.st : "No city"}</span>${b.f === "notsent" ? `<small>${esc(b.why)}</small>` : ""}</button>`).join("")
+    : `<div class="empty"><p>No bowlers match.</p></div>`;
+  const total = { unverified: 312, noaddress: "1,046", cannot: 4, notsent: 3, verified: 188, all: "1,550" }[$("filter").value];
+  $("range").textContent = rows.length ? `1–${rows.length} of ${total}` : "";
+}
+
+function pill(b) {
+  if (b.v) return `<span class="pill good">Verified</span>`;
+  if (b.f === "cannot") return `<span class="pill">Can't be verified</span>`;
+  if (!b.s) return `<span class="pill">No address</span>`;
+  return `<span class="pill warn">Not verified</span>`;
+}
+
+function sendNote(b) {
+  if (b.send === "failed") return `<div class="note bad" role="status"><span><b>Not sent to the software.</b> Sending failed. It was last tried at 2:14 PM.</span><button class="btn" type="button">Try again</button></div>`;
+  if (b.send === "long") return `<div class="note warn" role="status"><span><b>Not sent to the software.</b> Street and unit run over 50 characters. Shorten them and save again, or fix it in the software.</span></div>`;
+  if (b.send === "changed") return `<div class="note warn" role="status"><span><b>Not sent to the software.</b> The address there changed first. The next sync brings that address here as not verified.</span></div>`;
+  if (b.send === "abroad") return `<p class="small muted" style="margin:0 0 16px">Addresses outside the US are not sent to the software.</p>`;
+  return "";
+}
+
+function matches(b) {
+  if ($("down").checked) return `<div class="note bad" role="alert" style="margin-top:0"><span><b>Lookup isn't available right now.</b> You can try again, or save what you typed and check it later.</span></div>${choices(b, "", false)}`;
+  const street = esc(b.r === "partial" ? "Main St" : b.s), unit = b.u ? " " + esc(b.u) : "";
+  const good = `<label class="m"><input type="radio" name="m" value="match"><span><b>${esc(b.s)}${unit}</b><br><span class="muted">${esc(b.c)}, ${b.st} ${b.z}-4410</span></span><span class="pill good">High</span></label>
+    <label class="m"><input type="radio" name="m" value="match"><span><b>${esc(b.s.replace(/^\d+/, n => +n + 2))}${unit}</b><br><span class="muted">${esc(b.c)}, ${b.st} ${b.z}</span></span><span class="pill">Medium</span></label>`;
+  const partial = `<label class="m off"><input type="radio" name="m" disabled><span><b>${street}</b><br>${esc(b.c)}, ${b.st} ${b.z}<br><span class="small">Only part of the address matched (no house number), so it can't be saved as verified.</span></span><span class="pill warn">Partial</span></label>`;
+  const found = b.r === "good" ? good : b.r === "partial" ? partial : `<p class="muted" style="margin-top:8px">No matches. Check the spelling and look up again.</p>`;
+  return choices(b, found, true);
+}
+
+function choices(b, found, canSetAside) {
+  return `<fieldset><legend>${found ? "Possible matches" : "Save without a match"}</legend>${found}
+    <label class="m"><input type="radio" name="m" value="typed"><span><b>Keep what I typed</b><br><span class="muted">Saves the address as not verified.</span></span><span></span></label>
+    ${canSetAside ? `<label class="aside" id="aside" hidden><input type="checkbox" id="cannot"><span><b>This address can't be verified.</b> Take it off the unverified count. A new address from the software puts it back.</span></label>` : ""}
+    </fieldset>
+    <div class="actions-row"><button class="btn pri" type="button" id="save" disabled>Save</button><button class="btn" type="button" id="skip">Skip</button><span class="small muted" id="why">Choose a match, or keep what you typed.</span></div>`;
+}
+
+function work() {
+  const b = cur, head = `<div class="row"><h2>${esc(b.n)}</h2>${usbc(b)}${pill(b)}</div><p class="muted small" style="margin:4px 0 16px">Address now: ${esc(line(b))}</p>`;
+  if ($("viewonly").checked) {
+    $("work").innerHTML = head + sendNote(b).replace(/<button.*?<\/button>/, "").replace(" Shorten them and save again, or fix it in the software.", "") +
+      `<dl class="facts"><dt>Street</dt><dd>${esc(b.s) || "None"}</dd><dt>Unit</dt><dd>${esc(b.u) || "None"}</dd><dt>City</dt><dd>${esc(b.c) || "None"}</dd><dt>State or province</dt><dd>${b.st || "None"}</dd><dt>ZIP or postal code</dt><dd>${b.z || "None"}</dd></dl>`;
+    return;
+  }
+  const opt = (list, v) => list.map(x => `<option${x === v ? " selected" : ""}>${x}</option>`).join("");
+  $("work").innerHTML = head + sendNote(b) + `
+    <div class="form">
+      <label class="wide">Street<input type="text" value="${esc(b.s)}"></label><label>Unit<input type="text" value="${esc(b.u)}"></label>
+      <label class="half">City<input type="text" value="${esc(b.c)}"></label><label class="half">Country<select class="in">${opt(["United States", "Canada"], CA.includes(b.st) ? "Canada" : "United States")}</select></label>
+      <label class="half">State or province<select class="in">${opt(STATES, b.st)}</select></label><label class="half">ZIP or postal code<input type="text" value="${b.z}"></label>
+    </div>
+    <div class="actions-row" style="margin:14px 0 18px"><button class="btn ${looked ? "" : "pri"}" type="button" id="look">Look up</button></div>
+    <div id="found">${looked ? matches(b) : ""}</div>`;
+  $("look").onclick = () => { looked = true; work(); };
+  if (!looked) return;
+  $("found").onchange = () => {
+    const pick = document.querySelector("input[name=m]:checked");
+    if ($("aside")) $("aside").hidden = pick?.value !== "typed";
+    $("save").disabled = !pick;
+    $("why").textContent = !pick ? "Choose a match, or keep what you typed." : "";
+  };
+  $("save").onclick = $("skip").onclick = () => { const r = shown(); open(r[(r.indexOf(cur) + 1) % r.length] || cur); };
+}
+
+function open(b) { cur = b; looked = false; list(); work(); }
+$("rows").onclick = e => { const t = e.target.closest("[data-i]"); if (t) open(B[+t.dataset.i]); };
+$("filter").onchange = () => open(shown()[0] || cur);
+$("q").oninput = list;
+$("viewonly").onchange = $("down").onchange = work;
+const q = new URLSearchParams(location.search);
+if (q.get("filter")) { $("filter").value = q.get("filter"); cur = shown()[0] || cur; }
+looked = q.has("looked");
+list(); work();
+if (q.has("typed")) { document.querySelector("input[value=typed]").click(); }
+</script>
+</body>
+</html>
