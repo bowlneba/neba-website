@@ -1,7 +1,7 @@
-using Neba.TestFactory.BowlingCenters;
 using Neba.Api.Contacts.Domain;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.BowlingCenters;
 using Neba.TestFactory.Contact;
 
 namespace Neba.Api.Tests.Features.BowlingCenters.Domain;

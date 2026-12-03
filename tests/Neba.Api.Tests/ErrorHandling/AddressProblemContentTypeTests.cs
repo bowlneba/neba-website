@@ -18,13 +18,13 @@ using Microsoft.Extensions.Hosting;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.ErrorHandling;
-using Neba.Api.Features.BowlingCenters.SaveBowlingCenterAddress;
 using Neba.Api.Features.Bowlers.SaveBowlerAddress;
+using Neba.Api.Features.BowlingCenters.SaveBowlingCenterAddress;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Attributes;
-using Neba.TestFactory.BowlingCenters;
 using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.BowlingCenters;
 using Neba.TestFactory.Infrastructure;
 
 using Npgsql;
