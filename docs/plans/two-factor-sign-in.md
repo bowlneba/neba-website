@@ -171,10 +171,10 @@ Names are `###` headings. "Phase 1 Tests" and "Phase 2 Tests" are the two `### T
 | 5 | "The gate"; `SecurityConfiguration` diff (scheme selector) |
 | 6 | "Database layer"; "Code: Identity store, token providers and refresh record"; Test code (fixture, secrets, `SecurityApiHost`, `ClearCache`) |
 | 7 | "Emails, logs, metrics, docs"; "Code: emails"; `TwoFactorNotifier` in "Code: shared two-factor helpers" |
-| 8 | "Shared pieces"; "Code: shared two-factor helpers"; Test code (`TwoFactorUserSeeder`, `NewSessionFactory`) |
+| 8 | "Shared pieces"; "Code: shared two-factor helpers"; Test code (`TwoFactorUserSeeder`) |
 | 9 | `ChangePasswordCommandHandler` diff in "Code: changes to existing API code" |
 | 10 | "Sign-in"; "Code: two-factor use cases" (`SignInWithTwoFactor`); contracts; "Code: changes to existing API code" (login, metrics, rate limit, settings); `Login.razor` in "Code: website changes that Phase 1 needs"; Test code |
-| 11 to 14 | "Own account"; that use case in "Code: two-factor use cases"; its contracts; `TwoFactorRemover` for 14; its factories in Test code |
+| 11 to 14 | "Own account"; that use case in "Code: two-factor use cases"; its contracts; `TwoFactorRemover` for 14; its factories in Test code (`NewSessionFactory` with the first use case that has `NewSession`) |
 | 15 | "Staff reset" and "Contracts and errors"; `GetUser` diffs; `UserDetailResponse`; user-detail factories; `resolveUserDetailRoute` in "Code: Phase 2 shared test pieces and existing-test changes" |
 | 16 | "Staff reset"; `ResetTwoFactor` in "Code: two-factor use cases"; its contract and factories |
 | 17 | "Code: policy docs and ubiquitous language" |
@@ -202,7 +202,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 5. Accept the website cookie only for background jobs
 - [x] 6. Encrypt authenticator keys and refuse reused codes
 - [x] 7. Add two-factor emails
-- [ ] 8. Add shared two-factor checks
+- [x] 8. Add shared two-factor checks
 - [ ] 9. Reset the failed count after a password change
 - [ ] 10. Ask two-factor users for a code at sign-in
 - [ ] 11. Show a user their two-factor status
@@ -11373,7 +11373,7 @@ Short names: **API** = `src/Neba.Api`, **Contracts** = `src/Neba.Api.Contracts/S
 | 5 | Accept the website cookie only for background jobs | `SelectAuthenticationScheme` hunks in `SecurityConfiguration.cs`; cookie tests on `MfaGateApiHost` | A cookie outlives a revoked session, so it must not pass the gate | `Component=Security` |
 | 6 | Encrypt authenticator keys and refuse reused codes | `EncryptedTwoFactorUserStore.cs`, `TwoFactorTokens.cs`, `SingleUseAuthenticatorTokenProvider.cs`, `SignInChallengeTokenProvider.cs`, `TwoFactorIdentityConfiguration.cs`, `.AddTwoFactorSignIn()` in `SecurityConfiguration.cs`; `SecurityDbContextFixture`, `TestAuthenticatorSecrets`, `AuthenticatorCodeFactory`, secrets lines in `SecurityApiHost`, `ClearCacheEndpointDevelopmentAuthorizationTests`; store and provider tests | Identity's own store keeps these in plain text and accepts a code twice | All `Neba.Api.Tests` |
 | 7 | Add two-factor emails | Five files in `Security/Emails/`, `TwoFactorNotifier.cs` and its registration; email and notifier tests | Every later change sends one | `Component=Security` |
-| 8 | Add shared two-factor checks | TF `IdentityResultExtensions.cs`, `LockedUserTransaction.cs`, `SecondFactorVerifier.cs`, `SessionStarter.cs`, `TwoFactorErrors.cs`, `TwoFactorRequestRules.cs`, `TwoFactorResultSender.cs`, their registrations; `TwoFactorUserSeeder`, `NewSessionFactory`; transaction and verifier tests | One place counts failures and locks the user | `Component=Security` |
+| 8 | Add shared two-factor checks | TF `IdentityResultExtensions.cs`, `LockedUserTransaction.cs`, `SecondFactorVerifier.cs`, `SessionStarter.cs`, `TwoFactorErrors.cs`, `TwoFactorRequestRules.cs`, `TwoFactorResultSender.cs`, their registrations; `TwoFactorUserSeeder`; transaction and verifier tests | One place counts failures and locks the user | `Component=Security` |
 | 9 | Reset the failed count after a password change | Failed-count hunk and log message in `ChangePasswordCommandHandler.cs`; its tests | Identity stops resetting it on a password check once two-factor is on | `Component=Security` |
 | 10 | Ask two-factor users for a code at sign-in | TF `SignInWithTwoFactor/`; its contracts, `LoginResponse.cs`, `ISecurityApi.cs` method; challenge hunks in the login files; `SecurityMetrics.cs`; two-factor rate limit and `appsettings.json`; Web `Login.razor` (fail-closed version) and `LoginTests`; redaction, rate-limit and host tests | The second sign-in step. The website changes with it because the tokens become optional | All `Neba.Api.Tests` and `Neba.Website.Tests` |
 | 11 | Show a user their two-factor status | TF `GetTwoFactorStatus/`, contract, `ISecurityApi.cs` method; tests | First read of the new page | `Component=Security` |

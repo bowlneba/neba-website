@@ -171,6 +171,9 @@ internal static class SecurityConfiguration
             builder.Services.AddSingleton(jwtSettings);
             builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
             builder.Services.AddScoped<IPermissionDenialReader, PermissionDenialReader>();
+            builder.Services.AddScoped<LockedUserTransaction>();
+            builder.Services.AddScoped<SecondFactorVerifier>();
+            builder.Services.AddScoped<SessionStarter>();
             builder.Services.AddScoped<TwoFactorNotifier>();
 
             var websiteSettings = ReadWebsiteSettings(builder.Configuration);
