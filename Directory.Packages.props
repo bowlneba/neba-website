@@ -53,7 +53,7 @@
     <PackageVersion Include="FastEndpoints" Version="9.0.0" />
     <PackageVersion Include="FastEndpoints.AspVersioning" Version="9.0.0" />
     <PackageVersion Include="FastEndpoints.Swagger" Version="9.0.0" />
-    <PackageVersion Include="Google.Apis.Auth" Version="1.78.0" />
+    <PackageVersion Include="Google.Apis.Auth" Version="1.79.0" />
     <PackageVersion Include="Google.Apis.Drive.v3" Version="1.78.0.4327" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.Console" Version="1.4.3" />
@@ -64,7 +64,9 @@
     <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
-    <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <!-- MessagePack stays below 4.x: StreamJsonRpc (used by Aspire.Hosting) throws MissingMethodException
+         against 4.0.0, and the build does not catch it. Revisit with the .NET 11 work (#132). -->
+    <PackageVersion Include="MessagePack" Version="[3.1.12,4.0.0)" />
     <!-- Microsoft runtime-train packages (ASP.NET Core, EF Core, Microsoft.Extensions.*, System.Drawing.Common)
          stay on 10.x: the dotnet11 branch carries the 11.x versions. The exclusive upper bound also keeps
          `dotnet outdated` from suggesting 11.x, while still allowing 10.x updates. -->
@@ -109,7 +111,7 @@
     <PackageVersion Include="Refit.HttpClientFactory" Version="17.1.0" />
     <PackageVersion Include="Refit.Testing" Version="17.1.0" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.2" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3" />
     <PackageVersion Include="Scrutor.AspNetCore" Version="3.3.0" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.4" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
@@ -133,9 +135,9 @@
     <PackageVersion Include="Verify.XunitV3" Version="[32.0.1,33.0.0)" />
     <PackageVersion Include="Ulid" Version="1.4.1" />
     <PackageVersion Include="UnitsNet" Version="5.75.1" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="ZiggyCreatures.FusionCache" Version="2.10.0" />
     <PackageVersion Include="ZiggyCreatures.FusionCache.OpenTelemetry" Version="2.10.0" />
     <PackageVersion Include="ZiggyCreatures.FusionCache.Serialization.SystemTextJson" Version="2.10.0" />
