@@ -59,7 +59,8 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
             new PasswordChangedNotifier(
                 emailSender ?? _emailSender.Object,
                 new WebsiteSettings { BaseUrl = "https://bowlneba.com" },
-                NullLogger<PasswordChangedNotifier>.Instance));
+                NullLogger<PasswordChangedNotifier>.Instance),
+            NullLogger<ChangePasswordCommandHandler>.Instance);
 
     private static async Task<ApplicationUser> SeedUserAsync(UserManager<ApplicationUser> userManager)
     {
@@ -305,5 +306,31 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
             .ShouldBe(methods);
         var stored = await RefreshTokenStore.GetStoredJsonAsync(userManager, (await userManager.FindByIdAsync(user.Id.ToString()))!);
         JsonSerializer.Deserialize<StoredRefreshToken>(stored!).ShouldNotBeNull().AuthenticationMethods.ShouldBe(methods);
+    }
+
+    [Fact(DisplayName = "HandleAsync resets the failed sign-in count after a change, for a two-factor user too")]
+    public async Task HandleAsync_ShouldResetTheFailedCount_WhenTwoFactorIsOn()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var (user, _) = await TwoFactorUserSeeder.SeedAsync(userManager);
+        // For a two-factor user the password check reads the request, to look for a remembered device.
+        scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>().Context =
+            new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var handler = CreateHandler(scope);
+        await handler.HandleAsync(CreateCommand(user.Id, "WrongPassword1"), ct);
+        await handler.HandleAsync(CreateCommand(user.Id, "WrongPassword1"), ct);
+
+        // Act
+        var result = await handler.HandleAsync(CreateCommand(user.Id), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        using var readScope = fixture.CreateScope();
+        var stored = await readScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>()
+            .FindByIdAsync(user.Id.ToString());
+        stored!.AccessFailedCount.ShouldBe(0);
     }
 }

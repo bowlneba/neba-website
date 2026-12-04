@@ -203,7 +203,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 6. Encrypt authenticator keys and refuse reused codes
 - [x] 7. Add two-factor emails
 - [x] 8. Add shared two-factor checks
-- [ ] 9. Reset the failed count after a password change
+- [x] 9. Reset the failed count after a password change
 - [ ] 10. Ask two-factor users for a code at sign-in
 - [ ] 11. Show a user their two-factor status
 - [ ] 12. Let a user turn two-factor on

@@ -15,7 +15,8 @@ internal sealed class ChangePasswordCommandHandler(
     SecurityDbContext securityDbContext,
     IJwtTokenService jwtTokenService,
     TimeProvider timeProvider,
-    PasswordChangedNotifier notifier)
+    PasswordChangedNotifier notifier,
+    ILogger<ChangePasswordCommandHandler> logger)
     : ICommandHandler<ChangePasswordCommand, ChangePasswordDto>
 {
     public async Task<ErrorOr<ChangePasswordDto>> HandleAsync(ChangePasswordCommand command, CancellationToken cancellationToken)
@@ -62,6 +63,15 @@ internal sealed class ChangePasswordCommandHandler(
             ];
         }
 
+        // The password check does not reset the failed count for a two-factor user. The password has already
+        // changed, so a lost save is logged and the request carries on.
+        var reset = await userManager.ResetAccessFailedCountAsync(user);
+
+        if (!reset.Succeeded)
+        {
+            logger.LogFailedCountResetFailed(user.Id, string.Join(", ", reset.Errors.Select(error => error.Code)));
+        }
+
         // The refresh-token store keeps one record per user. Replacing it signs out every other device
         // (once its access token, at most 15 minutes, runs out) and gives this one a working pair.
         var roles = await userManager.GetRolesAsync(user);
@@ -85,4 +95,13 @@ internal sealed class ChangePasswordCommandHandler(
             Email = user.Email!
         };
     }
+}
+
+internal static partial class ChangePasswordCommandHandlerLogMessages
+{
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Password changed for user {UserId}, but the failed sign-in count could not be reset: {ErrorCodes}")]
+    public static partial void LogFailedCountResetFailed(
+        this ILogger<ChangePasswordCommandHandler> logger, Ulid userId, string errorCodes);
 }
