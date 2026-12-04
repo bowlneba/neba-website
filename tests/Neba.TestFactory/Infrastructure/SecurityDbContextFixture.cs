@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Neba.Api.Database;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
+using Neba.TestFactory.Security;
 
 using Respawn;
 using Respawn.Graph;
@@ -26,6 +27,7 @@ public sealed class SecurityDbContextFixture : IAsyncLifetime
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddTestAuthenticatorSecrets();
         services.AddDbContext<SecurityDbContext>(options =>
             options
                 .UseNpgsql(_postgres.ConnectionString, npgsql => npgsql
@@ -45,7 +47,8 @@ public sealed class SecurityDbContextFixture : IAsyncLifetime
             .AddEntityFrameworkStores<SecurityDbContext>()
             .AddDefaultTokenProviders()
             .AddTokenProvider<InviteTokenProvider>(InviteTokenProvider.ProviderName)
-            .AddTokenProvider<ResetTokenProvider>(ResetTokenProvider.ProviderName);
+            .AddTokenProvider<ResetTokenProvider>(ResetTokenProvider.ProviderName)
+            .AddTwoFactorSignIn();
 
         services.Configure<InviteTokenProviderOptions>(o => o.Name = InviteTokenProvider.ProviderName);
         services.Configure<ResetTokenProviderOptions>(o => o.Name = ResetTokenProvider.ProviderName);

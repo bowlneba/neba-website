@@ -145,7 +145,8 @@ internal static class SecurityConfiguration
                 .AddEntityFrameworkStores<SecurityDbContext>()
                 .AddDefaultTokenProviders()
                 .AddTokenProvider<InviteTokenProvider>(InviteTokenProvider.ProviderName)
-                .AddTokenProvider<ResetTokenProvider>(ResetTokenProvider.ProviderName);
+                .AddTokenProvider<ResetTokenProvider>(ResetTokenProvider.ProviderName)
+                .AddTwoFactorSignIn();
 
             // The default provider backs links emailed before the Reset and Invite providers existed, so it keeps
             // the one-day lifespan those links were sent with. Each provider has its own options type, so the

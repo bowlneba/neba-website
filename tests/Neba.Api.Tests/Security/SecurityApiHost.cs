@@ -27,6 +27,7 @@ using Neba.Api.Security.Login;
 using Neba.Api.Security.UpdateUser;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Security;
 
 using Npgsql;
 
@@ -89,6 +90,9 @@ internal sealed class SecurityApiHost
         builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetUserQuery, ErrorOr<UserDetailDto>>, GetUserQueryHandler>();
         builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetUserCountsQuery, UserCountsDto>, GetUserCountsQueryHandler>();
         builder.Services.AddScoped<NebaMessaging.IQueryHandler<ListUsersQuery, NebaMessaging.PagedResult<UserSummaryDto>>, ListUsersQueryHandler>();
+
+        // Not AddEncryption(): this host runs as Production, where a local private key is refused.
+        builder.Services.AddTestAuthenticatorSecrets();
 
         configureServices?.Invoke(builder.Services);
 

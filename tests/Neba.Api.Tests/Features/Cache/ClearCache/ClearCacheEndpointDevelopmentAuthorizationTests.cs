@@ -13,6 +13,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
+using Neba.Api.Encryption;
 using Neba.Api.Features.Cache.ClearCache;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
@@ -79,6 +80,9 @@ public sealed class ClearCacheEndpointDevelopmentAuthorizationTests(SecurityDbCo
             .AddVersioning();
 
         builder.Services.AddFusionCache();
+
+        // Development validates every registration at build time, so what AddSecurity() depends on must be there.
+        builder.AddEncryption();
         builder.AddSecurity();
 
         _app = builder.Build();

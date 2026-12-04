@@ -299,4 +299,28 @@ public sealed class SecurityConfigurationTests(SecurityDbContextFixture fixture)
         Should.Throw<InvalidOperationException>((Func<WebApplicationBuilder>)Act)
             .Message.ShouldContain("at least 32 bytes");
     }
+
+    [Fact(DisplayName = "AddSecurity should register the encrypted user store and both two-factor token providers, with a five-minute challenge")]
+    public void AddSecurity_ShouldRegisterTwoFactorSignIn()
+    {
+        // Arrange
+        var builder = CreateBuilderWithValidJwtSettings();
+        builder.Services.AddSingleton(new NpgsqlDataSourceBuilder("Host=localhost;Database=x").Build());
+
+        // Act
+        builder.AddSecurity();
+
+        // Assert
+        var provider = builder.Services.BuildServiceProvider();
+        var tokens = provider.GetRequiredService<IOptions<IdentityOptions>>().Value.Tokens;
+        builder.Services.Last(sd => sd.ServiceType == typeof(IUserStore<ApplicationUser>))
+            .ImplementationType.ShouldBe(typeof(EncryptedTwoFactorUserStore));
+        tokens.ProviderMap[TokenOptions.DefaultAuthenticatorProvider].ProviderType
+            .ShouldBe(typeof(SingleUseAuthenticatorTokenProvider));
+        tokens.ProviderMap[SignInChallengeTokenProvider.ProviderName].ProviderType
+            .ShouldBe(typeof(SignInChallengeTokenProvider));
+        var challenge = provider.GetRequiredService<IOptions<SignInChallengeTokenProviderOptions>>().Value;
+        challenge.TokenLifespan.ShouldBe(TimeSpan.FromMinutes(5));
+        challenge.Name.ShouldBe(SignInChallengeTokenProvider.ProviderName);
+    }
 }
