@@ -17,6 +17,7 @@ using Neba.Api.Contracts.Security.Authorization;
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Account;
 using Neba.Website.Server.Management;
+using Neba.Website.Server.Management.Users;
 
 namespace Neba.Website.Tests.Management;
 
@@ -71,6 +72,7 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
         _app.MapGet(ManagementPortal.NoAccessRoute, () => "no-access page").RequireAuthorization();
         _app.MapGet(ManagementPortal.HomeRoute, () => "home page").RequireAuthorization(ManagementPortal.AccessPolicy);
         _app.MapManagementPortalFallback();
+        _app.MapOldUserAddresses();
 
         await _app.StartAsync(TestContext.Current.CancellationToken);
 
@@ -96,6 +98,22 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
 
     private static Task<string> BodyAsync(HttpResponseMessage response)
         => response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+    [Theory(DisplayName = "An old user address should send the person to the portal page")]
+    [InlineData("/account/users", "/management/users", TestDisplayName = "The list")]
+    [InlineData("/account/users?page=3", "/management/users?page=3", TestDisplayName = "A page of the list")]
+    [InlineData("/account/create-user", "/management/users/new", TestDisplayName = "Create")]
+    [InlineData("/account/users/abc123/edit", "/management/users/abc123/edit", TestDisplayName = "Edit")]
+    public async Task OldUserAddress_ShouldRedirect_WhenRequested(string oldAddress, string expected)
+    {
+        // Arrange
+        // Act
+        using var response = await GetAsync(oldAddress);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(expected);
+    }
 
     [Theory(DisplayName = "A signed-out person should go to login, with the address to return to")]
     [InlineData("/management", "%2Fmanagement", TestDisplayName = "Signed out at Home")]

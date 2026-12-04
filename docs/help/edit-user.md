@@ -4,13 +4,13 @@ Lets an admin add or remove individual permissions for one staff member, on top 
 
 ## Prerequisites
 
-You need the `System.EditUser` permission, enforced via the dynamic `Permission:System.EditUser` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). If you don't have it, no edit icon appears on the Users page, and `/account/users/{userId}/edit` shows a "you don't have permission" message instead of the form.
+You need the `System.EditUser` permission, enforced via the dynamic `Permission:System.EditUser` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). If you don't have it, no edit icon appears on the Users page, and `/management/users/{userId}/edit` shows a "you don't have permission" message instead of the form. You also need `System.GetUsers`, which opens the Users pages.
 
 You can only give someone a permission you hold yourself. Permissions you don't hold can still be set to **Removed**, but **Added** is disabled for them.
 
 ## Steps
 
-1. Open the **Users** page (see [View Users](list-users.md)) and click the pencil icon on the user's row. Admin accounts have no edit icon.
+1. Open the **Users** page ([Management Portal](management-portal.md) → **System** → **Users**; see [View Users](list-users.md)) and click the pencil icon on the user's row. Admin accounts have no edit icon.
 
    ![Users table with the edit icon on each row](images/edit-user/users-list.png)
 
@@ -32,6 +32,8 @@ You can only give someone a permission you hold yourself. Permissions you don't 
 - **Success**: a "User Updated" toast confirms the change and you return to the Users page. The change takes effect the next time the user's session refreshes, within about 15 minutes. They don't need to sign in again.
 - **Failure**: an "Unable to Save User" message explains what went wrong, and the form keeps your changes so you can fix it and try again.
 
+If someone else changed the account after you opened it, the save is refused. Click **Reload this user**, then make your changes again. Reloading drops the changes you had made.
+
 ## Special cases
 
 - **Admin accounts** have every permission, so overrides don't apply. The page shows a short note and no switches.
@@ -47,6 +49,7 @@ You can only give someone a permission you hold yourself. Permissions you don't 
 | **Added** is greyed out on a permission | You don't hold that permission, so you can't give it to someone else. |
 | "You can't change your own permission overrides." | You opened your own account. Ask another admin. |
 | "Admins have every permission, so permission overrides don't apply to them." | The user holds the Admin role. Overrides can't be set on Admin accounts. |
+| "Someone else changed this account after you opened it." | Click **Reload this user** and make your changes again. |
 | "Unable to Save User" with another message | The server rejected the change; the message describes the problem. Nothing was saved. |
 
 ## Related

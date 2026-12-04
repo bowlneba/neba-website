@@ -51,7 +51,8 @@ function onClick(event) {
 }
 
 function onKeyDown(event) {
-    if (event.key === 'Escape') {
+    // Escape inside a dialog opened from the menu closes the dialog, and the menu stays.
+    if (event.key === 'Escape' && !event.target.closest?.('.neba-modal-backdrop')) {
         close();
     }
 }

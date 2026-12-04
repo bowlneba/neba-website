@@ -19,20 +19,20 @@ using Neba.Website.Server.Services;
 using Refit;
 using Refit.Testing;
 
-using UsersPage = Neba.Website.Server.Account.Users.Users;
+using UserListPage = Neba.Website.Server.Management.Users.UserList;
 
-namespace Neba.Website.Tests.Account.Users;
+namespace Neba.Website.Tests.Management.Users;
 
 [UnitTest]
-[Component("Website.Account.Users")]
-public sealed class UsersTests : IDisposable
+[Component("Website.Management.Users.UserList")]
+public sealed class UserListTests : IDisposable
 {
     private readonly BunitContext _ctx;
     private readonly Mock<ISecurityApi> _mockApi;
     private readonly BunitAuthorizationContext _authContext;
     private readonly ToastService _toastService;
 
-    public UsersTests()
+    public UserListTests()
     {
         _mockApi = new Mock<ISecurityApi>(MockBehavior.Strict);
 
@@ -52,6 +52,9 @@ public sealed class UsersTests : IDisposable
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
         _ctx.Services.AddSingleton<HelpDocumentService>();
+
+        // The page loads only while the address is its own.
+        Navigate("/management/users");
     }
 
     public void Dispose()
@@ -69,10 +72,11 @@ public sealed class UsersTests : IDisposable
         _authContext.SetPolicies();
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.Markup.ShouldContain("You don't have permission to view users.");
+        cut.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe("/management");
     }
 
     [Fact(DisplayName = "Should not call ListUsersAsync when user lacks GetUsers permission")]
@@ -83,10 +87,10 @@ public sealed class UsersTests : IDisposable
         _authContext.SetPolicies();
 
         // Act
-        _ctx.Render<UsersPage>();
+        _ctx.Render<UserListPage>();
 
         // Assert
-        _mockApi.Verify(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _mockApi.Verify(x => x.ListUsersAsync(It.IsAny<string?>(), It.IsAny<bool?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ── Loading state ────────────────────────────────────────────────────────
@@ -96,14 +100,14 @@ public sealed class UsersTests : IDisposable
     {
         // Arrange
         _mockApi
-            .Setup(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.ListUsersAsync(It.IsAny<string?>(), It.IsAny<bool?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Returns(new TaskCompletionSource<IApiResponse<PaginationResponse<UserSummaryResponse>>>().Task);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Markup.ShouldContain("aria-busy=\"true\"");
+        cut.WaitForAssertion(() => cut.Find("[role=status]").GetAttribute("aria-label").ShouldBe("Loading users"));
     }
 
     // ── Error state ──────────────────────────────────────────────────────────
@@ -115,25 +119,56 @@ public sealed class UsersTests : IDisposable
         SetupFailureResponse(System.Net.HttpStatusCode.InternalServerError);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.Markup.ShouldContain("Error Loading Users");
     }
 
+    [Fact(DisplayName = "Should load the users again when Try again is chosen after a failure")]
+    public async Task TryAgain_ShouldReloadUsers_WhenFirstLoadFailed()
+    {
+        // Arrange
+        SetupFailureResponse(System.Net.HttpStatusCode.InternalServerError);
+        var cut = _ctx.Render<UserListPage>();
+        SetupSuccessResponse([], totalItems: 0);
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("button.users-retry").Click());
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("There are no users."));
+        cut.FindAll("button.users-retry").ShouldBeEmpty();
+        cut.Markup.ShouldNotContain("Error Loading Users");
+    }
+
     // ── Empty state ──────────────────────────────────────────────────────────
 
-    [Fact(DisplayName = "Should show empty row when no users match the filter")]
+    [Fact(DisplayName = "Should say there are no users when the list is empty")]
     public void Render_ShouldShowEmptyRow_WhenNoUsersExist()
     {
         // Arrange
         SetupSuccessResponse([], totalItems: 0);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Markup.ShouldContain("No users match");
+        cut.Markup.ShouldContain("There are no users.");
+    }
+
+    [Fact(DisplayName = "Should say every invitation was accepted when the invited list is empty")]
+    public void Render_ShouldSayAllAccepted_WhenInvitedListIsEmpty()
+    {
+        // Arrange
+        SetupSuccessResponse([], totalItems: 0);
+        Navigate("/management/users?status=invited");
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        cut.Markup.ShouldContain("Every invitation has been accepted.");
     }
 
     [Fact(DisplayName = "Should give every table header a col scope")]
@@ -143,7 +178,7 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([], totalItems: 0);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.FindAll("th").ShouldAllBe(th => th.GetAttribute("scope") == "col");
@@ -160,7 +195,7 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([confirmed, pending], totalItems: 2);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.Markup.ShouldContain("confirmed@bowlneba.com");
@@ -171,58 +206,98 @@ public sealed class UsersTests : IDisposable
         cut.Markup.ShouldContain("Invite Pending");
     }
 
-    // ── Filtering ────────────────────────────────────────────────────────────
+    // ── Search and status ────────────────────────────────────────────────────
 
-    [Fact(DisplayName = "Should filter rows by email substring")]
-    public void Input_ShouldFilterRows_ByEmail()
+    [Fact(DisplayName = "Typing should ask the API for the matching users, on every page")]
+    public void Input_ShouldAskApiForMatches_WhenTyping()
     {
         // Arrange
-        var match = UserSummaryResponseFactory.Create(email: "webmaster@bowlneba.com", roles: ["Webmaster"]);
-        var other = UserSummaryResponseFactory.Create(email: "staffer@bowlneba.com", roles: ["Staff"]);
-        SetupSuccessResponse([match, other], totalItems: 2);
-        var cut = _ctx.Render<UsersPage>();
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+        var cut = RenderWithoutPause();
 
         // Act
-        cut.Find("input.users-filter").Input("webmaster");
+        cut.Find("input.users-search").Input(" webmaster ");
 
         // Assert
-        cut.Markup.ShouldContain("webmaster@bowlneba.com");
-        cut.Markup.ShouldNotContain("staffer@bowlneba.com");
+        _mockApi.Verify(x => x.ListUsersAsync("webmaster", null, 1, 20, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact(DisplayName = "Should filter rows by role substring")]
-    public void Input_ShouldFilterRows_ByRole()
+    [Fact(DisplayName = "A search that matches nothing should say so, naming the search")]
+    public void Input_ShouldShowNoMatchRow_WhenNothingMatches()
     {
         // Arrange
-        var match = UserSummaryResponseFactory.Create(email: "a@bowlneba.com", roles: ["Webmaster"]);
-        var other = UserSummaryResponseFactory.Create(email: "b@bowlneba.com", roles: ["Staff"]);
-        SetupSuccessResponse([match, other], totalItems: 2);
-        var cut = _ctx.Render<UsersPage>();
+        SetupSuccessResponse([], totalItems: 0);
+        var cut = RenderWithoutPause();
 
         // Act
-        cut.Find("input.users-filter").Input("webmaster");
+        cut.Find("input.users-search").Input("nomatch");
 
         // Assert
-        cut.Markup.ShouldContain("a@bowlneba.com");
-        cut.Markup.ShouldNotContain("b@bowlneba.com");
+        cut.Find("tbody td").TextContent.ShouldBe("No users match \"nomatch\".");
     }
 
-    [Fact(DisplayName = "Should show no-match row when filter matches nothing")]
-    public void Input_ShouldShowNoMatchRow_WhenFilterMatchesNothing()
+    [Fact(DisplayName = "A search on a later page should go back to the first page")]
+    public void Input_ShouldReturnToFirstPage_WhenSearchingFromALaterPage()
     {
         // Arrange
-        var user = UserSummaryResponseFactory.Create(email: "a@bowlneba.com", roles: ["Webmaster"]);
-        SetupSuccessResponse([user], totalItems: 1);
-        var cut = _ctx.Render<UsersPage>();
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 45, pageNumber: 2);
+        Navigate("/management/users?status=invited&page=2");
+        var cut = RenderWithoutPause();
 
         // Act
-        cut.Find("input.users-filter").Input("nomatch");
+        cut.Find("input.users-search").Input("a");
 
         // Assert
-        cut.Markup.ShouldContain("No users match \"nomatch\".");
+        _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/management/users?status=invited");
+    }
+
+    [Fact(DisplayName = "The invited status in the address should ask for unconfirmed users only")]
+    public void Render_ShouldAskForUnconfirmed_WhenAddressSaysInvited()
+    {
+        // Arrange
+        SetupSuccessResponse([], totalItems: 0);
+        Navigate("/management/users?status=invited");
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        _mockApi.Verify(x => x.ListUsersAsync(null, false, 1, 20, It.IsAny<CancellationToken>()), Times.Once);
+        cut.Find("select.users-status").GetAttribute("value").ShouldBe("invited");
+    }
+
+    [Fact(DisplayName = "Choosing the invited status should put it in the address")]
+    public void Change_ShouldPutStatusInAddress_WhenInvitedChosen()
+    {
+        // Arrange
+        SetupSuccessResponse([], totalItems: 0);
+        Navigate("/management/users");
+        var cut = _ctx.Render<UserListPage>();
+
+        // Act
+        cut.Find("select.users-status").Change("invited");
+
+        // Assert
+        _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/management/users?status=invited");
     }
 
     // ── Pagination ───────────────────────────────────────────────────────────
+
+    [Fact(DisplayName = "Choosing a status during the typing pause should load the list only once")]
+    public async Task Change_ShouldLoadOnce_WhenStatusChosenDuringTypingPause()
+    {
+        // Arrange
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+        var cut = _ctx.Render<UserListPage>(parameters => parameters.Add(p => p.SearchDebounceMilliseconds, 200));
+        var typing = cut.Find("input.users-search").InputAsync(new ChangeEventArgs { Value = "web" });
+
+        // Act
+        await cut.Find("select.users-status").ChangeAsync(new ChangeEventArgs { Value = "invited" });
+        await typing;
+
+        // Assert
+        _mockApi.Verify(x => x.ListUsersAsync("web", false, 1, 20, It.IsAny<CancellationToken>()), Times.Once);
+    }
 
     [Fact(DisplayName = "Should call API with page 1 when no page parameter is provided")]
     public void OnInit_ShouldCallApi_WithPageOne_WhenNoPageParameter()
@@ -231,11 +306,11 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([], totalItems: 0);
 
         // Act
-        _ctx.Render<UsersPage>();
+        _ctx.Render<UserListPage>();
 
         // Assert
         _mockApi.Verify(
-            x => x.ListUsersAsync(1, 20, It.IsAny<CancellationToken>()),
+            x => x.ListUsersAsync(null, null, 1, 20, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -247,15 +322,15 @@ public sealed class UsersTests : IDisposable
         NavigateToPage(2);
 
         // Act
-        _ctx.Render<UsersPage>();
+        _ctx.Render<UserListPage>();
 
         // Assert
         _mockApi.Verify(
-            x => x.ListUsersAsync(2, 20, It.IsAny<CancellationToken>()),
+            x => x.ListUsersAsync(null, null, 2, 20, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
-    [Fact(DisplayName = "Should show pagination when there are multiple pages")]
+    [Fact(DisplayName = "Should link to the next page when there are multiple pages")]
     public void Render_ShouldShowPagination_WhenMultiplePagesExist()
     {
         // Arrange
@@ -263,13 +338,13 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse(users, totalItems: 45);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Markup.ShouldContain("pagination-nav");
+        cut.Find("nav[aria-label='User pages'] a").GetAttribute("href").ShouldBe("/management/users?page=2");
     }
 
-    [Fact(DisplayName = "Should not show pagination when only one page of users exists")]
+    [Fact(DisplayName = "Should link to no other page when only one page of users exists")]
     public void Render_ShouldNotShowPagination_WhenOnlyOnePage()
     {
         // Arrange
@@ -277,10 +352,40 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse(users, totalItems: 3);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Markup.ShouldNotContain("pagination-nav");
+        cut.FindAll("nav[aria-label='User pages'] a").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "On page 2 the pager should say where it is and link back without a page number")]
+    public void Render_ShouldLinkFirstPageWithoutNumber_WhenOnPageTwo()
+    {
+        // Arrange
+        SetupSuccessResponse(UserSummaryResponseFactory.Bogus(10, 21), totalItems: 45, pageNumber: 2);
+        NavigateToPage(2);
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        var pager = cut.Find("nav[aria-label='User pages']");
+        pager.TextContent.ShouldContain("Page 2 of 3");
+        pager.QuerySelector("a")!.GetAttribute("href").ShouldBe("/management/users");
+    }
+
+    [Fact(DisplayName = "Should lay the table out for phones, with the actions column labelled")]
+    public void Render_ShouldUseThePhoneLayout_WhenUsersLoad()
+    {
+        // Arrange
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        cut.Find("table").ClassList.ShouldContain("neba-data-table");
+        cut.FindAll("th")[^1].TextContent.ShouldBe("Actions");
     }
 
     // ── Reset password: visibility ──────────────────────────────────────────
@@ -293,10 +398,10 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([user], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.FindAll("button.neba-btn-secondary").ShouldBeEmpty();
+        cut.FindAll("button.users-reset").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Should show reset password button when user has ResetUserPassword permission")]
@@ -308,10 +413,10 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([user], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.FindAll("button.neba-btn-secondary").Count.ShouldBe(1);
+        cut.FindAll("button.users-reset").Count.ShouldBe(1);
     }
 
     // ── Reset password: flow ────────────────────────────────────────────────
@@ -323,10 +428,10 @@ public sealed class UsersTests : IDisposable
         _authContext.SetPolicies(Permissions.GetUsers.PolicyName, Permissions.ResetUserPassword.PolicyName);
         var user = UserSummaryResponseFactory.Create(email: "reset-me@bowlneba.com");
         SetupSuccessResponse([user], totalItems: 1);
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Act
-        cut.Find("button.neba-btn-secondary").Click();
+        cut.Find("button.users-reset").Click();
 
         // Assert
         cut.Markup.ShouldContain("Reset Password");
@@ -340,8 +445,8 @@ public sealed class UsersTests : IDisposable
         _authContext.SetPolicies(Permissions.GetUsers.PolicyName, Permissions.ResetUserPassword.PolicyName);
         var user = UserSummaryResponseFactory.Create();
         SetupSuccessResponse([user], totalItems: 1);
-        var cut = _ctx.Render<UsersPage>();
-        cut.Find("button.neba-btn-secondary").Click();
+        var cut = _ctx.Render<UserListPage>();
+        cut.Find("button.users-reset").Click();
 
         // Act
         cut.Find("button.confirm-action-modal-cancel").Click();
@@ -369,8 +474,8 @@ public sealed class UsersTests : IDisposable
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(resetResponse);
 
-        var cut = _ctx.Render<UsersPage>();
-        cut.Find("button.neba-btn-secondary").Click();
+        var cut = _ctx.Render<UserListPage>();
+        cut.Find("button.users-reset").Click();
 
         // Act
         cut.Find("button.confirm-action-modal-confirm").Click();
@@ -398,8 +503,8 @@ public sealed class UsersTests : IDisposable
             .Setup(x => x.ResetPasswordAsync(It.IsAny<ResetPasswordRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(resetResponse);
 
-        var cut = _ctx.Render<UsersPage>();
-        cut.Find("button.neba-btn-secondary").Click();
+        var cut = _ctx.Render<UserListPage>();
+        cut.Find("button.users-reset").Click();
 
         // Act
         cut.Find("button.confirm-action-modal-confirm").Click();
@@ -420,10 +525,10 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([user], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Find("a.users-edit-link").GetAttribute("href").ShouldBe("/account/users/" + user.UserId + "/edit");
+        cut.Find("a.users-edit-link").GetAttribute("href").ShouldBe("/management/users/" + user.UserId + "/edit");
     }
 
     [Fact(DisplayName = "Should hide the edit link when the caller lacks EditUser")]
@@ -433,7 +538,7 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([UserSummaryResponseFactory.Create(roles: ["Webmaster"])], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.FindAll("a.users-edit-link").ShouldBeEmpty();
@@ -447,18 +552,49 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([UserSummaryResponseFactory.Create(roles: ["Admin"])], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.FindAll("a.users-edit-link").ShouldBeEmpty();
     }
 
+    // ── Create ───────────────────────────────────────────────────────────────
+
+    [Fact(DisplayName = "Should put Create user in the page header for someone who may create users")]
+    public void Render_ShouldShowCreateInHeader_WhenCallerHoldsCreateUser()
+    {
+        // Arrange
+        _authContext.SetPolicies(Permissions.GetUsers.PolicyName, Permissions.CreateUser.PolicyName);
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        cut.Find(".page-head-actions a.neba-btn-primary").GetAttribute("href").ShouldBe("/management/users/new");
+    }
+
+    [Fact(DisplayName = "Should not offer Create user to someone who may only view users")]
+    public void Render_ShouldNotShowCreate_WhenCallerLacksCreateUser()
+    {
+        // Arrange
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        cut.FindAll("a[href='/management/users/new']").ShouldBeEmpty();
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private void NavigateToPage(int page)
-        => _ctx.Services
-            .GetRequiredService<NavigationManager>()
-            .NavigateTo($"http://localhost/account/users?page={page}");
+    private void NavigateToPage(int page) => Navigate($"/management/users?page={page}");
+
+    private void Navigate(string address) => _ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+
+    private IRenderedComponent<UserListPage> RenderWithoutPause()
+        => _ctx.Render<UserListPage>(parameters => parameters.Add(p => p.SearchDebounceMilliseconds, 0));
 
     private void SetupSuccessResponse(
         IReadOnlyCollection<UserSummaryResponse> users,
@@ -479,7 +615,7 @@ public sealed class UsersTests : IDisposable
         };
 
         _mockApi
-            .Setup(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.ListUsersAsync(It.IsAny<string?>(), It.IsAny<bool?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
     }
 
@@ -493,7 +629,7 @@ public sealed class UsersTests : IDisposable
         };
 
         _mockApi
-            .Setup(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.ListUsersAsync(It.IsAny<string?>(), It.IsAny<bool?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
     }
 }

@@ -44,6 +44,7 @@ internal sealed class GetUserQueryHandler(SecurityDbContext securityDbContext)
             UserId = user.Id,
             Email = user.Email!,
             EmailConfirmed = user.EmailConfirmed,
+            Version = UserAccountVersion.Compute(user.EmailConfirmed, roles, overrides),
             Roles = roles,
             AddedPermissions = [.. overrides.Added.Order(StringComparer.Ordinal)],
             RemovedPermissions = [.. overrides.Removed.Order(StringComparer.Ordinal)]

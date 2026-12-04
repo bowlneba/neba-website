@@ -1,4 +1,4 @@
-namespace Neba.Website.Server.Account.CreateUser;
+namespace Neba.Website.Server.Management.Users;
 
 /// <summary>
 /// The staff role options shown in the Create User form's role checkboxes. Mirrors

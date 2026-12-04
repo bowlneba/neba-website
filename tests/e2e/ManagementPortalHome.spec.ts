@@ -67,3 +67,17 @@ test.describe('Management Portal home: bowler addresses', () => {
     await expect(unverifiedLine(page)).toBeVisible();
   });
 });
+
+test.describe('Management Portal home: invitations', () => {
+  test.use({ viewport: { width: 1200, height: 800 } });
+
+  test('links the unaccepted invitations to that list', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=System.GetUsers');
+    await page.goto('/management');
+
+    await page.getByRole('link', { name: /invitation has not been accepted/ }).click();
+
+    await expect(page).toHaveURL(/\/management\/users\?status=invited$/);
+    await expect(page.locator('.neba-table tbody tr')).toHaveCount(1);
+  });
+});

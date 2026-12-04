@@ -61,6 +61,24 @@ public sealed class ManagementModuleCatalogTests
         modules.ShouldBe([People, Tax]);
     }
 
+    [Theory(DisplayName = "A tool's permission should open the portal, though it opens no module")]
+    [InlineData("BackgroundJobs.ViewDashboard", TestDisplayName = "Background Jobs")]
+    [InlineData("Cache.Clear", TestDisplayName = "Clear Cache")]
+    public void AnyVisibleTo_ShouldBeTrue_WhenPersonHasOnlyATool(string permission)
+    {
+        // Arrange
+        var catalog = ManagementModuleCatalog.Create();
+        var user = User(Permissions.FromValue(permission));
+
+        // Act
+        var visible = catalog.AnyVisibleTo(user);
+
+        // Assert
+        visible.ShouldBeTrue();
+        catalog.AnyToolVisibleTo(user).ShouldBeTrue();
+        catalog.VisibleTo(user).ShouldBeEmpty();
+    }
+
     [Theory(DisplayName = "A module should own its address and every address below it")]
     [InlineData("/management/tax", true, TestDisplayName = "Its own address")]
     [InlineData("/Management/Tax", true, TestDisplayName = "Another letter case")]
@@ -102,7 +120,7 @@ public sealed class ManagementModuleCatalogTests
         owner.ShouldBeNull();
     }
 
-    [Fact(DisplayName = "The two real modules should be registered with their routes, groups, icons and permissions, in order")]
+    [Fact(DisplayName = "The real modules should be registered with their routes, groups, icons and permissions, in order")]
     public void Create_ShouldRegisterRealModules_WhenCalled()
     {
         // Arrange
@@ -114,6 +132,7 @@ public sealed class ManagementModuleCatalogTests
         [
             ("Addresses", "Bowlers", "/management/bowlers/addresses", "home_pin", Permissions.ViewBowlerAddresses),
             ("Bowling Centers", null, "/management/bowling-centers", "domain", Permissions.ViewBowlingCenters),
+            ("Users", "System", "/management/users", "group", Permissions.GetUsers),
         ]);
     }
 

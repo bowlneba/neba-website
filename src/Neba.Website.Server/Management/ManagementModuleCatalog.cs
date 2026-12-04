@@ -3,27 +3,38 @@ using System.Security.Claims;
 using Neba.Api.Contracts.Security;
 using Neba.Website.Server.Management.Bowlers.Addresses;
 using Neba.Website.Server.Management.BowlingCenters;
+using Neba.Website.Server.Management.Users;
 
 namespace Neba.Website.Server.Management;
 
 /// <summary>
-/// The registered modules. The sidebar, Home, the portal policy and the lock on every portal page all read this list.
+/// The registered modules and tools. The sidebar, Home, the portal policy and the lock on every portal page all read them.
 /// </summary>
-internal sealed class ManagementModuleCatalog(IReadOnlyCollection<ManagementModule> modules)
+internal sealed class ManagementModuleCatalog(
+    IReadOnlyCollection<ManagementModule> modules, IReadOnlyCollection<Permissions>? toolPermissions = null)
 {
     // Every real module goes here, in sidebar order. Anything under /management that no module owns is refused.
-    private static readonly IReadOnlyCollection<ManagementModule> Registered = [BowlerAddressesModule.Module, BowlingCentersModule.Module];
+    private static readonly IReadOnlyCollection<ManagementModule> Registered =
+        [BowlerAddressesModule.Module, BowlingCentersModule.Module, UsersModule.Module];
+
+    // The sidebar's System tools that are not pages (SystemTools), so they own no address.
+    private static readonly IReadOnlyCollection<Permissions> RegisteredTools =
+        [Permissions.ViewBackgroundJobsDashboard, Permissions.ClearCache];
 
     public IReadOnlyCollection<ManagementModule> Modules => modules;
 
-    public static ManagementModuleCatalog Create() => new(Registered);
+    public static ManagementModuleCatalog Create() => new(Registered, RegisteredTools);
 
     public IReadOnlyCollection<ManagementModule> VisibleTo(ClaimsPrincipal user)
         => [.. modules.Where(module => user.HasAnyPermission([module.Permission]))];
 
-    /// <summary>True when <paramref name="user"/> may open at least one module. Stops at the first.</summary>
+    /// <summary>True when <paramref name="user"/> may use at least one tool.</summary>
+    public bool AnyToolVisibleTo(ClaimsPrincipal user)
+        => toolPermissions is not null && user.HasAnyPermission([.. toolPermissions]);
+
+    /// <summary>True when <paramref name="user"/> may open at least one module or use at least one tool.</summary>
     public bool AnyVisibleTo(ClaimsPrincipal user)
-        => modules.Any(module => user.HasAnyPermission([module.Permission]));
+        => modules.Any(module => user.HasAnyPermission([module.Permission])) || AnyToolVisibleTo(user);
 
     /// <summary>The module that owns <paramref name="route"/>, or null. The longest match wins.</summary>
     public ManagementModule? FindOwner(string route)

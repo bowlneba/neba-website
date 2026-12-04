@@ -12,7 +12,7 @@ internal sealed class ListUsersSummary : Summary<ListUsersEndpoint>
     public ListUsersSummary()
     {
         Summary = "Lists user accounts.";
-        Description = "Retrieves a paginated list of user accounts ordered by email, including email confirmation status and assigned roles. Requires the System.GetUsers permission.";
+        Description = "Retrieves a paginated list of user accounts ordered by email, including email confirmation status and assigned roles. search matches part of an email address or role name; emailConfirmed=false keeps only invitations not accepted. Requires the System.GetUsers permission.";
 
         Response(200, "The paginated list of users.",
             contentType: MediaTypeNames.Application.Json,
@@ -33,7 +33,7 @@ internal sealed class ListUsersSummary : Summary<ListUsersEndpoint>
                 PageSize = 20
             });
 
-        Response<HttpValidationProblemDetails>(400, "The page or pageSize parameter is invalid.");
+        Response<HttpValidationProblemDetails>(400, "The search, emailConfirmed, page or pageSize parameter is invalid.");
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the System.GetUsers permission.");
     }

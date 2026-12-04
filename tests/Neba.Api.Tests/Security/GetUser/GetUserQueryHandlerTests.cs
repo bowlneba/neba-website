@@ -68,6 +68,7 @@ public sealed class GetUserQueryHandlerTests(SecurityDbContextFixture fixture)
         result.Value.UserId.ShouldBe(user.Id);
         result.Value.Email.ShouldBe(user.Email);
         result.Value.EmailConfirmed.ShouldBeTrue();
+        result.Value.Version.ShouldNotBeNullOrWhiteSpace();
         result.Value.Roles.ShouldBe([Roles.Journalist]);
         result.Value.AddedPermissions.ShouldBe([Permissions.CreateSponsor.Value]);
         result.Value.RemovedPermissions.ShouldBe([Permissions.CreateArticle.Value]);

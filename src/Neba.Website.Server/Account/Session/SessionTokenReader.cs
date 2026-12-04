@@ -3,10 +3,24 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
+using Neba.Website.Server.Services;
+
 namespace Neba.Website.Server.Account.Session;
 
 internal static class SessionTokenReader
 {
+    /// <summary>
+    /// The signed-in person's newest access token, or null. Once filled, the circuit's cache holds it; inside a circuit
+    /// the <see cref="HttpContext"/> cookie is the one from when the connection opened.
+    /// </summary>
+    public static async Task<string?> ReadCurrentAccessTokenAsync(SessionTokenCache cache, HttpContext? httpContext)
+    {
+        return cache.IsSeeded
+            ? cache.AccessToken
+            : await (httpContext?.GetTokenAsync(CookieAuthenticationDefaults.AuthenticationScheme, SecurityClaimsBuilder.AccessTokenName)
+                ?? Task.FromResult<string?>(null));
+    }
+
     /// <summary>
     /// Reads the tokens from the auth cookie on <paramref name="httpContext"/>, or null when the
     /// request isn't signed in.

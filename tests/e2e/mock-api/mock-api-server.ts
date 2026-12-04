@@ -3011,7 +3011,27 @@ function resolveUserDetailRoute(pathname: string): object | null {
   const userId = pathname.slice('/security/users/'.length);
   const user = MOCK_USERS.items.find((candidate) => candidate.userId === userId);
 
-  return user ? { ...user, addedPermissions: [], removedPermissions: [] } : null;
+  return user ? { ...user, addedPermissions: [], removedPermissions: [], version: 'mock-user-version' } : null;
+}
+
+// Mirrors ListUsersQueryHandler's search and emailConfirmed filter, and GetUserCountsQueryHandler.
+function resolveUserListRoute(pathname: string, searchParams: URLSearchParams): object | null {
+  if (pathname === '/security/users/counts') {
+    return { invitationsPending: MOCK_USERS.items.filter((user) => !user.emailConfirmed).length };
+  }
+
+  if (pathname !== '/security/users') return null;
+
+  const search = searchParams.get('search')?.toLowerCase();
+  const emailConfirmed = searchParams.get('emailConfirmed')?.toLowerCase();
+
+  const items = MOCK_USERS.items.filter(
+    (user) =>
+      (!search || [user.email, ...user.roles].some((value) => value.toLowerCase().includes(search))) &&
+      (!emailConfirmed || String(user.emailConfirmed) === emailConfirmed),
+  );
+
+  return { ...MOCK_USERS, items, totalItems: items.length };
 }
 
 function resolveGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
@@ -3027,6 +3047,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
     resolveSeriesRoute(pathname) ??
     resolveTournamentDetailRoute(pathname) ??
     resolveSponsorDetailRoute(pathname) ??
+    resolveUserListRoute(pathname, searchParams) ??
     resolveUserDetailRoute(pathname) ??
     (routes[pathname] as object | undefined) ??
     null

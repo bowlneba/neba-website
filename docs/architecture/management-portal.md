@@ -60,6 +60,7 @@ Home shows waiting work from one endpoint per module.
 Everything is in `src/Neba.Website.Server/Management/`, apart from the layout and sidebar in `Layout/` and `wwwroot/js/management-drawer.js`.
 
 - **Module list** (`ManagementModuleCatalog`): drives the sidebar, Home, the portal policy and the lock. A module owns its route and every address below it.
+- **System tools** (`Management/Tools/SystemTools.razor`): Background Jobs and Clear Cache are not pages. The catalog holds their permissions, so holding one opens the portal, and the sidebar draws them at the end of **System**. The component is interactive, unlike the rest of the sidebar.
 - **The lock** (`MapManagementPortal`): each page under `/management` gets the policy of the module that owns its address, whatever the page declares. A page no module owns is refused. Declare `[Authorize(Policy = ...)]` on the page as well; `ManagementPortalLockTests` fails without it.
 - **Refusal:** a 403 that shows the no-access page under the refused address, the same for a forbidden page and an unknown one. It needs `UseRouting()` after `UseManagementPortalStatusPages()`.
 - **Headers:** every `/management` response carries `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`.

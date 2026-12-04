@@ -26,6 +26,7 @@ internal sealed class ListUsersEndpoint(IQueryHandler<ListUsersQuery, PagedResul
             .MapToApiVersion(new ApiVersion(1, 0)));
 
         Policies(PermissionCatalog.GetUsers.PolicyName);
+        PreProcessor<NoStorePreProcessor<ListUsersRequest>>();
 
         Description(description => description
             .WithName("ListUsers")
@@ -40,6 +41,8 @@ internal sealed class ListUsersEndpoint(IQueryHandler<ListUsersQuery, PagedResul
     {
         var query = new ListUsersQuery
         {
+            Search = req.Search,
+            EmailConfirmed = req.EmailConfirmed,
             Page = req.Page,
             PageSize = req.PageSize
         };

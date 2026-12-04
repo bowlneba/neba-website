@@ -31,6 +31,7 @@ test.describe('management-portal help screenshots', () => {
   });
 
   test('account menu + home', async ({ page }) => {
+    await page.request.post(`/__test/login?permissions=${PERMISSIONS},System.GetUsers`);
     await page.goto('/');
     await page.waitForSelector('.account-menu');
 
@@ -43,8 +44,26 @@ test.describe('management-portal help screenshots', () => {
 
     await link.click();
     await expect(page.getByText('bowler addresses are not verified')).toBeVisible();
+    await expect(page.getByText(/accepted/)).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'home.png') });
+  });
+
+  test('system tools', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=System.GetUsers,Cache.Clear');
+    await gotoInteractive(page, '/management');
+
+    await page.screenshot({ path: path.join(outDir, 'system.png') });
+
+    await page.getByRole('button', { name: 'Clear Cache' }).click();
+    await expect(page.locator('.confirm-action-modal-confirm')).toBeVisible();
+
+    // The dialog fades in; capture it once that has finished.
+    await page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map((animation) => animation.finished));
+    });
+
+    await page.screenshot({ path: path.join(outDir, 'clear-cache.png') });
   });
 
   test.afterEach(async ({ page }) => {

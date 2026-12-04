@@ -6,4 +6,6 @@ namespace Neba.Website.Server.Management;
 internal static class ManagementGroups
 {
     public const string Bowlers = "Bowlers";
+
+    public const string System = "System";
 }

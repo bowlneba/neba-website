@@ -24,7 +24,7 @@ internal static class RefreshTokenStore
     /// Replaces any existing record with a single, fully-valid slot for <paramref name="rawToken"/>.
     /// Used only at login, which always starts a session with no grace state to preserve.
     /// </summary>
-    public static Task StoreAsync(
+    public static async Task StoreAsync(
         UserManager<ApplicationUser> userManager,
         ApplicationUser user,
         string rawToken,
@@ -36,7 +36,9 @@ internal static class RefreshTokenStore
             IssuedAt = timeProvider.GetUtcNow()
         };
 
-        return userManager.SetAuthenticationTokenAsync(user, Provider, Name, JsonSerializer.Serialize(stored));
+        var result = await userManager.SetAuthenticationTokenAsync(user, Provider, Name, JsonSerializer.Serialize(stored));
+
+        ThrowIfNotSaved(result, "stored");
     }
 
     /// <summary>
@@ -85,6 +87,17 @@ internal static class RefreshTokenStore
     public static Task<string?> GetStoredJsonAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
         => userManager.GetAuthenticationTokenAsync(user, Provider, Name);
 
-    public static Task RemoveAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
-        => userManager.RemoveAuthenticationTokenAsync(user, Provider, Name);
+    public static async Task RemoveAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
+        => ThrowIfNotSaved(await userManager.RemoveAuthenticationTokenAsync(user, Provider, Name), "removed");
+
+    // Identity reports a lost save instead of throwing. Carrying on would hand out a refresh token that was
+    // never stored, or leave a revoked one usable, so the request fails.
+    private static void ThrowIfNotSaved(IdentityResult result, string action)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"The refresh token could not be {action}: {string.Join(", ", result.Errors.Select(error => error.Code))}.");
+        }
+    }
 }

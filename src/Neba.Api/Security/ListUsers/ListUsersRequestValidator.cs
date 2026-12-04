@@ -8,6 +8,11 @@ internal sealed class ListUsersRequestValidator : Validator<ListUsersRequest>
 {
     public ListUsersRequestValidator()
     {
+        RuleFor(r => r.Search)
+            .MaximumLength(100)
+            .WithErrorCode("ListUsersRequest.SearchTooLong")
+            .WithMessage("Search must be 100 characters or fewer.");
+
         RuleFor(r => r.Page)
             .GreaterThanOrEqualTo(1)
             .WithErrorCode("ListUsersRequest.PageInvalid")

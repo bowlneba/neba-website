@@ -159,7 +159,7 @@ When you add a spec:
 
 ### A test host in `Neba.Website.Tests` must read no settings files
 
-The project builds against the website and the API, so either one's `appsettings` files can land in its output folder, by build order. The API's Development file allows only the host `localhost`, so a host built with `CreateBuilder` or `CreateSlimBuilder` can answer 400 to `127.0.0.1` on one machine and work on another. Use `WebApplication.CreateEmptyBuilder` with `UseKestrelCore()` (see `ManagementPortalPipelineTests`).
+The project builds against the website and the API, so either one's `appsettings` files can land in its output folder, by build order. The API's Development file allows only `localhost` and `*.dev.localhost` hosts, so a host built with `CreateBuilder` or `CreateSlimBuilder` can answer 400 to `127.0.0.1` on one machine and work on another. Use `WebApplication.CreateEmptyBuilder` with `UseKestrelCore()` (see `ManagementPortalPipelineTests`).
 
 ### E2E: two causes of flaky tests
 

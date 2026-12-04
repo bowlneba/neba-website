@@ -40,15 +40,22 @@ public sealed class ManagementPortalPolicyTests
         services.AddManagementPortal();
 
         // Assert
-        var source = services.Where(service => service.ServiceType == typeof(IWaitingWorkSource)).ShouldHaveSingleItem();
-        source.ImplementationType.ShouldBe(typeof(Neba.Website.Server.Management.Bowlers.Addresses.BowlerAddressWaitingWork));
-        source.Lifetime.ShouldBe(ServiceLifetime.Scoped);
+        var sources = services.Where(service => service.ServiceType == typeof(IWaitingWorkSource)).ToList();
+        sources.Select(source => source.ImplementationType).ShouldBe(
+        [
+            typeof(Neba.Website.Server.Management.Bowlers.Addresses.BowlerAddressWaitingWork),
+            typeof(Neba.Website.Server.Management.Users.UserWaitingWork),
+        ]);
+        sources.ShouldAllBe(source => source.Lifetime == ServiceLifetime.Scoped);
     }
 
-    [Theory(DisplayName = "A person with one module's permission should pass")]
+    [Theory(DisplayName = "A person with one module's or tool's permission should pass")]
     [InlineData("Bowlers.ViewAddresses", TestDisplayName = "Addresses")]
     [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "Bowling Centers")]
-    public async Task AccessPolicy_ShouldPass_WhenPersonHasOneModule(string permission)
+    [InlineData("System.GetUsers", TestDisplayName = "Users")]
+    [InlineData("BackgroundJobs.ViewDashboard", TestDisplayName = "Background Jobs")]
+    [InlineData("Cache.Clear", TestDisplayName = "Clear Cache")]
+    public async Task AccessPolicy_ShouldPass_WhenPersonHasOneModuleOrTool(string permission)
     {
         // Arrange
         var user = User([Permissions.FromValue(permission)]);

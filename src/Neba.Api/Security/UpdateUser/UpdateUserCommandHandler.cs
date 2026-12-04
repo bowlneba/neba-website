@@ -24,31 +24,43 @@ internal sealed class UpdateUserCommandHandler(
             return UpdateUserErrors.CannotEditOwnAccount;
         }
 
-        var target = await securityDbContext.Users
-            .AsNoTracking()
-            .Where(u => u.Id == command.UserId)
-            .Select(u => new
-            {
-                IsAdmin = securityDbContext.UserRoles.Any(userRole => userRole.UserId == u.Id
-                    && securityDbContext.Roles.Any(role => role.Id == userRole.RoleId && role.Name == Roles.Admin))
-            })
-            .SingleOrDefaultAsync(cancellationToken);
+        // The connection retries on failure, so a transaction has to run inside the execution strategy.
+        var strategy = securityDbContext.Database.CreateExecutionStrategy();
 
-        if (target is null)
+        return await strategy.ExecuteAsync(ct => ReplaceOverridesAsync(command, ct), cancellationToken);
+    }
+
+    private async Task<ErrorOr<Updated>> ReplaceOverridesAsync(UpdateUserCommand command, CancellationToken cancellationToken)
+    {
+        securityDbContext.ChangeTracker.Clear();
+
+        await using var transaction = await securityDbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // An update that changes nothing locks the user's row until commit, so a second save waits here and then
+        // reads what the first one wrote. The concurrency stamp stays as it is: a new one would fail a sign-in,
+        // sign-out or password change that is saving the same user.
+        var locked = await securityDbContext.Users
+            .Where(u => u.Id == command.UserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.ConcurrencyStamp, u => u.ConcurrencyStamp), cancellationToken);
+
+        if (locked == 0)
         {
             return UpdateUserErrors.UserNotFound;
         }
 
-        if (target.IsAdmin)
+        var emailConfirmed = await securityDbContext.Users
+            .Where(u => u.Id == command.UserId)
+            .Select(u => u.EmailConfirmed)
+            .SingleAsync(cancellationToken);
+
+        var roles = await securityDbContext.UserRoles
+            .Where(userRole => userRole.UserId == command.UserId)
+            .Join(securityDbContext.Roles, userRole => userRole.RoleId, role => role.Id, (_, role) => role.Name!)
+            .ToListAsync(cancellationToken);
+
+        if (roles.Contains(Roles.Admin, StringComparer.Ordinal))
         {
             return UpdateUserErrors.AdminOverridesNotAllowed;
-        }
-
-        var requested = UserPermissionOverrides.Create(command.AddedPermissions, command.RemovedPermissions);
-
-        if (requested.IsError)
-        {
-            return requested.Errors;
         }
 
         var stored = await securityDbContext.UserClaims
@@ -57,6 +69,19 @@ internal sealed class UpdateUserCommandHandler(
             .ToListAsync(cancellationToken);
 
         var previous = UserPermissionOverrides.FromStoredClaims(stored.Select(c => c.ToClaim()));
+
+        if (!string.Equals(
+            UserAccountVersion.Compute(emailConfirmed, roles, previous), command.Version, StringComparison.Ordinal))
+        {
+            return UpdateUserErrors.UserChanged;
+        }
+
+        var requested = UserPermissionOverrides.Create(command.AddedPermissions, command.RemovedPermissions);
+
+        if (requested.IsError)
+        {
+            return requested.Errors;
+        }
 
         var notHeld = requested.Value.GainsOver(previous)
             .Where(permission => !command.CallerPermissions.Contains(permission))
@@ -80,6 +105,7 @@ internal sealed class UpdateUserCommandHandler(
         AddMissing(command.UserId, Permissions.DeniedClaimType, requested.Value.Removed, stored);
 
         await securityDbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         var added = string.Join(", ", requested.Value.Added.Order(StringComparer.Ordinal));
         var removed = string.Join(", ", requested.Value.Removed.Order(StringComparer.Ordinal));

@@ -1,5 +1,6 @@
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Account.Session;
+using Neba.Website.Server.Services;
 
 namespace Neba.Website.Tests.Account.Session;
 
@@ -71,5 +72,33 @@ public sealed class SessionTokenReaderTests
         // Assert
         result.ShouldNotBeNull();
         result.Email.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "ReadCurrentAccessTokenAsync should read the cookie while the circuit's cache is empty")]
+    public async Task ReadCurrentAccessTokenAsync_ShouldReadCookie_WhenCacheIsEmpty()
+    {
+        // Arrange
+        var httpContext = SessionHttpContext.Build("user-123", "access-1", "refresh-1");
+
+        // Act
+        var token = await SessionTokenReader.ReadCurrentAccessTokenAsync(new SessionTokenCache(), httpContext);
+
+        // Assert
+        token.ShouldBe("access-1");
+    }
+
+    [Fact(DisplayName = "ReadCurrentAccessTokenAsync should prefer a filled cache over the older cookie")]
+    public async Task ReadCurrentAccessTokenAsync_ShouldPreferCache_WhenFilled()
+    {
+        // Arrange
+        var httpContext = SessionHttpContext.Build("user-123", "access-old", "refresh-1");
+        var cache = new SessionTokenCache();
+        cache.Set(new SessionTokens("user-123", "admin@bowlneba.com", "access-new", "refresh-2"));
+
+        // Act
+        var token = await SessionTokenReader.ReadCurrentAccessTokenAsync(cache, httpContext);
+
+        // Assert
+        token.ShouldBe("access-new");
     }
 }

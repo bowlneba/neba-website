@@ -20,6 +20,7 @@ internal sealed class GetUserSummary : Summary<GetUserEndpoint>
                 UserId = "01JXXXXXXXXXXXXXXXXXXXXXXXXX",
                 Email = "director@bowlneba.com",
                 EmailConfirmed = true,
+                Version = "8a2c1f4e-5b7d-4c0a-9e31-6f2b8d4a7c19",
                 Roles = ["Tournament Director"],
                 AddedPermissions = ["Sponsors.CreateSponsor"],
                 RemovedPermissions = ["Tournaments.DeleteTournament"]

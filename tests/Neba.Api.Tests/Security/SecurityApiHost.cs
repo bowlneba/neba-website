@@ -17,8 +17,12 @@ using Microsoft.Extensions.Hosting;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Security.Login;
+using Neba.Api.Database;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
+using Neba.Api.Security.GetUser;
+using Neba.Api.Security.GetUserCounts;
+using Neba.Api.Security.ListUsers;
 using Neba.Api.Security.Login;
 using Neba.Api.Security.UpdateUser;
 using Neba.Api.Versioning;
@@ -41,6 +45,11 @@ internal sealed class SecurityApiHost
     [
         typeof(UpdateUserEndpoint),
         typeof(UpdateUserRequestValidator),
+        typeof(GetUserEndpoint),
+        typeof(GetUserRequestValidator),
+        typeof(GetUserCountsEndpoint),
+        typeof(ListUsersEndpoint),
+        typeof(ListUsersRequestValidator),
         typeof(LoginEndpoint),
         typeof(LoginRequestValidator)
     ];
@@ -76,6 +85,10 @@ internal sealed class SecurityApiHost
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<UpdateUserCommand, Updated>, UpdateUserCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<LoginCommand, LoginDto>, LoginCommandHandler>();
+
+        builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetUserQuery, ErrorOr<UserDetailDto>>, GetUserQueryHandler>();
+        builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetUserCountsQuery, UserCountsDto>, GetUserCountsQueryHandler>();
+        builder.Services.AddScoped<NebaMessaging.IQueryHandler<ListUsersQuery, NebaMessaging.PagedResult<UserSummaryDto>>, ListUsersQueryHandler>();
 
         configureServices?.Invoke(builder.Services);
 
@@ -121,13 +134,19 @@ internal sealed class SecurityApiHost
         IReadOnlyCollection<string> removed,
         CancellationToken ct)
     {
+        // The version the website would have read just before saving.
+        await using var scope = App.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<SecurityDbContext>();
+        var target = await new GetUserQueryHandler(dbContext).HandleAsync(new GetUserQuery { UserId = targetUserId }, ct);
+        var version = target.IsError ? "no-such-user" : target.Value.Version;
+
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/security/users/{targetUserId}")
         {
             // UserId is a required property of the request, so the body carries it as well as the route.
             Content = JsonContent.Create(new
             {
                 userId = targetUserId.ToString(),
-                user = new { addedPermissions = added, removedPermissions = removed }
+                user = new { version, addedPermissions = added, removedPermissions = removed }
             })
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);

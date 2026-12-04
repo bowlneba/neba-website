@@ -126,4 +126,17 @@ public sealed class UpdateUserRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e => e.ErrorCode == "UpdateUserRequest.PermissionAddedAndRemoved");
     }
+
+    [Fact(DisplayName = "Validate should fail with VersionRequired when no version is sent")]
+    public void Validate_ShouldFailWithVersionRequired_WhenVersionIsEmpty()
+    {
+        // Arrange
+        var request = UpdateUserRequestFactory.Create(version: "");
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldContain(error => error.ErrorCode == "UpdateUserRequest.VersionRequired");
+    }
 }

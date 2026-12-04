@@ -34,7 +34,7 @@ test.describe('reset-password help screenshots', () => {
   });
 
   test('users table + reset password confirm dialog', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await page.locator('.neba-table tbody tr').first().getByRole('button', { name: 'Reset Password' }).click();

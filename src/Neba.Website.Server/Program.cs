@@ -8,6 +8,7 @@ using Neba.Website.Server.Documents;
 using Neba.Website.Server.FeatureManagement;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Management;
+using Neba.Website.Server.Management.Users;
 using Neba.Website.Server.Maps;
 using Neba.Website.Server.ReferenceData;
 using Neba.Website.Server.Services;
@@ -81,6 +82,7 @@ app.UseOutputCache();
 app.MapStaticAssets();
 app.MapHelpImageEndpoints();
 app.MapSessionTokenEndpoints();
+app.MapOldUserAddresses();
 
 var pages = app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()

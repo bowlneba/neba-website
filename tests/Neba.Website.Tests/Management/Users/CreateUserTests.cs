@@ -20,12 +20,12 @@ using Neba.Website.Server.Services;
 using Refit;
 using Refit.Testing;
 
-using CreateUserPage = Neba.Website.Server.Account.CreateUser.CreateUser;
+using CreateUserPage = Neba.Website.Server.Management.Users.CreateUser;
 
-namespace Neba.Website.Tests.Account.CreateUser;
+namespace Neba.Website.Tests.Management.Users;
 
 [UnitTest]
-[Component("Website.Account.CreateUser")]
+[Component("Website.Management.Users.CreateUser")]
 public sealed class CreateUserTests : IDisposable
 {
     private readonly BunitContext _ctx;
@@ -115,6 +115,7 @@ public sealed class CreateUserTests : IDisposable
 
         // Assert
         cut.Find(".news-empty-text").TextContent.ShouldContain("don't have permission to create users");
+        cut.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe("/management/users");
     }
 
     [Fact(DisplayName = "Should show a required-roles message when submitting with no roles checked")]
@@ -222,10 +223,23 @@ public sealed class CreateUserTests : IDisposable
         cut.FindComponent<Neba.Website.Server.Components.DirtyFormGuard>().Instance.IsDirty.ShouldBeTrue();
     }
 
+    [Fact(DisplayName = "Should link back to the users list and offer the create-user help")]
+    public void Render_ShouldLinkBackAndOfferHelp()
+    {
+        // Arrange
+        // Act
+        var cut = _ctx.Render<CreateUserPage>();
+
+        // Assert
+        cut.Find("a.neba-link").GetAttribute("href").ShouldBe("/management/users");
+        cut.FindComponent<Neba.Website.Server.Components.HelpButton>().Instance.DocName.ShouldBe("create-user");
+    }
+
     [Fact(DisplayName = "Should render the permission overrides section")]
     public void Render_ShouldShowPermissionOverridesSection()
     {
-        // Arrange & Act
+        // Arrange
+        // Act
         var cut = _ctx.Render<CreateUserPage>();
 
         // Assert

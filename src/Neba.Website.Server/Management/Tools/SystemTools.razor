@@ -1,0 +1,111 @@
+@using Microsoft.AspNetCore.Authentication.Cookies
+@using Neba.Api.Contracts.Cache
+@using Neba.Api.Contracts.Security
+@using Neba.Website.Server.Account.Session
+@using Neba.Website.Server.Services
+@inject IHttpContextAccessor HttpContextAccessor
+@inject SessionTokenCache TokenCache
+@inject ToastService ToastService
+@inject NebaApiConfiguration ApiConfiguration
+@inject IWebHostEnvironment HostEnvironment
+@inject ICacheApi CacheApi
+@inject ApiExecutor ApiExecutor
+@inject NavigationManager Navigation
+
+@* The sidebar's System tools that are not pages. The sidebar has no circuit, so this part asks for its own. *@
+
+@if (_backgroundJobsDashboardUrl is not null)
+{
+    <AuthorizeView Policy="@Permissions.ViewBackgroundJobsDashboard.PolicyName" Context="backgroundJobsContext">
+        <Authorized>
+            <a class="side-link" href="@_backgroundJobsDashboardUrl" target="_blank" rel="noopener" data-enhance-nav="false">
+                <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                Background Jobs
+                <span class="material-symbols-outlined system-tools-external" aria-hidden="true">open_in_new</span>
+                <span class="sr-only">(opens in a new tab)</span>
+            </a>
+        </Authorized>
+    </AuthorizeView>
+}
+
+<AuthorizeView Policy="@Permissions.ClearCache.PolicyName" Context="clearCacheContext">
+    <Authorized>
+        <button type="button" class="side-link" @onclick="@(() => _isConfirming = true)">
+            <span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span>
+            Clear Cache
+        </button>
+
+        <ConfirmActionModal IsOpen="@_isConfirming"
+                            Title="Clear Cache"
+                            Message="Clear everything the site has cached? Pages may load slowly until the cache fills again."
+                            ConfirmLabel="Clear Cache"
+                            BusyLabel="Clearing..."
+                            ConfirmButtonClass="neba-btn-primary"
+                            IsBusy="@_isClearing"
+                            OnConfirm="ClearCacheAsync"
+                            OnCancel="@(() => _isConfirming = false)" />
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    private string? _backgroundJobsDashboardUrl;
+    private bool _isConfirming;
+    private bool _isClearing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The Hangfire dashboard is a plain browser navigation (new tab), not a Refit API call, so
+        // it can't rely on BearerTokenHandler to attach a token. In production, AccountConfiguration
+        // sets the shared auth cookie's Domain to the parent domain both apps sit under
+        // (.bowlneba.com), so the browser already sends it on this same-site navigation — the
+        // query-string token isn't needed there, and a bearer token in a URL is a known leak
+        // vector (server logs, browser history). Outside production there is no cookie Domain, and
+        // the token signs in the dashboard page only: its stylesheets, scripts and links rely on the
+        // cookie. A cookie goes to every port of its own host and to no other host, so locally the
+        // link must use the host the website is being browsed on (see LocalDashboardBase and
+        // SecurityConfiguration's OnMessageReceived for the query-string fallback).
+        if (HostEnvironment.IsProduction())
+        {
+            _backgroundJobsDashboardUrl = new Uri(new Uri(NebaApiConfiguration.PublicBaseUrl), "background-jobs").ToString();
+            return;
+        }
+
+        var token = await SessionTokenReader.ReadCurrentAccessTokenAsync(TokenCache, HttpContextAccessor.HttpContext);
+        if (!string.IsNullOrEmpty(token))
+        {
+            var apiUrl = LocalDashboardBase(ApiConfiguration.BrowserBaseUrl ?? ApiConfiguration.BaseUrl, new Uri(Navigation.BaseUri));
+            _backgroundJobsDashboardUrl = new Uri(apiUrl, "background-jobs")
+                + "?access_token=" + Uri.EscapeDataString(token);
+        }
+    }
+
+    /// <summary>
+    /// The API's address with the website's host, when both are local names. Any other address is returned as it is.
+    /// </summary>
+    internal static Uri LocalDashboardBase(Uri api, Uri website)
+        => IsLocalName(api.Host) && IsLocalName(website.Host)
+            ? new UriBuilder(api) { Host = website.Host }.Uri
+            : api;
+
+    private static bool IsLocalName(string host)
+        => host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
+
+    private async Task ClearCacheAsync()
+    {
+        _isClearing = true;
+
+        var result = await ApiExecutor.ExecuteAsync("Cache", "ClearCache", ct => CacheApi.ClearCacheAsync(ct));
+
+        _isClearing = false;
+        _isConfirming = false;
+
+        if (result.IsError)
+        {
+            ToastService.Show("Cache Clear Failed", result.FirstError.Description, NotifySeverity.Error);
+            return;
+        }
+
+        ToastService.Show("Cache Cleared", "Cache was cleared.", NotifySeverity.Success);
+    }
+}
