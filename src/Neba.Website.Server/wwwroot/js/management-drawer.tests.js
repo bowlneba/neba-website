@@ -104,4 +104,13 @@ describe('management-drawer', () => {
 
         expect($('button').hasAttribute('aria-expanded')).toBe(false);
     });
+
+    it('stays open on Escape from a dialog opened from the menu', () => {
+        openMenu();
+        $('[data-management-menu]').insertAdjacentHTML('beforeend', '<div class="neba-modal-backdrop"><div id="dialog"></div></div>');
+
+        $('#dialog').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+        expect(isOpen()).toBe(true);
+    });
 });

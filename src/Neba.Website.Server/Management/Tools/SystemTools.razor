@@ -9,8 +9,8 @@
 @inject NebaApiConfiguration ApiConfiguration
 @inject IWebHostEnvironment HostEnvironment
 @inject ICacheApi CacheApi
+@inject ApiExecutor ApiExecutor
 @inject NavigationManager Navigation
-@inject ILogger<SystemTools> Logger
 
 @* The sidebar's System tools that are not pages. The sidebar has no circuit, so this part asks for its own. *@
 
@@ -95,28 +95,17 @@
     {
         _isClearing = true;
 
-        try
-        {
-            var response = await CacheApi.ClearCacheAsync();
+        var result = await ApiExecutor.ExecuteAsync("Cache", "ClearCache", ct => CacheApi.ClearCacheAsync(ct));
 
-            if (response.IsSuccessStatusCode)
-            {
-                ToastService.Show("Cache Cleared", "Cache was cleared.", NotifySeverity.Success);
-            }
-            else
-            {
-                ToastService.Show("Cache Clear Failed", $"API returned {(int)response.StatusCode!}.", NotifySeverity.Error);
-            }
-        }
-        catch (Exception ex)
+        _isClearing = false;
+        _isConfirming = false;
+
+        if (result.IsError)
         {
-            Logger.LogClearCacheFailed(ex);
-            ToastService.Show("Cache Clear Failed", ex.Message, NotifySeverity.Error);
+            ToastService.Show("Cache Clear Failed", result.FirstError.Description, NotifySeverity.Error);
+            return;
         }
-        finally
-        {
-            _isClearing = false;
-            _isConfirming = false;
-        }
+
+        ToastService.Show("Cache Cleared", "Cache was cleared.", NotifySeverity.Success);
     }
 }

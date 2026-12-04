@@ -60,7 +60,27 @@ test.describe('System tools', () => {
     await confirm(page).click();
 
     await expect(page.locator('.neba-toast-title')).toContainText('Cache Clear Failed');
-    await expect(page.locator('.neba-toast-message')).toContainText('403');
+    await expect(confirm(page)).toHaveCount(0);
+  });
+
+  test('a portal user without Cache.Clear sees no button', async ({ page }) => {
+    await openPortal(page, 'System.GetUsers');
+
+    await expect(menu(page).getByRole('link', { name: 'Users' })).toBeVisible();
+    await expect(menu(page).getByRole('button', { name: 'Clear Cache' })).toHaveCount(0);
+  });
+
+  test('Escape in the question leaves the phone menu open', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPortal(page, 'Cache.Clear');
+
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await menu(page).getByRole('button', { name: 'Clear Cache' }).click();
+    await expect(page.getByRole('dialog')).toBeFocused();
+    await page.keyboard.press('Escape');
+
+    await expect(confirm(page)).toHaveCount(0);
+    await expect(menu(page).getByRole('button', { name: 'Clear Cache' })).toBeVisible();
   });
 
   test('works from the drawer on a phone', async ({ page }) => {

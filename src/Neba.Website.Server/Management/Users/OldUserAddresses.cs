@@ -13,10 +13,13 @@ internal static class OldUserAddresses
         public void MapOldUserAddresses()
         {
             endpoints.MapGet("/account/users", (HttpRequest request)
-                => Results.Redirect(UsersModule.Route + request.QueryString));
-            endpoints.MapGet("/account/create-user", () => Results.Redirect(UsersModule.CreateRoute));
+                => Results.Redirect(UsersModule.Route + request.QueryString))
+                .AllowAnonymous();
+            endpoints.MapGet("/account/create-user", () => Results.Redirect(UsersModule.CreateRoute))
+                .AllowAnonymous();
             endpoints.MapGet("/account/users/{userId}/edit", (string userId)
-                => Results.Redirect(UsersModule.EditHref(userId)));
+                => Results.Redirect(UsersModule.EditHref(userId)))
+                .AllowAnonymous();
         }
     }
 }

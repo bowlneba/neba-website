@@ -3,6 +3,7 @@ using System.Net;
 using Bunit;
 using Bunit.TestDoubles;
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,7 @@ using Neba.Api.Contracts.Cache;
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Account.Session;
+using Neba.Website.Server.Clock;
 using Neba.Website.Server.Management.Tools;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
@@ -29,7 +31,7 @@ public sealed class SystemToolsTests : IDisposable
     private readonly BunitAuthorizationContext _auth;
     private readonly Mock<ICacheApi> _mockCacheApi = new(MockBehavior.Strict);
     private readonly ToastService _toastService = new();
-    private readonly FakeLogger<SystemTools> _logger = new();
+    private readonly FakeLogger<ApiExecutor> _logger = new();
 
     public SystemToolsTests()
     {
@@ -38,9 +40,12 @@ public sealed class SystemToolsTests : IDisposable
         _auth.SetAuthorized("staff@example.com");
         _ctx.Services.AddScoped<SessionTokenCache>();
         _ctx.Services.AddSingleton(_toastService);
-        _ctx.Services.AddSingleton(new NebaApiConfiguration { BaseUrl = new Uri("https://api.bowlneba.com") });
         _ctx.Services.AddSingleton(_mockCacheApi.Object);
-        _ctx.Services.AddSingleton<ILogger<SystemTools>>(_logger);
+
+        var stopwatch = new Mock<IStopwatchProvider>(MockBehavior.Strict);
+        stopwatch.Setup(x => x.GetTimestamp()).Returns(0L);
+        stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
+        _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), _logger));
 
         var httpContextAccessor = new Mock<IHttpContextAccessor>(MockBehavior.Strict);
         httpContextAccessor.SetupGet(accessor => accessor.HttpContext).Returns((HttpContext?)null);
@@ -48,6 +53,7 @@ public sealed class SystemToolsTests : IDisposable
 
         // Non-Production by default, as in local dev, where the shared auth cookie has no Domain (see SystemTools).
         SetEnvironment("Development");
+        SetApi();
     }
 
     public void Dispose()
@@ -63,9 +69,18 @@ public sealed class SystemToolsTests : IDisposable
         _ctx.Services.AddSingleton(environment.Object);
     }
 
-    private void SeedToken()
+    private void SetApi(string baseUrl = "https://api.bowlneba.com", string? browserBaseUrl = null)
+    {
+        _ctx.Services.AddSingleton(new NebaApiConfiguration
+        {
+            BaseUrl = new Uri(baseUrl),
+            BrowserBaseUrl = browserBaseUrl is null ? null : new Uri(browserBaseUrl)
+        });
+    }
+
+    private void SeedToken(string accessToken = "test-token")
         => _ctx.Services.GetRequiredService<SessionTokenCache>()
-            .Set(new SessionTokens("test-user", "test-user@bowlneba.com", "test-token", "test-refresh"));
+            .Set(new SessionTokens("test-user", "test-user@bowlneba.com", accessToken, "test-refresh"));
 
     private IRenderedComponent<SystemTools> Render(params Permissions[] permissions)
     {
@@ -159,7 +174,7 @@ public sealed class SystemToolsTests : IDisposable
     [InlineData("https://api.bowlneba.com/", "http://localhost:5200/", "https://api.bowlneba.com/", TestDisplayName = "A remote API")]
     [InlineData("http://localhost:5100/", "https://bowlneba.com/", "http://localhost:5100/", TestDisplayName = "A remote website")]
     [InlineData("http://localhost:5100/", "https://notlocalhost/", "http://localhost:5100/", TestDisplayName = "A name that only ends in the same letters")]
-    public void LocalDashboardBase_ShouldUseWebsiteHost_WhenBothAreLocal(string api, string website, string expected)
+    public void LocalDashboardBase_ShouldReturnExpectedAddress_WhenGivenApiAndWebsite(string api, string website, string expected)
     {
         // Arrange
         // Act
@@ -212,8 +227,8 @@ public sealed class SystemToolsTests : IDisposable
         cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "A refused clear should show a failure toast with the status code")]
-    public void ClearCache_ShouldShowStatusCode_WhenApiRefuses()
+    [Fact(DisplayName = "A refused clear should show a failure toast and close the question")]
+    public void ClearCache_ShouldShowFailure_WhenApiRefuses()
     {
         // Arrange
         SetupClearCache(HttpStatusCode.Forbidden);
@@ -225,11 +240,12 @@ public sealed class SystemToolsTests : IDisposable
         // Assert
         _toastService.Current.ShouldNotBeNull();
         _toastService.Current.Severity.ShouldBe(NotifySeverity.Error);
-        _toastService.Current.Message.ShouldContain("403");
+        _toastService.Current.Title.ShouldBe("Cache Clear Failed");
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "A clear that throws should be logged and shown")]
-    public void ClearCache_ShouldLogAndShowMessage_WhenApiThrows()
+    [Fact(DisplayName = "A clear that throws should be logged, shown and close the question")]
+    public void ClearCache_ShouldLogAndShowFailure_WhenApiThrows()
     {
         // Arrange
         var failure = new HttpRequestException("Connection refused");
@@ -241,7 +257,67 @@ public sealed class SystemToolsTests : IDisposable
 
         // Assert
         _toastService.Current.ShouldNotBeNull();
-        _toastService.Current.Message.ShouldBe("Connection refused");
+        _toastService.Current.Severity.ShouldBe(NotifySeverity.Error);
+        _toastService.Current.Title.ShouldBe("Cache Clear Failed");
+        _logger.LatestRecord.Level.ShouldBe(LogLevel.Error);
         _logger.LatestRecord.Exception.ShouldBe(failure);
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "While the cache clears, the question should stay and its buttons be disabled")]
+    public void ClearCache_ShouldShowBusy_WhileClearing()
+    {
+        // Arrange
+        _mockCacheApi
+            .Setup(api => api.ClearCacheAsync(It.IsAny<CancellationToken>()))
+            .Returns(new TaskCompletionSource<Refit.IApiResponse>().Task);
+        var cut = RenderConfirming();
+
+        // Act
+        cut.Find("button.confirm-action-modal-confirm").Click();
+
+        // Assert
+        var confirm = cut.Find("button.confirm-action-modal-confirm");
+        confirm.TextContent.ShouldContain("Clearing...");
+        confirm.HasAttribute("disabled").ShouldBeTrue();
+        cut.Find("button.confirm-action-modal-cancel").HasAttribute("disabled").ShouldBeTrue();
+    }
+
+#pragma warning disable CA1054 // InlineData cannot pass a Uri.
+    [Theory(DisplayName = "A local dashboard link should use the host the website is browsed on")]
+    [InlineData("http://localhost:5100", null, "http://web.dev.localhost:5100/background-jobs?access_token=test-token", TestDisplayName = "From the API address")]
+    [InlineData("http://neba-api:8080", "http://localhost:5199", "http://web.dev.localhost:5199/background-jobs?access_token=test-token", TestDisplayName = "From the browser's API address")]
+    public void Render_ShouldRewriteHost_WhenBothAreLocal(string baseUrl, string? browserBaseUrl, string expected)
+    {
+        // Arrange
+        SetApi(baseUrl, browserBaseUrl);
+        _ctx.Services.AddSingleton<NavigationManager>(new FixedNavigationManager("http://web.dev.localhost:5200/"));
+        SeedToken();
+
+        // Act
+        var cut = Render(Permissions.ViewBackgroundJobsDashboard);
+
+        // Assert
+        cut.Find("a.side-link").GetAttribute("href").ShouldBe(expected);
+    }
+
+#pragma warning restore CA1054
+
+    [Fact(DisplayName = "The token in the dashboard link should be escaped")]
+    public void Render_ShouldEscapeToken_WhenNotProduction()
+    {
+        // Arrange
+        SeedToken("a+b&c=d");
+
+        // Act
+        var cut = Render(Permissions.ViewBackgroundJobsDashboard);
+
+        // Assert
+        cut.Find("a.side-link").GetAttribute("href").ShouldEndWith("?access_token=a%2Bb%26c%3Dd");
+    }
+
+    private sealed class FixedNavigationManager : NavigationManager
+    {
+        public FixedNavigationManager(string baseUri) => Initialize(baseUri, baseUri);
     }
 }

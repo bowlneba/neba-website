@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts.Cache;
 using Neba.Api.Contracts.Security;
@@ -14,6 +15,7 @@ using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Management;
 using Neba.Website.Server.Account.Session;
 using Neba.Website.Server.Layout;
+using Neba.Website.Server.Clock;
 using Neba.Website.Server.Management;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
@@ -61,6 +63,9 @@ public sealed class ManagementSidebarTests : IDisposable
         _ctx.Services.AddSingleton(_toastService);
         _ctx.Services.AddSingleton(new NebaApiConfiguration { BaseUrl = new Uri("https://api.bowlneba.com") });
         _ctx.Services.AddSingleton(new Mock<ICacheApi>(MockBehavior.Strict).Object);
+
+        var stopwatch = new Mock<IStopwatchProvider>(MockBehavior.Strict);
+        _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
 
         var httpContextAccessor = new Mock<IHttpContextAccessor>(MockBehavior.Strict);
         httpContextAccessor.SetupGet(accessor => accessor.HttpContext).Returns((HttpContext?)null);
@@ -162,13 +167,14 @@ public sealed class ManagementSidebarTests : IDisposable
         UseRealCatalog();
 
         // Act
-        var cut = Render(Permissions.GetUsers, Permissions.ViewBowlingCenters, Permissions.ClearCache);
+        var cut = Render(Permissions.GetUsers, Permissions.ViewBowlerAddresses, Permissions.ViewBowlingCenters, Permissions.ClearCache);
 
         // Assert
-        cut.FindAll("h2").Select(heading => heading.TextContent).ShouldBe(["System"]);
-        cut.FindAll("a").Select(link => link.GetAttribute("href"))
-            .ShouldBe(["management", "management/bowling-centers", "management/users"]);
-        cut.Find("button.side-link").TextContent.ShouldContain("Clear Cache");
+        cut.FindAll("h2").Select(heading => heading.TextContent).ShouldBe(["Bowlers", "System"]);
+        var entries = cut.FindAll(".side-link");
+        entries.Select(entry => entry.GetAttribute("href")).ShouldBe(
+            ["management", "management/bowlers/addresses", "management/bowling-centers", "management/users", null]);
+        entries[^1].TextContent.ShouldContain("Clear Cache");
     }
 
     [Fact(DisplayName = "Someone with a tool and no module should still get Home and the System heading")]
