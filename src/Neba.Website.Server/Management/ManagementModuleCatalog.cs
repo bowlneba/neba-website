@@ -14,7 +14,7 @@ internal sealed class ManagementModuleCatalog(
     IReadOnlyCollection<ManagementModule> modules, IReadOnlyCollection<Permissions>? toolPermissions = null)
 {
     // Every real module goes here, in sidebar order. Anything under /management that no module owns is refused.
-    private static readonly IReadOnlyCollection<ManagementModule> Registered = 
+    private static readonly IReadOnlyCollection<ManagementModule> Registered =
         [BowlerAddressesModule.Module, BowlingCentersModule.Module, UsersModule.Module];
 
     // The sidebar's System tools that are not pages (SystemTools), so they own no address.
