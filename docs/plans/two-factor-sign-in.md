@@ -198,7 +198,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 1. Fix rate limits on forgot password and bowler search
 - [x] 2. Add the key for authenticator secrets
 - [x] 3. Record how each session signed in
-- [ ] 4. Add the two-factor permission policy
+- [x] 4. Add the two-factor permission policy
 - [ ] 5. Accept the website cookie only for background jobs
 - [ ] 6. Encrypt authenticator keys and refuse reused codes
 - [ ] 7. Add two-factor emails

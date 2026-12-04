@@ -49,10 +49,11 @@ internal static class SecurityClaimsBuilder
 
         foreach (var jwtClaim in ParseJwtPayload(accessToken))
         {
-            // Pick up role claims and any custom claims (e.g. usbc_id) from the JWT
+            // Pick up role claims and any custom claims (e.g. usbc_id, amr) from the JWT
             if (jwtClaim.Type == ClaimTypes.Role
                 || jwtClaim.Type == "usbc_id"
-                || jwtClaim.Type == Permissions.ClaimType)
+                || jwtClaim.Type == Permissions.ClaimType
+                || jwtClaim.Type == AuthenticationMethods.ClaimType)
             {
                 claims.Add(jwtClaim);
             }

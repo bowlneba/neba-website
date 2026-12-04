@@ -228,4 +228,17 @@ public sealed class PermissionsTests
         permissions.ShouldBe([Permissions.VerifyBowlerAddresses, Permissions.VerifyBowlingCenterAddress], ignoreOrder: true);
         Permissions.CanLookUpAddressesPolicyName.ShouldBe("CanLookUpAddresses");
     }
+
+    [Fact(DisplayName = "MfaPolicyName should return MfaPermission prefix followed by the permission value")]
+    public void MfaPolicyName_ShouldReturnMfaPermissionPrefixedValue()
+    {
+        // Arrange
+        var permission = Permissions.EditUser;
+
+        // Act
+        var policyName = permission.MfaPolicyName;
+
+        // Assert
+        policyName.ShouldBe($"MfaPermission:{permission.Value}");
+    }
 }

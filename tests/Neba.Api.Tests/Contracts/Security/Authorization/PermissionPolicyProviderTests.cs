@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.Extensions.Options;
 
 using Neba.Api.Contracts.Security.Authorization;
@@ -69,5 +70,34 @@ public sealed class PermissionPolicyProviderTests
 
         // Assert
         policy.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "GetPolicyAsync should require sign-in, the permission and two factors for the MfaPermission prefix")]
+    public async Task GetPolicyAsync_ShouldRequirePermissionAndTwoFactors_WhenPolicyNameHasMfaPrefix()
+    {
+        // Arrange
+        var provider = CreateProvider();
+
+        // Act
+        var policy = await provider.GetPolicyAsync("MfaPermission:Read");
+
+        // Assert
+        policy.ShouldNotBeNull();
+        policy.Requirements.OfType<DenyAnonymousAuthorizationRequirement>().ShouldHaveSingleItem();
+        policy.Requirements.OfType<PermissionRequirement>().ShouldHaveSingleItem().Permission.ShouldBe("Read");
+        policy.Requirements.OfType<MfaRequirement>().ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "GetPolicyAsync should not require two factors for the Permission prefix")]
+    public async Task GetPolicyAsync_ShouldNotRequireTwoFactors_WhenPolicyNameHasPermissionPrefix()
+    {
+        // Arrange
+        var provider = CreateProvider();
+
+        // Act
+        var policy = await provider.GetPolicyAsync("Permission:Read");
+
+        // Assert
+        policy.ShouldNotBeNull().Requirements.OfType<MfaRequirement>().ShouldBeEmpty();
     }
 }

@@ -211,7 +211,8 @@ internal static class SecurityConfiguration
 
             builder.Services
                 .AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>()
-                .AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+                .AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>()
+                .AddSingleton<IAuthorizationHandler, MfaAuthorizationHandler>();
 
             return builder;
         }

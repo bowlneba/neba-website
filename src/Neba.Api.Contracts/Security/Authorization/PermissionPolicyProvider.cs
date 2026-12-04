@@ -5,13 +5,15 @@ namespace Neba.Api.Contracts.Security.Authorization;
 
 /// <summary>
 /// Resolves dynamic <c>"Permission:{value}"</c> policy names to a policy requiring a
-/// <see cref="PermissionRequirement"/>, falling back to <see cref="DefaultAuthorizationPolicyProvider"/>
+/// <see cref="PermissionRequirement"/>, and <c>"MfaPermission:{value}"</c> names to one that also requires an
+/// <see cref="MfaRequirement"/>, falling back to <see cref="DefaultAuthorizationPolicyProvider"/>
 /// for every other policy name.
 /// </summary>
 public sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> options)
     : IAuthorizationPolicyProvider
 {
     private const string Prefix = "Permission:";
+    private const string MfaPrefix = "MfaPermission:";
     private readonly DefaultAuthorizationPolicyProvider _fallback = new(options);
 
     /// <inheritdoc />
@@ -19,19 +21,24 @@ public sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> opti
     {
         ArgumentNullException.ThrowIfNull(policyName);
 
-        if (!policyName.StartsWith(Prefix, StringComparison.Ordinal))
+        if (policyName.StartsWith(Prefix, StringComparison.Ordinal))
         {
-            return _fallback.GetPolicyAsync(policyName);
+            return Task.FromResult<AuthorizationPolicy?>(RequirePermission(policyName[Prefix.Length..]).Build());
         }
 
-        var permission = policyName[Prefix.Length..];
-        var policy = new AuthorizationPolicyBuilder()
-            .RequireAuthenticatedUser()
-            .AddRequirements(new PermissionRequirement(permission))
-            .Build();
+        if (policyName.StartsWith(MfaPrefix, StringComparison.Ordinal))
+        {
+            return Task.FromResult<AuthorizationPolicy?>(
+                RequirePermission(policyName[MfaPrefix.Length..]).AddRequirements(new MfaRequirement()).Build());
+        }
 
-        return Task.FromResult<AuthorizationPolicy?>(policy);
+        return _fallback.GetPolicyAsync(policyName);
     }
+
+    private static AuthorizationPolicyBuilder RequirePermission(string permission)
+        => new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .AddRequirements(new PermissionRequirement(permission));
 
     /// <inheritdoc />
     public Task<AuthorizationPolicy> GetDefaultPolicyAsync()

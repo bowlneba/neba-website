@@ -336,4 +336,11 @@ public sealed class Permissions
     /// </summary>
     public string PolicyName
         => $"Permission:{Value}";
+
+    /// <summary>
+    /// The name of the policy that requires this permission and a session that signed in with two factors.
+    /// The format is "MfaPermission:{PermissionValue}".
+    /// </summary>
+    public string MfaPolicyName
+        => $"MfaPermission:{Value}";
 }
