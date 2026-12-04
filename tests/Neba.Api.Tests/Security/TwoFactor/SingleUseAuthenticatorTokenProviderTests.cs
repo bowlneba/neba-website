@@ -43,15 +43,6 @@ public sealed class SingleUseAuthenticatorTokenProviderTests(SecurityDbContextFi
     private static Task<string?> UsedCodesAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
         => userManager.GetAuthenticationTokenAsync(user, TwoFactorTokens.LoginProvider, TwoFactorTokens.UsedCodesName);
 
-    // A manager like the fixture's, except that its store cannot reach the key vault.
-    private static UserManager<ApplicationUser> UsersWithoutKeyVault(IServiceScope scope)
-        => ActivatorUtilities.CreateInstance<UserManager<ApplicationUser>>(
-            scope.ServiceProvider,
-            new EncryptedTwoFactorUserStore(
-                scope.ServiceProvider.GetRequiredService<SecurityDbContext>(),
-                TestAuthenticatorSecrets.CreateUnavailableEncryptor(),
-                TestAuthenticatorSecrets.CreateHasher()));
-
     [Fact(DisplayName = "A code is accepted once")]
     public async Task Validate_ShouldAcceptACodeOnce()
     {
@@ -184,7 +175,7 @@ public sealed class SingleUseAuthenticatorTokenProviderTests(SecurityDbContextFi
         var (user, key) = await SeedUserWithKeyAsync(Users(seedScope));
 
         using var scope = fixture.CreateScope();
-        using var userManager = UsersWithoutKeyVault(scope);
+        using var userManager = UserManagerWithoutKeyVaultFactory.Create(scope.ServiceProvider);
         var target = (await userManager.FindByIdAsync(user.Id.ToString()))!;
         var provider = new SingleUseAuthenticatorTokenProvider(TestAuthenticatorSecrets.CreateHasher(), TimeProvider.System);
 

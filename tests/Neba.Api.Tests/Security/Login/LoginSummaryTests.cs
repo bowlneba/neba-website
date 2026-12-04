@@ -27,7 +27,7 @@ public sealed class LoginSummaryTests
         summary.Description.ShouldNotBeNullOrWhiteSpace();
     }
 
-    [Fact(DisplayName = "Constructor should register 200, 401, and 422 responses")]
+    [Fact(DisplayName = "Constructor should register 200, 400, and 401 responses")]
     public void Constructor_ShouldRegisterExpectedResponses()
     {
         // Arrange & Act
@@ -35,7 +35,8 @@ public sealed class LoginSummaryTests
 
         // Assert
         summary.Responses.ShouldContainKey(200);
+        summary.Responses.ShouldContainKey(400);
         summary.Responses.ShouldContainKey(401);
-        summary.Responses.ShouldContainKey(422);
+        summary.Responses.ShouldNotContainKey(422);
     }
 }

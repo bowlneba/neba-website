@@ -11,6 +11,7 @@ public static class LoginResponseFactory
     public static readonly DateTimeOffset ValidExpiresAt = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
     public const string ValidUserId = "01000000000000000000000001";
     public const string ValidEmail = "test@bowlneba.com";
+    public const string ValidTwoFactorChallenge = "test-two-factor-challenge";
 
     public static LoginResponse Create(
         string? accessToken = null,
@@ -25,6 +26,16 @@ public static class LoginResponseFactory
             ExpiresAt = expiresAt ?? ValidExpiresAt,
             UserId = userId ?? ValidUserId,
             Email = email ?? ValidEmail,
+        };
+
+    /// <summary>The password step's response for a user with two-factor sign-in: no tokens, no email.</summary>
+    public static LoginResponse CreateChallenge(
+        string? userId = null,
+        string? twoFactorChallenge = null)
+        => new()
+        {
+            UserId = userId ?? ValidUserId,
+            TwoFactorChallenge = twoFactorChallenge ?? ValidTwoFactorChallenge,
         };
 
     internal static IReadOnlyCollection<LoginResponse> Bogus(int count, Faker faker)

@@ -87,7 +87,7 @@ public sealed class RefreshTokenCommandHandlerIntegrationTests(SecurityDbContext
                     Password = LoginRequestFactory.ValidPassword
                 },
                 CancellationToken.None);
-        return (user, loginResult.Value.RefreshToken);
+        return (user, loginResult.Value.Tokens.ShouldNotBeNull().RefreshToken);
     }
 
     [Fact(DisplayName = "HandleAsync returns InvalidRefreshToken when the user does not exist")]

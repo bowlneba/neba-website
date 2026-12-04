@@ -7,6 +7,7 @@ using Neba.Api.Database;
 using Neba.Api.Messaging;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.Infrastructure.Authorization;
+using Neba.Api.Security.TwoFactor;
 
 namespace Neba.Api.Security.Login;
 
@@ -34,6 +35,15 @@ internal sealed class LoginCommandHandler(
             return LoginErrors.InvalidCredentials;
         }
 
+        // Asked only after the password, so nothing reveals who uses two-factor sign-in.
+        if (await userManager.GetTwoFactorEnabledAsync(user))
+        {
+            var challenge = await userManager.GenerateUserTokenAsync(
+                user, SignInChallengeTokenProvider.ProviderName, SignInChallengeTokenProvider.Purpose);
+
+            return new LoginDto { UserId = user.Id, TwoFactorChallenge = challenge };
+        }
+
         var roles = await userManager.GetRolesAsync(user);
         var permissions = await PermissionResolver.ResolveAsync(securityDbContext, user, roles, cancellationToken);
         var tokenPair = jwtTokenService.CreateTokenPair(
@@ -44,10 +54,8 @@ internal sealed class LoginCommandHandler(
 
         return new LoginDto
         {
-            AccessToken = tokenPair.AccessToken,
-            RefreshToken = tokenPair.RefreshToken,
-            ExpiresAt = tokenPair.ExpiresAt,
             UserId = user.Id,
+            Tokens = tokenPair,
             Email = user.Email!
         };
     }

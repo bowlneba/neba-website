@@ -15,6 +15,7 @@ internal static class RateLimitingConfiguration
     internal const string PublicPolicy = "public";
     internal const string PasswordRecoveryPolicy = "password-recovery";
     internal const string BowlerSearchPolicy = "bowler-search";
+    internal const string TwoFactorSignInPolicy = "two-factor-sign-in";
 
     extension(IServiceCollection services)
     {
@@ -39,6 +40,10 @@ internal static class RateLimitingConfiguration
             // The public bowler search runs on every pause in typing, so it gets a tighter limit than the public default.
             var bowlerSearchPermitLimit = config.GetPositiveInt("BowlerSearchPermitLimit", 60);
             var bowlerSearchWindowSeconds = config.GetPositiveInt("BowlerSearchWindowSeconds", 60);
+
+            // A code is six digits, so the second sign-in step gets its own tight limit on top of account lockout.
+            var twoFactorSignInPermitLimit = config.GetPositiveInt("TwoFactorSignInPermitLimit", 10);
+            var twoFactorSignInWindowSeconds = config.GetPositiveInt("TwoFactorSignInWindowSeconds", 300);
 
             // Trust X-Forwarded-For only from RFC 1918 private networks (Azure load balancers
             // and Container Apps infrastructure). RemoteIpAddress is rewritten by
@@ -93,6 +98,19 @@ internal static class RateLimitingConfiguration
                         {
                             PermitLimit = passwordRecoveryPermitLimit,
                             Window = TimeSpan.FromSeconds(passwordRecoveryWindowSeconds),
+                            QueueLimit = 0,
+                        });
+                });
+
+                options.AddPolicy(TwoFactorSignInPolicy, context =>
+                {
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+                    return RateLimitPartition.GetFixedWindowLimiter($"two-factor-sign-in:{ip}",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = twoFactorSignInPermitLimit,
+                            Window = TimeSpan.FromSeconds(twoFactorSignInWindowSeconds),
                             QueueLimit = 0,
                         });
                 });

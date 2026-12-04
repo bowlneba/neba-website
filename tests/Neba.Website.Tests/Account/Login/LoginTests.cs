@@ -151,6 +151,33 @@ public sealed class LoginTests : IDisposable
         nav.Uri.ShouldEndWith("/");
     }
 
+    [Fact(DisplayName = "Should sign nobody in when the account still needs a code")]
+    public void Submit_ShouldSignNobodyIn_WhenAChallengeComesBack()
+    {
+        // Arrange
+        using var response = new StubApiResponse<LoginResponse>
+        {
+            IsSuccessStatusCode = true,
+            Content = LoginResponseFactory.CreateChallenge()
+        };
+
+        _mockApi
+            .Setup(x => x.LoginAsync(It.IsAny<LoginRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+
+        var cut = RenderLogin();
+        FillForm(cut, "bowler@bowlneba.com", "Password123");
+        var startedAt = _ctx.Services.GetRequiredService<NavigationManager>().Uri;
+
+        // Act
+        cut.Find("form").Submit();
+
+        // Assert
+        cut.Markup.ShouldContain("two-factor sign-in");
+        _authServiceMock.VerifyNoOtherCalls();
+        _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldBe(startedAt);
+    }
+
     [Theory(DisplayName = "Cancel should be a link, since the page has no circuit to handle a click")]
     [InlineData("", "/", TestDisplayName = "No return address")]
     [InlineData("?ReturnUrl=%2Ftournaments", "/tournaments", TestDisplayName = "A public address")]

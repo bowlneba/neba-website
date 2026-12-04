@@ -3,35 +3,30 @@ using Neba.Api.Contracts.Compliance;
 namespace Neba.Api.Contracts.Security.Login;
 
 /// <summary>
-/// Represents a response returned after a successful login attempt, containing authentication tokens and user information.
+/// The result of a correct email and password. Holds either a token pair, or, for a user with two-factor
+/// sign-in, a challenge to send to the second step. Never both.
 /// </summary>
 public sealed record LoginResponse
 {
-    /// <summary>
-    /// Gets the access token issued to the user upon successful authentication.
-    /// </summary>
+    /// <summary>The access token. Null when a code is still needed.</summary>
     [PrivateData]
-    public required string AccessToken { get; init; }
+    public string? AccessToken { get; init; }
 
-    /// <summary>
-    /// Gets the refresh token issued to the user, which can be used to obtain a new access token when the current one expires.
-    /// </summary>
+    /// <summary>The refresh token. Null when a code is still needed.</summary>
     [PrivateData]
-    public required string RefreshToken { get; init; }
+    public string? RefreshToken { get; init; }
 
-    /// <summary>
-    /// Gets the expiration time of the access token, indicating when the token will no longer be valid.
-    /// </summary>
-    public required DateTimeOffset ExpiresAt { get; init; }
+    /// <summary>When the access token expires. Null when a code is still needed.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
 
-    /// <summary>
-    /// Gets the unique identifier of the user who has successfully logged in.
-    /// </summary>
+    /// <summary>The user's ID.</summary>
     public required string UserId { get; init; }
 
-    /// <summary>
-    /// Gets the email address of the user who has successfully logged in.
-    /// </summary>
+    /// <summary>The user's email address. Null when a code is still needed.</summary>
     [PersonalData]
-    public required string Email { get; init; }
+    public string? Email { get; init; }
+
+    /// <summary>The challenge for the second step. Null when the user is already signed in.</summary>
+    [PrivateData]
+    public string? TwoFactorChallenge { get; init; }
 }

@@ -10,6 +10,7 @@ using Neba.Api.Contracts.Security.Login;
 using Neba.Api.Contracts.Security.RefreshToken;
 using Neba.Api.Contracts.Security.ResetPassword;
 using Neba.Api.Contracts.Security.SetPasswordFromToken;
+using Neba.Api.Contracts.Security.SignInWithTwoFactor;
 using Neba.Api.Contracts.Security.UpdateUser;
 
 using Refit;
@@ -19,9 +20,13 @@ namespace Neba.Api.Contracts.Security;
 /// <summary>Defines the Security API contract for authentication and account management.</summary>
 public interface ISecurityApi
 {
-    /// <summary>Authenticates with email and password, returning a JWT and refresh token.</summary>
+    /// <summary>Checks email and password, returning tokens, or a challenge for a user with two-factor sign-in.</summary>
     [Post("/security/login")]
     Task<IApiResponse<LoginResponse>> LoginAsync([Body] LoginRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The second step of a two-factor sign-in. Anonymous.</summary>
+    [Post("/security/login/two-factor")]
+    Task<IApiResponse<SignInWithTwoFactorResponse>> SignInWithTwoFactorAsync([Body] SignInWithTwoFactorRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Exchanges a valid refresh token for a new token pair.</summary>
     [Post("/security/refresh")]

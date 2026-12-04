@@ -64,7 +64,7 @@ public sealed class LogoutCommandHandlerIntegrationTests(SecurityDbContextFixtur
                     Password = LoginRequestFactory.ValidPassword
                 },
                 CancellationToken.None);
-        return (user, loginResult.Value.RefreshToken);
+        return (user, loginResult.Value.Tokens.ShouldNotBeNull().RefreshToken);
     }
 
     [Fact(DisplayName = "HandleAsync returns Success and removes the stored refresh token when the user exists")]

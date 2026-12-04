@@ -1,0 +1,78 @@
+using System.Reflection;
+using System.Text.Json;
+
+using Audit.Core;
+using Audit.WebApi;
+
+using FastEndpoints;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Compliance.Classification;
+using Microsoft.Extensions.Logging.Abstractions;
+
+using Neba.Api.Auditing;
+using Neba.Api.Contracts.Security.Login;
+using Neba.Api.Contracts.Security.SignInWithTwoFactor;
+using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Security;
+
+namespace Neba.Api.Tests.Auditing;
+
+[UnitTest]
+[Component("Auditing")]
+public sealed class TwoFactorContractRedactionTests
+{
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+    [Theory(DisplayName = "Every password, code, challenge, token and email should be classified")]
+    [InlineData(typeof(LoginResponse), "ExpiresAt,UserId", TestDisplayName = "Login response")]
+    [InlineData(typeof(SignInWithTwoFactorRequest), "IsRecoveryCode,UserId", TestDisplayName = "Code step request")]
+    [InlineData(typeof(SignInWithTwoFactorResponse), "ExpiresAt,UserId", TestDisplayName = "Code step response")]
+    public void Contract_ShouldLeaveOnlyTheseUnclassified(Type contract, string allowed)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(contract);
+        ArgumentNullException.ThrowIfNull(allowed);
+
+        // Act
+        var open = contract.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.GetCustomAttribute<DataClassificationAttribute>() is null)
+            .Select(property => property.Name)
+            .Order(StringComparer.Ordinal);
+
+        // Assert
+        open.ShouldBe(allowed.Split(',', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact(DisplayName = "An audited code step should show that a recovery code was used, but not the code or challenge")]
+    public void Scrub_ShouldKeepIsRecoveryCode_AndDropTheSecrets()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.SetEndpoint(new Microsoft.AspNetCore.Http.Endpoint(
+            _ => Task.CompletedTask,
+            new EndpointMetadataCollection(new EndpointDefinition(
+                typeof(SignInWithTwoFactorEndpoint), typeof(SignInWithTwoFactorRequest), typeof(SignInWithTwoFactorResponse))),
+            "test"));
+        var sut = new ApiAuditPayloadScrubbingAction(
+            new HttpContextAccessor { HttpContext = httpContext }, NullLogger<ApiAuditPayloadScrubbingAction>.Instance);
+        var request = SignInWithTwoFactorRequestFactory.Create(code: "ABCDE-FGHJK", isRecoveryCode: true);
+        var auditEvent = new AuditEventWebApi
+        {
+            Action = new AuditApiAction
+            {
+                RequestBody = new BodyContent { Value = JsonSerializer.Serialize(request, Web) }
+            }
+        };
+
+        // Act
+        sut.Scrub(auditEvent);
+
+        // Assert
+        var scrubbed = JsonSerializer.Serialize(auditEvent.Action.RequestBody!.Value);
+        scrubbed.ShouldContain("\"IsRecoveryCode\":true");
+        scrubbed.ShouldNotContain(request.Code);
+        scrubbed.ShouldNotContain(request.Challenge);
+    }
+}

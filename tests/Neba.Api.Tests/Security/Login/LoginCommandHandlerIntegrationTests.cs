@@ -4,9 +4,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+using ErrorOr;
+
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.Security.TwoFactor;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
@@ -74,9 +78,9 @@ public sealed class LoginCommandHandlerIntegrationTests(SecurityDbContextFixture
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Value.AccessToken.ShouldNotBeNullOrEmpty();
-        result.Value.RefreshToken.ShouldNotBeNullOrEmpty();
-        result.Value.ExpiresAt.ShouldBeGreaterThan(DateTimeOffset.UtcNow);
+        result.Value.Tokens.ShouldNotBeNull().AccessToken.ShouldNotBeNullOrEmpty();
+        result.Value.Tokens.ShouldNotBeNull().RefreshToken.ShouldNotBeNullOrEmpty();
+        result.Value.Tokens.ShouldNotBeNull().ExpiresAt.ShouldBeGreaterThan(DateTimeOffset.UtcNow);
     }
 
     [Fact(DisplayName = "HandleAsync issues a token with role permissions plus added minus removed overrides")]
@@ -113,7 +117,7 @@ public sealed class LoginCommandHandlerIntegrationTests(SecurityDbContextFixture
 
         // Assert
         result.IsError.ShouldBeFalse();
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken);
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.Tokens.ShouldNotBeNull().AccessToken);
         var permissions = token.Claims.Where(c => c.Type == Permissions.ClaimType).Select(c => c.Value).ToList();
         permissions.Count.ShouldBe(2);
         permissions.ShouldContain(Permissions.EditArticle.Value);
@@ -173,7 +177,7 @@ public sealed class LoginCommandHandlerIntegrationTests(SecurityDbContextFixture
         var stored = JsonSerializer.Deserialize<StoredRefreshToken>(storedJson);
         stored.ShouldNotBeNull();
 
-        var expectedHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.Value.RefreshToken)));
+        var expectedHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.Value.Tokens.ShouldNotBeNull().RefreshToken)));
         var slot = stored.Slots.ShouldHaveSingleItem();
         slot.Hash.ShouldBe(expectedHash);
         slot.GracedUntil.ShouldBeNull();
@@ -245,7 +249,7 @@ public sealed class LoginCommandHandlerIntegrationTests(SecurityDbContextFixture
         var result = await CreateHandler(userManager, signInManager).HandleAsync(command, ct);
 
         // Assert
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken);
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.Tokens.ShouldNotBeNull().AccessToken);
         token.Claims
             .Where(c => c.Type == AuthenticationMethods.ClaimType)
             .Select(c => c.Value)
@@ -255,5 +259,111 @@ public sealed class LoginCommandHandlerIntegrationTests(SecurityDbContextFixture
         var storedJson = await userManager.GetAuthenticationTokenAsync(user!, RefreshTokenProvider, RefreshTokenName);
         JsonSerializer.Deserialize<StoredRefreshToken>(storedJson!)
             .ShouldNotBeNull().AuthenticationMethods.ShouldBe(AuthenticationMethods.PasswordOnly);
+    }
+
+    private static async Task<(ApplicationUser User, TwoFactorEnrollment Enrollment)> SeedTwoFactorUserAsync(IServiceScope scope)
+    {
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        // For a two-factor user the password check reads the request, to look for a remembered device.
+        scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>().Context
+            = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+
+        return await TwoFactorUserSeeder.SeedAsync(
+            userManager, ApplicationUserFactory.Create(
+                userName: LoginRequestFactory.ValidEmail, email: LoginRequestFactory.ValidEmail, emailConfirmed: true));
+    }
+
+    private Task<ErrorOr<LoginDto>> LogInAsync(IServiceScope scope, string password, CancellationToken cancellationToken)
+        => CreateHandler(
+                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
+                scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>())
+            .HandleAsync(new LoginCommand { Email = LoginRequestFactory.ValidEmail, Password = password }, cancellationToken);
+
+    [Fact(DisplayName = "HandleAsync returns a challenge and stores no session when two-factor sign-in is on")]
+    public async Task HandleAsync_ShouldReturnAChallenge_WhenTwoFactorIsOn()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var (user, _) = await SeedTwoFactorUserAsync(scope);
+
+        // Act
+        var result = await LogInAsync(scope, LoginRequestFactory.ValidPassword, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.UserId.ShouldBe(user.Id);
+        result.Value.Tokens.ShouldBeNull();
+        result.Value.Email.ShouldBeNull();
+        (await userManager.VerifyUserTokenAsync(
+            user,
+            SignInChallengeTokenProvider.ProviderName,
+            SignInChallengeTokenProvider.Purpose,
+            result.Value.TwoFactorChallenge.ShouldNotBeNull())).ShouldBeTrue();
+        (await userManager.GetAuthenticationTokenAsync(user, RefreshTokenProvider, RefreshTokenName)).ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "HandleAsync gives no challenge when a two-factor user's password is wrong")]
+    public async Task HandleAsync_ShouldGiveNoChallenge_WhenTwoFactorUsersPasswordIsWrong()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        await SeedTwoFactorUserAsync(scope);
+
+        // Act
+        var result = await LogInAsync(scope, "WrongPassword9", ct);
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.FirstError.Code.ShouldBe("Login.InvalidCredentials");
+    }
+
+    [Fact(DisplayName = "HandleAsync gives a two-factor user a challenge while the key vault is unreachable")]
+    public async Task HandleAsync_ShouldReturnAChallenge_WhenKeyVaultIsUnreachable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var seedScope = fixture.CreateScope();
+        await SeedTwoFactorUserAsync(seedScope);
+
+        using var scope = fixture.CreateScope();
+        using var userManager = UserManagerWithoutKeyVaultFactory.Create(scope.ServiceProvider);
+        var signInManager = ActivatorUtilities.CreateInstance<SignInManager<ApplicationUser>>(scope.ServiceProvider, userManager);
+        signInManager.Context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var command = new LoginCommand
+        {
+            Email = LoginRequestFactory.ValidEmail,
+            Password = LoginRequestFactory.ValidPassword
+        };
+
+        // Act
+        var result = await CreateHandler(userManager, signInManager).HandleAsync(command, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.TwoFactorChallenge.ShouldNotBeNullOrEmpty();
+    }
+
+    [Fact(DisplayName = "HandleAsync keeps a two-factor user's failed count when the password is right")]
+    public async Task HandleAsync_ShouldKeepTheFailedCount_WhenTwoFactorIsOn()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var (user, _) = await SeedTwoFactorUserAsync(scope);
+        (await userManager.AccessFailedAsync(user)).Succeeded.ShouldBeTrue();
+
+        // Act
+        var result = await LogInAsync(scope, LoginRequestFactory.ValidPassword, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        using var readScope = fixture.CreateScope();
+        var stored = await readScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>()
+            .FindByIdAsync(user.Id.ToString());
+        stored.ShouldNotBeNull().AccessFailedCount.ShouldBe(1);
     }
 }

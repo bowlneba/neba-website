@@ -18,12 +18,16 @@ using Microsoft.Extensions.Hosting;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Security.Login;
 using Neba.Api.Database;
+using Neba.Api.Email;
+using Neba.Api.RateLimiting;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.GetUser;
 using Neba.Api.Security.GetUserCounts;
 using Neba.Api.Security.ListUsers;
 using Neba.Api.Security.Login;
+using Neba.Api.Security.RefreshToken;
+using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
 using Neba.Api.Security.UpdateUser;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Infrastructure;
@@ -37,8 +41,8 @@ namespace Neba.Api.Tests.Security;
 
 /// <summary>
 /// A real host (JWT auth, permission policies, Identity on the Testcontainers Postgres, seeded roles)
-/// serving the security endpoints that permission overrides touch: <c>PUT /security/users/{id}</c> and
-/// <c>POST /security/login</c>. Handlers are the production ones, not mocks.
+/// serving the security endpoints that permission overrides and two-factor sign-in touch. Handlers are the
+/// production ones, not mocks.
 /// </summary>
 internal sealed class SecurityApiHost
 {
@@ -52,7 +56,11 @@ internal sealed class SecurityApiHost
         typeof(ListUsersEndpoint),
         typeof(ListUsersRequestValidator),
         typeof(LoginEndpoint),
-        typeof(LoginRequestValidator)
+        typeof(LoginRequestValidator),
+        typeof(RefreshTokenEndpoint),
+        typeof(RefreshTokenRequestValidator),
+        typeof(SignInWithTwoFactorEndpoint),
+        typeof(SignInWithTwoFactorRequestValidator)
     ];
 
     private SecurityApiHost(WebApplication app, HttpClient client)
@@ -65,8 +73,17 @@ internal sealed class SecurityApiHost
 
     public HttpClient Client { get; }
 
+    /// <summary>Starts the host on a free local port.</summary>
+    /// <param name="connectionString">The fixture's database.</param>
+    /// <param name="configureServices">
+    /// Runs last, so it can replace the email sender (a strict mock with nothing set up) or the authenticator
+    /// encryptor.
+    /// </param>
+    /// <param name="settings">Configuration added over the defaults, such as rate limits.</param>
     public static async Task<SecurityApiHost> StartAsync(
-        string connectionString, Action<IServiceCollection>? configureServices = null)
+        string connectionString,
+        Action<IServiceCollection>? configureServices = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -82,6 +99,11 @@ internal sealed class SecurityApiHost
             ["WebsiteSettings:BaseUrl"] = "https://bowlneba.com",
         });
 
+        if (settings is not null)
+        {
+            builder.Configuration.AddInMemoryCollection(settings);
+        }
+
         builder.Services.AddSingleton(new NpgsqlDataSourceBuilder(connectionString).Build());
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<UpdateUserCommand, Updated>, UpdateUserCommandHandler>();
@@ -91,8 +113,12 @@ internal sealed class SecurityApiHost
         builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetUserCountsQuery, UserCountsDto>, GetUserCountsQueryHandler>();
         builder.Services.AddScoped<NebaMessaging.IQueryHandler<ListUsersQuery, NebaMessaging.PagedResult<UserSummaryDto>>, ListUsersQueryHandler>();
 
+        builder.Services.AddScoped<NebaMessaging.ICommandHandler<RefreshTokenCommand, RefreshTokenDto>, RefreshTokenCommandHandler>();
+        builder.Services.AddScoped<NebaMessaging.ICommandHandler<SignInWithTwoFactorCommand, SignInWithTwoFactorDto>, SignInWithTwoFactorCommandHandler>();
+
         // Not AddEncryption(): this host runs as Production, where a local private key is refused.
         builder.Services.AddTestAuthenticatorSecrets();
+        builder.Services.AddSingleton(new Mock<IEmailSender>(MockBehavior.Strict).Object);
 
         configureServices?.Invoke(builder.Services);
 
@@ -106,9 +132,11 @@ internal sealed class SecurityApiHost
 
         builder.Services.AddFusionCache();
         builder.AddSecurity();
+        builder.Services.AddRateLimiting(builder.Configuration);
 
         var app = builder.Build();
         await app.UseSecurityInfrastructureAsync();
+        app.UseRateLimiter();
 
         // See DeleteArticleEndpointAuthorizationTests for why UsePropertyNamingPolicy is disabled here.
         app.UseFastEndpoints(c => c.Validation.UsePropertyNamingPolicy = false);
@@ -165,7 +193,9 @@ internal sealed class SecurityApiHost
 
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>(ct)
             ?? throw new InvalidOperationException("Login returned an empty body.");
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(body.AccessToken);
+        var accessToken = body.AccessToken
+            ?? throw new InvalidOperationException("Login asked for a second step and returned no access token.");
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
 
         return [.. token.Claims.Where(c => c.Type == Permissions.ClaimType).Select(c => c.Value)];
     }

@@ -204,7 +204,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 7. Add two-factor emails
 - [x] 8. Add shared two-factor checks
 - [x] 9. Reset the failed count after a password change
-- [ ] 10. Ask two-factor users for a code at sign-in
+- [x] 10. Ask two-factor users for a code at sign-in
 - [ ] 11. Show a user their two-factor status
 - [ ] 12. Let a user turn two-factor on
 - [ ] 13. Let a user make new recovery codes
@@ -5049,7 +5049,7 @@ Paths are relative to `tests/`. I = integration, U = unit. Component `Security` 
 6. The fixture has no request. For a user with two-factor on, `CheckPasswordSignInAsync` looks for a remembered device, so a test must set `SignInManager.Context` to a `DefaultHttpContext` whose `RequestServices` is the scope's provider.
 
 **Shared test infrastructure**
-- `Neba.TestFactory`: `StoredRefreshTokenFactory` (authentication methods, default `["pwd"]`); `TestAccessTokenFactory` (optional methods); `ApplicationUserFactory` (`twoFactorEnabled = false`); `SecurityDbContextFixture` (register the store and both providers, ideally through the production registration method); new `TestAuthenticatorSecrets` (encryptor and hasher, plus a variant whose key wrapper throws), `AuthenticatorCodeFactory` (codes from a shared key against the real clock) and `TwoFactorUserSeeder` (turns two-factor on through `UserManager`).
+- `Neba.TestFactory`: `StoredRefreshTokenFactory` (authentication methods, default `["pwd"]`); `TestAccessTokenFactory` (optional methods); `ApplicationUserFactory` (`twoFactorEnabled = false`); `SecurityDbContextFixture` (register the store and both providers, ideally through the production registration method); new `TestAuthenticatorSecrets` (encryptor and hasher, plus a variant whose key wrapper throws), `AuthenticatorCodeFactory` (codes from a shared key against the real clock), `UserManagerWithoutKeyVaultFactory` (a manager whose store cannot reach Key Vault) and `TwoFactorUserSeeder` (turns two-factor on through `UserManager`).
 - `Neba.Api.Tests/Security/SecurityApiHost.cs`: test encryptor and hasher; per commit, add endpoints and validators to `HostedTypes`, register handlers, take `IEmailSender` and `IDiscordNotifier` doubles, add rate limiting. Rerun its callers (`UserReadAuthorizationTests`, `UpdateUserEndpointIntegrationTests`, `UserPermissionOverrideAuditIntegrationTests`).
 - New `Neba.Api.Tests/Security/TwoFactor/MfaGateApiHost.cs` with the test-only gated endpoint: real JWT through `AddSecurity()`, FastEndpoints scoped to that one type, a dead connection string (proves the gate reads no database).
 
