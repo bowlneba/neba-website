@@ -1,0 +1,203 @@
+@page "/management/bowling-centers"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts
+@using Neba.Api.Contracts.BowlingCenters
+@using Neba.Api.Contracts.BowlingCenters.ListBowlingCenterRecords
+@using Neba.Website.Server.Management.BowlingCenters
+@using Neba.Website.Server.Services
+@attribute [Authorize(Policy = BowlingCentersModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IDisposable
+
+@inject ApiExecutor Executor
+@inject IBowlingCentersApi CentersApi
+@inject NavigationManager Navigation
+
+<PageTitle>Bowling Centers - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Bowling Centers" Description="Every center, open or closed" HelpDocName="verify-bowling-center-address" />
+
+<div class="centers-tools">
+    <input type="search" class="neba-input centers-search" aria-label="Search by name" placeholder="Search by name"
+           autocomplete="off" maxlength="100" @bind="_term" @bind:event="oninput" @bind:after="DebounceAsync" />
+    <span class="centers-range mgmt-muted mgmt-small">@Range</span>
+</div>
+
+<DelayedSkeleton IsLoading="@(_isLoading && _list is null)" Label="Loading bowling centers">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="8" /></div></Skeleton>
+    <ChildContent>
+        @if (_hasFailed)
+        {
+            <div class="mgmt-sheet centers-empty" role="alert">
+                <h2>Bowling centers could not be loaded</h2>
+                <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+            </div>
+        }
+        else if (_list is { Items.Count: 0 })
+        {
+            <div class="mgmt-sheet centers-empty"><p class="mgmt-muted">No bowling centers match.</p></div>
+        }
+        else if (_list is not null)
+        {
+            <div class="mgmt-sheet centers-scroll" aria-busy="@(_isLoading ? "true" : "false")">
+                <table class="neba-table neba-data-table centers-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">City</th>
+                            <th scope="col">State</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var center in _list.Items)
+                        {
+                            <tr @key="center.CertificationNumber">
+                                <td>
+                                    <a class="neba-link font-semibold" href="@BowlingCentersModule.RecordHref(center.CertificationNumber)">@center.Name</a>
+                                    @if (center.Status == "Closed")
+                                    {
+                                        <span class="mgmt-pill centers-tag">Closed</span>
+                                    }
+                                </td>
+                                <td>@center.City</td>
+                                <td>@center.Region</td>
+                                <td><span class="mgmt-pill @BowlingCentersModule.StatusPillClass(center.Status)">@center.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+<div class="centers-pager">
+    <ManagementPager PageNumber="@PageNumber" PageSize="PageSize" TotalItems="@(_list?.TotalItems ?? 0)"
+                     PageHref="@PageHref" ShowPageNumber="true" AriaLabel="Bowling center pages" />
+</div>
+
+@code {
+    private const int PageSize = 25;
+
+    private CancellationTokenSource? _work;
+    private CancellationTokenSource? _debounce;
+    private PaginationResponse<BowlingCenterRecordSummaryResponse>? _list;
+    private int? _loadedPage;
+    private string _term = string.Empty;
+    private bool _isLoading = true;
+    private bool _hasFailed;
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    [Parameter]
+    public int SearchDebounceMilliseconds { get; set; } = 300;
+
+    private int PageNumber => Page is > 0 ? Page.Value : 1;
+
+    private string Range => _list is null ? string.Empty : ManagementPager.RangeText(_list.PageNumber, PageSize, _list.TotalItems);
+
+    // On the way to another portal page, this one still hears the new address.
+    protected override Task OnParametersSetAsync()
+        => !IsAtThisPage() || _loadedPage == PageNumber ? Task.CompletedTask : LoadAsync();
+
+    private bool IsAtThisPage()
+        => string.Equals(
+            Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath, BowlingCentersModule.Route, StringComparison.OrdinalIgnoreCase);
+
+    private static string PageHref(int page)
+        => page > 1 ? BowlingCentersModule.Route + "?page=" + page : BowlingCentersModule.Route;
+
+    private async Task LoadAsync()
+    {
+        Cancel(ref _work);
+        _work = new CancellationTokenSource();
+        var token = _work.Token;
+        var page = PageNumber;
+        var search = string.IsNullOrWhiteSpace(_term) ? null : _term.Trim();
+        _loadedPage = page;
+        _isLoading = true;
+        _hasFailed = false;
+
+        var result = await Executor.ExecuteAsync(
+            "BowlingCenters", "ListBowlingCenterRecords",
+            ct => CentersApi.ListBowlingCenterRecordsAsync(search, page, PageSize, ct), token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _isLoading = false;
+
+        if (result.IsError)
+        {
+            _hasFailed = true;
+            _list = null;
+            return;
+        }
+
+        var lastPage = Math.Max(result.Value.TotalPages, 1);
+
+        if (page > lastPage)
+        {
+            if (!IsAtThisPage())
+            {
+                return;
+            }
+
+            _list = null;
+            Navigation.NavigateTo(PageHref(lastPage), replace: true);
+            return;
+        }
+
+        _list = result.Value;
+    }
+
+    private async Task DebounceAsync()
+    {
+        Cancel(ref _debounce);
+
+        if (SearchDebounceMilliseconds > 0)
+        {
+            var debounce = _debounce = new CancellationTokenSource();
+
+            try
+            {
+                await Task.Delay(SearchDebounceMilliseconds, debounce.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return; // A newer keystroke replaced this search.
+            }
+        }
+
+        // The typing pause can end after the person has left for another page.
+        if (!IsAtThisPage())
+        {
+            return;
+        }
+
+        if (PageNumber != 1)
+        {
+            Navigation.NavigateTo(BowlingCentersModule.Route, replace: true);
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private static void Cancel(ref CancellationTokenSource? source)
+    {
+        source?.Cancel();
+        source?.Dispose();
+        source = null;
+    }
+
+    public void Dispose()
+    {
+        Cancel(ref _work);
+        Cancel(ref _debounce);
+    }
+}

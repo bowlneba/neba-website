@@ -302,6 +302,36 @@ public sealed class NameTests
 
     #endregion
 
+    #region ToListName
+
+    [Fact(DisplayName = "ToListName returns 'LastName, FirstName' without a suffix")]
+    public void ToListName_ShouldPutLastNameFirst()
+    {
+        // Arrange
+        var name = NameFactory.Create(firstName: "David", lastName: "Smith", nickname: "Dave");
+
+        // Act
+        var result = name.ToListName();
+
+        // Assert
+        result.ShouldBe("Smith, David");
+    }
+
+    [Fact(DisplayName = "ToListName appends the suffix after a comma")]
+    public void ToListName_ShouldAppendSuffix_WhenSuffixIsSet()
+    {
+        // Arrange
+        var name = NameFactory.Create(firstName: "David", lastName: "Smith", suffix: NameSuffix.Jr);
+
+        // Act
+        var result = name.ToListName();
+
+        // Assert
+        result.ShouldBe($"Smith, David, {NameSuffix.Jr.Value}");
+    }
+
+    #endregion
+
     #region Record equality
 
     [Fact(DisplayName = "Two Names with the same values are equal")]

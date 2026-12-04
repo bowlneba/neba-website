@@ -23,13 +23,20 @@ Every data-entry page (any page with an `EditForm`, file uploads, or similar use
 **How it works**:
 
 - `<DirtyFormGuard IsDirty="@_isDirty" />` wraps Blazor's built-in `<NavigationLock>`:
-  - `ConfirmExternalNavigation="@IsDirty"` triggers the browser's **native** "leave site?" dialog for refresh/close/address-bar navigation/back-forward — this is built into Blazor and cannot be customized (no custom JS/`beforeunload` interop needed or possible).
-  - `OnBeforeInternalNavigation` intercepts in-app navigation (Cancel button's `NavigationManager.NavigateTo(...)`, `NavLink` clicks, etc.), calls `context.PreventNavigation()`, and shows a custom `ConfirmActionModal` ("Discard unsaved changes?" / Leave / Stay). Confirming re-issues the navigation with a one-shot bypass flag so the guard doesn't re-intercept its own confirmed navigation.
+  - `ConfirmExternalNavigation="@IsDirty"` triggers the browser's **native** "leave site?" dialog for refresh, close, address-bar navigation and full page loads — this is built into Blazor and cannot be customized (no custom JS/`beforeunload` interop needed or possible).
+  - `OnBeforeInternalNavigation` intercepts navigation the page itself starts (a Cancel button's `NavigationManager.NavigateTo(...)`), calls `context.PreventNavigation()`, and shows a custom `ConfirmActionModal` ("Discard unsaved changes?" / Leave / Stay). Confirming re-issues the navigation and lets that target pass, even if the check runs for it more than once. The next navigation to any other target is guarded again, so a page that stays open across navigations (a list beside a form) keeps its guard.
+  - `KeepsForm` names the navigations that keep the form and its input on screen, such as paging that list; they pass with no prompt.
+  - **`NavigationLock` alone misses link clicks and browser Back.** `Routes.razor` renders statically, so a click on a link (and Back or Forward) is the router script's own affair and no `OnBeforeInternalNavigation` runs. `NavigationLock` hears only `NavigationManager.NavigateTo` from the page. `DirtyFormGuard.razor.js` covers the rest: it holds the click or the step and asks the guard (`MayFollow`).
+    - Chrome runs window `popstate` listeners in the order they were added, capture or not. The hook is therefore `wwwroot/js/navigation-hold.js`, a classic script that `App.razor` loads before `blazor.web.js`. Keep that order.
+    - A held click is only marked handled (`preventDefault`), not stopped, so other listeners such as the portal's drawer still hear it.
+    - A bUnit test cannot show any of this: its navigation fake is not a browser. Prove a guard change in Playwright (`UnsavedChangesGuard.spec.ts`).
 - The **page** owns dirty-tracking and passes the result in — the guard has no opinion on how dirty state is computed. Pattern (see `CreateArticle.razor`):
   - Create the `EditContext` explicitly in the constructor (`EditForm EditContext="_editContext"` instead of `Model="_model"`) and subscribe `_editContext.OnFieldChanged += (_, _) => MarkDirty();` — this covers any field bound through an `InputBase` descendant (`InputText`, `InputSelect`, `InputDate`, etc.) for free.
   - Anything **not** wired through `EditContext` needs an explicit `MarkDirty()` call: components that aren't `InputBase` (e.g. a custom `RichTextEditor` using plain `Value`/`ValueChanged`, not `@bind-Value` through an Input component), raw `<select>`/`@onchange` bindings, file upload add/remove callbacks, etc.
   - Reset `_isDirty = false` right before navigating away after a **successful** save — otherwise the guard fires again on the post-save `NavigateTo`.
   - Unsubscribe `_editContext.OnFieldChanged` in `DisposeAsync`.
+- **Clearing the flag and navigating in one step**: Blazor holds the render until the event handler first yields, and `StateHasChanged()` inside it does not change that, so the guard's `IsDirty` is still true when `NavigationLock` runs. Pass `KeepsForm` a method that reads the page's state when asked (see `BowlerAddresses.razor.cs`).
+- **A page with query parameters hears the next page's address before it is removed.** The parameters arrive empty. A page that navigates on its own (opening the first row of a list) must first check that the path is still its own, or it pulls the person back after **Leave**.
 - Login/credential-only forms are excluded — losing a half-typed password isn't the kind of "lost work" this guards against.
 
 Enforced going forward via `.github/instructions/pull-request-review.instructions.md` (Blazor section + Review Checklist).

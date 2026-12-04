@@ -1,4 +1,6 @@
 
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Neba.Api.Contacts.Domain;
@@ -14,13 +16,17 @@ namespace Neba.Api.Features.Bowlers.Domain;
 /// Represents a bowler in the NEBA system. This is an aggregate root entity that encapsulates all information and behavior related to a bowler.
 /// </summary>
 /// <remarks>
-/// The bowler owns its memberships (see <see cref="AddMembership"/>). Address, email and the deceased mark come from
-/// the organization management software through the <c>/legacy</c> sync. A deceased bowler stays in history but is
-/// left out of searches and pickers.
+/// The bowler owns its memberships (see <see cref="AddMembership"/>). Addresses are verified by staff on the website or
+/// come from the organization management software through the <c>/legacy</c> sync; a verified US address is sent back
+/// to it. Email and the deceased mark come from the software. A deceased bowler stays in history but is left out of
+/// searches and pickers.
 /// </remarks>
 public sealed class Bowler
     : AggregateRoot
 {
+    /// <summary>A send to the software still pending after this long counts as not sent.</summary>
+    public static readonly TimeSpan PendingSendCutoff = TimeSpan.FromHours(1);
+
     /// <summary>
     /// Gets the unique identifier for the bowler.
     /// </summary>
@@ -73,9 +79,37 @@ public sealed class Bowler
     [PersonalData]
     public string? LegacyAddressText { get; private set; }
 
+    /// <summary>Gets whether staff marked the unverified address as one the map service cannot verify.</summary>
+    public bool AddressCannotBeVerified { get; private set; }
+
+    /// <summary>Gets the state of an outstanding send of the address to the software; null when nothing is outstanding.</summary>
+    public SoftwareAddressStatus? SoftwareAddressStatus { get; private set; }
+
+    /// <summary>Gets when <see cref="SoftwareAddressStatus"/> was set; null when it is null.</summary>
+    public DateTimeOffset? SoftwareAddressStatusAt { get; private set; }
+
+    /// <summary>Gets the normalized software address text the last write-back replaced; empty when it was blank. Removed at Software sunset.</summary>
+    [PersonalData]
+    public string? SoftwarePreviousAddressText { get; private set; }
+
+    /// <summary>Gets the row version used to refuse a save based on an old read. Set by the database.</summary>
+    [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed", Justification = "EF writes the database's row version through the setter.")]
+    [SuppressMessage("Roslynator", "RCS1170:Use read-only auto-implemented property", Justification = "EF writes the database's row version through the setter.")]
+    public uint Version { get; private set; }
+
+    /// <summary>Whether a send with this status counts as not sent.</summary>
+    public static bool IsNotSentToSoftware(SoftwareAddressStatus? status, DateTimeOffset? statusAt, DateTimeOffset now)
+        => status is not null
+            && (status != Domain.SoftwareAddressStatus.Pending || statusAt < now - PendingSendCutoff);
+
+    /// <summary>Whether staff may send again: a failed send, or one pending past <see cref="PendingSendCutoff"/>.</summary>
+    public static bool IsSoftwareSendRetryable(SoftwareAddressStatus? status, DateTimeOffset? statusAt, DateTimeOffset now)
+        => status == Domain.SoftwareAddressStatus.Failed
+            || (status == Domain.SoftwareAddressStatus.Pending && statusAt < now - PendingSendCutoff);
+
     /// <summary>
-    /// Marks the bowler deceased: clears the email, keeps only the address's region and country (no coordinates) and
-    /// clears the synced address text. Does nothing when already marked.
+    /// Marks the bowler deceased: clears the email, keeps only the address's region and country (no coordinates),
+    /// clears the synced address text and everything about verification and sending. Does nothing when already marked.
     /// </summary>
     public void MarkDeceased()
     {
@@ -88,15 +122,151 @@ public sealed class Bowler
         EmailAddress = null;
         Address = Address?.ToRegionOnly();
         LegacyAddressText = null;
+        AddressCannotBeVerified = false;
+        SoftwarePreviousAddressText = null;
+        ClearSoftwareAddressStatus();
     }
 
-    /// <summary>Sets the mailing address. A deceased bowler keeps only its region and country.</summary>
+    /// <summary>
+    /// Sets the mailing address and clears the cannot-be-verified mark and any outstanding send. A deceased bowler
+    /// keeps only its region and country.
+    /// </summary>
     internal void ChangeAddress(Address address)
     {
         ArgumentNullException.ThrowIfNull(address);
 
         Address = IsDeceased ? address.ToRegionOnly() : address;
+        AddressCannotBeVerified = false;
+        ClearSoftwareAddressStatus();
     }
+
+    /// <summary>Saves a map match. A US address of a bowler the software knows is queued to be sent to it.</summary>
+    internal ErrorOr<Success> VerifyAddress(Address address, bool writeBackAvailable, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+
+        if (IsDeceased)
+        {
+            return BowlerErrors.NotFound(Id);
+        }
+
+        if (address.Coordinates is null)
+        {
+            return BowlerErrors.AddressCoordinatesRequired;
+        }
+
+        ChangeAddress(address);
+
+        if (writeBackAvailable && address.Country == Country.UnitedStates && LegacyId is not null)
+        {
+            QueueSoftwareSend(now);
+        }
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Saves an address as typed, without coordinates. The same text as the verified address changes nothing.
+    /// </summary>
+    internal ErrorOr<Success> KeepTypedAddress(Address address, bool cannotBeVerified)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+
+        if (IsDeceased)
+        {
+            return BowlerErrors.NotFound(Id);
+        }
+
+        if (Address?.Coordinates is not null && Address.HasSameText(address))
+        {
+            return cannotBeVerified ? BowlerErrors.CannotBeVerifiedHasCoordinates : Result.Success;
+        }
+
+        if (cannotBeVerified && string.IsNullOrWhiteSpace(address.Street))
+        {
+            return AddressErrors.StreetIsRequired;
+        }
+
+        ChangeAddress(address with { Coordinates = null });
+        AddressCannotBeVerified = cannotBeVerified;
+
+        return Result.Success;
+    }
+
+    /// <summary>Queues a failed or stale send again.</summary>
+    internal ErrorOr<Success> RetrySoftwareSend(bool writeBackAvailable, DateTimeOffset now)
+    {
+        if (IsDeceased)
+        {
+            return BowlerErrors.NotFound(Id);
+        }
+
+        if (!writeBackAvailable
+            || LegacyId is null
+            || Address is not { Coordinates: not null }
+            || Address.Country != Country.UnitedStates
+            || !IsSoftwareSendRetryable(SoftwareAddressStatus, SoftwareAddressStatusAt, now))
+        {
+            return BowlerErrors.AddressSendNotRetryable;
+        }
+
+        QueueSoftwareSend(now);
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Records the text written to the software and the text it replaced, null when the software already held it. The
+    /// status is cleared only when what was written is still the website's address; otherwise a newer send owns it.
+    /// </summary>
+    internal void RecordSoftwareAddressWritten(string writtenText, string? replacedText, bool stillCurrent)
+    {
+        ArgumentNullException.ThrowIfNull(writtenText);
+
+        if (IsDeceased)
+        {
+            return;
+        }
+
+        // With nothing seen to be replaced, the last synced text is the best guess.
+        var replaced = replacedText ?? LegacyAddressText ?? string.Empty;
+
+        // Only when different, so a repeated run cannot overwrite the real previous text.
+        if (!string.Equals(replaced, writtenText, StringComparison.Ordinal))
+        {
+            SoftwarePreviousAddressText = replaced;
+        }
+
+        LegacyAddressText = writtenText;
+
+        if (stillCurrent)
+        {
+            ClearSoftwareAddressStatus();
+        }
+    }
+
+    /// <summary>Records that the send failed for good.</summary>
+    internal void MarkSoftwareSendFailed(DateTimeOffset now)
+        => SetSoftwareAddressStatus(Domain.SoftwareAddressStatus.Failed, now);
+
+    /// <summary>Records that the address does not fit the software's columns.</summary>
+    internal void MarkSoftwareSendTooLong(DateTimeOffset now)
+        => SetSoftwareAddressStatus(Domain.SoftwareAddressStatus.TooLong, now);
+
+    /// <summary>Records that the software's address is no longer the one last synced.</summary>
+    internal void MarkSoftwareSendChangedInSoftware(DateTimeOffset now)
+        => SetSoftwareAddressStatus(Domain.SoftwareAddressStatus.ChangedInSoftware, now);
+
+    /// <summary>Clears any outstanding send.</summary>
+    internal void ClearSoftwareAddressStatus()
+    {
+        SoftwareAddressStatus = null;
+        SoftwareAddressStatusAt = null;
+    }
+
+    /// <summary>Forgets the replaced software text, once it has been reported as returned.</summary>
+    internal void ClearSoftwarePreviousAddressText()
+        => SoftwarePreviousAddressText = null;
 
     /// <summary>Sets the email address. Does nothing for a deceased bowler.</summary>
     internal void ChangeEmailAddress(EmailAddress emailAddress)
@@ -187,4 +357,20 @@ public sealed class Bowler
         return Result.Success;
     }
 
+    private void QueueSoftwareSend(DateTimeOffset now)
+    {
+        SetSoftwareAddressStatus(Domain.SoftwareAddressStatus.Pending, now);
+        AddDomainEvent(new BowlerAddressSendRequested { BowlerId = Id });
+    }
+
+    private void SetSoftwareAddressStatus(SoftwareAddressStatus status, DateTimeOffset now)
+    {
+        if (IsDeceased)
+        {
+            return;
+        }
+
+        SoftwareAddressStatus = status;
+        SoftwareAddressStatusAt = now;
+    }
 }

@@ -7,6 +7,7 @@ using Hangfire;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Series;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
@@ -30,9 +31,22 @@ internal static class LegacyConfiguration
                 .Validate<IHostEnvironment>(
                     (settings, environment) => environment.IsDevelopment() || !string.IsNullOrWhiteSpace(settings.SsnPassphrase),
                     "Legacy:SsnPassphrase is required outside Development.")
+                .Validate<IHostEnvironment>(
+                    (settings, environment) => environment.IsDevelopment()
+                        || (!string.IsNullOrWhiteSpace(settings.WriteUsername) && !string.IsNullOrWhiteSpace(settings.WritePassword)),
+                    "Legacy:WriteUsername and Legacy:WritePassword are required outside Development.")
+                .Validate(
+                    settings => string.IsNullOrWhiteSpace(settings.WriteUsername)
+                        || !string.Equals(
+                            LegacyWriteConnectionFactory.LoginName(settings.WriteUsername),
+                            LegacyWriteConnectionFactory.ReadUsername(settings.ConnectionString),
+                            StringComparison.OrdinalIgnoreCase),
+                    "Legacy:WriteUsername must not be the read login in Legacy:ConnectionString.")
                 .ValidateOnStart();
 
             builder.Services.AddSingleton<LegacyDecryptor>();
+            builder.Services.AddSingleton<LegacyWriteConnectionFactory>();
+            builder.Services.AddSingleton<ISoftwareAddressWriteBack, LegacySoftwareAddressWriteBack>();
 
             builder.Services.AddScoped<IDbConnection>(sp =>
                 new SqlConnection(sp.GetRequiredService<IOptions<LegacySettings>>().Value.ConnectionString));

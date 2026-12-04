@@ -646,9 +646,9 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         _dbContext.ChangeTracker.Clear();
     }
 
-    private BowlerMembershipSyncJob CreateJob(FakeLogger<BowlerMembershipSyncJob>? logger = null) =>
+    private BowlerMembershipSyncJob CreateJob(FakeLogger<BowlerMembershipSyncJob>? logger = null, AppDbContext? dbContext = null) =>
         new(
-            _dbContext,
+            dbContext ?? _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             logger ?? new FakeLogger<BowlerMembershipSyncJob>());
@@ -690,6 +690,27 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         membership.StartDate.ShouldBe(new DateOnly(2026, 3, 1));
         membership.EndDate.ShouldBe(new DateOnly(2027, 2, 28));
         (await ReadBowlersEntryAsync()).ShouldBe("stale");
+    }
+
+    [Fact(DisplayName = "UpsertAsync should add a membership to a bowler changed on the website without writing the bowler")]
+    public async Task UpsertAsync_ShouldCreateMembership_WhenBowlerRowChangesBeforeSave()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteBowlerAsync(1);
+        var bowlerId = await _dbContext.Set<Bowler>().Select(bowler => bowler.Id).SingleAsync(ct);
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyMembershipAsync(10);
+        var interceptor = ConflictInjectingInterceptor.ForBowler(fixture.ConnectionString, bowlerId);
+        await using var context = fixture.CreateDbContext(interceptor);
+        var job = CreateJob(dbContext: context);
+
+        // Act
+        await job.UpsertAsync(10, ct);
+
+        // Assert
+        interceptor.Injected.ShouldBe(1);
+        (await WebsiteMembershipsAsync()).ShouldHaveSingleItem().LegacyId.ShouldBe(10);
     }
 
     [Fact(DisplayName = "UpsertAsync should be idempotent: a second run keeps one row and writes nothing")]

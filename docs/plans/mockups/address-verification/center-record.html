@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowling center - BowlNEBA mockup (#295)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../../../design/management-portal/portal.css">
+<style>
+  .side hr { border: 0; border-top: 1px solid #ffffff3d; margin: 14px 10px; }
+  .btn:disabled, .btn[aria-disabled=true] { background: #eceff4; border-color: #d5dae3; color: #6b7280; cursor: not-allowed; }
+  .back-link { margin-bottom: 8px; }
+  .f { display: grid; grid-template-columns: max-content 1fr; gap: 9px 14px; margin: 12px 0 0; font-size: 14px; }
+  .f dt { color: var(--muted); } .f dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 12px 0 0; font-size: 14px; }
+  .facts dt { color: var(--muted); } .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .addr { margin: 10px 0 0; font-size: 16px; line-height: 1.5; }
+  .form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .form label { font-size: 13px; font-weight: 500; display: grid; gap: 3px; grid-column: span 2; }
+  .form label.wide { grid-column: span 4; } .form label.half { grid-column: span 3; }
+  .form input, .form select { width: 100%; }
+  fieldset { border: 0; padding: 0; margin: 0; } legend { font: 700 15px var(--neba-font-display); padding: 0; }
+  .m { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--neba-radius); margin-top: 8px; align-items: start; cursor: pointer; }
+  .m:has(input:checked) { border-color: var(--blue); background: #f6f7fe; }
+  .m.off { cursor: not-allowed; background: #f7f8fa; color: var(--muted); }
+  .note { border: 1px solid #eab4b4; border-left: 4px solid var(--bad); background: #fdf5f5; border-radius: var(--neba-radius); padding: 10px 14px; margin-top: 12px; font-size: 14px; }
+  .note.ok { border-color: #b5dcc1; border-left-color: var(--good); background: #f3faf5; }
+  .actions-row { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  table.t { margin-top: 8px; }
+  aside { align-self: start; }
+  @media (max-width: 900px) { .form label, .form label.wide, .form label.half { grid-column: span 6; } }
+</style>
+</head>
+<body data-shell="a">
+<div class="shell">
+  <nav class="side" aria-label="Management">
+    <div class="brand"><img src="../../../../src/Neba.Website.Server/wwwroot/images/neba-logo.png" alt="">Management</div>
+    <a class="nav" href="#" style="margin-top:12px"><span class="ms" aria-hidden="true">home</span>Home</a>
+    <h2>Bowlers</h2>
+    <a class="nav" href="bowler-addresses.html"><span class="ms" aria-hidden="true">home_pin</span>Addresses</a>
+    <hr>
+    <a class="nav" href="centers.html" aria-current="page"><span class="ms" aria-hidden="true">domain</span>Bowling Centers</a>
+  </nav>
+  <header class="bar"><span class="name brandlet">Management</span><a class="back push" href="#"><span class="ms" aria-hidden="true">arrow_back</span><span>Back to BowlNEBA</span></a><button class="who" type="button" aria-label="Account menu"><span class="ms" aria-hidden="true">account_circle</span></button></header>
+  <main class="main">
+    <p class="small back-link"><a href="centers.html">Back to Bowling Centers</a></p>
+    <div class="head"><div><h1 id="name">Alder Lanes</h1></div><div class="actions"><button class="help" type="button" aria-label="Help">?</button></div></div>
+    <div class="grid g21">
+      <div class="grid">
+        <section class="sheet pad" id="address"></section>
+        <section class="sheet pad"><h2>Lanes</h2><table class="t"><thead><tr><th>First lane</th><th>Last lane</th><th>Pin fall</th></tr></thead><tbody><tr><td class="num">1</td><td class="num">24</td><td>Free Fall</td></tr><tr><td class="num">25</td><td class="num">32</td><td>String Pin</td></tr></tbody></table></section>
+      </div>
+      <aside class="sheet pad"><h2>Facts</h2><dl class="f"><dt>Status</dt><dd><span class="pill good">Open</span></dd><dt>Certification</dt><dd id="cert">12345</dd><dt>Phone</dt><dd>(781) 555-0142</dd><dt>Fax</dt><dd>(781) 555-0143</dd><dt>Email</dt><dd>info@example.com</dd><dt>Website</dt><dd><a href="#">example.com</a></dd></dl></aside>
+    </div>
+  </main>
+  <footer class="foot">v1.5.0</footer>
+</div>
+<div class="review">
+  <strong>Mockup controls (not part of the page)</strong>
+  <label><input type="checkbox" id="viewonly"> View only</label>
+  <label><input type="checkbox" id="placeholder"> Center with no certification number</label>
+  <label>Lookup finds <select id="result"><option value="good">matches</option><option value="partial">a partial match only</option><option value="none">nothing</option><option value="down">map service down</option></select></label>
+  <label><input type="checkbox" id="conflict"> Someone else saved first</label>
+</div>
+<script>
+// Every center and address is made up.
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const q = new URLSearchParams(location.search);
+let a = { s: "12 Mian St", u: "", c: "Woburn", z: "01801", lat: "42.47930", lon: "-71.15230" };
+let mode = "view", looked = false, dirty = false, note = "", form;
+const states = ["CT", "MA", "ME", "NH", "RI", "VT"];
+function matches() {
+  const r = $("result").value;
+  if (r === "down") return '<div class="note" role="alert"><b>Lookup isn\'t available right now.</b> Try again in a few minutes.</div>';
+  if (r === "none") return '<p class="muted" style="margin-top:12px">No matches. Check the spelling and look up again.</p>';
+  const unit = form.u ? " " + esc(form.u) : "";
+  const body = r === "partial"
+    ? `<label class="m off"><input type="radio" name="m" disabled><span><b>Main St</b><br>Woburn, MA 01801<br><span class="small">Only part of the address matched. A center needs a full match.</span></span><span class="pill warn">Partial</span></label>`
+    : `<label class="m"><input type="radio" name="m" value="0"><span><b>12 Main St${unit}</b><br><span class="muted">Woburn, MA 01801-4410</span></span><span class="pill good">High</span></label><label class="m"><input type="radio" name="m" value="1"><span><b>14 Main St${unit}</b><br><span class="muted">Woburn, MA 01801</span></span><span class="pill">Medium</span></label>`;
+  return `<fieldset style="margin-top:16px"><legend>Possible matches</legend>${body}</fieldset>`;
+}
+function draw() {
+  const el = $("address"), can = !$("viewonly").checked;
+  $("cert").textContent = $("placeholder").checked ? "" : "12345";
+  if (mode === "view" || !can) {
+    el.innerHTML = `<div class="top"><h2>Address</h2>${can ? '<button class="btn pri" type="button" id="check">Check address</button>' : ""}</div>${note}
+      <p class="addr">${esc(a.s)}${a.u ? " " + esc(a.u) : ""}<br>${esc(a.c)}, MA ${a.z}</p>
+      <dl class="facts"><dt>Latitude</dt><dd>${a.lat}</dd><dt>Longitude</dt><dd>${a.lon}</dd></dl>`;
+    if (can) $("check").onclick = () => { mode = "edit"; looked = dirty = false; note = ""; form = { ...a }; draw(); };
+    return;
+  }
+  el.innerHTML = `<h2>Check address</h2>${note}<form id="fm"><div class="form">
+      <label class="wide">Street<input type="text" data-k="s" value="${esc(form.s)}"></label><label>Unit<input type="text" data-k="u" value="${esc(form.u)}"></label>
+      <label>City<input type="text" data-k="c" value="${esc(form.c)}"></label><label>State<select class="in">${states.map(x => `<option${x === "MA" ? " selected" : ""}>${x}</option>`).join("")}</select></label><label>ZIP<input type="text" data-k="z" value="${form.z}"></label>
+    </div><div class="actions-row" style="margin-top:14px"><button class="btn ${looked ? "" : "pri"}" type="submit">Look up</button></div></form>
+    <div id="found">${looked ? matches() : ""}</div>
+    <div class="actions-row"><button class="btn pri" type="button" id="save" aria-disabled="true" aria-describedby="why">Save</button><button class="btn" type="button" id="cancel">Cancel</button><span class="small muted" id="why">${$("result").value === "good" || !looked ? "Look up and choose a match to save." : "Nothing here can be saved yet."}</span></div>`;
+  $("fm").onsubmit = e => { e.preventDefault(); looked = true; note = ""; draw(); };
+  $("fm").onchange = e => { const k = e.target.dataset.k; if (k) form[k] = e.target.value; dirty = true; if (looked && k !== "u") { looked = false; draw(); } };
+  $("found").onchange = () => { dirty = true; $("save").setAttribute("aria-disabled", "false"); $("why").textContent = ""; };
+  $("cancel").onclick = () => { if (dirty && !confirm("Discard unsaved changes?")) return; mode = "view"; note = ""; draw(); };
+  $("save").onclick = () => {
+    if ($("save").getAttribute("aria-disabled") === "true") return;
+    if ($("conflict").checked) { looked = false; dirty = false; form = { ...a }; note = '<div class="note" role="alert"><b>Someone else saved this center first.</b> It has been reloaded. Look up again.</div>'; $("conflict").checked = false; return draw(); }
+    const second = document.querySelector("input[name=m]:checked").value === "1";
+    a = { s: second ? "14 Main St" : "12 Main St", u: form.u, c: "Woburn", z: second ? "01801" : "01801-4410", lat: "42.47951", lon: "-71.15207" };
+    mode = "view"; note = '<div class="note ok" role="status">Address saved.</div>'; draw();
+  };
+}
+["viewonly", "placeholder"].forEach(i => $(i).onchange = draw);
+$("result").onchange = () => { if (mode === "edit") draw(); };
+if (q.has("edit")) { mode = "edit"; form = { ...a }; looked = q.has("looked"); }
+if (q.has("result")) $("result").value = q.get("result");
+draw();
+</script>
+</body>
+</html>

@@ -167,4 +167,22 @@ public sealed class BowlerDeceasedTests
         // Assert
         bowler.LegacyAddressText.ShouldBeNull();
     }
+
+    [Fact(DisplayName = "MarkDeceased should clear the mark, the send status and the replaced software text")]
+    public void MarkDeceased_ShouldClearVerificationAndSendState()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(
+            addressCannotBeVerified: true, softwarePreviousAddressText: "OLD TEXT");
+        bowler.MarkSoftwareSendFailed(BowlerFactory.ValidSoftwareAddressStatusAt);
+
+        // Act
+        bowler.MarkDeceased();
+
+        // Assert
+        bowler.AddressCannotBeVerified.ShouldBeFalse();
+        bowler.SoftwareAddressStatus.ShouldBeNull();
+        bowler.SoftwareAddressStatusAt.ShouldBeNull();
+        bowler.SoftwarePreviousAddressText.ShouldBeNull();
+    }
 }

@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 
 using Hangfire;
@@ -6,6 +7,7 @@ using Hangfire.States;
 
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -242,6 +244,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
 
     private async Task SeedExistingBowlerAsync(
         int legacyId,
+        BowlerId? id = null,
         Name? name = null,
         Gender? gender = null,
         DateOnly? dateOfBirth = null,
@@ -252,7 +255,7 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         bool isDeceased = false)
     {
         var bowler = BowlerFactory.Create(
-            name: name, legacyId: legacyId, gender: gender, dateOfBirth: dateOfBirth, usbcId: usbcId,
+            id: id, name: name, legacyId: legacyId, gender: gender, dateOfBirth: dateOfBirth, usbcId: usbcId,
             address: address, emailAddress: emailAddress, legacyAddressText: legacyAddressText, isDeceased: isDeceased);
         await _dbContext.Set<Bowler>().AddAsync(bowler, TestContext.Current.CancellationToken);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -261,9 +264,10 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
 
     private BowlerWeeklySyncJob CreateJob(
         FakeLogger<BowlerWeeklySyncJob>? logger = null,
-        Mock<IManualInterventionNotifier>? notifier = null) =>
+        Mock<IManualInterventionNotifier>? notifier = null,
+        AppDbContext? dbContext = null) =>
         new(
-            _dbContext,
+            dbContext ?? _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
@@ -629,6 +633,55 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
         return _dbContext.Set<Bowler>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
     }
 
+    [Theory(DisplayName = "SyncAsync should reload and save a bowler changed on the website during the run, with no failure alert")]
+    [InlineData(1, TestDisplayName = "One clash, on the chunk save")]
+    [InlineData(2, TestDisplayName = "A second clash, on the row save")]
+    public async Task SyncAsync_ShouldReloadAndSave_WhenRowChangesDuringRun(int clashes)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlerId = BowlerId.New();
+        await SeedExistingBowlerAsync(1, id: bowlerId);
+        await InsertLegacyBowlerAsync(1, Since.AddDays(1), lastName: "Changed");
+        var interceptor = ConflictInjectingInterceptor.ForBowler(fixture.ConnectionString, bowlerId, clashes);
+        await using var context = fixture.CreateDbContext(interceptor);
+        var logger = new FakeLogger<BowlerWeeklySyncJob>();
+        var job = CreateJob(logger, dbContext: context);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        interceptor.Injected.ShouldBe(clashes);
+        (await ReloadSingleAsync()).Name.LastName.ShouldBe("Changed");
+        logger.Collector.GetSnapshot().ShouldContain(record => record.Message.Contains("1 updated", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "SyncAsync should report a bowler that keeps changing during the run as failed")]
+    public async Task SyncAsync_ShouldReportFailure_WhenRowKeepsChanging()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlerId = BowlerId.New();
+        await SeedExistingBowlerAsync(1, id: bowlerId);
+        await InsertLegacyBowlerAsync(1, Since.AddDays(1), lastName: "Changed");
+        var interceptor = ConflictInjectingInterceptor.ForBowler(fixture.ConnectionString, bowlerId, times: 3);
+        await using var context = fixture.CreateDbContext(interceptor);
+        var logger = new FakeLogger<BowlerWeeklySyncJob>();
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(logger, CapturingNotifier(alerts), context);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        interceptor.Injected.ShouldBe(3);
+        alerts.ShouldHaveSingleItem().Metadata!["LegacyBowlerIds"].ShouldContain("1");
+        var records = logger.Collector.GetSnapshot();
+        records.ShouldContain(record => record.Level == LogLevel.Warning && record.Message.Contains("reloading and applying it again", StringComparison.Ordinal));
+        records.ShouldContain(record => record.Level == LogLevel.Error && record.Message.Contains("could not save legacy bowler 1", StringComparison.Ordinal));
+    }
+
     [Fact(DisplayName = "SyncAsync should read a deceased row updated before the since value and mark the bowler")]
     public async Task SyncAsync_ShouldMarkBowler_WhenDeceasedRowIsOutsideWindow()
     {
@@ -968,5 +1021,104 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         (await _dbContext.Set<Bowler>().CountAsync(ct)).ShouldBe(120);
+    }
+
+    [Fact(DisplayName = "SyncAsync should alert once when the Software shows again an address the website replaced")]
+    public async Task SyncAsync_ShouldAlertOnce_WhenReplacedAddressReturns()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        const string oldText = "456 ELM ST, HARTFORD, CT 06103";
+        var bowler = BowlerFactory.Create(
+            name: NameFactory.Create(firstName: "David", lastName: "Smith"),
+            legacyId: 1,
+            gender: Gender.Male,
+            dateOfBirth: DateOnly.FromDateTime(Dob),
+            address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates),
+            legacyAddressText: oldText);
+        bowler.RecordSoftwareAddressWritten("123 MAIN ST, HARTFORD, CT 06103", replacedText: null, stillCurrent: true);
+        _dbContext.Set<Bowler>().Add(bowler);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await InsertMatchingLegacyBowlerAsync(1, Since.AddDays(1), street: "456 Elm St", city: "Hartford", state: "CT", zip: "06103");
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(notifier: CapturingNotifier(alerts));
+
+        // Act
+        await job.SyncAsync(Since, ct);
+        _dbContext.ChangeTracker.Clear();
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        var alert = alerts.ShouldHaveSingleItem();
+        alert.Metadata.ShouldNotBeNull();
+        alert.Metadata["OldAddressReturned"].ShouldBe("1");
+        (await ReloadSingleAsync()).Address!.Street.ShouldBe("456 Elm St");
+    }
+
+    [Fact(DisplayName = "SyncAsync should keep a verified address that was sent after the job read the Software")]
+    public async Task SyncAsync_ShouldKeepSentAddress_WhenSendFinishesAfterRowsAreRead()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        const string oldText = "456 ELM ST, HARTFORD, CT 06103";
+        const string sentText = "123 MAIN ST, HARTFORD, CT 06103";
+        var bowlerId = BowlerId.New();
+        await SeedExistingBowlerAsync(
+            1,
+            id: bowlerId,
+            name: NameFactory.Create(firstName: "David", lastName: "Smith"),
+            gender: Gender.Male,
+            dateOfBirth: DateOnly.FromDateTime(Dob),
+            address: AddressFactory.CreateUsAddress(
+                street: "123 Main St", city: "Hartford", state: UsState.Connecticut, postalCode: "06103", coordinates: AddressFactory.ValidCoordinates),
+            legacyAddressText: oldText);
+        await InsertMatchingLegacyBowlerAsync(1, Since.AddDays(1), street: "456 Elm St", city: "Hartford", state: "CT", zip: "06103");
+
+        // The send runs between the job's read of the Software and its load of the website's bowler.
+        var send = new BeforeFirstQueryInterceptor(async () =>
+        {
+            await using var update = _legacyConnection.CreateCommand();
+            update.CommandText = "UPDATE Bowlers SET MailingAddress_Street = '123 Main St' WHERE Id = 1";
+            await update.ExecuteNonQueryAsync(ct);
+
+            await using var website = fixture.CreateDbContext();
+            var bowler = await website.Set<Bowler>().SingleAsync(candidate => candidate.Id == bowlerId, ct);
+            bowler.RecordSoftwareAddressWritten(sentText, replacedText: null, stillCurrent: true);
+            await website.SaveChangesAsync(ct);
+        });
+        await using var context = fixture.CreateDbContext(send);
+
+        // The strict notifier fails the run if any alert is sent.
+        var job = CreateJob(dbContext: context);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        send.Ran.ShouldBeTrue();
+        var saved = await ReloadSingleAsync();
+        saved.Address!.Street.ShouldBe("123 Main St");
+        saved.Address.Coordinates.ShouldNotBeNull();
+        saved.LegacyAddressText.ShouldBe(sentText);
+    }
+
+    private sealed class BeforeFirstQueryInterceptor(Func<Task> interfere)
+        : DbCommandInterceptor
+    {
+        public bool Ran { get; private set; }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!Ran)
+            {
+                Ran = true;
+                await interfere();
+            }
+
+            return result;
+        }
     }
 }

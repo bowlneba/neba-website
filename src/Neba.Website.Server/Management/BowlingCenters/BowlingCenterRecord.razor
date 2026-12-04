@@ -1,0 +1,122 @@
+@page "/management/bowling-centers/{CertificationNumber}"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Contact
+@using Neba.Website.Server.Management.AddressChecking
+@using Neba.Website.Server.Management.BowlingCenters
+@attribute [Authorize(Policy = BowlingCentersModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>@(_center?.Name ?? "Bowling Center") - BowlNEBA</PageTitle>
+
+<p class="mgmt-small record-back"><a class="neba-link" href="@BowlingCentersModule.Route">Back to Bowling Centers</a></p>
+
+<ManagementPageHeader Title="@(_center?.Name ?? "Bowling center")" HelpDocName="verify-bowling-center-address" />
+
+<DelayedSkeleton IsLoading="@(_status == RecordStatus.Loading)" Label="Loading the bowling center">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="8" /></div></Skeleton>
+    <ChildContent>
+        @if (_status == RecordStatus.NotFound)
+        {
+            <p role="status">Bowling center not found.</p>
+        }
+        else if (_status == RecordStatus.Failed)
+        {
+            <div class="mgmt-note mgmt-note-bad" role="alert">
+                <span>This bowling center could not be loaded.</span>
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+            </div>
+        }
+        else if (_center is not null)
+        {
+            <div class="record">
+                <div class="record-main">
+                    <section class="mgmt-sheet mgmt-pad">
+                        @if (_isChecking)
+                        {
+                            <CenterAddressCheck @key="_checkKey" Center="@_center" Lookup="@_lookup" UsStates="@_usStates"
+                                                RegionsFailed="@_regionsFailed" Notice="@_notice" IsSaving="@_isSaving"
+                                                OnLookUp="LookUpAsync" OnLookupCleared="ClearLookup" OnSave="SaveAsync"
+                                                OnCancel="Cancel" OnReload="ReloadFormAsync" OnRetryRegions="LoadRegionsAsync"
+                                                OnEditStateChanged="@(state => _editState = state)" />
+                        }
+                        else
+                        {
+                            <div class="record-top">
+                                <h2>Address</h2>
+                                @if (_canVerify)
+                                {
+                                    <button type="button" class="neba-btn neba-btn-primary" @onclick="CheckAddressAsync">Check address</button>
+                                }
+                            </div>
+                            <p class="record-address">
+                                @AddressText.StreetLine(_center.Street, _center.Unit)<br />
+                                @AddressText.Locality(_center.City, _center.Region, _center.PostalCode)
+                            </p>
+                            <dl class="mgmt-facts">
+                                <dt>Latitude</dt><dd>@Coordinate(_center.Latitude)</dd>
+                                <dt>Longitude</dt><dd>@Coordinate(_center.Longitude)</dd>
+                            </dl>
+                        }
+                    </section>
+                    <section class="mgmt-sheet mgmt-pad">
+                        <h2>Lanes</h2>
+                        <table class="neba-table record-lanes">
+                            <thead>
+                                <tr><th scope="col">First lane</th><th scope="col">Last lane</th><th scope="col">Pin fall</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var range in _center.LaneRanges)
+                                {
+                                    <tr><td>@range.StartLane</td><td>@range.EndLane</td><td>@range.PinFallType</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </section>
+                </div>
+                <aside class="mgmt-sheet mgmt-pad record-facts" aria-label="Facts">
+                    <h2>Facts</h2>
+                    <dl>
+                        <dt>Status</dt>
+                        <dd><span class="mgmt-pill @BowlingCentersModule.StatusPillClass(_center.Status)">@_center.Status</span></dd>
+                        <dt>Certification</dt>
+                        <dd>@CertificationText</dd>
+                        @foreach (var phone in _center.PhoneNumbers)
+                        {
+                            <dt>@(phone.PhoneNumberType == "Fax" ? "Fax" : "Phone")</dt>
+                            <dd>@PhoneNumberFormatter.FormatForDisplay(phone.PhoneNumber)</dd>
+                        }
+                        <dt>Email</dt>
+                        <dd>
+                            @if (string.IsNullOrWhiteSpace(_center.EmailAddress))
+                            {
+                                <text>None</text>
+                            }
+                            else
+                            {
+                                <a class="neba-link" href="@("mailto:" + _center.EmailAddress)">@_center.EmailAddress</a>
+                            }
+                        </dd>
+                        <dt>Website</dt>
+                        <dd>
+                            @if (WebsiteUri is { } website)
+                            {
+                                <a class="neba-link" href="@website.AbsoluteUri" target="_blank" rel="noopener noreferrer">@website.Host</a>
+                            }
+                            else
+                            {
+                                @(string.IsNullOrWhiteSpace(_center.Website) ? "None" : _center.Website)
+                            }
+                        </dd>
+                    </dl>
+                </aside>
+            </div>
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+<DirtyFormGuard IsDirty="@(_editState != AddressEditState.Clean)" />
+
+<ConfirmActionModal IsOpen="@_isConfirmingCancel" Title="Discard unsaved changes?"
+                    Message="The address you were checking has not been saved."
+                    ConfirmLabel="Discard" CancelLabel="Keep editing"
+                    OnConfirm="CloseForm" OnCancel="@(() => _isConfirmingCancel = false)" />

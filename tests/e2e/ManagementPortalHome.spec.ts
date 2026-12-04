@@ -1,0 +1,69 @@
+import { test, expect, type Page } from '@playwright/test';
+import { useMockLock } from './mock-lock';
+
+const MOCK_API = 'http://localhost:5151';
+const COUNTS = '/bowlers/addresses/counts';
+
+// These tests change the one set of counts the mock serves, so Home's lines are asserted here and nowhere else.
+useMockLock('bowler-address-counts');
+
+async function signIn(page: Page): Promise<void> {
+  await page.request.post('/__test/login?permissions=Bowlers.ViewAddresses');
+}
+
+async function setCounts(page: Page, unverified: number, notSent: number): Promise<void> {
+  await page.request.post(`${MOCK_API}/__mock/bowler-addresses/counts?unverified=${unverified}&notSent=${notSent}`);
+}
+
+const unverifiedLine = (page: Page) => page.getByRole('link', { name: /bowler addresses are not verified/ });
+const notSentLine = (page: Page) => page.getByRole('link', { name: /could not be sent to the software/ });
+
+test.describe('Management Portal home: bowler addresses', () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
+
+  test.afterEach(async ({ page }) => {
+    await page.request.post(`${MOCK_API}/__mock/bowler-addresses/counts/reset`);
+    await page.request.post(`${MOCK_API}/__mock/reset?path=${COUNTS}`);
+  });
+
+  test('each line opens the list with its filter', async ({ page }) => {
+    await setCounts(page, 3, 2);
+    await page.goto('/management');
+    await expect(unverifiedLine(page)).toContainText('3');
+
+    await notSentLine(page).click();
+
+    await expect(page).toHaveURL(/\/management\/bowlers\/addresses\?filter=notSent/);
+    await expect(page.getByRole('combobox', { name: 'Show' })).toHaveValue('notSent');
+  });
+
+  test('a line with nothing waiting is left out', async ({ page }) => {
+    await setCounts(page, 3, 0);
+    await page.goto('/management');
+
+    await expect(unverifiedLine(page)).toBeVisible();
+    await expect(notSentLine(page)).toHaveCount(0);
+  });
+
+  test('says nothing is waiting when both counts are zero', async ({ page }) => {
+    await setCounts(page, 0, 0);
+    await page.goto('/management');
+
+    await expect(page.getByRole('heading', { name: 'Nothing is waiting' })).toBeVisible();
+  });
+
+  test('a count that cannot be read can be asked for again', async ({ page }) => {
+    // A 4xx: a 5xx is retried for longer than an expect waits.
+    await page.request.post(`${MOCK_API}/__mock/fail?path=${COUNTS}&status=400`);
+    await setCounts(page, 3, 0);
+    await page.goto('/management');
+    await expect(page.getByText('Could not check Addresses')).toBeVisible();
+
+    await page.request.post(`${MOCK_API}/__mock/reset?path=${COUNTS}`);
+    await page.getByRole('button', { name: 'Try again' }).click();
+
+    await expect(unverifiedLine(page)).toBeVisible();
+  });
+});

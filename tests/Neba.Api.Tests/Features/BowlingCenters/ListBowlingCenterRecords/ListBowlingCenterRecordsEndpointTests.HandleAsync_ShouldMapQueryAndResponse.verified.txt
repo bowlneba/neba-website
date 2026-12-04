@@ -1,0 +1,31 @@
+﻿{
+  Items: [
+    {
+      CertificationNumber: 10000,
+      Name: Lehner, Klocko and Emard,
+      City: West Halliestad,
+      Region: SD,
+      Status: Open
+    },
+    {
+      CertificationNumber: 10001,
+      Name: Windler, Russel and Frami,
+      City: Charityfurt,
+      Region: NM,
+      Status: Uncertified
+    },
+    {
+      CertificationNumber: 10002,
+      Name: Schuster, Keeling and Cummerata,
+      City: Queenborough,
+      Region: NV,
+      Status: Uncertified
+    }
+  ],
+  TotalItems: 40,
+  PageNumber: 2,
+  PageSize: 3,
+  TotalPages: 14,
+  HasPreviousPage: true,
+  HasNextPage: true
+}

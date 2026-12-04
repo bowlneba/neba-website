@@ -22,7 +22,7 @@ You need permission for at least one part of the portal. Without one, there is n
 
 ## Home
 
-Home lists the work waiting for you, such as "12 addresses need verification". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
+Home lists the work waiting for you, such as "12 bowler addresses are not verified". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
 
 ![Home with nothing waiting](images/management-portal/nothing-waiting.png)
 
@@ -46,4 +46,5 @@ A grayed-out button shows why beside it, and works once that is fixed. If you ma
 
 ## Related
 
+- [Verify bowler addresses](verify-bowler-address.md) and [verify bowling center addresses](verify-bowling-center-address.md).
 - [`docs/policies/README.md`](../policies/README.md): the permissions that open each part.

@@ -47,7 +47,7 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
         builder.Logging.ClearProviders().AddProvider(_loggerProvider);
         builder.Services.AddRoutingCore();
         builder.Services.AddAccountServices(new ConfigurationBuilder().Build(), builder.Environment);
-        builder.Services.AddManagementPortal(builder.Environment);
+        builder.Services.AddManagementPortal();
 
         _app = builder.Build();
         _app.UseManagementPortalStatusPages();
@@ -133,7 +133,7 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
     public async Task Get_ShouldOpenHome_WhenPersonHasOneModule()
     {
         // Arrange
-        await SignInAsync("System.GetUsers");
+        await SignInAsync("Bowlers.ViewAddresses");
 
         // Act
         using var response = await GetAsync("/management");
@@ -145,9 +145,9 @@ public sealed class ManagementPortalPipelineTests : IAsyncLifetime
 
     [Theory(DisplayName = "Every portal response should stay out of caches and search engines, redirects and refusals included")]
     [InlineData("/management", null, TestDisplayName = "A login redirect")]
-    [InlineData("/management", "System.GetUsers", TestDisplayName = "An opened page")]
+    [InlineData("/management", "Bowlers.ViewAddresses", TestDisplayName = "An opened page")]
     [InlineData("/management", "News.CreateArticle", TestDisplayName = "A refused page")]
-    [InlineData("/management/nothing", "System.GetUsers", TestDisplayName = "A refused unknown address")]
+    [InlineData("/management/nothing", "Bowlers.ViewAddresses", TestDisplayName = "A refused unknown address")]
     public async Task Get_ShouldSetPortalHeaders_WhenAddressIsInPortal(string path, string? permission)
     {
         // Arrange

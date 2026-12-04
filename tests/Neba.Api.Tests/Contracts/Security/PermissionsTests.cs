@@ -197,4 +197,35 @@ public sealed class PermissionsTests
         permissions.ShouldContain(Permissions.MakeStageOfficial);
         permissions.ShouldContain(Permissions.ManageFinale);
     }
+
+    [Theory(DisplayName = "Each address permission should have its value and be listed")]
+    [InlineData("Bowlers.ViewAddresses", TestDisplayName = "View bowler addresses")]
+    [InlineData("Bowlers.VerifyAddresses", TestDisplayName = "Verify bowler addresses")]
+    [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "View bowling centers")]
+    [InlineData("BowlingCenters.VerifyAddress", TestDisplayName = "Verify a center address")]
+    public void FromValue_ShouldReturnAddressPermissions(string value)
+    {
+        // Arrange
+
+        // Act
+        var permission = Permissions.FromValue(value);
+
+        // Assert
+        permission.Value.ShouldBe(value);
+        permission.PolicyName.ShouldBe($"Permission:{value}");
+        Permissions.List.ShouldContain(permission);
+    }
+
+    [Fact(DisplayName = "AddressLookupPermissions should hold only the two verify permissions")]
+    public void AddressLookupPermissions_ShouldHoldTheVerifyPermissions()
+    {
+        // Arrange
+
+        // Act
+        var permissions = Permissions.AddressLookupPermissions;
+
+        // Assert
+        permissions.ShouldBe([Permissions.VerifyBowlerAddresses, Permissions.VerifyBowlingCenterAddress], ignoreOrder: true);
+        Permissions.CanLookUpAddressesPolicyName.ShouldBe("CanLookUpAddresses");
+    }
 }

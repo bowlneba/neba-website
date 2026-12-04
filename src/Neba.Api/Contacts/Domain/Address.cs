@@ -207,6 +207,52 @@ public sealed partial record Address
         return new Address { Region = province.Value, Country = Country.Canada };
     }
 
+    /// <summary>
+    /// Creates an address from a country and a region code. Trims the street, city and unit; a blank unit becomes null.
+    /// </summary>
+    internal static ErrorOr<Address> CreateInRegion(
+        string street,
+        string? unit,
+        string city,
+        Country country,
+        string region,
+        string postalCode,
+        Coordinates? coordinates = null)
+    {
+        ArgumentNullException.ThrowIfNull(street);
+        ArgumentNullException.ThrowIfNull(city);
+        ArgumentNullException.ThrowIfNull(country);
+        ArgumentNullException.ThrowIfNull(region);
+        ArgumentNullException.ThrowIfNull(postalCode);
+
+        var cleanUnit = string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
+
+        return country switch
+        {
+            _ when country == Country.UnitedStates && UsState.TryFromValue(region, out var state)
+                => Create(street.Trim(), cleanUnit, city.Trim(), state, postalCode.Trim(), coordinates),
+            _ when country == Country.Canada && CanadianProvince.TryFromValue(region, out var province)
+                => Create(street.Trim(), cleanUnit, city.Trim(), province, postalCode.Trim(), coordinates),
+            _ => AddressErrors.InvalidRegion,
+        };
+    }
+
+    /// <summary>Whether every text part matches, ignoring case and outer spaces. Coordinates are not compared.</summary>
+    internal bool HasSameText(Address other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        return Country == other.Country
+            && Same(Street, other.Street)
+            && Same(Unit, other.Unit)
+            && Same(City, other.City)
+            && Same(Region, other.Region)
+            && Same(PostalCode, other.PostalCode);
+
+        static bool Same(string? left, string? right)
+            => string.Equals(left?.Trim() ?? string.Empty, right?.Trim() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool IsValidZipCode(string zipCode)
     {
         // Simple US ZIP code validation: 5 digits or 5 digits + 4 digits
@@ -267,4 +313,14 @@ internal static class AddressErrors
             {
                 { "InvalidPostalCode", invalidPostalCode }
             });
+
+    public static readonly Error InvalidRegion =
+        Error.Validation(
+            code: "Address.InvalidRegion",
+            description: "The state or province is not valid for the country.");
+
+    public static readonly Error MatchNotValid =
+        Error.Validation(
+            code: "Address.MatchNotValid",
+            description: "The picked match is no longer valid. Look the address up again.");
 }

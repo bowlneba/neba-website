@@ -3,13 +3,15 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contacts.Domain;
-
 using Neba.Api.Database;
 using Neba.Api.Database.Configurations;
 using Neba.Api.Database.Interceptors;
 using Neba.Api.Database.Options;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.BowlingCenters;
+using Neba.TestFactory.Contact;
+using Neba.TestFactory.Infrastructure;
 
 namespace Neba.Api.Tests.Database.Configurations;
 
@@ -267,5 +269,110 @@ public sealed class BowlingCenterConfigurationTests
         property.GetMaxLength().ShouldBe(2);
         property.IsFixedLength().ShouldBe(true);
         property.IsNullable.ShouldBeFalse();
+    }
+}
+
+[IntegrationTest]
+[Component("BowlingCenters")]
+[Collection<AppDbContextFixture>]
+public sealed class BowlingCenterAddressPersistenceTests(AppDbContextFixture fixture)
+    : IClassFixture<AppDbContextFixture>, IAsyncLifetime
+{
+    public async ValueTask InitializeAsync()
+        => await fixture.ResetAsync();
+
+    public ValueTask DisposeAsync()
+        => ValueTask.CompletedTask;
+
+    private async Task<CertificationNumber> SeedAsync(BowlingCenterStatus? status = null)
+    {
+        var bowlingCenter = BowlingCenterFactory.Create(status: status);
+        await using var context = fixture.CreateDbContext();
+        context.BowlingCenters.Add(bowlingCenter);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return bowlingCenter.CertificationNumber;
+    }
+
+    private static Task<BowlingCenter> LoadAsync(AppDbContext context, CertificationNumber certificationNumber)
+        => context.BowlingCenters
+            .IgnoreQueryFilters([BowlingCenterConfiguration.QueryFilters.OpenCentersFilter])
+            .SingleAsync(center => center.CertificationNumber == certificationNumber, TestContext.Current.CancellationToken);
+
+    private static Address NewAddress(string street)
+        => AddressFactory.CreateUsAddress(street: street, coordinates: AddressFactory.ValidCoordinates);
+
+    [Theory(DisplayName = "A replaced address should read back the same, on a closed center too")]
+    [InlineData("Open", TestDisplayName = "Open center")]
+    [InlineData("Closed", TestDisplayName = "Closed center")]
+    public async Task BowlingCenter_ShouldRoundTripReplacedAddress(string statusName)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var certificationNumber = await SeedAsync(BowlingCenterStatus.FromName(statusName));
+        var address = NewAddress("9 New St");
+        await using var context = fixture.CreateDbContext();
+        var bowlingCenter = await LoadAsync(context, certificationNumber);
+        var before = bowlingCenter.Version;
+        bowlingCenter.VerifyAddress(address).IsError.ShouldBeFalse();
+
+        // Act
+        await context.SaveChangesAsync(ct);
+
+        // Assert
+        await using var reader = fixture.CreateDbContext();
+        var saved = await LoadAsync(reader, certificationNumber);
+        saved.Address.ShouldBe(address);
+        saved.Version.ShouldNotBe(before);
+    }
+
+    [Fact(DisplayName = "A second save from an old read should be refused")]
+    public async Task SaveChanges_ShouldThrow_WhenBowlingCenterWasSavedElsewhere()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var certificationNumber = await SeedAsync();
+        await using var first = fixture.CreateDbContext();
+        await using var second = fixture.CreateDbContext();
+        (await LoadAsync(first, certificationNumber)).VerifyAddress(NewAddress("1 First St")).IsError.ShouldBeFalse();
+        (await LoadAsync(second, certificationNumber)).VerifyAddress(NewAddress("2 Second St")).IsError.ShouldBeFalse();
+        await first.SaveChangesAsync(ct);
+
+        // Act
+        Task act() => second.SaveChangesAsync(ct);
+
+        // Assert
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(act);
+    }
+
+    [Fact(DisplayName = "Hand-written SQL on the row should move the version")]
+    public async Task RawSql_ShouldMoveVersion()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var certificationNumber = await SeedAsync();
+        await using var context = fixture.CreateDbContext();
+        var before = (await LoadAsync(context, certificationNumber)).Version;
+        context.ChangeTracker.Clear();
+
+        // Act
+        await context.Database.ExecuteSqlRawAsync("UPDATE app.bowling_centers SET name = name", ct);
+
+        // Assert
+        (await LoadAsync(context, certificationNumber)).Version.ShouldNotBe(before);
+    }
+
+    [Fact(DisplayName = "A center saved without coordinates should be refused")]
+    public async Task SaveChanges_ShouldThrow_WhenCenterHasNoCoordinates()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var context = fixture.CreateDbContext();
+        context.BowlingCenters.Add(BowlingCenterFactory.Create(address: AddressFactory.CreateUsAddress()));
+
+        // Act
+        Task act() => context.SaveChangesAsync(ct);
+
+        // Assert
+        await Should.ThrowAsync<Exception>(act);
     }
 }

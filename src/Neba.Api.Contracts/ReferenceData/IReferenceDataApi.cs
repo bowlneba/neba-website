@@ -21,6 +21,18 @@ public interface IReferenceDataApi
     Task<IApiResponse<CollectionResponse<UsStateResponse>>> ListUsStatesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists all Canadian provinces and territories.
+    /// </summary>
+    /// <param name="cancellationToken">
+    /// A token to cancel the operation.
+    /// </param>
+    /// <returns>
+    /// A collection of Canadian provinces and territories.
+    /// </returns>
+    [Get("/reference-data/canadian-provinces")]
+    Task<IApiResponse<CollectionResponse<CanadianProvinceResponse>>> ListCanadianProvincesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists all phone number types (e.g. Home, Mobile, Work, Fax).
     /// </summary>
     /// <param name="cancellationToken">

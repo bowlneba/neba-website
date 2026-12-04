@@ -1,0 +1,57 @@
+@page "/management/bowlers/addresses"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management.AddressChecking
+@using Neba.Website.Server.Management.Bowlers.Addresses
+@attribute [Authorize(Policy = BowlerAddressesModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Bowler Addresses - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Addresses" Description="@HeaderText" HelpDocName="verify-bowler-address" />
+
+<div class="addresses mgmt-sheet">
+    <div class="addresses-list">
+        <BowlerAddressList Filter="@_filter" Counts="@_counts" Result="@_list" IsLoading="@_listLoading"
+                           LoadFailed="@_listFailed" IsSearching="@(_search.Length > 0)" OpenBowlerId="@_openBowlerId"
+                           DebounceMilliseconds="@SearchDebounceMilliseconds"
+                           PageHref="@PageHref" RowHref="@RowHref"
+                           OnFilterChanged="ChangeFilter" OnSearch="SearchAsync" OnRetry="RetryListAsync" />
+    </div>
+    <div class="addresses-work">
+        <div class="addresses-work-inner">
+            <DelayedSkeleton IsLoading="@(_panelStatus == PanelStatus.Loading)" Label="Loading the bowler">
+                <Skeleton><NebaSkeletonLoader Type="SkeletonType.Text" Rows="6" /></Skeleton>
+                <ChildContent>
+                    @if (_panelStatus == PanelStatus.Loaded && _bowler is not null)
+                    {
+                        <BowlerAddressPanel @key="_panelKey" Bowler="@_bowler" CanVerify="@_canVerify" Lookup="@_lookup"
+                                            UsStates="@_usStates" CanadianProvinces="@_provinces" RegionsFailed="@_regionsFailed"
+                                            SendStatusLocalTime="@_sendStatusLocal" Notice="@_notice"
+                                            IsSaving="@_isSaving" IsResending="@_isResending" FocusHeading="@_focusPanel"
+                                            OnLookUp="LookUpAsync" OnLookupCleared="ClearLookup" OnSave="SaveAsync"
+                                            OnSkip="SkipAsync" OnResend="ResendAsync" OnReload="ReloadAsync"
+                                            OnRetryRegions="LoadRegionsAsync"
+                                            OnEditStateChanged="@(state => _editState = state)" />
+                    }
+                    else if (_panelStatus == PanelStatus.NotFound)
+                    {
+                        <p role="status">This bowler is no longer here.</p>
+                    }
+                    else if (_panelStatus == PanelStatus.Failed)
+                    {
+                        <div class="mgmt-note mgmt-note-bad" role="alert">
+                            <span>This bowler could not be loaded.</span>
+                            <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="ReloadAsync">Try again</button>
+                        </div>
+                    }
+                    else if (!_listLoading)
+                    {
+                        <p class="mgmt-muted">Pick a bowler from the list.</p>
+                    }
+                </ChildContent>
+            </DelayedSkeleton>
+        </div>
+    </div>
+</div>
+
+<DirtyFormGuard IsDirty="@(_editState != AddressEditState.Clean)" KeepsForm="@PassesGuard" />

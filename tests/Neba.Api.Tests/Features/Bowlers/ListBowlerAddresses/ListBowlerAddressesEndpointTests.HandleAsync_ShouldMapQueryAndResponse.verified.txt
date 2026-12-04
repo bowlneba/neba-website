@@ -1,0 +1,35 @@
+﻿{
+  Items: [
+    {
+      BowlerId: 01HEETEQ4MCHVGXRNDYC9J1EVT,
+      BowlerName: Balistreri, Sigurd,
+      City: New Mitchellstad,
+      Region: NM,
+      IsNotSent: false
+    },
+    {
+      BowlerId: 01JJFZSW7SZEZGDTAMVENHP23B,
+      BowlerName: Sawayn, Raymond,
+      City: Kirstinberg,
+      Region: SD,
+      SoftwareSendStatus: Failed,
+      SoftwareSendStatusAt: DateTimeOffset_1,
+      IsNotSent: true
+    },
+    {
+      BowlerId: 01HHCXCVF5P14YA390D2MJR98T,
+      BowlerName: Haag, Cathy,
+      City: Lake Hilberttown,
+      Region: NM,
+      SoftwareSendStatus: TooLong,
+      SoftwareSendStatusAt: DateTimeOffset_1,
+      IsNotSent: true
+    }
+  ],
+  TotalItems: 40,
+  PageNumber: 2,
+  PageSize: 3,
+  TotalPages: 14,
+  HasPreviousPage: true,
+  HasNextPage: true
+}

@@ -352,4 +352,34 @@ public sealed class LegacyContactMappingTests
         result.Kind.ShouldBe(LegacyEmailKind.Invalid);
         result.EmailAddress.ShouldBeNull();
     }
+
+    [Fact(DisplayName = "Normalize should give written street and unit the same text as the website address")]
+    public void Normalize_ShouldMatchWebsiteAddress_ForWrittenValues()
+    {
+        // Arrange
+        var address = AddressFactory.CreateUsAddress(unit: AddressFactory.ValidUnit);
+
+        // Act
+        var result = LegacyContactMapping.Normalize("123 Main St Apt 4B", "Hartford", "CT", "06103");
+
+        // Assert
+        result.ShouldBe(LegacyContactMapping.Normalize(address));
+    }
+
+    [Theory(DisplayName = "IsBlank should be true only when street, city and ZIP are all blank")]
+    [InlineData("", "", "", true, TestDisplayName = "All empty")]
+    [InlineData(null, "  ", null, true, TestDisplayName = "Null and whitespace")]
+    [InlineData("123 Main St", "", "", false, TestDisplayName = "Street only")]
+    [InlineData("", "Hartford", "", false, TestDisplayName = "City only")]
+    [InlineData("", "", "06103", false, TestDisplayName = "ZIP only")]
+    public void IsBlank_ShouldNeedAllThreeBlank(string? street, string? city, string? zip, bool expected)
+    {
+        // Arrange
+
+        // Act
+        var result = LegacyContactMapping.IsBlank(street, city, zip);
+
+        // Assert
+        result.ShouldBe(expected);
+    }
 }

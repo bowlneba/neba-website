@@ -1,6 +1,7 @@
 using Neba.Api.Contacts.Domain;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.BowlingCenters;
 using Neba.TestFactory.Contact;
 
 namespace Neba.Api.Tests.Features.BowlingCenters.Domain;
@@ -26,5 +27,54 @@ public sealed class BowlingCenterTests
 
         // Act & Assert — a fixed-size array throws NotSupportedException here instead
         Should.NotThrow(() => mutablePhoneNumbers.Add(PhoneNumberFactory.Create()));
+    }
+
+    [Fact(DisplayName = "VerifyAddress should replace the address")]
+    public void VerifyAddress_ShouldReplaceAddress()
+    {
+        // Arrange
+        var bowlingCenter = BowlingCenterFactory.Create();
+        var address = AddressFactory.CreateUsAddress(street: "9 New St", coordinates: AddressFactory.ValidCoordinates);
+
+        // Act
+        var result = bowlingCenter.VerifyAddress(address);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        bowlingCenter.Address.ShouldBe(address);
+    }
+
+    [Fact(DisplayName = "VerifyAddress should refuse an address without coordinates")]
+    public void VerifyAddress_ShouldFail_WhenAddressHasNoCoordinates()
+    {
+        // Arrange
+        var bowlingCenter = BowlingCenterFactory.Create();
+        var current = bowlingCenter.Address;
+
+        // Act
+        var result = bowlingCenter.VerifyAddress(AddressFactory.CreateUsAddress(street: "9 New St"));
+
+        // Assert
+        result.FirstError.ShouldBe(BowlingCenterErrors.AddressCoordinatesRequired);
+        bowlingCenter.Address.ShouldBe(current);
+    }
+
+    [Theory(DisplayName = "VerifyAddress should refuse an address outside the United States")]
+    [InlineData(true, TestDisplayName = "With coordinates")]
+    [InlineData(false, TestDisplayName = "Without coordinates")]
+    public void VerifyAddress_ShouldFail_WhenAddressIsNotInUnitedStates(bool hasCoordinates)
+    {
+        // Arrange
+        var bowlingCenter = BowlingCenterFactory.Create();
+        var current = bowlingCenter.Address;
+        var canadian = AddressFactory.CreateCanadianAddress(
+            coordinates: hasCoordinates ? AddressFactory.ValidCoordinates : null);
+
+        // Act
+        var result = bowlingCenter.VerifyAddress(canadian);
+
+        // Assert
+        result.FirstError.ShouldBe(BowlingCenterErrors.AddressMustBeInUnitedStates);
+        bowlingCenter.Address.ShouldBe(current);
     }
 }

@@ -1,0 +1,102 @@
+@implements IDisposable
+
+@if (_isShown)
+{
+    <div role="status" aria-busy="true" aria-label="@Label">@Skeleton</div>
+}
+else if (!IsLoading)
+{
+    @ChildContent
+}
+
+@code {
+    private CancellationTokenSource? _wait;
+    private bool _wasLoading;
+    private bool _isShown;
+    private long _shownAt;
+
+    [Parameter, EditorRequired]
+    public bool IsLoading { get; set; }
+
+    /// <summary>What a screen reader hears while the skeleton shows.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public RenderFragment? Skeleton { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public int DelayMs { get; set; } = 100;
+
+    [Parameter]
+    public int MinimumDisplayMs { get; set; } = 500;
+
+    protected override void OnParametersSet()
+    {
+        if (IsLoading == _wasLoading)
+        {
+            return;
+        }
+
+        _wasLoading = IsLoading;
+        CancelWait();
+        _wait = new CancellationTokenSource();
+
+        _ = IsLoading ? ShowAsync(_wait.Token) : HideAsync(_wait.Token);
+    }
+
+    private async Task ShowAsync(CancellationToken token)
+    {
+        if (_isShown || !await WaitAsync(DelayMs, token))
+        {
+            return;
+        }
+
+        _isShown = true;
+        _shownAt = Environment.TickCount64;
+        StateHasChanged();
+    }
+
+    private async Task HideAsync(CancellationToken token)
+    {
+        if (!_isShown || !await WaitAsync(MinimumDisplayMs - (int)(Environment.TickCount64 - _shownAt), token))
+        {
+            return;
+        }
+
+        _isShown = false;
+        StateHasChanged();
+    }
+
+    private static async Task<bool> WaitAsync(int milliseconds, CancellationToken token)
+    {
+        if (milliseconds <= 0)
+        {
+            return true;
+        }
+
+        try
+        {
+            await Task.Delay(milliseconds, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+
+        // The delay can end, and the load end too, before this runs. A cancel that came in between still counts.
+        return !token.IsCancellationRequested;
+    }
+
+    private void CancelWait()
+    {
+        _wait?.Cancel();
+        _wait?.Dispose();
+        _wait = null;
+    }
+
+    public void Dispose() => CancelWait();
+}

@@ -21,4 +21,15 @@ internal sealed class LegacySettings
     /// Passphrase the Software encrypted SSNs with. Required outside Development.
     /// </summary>
     public string SsnPassphrase { get; init; } = string.Empty;
+
+    /// <summary>Login that writes addresses to the Software's database. Required outside Development.</summary>
+    public string WriteUsername { get; init; } = string.Empty;
+
+    /// <summary>Password of <see cref="WriteUsername"/>. Required outside Development.</summary>
+    public string WritePassword { get; init; } = string.Empty;
+
+    public bool CanWrite
+        => !string.IsNullOrWhiteSpace(ConnectionString)
+            && !string.IsNullOrWhiteSpace(WriteUsername)
+            && !string.IsNullOrWhiteSpace(WritePassword);
 }

@@ -197,7 +197,7 @@ public partial class SeriesDetail
             return; // the rail owns its own expansion
         }
 
-        var standings = _advancers.Standings;
+        var standings = _advancers.Standings();
         SyncStandingsGroups(standings);
 
         // Stages open with their results showing on the first load only, and only while there are no standings to show.

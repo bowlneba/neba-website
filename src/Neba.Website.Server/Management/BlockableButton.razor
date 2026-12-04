@@ -3,9 +3,9 @@
     {
         <span id="@_reasonId" class="blockable-reason">@BlockedReason</span>
     }
-    <button type="button" class="neba-btn neba-btn-primary @(IsBlocked ? "blockable-off" : null)"
+    <button type="button" class="neba-btn @ButtonClass @(IsBlocked ? "blockable-off" : null)"
             aria-disabled="@(IsBlocked ? "true" : null)" aria-describedby="@(IsBlocked ? _reasonId : null)"
-            @onclick="ClickAsync">
+            aria-busy="@(IsBusy ? "true" : null)" @onclick="ClickAsync">
         @ChildContent
     </button>
 </span>
@@ -26,9 +26,17 @@
     [Parameter, EditorRequired]
     public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Classes beside <c>neba-btn</c>.</summary>
+    [Parameter]
+    public string ButtonClass { get; set; } = "neba-btn-primary";
+
+    /// <summary>The action is running: the button says so to a screen reader and ignores clicks.</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
     private bool IsBlocked => !string.IsNullOrWhiteSpace(BlockedReason);
 
     // aria-disabled and not disabled: a disabled button takes no focus, so keyboard and screen reader users would never
     // reach it or hear the reason. That leaves the click to be ignored here.
-    private Task ClickAsync() => IsBlocked ? Task.CompletedTask : OnClick.InvokeAsync();
+    private Task ClickAsync() => IsBlocked || IsBusy ? Task.CompletedTask : OnClick.InvokeAsync();
 }

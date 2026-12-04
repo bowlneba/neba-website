@@ -1,4 +1,8 @@
+using Neba.Api.Contracts.Bowlers.GetBowlerAddress;
+using Neba.Api.Contracts.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Contracts.Bowlers.GetBowlerTitles;
+using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
+using Neba.Api.Contracts.Bowlers.SaveBowlerAddress;
 using Neba.Api.Contracts.Bowlers.SearchBowlers;
 
 using Refit;
@@ -29,4 +33,29 @@ public interface IBowlersApi
     Task<IApiResponse<CollectionResponse<BowlerSearchResponse>>> SearchBowlersAsync(
         string name,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Lists living bowlers by address state. Requires Bowlers.ViewAddresses.</summary>
+    [Get("/bowlers/addresses")]
+    Task<IApiResponse<PaginationResponse<BowlerAddressListItemResponse>>> ListBowlerAddressesAsync(
+        string? filter = null,
+        string? search = null,
+        int page = 1,
+        int pageSize = 25,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Counts living bowlers by address state. Requires Bowlers.ViewAddresses.</summary>
+    [Get("/bowlers/addresses/counts")]
+    Task<IApiResponse<BowlerAddressCountsResponse>> GetBowlerAddressCountsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Gets one living bowler's address. Requires Bowlers.ViewAddresses.</summary>
+    [Get("/bowlers/{bowlerId}/address")]
+    Task<IApiResponse<BowlerAddressResponse>> GetBowlerAddressAsync(string bowlerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves a bowler's address. Requires Bowlers.VerifyAddresses.</summary>
+    [Put("/bowlers/{bowlerId}/address")]
+    Task<IApiResponse> SaveBowlerAddressAsync(string bowlerId, SaveBowlerAddressRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Sends a bowler's address to the management software again. Requires Bowlers.VerifyAddresses.</summary>
+    [Post("/bowlers/{bowlerId}/address/software-sends")]
+    Task<IApiResponse> ResendBowlerAddressAsync(string bowlerId, CancellationToken cancellationToken = default);
 }

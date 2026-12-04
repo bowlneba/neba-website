@@ -106,6 +106,12 @@ namespace Neba.Api.Database.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("db_id"));
 
+                    b.Property<bool>("AddressCannotBeVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("address_cannot_be_verified");
+
                     b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("date")
                         .HasColumnName("date_of_birth");
@@ -137,10 +143,29 @@ namespace Neba.Api.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("legacy_id");
 
+                    b.Property<int?>("SoftwareAddressStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("software_address_status");
+
+                    b.Property<DateTimeOffset?>("SoftwareAddressStatusAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("software_address_status_at_utc");
+
+                    b.Property<string>("SoftwarePreviousAddressText")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("software_previous_address_text");
+
                     b.Property<string>("UsbcId")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("usbc_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<int?>("WebsiteId")
                         .HasColumnType("integer")
@@ -229,7 +254,10 @@ namespace Neba.Api.Database.Migrations
 
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("WebsiteId"), true);
 
-                    b.ToTable("bowlers", "app");
+                    b.ToTable("bowlers", "app", t =>
+                        {
+                            t.HasCheckConstraint("ck_bowlers_software_address_status_time", "(software_address_status IS NULL) = (software_address_status_at_utc IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Neba.Api.Features.BowlingCenters.Domain.BowlingCenter", b =>
@@ -260,6 +288,12 @@ namespace Neba.Api.Database.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<string>("Website")
                         .HasMaxLength(255)

@@ -55,17 +55,17 @@ public sealed class SecurityRoleSeederTests
                 Permissions.EditHallOfFamePhoto,
                 Permissions.CreateTournament, Permissions.EditTournament, Permissions.ManageTournamentSponsors, Permissions.EditTournamentLogo, Permissions.DeleteTournament, Permissions.ManageTournamentStatus,
                 Permissions.CreateSeries, Permissions.EditSeries, Permissions.DeleteSeries, Permissions.EditSeriesLogo, Permissions.ManageAdvancement, Permissions.MakeStageOfficial, Permissions.ManagePayouts, Permissions.ManageFinale,
-                Permissions.ViewBackgroundJobsDashboard, Permissions.RefreshDocument]);
+                Permissions.ViewBackgroundJobsDashboard, Permissions.RefreshDocument, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewBowlingCenters, Permissions.VerifyBowlingCenterAddress]);
         }
 
         if (roleUnderTest != Roles.Manager)
         {
-            SetupRoleAlreadySynced(mock, Roles.Manager, [Permissions.CreateArticle, Permissions.EditArticle, Permissions.DeleteArticle, Permissions.CreateSponsor, Permissions.EditSponsor, Permissions.EditHallOfFamePhoto, Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.CreateSeries, Permissions.EditSeries, Permissions.DeleteSeries, Permissions.EditSeriesLogo, Permissions.MakeStageOfficial, Permissions.ManagePayouts, Permissions.ManageFinale]);
+            SetupRoleAlreadySynced(mock, Roles.Manager, [Permissions.CreateArticle, Permissions.EditArticle, Permissions.DeleteArticle, Permissions.CreateSponsor, Permissions.EditSponsor, Permissions.EditHallOfFamePhoto, Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.CreateSeries, Permissions.EditSeries, Permissions.DeleteSeries, Permissions.EditSeriesLogo, Permissions.MakeStageOfficial, Permissions.ManagePayouts, Permissions.ManageFinale, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewBowlingCenters, Permissions.VerifyBowlingCenterAddress]);
         }
 
         if (roleUnderTest != Roles.TournamentDirector)
         {
-            SetupRoleAlreadySynced(mock, Roles.TournamentDirector, [Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.MakeStageOfficial, Permissions.ManageFinale]);
+            SetupRoleAlreadySynced(mock, Roles.TournamentDirector, [Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.MakeStageOfficial, Permissions.ManageFinale, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses]);
         }
 
         if (roleUnderTest != Roles.Journalist)
@@ -228,7 +228,7 @@ public sealed class SecurityRoleSeederTests
         roleManagerMock.VerifyAll();
     }
 
-    [Fact(DisplayName = "SeedAsync should create the Webmaster role and add exactly the CreateArticle, EditArticle, DeleteArticle, CreateSponsor, EditSponsor, EditHallOfFamePhoto, CreateTournament, EditTournament, EditTournamentLogo, ManageTournamentSponsors, DeleteTournament, ManageTournamentStatus, CreateSeries, EditSeries, DeleteSeries, EditSeriesLogo, ManageAdvancement, MakeStageOfficial, ManagePayouts, ManageFinale, CreateUser, EditUser, ResetUserPassword, GetUsers, ViewBackgroundJobsDashboard, and RefreshDocument permission claims when the role does not exist")]
+    [Fact(DisplayName = "SeedAsync should create the Webmaster role and add exactly the CreateArticle, EditArticle, DeleteArticle, CreateSponsor, EditSponsor, EditHallOfFamePhoto, CreateTournament, EditTournament, EditTournamentLogo, ManageTournamentSponsors, DeleteTournament, ManageTournamentStatus, CreateSeries, EditSeries, DeleteSeries, EditSeriesLogo, ManageAdvancement, MakeStageOfficial, ManagePayouts, ManageFinale, CreateUser, EditUser, ResetUserPassword, GetUsers, ViewBackgroundJobsDashboard, RefreshDocument, ViewBowlerAddresses, VerifyBowlerAddresses, ViewBowlingCenters, and VerifyBowlingCenterAddress permission claims when the role does not exist")]
     public async Task SeedAsync_ShouldCreateWebmasterRoleAndAddExpectedClaims_WhenRoleDoesNotExist()
     {
         // Arrange
@@ -259,7 +259,11 @@ public sealed class SecurityRoleSeederTests
             Permissions.ResetUserPassword,
             Permissions.GetUsers,
             Permissions.ViewBackgroundJobsDashboard,
-            Permissions.RefreshDocument
+            Permissions.RefreshDocument,
+            Permissions.ViewBowlerAddresses,
+            Permissions.VerifyBowlerAddresses,
+            Permissions.ViewBowlingCenters,
+            Permissions.VerifyBowlingCenterAddress
         };
 
         var roleManagerMock = CreateRoleManagerMock();
@@ -291,7 +295,7 @@ public sealed class SecurityRoleSeederTests
         roleManagerMock.VerifyAll();
     }
 
-    [Fact(DisplayName = "SeedAsync should create the Manager role and add exactly the CreateArticle, EditArticle, DeleteArticle, CreateSponsor, EditSponsor, EditHallOfFamePhoto, CreateTournament, EditTournament, EditTournamentLogo, ManageTournamentSponsors, ManageTournamentStatus, CreateSeries, EditSeries, DeleteSeries, EditSeriesLogo, MakeStageOfficial, ManagePayouts, and ManageFinale permission claims when the role does not exist")]
+    [Fact(DisplayName = "SeedAsync should create the Manager role and add exactly the CreateArticle, EditArticle, DeleteArticle, CreateSponsor, EditSponsor, EditHallOfFamePhoto, CreateTournament, EditTournament, EditTournamentLogo, ManageTournamentSponsors, ManageTournamentStatus, CreateSeries, EditSeries, DeleteSeries, EditSeriesLogo, MakeStageOfficial, ManagePayouts, ManageFinale, ViewBowlerAddresses, VerifyBowlerAddresses, ViewBowlingCenters, and VerifyBowlingCenterAddress permission claims when the role does not exist")]
     public async Task SeedAsync_ShouldCreateManagerRoleAndAddExpectedClaims_WhenRoleDoesNotExist()
     {
         // Arrange
@@ -314,7 +318,11 @@ public sealed class SecurityRoleSeederTests
             Permissions.EditSeriesLogo,
             Permissions.MakeStageOfficial,
             Permissions.ManagePayouts,
-            Permissions.ManageFinale
+            Permissions.ManageFinale,
+            Permissions.ViewBowlerAddresses,
+            Permissions.VerifyBowlerAddresses,
+            Permissions.ViewBowlingCenters,
+            Permissions.VerifyBowlingCenterAddress
         };
 
         var roleManagerMock = CreateRoleManagerMock();
@@ -371,7 +379,11 @@ public sealed class SecurityRoleSeederTests
                 Permissions.EditSeriesLogo,
                 Permissions.MakeStageOfficial,
                 Permissions.ManagePayouts,
-                Permissions.ManageFinale
+                Permissions.ManageFinale,
+                Permissions.ViewBowlerAddresses,
+                Permissions.VerifyBowlerAddresses,
+                Permissions.ViewBowlingCenters,
+                Permissions.VerifyBowlingCenterAddress
             }
             .Select(p => new Claim(SecurityRoleSeeder.PermissionClaimType, p.Value))
             .Append(staleClaim)
@@ -397,7 +409,7 @@ public sealed class SecurityRoleSeederTests
         roleManagerMock.VerifyAll();
     }
 
-    [Fact(DisplayName = "SeedAsync should create the Tournament Director role and add exactly the CreateTournament, EditTournament, EditTournamentLogo, ManageTournamentSponsors, ManageTournamentStatus, MakeStageOfficial, and ManageFinale permission claims when the role does not exist")]
+    [Fact(DisplayName = "SeedAsync should create the Tournament Director role and add exactly the CreateTournament, EditTournament, EditTournamentLogo, ManageTournamentSponsors, ManageTournamentStatus, MakeStageOfficial, ManageFinale, ViewBowlerAddresses, and VerifyBowlerAddresses permission claims when the role does not exist")]
     public async Task SeedAsync_ShouldCreateTournamentDirectorRoleAndAddExpectedClaims_WhenRoleDoesNotExist()
     {
         // Arrange
@@ -409,7 +421,9 @@ public sealed class SecurityRoleSeederTests
             Permissions.ManageTournamentSponsors,
             Permissions.ManageTournamentStatus,
             Permissions.MakeStageOfficial,
-            Permissions.ManageFinale
+            Permissions.ManageFinale,
+            Permissions.ViewBowlerAddresses,
+            Permissions.VerifyBowlerAddresses
         };
 
         var roleManagerMock = CreateRoleManagerMock();
@@ -447,7 +461,7 @@ public sealed class SecurityRoleSeederTests
         // Arrange
         var existingRole = ApplicationRoleFactory.Create(name: Roles.TournamentDirector);
         var staleClaim = new Claim(SecurityRoleSeeder.PermissionClaimType, Permissions.EditSponsor.Value);
-        var existingClaims = new[] { Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.MakeStageOfficial, Permissions.ManageFinale }
+        var existingClaims = new[] { Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.MakeStageOfficial, Permissions.ManageFinale, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses }
             .Select(p => new Claim(SecurityRoleSeeder.PermissionClaimType, p.Value))
             .Append(staleClaim)
             .ToList();

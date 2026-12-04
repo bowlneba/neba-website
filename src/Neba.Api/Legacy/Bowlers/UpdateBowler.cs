@@ -178,6 +178,10 @@ internal sealed class UpdateBowlerSyncJob(
     {
         using var _ = LegacyActor.EnterActorScope();
 
+        // Loaded before the row is read: an address send that lands in between moves the row version and fails this
+        // save, instead of letting a row read before the send undo it.
+        var existing = await db.Set<Bowler>().SingleOrDefaultAsync(bowler => bowler.LegacyId == legacyBowlerId, ct);
+
         // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
 #pragma warning disable DAP005
         var row = await legacyConnection.QuerySingleOrDefaultAsync<LegacyBowlerRow>(
@@ -201,8 +205,6 @@ internal sealed class UpdateBowlerSyncJob(
 
             return;
         }
-
-        var existing = await db.Set<Bowler>().SingleOrDefaultAsync(bowler => bowler.LegacyId == legacyBowlerId, ct);
 
         if (existing is null)
         {

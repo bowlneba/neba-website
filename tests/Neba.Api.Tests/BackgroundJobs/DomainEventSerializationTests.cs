@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Stats.Domain;
 using Neba.Api.Features.Tournaments.Domain;
@@ -73,6 +74,20 @@ public sealed class DomainEventSerializationTests
 
         // Assert
         result.ShouldBe(domainEvent);
+    }
+
+    [Fact(DisplayName = "BowlerAddressSendRequested should round-trip through Hangfire serialization")]
+    public void BowlerAddressSendRequested_ShouldRoundTrip()
+    {
+        // Arrange
+        var domainEvent = new BowlerAddressSendRequested { BowlerId = BowlerId.New() };
+
+        // Act
+        var result = RoundTrip(domainEvent);
+
+        // Assert
+        result.ShouldBe(domainEvent);
+        result.BowlerId.ShouldNotBe(BowlerId.Empty);
     }
 
     private static T RoundTrip<T>(T value)

@@ -50,7 +50,7 @@ internal sealed class MakeStageOfficialEndpoint(Messaging.ICommandHandler<MakeSt
                 StageId = new SeriesStageId(req.StageId),
                 Version = req.Official.Version,
                 Amounts = [.. (req.Official.Amounts ?? []).Select(a => new SeriesPayoutAmountDefinition { Position = a.Position, Amount = a.Amount })],
-                CallerPermissions = User.CallerPermissions,
+                CallerPermissions = User.CallerPermissions(),
             }, ct);
 
         if (result.IsError)

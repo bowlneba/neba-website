@@ -120,6 +120,8 @@ jobs:
           Parameters__discordNewsWebhookUrl: ${{ secrets.DISCORD_NEWS_WEBHOOK_URL }}
           Parameters__bowlerPiiHashKey: ${{ secrets.BOWLER_PII_HASH_KEY }}
           Parameters__legacySsnPassphrase: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
+          Parameters__legacyWriteUsername: ${{ secrets.LEGACY_DB_WEBSITE_USERNAME }}
+          Parameters__legacyWritePassword: ${{ secrets.LEGACY_DB_WEBSITE_PASSWORD }}
         run: aspire deploy --environment production --non-interactive --include-exception-details
 
       # The OIDC token from the first login lasts about 5 minutes, so log in again after the deploy.

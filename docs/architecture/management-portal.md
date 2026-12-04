@@ -22,7 +22,8 @@ tournament belongs in the Tournament Portal.
 1. Add its permissions to `Permissions`, and grant them to Admin (automatic), Webmaster and Manager in
    `SecurityRoleSeeder`. Any other grant is the product owner's decision.
 2. Build its endpoints. Each one names its own permission policy.
-3. Add its entry to the module list. Ask the product owner for the group's name first.
+3. Add its entry to the module list. A module may be a link of its own with no group; when it has a group, ask the
+   product owner for the name first.
 4. Add its pages, its Home lines, its help page and its row in `docs/policies/README.md`.
 5. Add its tests: opens with the permission, refused without it, refused by the API without it.
 
@@ -64,14 +65,8 @@ Everything is in `src/Neba.Website.Server/Management/`, apart from the layout an
 - **Headers:** every `/management` response carries `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`.
 - **Layout:** `Management/_Imports.razor` sets it. The layout itself stays in `Layout/`: one that has itself as its layout never finishes rendering.
 - **Home lines:** implement `IWaitingWorkSource` and register it as scoped. `WaitingWork` holds a count, a label and a link, and nothing else. Pass the cancellation token on: Home asks one source at a time, so a source that ignores it makes later modules show "Could not check" until it ends.
-- **Parts for pages:** `ManagementPageHeader` (Create goes in its actions, not in `FabCreateButton`) and `BlockableButton`.
+- **Parts for pages:** `ManagementPageHeader` (Create goes in its actions, not in `FabCreateButton`), `BlockableButton` and `ManagementPager`.
 - **Page layouts:** a dense table for lists, or the list beside the work for lists people go through one by one. Facts beside the work for records, or stages across the top for work with steps. One reason a button is blocked goes beside it; several go in a bar above the work. Pictures: `docs/design/management-portal/`.
-
-## The sample modules
-
-`Management/Samples/` stands in until the first real module, and #303 deletes it. It is left out of coverage and of the
-Sonar scan. When you delete the folder, also remove both `Management/Samples` entries from
-`.github/workflows/sonarcloud.yml` and delete `SampleExclusionTests`.
 
 ## The frame as a pattern
 

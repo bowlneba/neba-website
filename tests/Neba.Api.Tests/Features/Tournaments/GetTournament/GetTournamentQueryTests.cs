@@ -92,13 +92,15 @@ public sealed class GetTournamentDetailQueryTests
         query.Cache.Tags.ShouldContain($"neba:tournaments:{id}");
     }
 
-    [Fact(DisplayName = "Cache tags should contain exactly 3 tags")]
-    public void Cache_Tags_ShouldContainExactly3Tags()
+    [Fact(DisplayName = "Cache tags should contain exactly 4 tags")]
+    public void Cache_Tags_ShouldContainExactly4Tags()
     {
+        // Arrange
+
         // Act
         var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
 
         // Assert
-        query.Cache.Tags.Count.ShouldBe(3);
+        query.Cache.Tags.Count.ShouldBe(4);
     }
 }

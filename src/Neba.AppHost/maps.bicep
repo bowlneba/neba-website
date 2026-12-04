@@ -7,6 +7,13 @@ param keyVaultName string
 @description('Unused: Azure Maps accounts are global. Declared because Aspire passes a location parameter to every Bicep module by convention.')
 param location string = resourceGroup().location
 
+@description('Principal id of the api managed identity, which looks addresses up.')
+param apiPrincipalId string
+
+// Azure Maps Data Read and Batch Role. The search-only role is refused for geocode:batch (tested 2026-12-03): the
+// batch call needs services/batch/action. This is the smallest built-in role with it, and it cannot write or delete.
+var dataReadAndBatchRoleId = 'd6470a16-71bd-43ab-86b3-6f3a73f4e787'
+
 resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: keyVaultName
 }
@@ -28,6 +35,16 @@ resource mapsSubscriptionKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01
   name: 'AzureMaps--SubscriptionKey'
   properties: {
     value: mapsAccount.listKeys().primaryKey
+  }
+}
+
+resource apiMapsRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: mapsAccount
+  name: guid(mapsAccount.id, apiPrincipalId, dataReadAndBatchRoleId)
+  properties: {
+    principalId: apiPrincipalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', dataReadAndBatchRoleId)
   }
 }
 

@@ -1,11 +1,9 @@
 namespace Neba.Website.Server.Management;
 
 /// <summary>
-/// The sidebar's group names. Placeholders: ask the product owner for the names before adding the first real module.
+/// The sidebar's group names. Ask the product owner for the name before adding another.
 /// </summary>
 internal static class ManagementGroups
 {
-    public const string People = "People";
-
-    public const string Tax = "Tax";
+    public const string Bowlers = "Bowlers";
 }

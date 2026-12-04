@@ -8,6 +8,12 @@
  */
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 
+import { handleAddressRequest, resolveAddressGetRoute } from './mock-addresses';
+import { E2E_PROJECT_NAMES } from './mock-projects';
+
+export { E2E_PROJECT_NAMES };
+export * from './mock-addresses';
+
 const MOCK_TOURNAMENT_RULES_HTML = `
 <h1>NEBA Tournament Rules</h1>
 <h2>Section 1: Eligibility</h2>
@@ -75,7 +81,9 @@ function sendMockOverrideErrorIfSet(res: ServerResponse, pathname: string): bool
     const body = override.detail
       ? { status: override.status, errors: [{ name: 'generalErrors', reason: override.detail }] }
       : { error: 'Mock error' };
-    sendJsonResponse(res, body, override.status);
+    // The real API sends problem details with this type, and the website keeps a 4xx body only when it has it.
+    res.writeHead(override.status, { 'Content-Type': override.detail ? 'application/problem+json' : 'application/json' });
+    res.end(JSON.stringify(body));
     return true;
   }
 
@@ -2067,8 +2075,6 @@ const MOCK_TOURNAMENT_TRUNCATE_ACTIONS = {
 // status-action tests mutate their tournament (Cancel/Truncate are one-way) and set failure
 // overrides by path, so projects running in parallel would see each other's changes. Each project
 // therefore gets its own copy of those tournaments, with the same id except for a "P<n>" marker.
-export const E2E_PROJECT_NAMES = ['chrome', 'mobile-chrome', 'mobile-safari'] as const;
-
 export function perProjectTournamentId(baseId: string, projectName: string): string {
   const index = E2E_PROJECT_NAMES.indexOf(projectName as (typeof E2E_PROJECT_NAMES)[number]);
   if (index < 0) {
@@ -2785,6 +2791,14 @@ const MOCK_US_STATES = {
   ],
 };
 
+const MOCK_CANADIAN_PROVINCES = {
+  items: [
+    ['Alberta', 'AB'], ['British Columbia', 'BC'], ['Manitoba', 'MB'], ['New Brunswick', 'NB'],
+    ['Newfoundland and Labrador', 'NL'], ['Nova Scotia', 'NS'], ['Ontario', 'ON'], ['Prince Edward Island', 'PE'],
+    ['Quebec', 'QC'], ['Saskatchewan', 'SK'], ['Northwest Territories', 'NT'], ['Nunavut', 'NU'], ['Yukon', 'YT'],
+  ].map(([name, code]) => ({ name, code })),
+};
+
 const MOCK_PHONE_NUMBER_TYPES = {
   items: [
     { name: 'Home', code: 'H' },
@@ -2822,6 +2836,10 @@ const MOCK_USERS = {
 
 const ALL_PERMISSION_VALUES = [
   'BackgroundJobs.ViewDashboard',
+  'Bowlers.VerifyAddresses',
+  'Bowlers.ViewAddresses',
+  'BowlingCenters.VerifyAddress',
+  'BowlingCenters.ViewCenters',
   'Cache.Clear',
   'Documents.RefreshDocument',
   'News.CreateArticle',
@@ -2851,6 +2869,10 @@ const MOCK_ROLES = {
     {
       name: 'Manager',
       permissions: [
+        'Bowlers.VerifyAddresses',
+        'Bowlers.ViewAddresses',
+        'BowlingCenters.VerifyAddress',
+        'BowlingCenters.ViewCenters',
         'News.CreateArticle',
         'News.DeleteArticle',
         'News.EditArticle',
@@ -2867,6 +2889,8 @@ const MOCK_ROLES = {
     {
       name: 'Tournament Director',
       permissions: [
+        'Bowlers.VerifyAddresses',
+        'Bowlers.ViewAddresses',
         'Tournaments.CreateTournament',
         'Tournaments.EditTournament',
         'Tournaments.EditTournamentLogo',
@@ -2878,6 +2902,10 @@ const MOCK_ROLES = {
       name: 'Webmaster',
       permissions: [
         'BackgroundJobs.ViewDashboard',
+        'Bowlers.VerifyAddresses',
+        'Bowlers.ViewAddresses',
+        'BowlingCenters.VerifyAddress',
+        'BowlingCenters.ViewCenters',
         'Documents.RefreshDocument',
         'News.CreateArticle',
         'News.DeleteArticle',
@@ -2908,6 +2936,7 @@ const routes: Record<string, unknown> = {
   '/documents/tournament-rules': { html: MOCK_TOURNAMENT_RULES_HTML },
   '/documents/bylaws': { html: MOCK_BYLAWS_HTML },
   '/reference-data/us-states': MOCK_US_STATES,
+  '/reference-data/canadian-provinces': MOCK_CANADIAN_PROVINCES,
   '/reference-data/phone-number-types': MOCK_PHONE_NUMBER_TYPES,
   '/bowling-centers': MOCK_BOWLING_CENTERS,
   '/oil-patterns': MOCK_OIL_PATTERNS,
@@ -2987,6 +3016,7 @@ function resolveUserDetailRoute(pathname: string): object | null {
 
 function resolveGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
   return (
+    resolveAddressGetRoute(pathname, searchParams) ??
     resolveStatsRoute(pathname, searchParams) ??
     resolveSeasonTournamentsRoute(pathname) ??
     resolveTeamEligibilityRoute(pathname, searchParams) ??
@@ -3100,6 +3130,14 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
 
   const requestUrl = new URL(req.url ?? '/', 'http://localhost');
   const pathname = requestUrl.pathname;
+
+  const handled = await handleAddressRequest(req, res, requestUrl, {
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+  });
+  if (handled) return;
 
   if (req.method === 'POST' && pathname === '/news') {
     if (sendMockOverrideErrorIfSet(res, pathname)) return;

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowling centers - BowlNEBA mockup (#295)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../../../design/management-portal/portal.css">
+<style>
+  .side hr { border: 0; border-top: 1px solid #ffffff3d; margin: 14px 10px; }
+  .btn:disabled, .btn[aria-disabled=true] { background: #eceff4; border-color: #d5dae3; color: #6b7280; cursor: not-allowed; }
+  .tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .tools input { flex: 1 1 220px; max-width: 320px; }
+  table.t tbody tr:hover { background: #f6f7fd; }
+  table.t td a { font-weight: 600; }
+  .tag { display: none; }
+  .more { display: none; }
+  .pager { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+  @media (max-width: 700px) {
+    table.t th:nth-child(4), table.t td:nth-child(4) { display: none; }
+    table.t th:first-child, table.t td:first-child { width: 55%; }
+    table.t tbody tr { cursor: pointer; }
+    .tag { display: inline-block; margin-left: 6px; }
+    tr.more.open { display: table-row; }
+    tr.more td:nth-child(1) { display: table-cell; background: #f7f8fa; }
+  }
+</style>
+</head>
+<body data-shell="a">
+<div class="shell">
+  <nav class="side" aria-label="Management">
+    <div class="brand"><img src="../../../../src/Neba.Website.Server/wwwroot/images/neba-logo.png" alt="">Management</div>
+    <a class="nav" href="#" style="margin-top:12px"><span class="ms" aria-hidden="true">home</span>Home</a>
+    <h2>Bowlers</h2>
+    <a class="nav" href="bowler-addresses.html"><span class="ms" aria-hidden="true">home_pin</span>Addresses</a>
+    <hr>
+    <a class="nav" href="centers.html" aria-current="page"><span class="ms" aria-hidden="true">domain</span>Bowling Centers</a>
+  </nav>
+  <header class="bar"><span class="name brandlet">Management</span><a class="back push" href="#"><span class="ms" aria-hidden="true">arrow_back</span><span>Back to BowlNEBA</span></a><button class="who" type="button" aria-label="Account menu"><span class="ms" aria-hidden="true">account_circle</span></button></header>
+  <main class="main">
+    <div class="head"><div><h1>Bowling Centers</h1><p>Every center, open or closed</p></div><div class="actions"><button class="help" type="button" aria-label="Help">?</button></div></div>
+    <div class="tools"><input type="search" id="s" aria-label="Search by name" placeholder="Search by name"><span class="muted small push" id="range"></span></div>
+    <div id="body"></div>
+    <div class="pager"><button class="btn" type="button" id="prev">Previous</button><span class="small muted" id="pg"></span><button class="btn" type="button" id="next">Next</button></div>
+  </main>
+  <footer class="foot">v1.5.0</footer>
+</div>
+<div class="review">
+  <strong>Mockup controls (not part of the page)</strong>
+  <label><input type="checkbox" id="fail"> List fails to load</label>
+  <span>Click a name for its record page. Narrow the window for the phone layout, then tap a row.</span>
+</div>
+<script>
+// Every center and address is made up.
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const q = new URLSearchParams(location.search);
+const towns = [["Alder","Woburn","MA"],["Bayside","Warwick","RI"],["Birchwood","Nashua","NH"],["Captain's","Groton","CT"],["Cedar Hill","Bristol","CT"],["Colonial","Fall River","MA"],["Crossroads","Saco","ME"],["Eastgate","Worcester","MA"],["Elm Street","Barre","VT"],["Evergreen","Bethel","ME"],["Fairview","Cranston","RI"],["Granite","Concord","NH"],["Harbor","New London","CT"],["Hillcrest","Pittsfield","MA"],["Lakeview","Laconia","NH"],["Liberty","Lowell","MA"],["Maple","Rutland","VT"],["Meadow","Enfield","CT"],["Millpond","Taunton","MA"],["Northfield","Bangor","ME"],["Orchard","Leominster","MA"],["Pine Tree","Augusta","ME"],["Riverside","Keene","NH"],["Seaview","Westerly","RI"],["Stonebridge","Milford","CT"],["Summit","Burlington","VT"],["Union","Brockton","MA"],["Valley","Torrington","CT"]];
+const C = towns.map(([n, c, s], i) => ({ n: n + " Lanes", c, s, st: i === 4 || i === 17 ? "Closed" : i === 8 ? "Uncertified" : "Open" }));
+const kind = { Open: "good", Closed: "", Uncertified: "warn" };
+let at = 0;
+function draw() {
+  if ($("fail").checked) { $("body").innerHTML = '<div class="sheet empty"><h2>Bowling centers could not be loaded</h2><p><button class="btn" type="button">Try again</button></p></div>'; $("range").textContent = $("pg").textContent = ""; $("prev").disabled = $("next").disabled = true; return; }
+  const hit = C.filter(x => x.n.toLowerCase().includes($("s").value.toLowerCase())), pages = Math.max(1, Math.ceil(hit.length / 25));
+  at = Math.min(at, pages - 1);
+  const rows = hit.slice(at * 25, at * 25 + 25);
+  $("body").innerHTML = rows.length ? `<div class="sheet scroll"><table class="t"><thead><tr><th>Name</th><th>City</th><th>State</th><th>Status</th></tr></thead><tbody>${rows.map(x => `<tr><td><a href="center-record.html">${esc(x.n)}</a>${x.st === "Closed" ? '<span class="pill tag">Closed</span>' : ""}</td><td>${x.c}</td><td>${x.s}</td><td><span class="pill ${kind[x.st]}">${x.st}</span></td></tr><tr class="more"><td colspan="3"><span class="muted small">Status</span> <span class="pill ${kind[x.st]}">${x.st}</span></td></tr>`).join("")}</tbody></table></div>` : '<div class="sheet empty"><p>No bowling centers match.</p></div>';
+  $("range").textContent = hit.length ? `${at * 25 + 1}–${at * 25 + rows.length} of ${hit.length}` : "";
+  $("pg").textContent = `Page ${at + 1} of ${pages}`;
+  $("prev").disabled = at === 0; $("next").disabled = at >= pages - 1;
+}
+$("body").onclick = e => { const tr = e.target.closest("tbody tr"); if (tr && !e.target.closest("a") && !tr.classList.contains("more")) tr.nextElementSibling.classList.toggle("open"); };
+$("s").oninput = () => { at = 0; draw(); };
+$("prev").onclick = () => { at--; draw(); }; $("next").onclick = () => { at++; draw(); };
+$("fail").onchange = draw;
+draw();
+</script>
+</body>
+</html>

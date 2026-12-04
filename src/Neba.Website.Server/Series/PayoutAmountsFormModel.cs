@@ -71,7 +71,7 @@ public sealed class PayoutAmountsFormModel
     public required IReadOnlyList<PayoutAmountRowModel> Rows { get; init; }
 
     /// <summary>Positions with nothing to start from.</summary>
-    public IReadOnlyList<int> MissingPositions => [.. Rows.Where(r => r.BaseAmount is null).Select(r => r.Position)];
+    public IReadOnlyList<int> MissingPositions() => [.. Rows.Where(r => r.BaseAmount is null).Select(r => r.Position)];
 
     /// <summary>The pop-up cannot be confirmed.</summary>
     public bool IsBlocked => Rows.Any(r => r.BaseAmount is null || r.IsInvalid);

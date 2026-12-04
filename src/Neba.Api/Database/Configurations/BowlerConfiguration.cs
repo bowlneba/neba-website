@@ -12,7 +12,10 @@ internal sealed class BowlerConfiguration
 
     public void Configure(EntityTypeBuilder<Bowler> builder)
     {
-        builder.ToTable("bowlers", AppDbContext.DefaultSchema);
+        builder.ToTable("bowlers", AppDbContext.DefaultSchema, table =>
+            table.HasCheckConstraint(
+                "ck_bowlers_software_address_status_time",
+                "(software_address_status IS NULL) = (software_address_status_at_utc IS NULL)"));
 
         builder.ConfigureShadowId();
 
@@ -92,5 +95,31 @@ internal sealed class BowlerConfiguration
         builder.Property(bowler => bowler.LegacyAddressText)
             .HasMaxLength(150)
             .IsRequired(false);
+
+        // False is the CLR default, so existing rows fill themselves.
+        builder.Property(bowler => bowler.AddressCannotBeVerified)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        // Null means nothing is outstanding.
+        builder.Property(bowler => bowler.SoftwareAddressStatus)
+            .IsRequired(false);
+
+        builder.Property(bowler => bowler.SoftwareAddressStatusAt)
+            .HasColumnName("software_address_status_at_utc")
+            .IsRequired(false);
+
+        // The normalized Software text a write-back replaced; empty when it was blank. Never displayed or returned.
+        builder.Property(bowler => bowler.SoftwarePreviousAddressText)
+            .HasMaxLength(150)
+            .IsRequired(false);
+
+        // Optimistic concurrency token: PostgreSQL's xmin. Not an int like Series.Version, because the sync writes
+        // every bowler column and every writer (jobs, hand SQL, LINQPad) must move the token. xmin does not change
+        // when only child rows change; nothing edited under this token lives in a child row.
+        builder.Property(bowler => bowler.Version)
+            .HasColumnName("xmin")
+            .HasColumnType("xid")
+            .IsRowVersion();
     }
 }

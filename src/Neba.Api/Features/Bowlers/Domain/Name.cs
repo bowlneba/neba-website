@@ -153,4 +153,10 @@ public sealed record Name
     ///<inheritdoc />
     public override string ToString()
         => ToLegalName();
+
+    /// <summary>Returns the name for staff lists: LastName, FirstName[, Suffix].</summary>
+    public string ToListName()
+        => Suffix is null
+            ? $"{LastName}, {FirstName}"
+            : $"{LastName}, {FirstName}, {Suffix.Value}";
 }

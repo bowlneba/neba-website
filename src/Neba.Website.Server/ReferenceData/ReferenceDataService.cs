@@ -14,6 +14,7 @@ internal sealed class ReferenceDataService(
 {
     // Cached client-side so page visits don't re-fetch static data; the API's own FusionCache layer only saves a network hop, not the round-trip itself.
     private const string UsStatesCacheKey = "neba:website:reference-data:us-states";
+    private const string CanadianProvincesCacheKey = "neba:website:reference-data:canadian-provinces";
     private const string PhoneNumberTypesCacheKey = "neba:website:reference-data:phone-number-types";
     private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(24);
 
@@ -36,6 +37,27 @@ internal sealed class ReferenceDataService(
         cache.Set(UsStatesCacheKey, states, CacheDuration);
 
         return states;
+    }
+
+    public async Task<ErrorOr<List<CanadianProvinceResponse>>> GetCanadianProvincesAsync(CancellationToken ct = default)
+    {
+        if (cache.TryGetValue(CanadianProvincesCacheKey, out List<CanadianProvinceResponse>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var result = await executor.ExecuteAsync(
+            "ReferenceDataApi",
+            nameof(GetCanadianProvincesAsync),
+            referenceDataApi.ListCanadianProvincesAsync,
+            ct);
+
+        if (result.IsError) return result.Errors;
+
+        var provinces = result.Value.Items.ToList();
+        cache.Set(CanadianProvincesCacheKey, provinces, CacheDuration);
+
+        return provinces;
     }
 
     public async Task<ErrorOr<List<PhoneNumberTypeResponse>>> GetPhoneNumberTypesAsync(CancellationToken ct = default)

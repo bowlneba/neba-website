@@ -48,7 +48,12 @@ internal static class SecurityRoleSeeder
 
             Permissions.ViewBackgroundJobsDashboard,
 
-            Permissions.RefreshDocument
+            Permissions.RefreshDocument,
+
+            Permissions.ViewBowlerAddresses,
+            Permissions.VerifyBowlerAddresses,
+            Permissions.ViewBowlingCenters,
+            Permissions.VerifyBowlingCenterAddress
         ],
 
         [Roles.Manager] =
@@ -74,7 +79,12 @@ internal static class SecurityRoleSeeder
             Permissions.EditSeriesLogo,
             Permissions.MakeStageOfficial,
             Permissions.ManagePayouts,
-            Permissions.ManageFinale
+            Permissions.ManageFinale,
+
+            Permissions.ViewBowlerAddresses,
+            Permissions.VerifyBowlerAddresses,
+            Permissions.ViewBowlingCenters,
+            Permissions.VerifyBowlingCenterAddress
         ],
 
         [Roles.TournamentDirector] =
@@ -86,7 +96,10 @@ internal static class SecurityRoleSeeder
             Permissions.ManageTournamentStatus,
 
             Permissions.MakeStageOfficial,
-            Permissions.ManageFinale
+            Permissions.ManageFinale,
+
+            Permissions.ViewBowlerAddresses,
+            Permissions.VerifyBowlerAddresses
         ],
 
         [Roles.Journalist] =

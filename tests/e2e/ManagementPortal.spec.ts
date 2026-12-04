@@ -1,9 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
+import { MOCK_ADDRESS_PORTAL_BOWLER_ID, MOCK_ADDRESS_VIEW_BOWLER_ID, MOCK_CENTER_OPEN, perProjectBowlerId } from './mock-api/mock-api-server';
 
-// The two sample modules, which exist in Development only, stand in for real ones until #303.
-const PEOPLE = 'System.GetUsers';
-const TAX = 'BackgroundJobs.ViewDashboard';
+// Home's lines and counts are asserted in ManagementPortalHome.spec.ts, which holds the counts lock.
+const ADDRESSES = 'Bowlers.ViewAddresses';
+const VERIFY = 'Bowlers.VerifyAddresses';
+const CENTERS = 'BowlingCenters.ViewCenters';
+const ADDRESSES_PAGE = '/management/bowlers/addresses';
+const CENTERS_PAGE = '/management/bowling-centers';
 
 async function signIn(page: Page, ...permissions: string[]): Promise<void> {
   await page.request.post(`/__test/login?permissions=${permissions.join(',')}`);
@@ -29,7 +33,7 @@ test.describe('Management Portal entry', () => {
     test.use({ viewport: { width: 1200, height: 800 } });
 
     test('the account menu links to the portal for someone with a module', async ({ page }) => {
-      await signIn(page, PEOPLE);
+      await signIn(page, ADDRESSES);
       await page.goto('/');
 
       await page.getByRole('button', { name: 'Account menu' }).hover();
@@ -53,7 +57,7 @@ test.describe('Management Portal entry', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test('the navigation menu links to the portal for someone with a module', async ({ page }) => {
-      await signIn(page, PEOPLE);
+      await signIn(page, CENTERS);
       await gotoInteractive(page, '/about');
 
       await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
@@ -75,15 +79,15 @@ test.describe('Management Portal entry', () => {
   });
 
   test('a signed-out person goes to login, and Cancel there leaves for the public home page', async ({ page }) => {
-    await page.goto('/management/samples/people');
+    await page.goto(ADDRESSES_PAGE);
 
-    await expect(page).toHaveURL('/account/login?ReturnUrl=%2Fmanagement%2Fsamples%2Fpeople');
+    await expect(page).toHaveURL('/account/login?ReturnUrl=%2Fmanagement%2Fbowlers%2Faddresses');
     await page.getByRole('link', { name: 'Cancel' }).click();
     await expect(page).toHaveURL('/');
   });
 
   test('Back to BowlNEBA returns to the public site', async ({ page }) => {
-    await signIn(page, PEOPLE);
+    await signIn(page, ADDRESSES);
     await page.goto('/management');
 
     await page.getByRole('link', { name: 'Back to BowlNEBA' }).click();
@@ -93,7 +97,7 @@ test.describe('Management Portal entry', () => {
   });
 
   test('the browser Back button does not bring the portal back after sign-out', async ({ page }) => {
-    await signIn(page, PEOPLE);
+    await signIn(page, ADDRESSES);
     await page.goto('/management');
     await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible();
     await page.goto('/about');
@@ -105,41 +109,40 @@ test.describe('Management Portal entry', () => {
   });
 });
 
+// The centers page does not rewrite its own address, so the address assertion holds.
 test('the skip link moves focus to the main content and stays on the page', async ({ page }) => {
-  await signIn(page, PEOPLE);
-  await gotoInteractive(page, '/management/samples/people');
+  await signIn(page, CENTERS);
+  await gotoInteractive(page, CENTERS_PAGE);
 
   await page.locator('a.skip-link').focus();
   await page.keyboard.press('Enter');
 
   await expect(page.locator('#main-content')).toBeFocused();
-  await expect(page).toHaveURL('/management/samples/people');
+  await expect(page).toHaveURL(CENTERS_PAGE);
 });
 
 test.describe('Management Portal access', () => {
   test('someone with one module sees that module only', async ({ page }) => {
-    await signIn(page, PEOPLE);
+    await signIn(page, ADDRESSES);
     await gotoInteractive(page, '/management');
 
-    await expect(page.getByRole('link', { name: /3\s*sample people need verification/ })).toBeVisible();
-    await expect(page.getByText('sample thing keeps')).toHaveCount(0);
     await showMenu(page);
-    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Sample people/]);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Addresses/]);
+    await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Bowlers']);
+    await expect(menu(page).locator('hr')).toHaveCount(0);
   });
 
-  test('someone with both modules sees both, and Home opens the filtered list', async ({ page }) => {
-    await signIn(page, PEOPLE, TAX);
+  test('someone with both modules sees both, the second below a line with no heading', async ({ page }) => {
+    await signIn(page, ADDRESSES, CENTERS);
     await gotoInteractive(page, '/management');
 
-    await expect(page.getByRole('link', { name: /1\s*sample thing keeps the year from being ready/ })).toBeVisible();
-    await expect(page.getByText('sample matches failed')).toHaveCount(0);
-    await page.getByRole('link', { name: /sample people need verification/ }).click();
-
-    await expect(page).toHaveURL('/management/samples/people?status=unverified');
-    await expect(page.locator('table tbody tr')).toHaveCount(3);
+    await showMenu(page);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Addresses/, /Bowling Centers/]);
+    await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Bowlers']);
+    await expect(menu(page).locator('hr')).toHaveCount(1);
   });
 
-  for (const address of ['/management', '/management/samples/people', '/management/nothing-here']) {
+  for (const address of ['/management', ADDRESSES_PAGE, `${CENTERS_PAGE}/${MOCK_CENTER_OPEN}`, '/management/nothing-here']) {
     test(`someone with no module is refused at ${address}`, async ({ page }) => {
       await signIn(page, 'News.CreateArticle');
 
@@ -162,7 +165,7 @@ test.describe('Management Portal access', () => {
   });
 
   test('only portal pages ask search engines to stay away', async ({ page }) => {
-    await signIn(page, PEOPLE);
+    await signIn(page, ADDRESSES);
 
     await page.goto('/management');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
@@ -170,9 +173,9 @@ test.describe('Management Portal access', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   });
 
-  for (const address of ['/management/samples/tax', '/management/nothing-here']) {
+  for (const address of [CENTERS_PAGE, '/management/bowlers', '/management/nothing-here']) {
     test(`someone with another module is refused at ${address} and keeps their menu`, async ({ page }) => {
-      await signIn(page, PEOPLE);
+      await signIn(page, ADDRESSES);
 
       const response = await page.goto(address);
 
@@ -183,41 +186,52 @@ test.describe('Management Portal access', () => {
   }
 
   test('a link inside the portal to a refused page shows the no-access page', async ({ page }) => {
-    await signIn(page, PEOPLE, TAX);
-    await gotoInteractive(page, '/management/samples/people');
-    await signIn(page, PEOPLE);
+    await signIn(page, ADDRESSES, CENTERS);
+    await gotoInteractive(page, '/management');
+    await signIn(page, ADDRESSES);
 
     await showMenu(page);
-    await menu(page).getByRole('link', { name: 'Sample tax' }).click();
+    await menu(page).getByRole('link', { name: 'Bowling Centers' }).click();
 
-    await expectNoAccess(page, '/management/samples/tax');
+    await expectNoAccess(page, CENTERS_PAGE);
     await showMenu(page);
-    await expect(menu(page).getByRole('link', { name: 'Sample tax' })).toHaveCount(0);
+    await expect(menu(page).getByRole('link', { name: 'Bowling Centers' })).toHaveCount(0);
   });
 
-  test('a person who may view but not act sees the data and no action', async ({ page }) => {
-    await signIn(page, TAX);
-    await page.goto('/management/samples/tax');
+  test('a person who may view but not verify a bowler sees the data and no action', async ({ page }) => {
+    await signIn(page, ADDRESSES);
+    await gotoInteractive(page, `${ADDRESSES_PAGE}?filter=all&bowler=${MOCK_ADDRESS_VIEW_BOWLER_ID}`);
 
-    await expect(page.getByText('The sample year is open.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Mark the year complete' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Viewer, Val', level: 2 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Look up' })).toHaveCount(0);
   });
 
-  test('a blocked action can be reached, says why, and works once nothing blocks it', async ({ page }) => {
-    await signIn(page, TAX, 'Cache.Clear');
-    await gotoInteractive(page, '/management/samples/tax');
-    const action = page.getByRole('button', { name: 'Mark the year complete' });
+  test('a person who may view but not verify a center sees the data and no action', async ({ page }) => {
+    await signIn(page, CENTERS);
+    await gotoInteractive(page, `${CENTERS_PAGE}/${MOCK_CENTER_OPEN}`);
 
-    await action.focus();
-    await expect(action).toBeFocused();
-    await expect(action).toHaveAccessibleDescription('The sample payouts are not settled.');
+    await expect(page.getByRole('heading', { name: 'Birchwood Lanes', level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Check address' })).toHaveCount(0);
+  });
+
+  test('a blocked action can be reached, says why, and works once nothing blocks it', async ({ page }, testInfo) => {
+    const id = perProjectBowlerId(MOCK_ADDRESS_PORTAL_BOWLER_ID, testInfo.project.name);
+    await page.request.post(`http://localhost:5151/__mock/addresses/reset?id=${id}`);
+    await signIn(page, ADDRESSES, VERIFY);
+    await gotoInteractive(page, `${ADDRESSES_PAGE}?filter=unverified&bowler=${id}`);
+    await page.getByRole('button', { name: 'Look up' }).click();
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+
+    await save.focus();
+    await expect(save).toBeFocused();
+    await expect(save).toHaveAccessibleDescription('Choose a match, or keep what you typed.');
     await page.keyboard.press('Enter');
-    await expect(page.getByText('The sample year is open.')).toBeVisible();
+    await expect(page.getByText('Address saved')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Settle the payouts' }).click();
-    await expect(action).not.toHaveAttribute('aria-disabled', 'true');
-    await action.click();
-    await expect(page.getByText('The sample year is complete.')).toBeVisible();
+    await page.getByRole('radio').first().check();
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    await save.click();
+    await expect(page.getByText('Address saved', { exact: true })).toBeVisible();
   });
 });
 
@@ -225,7 +239,7 @@ test.describe('Management Portal drawer', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test.beforeEach(async ({ page }) => {
-    await signIn(page, PEOPLE, TAX);
+    await signIn(page, ADDRESSES, CENTERS);
     await gotoInteractive(page, '/management');
   });
 
@@ -244,9 +258,9 @@ test.describe('Management Portal drawer', () => {
 
   test('closes after choosing a page', async ({ page }) => {
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await menu(page).getByRole('link', { name: 'Sample people' }).click();
+    await menu(page).getByRole('link', { name: 'Bowling Centers' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Sample people', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bowling Centers', level: 1 })).toBeVisible();
     await expect(page.locator('#management-menu')).not.toBeInViewport();
     await expect(page.locator('main')).not.toHaveAttribute('inert');
   });

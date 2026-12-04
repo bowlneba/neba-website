@@ -226,7 +226,8 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
 
     private BowlerMembershipWeeklySyncJob CreateJob(
         FakeLogger<BowlerMembershipWeeklySyncJob>? logger = null,
-        List<DiscordAlert>? alerts = null)
+        List<DiscordAlert>? alerts = null,
+        AppDbContext? dbContext = null)
     {
         var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
         notifier
@@ -235,7 +236,7 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
             .Returns(Task.CompletedTask);
 
         return new BowlerMembershipWeeklySyncJob(
-            _dbContext,
+            dbContext ?? _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             notifier.Object,
@@ -350,6 +351,36 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
         bowler.Name.LastName.ShouldBe("Jones");
         bowler.Memberships.ShouldHaveSingleItem().LegacyId.ShouldBe(1);
         (await cache.GetOrSetAsync("membership-weekly-bowlers", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
+    [Fact(DisplayName = "SyncAsync should add a membership to a bowler changed on the website without writing the bowler")]
+    public async Task SyncAsync_ShouldAddMembership_WhenBowlerRowChangesBeforeSave()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteBowlerAsync(1);
+        var bowlerId = await _dbContext.Set<Bowler>().Select(bowler => bowler.Id).SingleAsync(ct);
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyMembershipAsync(1, Since.AddDays(1));
+        uint touchedVersion = 0;
+        var interceptor = new ConflictInjectingInterceptor(async token =>
+        {
+            await ConflictInjectingInterceptor.TouchBowlerAsync(fixture.ConnectionString, bowlerId, token);
+            await using var reader = fixture.CreateDbContext();
+            touchedVersion = await reader.Set<Bowler>().Select(bowler => bowler.Version).SingleAsync(token);
+        });
+        await using var context = fixture.CreateDbContext(interceptor);
+        var alerts = new List<DiscordAlert>();
+        var job = CreateJob(alerts: alerts, dbContext: context);
+
+        // Act
+        await job.SyncAsync(Since, ct);
+
+        // Assert
+        interceptor.Injected.ShouldBe(1);
+        alerts.ShouldBeEmpty();
+        (await WebsiteLegacyIdsAsync()).ShouldBe([1]);
+        (await _dbContext.Set<Bowler>().AsNoTracking().Select(bowler => bowler.Version).SingleAsync(ct)).ShouldBe(touchedVersion);
     }
 
     [Fact(DisplayName = "SyncAsync should update a membership that differs and leave one that matches, evicting nothing")]

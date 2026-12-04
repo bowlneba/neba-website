@@ -1,0 +1,21 @@
+.address-fields {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.625rem;
+    align-items: start;
+}
+
+.address-field { grid-column: span 2; }
+.address-field-wide { grid-column: span 4; }
+.address-field-half { grid-column: span 3; }
+.address-fields-no-country .address-field-half { grid-column: span 2; }
+
+.address-warning {
+    display: block;
+    font-size: 0.8125rem;
+    color: #b45309;
+}
+
+@media (max-width: 900px) {
+    .address-fields .address-field { grid-column: span 6; }
+}

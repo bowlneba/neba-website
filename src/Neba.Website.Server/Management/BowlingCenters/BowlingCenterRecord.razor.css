@@ -1,0 +1,14 @@
+.record-back { margin-bottom: 0.5rem; }
+.record { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.125rem; align-items: start; }
+.record-main { display: grid; gap: 1.125rem; }
+.record h2 { margin: 0; font: 700 1.0625rem/1.2 var(--neba-font-display); }
+.record-top { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+.record-address { margin: 0.625rem 0 0.75rem; font-size: 1rem; line-height: 1.5; }
+.record-lanes { margin-top: 0.5rem; font-size: 0.875rem; }
+.record-facts dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5625rem 0.875rem; margin: 0.75rem 0 0; font-size: 0.875rem; }
+.record-facts dt { color: var(--neba-text-muted); }
+.record-facts dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+
+@media (max-width: 1000px) {
+    .record { grid-template-columns: minmax(0, 1fr); }
+}

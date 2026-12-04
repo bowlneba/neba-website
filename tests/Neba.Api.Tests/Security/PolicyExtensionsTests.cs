@@ -224,6 +224,39 @@ public sealed class PolicyExtensionsTests
         policy.ShouldBeNull();
     }
 
+    [Theory(DisplayName = "AddNebaPolicies should let only a caller with a verify permission look addresses up")]
+    [InlineData("Bowlers.VerifyAddresses", true, TestDisplayName = "Verify bowler addresses")]
+    [InlineData("BowlingCenters.VerifyAddress", true, TestDisplayName = "Verify a center address")]
+    [InlineData("Bowlers.ViewAddresses", false, TestDisplayName = "View bowler addresses only")]
+    [InlineData("BowlingCenters.ViewCenters", false, TestDisplayName = "View bowling centers only")]
+    public async Task AddNebaPolicies_ShouldGateAddressLookup(string permission, bool succeeds)
+    {
+        // Arrange
+        var provider = BuildAuthorizationServiceProvider();
+        var authorizationService = provider.GetRequiredService<IAuthorizationService>();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(Permissions.ClaimType, permission)]));
+
+        // Act
+        var result = await authorizationService.AuthorizeAsync(principal, Permissions.CanLookUpAddressesPolicyName);
+
+        // Assert
+        result.Succeeded.ShouldBe(succeeds);
+    }
+
+    [Fact(DisplayName = "AddNebaPolicies should not register the website-only management portal policy")]
+    public async Task AddNebaPolicies_ShouldNotRegisterThePortalPolicy()
+    {
+        // Arrange
+        var provider = BuildAuthorizationServiceProvider();
+        var policies = provider.GetRequiredService<IAuthorizationPolicyProvider>();
+
+        // Act
+        var policy = await policies.GetPolicyAsync("CanAccessManagementPortal");
+
+        // Assert
+        policy.ShouldBeNull();
+    }
+
     private static ServiceProvider BuildAuthorizationServiceProvider()
     {
         var services = new ServiceCollection();

@@ -33,6 +33,7 @@ public sealed class BowlerColumnClassificationTests
     [InlineData("longitude", TestDisplayName = "longitude")]
     [InlineData("email_address", TestDisplayName = "email_address")]
     [InlineData("legacy_address_text", TestDisplayName = "legacy_address_text")]
+    [InlineData("software_previous_address_text", TestDisplayName = "software_previous_address_text")]
     public void For_ShouldClassifyBowlerContactColumn_AsPersonal(string column)
     {
         // Arrange
@@ -56,5 +57,21 @@ public sealed class BowlerColumnClassificationTests
         // Assert
         columns.ShouldContainKey("is_deceased");
         columns["is_deceased"].ShouldBe(AuditSensitivity.Private);
+    }
+
+    [Theory(DisplayName = "Each bowler verification and send state column should be Public")]
+    [InlineData("address_cannot_be_verified", TestDisplayName = "address_cannot_be_verified")]
+    [InlineData("software_address_status", TestDisplayName = "software_address_status")]
+    [InlineData("software_address_status_at_utc", TestDisplayName = "software_address_status_at_utc")]
+    public void For_ShouldClassifyBowlerAddressStateColumn_AsPublic(string column)
+    {
+        // Arrange
+
+        // Act
+        var columns = BowlerColumns();
+
+        // Assert
+        columns.ShouldContainKey(column);
+        columns[column].ShouldBe(AuditSensitivity.Public);
     }
 }

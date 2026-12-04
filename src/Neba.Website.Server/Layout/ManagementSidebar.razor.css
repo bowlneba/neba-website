@@ -56,3 +56,9 @@
     outline: 2px solid var(--neba-gold);
     outline-offset: 2px;
 }
+
+.side-divider {
+    margin: 0.875rem 0.625rem;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.24);
+}

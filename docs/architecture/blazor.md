@@ -252,6 +252,8 @@ Two complementary notification mechanisms:
 
 ## Loading States
 
+For a skeleton in place of a list or panel, use `Components/DelayedSkeleton.razor`: it does the delay and the minimum display time.
+
 ### Requirements
 
 Loading indicators should:

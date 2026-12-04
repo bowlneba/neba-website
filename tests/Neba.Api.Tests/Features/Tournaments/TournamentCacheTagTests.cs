@@ -24,6 +24,19 @@ public sealed class TournamentCacheTagTests
         detail.Tags.ShouldContain(CacheDescriptors.Tournaments.Tag);
     }
 
+    // A bowling center address save clears this tag so the new city and state show on the tournament pages.
+    [Fact(DisplayName = "The cached tournament list and detail should both carry the bowling centers tag")]
+    public void TournamentReads_ShouldCarryTheBowlingCentersTag()
+    {
+        // Arrange & Act
+        var list = CacheDescriptors.Tournaments.ListForSeason(SeasonId.New(), callerIsAuthenticated: false, callerHasTournamentManagementPermission: false);
+        var detail = CacheDescriptors.Tournaments.TournamentDetail(TournamentId.New(), callerIsAuthenticated: true, callerHasTournamentManagementPermission: true);
+
+        // Assert
+        list.Tags.ShouldContain("neba:bowling-centers");
+        detail.Tags.ShouldContain("neba:bowling-centers");
+    }
+
     [Fact(DisplayName = "The eligible-bowlers descriptor should carry the tags the results sync, delete, edit and bowler evictions clear")]
     public void EligibleBowlers_ShouldCarryEvictionTags_WhenBuilt()
     {

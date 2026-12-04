@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Contracts.AddressLookups;
 using Neba.Api.Contracts.Awards;
 using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.BowlingCenters;
@@ -41,7 +42,8 @@ internal static class ApiServicesConfiguration
         ),
         // ApiException/ApiExceptionBase carry the live request (Authorization header) and response
         // (Set-Cookie header, body) — logging/OTel export can serialize these via reflection, so scrub
-        // them before the exception propagates to ApiExecutor's logging/telemetry path.
+        // them before the exception propagates to ApiExecutor's logging/telemetry path. Bodies from address
+        // paths go too, so no address reaches a log or trace.
         MaxExceptionContentLength = 2048,
         ExceptionRedactor = exception =>
         {
@@ -50,9 +52,57 @@ internal static class ApiServicesConfiguration
             if (exception is ApiException apiException)
             {
                 apiException.Headers.Remove("Set-Cookie");
+
+                if (CarriesAddresses(apiException.RequestMessage.RequestUri) && !IsClientProblem(apiException))
+                {
+                    ClearBody(apiException);
+                }
             }
         }
     };
+
+    // Responses from these paths can hold addresses. The public /bowling-centers list is not one of them.
+    private static bool CarriesAddresses(Uri? uri)
+    {
+        if (uri is null)
+        {
+            return false;
+        }
+
+        var path = uri.AbsolutePath;
+
+        return path.Equals("/bowlers", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/bowlers/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/address-lookups", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/bowling-centers/records", StringComparison.OrdinalIgnoreCase)
+            || (path.StartsWith("/bowling-centers/", StringComparison.OrdinalIgnoreCase)
+                && path.EndsWith("/address", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ApiExecutor reads these for the reason of a 422 or 409, and the API's messages never repeat an address.
+    private static bool IsClientProblem(ApiException exception)
+        => (int)exception.StatusCode is >= 400 and < 500
+            && string.Equals(
+                exception.ContentHeaders?.ContentType?.MediaType, "application/problem+json", StringComparison.OrdinalIgnoreCase);
+
+    private static void ClearBody(ApiException exception)
+    {
+        exception.Content = null;
+
+        // Refit also keeps a parsed copy of a problem details body.
+        if (exception is ValidationApiException { Content: { } problem })
+        {
+            problem.Detail = null;
+            problem.Title = null;
+            problem.Instance = null;
+            problem.Errors.Clear();
+            problem.Extensions.Clear();
+        }
+    }
+
+    // A save or a send that timed out may have succeeded, so only safe methods retry.
+    private static void DisableUnsafeRetries(HttpStandardResilienceOptions options)
+        => options.Retry.DisableForUnsafeHttpMethods();
 
     extension(IServiceCollection services)
     {
@@ -89,7 +139,7 @@ internal static class ApiServicesConfiguration
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
             });
             services.RegisterApiEndpoint<INewsApi>();
-            services.RegisterApiEndpoint<IBowlingCentersApi>();
+            services.RegisterApiEndpoint<IBowlingCentersApi>(resilience: DisableUnsafeRetries);
             services.RegisterApiEndpoint<IHallOfFameApi>();
             services.RegisterApiEndpoint<IOilPatternsApi>();
             services.RegisterApiEndpoint<IAwardsApi>();
@@ -98,7 +148,16 @@ internal static class ApiServicesConfiguration
             services.RegisterApiEndpoint<ISponsorsApi>();
             services.RegisterApiEndpoint<IStatsApi>();
             services.RegisterApiEndpoint<ITournamentsApi>();
-            services.RegisterApiEndpoint<IBowlersApi>();
+            services.RegisterApiEndpoint<IBowlersApi>(resilience: DisableUnsafeRetries);
+            services.RegisterApiEndpoint<IAddressLookupsApi>(resilience: options =>
+            {
+                // The API gives the map service about 10 seconds, so wait longer than that.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(15);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(20);
+                // Circuit breaker sampling duration must be at least double the attempt timeout.
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(40);
+                DisableUnsafeRetries(options);
+            });
             services.RegisterApiEndpoint<ISeriesApi>();
             services.RegisterApiEndpoint<ISecurityApi>();
             services.RegisterApiEndpoint<ICacheApi>();
@@ -121,6 +180,11 @@ internal static class ApiServicesConfiguration
 
             if (resilience is not null)
             {
+                // AddServiceDefaults already gave this client the standard handler. A second one stacks on it and the
+                // outer one keeps its own timeouts and retries, so replace it. The API is marked experimental.
+#pragma warning disable EXTEXP0001
+                builder.RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
                 builder.AddStandardResilienceHandler(resilience);
             }
         }

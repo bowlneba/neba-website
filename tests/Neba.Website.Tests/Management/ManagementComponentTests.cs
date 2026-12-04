@@ -65,6 +65,42 @@ public sealed class ManagementComponentTests : IDisposable
         cut.Find($"#{button.GetAttribute("aria-describedby")}").TextContent.ShouldBe("2026 is not ready.");
     }
 
+    [Fact(DisplayName = "BlockableButton should ignore clicks while busy, and say it is busy")]
+    public async Task BlockableButton_ShouldNotAct_WhenBusy()
+    {
+        // Arrange
+        var clicks = 0;
+        var cut = _ctx.Render<BlockableButton>(parameters => parameters
+            .Add(p => p.IsBusy, true)
+            .Add(p => p.OnClick, () => clicks++)
+            .AddChildContent("Try again"));
+
+        // Act
+        await cut.Find("button").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        var button = cut.Find("button");
+        clicks.ShouldBe(0);
+        button.GetAttribute("aria-busy").ShouldBe("true");
+        button.HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "BlockableButton should use the classes it is given in place of the primary one")]
+    public void BlockableButton_ShouldReplacePrimaryClass_WhenClassIsGiven()
+    {
+        // Arrange
+        // Act
+        var cut = _ctx.Render<BlockableButton>(parameters => parameters
+            .Add(p => p.ButtonClass, "neba-btn-secondary")
+            .Add(p => p.OnClick, () => { })
+            .AddChildContent("Try again"));
+
+        // Assert
+        var button = cut.Find("button");
+        button.ClassList.ShouldContain("neba-btn-secondary");
+        button.ClassList.ShouldNotContain("neba-btn-primary");
+    }
+
     [Fact(DisplayName = "BlockableButton should give each button its own reason id")]
     public void BlockableButton_ShouldHaveUniqueReasonId_WhenSeveralAreBlocked()
     {

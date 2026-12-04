@@ -1,0 +1,20 @@
+.addresses {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    min-height: 620px;
+}
+
+.addresses-list {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-right: 1px solid var(--neba-border);
+}
+
+.addresses-work { padding: 1rem 1.125rem; }
+.addresses-work-inner { max-width: 700px; }
+
+@media (max-width: 900px) {
+    .addresses { grid-template-columns: minmax(0, 1fr); }
+    .addresses-list { border-right: 0; border-bottom: 1px solid var(--neba-border); }
+}

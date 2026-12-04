@@ -45,6 +45,24 @@ public sealed class PiiVaultAccessTests
         holdingRoles.ShouldBe(["api"]);
     }
 
+    [Theory(DisplayName = "The Software write login should be stored in the PII vault only when publishing")]
+    [InlineData("Legacy--WriteUsername", TestDisplayName = "User")]
+    [InlineData("Legacy--WritePassword", TestDisplayName = "Password")]
+    public async Task AppModel_ShouldStoreTheWriteLoginInThePiiVault_WhenPublishing(string secretName)
+    {
+        // Arrange
+        await using var builder = await BuildPublishModelAsync();
+
+        // Act
+        var vaults = builder.Resources.OfType<AzureKeyVaultSecretResource>()
+            .Where(s => s.SecretName == secretName)
+            .Select(s => s.Parent.Name)
+            .ToList();
+
+        // Assert
+        vaults.ShouldBe([PiiVault]);
+    }
+
     [Fact(DisplayName = "Use of the PII vault should be audited when publishing")]
     public async Task AppModel_ShouldAuditThePiiVault_WhenPublishing()
     {

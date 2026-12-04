@@ -58,6 +58,9 @@ jobs:
       - name: Test check-ssn-passphrase.sh
         run: .github/scripts/check-ssn-passphrase.test.sh
 
+      - name: Test block-secrets.sh
+        run: scripts/block-secrets.test.sh
+
   format-check:
     name: Code Format Check
     runs-on: ubuntu-latest

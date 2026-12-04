@@ -169,27 +169,43 @@ internal sealed class BowlerWeeklySyncJob(
 
         foreach (var pending in chunk)
         {
-            var row = pending.Row;
+            results.Add(await SaveRowAsync(pending, ct));
+        }
 
+        return results;
+    }
+
+    // A row changed on the website while it was being applied is reloaded and applied once more: the clash says
+    // nothing about the Software's data, so it must not reach the "fix it in the Software" alert.
+    private async Task<Applied> SaveRowAsync(PendingRow pending, CancellationToken ct)
+    {
+        var row = pending.Row;
+        var retried = false;
+
+        while (true)
+        {
             try
             {
                 var outcome = (await ApplyAsync([pending], ct)).Single();
                 await db.SaveChangesAsync(ct);
-                results.Add(outcome);
+                return outcome;
+            }
+            catch (DbUpdateConcurrencyException exception) when (!retried)
+            {
+                retried = true;
+                logger.LogBowlerWeeklySyncRowConflict(exception, row.Id);
             }
             catch (DbUpdateException exception)
             {
                 logger.LogBowlerWeeklySyncRowSaveFailed(exception, row.Id);
-                results.Add(new Applied(row, Outcome.Failed, []));
                 await TrySaveDeceasedMarkAsync(row, ct);
+                return new Applied(row, Outcome.Failed, []);
             }
             finally
             {
                 db.ChangeTracker.Clear();
             }
         }
-
-        return results;
     }
 
     // The row is already counted as failed; a rejected mark must not stop the rows after it.
@@ -212,7 +228,42 @@ internal sealed class BowlerWeeklySyncJob(
             .Where(bowler => legacyIds.Contains(bowler.LegacyId))
             .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, ct);
 
-        return [.. chunk.Select(pending => Apply(pending, existingByLegacyId.GetValueOrDefault(pending.Row.Id)))];
+        var applied = new List<Applied>(chunk.Length);
+
+        foreach (var pending in chunk)
+        {
+            var existing = existingByLegacyId.GetValueOrDefault(pending.Row.Id);
+            applied.Add(Apply(await RefreshAsync(pending, existing, ct), existing));
+        }
+
+        return applied;
+    }
+
+    // The rows are all read before any is applied, so an address sent in between makes its row look like the replaced
+    // address came back. Read that row again: only the Software's present value says whether it did.
+    private async Task<PendingRow> RefreshAsync(PendingRow pending, Bowler? existing, CancellationToken ct)
+    {
+        if (pending.MarkOnly || existing is null || !LegacyBowlerMapping.ShowsReplacedAddress(existing, pending.Row))
+        {
+            return pending;
+        }
+
+        const string sql = $"""
+            SELECT
+                {LegacyBowlerRow.SelectColumns}
+            FROM
+                Bowlers
+            WHERE
+                Id = @Id
+            """;
+
+        // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
+#pragma warning disable DAP005
+        var current = await legacyConnection.QuerySingleOrDefaultAsync<LegacyBowlerRow>(
+            new CommandDefinition(sql, new { pending.Row.Id }, cancellationToken: ct));
+#pragma warning restore DAP005
+
+        return current is null ? pending : pending with { Row = current };
     }
 
     private Applied Apply(PendingRow pending, Bowler? existing)
@@ -298,4 +349,9 @@ internal static partial class BowlerWeeklySyncJobLogMessages
         Level = LogLevel.Error,
         Message = "Weekly sync could not save legacy bowler {LegacyBowlerId}.")]
     public static partial void LogBowlerWeeklySyncRowSaveFailed(this ILogger<BowlerWeeklySyncJob> logger, Exception exception, int legacyBowlerId);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Legacy bowler {LegacyBowlerId} changed on the website during the weekly sync; reloading and applying it again.")]
+    public static partial void LogBowlerWeeklySyncRowConflict(this ILogger<BowlerWeeklySyncJob> logger, Exception exception, int legacyBowlerId);
 }

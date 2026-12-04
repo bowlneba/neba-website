@@ -1,0 +1,6 @@
+.panel-head { display: flex; flex-wrap: wrap; gap: 0.625rem; align-items: center; }
+.panel-head h2 { margin: 0; font: 700 1.0625rem/1.2 var(--neba-font-display); }
+.panel-now { margin: 0.25rem 0 1rem; }
+.panel-line { margin: 0 0 1rem; }
+.panel-found { margin-top: 1.125rem; }
+.panel-lock { min-width: 0; margin: 0; padding: 0; border: 0; }

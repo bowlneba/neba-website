@@ -19,7 +19,14 @@
 
         @foreach (var group in _groups)
         {
-            <h2 class="side-group">@group.Key</h2>
+            if (group.Key is null)
+            {
+                <hr class="side-divider" />
+            }
+            else
+            {
+                <h2 class="side-group">@group.Key</h2>
+            }
 
             @foreach (var module in group)
             {
@@ -33,7 +40,7 @@
 </nav>
 
 @code {
-    private IReadOnlyCollection<IGrouping<string, ManagementModule>> _groups = [];
+    private IReadOnlyCollection<IGrouping<string?, ManagementModule>> _groups = [];
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }

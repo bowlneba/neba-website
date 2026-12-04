@@ -288,6 +288,41 @@ public sealed class Permissions
 
     #endregion
 
+    /// <summary>
+    /// Permission to see bowler addresses and their counts. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions ViewBowlerAddresses = new("Bowlers.ViewAddresses", "View Bowler Addresses");
+
+    /// <summary>
+    /// Permission to look up and save a bowler's address, and to send one to the management software again.
+    /// Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions VerifyBowlerAddresses = new("Bowlers.VerifyAddresses", "Verify Bowler Addresses");
+
+    /// <summary>
+    /// Permission to see the staff bowling center pages. Held by Admin, Webmaster and Manager.
+    /// </summary>
+    public static readonly Permissions ViewBowlingCenters = new("BowlingCenters.ViewCenters", "View Bowling Center Records");
+
+    /// <summary>
+    /// Permission to check and save a bowling center's address. Held by Admin, Webmaster and Manager.
+    /// </summary>
+    public static readonly Permissions VerifyBowlingCenterAddress = new("BowlingCenters.VerifyAddress", "Verify Bowling Center Address");
+
+    /// <summary>
+    /// Permissions that let a caller look an address up.
+    /// </summary>
+    public static readonly IReadOnlyCollection<Permissions> AddressLookupPermissions =
+    [
+        VerifyBowlerAddresses,
+        VerifyBowlingCenterAddress
+    ];
+
+    /// <summary>
+    /// Policy name satisfied when the caller holds any permission in <see cref="AddressLookupPermissions"/>.
+    /// </summary>
+    public const string CanLookUpAddressesPolicyName = "CanLookUpAddresses";
+
     private Permissions(string key, string name)
         : base(name, key)
     { }

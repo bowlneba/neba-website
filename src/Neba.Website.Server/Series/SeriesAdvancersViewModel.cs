@@ -46,7 +46,7 @@ public sealed record SeriesAdvancersViewModel(IReadOnlyList<StageAdvancersViewMo
     public IReadOnlyList<SeriesPrizeViewModel> PrizeFund { get; init; } = [];
 
     /// <summary>The Placement Round's standings; empty until it is Official.</summary>
-    public IReadOnlyList<SeriesStandingViewModel> Standings
+    public IReadOnlyList<SeriesStandingViewModel> Standings()
         => [.. Stages.Where(s => s.Kind == StageKinds.Placement)
             .SelectMany(s => s.Advancers)
             .Select(a => new SeriesStandingViewModel(

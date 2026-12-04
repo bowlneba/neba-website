@@ -56,7 +56,7 @@ internal sealed class CreateUserEndpoint(Messaging.ICommandHandler<CreateUserCom
             PhoneNumber = req.User.PhoneNumber,
             AddedPermissions = req.User.AddedPermissions,
             RemovedPermissions = req.User.RemovedPermissions,
-            CallerPermissions = User.CallerPermissions
+            CallerPermissions = User.CallerPermissions()
         };
 
         var result = await _commandHandler.HandleAsync(command, ct);

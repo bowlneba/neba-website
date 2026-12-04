@@ -611,4 +611,264 @@ public sealed class LegacyBowlerMappingTests
         second.Changed.ShouldBeFalse();
         bowler.Address!.Region.ShouldBe("CT");
     }
+
+    private const string WebsiteText = "123 MAIN ST, HARTFORD, CT 06103";
+    private const string OtherText = "456 ELM ST, HARTFORD, CT 06103";
+
+    private static LegacyBowlerRow ElmRow() => LegacyBowlerRowFactory.Create(street: "456 Elm St", email: string.Empty);
+
+    // A website address the software has not caught up with: it still shows the older text, which is the one last synced.
+    private static Bowler UnsentBowler()
+        => BowlerFactory.Create(legacyAddressText: OtherText, softwareAddressStatus: SoftwareAddressStatus.Failed);
+
+    // A write-back replaced OtherText (or a blank) with the website's address.
+    private static Bowler WrittenBackBowler(string replacedText = OtherText)
+    {
+        var bowler = BowlerFactory.Create(
+            address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates),
+            legacyAddressText: replacedText);
+        bowler.RecordSoftwareAddressWritten(WebsiteText, replacedText: null, stillCurrent: true);
+        return bowler;
+    }
+
+    [Fact(DisplayName = "ApplyContact should keep a differing website address and its send state when the Software text is unchanged")]
+    public void ApplyContact_ShouldKeepWebsiteAddress_WhenSoftwareTextIsUnchanged()
+    {
+        // Arrange
+        var bowler = UnsentBowler();
+        var address = bowler.Address;
+
+        // Act
+        var result = LegacyBowlerMapping.ApplyContact(bowler, ElmRow());
+
+        // Assert
+        result.Changed.ShouldBeFalse();
+        bowler.Address.ShouldBe(address);
+        bowler.SoftwareAddressStatus.ShouldBe(SoftwareAddressStatus.Failed);
+    }
+
+    [Fact(DisplayName = "ApplyContact should apply the Software address when the website has none, even with unchanged text")]
+    public void ApplyContact_ShouldApplyAddress_WhenWebsiteHasNone()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(legacyAddressText: OtherText);
+
+        // Act
+        var result = LegacyBowlerMapping.ApplyContact(bowler, ElmRow());
+
+        // Assert
+        result.Changed.ShouldBeTrue();
+        bowler.Address!.Street.ShouldBe("456 Elm St");
+    }
+
+    [Fact(DisplayName = "ApplyContact should replace the address and clear the send status when the Software text changed")]
+    public void ApplyContact_ShouldReplaceAddressAndClearStatus_WhenTextChanged()
+    {
+        // Arrange
+        var bowler = UnsentBowler();
+
+        // Act
+        var result = LegacyBowlerMapping.ApplyContact(bowler, LegacyBowlerRowFactory.Create(street: "9 New St"));
+
+        // Assert
+        result.Changed.ShouldBeTrue();
+        bowler.Address!.Street.ShouldBe("9 New St");
+        bowler.Address.Coordinates.ShouldBeNull();
+        bowler.SoftwareAddressStatus.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ApplyContact should clear the cannot-be-verified mark when the Software text changed")]
+    public void ApplyContact_ShouldClearMark_WhenTextChanged()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(legacyAddressText: WebsiteText, addressCannotBeVerified: true);
+
+        // Act
+        LegacyBowlerMapping.ApplyContact(bowler, ElmRow());
+
+        // Assert
+        bowler.AddressCannotBeVerified.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "ApplyContact should keep the coordinates and clear the send status when changed text matches the website")]
+    public void ApplyContact_ShouldClearStatusOnly_WhenChangedTextMatchesWebsite()
+    {
+        // Arrange
+        var bowler = UnsentBowler();
+
+        // Act
+        var result = LegacyBowlerMapping.ApplyContact(bowler, LegacyBowlerRowFactory.Create(email: string.Empty));
+
+        // Assert
+        result.Changed.ShouldBeTrue();
+        bowler.Address!.Coordinates.ShouldNotBeNull();
+        bowler.LegacyAddressText.ShouldBe(WebsiteText);
+        bowler.SoftwareAddressStatus.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ApplyContact should keep the cannot-be-verified mark when changed text matches the website")]
+    public void ApplyContact_ShouldKeepMark_WhenChangedTextMatchesWebsite()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(legacyAddressText: OtherText, addressCannotBeVerified: true);
+
+        // Act
+        LegacyBowlerMapping.ApplyContact(bowler, LegacyBowlerRowFactory.Create(email: string.Empty));
+
+        // Assert
+        bowler.AddressCannotBeVerified.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "ApplyContact should replace a differing website address when no Software text was ever saved")]
+    public void ApplyContact_ShouldReplaceAddress_WhenNoTextWasSaved()
+    {
+        // Arrange
+        var bowler = BowlerWithAddress(savedText: null);
+
+        // Act
+        LegacyBowlerMapping.ApplyContact(bowler, ElmRow());
+
+        // Assert
+        bowler.Address!.Street.ShouldBe("456 Elm St");
+    }
+
+    [Theory(DisplayName = "ApplyContact should keep the address and send state for a blank or unreadable row")]
+    [InlineData(true, TestDisplayName = "Blank")]
+    [InlineData(false, TestDisplayName = "Unreadable")]
+    public void ApplyContact_ShouldKeepSendState_WhenRowIsBlankOrUnreadable(bool blank)
+    {
+        // Arrange
+        var bowler = UnsentBowler();
+        var address = bowler.Address;
+        var row = blank
+            ? LegacyBowlerRowFactory.CreateBlankContact()
+            : LegacyBowlerRowFactory.Create(state: "XX", email: string.Empty);
+
+        // Act
+        var result = LegacyBowlerMapping.ApplyContact(bowler, row);
+
+        // Assert
+        result.Changed.ShouldBeFalse();
+        bowler.Address.ShouldBe(address);
+        bowler.LegacyAddressText.ShouldBe(OtherText);
+        bowler.SoftwareAddressStatus.ShouldBe(SoftwareAddressStatus.Failed);
+    }
+
+    [Theory(DisplayName = "ApplyContact should clear the send status for a stand-in row only when its text changed")]
+    [InlineData("123 MAIN ST, HARTFORD, CT 99999", false, TestDisplayName = "Same text")]
+    [InlineData("OLD TEXT", true, TestDisplayName = "Changed text")]
+    public void ApplyContact_ShouldClearStatusForStandIn_OnlyWhenTextChanged(string savedText, bool cleared)
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(legacyAddressText: savedText, softwareAddressStatus: SoftwareAddressStatus.Failed);
+        var row = LegacyBowlerRowFactory.Create(zip: LegacyBowlerRowFactory.StandInZip, email: string.Empty);
+
+        // Act
+        var result = LegacyBowlerMapping.ApplyContact(bowler, row);
+
+        // Assert
+        result.Changed.ShouldBe(cleared);
+        bowler.SoftwareAddressStatus.ShouldBe(cleared ? null : SoftwareAddressStatus.Failed);
+    }
+
+    [Fact(DisplayName = "ApplyContact should clear all send state when the row marks the bowler deceased")]
+    public void ApplyContact_ShouldClearSendState_WhenRowIsDeceased()
+    {
+        // Arrange
+        var bowler = UnsentBowler();
+
+        // Act
+        var result = LegacyBowlerMapping.ApplyContact(bowler, LegacyBowlerRowFactory.Create(deceased: true));
+
+        // Assert
+        result.Changed.ShouldBeTrue();
+        result.Problems.ShouldBeEmpty();
+        bowler.SoftwareAddressStatus.ShouldBeNull();
+        bowler.LegacyAddressText.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ApplyContact should change nothing when the Software address goes blank and then returns")]
+    public void ApplyContact_ShouldKeepWebsiteAddress_WhenSoftwareGoesBlankAndReturns()
+    {
+        // Arrange
+        var bowler = UnsentBowler();
+        var address = bowler.Address;
+
+        // Act
+        var blank = LegacyBowlerMapping.ApplyContact(bowler, LegacyBowlerRowFactory.CreateBlankContact());
+        var returned = LegacyBowlerMapping.ApplyContact(bowler, ElmRow());
+
+        // Assert
+        blank.Changed.ShouldBeFalse();
+        returned.Changed.ShouldBeFalse();
+        bowler.Address.ShouldBe(address);
+    }
+
+    [Fact(DisplayName = "ApplyContact should report a returned old address once, then take it by the normal rule")]
+    public void ApplyContact_ShouldReportOldAddressOnce_WhenReadableRowReturnsIt()
+    {
+        // Arrange
+        var bowler = WrittenBackBowler();
+
+        // Act
+        var first = LegacyBowlerMapping.ApplyContact(bowler, ElmRow());
+        var second = LegacyBowlerMapping.ApplyContact(bowler, ElmRow());
+
+        // Assert
+        first.Problems.ShouldBe([LegacyContactProblem.OldAddressReturned]);
+        second.Problems.ShouldBeEmpty();
+        bowler.Address!.Street.ShouldBe("456 Elm St");
+        bowler.SoftwarePreviousAddressText.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ApplyContact should report a returned blank address when the write-back filled a blank one")]
+    public void ApplyContact_ShouldReportOldAddress_WhenBlankReturns()
+    {
+        // Arrange
+        var bowler = WrittenBackBowler(replacedText: string.Empty);
+        var address = bowler.Address;
+
+        // Act
+        var first = LegacyBowlerMapping.ApplyContact(bowler, LegacyBowlerRowFactory.CreateBlankContact());
+        var second = LegacyBowlerMapping.ApplyContact(bowler, LegacyBowlerRowFactory.CreateBlankContact());
+
+        // Assert
+        first.Changed.ShouldBeTrue();
+        first.Problems.ShouldBe([LegacyContactProblem.OldAddressReturned]);
+        second.Changed.ShouldBeFalse();
+        second.Problems.ShouldBeEmpty();
+        bowler.Address.ShouldBe(address);
+        bowler.SoftwarePreviousAddressText.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ApplyContact should report a returned old address on an unreadable row, once")]
+    public void ApplyContact_ShouldReportOldAddress_WhenUnreadableRowReturnsIt()
+    {
+        // Arrange
+        var bowler = WrittenBackBowler(replacedText: "123 MAIN ST, HARTFORD, XX 06103");
+        var row = LegacyBowlerRowFactory.Create(state: "XX", email: string.Empty);
+
+        // Act
+        var first = LegacyBowlerMapping.ApplyContact(bowler, row);
+        var second = LegacyBowlerMapping.ApplyContact(bowler, row);
+
+        // Assert
+        first.Changed.ShouldBeTrue();
+        first.Problems.ShouldBe([LegacyContactProblem.OldAddressReturned, LegacyContactProblem.AddressUnreadable]);
+        second.Problems.ShouldBe([LegacyContactProblem.AddressUnreadable]);
+    }
+
+    [Fact(DisplayName = "ApplyContact should report a returned old address on a stand-in row")]
+    public void ApplyContact_ShouldReportOldAddress_WhenStandInRowReturnsIt()
+    {
+        // Arrange
+        var bowler = WrittenBackBowler(replacedText: "123 MAIN ST, HARTFORD, CT 99999");
+        var row = LegacyBowlerRowFactory.Create(zip: LegacyBowlerRowFactory.StandInZip, email: string.Empty);
+
+        // Act
+        var result = LegacyBowlerMapping.ApplyContact(bowler, row);
+
+        // Assert
+        result.Problems.ShouldBe([LegacyContactProblem.OldAddressReturned, LegacyContactProblem.StandInChanged]);
+    }
 }

@@ -1731,3 +1731,38 @@ a:focus-visible {
   font-size: 0.875rem;
   color: var(--neba-text-muted);
 }
+
+/* ==========================================================================
+   Management Portal address pages (#295)
+   ========================================================================== */
+.mgmt-sheet { background: var(--neba-surface); border: 1px solid var(--neba-border); border-radius: var(--neba-radius-lg); }
+.mgmt-pad { padding: 1rem 1.125rem; }
+.mgmt-muted { color: var(--neba-text-muted); }
+.mgmt-small { font-size: 0.8125rem; }
+
+.mgmt-pill { display: inline-flex; gap: 0.375rem; align-items: center; padding: 0.3125rem 0.5625rem; border-radius: 99px; font: 600 0.78125rem/1 var(--neba-font-base); white-space: nowrap; background: #eceff4; color: #3f4857; }
+.mgmt-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mgmt-pill-good { background: #e3f4e8; color: #15803d; }
+.mgmt-pill-warn { background: #fdf0dd; color: #b45309; }
+
+.mgmt-usbc { color: var(--neba-text-muted); font-size: 0.8125rem; font-style: italic; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.mgmt-note { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; margin: 0 0 1rem; padding: 0.625rem 0.875rem; border: 1px solid var(--neba-border); border-left-width: 4px; border-radius: var(--neba-radius); font-size: 0.875rem; }
+.mgmt-note-warn { border-color: #e8c488; border-left-color: #b45309; background: #fffaf1; color: #1f2937; }
+.mgmt-note-bad { border-color: #eab4b4; border-left-color: #b00608; background: #fdf5f5; color: #1f2937; }
+
+.mgmt-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; align-items: center; margin-top: 1.125rem; }
+/* Mockup order is button, second button, reason. */
+div.mgmt-actions > .blockable { display: contents; }
+div.mgmt-actions > .blockable > .blockable-reason { order: 1; }
+
+.mgmt-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.375rem 1.125rem; margin: 0; font-size: 0.875rem; }
+.mgmt-facts dt { color: var(--neba-text-muted); }
+.mgmt-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.mgmt-matches { margin: 0; padding: 0; border: 0; }
+.mgmt-matches legend { padding: 0; font: 700 0.9375rem var(--neba-font-display); }
+.mgmt-match { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.75rem; align-items: start; margin-top: 0.5rem; padding: 0.75rem; border: 1px solid var(--neba-border); border-radius: var(--neba-radius); cursor: pointer; }
+.mgmt-match:has(input:checked) { border-color: var(--neba-blue-700); background: rgba(62, 79, 217, 0.05); }
+.mgmt-match-off { cursor: not-allowed; background: var(--neba-surface-high); color: var(--neba-text-muted); }
+.mgmt-choice-aside { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.5rem 0 0 2.25rem; font-size: 0.84375rem; cursor: pointer; }

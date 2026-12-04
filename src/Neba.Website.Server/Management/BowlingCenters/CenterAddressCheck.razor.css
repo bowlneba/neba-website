@@ -1,0 +1,15 @@
+h2 {
+    margin: 0;
+    font: 700 1.0625rem/1.2 var(--neba-font-display);
+}
+
+.check-lock {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.check-gap {
+    margin-top: 0.75rem;
+}

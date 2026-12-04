@@ -55,12 +55,15 @@ src/
 │   │   ├── Stats/
 │   │   ├── News/
 │   │   ├── Documents/
-│   │   └── Memberships/
+│   │   ├── Memberships/
+│   │   └── AddressLookups/
 │   ├── Database/                # AppDbContext, EF Core entity configurations, migrations
 │   ├── Messaging/                # IQueryHandler<,> / ICommandHandler<,> + handler scanning
 │   ├── Caching/                  # FusionCache setup and decorators
 │   ├── BackgroundJobs/           # Hangfire job definitions
 │   ├── Storage/                  # Azure Blob Storage
+│   ├── Geography/, AzureMaps/    # Address lookup and the Azure Maps client
+│   ├── ReferenceData/            # Lists for pickers (states, provinces, phone types)
 │   ├── Encryption/               # Envelope encryption and hashing for sensitive values (ADR-0011)
 │   ├── Security/, Identity/      # Auth, policies, current-user resolution
 │   └── Legacy/                   # Temporary /legacy sync bridge from the Software (nebamgmt-v3) — see docs/api/software-backdoor-plan.md
@@ -129,7 +132,7 @@ src/
 | **API Documentation** | Scalar |
 | **HTTP Client** | Refit |
 | **Charts** | Blazor-ApexCharts |
-| **Legacy Bridge** | Dapper + Microsoft.Data.SqlClient (temporary `/legacy` sync bridge to the WinForms app's Azure SQL database — see `docs/api/software-backdoor-plan.md`) |
+| **Legacy Bridge** | Dapper + Microsoft.Data.SqlClient (temporary `/legacy` sync bridge to the WinForms app's Azure SQL database, which also writes verified bowler addresses back — see `docs/api/software-backdoor-plan.md`) |
 | **Alerting** | Discord webhooks (`#api-logs` for unattended failures, `#manual-intervention` for data a person must fix) — see [Alerting](docs/architecture/backend.md#alerting) |
 | **Testing** | xUnit, Moq, Shouldly, Bogus, Verify, Testcontainers, Respawn, bUnit, Playwright |
 
@@ -209,6 +212,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
 - [x] Content Management
 - [ ] Management Portal
   - [x] Layout, navigation and access
+  - [x] Bowler and bowling center address verification
 
 ### Platform & Operational
 

@@ -1,0 +1,48 @@
+﻿{
+  IsAvailable: true,
+  Unit: 2B,
+  Matches: [
+    {
+      FormattedAddress: 727 Keegan Glens, East Hollietown,
+      Street: 727 Keegan Glens,
+      City: East Hollietown,
+      Region: CT,
+      PostalCode: 26666,
+      Country: US,
+      Latitude: -3.2982,
+      Longitude: 45.7802,
+      Confidence: High,
+      IsPartial: false,
+      CanBeSelected: true,
+      MatchToken: y2nlojvnsng1l3h1pw3ql1vedxppqbxs
+    },
+    {
+      FormattedAddress: 9613 Schneider Rest, West Lexishire,
+      Street: 9613 Schneider Rest,
+      City: West Lexishire,
+      Region: CT,
+      PostalCode: 91159,
+      Country: US,
+      Latitude: 40.1603,
+      Longitude: -45.7085,
+      Confidence: Low,
+      IsPartial: false,
+      CanBeSelected: true,
+      MatchToken: iw798qt6xgpo8x4ocr9xegn9fdzij5c7
+    },
+    {
+      FormattedAddress: 478 Allen Place, East Damaris,
+      Street: 478 Allen Place,
+      City: East Damaris,
+      Region: CT,
+      PostalCode: 92790,
+      Country: US,
+      Latitude: -0.0467,
+      Longitude: -96.021,
+      Confidence: High,
+      IsPartial: false,
+      CanBeSelected: true,
+      MatchToken: ggh19yuurbmr3h9cs32x0ek88pc5m0h1
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+@using Neba.Website.Server.Management.AddressChecking
+
+<div class="panel-head">
+    <h2 @ref="_heading" tabindex="-1">@Bowler.BowlerName</h2>
+    @if (!string.IsNullOrWhiteSpace(Bowler.UsbcId))
+    {
+        <span class="mgmt-usbc"><span class="sr-only">USBC ID </span>@Bowler.UsbcId</span>
+    }
+    <span class="mgmt-pill @StatusClass">@StatusText</span>
+</div>
+<p class="mgmt-muted mgmt-small panel-now">
+    Address now: @AddressText.OneLine(Bowler.Street, Bowler.Unit, Bowler.City, Bowler.Region, Bowler.PostalCode)
+</p>
+
+@if (Bowler.Country == AddressFormModel.Canada)
+{
+    <p class="mgmt-muted mgmt-small panel-line">Addresses outside the US are not sent to the software.</p>
+}
+else if (!Bowler.IsInSoftware)
+{
+    <p class="mgmt-muted mgmt-small panel-line">This bowler is not in the software, so the address is not sent.</p>
+}
+else if (Bowler.SoftwareSendStatus == "Pending" && !Bowler.IsNotSent)
+{
+    <p class="mgmt-muted mgmt-small panel-line" role="status">Waiting to be sent to the software.</p>
+}
+else if (SendFailure is { } failure)
+{
+    <div class="mgmt-note @failure.Class" role="status">
+        <span>
+            <b>Not sent to the software.</b> @failure.Text
+            @if (CanVerify && failure.Advice is not null)
+            {
+                @(" " + failure.Advice)
+            }
+        </span>
+        @if (CanVerify && Bowler.CanRetrySend)
+        {
+            <BlockableButton ButtonClass="neba-btn-sm neba-btn-secondary" BlockedReason="@ResendBlockedReason"
+                             IsBusy="@IsResending" OnClick="OnResend">
+                @(IsResending ? "Trying..." : "Try again")
+            </BlockableButton>
+        }
+    </div>
+}
+
+@if (!CanVerify)
+{
+    <dl class="mgmt-facts">
+        <dt>Street</dt><dd>@OrNone(Bowler.Street)</dd>
+        <dt>Unit</dt><dd>@OrNone(Bowler.Unit)</dd>
+        <dt>City</dt><dd>@OrNone(Bowler.City)</dd>
+        <dt>State or province</dt><dd>@OrNone(Bowler.Region)</dd>
+        <dt>ZIP or postal code</dt><dd>@OrNone(AddressText.PostalCode(Bowler.PostalCode))</dd>
+    </dl>
+}
+else
+{
+    @if (Notice is not null)
+    {
+        <div class="mgmt-note mgmt-note-bad" role="alert">
+            <span>
+                @if (Notice.Heading is not null)
+                {
+                    <b>@Notice.Heading </b>
+                }
+                @Notice.Text
+            </span>
+            @if (Notice.OfferReload)
+            {
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnReload">Reload</button>
+            }
+        </div>
+    }
+
+    @if (RegionsFailed)
+    {
+        <div class="mgmt-note mgmt-note-bad" role="alert">
+            <span>The states and provinces could not be loaded.</span>
+            <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnRetryRegions">Try again</button>
+        </div>
+    }
+
+    <EditForm EditContext="_editContext" OnSubmit="LookUpAsync">
+        <fieldset class="panel-lock" disabled="@IsLocked">
+            <AddressFields Model="@_model" IdPrefix="bowler" UsStates="@UsStates" CanadianProvinces="@CanadianProvinces"
+                           UnitWarning="@UnitWarningText" OnUnitChanged="NotifyEditStateAsync"
+                           OnLookupFieldChanged="LookupFieldChangedAsync" />
+        </fieldset>
+        <div class="mgmt-actions">
+            <button type="submit" class="neba-btn @(HasRun ? "neba-btn-secondary" : "neba-btn-primary")"
+                    disabled="@IsLookingUp" aria-busy="@(IsLookingUp ? "true" : "false")">
+                @(IsLookingUp ? "Looking up..." : "Look up")
+            </button>
+        </div>
+    </EditForm>
+
+    <p class="sr-only" role="status" aria-live="polite">@Lookup.Announcement</p>
+
+    <div class="panel-found">
+        @if (Lookup.Status == AddressLookupStatus.Rejected)
+        {
+            <div class="mgmt-note mgmt-note-warn" role="alert">@Lookup.Message</div>
+        }
+        else if (HasRun)
+        {
+            var isUnavailable = Lookup.Status == AddressLookupStatus.Unavailable;
+
+            @if (isUnavailable)
+            {
+                <div class="mgmt-note mgmt-note-bad" role="alert">
+                    <span><b>Lookup isn't available right now.</b> You can try again, or save what you typed and check it later.</span>
+                </div>
+            }
+
+            <fieldset class="panel-lock" disabled="@IsLocked">
+                <AddressMatchList Legend="@(isUnavailable ? "Save without a match" : "Possible matches")" Name="bowler-match"
+                                  Matches="@Lookup.Matches" SelectedToken="@_selectedToken" Unit="@_model.UnitOrNull"
+                                  PartialReason="Only part of the address matched, so it can't be saved as verified."
+                                  NotSelectableReason="This result can't be saved as verified."
+                                  EmptyText="@(isUnavailable ? null : "No matches. Check the spelling and look up again.")"
+                                  OnSelected="PickMatchAsync">
+                    <label class="mgmt-match">
+                        <input type="radio" name="bowler-match" value="typed" checked="@_keepTyped" @onchange="PickTypedAsync" />
+                        <span>
+                            <b>Keep what I typed</b><br />
+                            <span class="mgmt-muted">
+                                @(IsVerifiedUnchanged
+                                    ? "This is already the verified address, so keeping it changes nothing."
+                                    : "Saves the address as not verified.")
+                            </span>
+                        </span>
+                        <span></span>
+                    </label>
+                    @if (OffersCannotBeVerified)
+                    {
+                        <label class="mgmt-choice-aside">
+                            <input type="checkbox" @bind="_cannotBeVerified" @bind:after="NotifyEditStateAsync" />
+                            <span><b>This address can't be verified.</b> Take it off the unverified count. A new address from the software puts it back.</span>
+                        </label>
+                    }
+                </AddressMatchList>
+            </fieldset>
+
+            <div class="mgmt-actions">
+                <BlockableButton BlockedReason="@(HasChoice ? null : "Choose a match, or keep what you typed.")"
+                                 IsBusy="@IsSaving" OnClick="SaveAsync">
+                    @(IsSaving ? "Saving..." : "Save")
+                </BlockableButton>
+                <button type="button" class="neba-btn neba-btn-secondary" disabled="@IsSaving" @onclick="OnSkip">Skip</button>
+            </div>
+        }
+    </div>
+}

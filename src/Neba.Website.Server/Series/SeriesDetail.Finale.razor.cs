@@ -32,7 +32,7 @@ public partial class SeriesDetail
     private SeriesChampionViewModel? Champion => _advancers.Champion;
 
     private decimal? ChampionAmount
-        => _advancers.Standings.FirstOrDefault(r => r.BowlerId == Champion?.BowlerId)?.Amount;
+        => _advancers.Standings().FirstOrDefault(r => r.BowlerId == Champion?.BowlerId)?.Amount;
 
     /// <summary>The admin Finale panel shows once the Placement Round is Official.</summary>
     private bool ShowFinaleControls
@@ -68,7 +68,7 @@ public partial class SeriesDetail
 
     private bool HasPlacementCommitments
         => _advancement is { } advancement
-            && (advancement.Paid.Count > 0
+            && (advancement.Paid().Count > 0
                 || advancement.IsFinaleOfficial
                 || advancement.Positions.Any(p => p.IsReplaced || p.FinalePosition is not null));
 
@@ -145,7 +145,7 @@ public partial class SeriesDetail
         }
 
         _payoutDialogError = null;
-        _payoutDialog = new PayoutDialog(true, null, PayoutAmountsFormModel.FromPrizes(_advancement.Finalists));
+        _payoutDialog = new PayoutDialog(true, null, PayoutAmountsFormModel.FromPrizes(_advancement.Finalists()));
     }
 
     private void CancelPayoutDialog()
@@ -262,7 +262,7 @@ public partial class SeriesDetail
     {
         if (!_isWriting && _canManagePayouts && _advancement is not null)
         {
-            _editPayouts = PayoutAmountsFormModel.FromPaid(_advancement.Paid);
+            _editPayouts = PayoutAmountsFormModel.FromPaid(_advancement.Paid());
         }
     }
 

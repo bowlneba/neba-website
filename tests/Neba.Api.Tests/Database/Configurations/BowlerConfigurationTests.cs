@@ -8,6 +8,10 @@ using Neba.Api.Database.Interceptors;
 using Neba.Api.Database.Options;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.Infrastructure;
+
+using Npgsql;
 
 namespace Neba.Api.Tests.Database.Configurations;
 
@@ -254,5 +258,121 @@ public sealed class BowlerConfigurationTests
         // Assert
         property.GetMaxLength().ShouldBe(150);
         property.IsNullable.ShouldBeTrue();
+    }
+}
+
+[IntegrationTest]
+[Component("Bowlers")]
+[Collection<AppDbContextFixture>]
+public sealed class BowlerAddressStatePersistenceTests(AppDbContextFixture fixture)
+    : IClassFixture<AppDbContextFixture>, IAsyncLifetime
+{
+    public async ValueTask InitializeAsync()
+        => await fixture.ResetAsync();
+
+    public ValueTask DisposeAsync()
+        => ValueTask.CompletedTask;
+
+    private async Task<Bowler> SaveAndReloadAsync(Bowler bowler)
+    {
+        await using (var setup = fixture.CreateDbContext())
+        {
+            setup.Bowlers.Add(bowler);
+            await setup.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var context = fixture.CreateDbContext();
+        return await context.Bowlers.AsNoTracking().SingleAsync(b => b.Id == bowler.Id, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(DisplayName = "A bowler with a send status should read back the status, time and replaced text")]
+    [InlineData("Pending", TestDisplayName = "Pending")]
+    [InlineData("Failed", TestDisplayName = "Failed")]
+    [InlineData("TooLong", TestDisplayName = "TooLong")]
+    [InlineData("ChangedInSoftware", TestDisplayName = "ChangedInSoftware")]
+    public async Task Bowler_ShouldRoundTripSendState(string statusName)
+    {
+        // Arrange
+        var status = SoftwareAddressStatus.FromName(statusName);
+        var bowler = BowlerFactory.Create(softwareAddressStatus: status, softwarePreviousAddressText: "OLD TEXT");
+
+        // Act
+        var loaded = await SaveAndReloadAsync(bowler);
+
+        // Assert
+        loaded.SoftwareAddressStatus.ShouldBe(status);
+        loaded.SoftwareAddressStatusAt.ShouldBe(BowlerFactory.ValidSoftwareAddressStatusAt);
+        loaded.SoftwarePreviousAddressText.ShouldBe("OLD TEXT");
+        loaded.AddressCannotBeVerified.ShouldBeFalse();
+        loaded.Version.ShouldNotBe(0u);
+    }
+
+    [Fact(DisplayName = "A bowler with nothing outstanding should read back null send state")]
+    public async Task Bowler_ShouldRoundTripNoSendState()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create();
+
+        // Act
+        var loaded = await SaveAndReloadAsync(bowler);
+
+        // Assert
+        loaded.SoftwareAddressStatus.ShouldBeNull();
+        loaded.SoftwareAddressStatusAt.ShouldBeNull();
+        loaded.SoftwarePreviousAddressText.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "A bowler marked as one that cannot be verified should read back the mark")]
+    public async Task Bowler_ShouldRoundTripCannotBeVerifiedMark()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(addressCannotBeVerified: true);
+
+        // Act
+        var loaded = await SaveAndReloadAsync(bowler);
+
+        // Assert
+        loaded.AddressCannotBeVerified.ShouldBeTrue();
+    }
+
+    [Theory(DisplayName = "The database should refuse a send status and time that are not set together")]
+    [InlineData("software_address_status = 1", TestDisplayName = "Status without a time")]
+    [InlineData("software_address_status_at_utc = now()", TestDisplayName = "Time without a status")]
+    public async Task Bowler_ShouldBeRefused_WhenSendStatusPairIsHalfSet(string assignment)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowler = BowlerFactory.Create();
+        await SaveAndReloadAsync(bowler);
+        await using var context = fixture.CreateDbContext();
+        var sql = $"UPDATE app.bowlers SET {assignment}";
+
+        // Act
+        var exception = await Should.ThrowAsync<PostgresException>(() => context.Database.ExecuteSqlRawAsync(sql, ct));
+
+        // Assert
+        exception.ConstraintName.ShouldBe("ck_bowlers_software_address_status_time");
+    }
+
+    [Fact(DisplayName = "A change to the name alone should save with the table shared with the bowler")]
+    public async Task Bowler_ShouldSave_WhenOnlyNameChanges()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowler = BowlerFactory.Create();
+        await SaveAndReloadAsync(bowler);
+        await using var context = fixture.CreateDbContext();
+        var loaded = await context.Bowlers.SingleAsync(b => b.Id == bowler.Id, ct);
+        var before = loaded.Version;
+        loaded.Name = NameFactory.Create(lastName: "Changed");
+
+        // Act
+        await context.SaveChangesAsync(ct);
+
+        // Assert
+        await using var reader = fixture.CreateDbContext();
+        var saved = await reader.Bowlers.AsNoTracking().SingleAsync(b => b.Id == bowler.Id, ct);
+        saved.Name.LastName.ShouldBe("Changed");
+        saved.Version.ShouldNotBe(before);
     }
 }

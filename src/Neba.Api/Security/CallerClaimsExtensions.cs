@@ -18,7 +18,7 @@ internal static class CallerClaimsExtensions
                 : null;
 
         /// <summary>The permission values on the caller's JWT.</summary>
-        public IReadOnlyCollection<string> CallerPermissions
+        public IReadOnlyCollection<string> CallerPermissions()
             => [.. principal.FindAll(Permissions.ClaimType).Select(claim => claim.Value)];
     }
 }

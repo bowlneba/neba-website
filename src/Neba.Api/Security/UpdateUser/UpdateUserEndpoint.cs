@@ -57,7 +57,7 @@ internal sealed class UpdateUserEndpoint(Messaging.ICommandHandler<UpdateUserCom
             AddedPermissions = req.User.AddedPermissions,
             RemovedPermissions = req.User.RemovedPermissions,
             CallerUserId = callerUserId,
-            CallerPermissions = User.CallerPermissions
+            CallerPermissions = User.CallerPermissions()
         };
 
         var result = await _commandHandler.HandleAsync(command, ct);
