@@ -11,9 +11,11 @@ using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Auditing;
+using Neba.Api.Contracts.Security.ConfirmTwoFactorSetup;
 using Neba.Api.Contracts.Security.GetTwoFactorStatus;
 using Neba.Api.Contracts.Security.Login;
 using Neba.Api.Contracts.Security.SignInWithTwoFactor;
+using Neba.Api.Contracts.Security.StartTwoFactorSetup;
 using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Security;
@@ -31,6 +33,10 @@ public sealed class TwoFactorContractRedactionTests
     [InlineData(typeof(SignInWithTwoFactorRequest), "IsRecoveryCode,UserId", TestDisplayName = "Code step request")]
     [InlineData(typeof(SignInWithTwoFactorResponse), "ExpiresAt,UserId", TestDisplayName = "Code step response")]
     [InlineData(typeof(GetTwoFactorStatusResponse), "IsEnabled,RecoveryCodesRemaining", TestDisplayName = "Status response")]
+    [InlineData(typeof(StartTwoFactorSetupRequest), "", TestDisplayName = "Start setup request")]
+    [InlineData(typeof(StartTwoFactorSetupResponse), "", TestDisplayName = "Start setup response")]
+    [InlineData(typeof(ConfirmTwoFactorSetupRequest), "", TestDisplayName = "Confirm request")]
+    [InlineData(typeof(ConfirmTwoFactorSetupResponse), "ExpiresAt,UserId", TestDisplayName = "Confirm response")]
     public void Contract_ShouldLeaveOnlyTheseUnclassified(Type contract, string allowed)
     {
         // Arrange

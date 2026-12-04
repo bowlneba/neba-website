@@ -27,8 +27,10 @@ using Neba.Api.Security.GetUserCounts;
 using Neba.Api.Security.ListUsers;
 using Neba.Api.Security.Login;
 using Neba.Api.Security.RefreshToken;
+using Neba.Api.Security.TwoFactor.ConfirmTwoFactorSetup;
 using Neba.Api.Security.TwoFactor.GetTwoFactorStatus;
 using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
+using Neba.Api.Security.TwoFactor.StartTwoFactorSetup;
 using Neba.Api.Security.UpdateUser;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Infrastructure;
@@ -62,7 +64,11 @@ internal sealed class SecurityApiHost
         typeof(RefreshTokenRequestValidator),
         typeof(SignInWithTwoFactorEndpoint),
         typeof(SignInWithTwoFactorRequestValidator),
-        typeof(GetTwoFactorStatusEndpoint)
+        typeof(GetTwoFactorStatusEndpoint),
+        typeof(StartTwoFactorSetupEndpoint),
+        typeof(StartTwoFactorSetupRequestValidator),
+        typeof(ConfirmTwoFactorSetupEndpoint),
+        typeof(ConfirmTwoFactorSetupRequestValidator)
     ];
 
     private SecurityApiHost(WebApplication app, HttpClient client)
@@ -118,6 +124,8 @@ internal sealed class SecurityApiHost
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<RefreshTokenCommand, RefreshTokenDto>, RefreshTokenCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<SignInWithTwoFactorCommand, SignInWithTwoFactorDto>, SignInWithTwoFactorCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetTwoFactorStatusQuery, ErrorOr<TwoFactorStatusDto>>, GetTwoFactorStatusQueryHandler>();
+        builder.Services.AddScoped<NebaMessaging.ICommandHandler<StartTwoFactorSetupCommand, TwoFactorSetupDto>, StartTwoFactorSetupCommandHandler>();
+        builder.Services.AddScoped<NebaMessaging.ICommandHandler<ConfirmTwoFactorSetupCommand, ConfirmTwoFactorSetupDto>, ConfirmTwoFactorSetupCommandHandler>();
 
         // Not AddEncryption(): this host runs as Production, where a local private key is refused.
         builder.Services.AddTestAuthenticatorSecrets();

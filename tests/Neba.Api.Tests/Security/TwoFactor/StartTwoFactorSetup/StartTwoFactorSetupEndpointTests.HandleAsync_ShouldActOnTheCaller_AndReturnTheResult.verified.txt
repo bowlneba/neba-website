@@ -1,0 +1,4 @@
+﻿{
+  SharedKey: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP,
+  AuthenticatorUri: otpauth://totp/BowlNEBA:test%40bowlneba.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=BowlNEBA&digits=6
+}

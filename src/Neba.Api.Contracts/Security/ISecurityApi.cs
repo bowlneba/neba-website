@@ -1,4 +1,5 @@
 using Neba.Api.Contracts.Security.ChangePassword;
+using Neba.Api.Contracts.Security.ConfirmTwoFactorSetup;
 using Neba.Api.Contracts.Security.CreateUser;
 using Neba.Api.Contracts.Security.ForgotPassword;
 using Neba.Api.Contracts.Security.GetCurrentUser;
@@ -12,6 +13,7 @@ using Neba.Api.Contracts.Security.RefreshToken;
 using Neba.Api.Contracts.Security.ResetPassword;
 using Neba.Api.Contracts.Security.SetPasswordFromToken;
 using Neba.Api.Contracts.Security.SignInWithTwoFactor;
+using Neba.Api.Contracts.Security.StartTwoFactorSetup;
 using Neba.Api.Contracts.Security.UpdateUser;
 
 using Refit;
@@ -32,6 +34,14 @@ public interface ISecurityApi
     /// <summary>Returns the current user's two-factor sign-in status.</summary>
     [Get("/security/me/two-factor")]
     Task<IApiResponse<GetTwoFactorStatusResponse>> GetTwoFactorStatusAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Creates a pending authenticator key for the current user.</summary>
+    [Post("/security/me/two-factor/authenticator-key")]
+    Task<IApiResponse<StartTwoFactorSetupResponse>> StartTwoFactorSetupAsync([Body] StartTwoFactorSetupRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Turns two-factor sign-in on and returns recovery codes and a new token pair.</summary>
+    [Put("/security/me/two-factor")]
+    Task<IApiResponse<ConfirmTwoFactorSetupResponse>> ConfirmTwoFactorSetupAsync([Body] ConfirmTwoFactorSetupRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Exchanges a valid refresh token for a new token pair.</summary>
     [Post("/security/refresh")]
