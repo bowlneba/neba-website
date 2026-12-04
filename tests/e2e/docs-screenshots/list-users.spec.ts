@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
+import { gotoInteractive } from '../blazor';
 
 /**
  * Generates the screenshots embedded in docs/help/list-users.md.
@@ -23,16 +24,16 @@ test.describe('list-users help screenshots', () => {
   });
 
   test('portal menu + users table + filtered table', async ({ page }) => {
-    await page.goto('/management/users');
+    await gotoInteractive(page, '/management/users');
     await page.waitForSelector('.neba-table');
 
-    await page.screenshot({ path: path.join(outDir, 'portal-menu.png') });
+    await page.getByRole('navigation', { name: 'Management' }).screenshot({ path: path.join(outDir, 'portal-menu.png') });
 
     await page.screenshot({ path: path.join(outDir, 'users-table.png'), fullPage: true });
 
-    await page.getByPlaceholder('Filter by email or role…').fill('webmaster');
+    await page.getByRole('searchbox', { name: 'Search by email or role' }).fill('webmaster');
 
-    // Filtering round-trips over SignalR (@bind:after on a Blazor Server page), so the table
+    // Searching round-trips over SignalR (@bind:after on a Blazor Server page), so the table
     // doesn't update synchronously with the fill() call above — wait for the filtered row count
     // before capturing, or the screenshot can catch the pre-filter table mid-round-trip.
     await expect(page.locator('.neba-table tbody tr')).toHaveCount(1);

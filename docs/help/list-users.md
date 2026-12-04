@@ -1,6 +1,6 @@
 # View Users
 
-Lets an admin see every staff account in the system — email, roles, and whether the account is active or still pending its initial invite — and filter or page through the list.
+Lets an admin see every staff account in the system — email, roles, and whether the account is active or still pending its initial invite — and search, filter or page through the list.
 
 ## Prerequisites
 
@@ -16,11 +16,15 @@ You need the `System.GetUsers` permission, enforced via the dynamic `Permission:
 
    ![Users table showing email, roles, and status](images/list-users/users-table.png)
 
-3. Type into the filter box above the table to narrow the list to accounts matching what you type — it matches against either the email address or any assigned role.
+3. Type into the search box above the table to find accounts by part of an email address or role name. It searches every account, not only the page you are on.
 
-   ![Users table filtered by a search term](images/list-users/users-filtered.png)
+   ![Users table narrowed by a search](images/list-users/users-filtered.png)
 
-4. If there are more than 20 accounts, use **Previous** and **Next** below the table to move through the list. The filter box only searches the accounts on the current page.
+4. To see only people who have not accepted their invitation, choose **Invitations not accepted** in the list beside the search box. [Home](management-portal.md#home) links straight to this view.
+
+5. If there are more than 20 accounts, use **Previous** and **Next** below the table to move through the list.
+
+On a phone, tap a row to show **Edit** and **Reset Password**.
 
 ## Related actions
 
@@ -34,7 +38,8 @@ You need the `System.GetUsers` permission, enforced via the dynamic `Permission:
 | --- | --- |
 | No **Users** in the portal's menu, or "You don't have access to this page" | You don't hold `System.GetUsers` — ask an admin to grant it if you believe you should have it. |
 | "Error Loading Users" alert | The server request failed; the message describes the specific problem. Try refreshing the page. |
-| "No users match "..."" in the table | The filter text doesn't match any email or role on the current page. Clear the filter, or check the other pages. |
+| "No users match "..."" in the table | No email address or role contains what you typed. If **Invitations not accepted** is chosen, only those accounts are searched. |
+| "Every invitation has been accepted." | Nobody is waiting. Choose **All users** to see everyone. |
 
 ## Related
 

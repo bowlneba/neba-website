@@ -22,7 +22,7 @@ You need permission for at least one part of the portal. Without one, there is n
 
 ## Home
 
-Home lists the work waiting for you, such as "12 bowler addresses are not verified". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
+Home lists the work waiting for you, such as "12 bowler addresses are not verified" or "2 invitations have not been accepted". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
 
 ![Home with nothing waiting](images/management-portal/nothing-waiting.png)
 

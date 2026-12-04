@@ -31,6 +31,7 @@ test.describe('management-portal help screenshots', () => {
   });
 
   test('account menu + home', async ({ page }) => {
+    await page.request.post(`/__test/login?permissions=${PERMISSIONS},System.GetUsers`);
     await page.goto('/');
     await page.waitForSelector('.account-menu');
 
@@ -43,6 +44,7 @@ test.describe('management-portal help screenshots', () => {
 
     await link.click();
     await expect(page.getByText('bowler addresses are not verified')).toBeVisible();
+    await expect(page.getByText(/accepted/)).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'home.png') });
   });

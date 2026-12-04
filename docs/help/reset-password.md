@@ -4,7 +4,7 @@ Lets an admin force a password reset for an existing staff account — the user 
 
 ## Prerequisites
 
-You need the `System.ResetUserPassword` permission, enforced via the dynamic `Permission:System.ResetUserPassword` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). If you don't have it, the **Reset Password** button doesn't appear next to any row on the [Users](list-users.md) page — you'll still see the list if you separately hold `System.GetUsers`, just without that action.
+You need two permissions: `System.GetUsers`, which opens the [Users](list-users.md) page, and `System.ResetUserPassword`, which shows the **Reset Password** button on it. Both are enforced through the dynamic `Permission:{value}` policy — see [`docs/policies/README.md`](../policies/README.md). With `System.GetUsers` alone you see the list without the button.
 
 ## Steps
 

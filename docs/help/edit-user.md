@@ -32,6 +32,8 @@ You can only give someone a permission you hold yourself. Permissions you don't 
 - **Success**: a "User Updated" toast confirms the change and you return to the Users page. The change takes effect the next time the user's session refreshes, within about 15 minutes. They don't need to sign in again.
 - **Failure**: an "Unable to Save User" message explains what went wrong, and the form keeps your changes so you can fix it and try again.
 
+If someone else changed the account after you opened it, the save is refused. Click **Reload this user**, then make your changes again. Reloading drops the changes you had made.
+
 ## Special cases
 
 - **Admin accounts** have every permission, so overrides don't apply. The page shows a short note and no switches.
@@ -47,6 +49,7 @@ You can only give someone a permission you hold yourself. Permissions you don't 
 | **Added** is greyed out on a permission | You don't hold that permission, so you can't give it to someone else. |
 | "You can't change your own permission overrides." | You opened your own account. Ask another admin. |
 | "Admins have every permission, so permission overrides don't apply to them." | The user holds the Admin role. Overrides can't be set on Admin accounts. |
+| "Someone else changed this account after you opened it." | Click **Reload this user** and make your changes again. |
 | "Unable to Save User" with another message | The server rejected the change; the message describes the problem. Nothing was saved. |
 
 ## Related
