@@ -4,8 +4,8 @@
 
 ## What it means
 
-Succeeds when the caller is signed in and holds the view permission of at least one registered portal module. With no
-modules registered, nobody passes, Admin included.
+Succeeds when the caller is signed in and holds the view permission of at least one registered portal module, or the
+permission of one of the System tools. With nothing registered, nobody passes, Admin included.
 
 ## Why it is not in `AddNebaPolicies()`
 
@@ -15,8 +15,15 @@ Addresses into Tax. The API does not know the name, so it cannot be used there; 
 
 ## Who satisfies it
 
-Whoever holds a module's view permission. No role is granted the policy itself. Bowlers > Addresses opens with
-`Bowlers.ViewAddresses`, and Bowling Centers with `BowlingCenters.ViewCenters`.
+Whoever holds one of these. No role is granted the policy itself.
+
+| In the portal | Permission |
+| --- | --- |
+| Bowlers > Addresses | `Bowlers.ViewAddresses` |
+| Bowling Centers | `BowlingCenters.ViewCenters` |
+| System > Users | `System.GetUsers` (creating and editing a user need `System.CreateUser` or `System.EditUser` as well) |
+| System > Background Jobs (a link, no portal page) | `BackgroundJobs.ViewDashboard` |
+| System > Clear Cache (a button, no portal page) | `Cache.Clear` |
 
 ## Where it's enforced
 

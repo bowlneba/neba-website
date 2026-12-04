@@ -4,13 +4,13 @@ Lets an admin add or remove individual permissions for one staff member, on top 
 
 ## Prerequisites
 
-You need the `System.EditUser` permission, enforced via the dynamic `Permission:System.EditUser` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). If you don't have it, no edit icon appears on the Users page, and `/account/users/{userId}/edit` shows a "you don't have permission" message instead of the form.
+You need the `System.EditUser` permission, enforced via the dynamic `Permission:System.EditUser` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). If you don't have it, no edit icon appears on the Users page, and `/management/users/{userId}/edit` shows a "you don't have permission" message instead of the form. You also need `System.GetUsers`, which opens the Users pages.
 
 You can only give someone a permission you hold yourself. Permissions you don't hold can still be set to **Removed**, but **Added** is disabled for them.
 
 ## Steps
 
-1. Open the **Users** page (see [View Users](list-users.md)) and click the pencil icon on the user's row. Admin accounts have no edit icon.
+1. Open the **Users** page ([Management Portal](management-portal.md) → **System** → **Users**; see [View Users](list-users.md)) and click the pencil icon on the user's row. Admin accounts have no edit icon.
 
    ![Users table with the edit icon on each row](images/edit-user/users-list.png)
 

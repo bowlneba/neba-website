@@ -8,7 +8,7 @@ You need the `System.ResetUserPassword` permission, enforced via the dynamic `Pe
 
 ## Steps
 
-1. Open the [Users](list-users.md) page (account menu → **Users**) and find the account in the table.
+1. Open the [Users](list-users.md) page ([Management Portal](management-portal.md) → **System** → **Users**) and find the account in the table.
 2. Click **Reset Password** in that row.
 
    ![Users table with the Reset Password confirmation dialog open](images/reset-password/confirm-dialog.png)

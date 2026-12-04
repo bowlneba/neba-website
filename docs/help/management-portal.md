@@ -26,6 +26,18 @@ Home lists the work waiting for you, such as "12 bowler addresses are not verifi
 
 ![Home with nothing waiting](images/management-portal/nothing-waiting.png)
 
+## System
+
+**System** holds the tools for running the site. Each shows only if you have its permission.
+
+![The portal's menu with the System tools](images/management-portal/system.png)
+
+- **Users**: [view](list-users.md), [create](create-user.md) and [edit](edit-user.md) staff accounts, and [reset passwords](reset-password.md).
+- **Background Jobs**: opens the background jobs dashboard in a new tab.
+- **Clear Cache**: click it, then confirm with **Clear Cache**. A message says whether it worked. Pages may load slowly until the cache fills again.
+
+  ![The Clear Cache confirmation](images/management-portal/clear-cache.png)
+
 ## Buttons that are grayed out
 
 A grayed-out button shows why beside it, and works once that is fixed. If you may look at something but not change it, the button is not there at all.

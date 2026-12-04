@@ -4,13 +4,13 @@ Lets an admin invite a new staff member — webmaster, manager, tournament direc
 
 ## Prerequisites
 
-You need the `System.CreateUser` permission, enforced via the dynamic `Permission:System.CreateUser` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). If you don't have it, no "Create User" option appears in the account menu, and `/account/create-user` shows a "you don't have permission" message instead of the form.
+You need the `System.CreateUser` permission, enforced via the dynamic `Permission:System.CreateUser` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). You also need `System.GetUsers`, which opens the Users page you start from. Without `System.CreateUser` there is no **Create user** button.
 
 ## Steps
 
-1. Click the account icon in the top-right corner to open the account menu, then click **Create User**.
+1. Open the [Management Portal](management-portal.md), click **Users** under **System**, then click **Create user** at the top of the page.
 
-   ![Account menu open with the Create User link visible](images/create-user/account-menu.png)
+   ![The Users page with the Create user button](images/create-user/create-button.png)
 
 2. On the **Create User** page, fill in:
    - **Email** (required).
@@ -48,7 +48,8 @@ On success, the token is consumed (it can't be reused), the account's email is m
 
 | What you see | What it means |
 | --- | --- |
-| No "Create User" option in the account menu, or a "you don't have permission" message on `/account/create-user` | You don't hold `System.CreateUser` — ask an admin to grant it if you believe you should have it. |
+| No **Create user** button, or "You don't have permission to create users." | You don't hold `System.CreateUser` — ask an admin to grant it if you believe you should have it. |
+| "You don't have access to this page" | You don't hold `System.GetUsers`, which opens the Users pages. |
 | "An account with this email already exists." | Someone has already been invited or registered with that email. Use a different email, or ask an admin to resend the existing invite. |
 | "You can't grant permissions you don't hold: ..." | An override adds a permission you don't hold. Set it to Default, or ask an admin who holds it. |
 | "Permission overrides unavailable" (above the form) | The role list didn't load, so overrides can't be set here. You can still send the invite and set them later with Edit. |
