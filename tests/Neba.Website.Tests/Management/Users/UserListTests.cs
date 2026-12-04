@@ -125,6 +125,23 @@ public sealed class UserListTests : IDisposable
         cut.Markup.ShouldContain("Error Loading Users");
     }
 
+    [Fact(DisplayName = "Should load the users again when Try again is chosen after a failure")]
+    public async Task TryAgain_ShouldReloadUsers_WhenFirstLoadFailed()
+    {
+        // Arrange
+        SetupFailureResponse(System.Net.HttpStatusCode.InternalServerError);
+        var cut = _ctx.Render<UserListPage>();
+        SetupSuccessResponse([], totalItems: 0);
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("button.users-retry").Click());
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("There are no users."));
+        cut.FindAll("button.users-retry").ShouldBeEmpty();
+        cut.Markup.ShouldNotContain("Error Loading Users");
+    }
+
     // ── Empty state ──────────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Should say there are no users when the list is empty")]

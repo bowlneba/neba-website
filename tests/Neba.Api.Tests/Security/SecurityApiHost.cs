@@ -17,6 +17,7 @@ using Microsoft.Extensions.Hosting;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Security.Login;
+using Neba.Api.Database;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.GetUser;
@@ -135,9 +136,9 @@ internal sealed class SecurityApiHost
     {
         // The version the website would have read just before saving.
         await using var scope = App.Services.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var target = await users.FindByIdAsync(targetUserId.ToString());
-        var version = target?.ConcurrencyStamp ?? "no-such-user";
+        var dbContext = scope.ServiceProvider.GetRequiredService<SecurityDbContext>();
+        var target = await new GetUserQueryHandler(dbContext).HandleAsync(new GetUserQuery { UserId = targetUserId }, ct);
+        var version = target.IsError ? "no-such-user" : target.Value.Version;
 
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/security/users/{targetUserId}")
         {

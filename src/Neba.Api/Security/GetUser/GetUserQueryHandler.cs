@@ -17,7 +17,7 @@ internal sealed class GetUserQueryHandler(SecurityDbContext securityDbContext)
         var user = await securityDbContext.Users
             .AsNoTracking()
             .Where(u => u.Id == query.UserId)
-            .Select(u => new { u.Id, u.Email, u.EmailConfirmed, u.ConcurrencyStamp })
+            .Select(u => new { u.Id, u.Email, u.EmailConfirmed })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (user is null)
@@ -44,7 +44,7 @@ internal sealed class GetUserQueryHandler(SecurityDbContext securityDbContext)
             UserId = user.Id,
             Email = user.Email!,
             EmailConfirmed = user.EmailConfirmed,
-            Version = user.ConcurrencyStamp!,
+            Version = UserAccountVersion.Compute(user.EmailConfirmed, roles, overrides),
             Roles = roles,
             AddedPermissions = [.. overrides.Added.Order(StringComparer.Ordinal)],
             RemovedPermissions = [.. overrides.Removed.Order(StringComparer.Ordinal)]

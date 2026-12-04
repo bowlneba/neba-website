@@ -49,6 +49,11 @@
                            OnDismiss="@(() => _errorMessage = null)" />
             }
 
+            @if (_loadFailed)
+            {
+                <button type="button" class="neba-btn neba-btn-secondary users-retry" @onclick="LoadUsersAsync">Try again</button>
+            }
+
             <DelayedSkeleton IsLoading="@(_isLoading && _usersResult is null)" Label="Loading users">
                 <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="5" /></div></Skeleton>
                 <ChildContent>
@@ -143,6 +148,7 @@
     private string _term = string.Empty;
     private bool _isLoading = true;
     private string? _errorMessage;
+    private bool _loadFailed;
     private UserSummaryViewModel? _userPendingReset;
     private bool _isResetting;
 
@@ -218,6 +224,7 @@
         _loaded = (page, status);
         _isLoading = true;
         _errorMessage = null;
+        _loadFailed = false;
 
         var result = await ApiExecutor.ExecuteAsync(
             "Security",
@@ -235,6 +242,8 @@
         if (result.IsError)
         {
             _errorMessage = result.FirstError.Description;
+            _loadFailed = true;
+            _loaded = null;
             _usersResult = null;
             _users = [];
             return;

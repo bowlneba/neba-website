@@ -169,6 +169,8 @@
     private async Task LoadAsync()
     {
         _isLoading = true;
+        // A reload that fails must show its error, not the form as it was.
+        _user = null;
         _notFound = false;
         _loadErrorMessage = null;
         _errorMessage = null;

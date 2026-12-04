@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Security.Domain;
+using Neba.Api.Security.GetUser;
 using Neba.Api.Security.UpdateUser;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
@@ -55,9 +56,17 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
             await userManager.AddClaimsAsync(user, claims);
         }
 
-        _versions[user.Id] = user.ConcurrencyStamp!;
+        _versions[user.Id] = await ReadVersionAsync(user.Id);
 
         return user;
+    }
+
+    private async Task<string> ReadVersionAsync(Ulid userId)
+    {
+        await using var context = fixture.CreateDbContext();
+        var user = await new GetUserQueryHandler(context)
+            .HandleAsync(new GetUserQuery { UserId = userId }, TestContext.Current.CancellationToken);
+        return user.Value.Version;
     }
 
     private async Task<List<(string Type, string Value)>> StoredClaimsAsync(Ulid userId, CancellationToken ct)
@@ -327,24 +336,113 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
         (await StoredClaimsAsync(user.Id, ct)).ShouldBe([(Permissions.ClaimType, Permissions.CreateArticle.Value)]);
     }
 
-    [Fact(DisplayName = "HandleAsync refuses the later of two saves made from one version")]
+    [Fact(DisplayName = "HandleAsync waits for a save in progress, then refuses an edit made from the version before it")]
     public async Task HandleAsync_ShouldReturnConflict_WhenAnotherSaveLandsFirst()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var user = await SeedUserAsync();
+        await using var other = fixture.CreateDbContext();
+        await using var transaction = await other.Database.BeginTransactionAsync(ct);
+        await other.Users
+            .Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.ConcurrencyStamp, u => u.ConcurrencyStamp), ct);
+        other.UserClaims.Add(new IdentityUserClaim<Ulid>
+        {
+            UserId = user.Id,
+            ClaimType = Permissions.ClaimType,
+            ClaimValue = Permissions.CreateArticle.Value
+        });
+        await other.SaveChangesAsync(ct);
+
+        // Act
+        var save = CreateHandler().HandleAsync(CreateCommand(user.Id, added: [Permissions.CreateSponsor.Value]), ct);
+        await Task.Delay(TimeSpan.FromMilliseconds(500), ct);
+        var finishedEarly = save.IsCompleted;
+        await transaction.CommitAsync(ct);
+        var result = await save;
+
+        // Assert
+        finishedEarly.ShouldBeFalse();
+        result.FirstError.ShouldBe(UpdateUserErrors.UserChanged);
+        (await StoredClaimsAsync(user.Id, ct)).ShouldBe([(Permissions.ClaimType, Permissions.CreateArticle.Value)]);
+    }
+
+    [Fact(DisplayName = "HandleAsync accepts an edit when the user signed in or mistyped a password after it was opened")]
+    public async Task HandleAsync_ShouldSucceed_WhenOnlySessionStateChanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var user = await SeedUserAsync();
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var target = (await userManager.FindByIdAsync(user.Id.ToString()))!;
+        await RefreshTokenStore.StoreAsync(userManager, target, "refresh-token", TimeProvider.System);
+        await userManager.AccessFailedAsync(target);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(CreateCommand(user.Id, added: [Permissions.CreateArticle.Value]), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "HandleAsync refuses an edit when the user accepted their invitation after it was opened")]
+    public async Task HandleAsync_ShouldReturnConflict_WhenStatusChanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var user = await SeedUserAsync();
         await using var context = fixture.CreateDbContext();
-        // Read before the other save, as a request that overlaps it would have.
-        await context.Users.SingleAsync(u => u.Id == user.Id, ct);
+        await context.Users
+            .Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmed, u => !u.EmailConfirmed), ct);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(CreateCommand(user.Id, added: [Permissions.CreateArticle.Value]), ct);
+
+        // Assert
+        result.FirstError.ShouldBe(UpdateUserErrors.UserChanged);
+    }
+
+    [Fact(DisplayName = "A sign-in that overlaps a permission save still stores its refresh token")]
+    public async Task HandleAsync_ShouldNotFailAnOverlappingSignIn()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var user = await SeedUserAsync();
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        // Loaded before the save, as a sign-in still checking the password would have.
+        var signingIn = (await userManager.FindByIdAsync(user.Id.ToString()))!;
         (await CreateHandler().HandleAsync(CreateCommand(user.Id, added: [Permissions.CreateArticle.Value]), ct))
             .IsError.ShouldBeFalse();
 
         // Act
-        var result = await new UpdateUserCommandHandler(context, _logger)
-            .HandleAsync(CreateCommand(user.Id, added: [Permissions.CreateSponsor.Value]), ct);
+        await RefreshTokenStore.StoreAsync(userManager, signingIn, "refresh-token", TimeProvider.System);
 
         // Assert
-        result.FirstError.ShouldBe(UpdateUserErrors.UserChanged);
-        (await StoredClaimsAsync(user.Id, ct)).ShouldBe([(Permissions.ClaimType, Permissions.CreateArticle.Value)]);
+        (await RefreshTokenStore.GetStoredJsonAsync(userManager, signingIn)).ShouldNotBeNull();
+    }
+
+    [Fact(DisplayName = "RefreshTokenStore throws when Identity could not save the change")]
+    public async Task RefreshTokenStore_ShouldThrow_WhenSaveIsLost()
+    {
+        // Arrange
+        var user = await SeedUserAsync();
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var stale = (await userManager.FindByIdAsync(user.Id.ToString()))!;
+        await using var context = fixture.CreateDbContext();
+        await context.Users
+            .Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.ConcurrencyStamp, "moved-on"), TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await Record.ExceptionAsync(
+            () => RefreshTokenStore.StoreAsync(userManager, stale, "refresh-token", TimeProvider.System));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
     }
 }

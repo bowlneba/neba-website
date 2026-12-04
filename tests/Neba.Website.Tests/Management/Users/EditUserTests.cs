@@ -418,4 +418,35 @@ public sealed class EditUserTests : IDisposable
         cut.Markup.ShouldNotContain("Unable to Save User");
         _mockApi.Verify(api => api.GetUserAsync(TargetUserId, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
+
+    [Fact(DisplayName = "A reload that fails should show the load error in place of the old form")]
+    public async Task Reload_ShouldShowLoadError_WhenUserFailsToLoad()
+    {
+        // Arrange
+        SetupLoaded();
+        using var request = new HttpRequestMessage(HttpMethod.Put, "https://api.test/security/users");
+        using var refused = new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
+            Content = new StringContent("""{"detail":"Someone else changed this account."}""")
+        };
+        using var conflict = new StubApiResponse<object>
+        {
+            IsSuccessStatusCode = false,
+            StatusCode = HttpStatusCode.Conflict,
+            Error = await ApiException.Create(request, HttpMethod.Put, refused, new RefitSettings())
+        };
+        _mockApi
+            .Setup(api => api.UpdateUserAsync(TargetUserId, It.IsAny<UpdateUserRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(conflict);
+        var cut = RenderPage();
+        await cut.InvokeAsync(() => cut.Find("button.neba-btn-primary").Click());
+        SetupUserFailure(TargetUserId, HttpStatusCode.InternalServerError);
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("button.edit-user-reload").Click());
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Load User");
+        cut.FindAll("button.neba-btn-primary").ShouldBeEmpty();
+    }
 }

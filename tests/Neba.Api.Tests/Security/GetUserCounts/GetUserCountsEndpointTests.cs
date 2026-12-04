@@ -27,7 +27,7 @@ public sealed class GetUserCountsEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(200);
-        endpoint.Response.InvitationsPending.ShouldBe(4);
+        await Verify(endpoint.Response);
     }
 
     [Fact(DisplayName = "Configure should register an authenticated GET route for the counts")]
