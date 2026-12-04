@@ -25,20 +25,18 @@ test.describe('create-user help screenshots', () => {
     await page.request.post('/__test/login?permissions=System.GetUsers,System.CreateUser');
 
     await gotoInteractive(page, '/management/users');
-    await page.waitForSelector('.neba-table');
+    await expect(page.locator('.neba-table')).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'create-button.png') });
 
     await page.getByRole('link', { name: 'Create user' }).click();
-    await page.waitForSelector('#email');
+    await expect(page.locator('#email')).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'create-form.png'), fullPage: true });
   });
 
   test('set password form', async ({ page }) => {
     await page.goto('/account/set-password?userId=01JXXXXXXXXXXXXXXXXXXXXXXXXX&token=placeholder-token');
-    await page.waitForSelector('form');
-
     await expect(page.locator('form')).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'set-password-form.png') });

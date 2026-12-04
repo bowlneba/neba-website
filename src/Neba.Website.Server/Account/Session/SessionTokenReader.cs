@@ -15,12 +15,10 @@ internal static class SessionTokenReader
     /// </summary>
     public static async Task<string?> ReadCurrentAccessTokenAsync(SessionTokenCache cache, HttpContext? httpContext)
     {
-        if (cache.IsSeeded)
-            return cache.AccessToken;
-
-        return httpContext is not null
-            ? await httpContext.GetTokenAsync(CookieAuthenticationDefaults.AuthenticationScheme, SecurityClaimsBuilder.AccessTokenName)
-            : null;
+        return cache.IsSeeded
+            ? cache.AccessToken
+            : await (httpContext?.GetTokenAsync(CookieAuthenticationDefaults.AuthenticationScheme, SecurityClaimsBuilder.AccessTokenName)
+                ?? Task.FromResult<string?>(null));
     }
 
     /// <summary>
