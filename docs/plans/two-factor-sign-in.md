@@ -197,7 +197,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 
 - [x] 1. Fix rate limits on forgot password and bowler search
 - [x] 2. Add the key for authenticator secrets
-- [ ] 3. Record how each session signed in
+- [x] 3. Record how each session signed in
 - [ ] 4. Add the two-factor permission policy
 - [ ] 5. Accept the website cookie only for background jobs
 - [ ] 6. Encrypt authenticator keys and refuse reused codes
@@ -5046,6 +5046,7 @@ Paths are relative to `tests/`. I = integration, U = unit. Component `Security` 
 3. `SecurityApiHost` runs as Production, where a local private key is rejected: register `IEncryptor<AuthenticatorSecrets>` (`Encryptor` over `LocalKeyWrapper` with a generated RSA key) and `IHasher<AuthenticatorSecrets>` by hand, not through `AddEncryption()`.
 4. Locked-transaction handler tests must pass the scoped `SecurityDbContext` the user store uses, not `fixture.CreateDbContext()`.
 5. The fixture context has no retry strategy; the host's does. Each locked-transaction use case needs at least one host test.
+6. The fixture has no request. For a user with two-factor on, `CheckPasswordSignInAsync` looks for a remembered device, so a test must set `SignInManager.Context` to a `DefaultHttpContext` whose `RequestServices` is the scope's provider.
 
 **Shared test infrastructure**
 - `Neba.TestFactory`: `StoredRefreshTokenFactory` (authentication methods, default `["pwd"]`); `TestAccessTokenFactory` (optional methods); `ApplicationUserFactory` (`twoFactorEnabled = false`); `SecurityDbContextFixture` (register the store and both providers, ideally through the production registration method); new `TestAuthenticatorSecrets` (encryptor and hasher, plus a variant whose key wrapper throws), `AuthenticatorCodeFactory` (codes from a shared key against the real clock) and `TwoFactorUserSeeder` (turns two-factor on through `UserManager`).

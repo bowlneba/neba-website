@@ -11,7 +11,7 @@ internal sealed class RefreshTokenSummary : Summary<RefreshTokenEndpoint>
     public RefreshTokenSummary()
     {
         Summary = "Exchanges a refresh token for a new token pair.";
-        Description = "Validates the refresh token (7-day window, hashed at rest) and issues a new access token and refresh token, overwriting the stored token so the previous one no longer validates. Always returns 401 for invalid, expired, or superseded tokens.";
+        Description = "Validates the refresh token (7-day window, hashed at rest) and issues a new access token and refresh token, overwriting the stored token so the previous one no longer validates. The new pair keeps the sign-in methods of the session. Always returns 401 for invalid, expired, or superseded tokens.";
 
 #pragma warning disable S1075
         Response(200, "Token refresh successful.",

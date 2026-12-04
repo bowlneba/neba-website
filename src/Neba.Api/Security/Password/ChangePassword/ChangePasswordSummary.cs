@@ -10,7 +10,8 @@ internal sealed class ChangePasswordSummary : Summary<ChangePasswordEndpoint>
     {
         Summary = "Changes the signed-in user's own password.";
         Description = "Checks the current password (wrong guesses count toward the same lockout as login), sets the new one, "
-                      + "revokes every other session's refresh token, and returns a fresh token pair for this session. "
+                      + "revokes every other session's refresh token, and returns a fresh token pair for this session that keeps its "
+                      + "two-factor sign-in, if it had one. "
                       + "Emails the account a notice.";
 
         Response<ChangePasswordResponse>(200, "Password changed. Replace the stored tokens with the ones returned.");

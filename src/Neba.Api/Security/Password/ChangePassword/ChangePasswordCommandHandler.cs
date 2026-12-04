@@ -66,9 +66,10 @@ internal sealed class ChangePasswordCommandHandler(
         // (once its access token, at most 15 minutes, runs out) and gives this one a working pair.
         var roles = await userManager.GetRolesAsync(user);
         var permissions = await PermissionResolver.ResolveAsync(securityDbContext, user, roles, cancellationToken);
-        var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions);
+        var methods = SessionAuthenticationMethods.Continue(command.CallerAuthenticationMethods, user.TwoFactorEnabled);
+        var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions, methods);
 
-        await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, methods, timeProvider);
 
         // The old refresh token is already revoked, so a cancelled request must not fail here and lose the new pair.
         await notifier.NotifyAsync(user, CancellationToken.None);

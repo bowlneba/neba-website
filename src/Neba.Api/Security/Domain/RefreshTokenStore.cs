@@ -28,12 +28,14 @@ internal static class RefreshTokenStore
         UserManager<ApplicationUser> userManager,
         ApplicationUser user,
         string rawToken,
+        IReadOnlyList<string> authenticationMethods,
         TimeProvider timeProvider)
     {
         var stored = new StoredRefreshToken
         {
             Slots = [new TokenSlot { Hash = ComputeHash(rawToken), GracedUntil = null }],
-            IssuedAt = timeProvider.GetUtcNow()
+            IssuedAt = timeProvider.GetUtcNow(),
+            AuthenticationMethods = authenticationMethods
         };
 
         var result = await userManager.SetAuthenticationTokenAsync(user, Provider, Name, JsonSerializer.Serialize(stored));

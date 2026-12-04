@@ -225,4 +225,35 @@ public sealed class LoginCommandHandlerIntegrationTests(SecurityDbContextFixture
         result.FirstError.Type.ShouldBe(ErrorOr.ErrorType.Unauthorized);
         result.FirstError.Code.ShouldBe("Login.InvalidCredentials");
     }
+
+    [Fact(DisplayName = "HandleAsync issues and stores a password-only session")]
+    public async Task HandleAsync_ShouldIssueAPasswordOnlySession()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var signInManager = scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>();
+        await SeedUserAsync(userManager);
+        var command = new LoginCommand
+        {
+            Email = LoginRequestFactory.ValidEmail,
+            Password = LoginRequestFactory.ValidPassword
+        };
+
+        // Act
+        var result = await CreateHandler(userManager, signInManager).HandleAsync(command, ct);
+
+        // Assert
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken);
+        token.Claims
+            .Where(c => c.Type == AuthenticationMethods.ClaimType)
+            .Select(c => c.Value)
+            .ShouldBe(AuthenticationMethods.PasswordOnly);
+
+        var user = await userManager.FindByEmailAsync(command.Email);
+        var storedJson = await userManager.GetAuthenticationTokenAsync(user!, RefreshTokenProvider, RefreshTokenName);
+        JsonSerializer.Deserialize<StoredRefreshToken>(storedJson!)
+            .ShouldNotBeNull().AuthenticationMethods.ShouldBe(AuthenticationMethods.PasswordOnly);
+    }
 }

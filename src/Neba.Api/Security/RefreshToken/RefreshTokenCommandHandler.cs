@@ -107,7 +107,8 @@ internal sealed class RefreshTokenCommandHandler(
             // indefinitely within the grace window to mint unlimited independently long-lived
             // sessions with no reuse/theft signal.
             logger.RefreshTokenGracedSlotReplayed(userId);
-            var bridgeTokenPair = jwtTokenService.CreateTokenPair(user, roleContext.Roles, roleContext.Permissions);
+            var bridgeTokenPair = jwtTokenService.CreateTokenPair(
+                user, roleContext.Roles, roleContext.Permissions, stored.AuthenticationMethods);
             return ToDto(bridgeTokenPair, user);
         }
 
@@ -122,9 +123,11 @@ internal sealed class RefreshTokenCommandHandler(
         string storedJson,
         RoleContext roleContext)
     {
-        var tokenPair = jwtTokenService.CreateTokenPair(user, roleContext.Roles!, roleContext.Permissions!);
+        // Methods come from the stored record, never the request: a refresh keeps them and cannot add one.
+        var tokenPair = jwtTokenService.CreateTokenPair(
+            user, roleContext.Roles!, roleContext.Permissions!, stored.AuthenticationMethods);
         var newSlots = BuildNextSlots(stored.Slots, matchedSlot, tokenPair.RefreshToken, now);
-        var newValue = new StoredRefreshToken { Slots = newSlots, IssuedAt = now };
+        var newValue = stored with { Slots = newSlots, IssuedAt = now };
 
         var persisted = await RefreshTokenStore.TryStoreAsync(securityDbContext, user, storedJson, newValue);
         return persisted ? (ErrorOr<RefreshTokenDto>?)ToDto(tokenPair, user) : null;

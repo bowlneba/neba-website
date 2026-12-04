@@ -1,7 +1,12 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Text.Json;
+
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Email;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
@@ -65,7 +70,13 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
     }
 
     private static ChangePasswordCommand CreateCommand(Ulid userId, string currentPassword = LoginRequestFactory.ValidPassword)
-        => new() { UserId = userId, CurrentPassword = currentPassword, NewPassword = NewPassword };
+        => new()
+        {
+            UserId = userId,
+            CurrentPassword = currentPassword,
+            NewPassword = NewPassword,
+            CallerAuthenticationMethods = AuthenticationMethods.PasswordOnly
+        };
 
     [Fact(DisplayName = "HandleAsync returns UserNotFound when no user matches the ID")]
     public async Task HandleAsync_ShouldReturnUserNotFound_WhenUserDoesNotExist()
@@ -120,7 +131,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
 
         // Act
         var result = await CreateHandler(scope).HandleAsync(CreateCommand(user.Id), ct);
@@ -140,7 +151,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
 
         // Act
         var result = await CreateHandler(scope).HandleAsync(CreateCommand(user.Id, "WrongPassword1"), ct);
@@ -192,6 +203,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         var user = await SeedUserAsync(userManager);
         var command = new ChangePasswordCommand
         {
+            CallerAuthenticationMethods = AuthenticationMethods.PasswordOnly,
             UserId = user.Id,
             CurrentPassword = LoginRequestFactory.ValidPassword,
             NewPassword = LoginRequestFactory.ValidPassword
@@ -216,6 +228,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         var user = await SeedUserAsync(userManager);
         var command = new ChangePasswordCommand
         {
+            CallerAuthenticationMethods = AuthenticationMethods.PasswordOnly,
             UserId = user.Id,
             CurrentPassword = LoginRequestFactory.ValidPassword,
             NewPassword = "weak"
@@ -250,5 +263,47 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         result.IsError.ShouldBeFalse();
         var freshUser = await userManager.FindByIdAsync(user.Id.ToString());
         (await userManager.CheckPasswordAsync(freshUser!, NewPassword)).ShouldBeTrue();
+    }
+
+    [Theory(DisplayName = "HandleAsync keeps two-factor only when the caller had it and two-factor sign-in is on")]
+    [InlineData(true, true, true, TestDisplayName = "Had it, still on: kept")]
+    [InlineData(true, false, false, TestDisplayName = "Had it, now off: dropped")]
+    [InlineData(false, true, false, TestDisplayName = "Never had it: not added")]
+    public async Task HandleAsync_ShouldCarryTheCallersMethods(bool callerHadTwoFactor, bool twoFactorEnabled, bool expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = ApplicationUserFactory.Create(
+            userName: LoginRequestFactory.ValidEmail,
+            email: LoginRequestFactory.ValidEmail,
+            emailConfirmed: true,
+            twoFactorEnabled: twoFactorEnabled);
+        await userManager.CreateAsync(user, LoginRequestFactory.ValidPassword);
+        // For a two-factor user the password check reads the request, to look for a remembered device.
+        scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>().Context =
+            new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var command = new ChangePasswordCommand
+        {
+            UserId = user.Id,
+            CurrentPassword = LoginRequestFactory.ValidPassword,
+            NewPassword = NewPassword,
+            CallerAuthenticationMethods = callerHadTwoFactor
+                ? AuthenticationMethods.TwoFactor
+                : AuthenticationMethods.PasswordOnly
+        };
+
+        // Act
+        var result = await CreateHandler(scope).HandleAsync(command, ct);
+
+        // Assert
+        var methods = expected ? AuthenticationMethods.TwoFactor : AuthenticationMethods.PasswordOnly;
+        new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken).Claims
+            .Where(c => c.Type == AuthenticationMethods.ClaimType)
+            .Select(c => c.Value)
+            .ShouldBe(methods);
+        var stored = await RefreshTokenStore.GetStoredJsonAsync(userManager, (await userManager.FindByIdAsync(user.Id.ToString()))!);
+        JsonSerializer.Deserialize<StoredRefreshToken>(stored!).ShouldNotBeNull().AuthenticationMethods.ShouldBe(methods);
     }
 }

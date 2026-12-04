@@ -49,7 +49,8 @@ internal sealed class ChangePasswordEndpoint(Messaging.ICommandHandler<ChangePas
         {
             UserId = userId,
             CurrentPassword = req.CurrentPassword,
-            NewPassword = req.NewPassword
+            NewPassword = req.NewPassword,
+            CallerAuthenticationMethods = User.CallerAuthenticationMethods()
         };
 
         var result = await _commandHandler.HandleAsync(command, ct);

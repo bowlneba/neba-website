@@ -14,7 +14,11 @@ namespace Neba.Api.Security;
 internal sealed class JwtTokenService(JwtSettings settings, TimeProvider timeProvider)
     : IJwtTokenService
 {
-    public TokenPair CreateTokenPair(ApplicationUser user, IReadOnlyCollection<string> roles, IReadOnlyCollection<Permissions> permissions)
+    public TokenPair CreateTokenPair(
+        ApplicationUser user,
+        IReadOnlyCollection<string> roles,
+        IReadOnlyCollection<Permissions> permissions,
+        IReadOnlyCollection<string> authenticationMethods)
     {
         var now = timeProvider.GetUtcNow();
         var expiresAt = now.AddMinutes(settings.AccessTokenExpiryMinutes);
@@ -34,6 +38,11 @@ internal sealed class JwtTokenService(JwtSettings settings, TimeProvider timePro
         foreach (var permission in permissions)
         {
             claims.Add(new Claim(Permissions.ClaimType, permission.Value));
+        }
+
+        foreach (var method in authenticationMethods)
+        {
+            claims.Add(new Claim(AuthenticationMethods.ClaimType, method));
         }
 
         if (user.UsbcId is not null)
