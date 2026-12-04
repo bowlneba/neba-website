@@ -13,6 +13,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
+using Neba.Api.Email;
 using Neba.Api.Encryption;
 using Neba.Api.Features.Cache.ClearCache;
 using Neba.Api.Security;
@@ -83,6 +84,7 @@ public sealed class ClearCacheEndpointDevelopmentAuthorizationTests(SecurityDbCo
 
         // Development validates every registration at build time, so what AddSecurity() depends on must be there.
         builder.AddEncryption();
+        builder.Services.AddSingleton(new Mock<IEmailSender>(MockBehavior.Strict).Object);
         builder.AddSecurity();
 
         _app = builder.Build();

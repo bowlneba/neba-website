@@ -201,7 +201,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 4. Add the two-factor permission policy
 - [x] 5. Accept the website cookie only for background jobs
 - [x] 6. Encrypt authenticator keys and refuse reused codes
-- [ ] 7. Add two-factor emails
+- [x] 7. Add two-factor emails
 - [ ] 8. Add shared two-factor checks
 - [ ] 9. Reset the failed count after a password change
 - [ ] 10. Ask two-factor users for a code at sign-in
