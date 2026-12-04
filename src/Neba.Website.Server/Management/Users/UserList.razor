@@ -258,7 +258,11 @@
     }
 
     private void ChangeStatus(string? status)
-        => Navigation.NavigateTo(UsersModule.Href(string.IsNullOrEmpty(status) ? null : status));
+    {
+        // The load this starts already uses the typed text, so a search still waiting would only repeat it.
+        Cancel(ref _debounce);
+        Navigation.NavigateTo(UsersModule.Href(string.IsNullOrEmpty(status) ? null : status));
+    }
 
     private async Task DebounceAsync()
     {

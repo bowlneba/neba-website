@@ -266,6 +266,22 @@ public sealed class UserListTests : IDisposable
 
     // ── Pagination ───────────────────────────────────────────────────────────
 
+    [Fact(DisplayName = "Choosing a status during the typing pause should load the list only once")]
+    public async Task Change_ShouldLoadOnce_WhenStatusChosenDuringTypingPause()
+    {
+        // Arrange
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+        var cut = _ctx.Render<UserListPage>(parameters => parameters.Add(p => p.SearchDebounceMilliseconds, 200));
+        var typing = cut.Find("input.users-search").InputAsync(new ChangeEventArgs { Value = "web" });
+
+        // Act
+        await cut.Find("select.users-status").ChangeAsync(new ChangeEventArgs { Value = "invited" });
+        await typing;
+
+        // Assert
+        _mockApi.Verify(x => x.ListUsersAsync("web", false, 1, 20, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact(DisplayName = "Should call API with page 1 when no page parameter is provided")]
     public void OnInit_ShouldCallApi_WithPageOne_WhenNoPageParameter()
     {
