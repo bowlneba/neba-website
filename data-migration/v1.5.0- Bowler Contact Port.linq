@@ -19,6 +19,7 @@
     </DriverData>
   </Connection>
   <NuGetReference>Microsoft.Data.SqlClient</NuGetReference>
+  <Namespace>System.Threading.Tasks</Namespace>
 </Query>
 
 using System.Threading.Tasks;
