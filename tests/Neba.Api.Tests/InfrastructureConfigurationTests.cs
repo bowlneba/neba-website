@@ -12,7 +12,7 @@ namespace Neba.Api.Tests;
 [Component("Api.InfrastructureConfiguration")]
 public sealed class InfrastructureConfigurationTests
 {
-    [Fact(DisplayName = "AddInfrastructure should register the bowler PII encryptor and hasher")]
+    [Fact(DisplayName = "AddInfrastructure should register an encryptor and hasher for each key")]
     public void AddInfrastructure_ShouldRegisterEncryption_WhenCalled()
     {
         // Arrange
@@ -27,6 +27,8 @@ public sealed class InfrastructureConfigurationTests
         // Assert
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IEncryptor<BowlerPii>));
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IHasher<BowlerPii>));
+        builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IEncryptor<AuthenticatorSecrets>));
+        builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IHasher<AuthenticatorSecrets>));
     }
 
     [Fact(DisplayName = "AddInfrastructure should register the address geocoder and match protector")]

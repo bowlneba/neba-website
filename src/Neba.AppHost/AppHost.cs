@@ -196,6 +196,7 @@ if (builder.ExecutionContext.IsPublishMode)
     (string SecretName, string ParameterName)[] piiSecrets =
     [
         ("Encryption--Keys--BowlerPii--HashKey", "bowlerPiiHashKey"),
+        ("Encryption--Keys--AuthenticatorSecrets--HashKey", "authenticatorHashKey"),
         ("Legacy--SsnPassphrase", "legacySsnPassphrase"),
         // The login that writes to the Software's database. Only api may read it.
         ("Legacy--WriteUsername", "legacyWriteUsername"),
@@ -207,8 +208,14 @@ if (builder.ExecutionContext.IsPublishMode)
         piiVault.AddSecret($"{parameterName}Secret", secretName, builder.AddParameter(parameterName, secret: true).Resource);
     }
 
-    var bowlerPiiKey = builder.AddBicepTemplate("bowlerpiikey", "bowlerpii-key.bicep")
-        .WithParameter(keyVaultNameParameter, piiVault.Resource.NameOutputReference);
+    // One wrapping key per data boundary (ADR-0011). A key name here is a key in the vault: never change it.
+    IResourceBuilder<AzureBicepResource> AddPiiKey(string resourceName, string keyName)
+        => builder.AddBicepTemplate(resourceName, "pii-key.bicep")
+            .WithParameter(keyVaultNameParameter, piiVault.Resource.NameOutputReference)
+            .WithParameter("keyName", keyName);
+
+    var bowlerPiiKey = AddPiiKey("bowlerpiikey", "bowlerpii-key");
+    var authenticatorKey = AddPiiKey("authenticatorkey", "authenticator-key");
 
     // Only piivault is audited: it guards the keys for sensitive data.
     builder.AddBicepTemplate("piivaultaudit", "piivault-audit.bicep")
@@ -276,7 +283,9 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithReference(piiVault)
         // Crypto Service Encryption User reads, wraps and unwraps; Crypto User could also change keys.
         .WithRoleAssignments(piiVault, KeyVaultBuiltInRole.KeyVaultSecretsUser, KeyVaultBuiltInRole.KeyVaultCryptoServiceEncryptionUser)
-        .WithEnvironment("Encryption__Keys__BowlerPii__KeyVaultKeyUri", bowlerPiiKey.GetOutput("keyUriWithVersion"));
+        .WithEnvironment("Encryption__Keys__BowlerPii__KeyVaultKeyUri", bowlerPiiKey.GetOutput("keyUriWithVersion"))
+        .WithEnvironment(
+            "Encryption__Keys__AuthenticatorSecrets__KeyVaultKeyUri", authenticatorKey.GetOutput("keyUriWithVersion"));
 
     // No Aspire.Hosting.Azure.Maps / Azure.Provisioning.Maps package exists, so the Maps
     // account is provisioned via a handwritten Bicep template. The website uses the subscription

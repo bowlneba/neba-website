@@ -45,10 +45,12 @@ public sealed class PiiVaultAccessTests
         holdingRoles.ShouldBe(["api"]);
     }
 
-    [Theory(DisplayName = "The Software write login should be stored in the PII vault only when publishing")]
+    [Theory(DisplayName = "Hash keys and the Software write login should be stored in the PII vault only when publishing")]
     [InlineData("Legacy--WriteUsername", TestDisplayName = "User")]
     [InlineData("Legacy--WritePassword", TestDisplayName = "Password")]
-    public async Task AppModel_ShouldStoreTheWriteLoginInThePiiVault_WhenPublishing(string secretName)
+    [InlineData("Encryption--Keys--BowlerPii--HashKey", TestDisplayName = "Bowler PII hash key")]
+    [InlineData("Encryption--Keys--AuthenticatorSecrets--HashKey", TestDisplayName = "Authenticator secrets hash key")]
+    public async Task AppModel_ShouldStoreTheSecretInThePiiVaultOnly_WhenPublishing(string secretName)
     {
         // Arrange
         await using var builder = await BuildPublishModelAsync();
