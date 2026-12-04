@@ -1,8 +1,9 @@
 @using Neba.Website.Server.Management
+@using Neba.Website.Server.Management.Tools
 @inject ManagementModuleCatalog Catalog
 
 @* Drawn on the server on each page load, from the cookie as it is now. It has no circuit, so it can never keep showing
-   a module the person has lost. *@
+   a module the person has lost. SystemTools is the exception: it is interactive, as the account menu is. *@
 
 <nav class="side" aria-label="Management">
     <div class="side-brand">
@@ -10,7 +11,7 @@
         Management
     </div>
 
-    @if (_groups.Count > 0)
+    @if (_canEnter)
     {
         <NavLink class="side-link" href="management" Match="NavLinkMatch.All">
             <span class="material-symbols-outlined" aria-hidden="true">home</span>
@@ -30,10 +31,22 @@
 
             @foreach (var module in group)
             {
-                <NavLink class="side-link" href="@module.Route.TrimStart('/')" Match="NavLinkMatch.Prefix">
-                    <span class="material-symbols-outlined" aria-hidden="true">@module.Icon</span>
-                    @module.Name
-                </NavLink>
+                @ModuleLink(module)
+            }
+        }
+
+        @if (_systemModules.Count > 0 || _hasTools)
+        {
+            <h2 class="side-group">@ManagementGroups.System</h2>
+
+            @foreach (var module in _systemModules)
+            {
+                @ModuleLink(module)
+            }
+
+            @if (_hasTools)
+            {
+                <SystemTools @rendermode="InteractiveServer" />
             }
         }
     }
@@ -41,16 +54,31 @@
 
 @code {
     private IReadOnlyCollection<IGrouping<string?, ManagementModule>> _groups = [];
+    private IReadOnlyCollection<ManagementModule> _systemModules = [];
+    private bool _hasTools;
+    private bool _canEnter;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private static RenderFragment ModuleLink(ManagementModule module)
+        => @<NavLink class="side-link" href="@module.Route.TrimStart('/')" Match="NavLinkMatch.Prefix">
+            <span class="material-symbols-outlined" aria-hidden="true">@module.Icon</span>
+            @module.Name
+        </NavLink>;
 
     protected override async Task OnParametersSetAsync()
     {
         if (AuthenticationState is not null)
         {
             var state = await AuthenticationState;
-            _groups = [.. Catalog.VisibleTo(state.User).GroupBy(module => module.Group)];
+            var visible = Catalog.VisibleTo(state.User);
+
+            // System comes last and is drawn apart, because its tools are not modules.
+            _groups = [.. visible.Where(module => module.Group != ManagementGroups.System).GroupBy(module => module.Group)];
+            _systemModules = [.. visible.Where(module => module.Group == ManagementGroups.System)];
+            _hasTools = Catalog.AnyToolVisibleTo(state.User);
+            _canEnter = Catalog.AnyVisibleTo(state.User);
         }
     }
 }

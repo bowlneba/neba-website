@@ -4,13 +4,19 @@ using Bunit;
 using Bunit.TestDoubles;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.Contracts.Cache;
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Management;
+using Neba.Website.Server.Account.Session;
 using Neba.Website.Server.Layout;
 using Neba.Website.Server.Management;
+using Neba.Website.Server.Notifications;
+using Neba.Website.Server.Services;
 
 namespace Neba.Website.Tests.Layout;
 
@@ -32,6 +38,7 @@ public sealed class ManagementSidebarTests : IDisposable
 
     private readonly BunitContext _ctx = new();
     private readonly BunitAuthorizationContext _auth;
+    private readonly ToastService _toastService = new();
 
     public ManagementSidebarTests()
     {
@@ -39,12 +46,36 @@ public sealed class ManagementSidebarTests : IDisposable
         _ctx.Services.AddSingleton(new ManagementModuleCatalog([Addresses, Filing, Pay, Centers]));
     }
 
-    public void Dispose() => _ctx.Dispose();
+    public void Dispose()
+    {
+        _ctx.Dispose();
+        _toastService.Dispose();
+    }
+
+    // Replaces the made-up catalog, and registers what the tools need.
+    private void UseRealCatalog()
+    {
+        _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        _ctx.Services.AddSingleton(ManagementModuleCatalog.Create());
+        _ctx.Services.AddScoped<SessionTokenCache>();
+        _ctx.Services.AddSingleton(_toastService);
+        _ctx.Services.AddSingleton(new NebaApiConfiguration { BaseUrl = new Uri("https://api.bowlneba.com") });
+        _ctx.Services.AddSingleton(new Mock<ICacheApi>(MockBehavior.Strict).Object);
+
+        var httpContextAccessor = new Mock<IHttpContextAccessor>(MockBehavior.Strict);
+        httpContextAccessor.SetupGet(accessor => accessor.HttpContext).Returns((HttpContext?)null);
+        _ctx.Services.AddSingleton(httpContextAccessor.Object);
+
+        var environment = new Mock<IWebHostEnvironment>(MockBehavior.Strict);
+        environment.Setup(host => host.EnvironmentName).Returns("Production");
+        _ctx.Services.AddSingleton(environment.Object);
+    }
 
     private IRenderedComponent<ManagementSidebar> Render(params Permissions[] permissions)
     {
         _auth.SetAuthorized("staff@example.com");
         _auth.SetClaims([.. permissions.Select(permission => new Claim(Permissions.ClaimType, permission.Value))]);
+        _auth.SetPolicies([.. permissions.Select(permission => permission.PolicyName)]);
 
         return _ctx.Render<ManagementSidebar>();
     }
@@ -122,6 +153,50 @@ public sealed class ManagementSidebarTests : IDisposable
 
         // Assert
         cut.FindAll("hr").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "System should come last, with its modules and then its tools")]
+    public void Render_ShouldDrawSystemLast_WhenPersonHasModulesAndTools()
+    {
+        // Arrange
+        UseRealCatalog();
+
+        // Act
+        var cut = Render(Permissions.GetUsers, Permissions.ViewBowlingCenters, Permissions.ClearCache);
+
+        // Assert
+        cut.FindAll("h2").Select(heading => heading.TextContent).ShouldBe(["System"]);
+        cut.FindAll("a").Select(link => link.GetAttribute("href"))
+            .ShouldBe(["management", "management/bowling-centers", "management/users"]);
+        cut.Find("button.side-link").TextContent.ShouldContain("Clear Cache");
+    }
+
+    [Fact(DisplayName = "Someone with a tool and no module should still get Home and the System heading")]
+    public void Render_ShouldShowSystem_WhenPersonHasOnlyATool()
+    {
+        // Arrange
+        UseRealCatalog();
+
+        // Act
+        var cut = Render(Permissions.ClearCache);
+
+        // Assert
+        cut.FindAll("h2").Select(heading => heading.TextContent).ShouldBe(["System"]);
+        cut.FindAll("a").Select(link => link.GetAttribute("href")).ShouldBe(["management"]);
+        cut.FindAll("button.side-link").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Someone with neither a System module nor a tool should see no System heading")]
+    public void Render_ShouldLeaveOutSystem_WhenPersonHasNothingInIt()
+    {
+        // Arrange
+        UseRealCatalog();
+
+        // Act
+        var cut = Render(Permissions.ViewBowlingCenters);
+
+        // Assert
+        cut.Markup.ShouldNotContain("System");
     }
 
     [Theory(DisplayName = "Should mark the current page, and Home only on Home itself")]

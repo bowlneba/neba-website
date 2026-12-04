@@ -1,0 +1,107 @@
+@using Microsoft.AspNetCore.Authentication.Cookies
+@using Neba.Api.Contracts.Cache
+@using Neba.Api.Contracts.Security
+@using Neba.Website.Server.Account.Session
+@using Neba.Website.Server.Services
+@inject IHttpContextAccessor HttpContextAccessor
+@inject SessionTokenCache TokenCache
+@inject ToastService ToastService
+@inject NebaApiConfiguration ApiConfiguration
+@inject IWebHostEnvironment HostEnvironment
+@inject ICacheApi CacheApi
+@inject ILogger<SystemTools> Logger
+
+@* The sidebar's System tools that are not pages. The sidebar has no circuit, so this part asks for its own. *@
+
+@if (_backgroundJobsDashboardUrl is not null)
+{
+    <AuthorizeView Policy="@Permissions.ViewBackgroundJobsDashboard.PolicyName" Context="backgroundJobsContext">
+        <Authorized>
+            <a class="side-link" href="@_backgroundJobsDashboardUrl" target="_blank" rel="noopener" data-enhance-nav="false">
+                <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                Background Jobs
+                <span class="material-symbols-outlined system-tools-external" aria-hidden="true">open_in_new</span>
+                <span class="sr-only">(opens in a new tab)</span>
+            </a>
+        </Authorized>
+    </AuthorizeView>
+}
+
+<AuthorizeView Policy="@Permissions.ClearCache.PolicyName" Context="clearCacheContext">
+    <Authorized>
+        <button type="button" class="side-link" @onclick="@(() => _isConfirming = true)">
+            <span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span>
+            Clear Cache
+        </button>
+
+        <ConfirmActionModal IsOpen="@_isConfirming"
+                            Title="Clear Cache"
+                            Message="Clear everything the site has cached? Pages may load slowly until the cache fills again."
+                            ConfirmLabel="Clear Cache"
+                            BusyLabel="Clearing..."
+                            ConfirmButtonClass="neba-btn-primary"
+                            IsBusy="@_isClearing"
+                            OnConfirm="ClearCacheAsync"
+                            OnCancel="@(() => _isConfirming = false)" />
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    private string? _backgroundJobsDashboardUrl;
+    private bool _isConfirming;
+    private bool _isClearing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The Hangfire dashboard is a plain browser navigation (new tab), not a Refit API call, so
+        // it can't rely on BearerTokenHandler to attach a token. In production, AccountConfiguration
+        // sets the shared auth cookie's Domain to the parent domain both apps sit under
+        // (.bowlneba.com), so the browser already sends it on this same-site navigation — the
+        // query-string token isn't needed there, and a bearer token in a URL is a known leak
+        // vector (server logs, browser history). It's still needed outside production: each app
+        // runs on its own Aspire-assigned localhost port with no shared parent domain, so the
+        // cookie's Domain isn't set and can't cross ports (see SecurityConfiguration's
+        // OnMessageReceived for the query-string fallback this feeds).
+        if (HostEnvironment.IsProduction())
+        {
+            _backgroundJobsDashboardUrl = new Uri(new Uri(NebaApiConfiguration.PublicBaseUrl), "background-jobs").ToString();
+            return;
+        }
+
+        var token = await SessionTokenReader.ReadCurrentAccessTokenAsync(TokenCache, HttpContextAccessor.HttpContext);
+        if (!string.IsNullOrEmpty(token))
+        {
+            _backgroundJobsDashboardUrl = new Uri(ApiConfiguration.BrowserBaseUrl ?? ApiConfiguration.BaseUrl, "background-jobs")
+                + "?access_token=" + Uri.EscapeDataString(token);
+        }
+    }
+
+    private async Task ClearCacheAsync()
+    {
+        _isClearing = true;
+
+        try
+        {
+            var response = await CacheApi.ClearCacheAsync();
+
+            if (response.IsSuccessStatusCode)
+            {
+                ToastService.Show("Cache Cleared", "Cache was cleared.", NotifySeverity.Success);
+            }
+            else
+            {
+                ToastService.Show("Cache Clear Failed", $"API returned {(int)response.StatusCode!}.", NotifySeverity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogClearCacheFailed(ex);
+            ToastService.Show("Cache Clear Failed", ex.Message, NotifySeverity.Error);
+        }
+        finally
+        {
+            _isClearing = false;
+            _isConfirming = false;
+        }
+    }
+}

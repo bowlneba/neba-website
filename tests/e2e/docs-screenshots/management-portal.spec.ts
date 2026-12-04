@@ -47,6 +47,23 @@ test.describe('management-portal help screenshots', () => {
     await page.screenshot({ path: path.join(outDir, 'home.png') });
   });
 
+  test('system tools', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=System.GetUsers,Cache.Clear');
+    await gotoInteractive(page, '/management');
+
+    await page.screenshot({ path: path.join(outDir, 'system.png') });
+
+    await page.getByRole('button', { name: 'Clear Cache' }).click();
+    await expect(page.locator('.confirm-action-modal-confirm')).toBeVisible();
+
+    // The dialog fades in; capture it once that has finished.
+    await page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map((animation) => animation.finished));
+    });
+
+    await page.screenshot({ path: path.join(outDir, 'clear-cache.png') });
+  });
+
   test.afterEach(async ({ page }) => {
     await page.request.post(`${MOCK_API}/__mock/bowler-addresses/counts/reset`);
     await page.request.post(`${MOCK_API}/__mock/reset?path=/bowlers/addresses/counts`);

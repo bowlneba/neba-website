@@ -26,7 +26,7 @@ test.describe('edit-user help screenshots', () => {
   });
 
   test('users list with edit icons + edit form with changes', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await page.screenshot({ path: path.join(outDir, 'users-list.png') });

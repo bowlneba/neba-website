@@ -1,5 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import path from 'node:path';
+import { gotoInteractive } from '../blazor';
 
 /**
  * Generates the screenshots embedded in docs/help/create-user.md.
@@ -15,35 +16,20 @@ import path from 'node:path';
 
 const outDir = path.join('docs', 'help', 'images', 'create-user');
 
-/**
- * .account-dropdown's opacity/transform reveal is a 0.2s CSS transition; waitForSelector/toBeVisible
- * resolve as soon as visibility flips, mid-transition. Wait on the animation's actual completion
- * (Web Animations API) instead of a fixed sleep, so the screenshot isn't taken mid-fade.
- */
-async function waitForDropdownAnimation(page: Page): Promise<void> {
-  await page.locator('.account-dropdown').evaluate(async (el) => {
-    await Promise.all(el.getAnimations().map((animation) => animation.finished));
-  });
-}
-
 test.describe.configure({ mode: 'serial' });
 
 test.describe('create-user help screenshots', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
-  test('account menu + blank create form', async ({ page }) => {
-    await page.request.post('/__test/login?permissions=System.CreateUser');
+  test('create button + blank create form', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=System.GetUsers,System.CreateUser');
 
-    await page.goto('/');
-    await page.waitForSelector('.account-menu');
+    await gotoInteractive(page, '/management/users');
+    await page.waitForSelector('.neba-table');
 
-    await page.getByRole('button', { name: 'Account menu' }).hover();
-    await expect(page.getByRole('link', { name: 'Create User' })).toBeVisible();
-    await waitForDropdownAnimation(page);
+    await page.screenshot({ path: path.join(outDir, 'create-button.png') });
 
-    await page.screenshot({ path: path.join(outDir, 'account-menu.png') });
-
-    await page.getByRole('link', { name: 'Create User' }).click();
+    await page.getByRole('link', { name: 'Create user' }).click();
     await page.waitForSelector('#email');
 
     await page.screenshot({ path: path.join(outDir, 'create-form.png'), fullPage: true });

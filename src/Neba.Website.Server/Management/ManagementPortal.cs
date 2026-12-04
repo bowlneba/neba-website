@@ -12,7 +12,7 @@ internal static class ManagementPortal
     public const string ContactEmail = "website@bowlneba.com";
 
     /// <summary>
-    /// Passes for a signed-in person who may open at least one module. Guards Home and the account menu link alone, and
+    /// Passes for a signed-in person who may open at least one module or use a tool. Guards Home and the account menu link alone, and
     /// only on the website: an API endpoint guarded by it would let one module's holder into every other.
     /// </summary>
     public const string AccessPolicy = "CanAccessManagementPortal";

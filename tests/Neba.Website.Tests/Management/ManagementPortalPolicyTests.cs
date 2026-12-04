@@ -49,6 +49,8 @@ public sealed class ManagementPortalPolicyTests
     [InlineData("Bowlers.ViewAddresses", TestDisplayName = "Addresses")]
     [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "Bowling Centers")]
     [InlineData("System.GetUsers", TestDisplayName = "Users")]
+    [InlineData("BackgroundJobs.ViewDashboard", TestDisplayName = "Background Jobs")]
+    [InlineData("Cache.Clear", TestDisplayName = "Clear Cache")]
     public async Task AccessPolicy_ShouldPass_WhenPersonHasOneModule(string permission)
     {
         // Arrange

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import path from 'node:path';
 
 /**
@@ -13,38 +13,20 @@ import path from 'node:path';
 
 const outDir = path.join('docs', 'help', 'images', 'list-users');
 
-/**
- * .account-dropdown's opacity/transform reveal is a 0.2s CSS transition; waitForSelector/toBeVisible
- * resolve as soon as visibility flips, mid-transition. Wait on the animation's actual completion
- * (Web Animations API) instead of a fixed sleep, so the screenshot isn't taken mid-fade.
- */
-async function waitForDropdownAnimation(page: Page): Promise<void> {
-  await page.locator('.account-dropdown').evaluate(async (el) => {
-    await Promise.all(el.getAnimations().map((animation) => animation.finished));
-  });
-}
-
 test.describe.configure({ mode: 'serial' });
 
 test.describe('list-users help screenshots', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
   test.beforeEach(async ({ page }) => {
-    await page.request.post('/__test/login?permissions=System.GetUsers,System.ResetUserPassword');
+    await page.request.post('/__test/login?permissions=System.GetUsers,System.ResetUserPassword,System.CreateUser,System.EditUser');
   });
 
-  test('account menu + users table + filtered table', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForSelector('.account-menu');
-
-    await page.getByRole('button', { name: 'Account menu' }).hover();
-    await expect(page.getByRole('link', { name: 'Users' })).toBeVisible();
-    await waitForDropdownAnimation(page);
-
-    await page.screenshot({ path: path.join(outDir, 'account-menu.png') });
-
-    await page.getByRole('link', { name: 'Users' }).click();
+  test('portal menu + users table + filtered table', async ({ page }) => {
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
+
+    await page.screenshot({ path: path.join(outDir, 'portal-menu.png') });
 
     await page.screenshot({ path: path.join(outDir, 'users-table.png'), fullPage: true });
 

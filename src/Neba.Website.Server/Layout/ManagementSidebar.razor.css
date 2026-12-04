@@ -62,3 +62,22 @@
     border: 0;
     border-top: 1px solid rgba(255, 255, 255, 0.24);
 }
+
+.side ::deep button.side-link {
+    width: 100%;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.side ::deep .system-tools-external {
+    margin-left: auto;
+    font-size: 1rem;
+}
+
+/* The confirmation opens from inside the sidebar, and would take its pale text. */
+.side ::deep .neba-modal-content {
+    color: var(--neba-text);
+}

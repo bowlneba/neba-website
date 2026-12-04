@@ -1,9 +1,7 @@
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Authentication.Cookies
-@using Neba.Api.Contracts.Cache
-@using Neba.Api.Contracts.Security
-@using Neba.Website.Server.Account
+@using Neba.Website.Server.Account.Session
 @using Neba.Website.Server.Management
 @using Neba.Website.Server.Services
 @implements IAsyncDisposable
@@ -11,9 +9,6 @@
 @inject SessionTokenCache TokenCache
 @inject IJSRuntime JsRuntime
 @inject ToastService ToastService
-@inject NebaApiConfiguration ApiConfiguration
-@inject IWebHostEnvironment HostEnvironment
-@inject ICacheApi CacheApi
 
 <AuthorizeView>
     <Authorized>
@@ -29,20 +24,6 @@
                 <AuthorizeView Policy="@ManagementPortal.AccessPolicy" Context="managementContext">
                     <Authorized>
                         <a class="account-dropdown-link" href="@ManagementPortal.HomeRoute" data-enhance-nav="false">Management Portal</a>
-                        <div class="account-divider"></div>
-                    </Authorized>
-                </AuthorizeView>
-                @if (_backgroundJobsDashboardUrl is not null)
-                {
-                    <AuthorizeView Policy="@Permissions.ViewBackgroundJobsDashboard.PolicyName" Context="backgroundJobsContext">
-                        <Authorized>
-                            <a class="account-dropdown-link" href="@_backgroundJobsDashboardUrl" target="_blank" rel="noopener" data-enhance-nav="false">Background Jobs</a>
-                        </Authorized>
-                    </AuthorizeView>
-                }
-                <AuthorizeView Policy="@Permissions.ClearCache.PolicyName" Context="clearCacheContext">
-                    <Authorized>
-                        <button type="button" class="account-dropdown-link" @onclick="ClearCacheAsync">Clear Cache</button>
                     </Authorized>
                 </AuthorizeView>
                 @if (IsDebugBuild)
@@ -62,7 +43,6 @@
 
 @code {
     private IJSObjectReference? _module;
-    private string? _backgroundJobsDashboardUrl;
 
     private static bool IsDebugBuild
     {
@@ -76,50 +56,12 @@
         }
     }
 
-    protected override async Task OnInitializedAsync()
-    {
-        // The Hangfire dashboard is a plain browser navigation (new tab), not a Refit API call, so
-        // it can't rely on BearerTokenHandler to attach a token. In production, AccountConfiguration
-        // sets the shared auth cookie's Domain to the parent domain both apps sit under
-        // (.bowlneba.com), so the browser already sends it on this same-site navigation — the
-        // query-string token isn't needed there, and a bearer token in a URL is a known leak
-        // vector (server logs, browser history). It's still needed outside production: each app
-        // runs on its own Aspire-assigned localhost port with no shared parent domain, so the
-        // cookie's Domain isn't set and can't cross ports (see SecurityConfiguration's
-        // OnMessageReceived for the query-string fallback this feeds).
-        if (HostEnvironment.IsProduction())
-        {
-            _backgroundJobsDashboardUrl = new Uri(new Uri(NebaApiConfiguration.PublicBaseUrl), "background-jobs").ToString();
-            return;
-        }
-
-        var token = await GetAccessTokenAsync();
-        if (!string.IsNullOrEmpty(token))
-        {
-            _backgroundJobsDashboardUrl = new Uri(ApiConfiguration.BrowserBaseUrl ?? ApiConfiguration.BaseUrl, "background-jobs")
-                + "?access_token=" + Uri.EscapeDataString(token);
-        }
-    }
-
-    // Once filled, the circuit's cache holds the newest token; inside a circuit the HttpContext
-    // cookie is the one from when the connection opened.
-    private async Task<string?> GetAccessTokenAsync()
-    {
-        if (TokenCache.IsSeeded)
-            return TokenCache.AccessToken;
-
-        var httpContext = HttpContextAccessor.HttpContext;
-        return httpContext is not null
-            ? await httpContext.GetTokenAsync(CookieAuthenticationDefaults.AuthenticationScheme, SecurityClaimsBuilder.AccessTokenName)
-            : null;
-    }
-
     private async Task CopyTokenAsync()
     {
         if (!IsDebugBuild)
             return;
 
-        var token = await GetAccessTokenAsync();
+        var token = await SessionTokenReader.ReadCurrentAccessTokenAsync(TokenCache, HttpContextAccessor.HttpContext);
 
         if (token is null)
         {
@@ -131,27 +73,6 @@
         await _module.InvokeVoidAsync("copyToClipboard", token);
 
         ToastService.Show("Token Copied", "Access token copied to clipboard.", NotifySeverity.Success);
-    }
-
-    private async Task ClearCacheAsync()
-    {
-        try
-        {
-            var response = await CacheApi.ClearCacheAsync();
-
-            if (response.IsSuccessStatusCode)
-            {
-                ToastService.Show("Cache Cleared", "Cache was cleared.", NotifySeverity.Success);
-            }
-            else
-            {
-                ToastService.Show("Cache Clear Failed", $"API returned {(int)response.StatusCode!}.", NotifySeverity.Error);
-            }
-        }
-        catch (Exception ex)
-        {
-            ToastService.Show("Cache Clear Failed", ex.Message, NotifySeverity.Error);
-        }
     }
 
     public async ValueTask DisposeAsync()
