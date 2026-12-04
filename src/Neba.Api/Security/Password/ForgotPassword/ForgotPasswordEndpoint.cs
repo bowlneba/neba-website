@@ -18,12 +18,12 @@ internal sealed class ForgotPasswordEndpoint(Messaging.ICommandHandler<ForgotPas
         Post("password/forgot");
         Group<SecurityEndpointGroup>();
 
-        // The group applies the "public" limit; the endpoint's own, stricter policy is the one that
-        // takes effect (covered by an endpoint test).
+        // The group applies the "public" limit, and a group's conventions follow the endpoint's own, so the
+        // stricter policy needs RequireOwnRateLimiting to win (ForgotPasswordEndpointRateLimitTests).
         Options(options => options
             .WithVersionSet("Security")
             .MapToApiVersion(new ApiVersion(1, 0))
-            .RequireRateLimiting(RateLimitingConfiguration.PasswordRecoveryPolicy));
+            .RequireOwnRateLimiting(RateLimitingConfiguration.PasswordRecoveryPolicy));
 
         AllowAnonymous();
 

@@ -195,7 +195,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 
 ### Progress
 
-- [ ] 1. Fix rate limits on forgot password and bowler search
+- [x] 1. Fix rate limits on forgot password and bowler search
 - [ ] 2. Add the key for authenticator secrets
 - [ ] 3. Record how each session signed in
 - [ ] 4. Add the two-factor permission policy

@@ -6,6 +6,7 @@ using System.Threading.RateLimiting;
 
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Neba.Api.RateLimiting;
 
@@ -142,6 +143,18 @@ internal static class RateLimitingConfiguration
                         });
                 });
             });
+        }
+    }
+
+    extension(IEndpointConventionBuilder builder)
+    {
+        // FastEndpoints applies a group's conventions after the endpoint's own, and the limiter reads the last
+        // policy on the endpoint, so a plain RequireRateLimiting loses to the group's "public" policy.
+        internal IEndpointConventionBuilder RequireOwnRateLimiting(string policyName)
+        {
+            builder.Finally(endpoint => endpoint.Metadata.Add(new EnableRateLimitingAttribute(policyName)));
+
+            return builder;
         }
     }
 

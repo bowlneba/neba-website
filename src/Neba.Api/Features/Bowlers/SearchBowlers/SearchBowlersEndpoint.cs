@@ -22,7 +22,7 @@ internal sealed class SearchBowlersEndpoint(
         Options(options => options
             .WithVersionSet("Bowlers")
             .MapToApiVersion(new ApiVersion(1, 0))
-            .RequireRateLimiting(RateLimitingConfiguration.BowlerSearchPolicy));
+            .RequireOwnRateLimiting(RateLimitingConfiguration.BowlerSearchPolicy));
 
         AllowAnonymous();
 
