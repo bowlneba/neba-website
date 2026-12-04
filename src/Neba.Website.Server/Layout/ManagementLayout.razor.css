@@ -134,6 +134,7 @@
     border-top: 1px solid var(--neba-border);
     font-size: 0.8125rem;
     color: var(--neba-text-muted);
+    text-align: right;
 }
 
 .portal-backdrop {
