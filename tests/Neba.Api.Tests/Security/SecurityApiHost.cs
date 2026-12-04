@@ -121,13 +121,19 @@ internal sealed class SecurityApiHost
         IReadOnlyCollection<string> removed,
         CancellationToken ct)
     {
+        // The version the website would have read just before saving.
+        await using var scope = App.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var target = await users.FindByIdAsync(targetUserId.ToString());
+        var version = target?.ConcurrencyStamp ?? "no-such-user";
+
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/security/users/{targetUserId}")
         {
             // UserId is a required property of the request, so the body carries it as well as the route.
             Content = JsonContent.Create(new
             {
                 userId = targetUserId.ToString(),
-                user = new { addedPermissions = added, removedPermissions = removed }
+                user = new { version, addedPermissions = added, removedPermissions = removed }
             })
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);

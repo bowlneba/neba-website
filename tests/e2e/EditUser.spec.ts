@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { gotoInteractive } from './blazor';
 import { useMockLock } from './mock-lock';
 
 // Users, CreateUser and EditUser share the mock's /security/users routes, which Users.spec.ts forces to fail.
@@ -61,8 +62,20 @@ test.describe('Edit User page (authenticated)', () => {
         'http://localhost:5151/__mock/last-request?method=PUT&path=/security/users/' + INVITED_USER_ID,
       )
     ).json();
+    expect(sent.user.version).toBe('mock-user-version');
     expect(sent.user.addedPermissions).toEqual(['Tournaments.DeleteTournament']);
     expect(sent.user.removedPermissions).toEqual([]);
+  });
+
+  test('asks before the back link drops a change', async ({ page }) => {
+    await gotoInteractive(page, '/management/users/' + INVITED_USER_ID + '/edit');
+    await choose(page.getByRole('row', { name: /Delete Tournament/ }), 'added');
+    await expect(page.getByRole('row', { name: /Delete Tournament/ })).toContainText('Allowed');
+
+    await page.getByRole('link', { name: 'Back to Users' }).click();
+
+    await expect(page.locator('.confirm-action-modal-confirm')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp('/management/users/' + INVITED_USER_ID + '/edit$'));
   });
 
   test('disables Added for a permission the caller does not hold', async ({ page }) => {

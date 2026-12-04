@@ -15,6 +15,11 @@ internal sealed class UpdateUserRequestValidator : Validator<UpdateUserRequest>
             .WithErrorCode("UpdateUserRequest.UserIdInvalid")
             .WithMessage("UserId must be a valid ULID.");
 
+        RuleFor(r => r.User.Version)
+            .NotEmpty()
+            .WithErrorCode("UpdateUserRequest.VersionRequired")
+            .WithMessage("Version is required.");
+
         this.ApplyPermissionOverrideRules(
             r => r.User.AddedPermissions,
             r => r.User.RemovedPermissions,

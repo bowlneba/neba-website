@@ -27,6 +27,9 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
     public ValueTask DisposeAsync()
         => ValueTask.CompletedTask;
 
+    // The version each seeded account is at, as the website would have read it.
+    private readonly Dictionary<Ulid, string> _versions = [];
+
     private async Task<ApplicationUser> SeedUserAsync(
         string email = "target@bowlneba.com", string? role = null, params Claim[] claims)
     {
@@ -52,6 +55,8 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
             await userManager.AddClaimsAsync(user, claims);
         }
 
+        _versions[user.Id] = user.ConcurrencyStamp!;
+
         return user;
     }
 
@@ -67,15 +72,17 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
     private UpdateUserCommandHandler CreateHandler()
         => new(fixture.CreateDbContext(), _logger);
 
-    private static UpdateUserCommand CreateCommand(
+    private UpdateUserCommand CreateCommand(
         Ulid userId,
         IReadOnlyCollection<string>? added = null,
         IReadOnlyCollection<string>? removed = null,
         Ulid? callerId = null,
-        IReadOnlyCollection<string>? callerPermissions = null)
+        IReadOnlyCollection<string>? callerPermissions = null,
+        string? version = null)
         => new()
         {
             UserId = userId,
+            Version = version ?? _versions.GetValueOrDefault(userId, "no-such-user"),
             AddedPermissions = added ?? [],
             RemovedPermissions = removed ?? [],
             CallerUserId = callerId ?? Ulid.NewUlid(),
@@ -301,5 +308,43 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
         result.IsError.ShouldBeFalse();
         (await StoredClaimsAsync(user.Id, ct)).ShouldBe([("something-else", "keep")]);
         (await StoredClaimsAsync(other.Id, ct)).ShouldBe([(Permissions.ClaimType, Permissions.CreateArticle.Value)]);
+    }
+
+    [Fact(DisplayName = "HandleAsync refuses an edit made from an old version, and changes nothing")]
+    public async Task HandleAsync_ShouldReturnConflict_WhenVersionIsOld()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var user = await SeedUserAsync();
+        var first = CreateCommand(user.Id, added: [Permissions.CreateArticle.Value]);
+        (await CreateHandler().HandleAsync(first, ct)).IsError.ShouldBeFalse();
+
+        // Act
+        var result = await CreateHandler().HandleAsync(CreateCommand(user.Id, added: [Permissions.ClearCache.Value]), ct);
+
+        // Assert
+        result.FirstError.ShouldBe(UpdateUserErrors.UserChanged);
+        (await StoredClaimsAsync(user.Id, ct)).ShouldBe([(Permissions.ClaimType, Permissions.CreateArticle.Value)]);
+    }
+
+    [Fact(DisplayName = "HandleAsync refuses the later of two saves made from one version")]
+    public async Task HandleAsync_ShouldReturnConflict_WhenAnotherSaveLandsFirst()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var user = await SeedUserAsync();
+        await using var context = fixture.CreateDbContext();
+        // Read before the other save, as a request that overlaps it would have.
+        await context.Users.SingleAsync(u => u.Id == user.Id, ct);
+        (await CreateHandler().HandleAsync(CreateCommand(user.Id, added: [Permissions.CreateArticle.Value]), ct))
+            .IsError.ShouldBeFalse();
+
+        // Act
+        var result = await new UpdateUserCommandHandler(context, _logger)
+            .HandleAsync(CreateCommand(user.Id, added: [Permissions.CreateSponsor.Value]), ct);
+
+        // Assert
+        result.FirstError.ShouldBe(UpdateUserErrors.UserChanged);
+        (await StoredClaimsAsync(user.Id, ct)).ShouldBe([(Permissions.ClaimType, Permissions.CreateArticle.Value)]);
     }
 }

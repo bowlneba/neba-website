@@ -8,15 +8,19 @@ public static class UpdateUserRequestFactory
 {
     public const string ValidUserId = "01000000000000000000000002";
 
+    public const string ValidVersion = "8a2c1f4e-5b7d-4c0a-9e31-6f2b8d4a7c19";
+
     public static UpdateUserRequest Create(
         string? userId = null,
         IReadOnlyCollection<string>? addedPermissions = null,
-        IReadOnlyCollection<string>? removedPermissions = null)
+        IReadOnlyCollection<string>? removedPermissions = null,
+        string? version = null)
         => new()
         {
             UserId = userId ?? ValidUserId,
             User = new UpdateUserInput
             {
+                Version = version ?? ValidVersion,
                 AddedPermissions = addedPermissions ?? ["News.CreateArticle"],
                 RemovedPermissions = removedPermissions ?? ["Tournaments.DeleteTournament"]
             }
@@ -30,6 +34,7 @@ public static class UpdateUserRequestFactory
             UserId = Ulid.BogusString(faker),
             User = new UpdateUserInput
             {
+                Version = faker.Random.Guid().ToString(),
                 AddedPermissions = [],
                 RemovedPermissions = []
             }

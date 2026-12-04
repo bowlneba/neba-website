@@ -162,6 +162,7 @@ public sealed class EditUserTests : IDisposable
 
         // Assert
         cut.Markup.ShouldContain("You don't have permission to edit users.");
+        cut.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe("/management/users");
     }
 
     // A strict mock's exception would be swallowed by ApiExecutor's catch-all, so the
@@ -210,6 +211,7 @@ public sealed class EditUserTests : IDisposable
 
         // Assert
         cut.Markup.ShouldContain("This user could not be found.");
+        cut.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe("/management/users");
     }
 
     [Fact(DisplayName = "Should show an error alert when the user fails to load")]
@@ -313,6 +315,7 @@ public sealed class EditUserTests : IDisposable
         // Assert
         sent.ShouldNotBeNull();
         sent.UserId.ShouldBe(TargetUserId);
+        sent.User.Version.ShouldBe(UserDetailResponseFactory.ValidVersion);
         sent.User.AddedPermissions.ShouldBe([Permissions.CreateArticle.Value, Permissions.DeleteTournament.Value]);
         sent.User.RemovedPermissions.ShouldBe([Permissions.EditArticle.Value]);
     }
@@ -353,5 +356,66 @@ public sealed class EditUserTests : IDisposable
         // Assert
         cut.Markup.ShouldContain("Unable to Save User");
         RowFor(cut, Permissions.DeleteTournament).QuerySelector("input[value=added]")!.HasAttribute("checked").ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "Should link back to the users list, name the user and offer the edit-user help")]
+    public void Render_ShouldShowHeader_WhenLoaded()
+    {
+        // Arrange
+        SetupLoaded();
+
+        // Act
+        var cut = RenderPage();
+
+        // Assert
+        cut.Find("a.neba-link").GetAttribute("href").ShouldBe("/management/users");
+        cut.Markup.ShouldContain("Change the permissions for invited.staff@bowlneba.com.");
+        cut.FindComponent<HelpButton>().Instance.DocName.ShouldBe("edit-user");
+    }
+
+    [Fact(DisplayName = "Cancel should go back to the users list")]
+    public async Task Cancel_ShouldReturnToList()
+    {
+        // Arrange
+        SetupLoaded();
+        var cut = RenderPage();
+
+        // Act
+        await cut.InvokeAsync(() => cut.FindAll("button").Single(button => button.TextContent.Trim() == "Cancel").Click());
+
+        // Assert
+        _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/management/users");
+    }
+
+    [Fact(DisplayName = "A save refused as out of date should offer a reload, which takes the account as it is now")]
+    public async Task Save_ShouldOfferReload_WhenAccountChanged()
+    {
+        // Arrange
+        SetupLoaded();
+        using var request = new HttpRequestMessage(HttpMethod.Put, "https://api.test/security/users");
+        using var refused = new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
+            Content = new StringContent("""{"detail":"Someone else changed this account."}""")
+        };
+        using var conflict = new StubApiResponse<object>
+        {
+            IsSuccessStatusCode = false,
+            StatusCode = HttpStatusCode.Conflict,
+            Error = await ApiException.Create(request, HttpMethod.Put, refused, new RefitSettings())
+        };
+        _mockApi
+            .Setup(api => api.UpdateUserAsync(TargetUserId, It.IsAny<UpdateUserRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(conflict);
+        var cut = RenderPage();
+        await cut.InvokeAsync(() => cut.Find("button.neba-btn-primary").Click());
+        cut.Markup.ShouldContain("Someone else changed this account.");
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("button.edit-user-reload").Click());
+
+        // Assert
+        cut.FindAll("button.edit-user-reload").ShouldBeEmpty();
+        cut.Markup.ShouldNotContain("Unable to Save User");
+        _mockApi.Verify(api => api.GetUserAsync(TargetUserId, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 }

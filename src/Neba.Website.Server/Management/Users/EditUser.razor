@@ -58,6 +58,11 @@
                                OnDismiss="@(() => _errorMessage = null)" />
                 }
 
+                @if (_isOutOfDate)
+                {
+                    <button type="button" class="neba-btn neba-btn-secondary edit-user-reload" @onclick="ReloadAsync">Reload this user</button>
+                }
+
                 <DirtyFormGuard IsDirty="@_isDirty" />
 
                 <div class="neba-card">
@@ -126,6 +131,7 @@
     private bool _isOwnAccount;
     private bool _isLoading = true;
     private bool _notFound;
+    private bool _isOutOfDate;
     private bool _isSaving;
     private bool _isDirty;
     private string? _loadErrorMessage;
@@ -165,6 +171,8 @@
         _isLoading = true;
         _notFound = false;
         _loadErrorMessage = null;
+        _errorMessage = null;
+        _isOutOfDate = false;
 
         var userTask = ApiExecutor.ExecuteAsync(
             "Security", "GetUser", ct => SecurityApi.GetUserAsync(UserId, ct));
@@ -214,12 +222,14 @@
 
         _isSaving = true;
         _errorMessage = null;
+        _isOutOfDate = false;
 
         var request = new UpdateUserRequest
         {
             UserId = UserId,
             User = new UpdateUserInput
             {
+                Version = _user.Version,
                 AddedPermissions = [.. _overrides.Added.Order(StringComparer.Ordinal)],
                 RemovedPermissions = [.. _overrides.Removed.Order(StringComparer.Ordinal)]
             }
@@ -233,6 +243,7 @@
         if (result.IsError)
         {
             _errorMessage = result.FirstError.Description;
+            _isOutOfDate = result.FirstError.Type == ErrorType.Conflict;
             return;
         }
 
@@ -250,6 +261,9 @@
 
         NavigationManager.NavigateTo(UsersModule.Route);
     }
+
+    // Takes the account as it is now, and drops the changes made to the old one.
+    private Task ReloadAsync() => LoadAsync();
 
     private void HandleCancel() => NavigationManager.NavigateTo(UsersModule.Route);
 }

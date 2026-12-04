@@ -24,11 +24,12 @@ internal sealed class UpdateUserCommandHandler(
             return UpdateUserErrors.CannotEditOwnAccount;
         }
 
+        // Tracked: saving the new overrides also moves the account to a new version.
         var target = await securityDbContext.Users
-            .AsNoTracking()
             .Where(u => u.Id == command.UserId)
             .Select(u => new
             {
+                User = u,
                 IsAdmin = securityDbContext.UserRoles.Any(userRole => userRole.UserId == u.Id
                     && securityDbContext.Roles.Any(role => role.Id == userRole.RoleId && role.Name == Roles.Admin))
             })
@@ -42,6 +43,11 @@ internal sealed class UpdateUserCommandHandler(
         if (target.IsAdmin)
         {
             return UpdateUserErrors.AdminOverridesNotAllowed;
+        }
+
+        if (!string.Equals(target.User.ConcurrencyStamp, command.Version, StringComparison.Ordinal))
+        {
+            return UpdateUserErrors.UserChanged;
         }
 
         var requested = UserPermissionOverrides.Create(command.AddedPermissions, command.RemovedPermissions);
@@ -79,7 +85,18 @@ internal sealed class UpdateUserCommandHandler(
         AddMissing(command.UserId, Permissions.ClaimType, requested.Value.Added, stored);
         AddMissing(command.UserId, Permissions.DeniedClaimType, requested.Value.Removed, stored);
 
-        await securityDbContext.SaveChangesAsync(cancellationToken);
+        // Identity maps the stamp as a concurrency token, so of two saves made from one version only the first lands.
+        target.User.ConcurrencyStamp = Guid.NewGuid().ToString();
+
+        try
+        {
+            await securityDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            logger.LogPermissionOverridesConflict(ex, command.UserId, command.CallerUserId);
+            return UpdateUserErrors.UserChanged;
+        }
 
         var added = string.Join(", ", requested.Value.Added.Order(StringComparer.Ordinal));
         var removed = string.Join(", ", requested.Value.Removed.Order(StringComparer.Ordinal));
@@ -115,6 +132,12 @@ internal sealed class UpdateUserCommandHandler(
 
 internal static partial class UpdateUserCommandHandlerLogMessages
 {
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Permission overrides for user {UserId} from {CallerUserId} lost to another change")]
+    public static partial void LogPermissionOverridesConflict(
+        this ILogger<UpdateUserCommandHandler> logger, Exception exception, Ulid userId, Ulid callerUserId);
+
     [LoggerMessage(
         Level = LogLevel.Information,
         Message = "Permission overrides for user {UserId} set by {CallerUserId}: added [{Added}], removed [{Removed}]")]

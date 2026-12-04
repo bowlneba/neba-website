@@ -16,6 +16,11 @@ internal static class UpdateUserErrors
             "UpdateUser.AdminOverridesNotAllowed",
             "Admins have every permission, so permission overrides don't apply to them.");
 
+    public static Error UserChanged
+        => Error.Conflict(
+            "UpdateUser.UserChanged",
+            "Someone else changed this account after you opened it. Reload the page and make your changes again.");
+
     public static Error PermissionNotHeld(IReadOnlyCollection<string> permissions)
         => Error.Forbidden(
             "UpdateUser.PermissionNotHeld",

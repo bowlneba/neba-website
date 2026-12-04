@@ -8,6 +8,7 @@ public static class UserDetailDtoFactory
 {
     public const string ValidEmail = "director@bowlneba.com";
     public const string ValidRole = "Tournament Director";
+    public const string ValidVersion = "8a2c1f4e-5b7d-4c0a-9e31-6f2b8d4a7c19";
 
     internal static UserDetailDto Create(
         Ulid? userId = null,
@@ -15,7 +16,8 @@ public static class UserDetailDtoFactory
         bool? emailConfirmed = null,
         IReadOnlyCollection<string>? roles = null,
         IReadOnlyCollection<string>? addedPermissions = null,
-        IReadOnlyCollection<string>? removedPermissions = null)
+        IReadOnlyCollection<string>? removedPermissions = null,
+        string? version = null)
         => new()
         {
             UserId = userId ?? Ulid.NewUlid(),
@@ -23,7 +25,8 @@ public static class UserDetailDtoFactory
             EmailConfirmed = emailConfirmed ?? true,
             Roles = roles ?? [ValidRole],
             AddedPermissions = addedPermissions ?? ["Sponsors.CreateSponsor"],
-            RemovedPermissions = removedPermissions ?? ["Tournaments.DeleteTournament"]
+            RemovedPermissions = removedPermissions ?? ["Tournaments.DeleteTournament"],
+            Version = version ?? ValidVersion
         };
 
     internal static IReadOnlyCollection<UserDetailDto> Bogus(int count, Faker faker)
@@ -36,7 +39,8 @@ public static class UserDetailDtoFactory
             EmailConfirmed = faker.Random.Bool(),
             Roles = [faker.Random.Word()],
             AddedPermissions = [],
-            RemovedPermissions = []
+            RemovedPermissions = [],
+            Version = faker.Random.Guid().ToString()
         })];
     }
 

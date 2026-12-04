@@ -47,6 +47,7 @@ public sealed class UpdateUserEndpointTests
             .Setup(h => h.HandleAsync(
                 It.Is<UpdateUserCommand>(c =>
                     c.UserId.ToString() == request.UserId
+                    && c.Version == request.User.Version
                     && c.AddedPermissions.SequenceEqual(request.User.AddedPermissions)
                     && c.RemovedPermissions.SequenceEqual(request.User.RemovedPermissions)
                     && c.CallerUserId == callerId

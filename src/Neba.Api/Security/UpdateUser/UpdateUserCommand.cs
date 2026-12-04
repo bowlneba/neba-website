@@ -9,6 +9,9 @@ internal sealed record UpdateUserCommand
 {
     public required Ulid UserId { get; init; }
 
+    /// <summary>The version of the account the caller edited.</summary>
+    public required string Version { get; init; }
+
     public required IReadOnlyCollection<string> AddedPermissions { get; init; }
 
     public required IReadOnlyCollection<string> RemovedPermissions { get; init; }

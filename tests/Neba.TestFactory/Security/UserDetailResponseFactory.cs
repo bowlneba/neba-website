@@ -6,13 +6,16 @@ namespace Neba.TestFactory.Security;
 
 public static class UserDetailResponseFactory
 {
+    public const string ValidVersion = "8a2c1f4e-5b7d-4c0a-9e31-6f2b8d4a7c19";
+
     public static UserDetailResponse Create(
         string? userId = null,
         string? email = null,
         bool? emailConfirmed = null,
         IReadOnlyCollection<string>? roles = null,
         IReadOnlyCollection<string>? addedPermissions = null,
-        IReadOnlyCollection<string>? removedPermissions = null)
+        IReadOnlyCollection<string>? removedPermissions = null,
+        string? version = null)
         => new()
         {
             UserId = userId ?? UserSummaryResponseFactory.ValidUserId,
@@ -20,7 +23,8 @@ public static class UserDetailResponseFactory
             EmailConfirmed = emailConfirmed ?? true,
             Roles = roles ?? [UserSummaryResponseFactory.ValidRole],
             AddedPermissions = addedPermissions ?? [],
-            RemovedPermissions = removedPermissions ?? []
+            RemovedPermissions = removedPermissions ?? [],
+            Version = version ?? ValidVersion
         };
 
     internal static IReadOnlyCollection<UserDetailResponse> Bogus(int count, Faker faker)
@@ -33,7 +37,8 @@ public static class UserDetailResponseFactory
             EmailConfirmed = faker.Random.Bool(),
             Roles = [faker.Random.Word()],
             AddedPermissions = [],
-            RemovedPermissions = []
+            RemovedPermissions = [],
+            Version = faker.Random.Guid().ToString()
         })];
     }
 

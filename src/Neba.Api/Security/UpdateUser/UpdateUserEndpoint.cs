@@ -54,6 +54,7 @@ internal sealed class UpdateUserEndpoint(Messaging.ICommandHandler<UpdateUserCom
         var command = new UpdateUserCommand
         {
             UserId = Ulid.Parse(req.UserId, CultureInfo.InvariantCulture),
+            Version = req.User.Version,
             AddedPermissions = req.User.AddedPermissions,
             RemovedPermissions = req.User.RemovedPermissions,
             CallerUserId = callerUserId,

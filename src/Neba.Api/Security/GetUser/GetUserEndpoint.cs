@@ -29,6 +29,7 @@ internal sealed class GetUserEndpoint(IQueryHandler<GetUserQuery, ErrorOr<UserDe
             .MapToApiVersion(new ApiVersion(1, 0)));
 
         Policies(PermissionCatalog.GetUsers.PolicyName);
+        PreProcessor<NoStorePreProcessor<GetUserRequest>>();
 
         Description(description => description
             .WithName("GetUser")
@@ -59,6 +60,7 @@ internal sealed class GetUserEndpoint(IQueryHandler<GetUserQuery, ErrorOr<UserDe
             UserId = dto.UserId.ToString(),
             Email = dto.Email,
             EmailConfirmed = dto.EmailConfirmed,
+            Version = dto.Version,
             Roles = dto.Roles,
             AddedPermissions = dto.AddedPermissions,
             RemovedPermissions = dto.RemovedPermissions

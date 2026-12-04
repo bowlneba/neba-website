@@ -3011,7 +3011,7 @@ function resolveUserDetailRoute(pathname: string): object | null {
   const userId = pathname.slice('/security/users/'.length);
   const user = MOCK_USERS.items.find((candidate) => candidate.userId === userId);
 
-  return user ? { ...user, addedPermissions: [], removedPermissions: [] } : null;
+  return user ? { ...user, addedPermissions: [], removedPermissions: [], version: 'mock-user-version' } : null;
 }
 
 function resolveGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
