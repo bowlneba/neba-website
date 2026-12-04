@@ -8,9 +8,9 @@ test.describe.configure({ mode: 'serial' });
 test.describe('Users page (unauthenticated)', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
-  test('shows a permission message when navigating directly to the page', async ({ page }) => {
-    await page.goto('/account/users');
-    await expect(page.locator('.news-empty-text')).toContainText("don't have permission to view users");
+  test('sends the visitor to login', async ({ page }) => {
+    await page.goto('/management/users');
+    await expect(page).toHaveURL('/account/login?ReturnUrl=%2Fmanagement%2Fusers');
   });
 });
 
@@ -22,7 +22,7 @@ test.describe('Users page (GetUsers only, no ResetUserPassword)', () => {
   });
 
   test('shows the user list but hides the Reset Password button', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await expect(page.locator('.neba-table')).toContainText('webmaster@bowlneba.com');
@@ -37,14 +37,11 @@ test.describe('Users page (ResetUserPassword only, no GetUsers)', () => {
     await page.request.post('/__test/login?permissions=System.ResetUserPassword');
   });
 
-  test('shows a permission message and hides the Users menu item', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForSelector('.account-menu');
-    await page.getByRole('button', { name: 'Account menu' }).hover();
-    await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0);
+  test('refuses the page', async ({ page }) => {
+    const response = await page.goto('/management/users');
 
-    await page.goto('/account/users');
-    await expect(page.locator('.news-empty-text')).toContainText("don't have permission to view users");
+    expect(response?.status()).toBe(403);
+    await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible();
   });
 });
 
@@ -62,31 +59,36 @@ test.describe('Users page (authenticated)', () => {
     await page.request.post('http://localhost:5151/__mock/reset?path=/security/users');
   });
 
-  test('shows the Users menu item and navigates to the users page', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForSelector('.account-menu');
+  test('opens from the portal menu under System', async ({ page }) => {
+    await page.goto('/management');
+    const menu = page.getByRole('navigation', { name: 'Management' });
 
-    await page.getByRole('button', { name: 'Account menu' }).hover();
-    await expect(page.getByRole('link', { name: 'Users' })).toBeVisible();
-    await page.getByRole('link', { name: 'Users' }).click();
+    await expect(menu.getByRole('heading', { level: 2 })).toHaveText(['System']);
+    await menu.getByRole('link', { name: 'Users' }).click();
 
-    await expect(page).toHaveURL(/\/account\/users$/);
+    await expect(page).toHaveURL(/\/management\/users$/);
     await expect(page.locator('.neba-table')).toContainText('webmaster@bowlneba.com');
+    await expect(page.getByRole('link', { name: 'Create user' })).toHaveCount(0);
+  });
+
+  test('an old list address leads to the page in the portal', async ({ page }) => {
+    await page.goto('/account/users');
+    await expect(page).toHaveURL(/\/management\/users$/);
   });
 
   test('shows an error alert and stays on the page when loading the user list fails', async ({ page }) => {
     await page.request.post('http://localhost:5151/__mock/fail?path=/security/users&status=422');
 
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-alert');
 
     await expect(page.locator('.neba-alert')).toContainText('Error Loading Users');
-    await expect(page).toHaveURL(/\/account\/users$/);
+    await expect(page).toHaveURL(/\/management\/users$/);
     await expect(page.locator('.neba-table tbody')).not.toContainText('webmaster@bowlneba.com');
   });
 
   test('lists users with their roles and status', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     const rows = page.locator('.neba-table tbody tr');
@@ -99,7 +101,7 @@ test.describe('Users page (authenticated)', () => {
   });
 
   test('filters the user list by email', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await page.getByPlaceholder('Filter by email or role…').fill('invited');
@@ -110,7 +112,7 @@ test.describe('Users page (authenticated)', () => {
   });
 
   test('filters the user list by role', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await page.getByPlaceholder('Filter by email or role…').fill('journalist');
@@ -121,7 +123,7 @@ test.describe('Users page (authenticated)', () => {
   });
 
   test('shows a no-matches message when the filter matches nothing', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await page.getByPlaceholder('Filter by email or role…').fill('nobody-matches-this');
@@ -131,7 +133,7 @@ test.describe('Users page (authenticated)', () => {
   });
 
   test('resets a user password after confirming', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await page.locator('.neba-table tbody tr').nth(0).getByRole('button', { name: 'Reset Password' }).click();
@@ -143,7 +145,7 @@ test.describe('Users page (authenticated)', () => {
   });
 
   test('cancelling the confirmation does not reset the password', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await page.locator('.neba-table tbody tr').nth(0).getByRole('button', { name: 'Reset Password' }).click();
@@ -155,7 +157,7 @@ test.describe('Users page (authenticated)', () => {
   test('shows an error toast when the reset request fails', async ({ page }) => {
     await page.request.post('http://localhost:5151/__mock/fail?path=/security/password/reset&status=404');
 
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await page.locator('.neba-table tbody tr').nth(0).getByRole('button', { name: 'Reset Password' }).click();
@@ -171,7 +173,7 @@ test.describe('Users page (EditUser)', () => {
   test('shows an edit link per non-Admin user and none on an Admin row', async ({ page }) => {
     await page.request.post('/__test/login?permissions=System.GetUsers,System.EditUser');
 
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await expect(page.getByRole('link', { name: 'Edit webmaster@bowlneba.com' })).toBeVisible();
@@ -182,7 +184,7 @@ test.describe('Users page (EditUser)', () => {
   test('hides the edit links without the EditUser permission', async ({ page }) => {
     await page.request.post('/__test/login?permissions=System.GetUsers');
 
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
     await expect(page.getByRole('link', { name: /^Edit / })).toHaveCount(0);

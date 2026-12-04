@@ -102,7 +102,7 @@ public sealed class ManagementModuleCatalogTests
         owner.ShouldBeNull();
     }
 
-    [Fact(DisplayName = "The two real modules should be registered with their routes, groups, icons and permissions, in order")]
+    [Fact(DisplayName = "The real modules should be registered with their routes, groups, icons and permissions, in order")]
     public void Create_ShouldRegisterRealModules_WhenCalled()
     {
         // Arrange
@@ -114,6 +114,7 @@ public sealed class ManagementModuleCatalogTests
         [
             ("Addresses", "Bowlers", "/management/bowlers/addresses", "home_pin", Permissions.ViewBowlerAddresses),
             ("Bowling Centers", null, "/management/bowling-centers", "domain", Permissions.ViewBowlingCenters),
+            ("Users", "System", "/management/users", "group", Permissions.GetUsers),
         ]);
     }
 

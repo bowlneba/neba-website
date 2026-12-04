@@ -1,7 +1,8 @@
 import { test, expect, type Locator } from '@playwright/test';
 import { useMockLock } from './mock-lock';
 
-useMockLock('edit-user');
+// Users, CreateUser and EditUser share the mock's /security/users routes, which Users.spec.ts forces to fail.
+useMockLock('users');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -18,9 +19,9 @@ const CALLER_PERMISSIONS =
 test.describe('Edit User page (unauthenticated)', () => {
   test.use({ viewport: { width: 1200, height: 900 } });
 
-  test('shows a permission message', async ({ page }) => {
-    await page.goto('/account/users/' + INVITED_USER_ID + '/edit');
-    await expect(page.locator('.news-empty-text')).toContainText("don't have permission to edit users");
+  test('sends the visitor to login', async ({ page }) => {
+    await page.goto('/management/users/' + INVITED_USER_ID + '/edit');
+    await expect(page).toHaveURL(/\/account\/login\?ReturnUrl=/);
   });
 });
 
@@ -36,10 +37,15 @@ test.describe('Edit User page (authenticated)', () => {
     await page.request.post('http://localhost:5151/__mock/reset?path=/security/users/' + INVITED_USER_ID);
   });
 
+  test('an old edit address leads to the page in the portal', async ({ page }) => {
+    await page.goto('/account/users/' + INVITED_USER_ID + '/edit');
+    await expect(page).toHaveURL(new RegExp('/management/users/' + INVITED_USER_ID + '/edit$'));
+  });
+
   test('opens from the Users list, changes a switch and saves', async ({ page }) => {
-    await page.goto('/account/users');
+    await page.goto('/management/users');
     await page.getByRole('link', { name: 'Edit invited.staff@bowlneba.com' }).click();
-    await expect(page).toHaveURL(new RegExp('/account/users/' + INVITED_USER_ID + '/edit$'));
+    await expect(page).toHaveURL(new RegExp('/management/users/' + INVITED_USER_ID + '/edit$'));
 
     const row = page.getByRole('row', { name: /Delete Tournament/ });
     await choose(row, 'added');
@@ -47,7 +53,7 @@ test.describe('Edit User page (authenticated)', () => {
 
     await page.getByRole('button', { name: 'Save changes' }).click();
 
-    await expect(page).toHaveURL(/\/account\/users$/);
+    await expect(page).toHaveURL(/\/management\/users$/);
     await expect(page.locator('.neba-toast-title')).toContainText('User Updated');
 
     const sent = await (
@@ -60,7 +66,7 @@ test.describe('Edit User page (authenticated)', () => {
   });
 
   test('disables Added for a permission the caller does not hold', async ({ page }) => {
-    await page.goto('/account/users/' + INVITED_USER_ID + '/edit');
+    await page.goto('/management/users/' + INVITED_USER_ID + '/edit');
 
     const row = page.getByRole('row', { name: /Clear Cache/ });
     await expect(row.getByRole('radio', { name: 'Added' })).toBeDisabled();
@@ -68,7 +74,7 @@ test.describe('Edit User page (authenticated)', () => {
   });
 
   test('shows the Admin note and no switches for an Admin user', async ({ page }) => {
-    await page.goto('/account/users/' + ADMIN_USER_ID + '/edit');
+    await page.goto('/management/users/' + ADMIN_USER_ID + '/edit');
 
     await expect(page.locator('.neba-alert')).toContainText('Admins have every permission');
     await expect(page.getByRole('radio')).toHaveCount(0);
@@ -76,7 +82,7 @@ test.describe('Edit User page (authenticated)', () => {
   });
 
   test('shows an error alert when saving fails', async ({ page }) => {
-    await page.goto('/account/users/' + INVITED_USER_ID + '/edit');
+    await page.goto('/management/users/' + INVITED_USER_ID + '/edit');
     await page.waitForSelector('input[type="radio"]');
 
     // Set after the page loaded: the mock keys overrides by path, so a failure set earlier would also fail the GET.
@@ -86,7 +92,7 @@ test.describe('Edit User page (authenticated)', () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
 
     await expect(page.locator('.neba-alert')).toContainText('Unable to Save User');
-    await expect(page).toHaveURL(new RegExp('/account/users/' + INVITED_USER_ID + '/edit$'));
+    await expect(page).toHaveURL(new RegExp('/management/users/' + INVITED_USER_ID + '/edit$'));
   });
 });
 
@@ -98,7 +104,7 @@ test.describe('Edit User page (own account)', () => {
       '/__test/login?permissions=' + CALLER_PERMISSIONS + '&userId=' + INVITED_USER_ID,
     );
 
-    await page.goto('/account/users/' + INVITED_USER_ID + '/edit');
+    await page.goto('/management/users/' + INVITED_USER_ID + '/edit');
 
     await expect(page.locator('.neba-alert')).toContainText("can't change your own permissions");
     await expect(page.getByRole('radio', { name: 'Removed' }).first()).toBeDisabled();

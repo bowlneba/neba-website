@@ -154,35 +154,6 @@ public sealed class AccountMenuTests : IDisposable
         links[^1].GetAttribute("href").ShouldBe("/account/logout");
     }
 
-    [Fact(DisplayName = "Should show the Create User link when the user holds the CreateUser policy")]
-    public void Render_ShouldShowCreateUserLink_WhenUserHoldsPolicy()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.CreateUser.PolicyName);
-
-        // Act
-        var cut = _ctx.Render<AccountMenu>();
-
-        // Assert
-        cut.FindAll("a.account-dropdown-link")
-            .ShouldContain(a => a.GetAttribute("href") == "/account/create-user" && a.TextContent == "Create User");
-    }
-
-    [Fact(DisplayName = "Should not show the Create User link when the user lacks the CreateUser policy")]
-    public void Render_ShouldNotShowCreateUserLink_WhenUserLacksPolicy()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies();
-
-        // Act
-        var cut = _ctx.Render<AccountMenu>();
-
-        // Assert
-        cut.FindAll("a.account-dropdown-link").ShouldNotContain(a => a.GetAttribute("href") == "/account/create-user");
-    }
-
     [Fact(DisplayName = "Should show the Background Jobs link with the access token in the query string when the user holds the permission")]
     public void Render_ShouldShowBackgroundJobsLink_WhenUserHoldsPolicyAndTokenIsAvailable()
     {

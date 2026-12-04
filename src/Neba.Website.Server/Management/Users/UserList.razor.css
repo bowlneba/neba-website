@@ -7,3 +7,11 @@
     margin-right: 0.5rem;
     padding: 0.5rem 0.6rem;
 }
+
+.users-scroll {
+    overflow-x: auto;
+}
+
+.users-table {
+    font-size: 0.875rem;
+}

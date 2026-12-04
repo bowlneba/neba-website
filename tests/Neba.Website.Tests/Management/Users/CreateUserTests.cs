@@ -20,12 +20,12 @@ using Neba.Website.Server.Services;
 using Refit;
 using Refit.Testing;
 
-using CreateUserPage = Neba.Website.Server.Account.CreateUser.CreateUser;
+using CreateUserPage = Neba.Website.Server.Management.Users.CreateUser;
 
-namespace Neba.Website.Tests.Account.CreateUser;
+namespace Neba.Website.Tests.Management.Users;
 
 [UnitTest]
-[Component("Website.Account.CreateUser")]
+[Component("Website.Management.Users.CreateUser")]
 public sealed class CreateUserTests : IDisposable
 {
     private readonly BunitContext _ctx;

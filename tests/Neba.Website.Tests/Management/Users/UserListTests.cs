@@ -19,20 +19,20 @@ using Neba.Website.Server.Services;
 using Refit;
 using Refit.Testing;
 
-using UsersPage = Neba.Website.Server.Account.Users.Users;
+using UserListPage = Neba.Website.Server.Management.Users.UserList;
 
-namespace Neba.Website.Tests.Account.Users;
+namespace Neba.Website.Tests.Management.Users;
 
 [UnitTest]
-[Component("Website.Account.Users")]
-public sealed class UsersTests : IDisposable
+[Component("Website.Management.Users.UserList")]
+public sealed class UserListTests : IDisposable
 {
     private readonly BunitContext _ctx;
     private readonly Mock<ISecurityApi> _mockApi;
     private readonly BunitAuthorizationContext _authContext;
     private readonly ToastService _toastService;
 
-    public UsersTests()
+    public UserListTests()
     {
         _mockApi = new Mock<ISecurityApi>(MockBehavior.Strict);
 
@@ -69,7 +69,7 @@ public sealed class UsersTests : IDisposable
         _authContext.SetPolicies();
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.Markup.ShouldContain("You don't have permission to view users.");
@@ -83,7 +83,7 @@ public sealed class UsersTests : IDisposable
         _authContext.SetPolicies();
 
         // Act
-        _ctx.Render<UsersPage>();
+        _ctx.Render<UserListPage>();
 
         // Assert
         _mockApi.Verify(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -100,7 +100,7 @@ public sealed class UsersTests : IDisposable
             .Returns(new TaskCompletionSource<IApiResponse<PaginationResponse<UserSummaryResponse>>>().Task);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.Markup.ShouldContain("aria-busy=\"true\"");
@@ -115,7 +115,7 @@ public sealed class UsersTests : IDisposable
         SetupFailureResponse(System.Net.HttpStatusCode.InternalServerError);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.Markup.ShouldContain("Error Loading Users");
@@ -130,7 +130,7 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([], totalItems: 0);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.Markup.ShouldContain("No users match");
@@ -143,7 +143,7 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([], totalItems: 0);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.FindAll("th").ShouldAllBe(th => th.GetAttribute("scope") == "col");
@@ -160,7 +160,7 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([confirmed, pending], totalItems: 2);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.Markup.ShouldContain("confirmed@bowlneba.com");
@@ -180,7 +180,7 @@ public sealed class UsersTests : IDisposable
         var match = UserSummaryResponseFactory.Create(email: "webmaster@bowlneba.com", roles: ["Webmaster"]);
         var other = UserSummaryResponseFactory.Create(email: "staffer@bowlneba.com", roles: ["Staff"]);
         SetupSuccessResponse([match, other], totalItems: 2);
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Act
         cut.Find("input.users-filter").Input("webmaster");
@@ -197,7 +197,7 @@ public sealed class UsersTests : IDisposable
         var match = UserSummaryResponseFactory.Create(email: "a@bowlneba.com", roles: ["Webmaster"]);
         var other = UserSummaryResponseFactory.Create(email: "b@bowlneba.com", roles: ["Staff"]);
         SetupSuccessResponse([match, other], totalItems: 2);
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Act
         cut.Find("input.users-filter").Input("webmaster");
@@ -213,7 +213,7 @@ public sealed class UsersTests : IDisposable
         // Arrange
         var user = UserSummaryResponseFactory.Create(email: "a@bowlneba.com", roles: ["Webmaster"]);
         SetupSuccessResponse([user], totalItems: 1);
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Act
         cut.Find("input.users-filter").Input("nomatch");
@@ -231,7 +231,7 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([], totalItems: 0);
 
         // Act
-        _ctx.Render<UsersPage>();
+        _ctx.Render<UserListPage>();
 
         // Assert
         _mockApi.Verify(
@@ -247,7 +247,7 @@ public sealed class UsersTests : IDisposable
         NavigateToPage(2);
 
         // Act
-        _ctx.Render<UsersPage>();
+        _ctx.Render<UserListPage>();
 
         // Assert
         _mockApi.Verify(
@@ -255,7 +255,7 @@ public sealed class UsersTests : IDisposable
             Times.Once);
     }
 
-    [Fact(DisplayName = "Should show pagination when there are multiple pages")]
+    [Fact(DisplayName = "Should link to the next page when there are multiple pages")]
     public void Render_ShouldShowPagination_WhenMultiplePagesExist()
     {
         // Arrange
@@ -263,13 +263,13 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse(users, totalItems: 45);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Markup.ShouldContain("pagination-nav");
+        cut.Find("nav[aria-label='User pages'] a").GetAttribute("href").ShouldBe("/management/users?page=2");
     }
 
-    [Fact(DisplayName = "Should not show pagination when only one page of users exists")]
+    [Fact(DisplayName = "Should link to no other page when only one page of users exists")]
     public void Render_ShouldNotShowPagination_WhenOnlyOnePage()
     {
         // Arrange
@@ -277,10 +277,10 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse(users, totalItems: 3);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Markup.ShouldNotContain("pagination-nav");
+        cut.FindAll("nav[aria-label='User pages'] a").ShouldBeEmpty();
     }
 
     // ── Reset password: visibility ──────────────────────────────────────────
@@ -293,10 +293,10 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([user], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.FindAll("button.neba-btn-secondary").ShouldBeEmpty();
+        cut.FindAll("button.users-reset").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Should show reset password button when user has ResetUserPassword permission")]
@@ -308,10 +308,10 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([user], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.FindAll("button.neba-btn-secondary").Count.ShouldBe(1);
+        cut.FindAll("button.users-reset").Count.ShouldBe(1);
     }
 
     // ── Reset password: flow ────────────────────────────────────────────────
@@ -323,10 +323,10 @@ public sealed class UsersTests : IDisposable
         _authContext.SetPolicies(Permissions.GetUsers.PolicyName, Permissions.ResetUserPassword.PolicyName);
         var user = UserSummaryResponseFactory.Create(email: "reset-me@bowlneba.com");
         SetupSuccessResponse([user], totalItems: 1);
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Act
-        cut.Find("button.neba-btn-secondary").Click();
+        cut.Find("button.users-reset").Click();
 
         // Assert
         cut.Markup.ShouldContain("Reset Password");
@@ -340,8 +340,8 @@ public sealed class UsersTests : IDisposable
         _authContext.SetPolicies(Permissions.GetUsers.PolicyName, Permissions.ResetUserPassword.PolicyName);
         var user = UserSummaryResponseFactory.Create();
         SetupSuccessResponse([user], totalItems: 1);
-        var cut = _ctx.Render<UsersPage>();
-        cut.Find("button.neba-btn-secondary").Click();
+        var cut = _ctx.Render<UserListPage>();
+        cut.Find("button.users-reset").Click();
 
         // Act
         cut.Find("button.confirm-action-modal-cancel").Click();
@@ -369,8 +369,8 @@ public sealed class UsersTests : IDisposable
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(resetResponse);
 
-        var cut = _ctx.Render<UsersPage>();
-        cut.Find("button.neba-btn-secondary").Click();
+        var cut = _ctx.Render<UserListPage>();
+        cut.Find("button.users-reset").Click();
 
         // Act
         cut.Find("button.confirm-action-modal-confirm").Click();
@@ -398,8 +398,8 @@ public sealed class UsersTests : IDisposable
             .Setup(x => x.ResetPasswordAsync(It.IsAny<ResetPasswordRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(resetResponse);
 
-        var cut = _ctx.Render<UsersPage>();
-        cut.Find("button.neba-btn-secondary").Click();
+        var cut = _ctx.Render<UserListPage>();
+        cut.Find("button.users-reset").Click();
 
         // Act
         cut.Find("button.confirm-action-modal-confirm").Click();
@@ -420,10 +420,10 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([user], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Find("a.users-edit-link").GetAttribute("href").ShouldBe("/account/users/" + user.UserId + "/edit");
+        cut.Find("a.users-edit-link").GetAttribute("href").ShouldBe("/management/users/" + user.UserId + "/edit");
     }
 
     [Fact(DisplayName = "Should hide the edit link when the caller lacks EditUser")]
@@ -433,7 +433,7 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([UserSummaryResponseFactory.Create(roles: ["Webmaster"])], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.FindAll("a.users-edit-link").ShouldBeEmpty();
@@ -447,10 +447,39 @@ public sealed class UsersTests : IDisposable
         SetupSuccessResponse([UserSummaryResponseFactory.Create(roles: ["Admin"])], totalItems: 1);
 
         // Act
-        var cut = _ctx.Render<UsersPage>();
+        var cut = _ctx.Render<UserListPage>();
 
         // Assert
         cut.FindAll("a.users-edit-link").ShouldBeEmpty();
+    }
+
+    // ── Create ───────────────────────────────────────────────────────────────
+
+    [Fact(DisplayName = "Should put Create user in the page header for someone who may create users")]
+    public void Render_ShouldShowCreateInHeader_WhenCallerHoldsCreateUser()
+    {
+        // Arrange
+        _authContext.SetPolicies(Permissions.GetUsers.PolicyName, Permissions.CreateUser.PolicyName);
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        cut.Find(".page-head-actions a.neba-btn-primary").GetAttribute("href").ShouldBe("/management/users/new");
+    }
+
+    [Fact(DisplayName = "Should not offer Create user to someone who may only view users")]
+    public void Render_ShouldNotShowCreate_WhenCallerLacksCreateUser()
+    {
+        // Arrange
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        cut.FindAll("a[href='/management/users/new']").ShouldBeEmpty();
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
@@ -458,7 +487,7 @@ public sealed class UsersTests : IDisposable
     private void NavigateToPage(int page)
         => _ctx.Services
             .GetRequiredService<NavigationManager>()
-            .NavigateTo($"http://localhost/account/users?page={page}");
+            .NavigateTo($"http://localhost/management/users?page={page}");
 
     private void SetupSuccessResponse(
         IReadOnlyCollection<UserSummaryResponse> users,

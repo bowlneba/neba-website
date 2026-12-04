@@ -23,12 +23,12 @@ using Neba.Website.Server.Services;
 using Refit;
 using Refit.Testing;
 
-using EditUserPage = Neba.Website.Server.Account.EditUser.EditUser;
+using EditUserPage = Neba.Website.Server.Management.Users.EditUser;
 
-namespace Neba.Website.Tests.Account.EditUser;
+namespace Neba.Website.Tests.Management.Users;
 
 [UnitTest]
-[Component("Website.Account.EditUser")]
+[Component("Website.Management.Users.EditUser")]
 public sealed class EditUserTests : IDisposable
 {
     private const string CallerUserId = "01JX0000000000000000000001";
@@ -335,7 +335,7 @@ public sealed class EditUserTests : IDisposable
         _toastService.Current.Message.ShouldContain("invited.staff@bowlneba.com");
         cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeFalse();
         await cut.WaitForAssertionAsync(() =>
-            _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/account/users"));
+            _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/management/users"));
     }
 
     [Fact(DisplayName = "Should show an error alert and keep the form when saving fails")]

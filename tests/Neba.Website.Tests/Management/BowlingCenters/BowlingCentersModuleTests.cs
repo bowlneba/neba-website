@@ -20,7 +20,7 @@ public sealed class BowlingCentersModuleTests
         var module = catalog.FindOwner(BowlingCentersModule.RecordHref("12345"));
 
         // Assert
-        catalog.Modules.ShouldBe([BowlerAddressesModule.Module, BowlingCentersModule.Module]);
+        catalog.Modules.Take(2).ShouldBe([BowlerAddressesModule.Module, BowlingCentersModule.Module]);
         module.ShouldBe(BowlingCentersModule.Module);
         module!.Group.ShouldBeNull();
         module.Route.ShouldBe("/management/bowling-centers");

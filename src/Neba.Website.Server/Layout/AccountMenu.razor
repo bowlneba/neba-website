@@ -32,16 +32,6 @@
                         <div class="account-divider"></div>
                     </Authorized>
                 </AuthorizeView>
-                <AuthorizeView Policy="@Permissions.CreateUser.PolicyName" Context="createUserContext">
-                    <Authorized>
-                        <a class="account-dropdown-link" href="/account/create-user" data-enhance-nav="false">Create User</a>
-                    </Authorized>
-                </AuthorizeView>
-                <AuthorizeView Policy="@Permissions.GetUsers.PolicyName" Context="usersContext">
-                    <Authorized>
-                        <a class="account-dropdown-link" href="/account/users" data-enhance-nav="false">Users</a>
-                    </Authorized>
-                </AuthorizeView>
                 @if (_backgroundJobsDashboardUrl is not null)
                 {
                     <AuthorizeView Policy="@Permissions.ViewBackgroundJobsDashboard.PolicyName" Context="backgroundJobsContext">

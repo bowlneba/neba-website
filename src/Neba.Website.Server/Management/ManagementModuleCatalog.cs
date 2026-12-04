@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Neba.Api.Contracts.Security;
 using Neba.Website.Server.Management.Bowlers.Addresses;
 using Neba.Website.Server.Management.BowlingCenters;
+using Neba.Website.Server.Management.Users;
 
 namespace Neba.Website.Server.Management;
 
@@ -12,7 +13,8 @@ namespace Neba.Website.Server.Management;
 internal sealed class ManagementModuleCatalog(IReadOnlyCollection<ManagementModule> modules)
 {
     // Every real module goes here, in sidebar order. Anything under /management that no module owns is refused.
-    private static readonly IReadOnlyCollection<ManagementModule> Registered = [BowlerAddressesModule.Module, BowlingCentersModule.Module];
+    private static readonly IReadOnlyCollection<ManagementModule> Registered = 
+        [BowlerAddressesModule.Module, BowlingCentersModule.Module, UsersModule.Module];
 
     public IReadOnlyCollection<ManagementModule> Modules => modules;
 

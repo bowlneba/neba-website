@@ -7,7 +7,7 @@ public static partial class PermissionOverrideRules
 {
     /// <summary>
     /// The API's role type is internal to Neba.Api, so the name is repeated here, as in
-    /// <see cref="Neba.Website.Server.Account.CreateUser.StaffRoleOptions"/>.
+    /// <see cref="Neba.Website.Server.Management.Users.StaffRoleOptions"/>.
     /// </summary>
     public const string AdminRoleName = "Admin";
 

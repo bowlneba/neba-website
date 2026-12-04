@@ -48,6 +48,7 @@ public sealed class ManagementPortalPolicyTests
     [Theory(DisplayName = "A person with one module's permission should pass")]
     [InlineData("Bowlers.ViewAddresses", TestDisplayName = "Addresses")]
     [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "Bowling Centers")]
+    [InlineData("System.GetUsers", TestDisplayName = "Users")]
     public async Task AccessPolicy_ShouldPass_WhenPersonHasOneModule(string permission)
     {
         // Arrange
