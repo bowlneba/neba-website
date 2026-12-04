@@ -153,6 +153,22 @@ public sealed class SystemToolsTests : IDisposable
         cut.Find("a.side-link").GetAttribute("href").ShouldBe("https://api.bowlneba.com/background-jobs");
     }
 
+    [Theory(DisplayName = "A local dashboard address should take the website's host, so the sign-in cookie goes with it")]
+    [InlineData("http://localhost:5100/", "http://web-bowlneba.dev.localhost:5200/", "http://web-bowlneba.dev.localhost:5100/", TestDisplayName = "Website on a dev.localhost name")]
+    [InlineData("http://localhost:5100/", "http://localhost:5200/", "http://localhost:5100/", TestDisplayName = "Website on localhost")]
+    [InlineData("https://api.bowlneba.com/", "http://localhost:5200/", "https://api.bowlneba.com/", TestDisplayName = "A remote API")]
+    [InlineData("http://localhost:5100/", "https://bowlneba.com/", "http://localhost:5100/", TestDisplayName = "A remote website")]
+    [InlineData("http://localhost:5100/", "https://notlocalhost/", "http://localhost:5100/", TestDisplayName = "A name that only ends in the same letters")]
+    public void LocalDashboardBase_ShouldUseWebsiteHost_WhenBothAreLocal(string api, string website, string expected)
+    {
+        // Arrange
+        // Act
+        var address = SystemTools.LocalDashboardBase(new Uri(api), new Uri(website));
+
+        // Assert
+        address.ShouldBe(new Uri(expected));
+    }
+
     [Fact(DisplayName = "Clear Cache should ask first, and clear nothing yet")]
     public void ClearCache_ShouldAskFirst_WhenClicked()
     {

@@ -9,6 +9,7 @@
 @inject NebaApiConfiguration ApiConfiguration
 @inject IWebHostEnvironment HostEnvironment
 @inject ICacheApi CacheApi
+@inject NavigationManager Navigation
 @inject ILogger<SystemTools> Logger
 
 @* The sidebar's System tools that are not pages. The sidebar has no circuit, so this part asks for its own. *@
@@ -58,10 +59,11 @@
         // sets the shared auth cookie's Domain to the parent domain both apps sit under
         // (.bowlneba.com), so the browser already sends it on this same-site navigation — the
         // query-string token isn't needed there, and a bearer token in a URL is a known leak
-        // vector (server logs, browser history). It's still needed outside production: each app
-        // runs on its own Aspire-assigned localhost port with no shared parent domain, so the
-        // cookie's Domain isn't set and can't cross ports (see SecurityConfiguration's
-        // OnMessageReceived for the query-string fallback this feeds).
+        // vector (server logs, browser history). Outside production there is no cookie Domain, and
+        // the token signs in the dashboard page only: its stylesheets, scripts and links rely on the
+        // cookie. A cookie goes to every port of its own host and to no other host, so locally the
+        // link must use the host the website is being browsed on (see LocalDashboardBase and
+        // SecurityConfiguration's OnMessageReceived for the query-string fallback).
         if (HostEnvironment.IsProduction())
         {
             _backgroundJobsDashboardUrl = new Uri(new Uri(NebaApiConfiguration.PublicBaseUrl), "background-jobs").ToString();
@@ -71,10 +73,23 @@
         var token = await SessionTokenReader.ReadCurrentAccessTokenAsync(TokenCache, HttpContextAccessor.HttpContext);
         if (!string.IsNullOrEmpty(token))
         {
-            _backgroundJobsDashboardUrl = new Uri(ApiConfiguration.BrowserBaseUrl ?? ApiConfiguration.BaseUrl, "background-jobs")
+            var apiUrl = LocalDashboardBase(ApiConfiguration.BrowserBaseUrl ?? ApiConfiguration.BaseUrl, new Uri(Navigation.BaseUri));
+            _backgroundJobsDashboardUrl = new Uri(apiUrl, "background-jobs")
                 + "?access_token=" + Uri.EscapeDataString(token);
         }
     }
+
+    /// <summary>
+    /// The API's address with the website's host, when both are local names. Any other address is returned as it is.
+    /// </summary>
+    internal static Uri LocalDashboardBase(Uri api, Uri website)
+        => IsLocalName(api.Host) && IsLocalName(website.Host)
+            ? new UriBuilder(api) { Host = website.Host }.Uri
+            : api;
+
+    private static bool IsLocalName(string host)
+        => host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
 
     private async Task ClearCacheAsync()
     {
