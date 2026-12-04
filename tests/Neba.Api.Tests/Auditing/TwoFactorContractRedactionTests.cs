@@ -11,6 +11,7 @@ using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Auditing;
+using Neba.Api.Contracts.Security.GetTwoFactorStatus;
 using Neba.Api.Contracts.Security.Login;
 using Neba.Api.Contracts.Security.SignInWithTwoFactor;
 using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
@@ -29,6 +30,7 @@ public sealed class TwoFactorContractRedactionTests
     [InlineData(typeof(LoginResponse), "ExpiresAt,UserId", TestDisplayName = "Login response")]
     [InlineData(typeof(SignInWithTwoFactorRequest), "IsRecoveryCode,UserId", TestDisplayName = "Code step request")]
     [InlineData(typeof(SignInWithTwoFactorResponse), "ExpiresAt,UserId", TestDisplayName = "Code step response")]
+    [InlineData(typeof(GetTwoFactorStatusResponse), "IsEnabled,RecoveryCodesRemaining", TestDisplayName = "Status response")]
     public void Contract_ShouldLeaveOnlyTheseUnclassified(Type contract, string allowed)
     {
         // Arrange

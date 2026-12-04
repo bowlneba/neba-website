@@ -27,6 +27,7 @@ using Neba.Api.Security.GetUserCounts;
 using Neba.Api.Security.ListUsers;
 using Neba.Api.Security.Login;
 using Neba.Api.Security.RefreshToken;
+using Neba.Api.Security.TwoFactor.GetTwoFactorStatus;
 using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
 using Neba.Api.Security.UpdateUser;
 using Neba.Api.Versioning;
@@ -60,7 +61,8 @@ internal sealed class SecurityApiHost
         typeof(RefreshTokenEndpoint),
         typeof(RefreshTokenRequestValidator),
         typeof(SignInWithTwoFactorEndpoint),
-        typeof(SignInWithTwoFactorRequestValidator)
+        typeof(SignInWithTwoFactorRequestValidator),
+        typeof(GetTwoFactorStatusEndpoint)
     ];
 
     private SecurityApiHost(WebApplication app, HttpClient client)
@@ -115,6 +117,7 @@ internal sealed class SecurityApiHost
 
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<RefreshTokenCommand, RefreshTokenDto>, RefreshTokenCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<SignInWithTwoFactorCommand, SignInWithTwoFactorDto>, SignInWithTwoFactorCommandHandler>();
+        builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetTwoFactorStatusQuery, ErrorOr<TwoFactorStatusDto>>, GetTwoFactorStatusQueryHandler>();
 
         // Not AddEncryption(): this host runs as Production, where a local private key is refused.
         builder.Services.AddTestAuthenticatorSecrets();

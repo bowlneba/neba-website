@@ -2,6 +2,7 @@ using Neba.Api.Contracts.Security.ChangePassword;
 using Neba.Api.Contracts.Security.CreateUser;
 using Neba.Api.Contracts.Security.ForgotPassword;
 using Neba.Api.Contracts.Security.GetCurrentUser;
+using Neba.Api.Contracts.Security.GetTwoFactorStatus;
 using Neba.Api.Contracts.Security.GetUser;
 using Neba.Api.Contracts.Security.GetUserCounts;
 using Neba.Api.Contracts.Security.ListRoles;
@@ -27,6 +28,10 @@ public interface ISecurityApi
     /// <summary>The second step of a two-factor sign-in. Anonymous.</summary>
     [Post("/security/login/two-factor")]
     Task<IApiResponse<SignInWithTwoFactorResponse>> SignInWithTwoFactorAsync([Body] SignInWithTwoFactorRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the current user's two-factor sign-in status.</summary>
+    [Get("/security/me/two-factor")]
+    Task<IApiResponse<GetTwoFactorStatusResponse>> GetTwoFactorStatusAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Exchanges a valid refresh token for a new token pair.</summary>
     [Post("/security/refresh")]

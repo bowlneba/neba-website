@@ -205,7 +205,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 8. Add shared two-factor checks
 - [x] 9. Reset the failed count after a password change
 - [x] 10. Ask two-factor users for a code at sign-in
-- [ ] 11. Show a user their two-factor status
+- [x] 11. Show a user their two-factor status
 - [ ] 12. Let a user turn two-factor on
 - [ ] 13. Let a user make new recovery codes
 - [ ] 14. Let a user turn two-factor off
