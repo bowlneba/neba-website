@@ -43,7 +43,7 @@ Dated 2026-12-04.
 - **Replay is rejected by remembering accepted codes.** Identity's own code check stays; we keep keyed hashes of recently accepted codes. This *supersedes* the security note's "reject a repeated time step" and the retention wording "only the last accepted time step is kept". Accepted limit: an older, unused code still inside Identity's time window works.
 - **No new tables, columns or migration.**
 - The tech lead note "no new provider is needed" is *superseded*: the registered authenticator provider reads a plain-text key, decrypts-by-reading at the password step and cannot reject a used code, so it is subclassed under the same name.
-- Defaults taken (correct any): the code step locks the user row so parallel wrong codes are all counted; Identity's time window is kept; a recovery-code sign-in gets the same `amr` as an app code; 10 recovery codes; a pending (unconfirmed) key does not expire; recovery codes are hashed with `IHasher` (HMAC), so redeeming needs no Key Vault call; the authenticator key is stored as ciphertext with no unique hash (nothing to search by), an exception to the `EncryptedValue` rule for the tech lead to confirm.
+- Defaults taken (correct any): the code step locks the user row so parallel wrong codes are all counted; Identity's time window is kept; a recovery-code sign-in gets the same `amr` as an app code; 10 recovery codes; a pending (unconfirmed) key does not expire; recovery codes are hashed with `IHasher` (HMAC), so redeeming needs no Key Vault call; the authenticator key is stored as ciphertext with no unique hash (nothing to search by), an exception to the `EncryptedValue` rule (approved below).
 
 - **The API accepts the website cookie only under `/background-jobs`** (2026-12-04). Today `ForwardDefaultSelector` forwards every request with no bearer header or `access_token` to the cookie scheme; that cookie slides for seven days and its claims do not change when a session is revoked, so a stale one would pass the two-factor gate and ordinary permission checks.
 - API defaults taken (correct any): flat `LoginResponse`; step two at `POST /security/login/two-factor`; locked account is 409; turn off is `DELETE` with a body and 204 when already off; one `code` field with `isRecoveryCode`; no special problem code for a missing two-factor 403; a wrong setup code counts toward lockout; reset of an unknown user is 204; caller and target roles for the Admin rule come from the store; emails are sent inline; a Key Vault failure on an app code is a 500.
@@ -52,11 +52,13 @@ Dated 2026-12-04.
 
 - **`AUTHENTICATOR_HASH_KEY` is already set** as a secret in the Production and Staging GitHub environments (product owner, 2026-12-04). This *supersedes* the "add before deploy" action wherever it appears below. Never replace it once recovery codes exist.
 
-- **UI choices** (product owner, 2026-12-04): Admin rows in Users gain an edit link to the read-only Admin view, which carries the reset button; the QR code is drawn server-side by the `Net.Codecrete.QrCodeGenerator` package (MIT, no dependencies; nothing in ASP.NET Core draws one); setup also offers an "Open in authenticator app" link to the `otpauth` URI (*adds to* the confirmed flow); **Sign in again** goes straight to the login page, signed in until the new sign-in succeeds. Defaults taken: "I have saved these" is a checkbox that enables the next button; `userId` and the challenge travel in hidden fields of a second form on the login page; two-factor password and code forms use plain labels, as credential forms (confirm at review).
+- **UI choices** (product owner, 2026-12-04): Admin rows in Users gain an edit link to the read-only Admin view, which carries the reset button; the QR code is drawn server-side by the `Net.Codecrete.QrCodeGenerator` package (MIT, no dependencies; nothing in ASP.NET Core draws one); setup also offers an "Open in authenticator app" link to the `otpauth` URI (*adds to* the confirmed flow); **Sign in again** goes straight to the login page, signed in until the new sign-in succeeds. Defaults taken: "I have saved these" is a checkbox that enables the next button; `userId` and the challenge travel in hidden fields of a second form on the login page; two-factor password and code forms use plain labels, as credential forms (approved below).
 
 - **Mockups confirmed; the "on" view uses option 2** (product owner, 2026-12-04): one row per setting (this session, recovery codes with a dot per code, turn off), with a highlighted **Sign in again** row for a password-only session and a highlighted row when no codes are left. This *supersedes* the single "On" row wording in the Phase 2 state table where they differ.
 
 - **Anyone with an account can turn two-factor on from the public site**, with no staff permission (product owner, 2026-12-04): `/account/two-factor` requires only sign-in. Phones hide the account menu, so the phone navigation menu gains **Two-Factor Sign-In**, **Change Password** and **Logout** for signed-in users (product owner, 2026-12-04). The last two close an existing gap and *add to* the ticket.
+
+- **Both review sign-offs are approved** (product owner, 2026-12-04): (1) the authenticator key is stored as an `AuthenticatorSecrets` envelope in Identity's token table with no unique hash, an exception to the `EncryptedValue` mapping rule, because nothing looks a user up by it; (2) the two-factor password and code forms use plain labels with no "(required)", as credential forms where every field is required.
 
 ### Confirmed flow
 
@@ -146,10 +148,6 @@ else:
 - Replace Identity's code check with your own TOTP math.
 - Print, change or replace `AUTHENTICATOR_HASH_KEY`, or copy a `BowlerPii` key value.
 - Commit `sixlabors.lic`.
-
-### Decisions still owed (ask the product owner)
-
-- **At review:** the tech lead confirms storing the authenticator key as ciphertext with no unique hash; the product owner confirms plain labels on the two-factor password and code forms.
 
 ### Before specific commits
 
