@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Claims;
 
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
@@ -86,6 +87,45 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
 
         // Act
         var status = await GetStatusAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    private async Task<HttpStatusCode> GetStatusWithCookieAsync(Uri uri)
+    {
+        var cookie = _host.CreateWebsiteCookie(
+            new Claim(Permissions.ClaimType, MfaGatedEndpoint.Permission.Value),
+            new Claim(AuthenticationMethods.ClaimType, AuthenticationMethods.MultiFactor));
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.Add("Cookie", cookie);
+
+        using var response = await _host.Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        return response.StatusCode;
+    }
+
+    [Fact(DisplayName = "An API route should refuse a request that carries only the website cookie")]
+    public async Task ApiRoute_ShouldReturn401_WhenOnlyTheWebsiteCookieIsSent()
+    {
+        // Arrange
+        var uri = GatedUri;
+
+        // Act
+        var status = await GetStatusWithCookieAsync(uri);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact(DisplayName = "The background jobs dashboard should still accept the website cookie")]
+    public async Task Dashboard_ShouldAcceptTheWebsiteCookie()
+    {
+        // Arrange
+        var uri = new Uri(MfaGateApiHost.DashboardPath, UriKind.Relative);
+
+        // Act
+        var status = await GetStatusWithCookieAsync(uri);
 
         // Assert
         status.ShouldBe(HttpStatusCode.NoContent);

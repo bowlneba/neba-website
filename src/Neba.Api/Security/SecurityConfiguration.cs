@@ -96,6 +96,15 @@ internal static class SecurityConfiguration
             : websiteSettings;
     }
 
+    // Cookie auth exists only for the dashboard. The website's cookie slides for seven days and its claims do not
+    // change when a session is revoked, so no other path may read it.
+    private static string SelectAuthenticationScheme(HttpContext context)
+        => context.Request.Path.StartsWithSegments(BackgroundJobsDashboardPath, StringComparison.Ordinal)
+            && !context.Request.Headers.ContainsKey("Authorization")
+            && !context.Request.Query.ContainsKey(AccessTokenQueryParameterName)
+                ? CookieAuthenticationDefaults.AuthenticationScheme
+                : JwtBearerDefaults.AuthenticationScheme;
+
     // The Hangfire dashboard (/background-jobs) is a plain browser-navigated page,
     // not an API call the website's Refit clients attach a bearer token to, so it
     // has no other way to authenticate a linked-to visit. Scoped narrowly to that
@@ -172,14 +181,9 @@ internal static class SecurityConfiguration
                     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
                 })
                 .AddPolicyScheme(CombinedAuthenticationScheme, "JWT or Cookie", options =>
-                    // Every normal API call carries either an Authorization header or the
-                    // query-string fallback above; a plain browser navigation to the dashboard
-                    // with neither present falls back to the website's auth cookie, if any.
-                    options.ForwardDefaultSelector = context =>
-                        context.Request.Headers.ContainsKey("Authorization")
-                            || context.Request.Query.ContainsKey(AccessTokenQueryParameterName)
-                                ? JwtBearerDefaults.AuthenticationScheme
-                                : CookieAuthenticationDefaults.AuthenticationScheme)
+                    // A dashboard visit with neither a bearer header nor the query-string token falls back to the
+                    // website's auth cookie. Every other request is judged by its bearer token alone.
+                    options.ForwardDefaultSelector = SelectAuthenticationScheme)
                 .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
                     // Same scheme name, cookie name, and Data Protection application name
                     // (StorageConfiguration.DataProtectionApplicationName) as Neba.Website.Server's
