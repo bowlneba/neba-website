@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoInteractive } from './blazor';
 import { useMockLock } from './mock-lock';
 
 useMockLock('users');
@@ -84,7 +85,7 @@ test.describe('Users page (authenticated)', () => {
 
     await expect(page.locator('.neba-alert')).toContainText('Error Loading Users');
     await expect(page).toHaveURL(/\/management\/users$/);
-    await expect(page.locator('.neba-table tbody')).not.toContainText('webmaster@bowlneba.com');
+    await expect(page.locator('.neba-table')).toHaveCount(0);
   });
 
   test('lists users with their roles and status', async ({ page }) => {
@@ -100,36 +101,47 @@ test.describe('Users page (authenticated)', () => {
     await expect(rows.nth(1)).toContainText('Invite Pending');
   });
 
-  test('filters the user list by email', async ({ page }) => {
+  test('searches the user list by email', async ({ page }) => {
     await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
-    await page.getByPlaceholder('Filter by email or role…').fill('invited');
+    await page.getByRole('searchbox', { name: 'Search by email or role' }).fill('invited');
 
     const rows = page.locator('.neba-table tbody tr');
     await expect(rows).toHaveCount(1);
     await expect(rows.nth(0)).toContainText('invited.staff@bowlneba.com');
   });
 
-  test('filters the user list by role', async ({ page }) => {
+  test('searches the user list by role', async ({ page }) => {
     await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
-    await page.getByPlaceholder('Filter by email or role…').fill('journalist');
+    await page.getByRole('searchbox', { name: 'Search by email or role' }).fill('journalist');
 
     const rows = page.locator('.neba-table tbody tr');
     await expect(rows).toHaveCount(1);
     await expect(rows.nth(0)).toContainText('invited.staff@bowlneba.com');
   });
 
-  test('shows a no-matches message when the filter matches nothing', async ({ page }) => {
+  test('shows a no-matches message when the search matches nothing', async ({ page }) => {
     await page.goto('/management/users');
     await page.waitForSelector('.neba-table');
 
-    await page.getByPlaceholder('Filter by email or role…').fill('nobody-matches-this');
+    await page.getByRole('searchbox', { name: 'Search by email or role' }).fill('nobody-matches-this');
 
     await expect(page.locator('.neba-table tbody tr')).toHaveCount(1);
     await expect(page.locator('.neba-table tbody')).toContainText('No users match "nobody-matches-this"');
+  });
+
+  test('shows only invitations that were not accepted, and keeps that in the address', async ({ page }) => {
+    await gotoInteractive(page, '/management/users');
+
+    await page.getByRole('combobox', { name: 'Show' }).selectOption('invited');
+
+    await expect(page).toHaveURL(/\/management\/users\?status=invited$/);
+    const rows = page.locator('.neba-table tbody tr');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.nth(0)).toContainText('invited.staff@bowlneba.com');
   });
 
   test('resets a user password after confirming', async ({ page }) => {
@@ -188,5 +200,24 @@ test.describe('Users page (EditUser)', () => {
     await page.waitForSelector('.neba-table');
 
     await expect(page.getByRole('link', { name: /^Edit / })).toHaveCount(0);
+  });
+});
+
+test.describe('Users page (phone)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('shows the whole email, and opens a row to its actions', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=System.GetUsers,System.EditUser,System.ResetUserPassword');
+    await gotoInteractive(page, '/management/users');
+
+    const row = page.locator('.neba-table tbody tr').nth(1);
+    const email = row.locator('td').nth(0);
+    await expect(email).toHaveText('invited.staff@bowlneba.com');
+    expect((await email.boundingBox())?.width).toBeGreaterThan(120);
+
+    await email.click();
+
+    await expect(row.getByRole('link', { name: 'Edit invited.staff@bowlneba.com' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Reset Password' })).toBeVisible();
   });
 });

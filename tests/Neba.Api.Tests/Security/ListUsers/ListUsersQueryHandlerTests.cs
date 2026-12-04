@@ -129,4 +129,55 @@ public sealed class ListUsersQueryHandlerTests(SecurityDbContextFixture fixture)
         var dto = result.Items.ShouldHaveSingleItem();
         dto.Email.ShouldBe("c@bowlneba.com");
     }
+
+    private async Task SeedSearchUsersAsync()
+    {
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
+        await roleManager.CreateAsync(new ApplicationRole(Roles.Journalist));
+
+        var writer = ApplicationUserFactory.Create(userName: "amy@bowlneba.com", email: "amy@bowlneba.com", emailConfirmed: true);
+        await userManager.CreateAsync(writer);
+        await userManager.AddToRoleAsync(writer, Roles.Journalist);
+        await userManager.CreateAsync(ApplicationUserFactory.Create(userName: "zed_x@bowlneba.com", email: "zed_x@bowlneba.com", emailConfirmed: false));
+    }
+
+    [Theory(DisplayName = "HandleAsync searches part of an email or a role name, ignoring case")]
+    [InlineData("AMY", "amy@bowlneba.com", TestDisplayName = "Email")]
+    [InlineData("journal", "amy@bowlneba.com", TestDisplayName = "Role")]
+    [InlineData("_x", "zed_x@bowlneba.com", TestDisplayName = "A wildcard matches itself")]
+    public async Task HandleAsync_ShouldReturnMatches_WhenSearching(string search, string expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedSearchUsersAsync();
+        var handler = new ListUsersQueryHandler(fixture.CreateDbContext());
+
+        // Act
+        var result = await handler.HandleAsync(new ListUsersQuery { Search = search, Page = 1, PageSize = DefaultPageSize }, ct);
+
+        // Assert
+        result.TotalItems.ShouldBe(1);
+        result.Items.ShouldHaveSingleItem().Email.ShouldBe(expected);
+    }
+
+    [Theory(DisplayName = "HandleAsync keeps only the accounts with the asked confirmation")]
+    [InlineData(false, "zed_x@bowlneba.com", TestDisplayName = "Not accepted")]
+    [InlineData(true, "amy@bowlneba.com", TestDisplayName = "Accepted")]
+    public async Task HandleAsync_ShouldFilterByConfirmation(bool emailConfirmed, string expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedSearchUsersAsync();
+        var handler = new ListUsersQueryHandler(fixture.CreateDbContext());
+
+        // Act
+        var result = await handler.HandleAsync(
+            new ListUsersQuery { EmailConfirmed = emailConfirmed, Page = 1, PageSize = DefaultPageSize }, ct);
+
+        // Assert
+        result.TotalItems.ShouldBe(1);
+        result.Items.ShouldHaveSingleItem().Email.ShouldBe(expected);
+    }
 }

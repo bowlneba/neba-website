@@ -3,6 +3,7 @@ using Neba.Api.Contracts.Security.CreateUser;
 using Neba.Api.Contracts.Security.ForgotPassword;
 using Neba.Api.Contracts.Security.GetCurrentUser;
 using Neba.Api.Contracts.Security.GetUser;
+using Neba.Api.Contracts.Security.GetUserCounts;
 using Neba.Api.Contracts.Security.ListRoles;
 using Neba.Api.Contracts.Security.ListUsers;
 using Neba.Api.Contracts.Security.Login;
@@ -57,9 +58,15 @@ public interface ISecurityApi
     /// <summary>Lists user accounts, including email confirmation status and assigned roles.</summary>
     [Get("/security/users")]
     Task<IApiResponse<PaginationResponse<UserSummaryResponse>>> ListUsersAsync(
+        string? search = null,
+        bool? emailConfirmed = null,
         int page = 1,
         int pageSize = 20,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Counts the accounts that are waiting on something. Requires System.GetUsers.</summary>
+    [Get("/security/users/counts")]
+    Task<IApiResponse<UserCountsResponse>> GetUserCountsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Returns one user with roles and permission overrides.</summary>
     [Get("/security/users/{userId}")]

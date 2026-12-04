@@ -19,6 +19,9 @@ using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Security.Login;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
+using Neba.Api.Security.GetUser;
+using Neba.Api.Security.GetUserCounts;
+using Neba.Api.Security.ListUsers;
 using Neba.Api.Security.Login;
 using Neba.Api.Security.UpdateUser;
 using Neba.Api.Versioning;
@@ -41,6 +44,11 @@ internal sealed class SecurityApiHost
     [
         typeof(UpdateUserEndpoint),
         typeof(UpdateUserRequestValidator),
+        typeof(GetUserEndpoint),
+        typeof(GetUserRequestValidator),
+        typeof(GetUserCountsEndpoint),
+        typeof(ListUsersEndpoint),
+        typeof(ListUsersRequestValidator),
         typeof(LoginEndpoint),
         typeof(LoginRequestValidator)
     ];
@@ -76,6 +84,10 @@ internal sealed class SecurityApiHost
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<UpdateUserCommand, Updated>, UpdateUserCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<LoginCommand, LoginDto>, LoginCommandHandler>();
+
+        builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetUserQuery, ErrorOr<UserDetailDto>>, GetUserQueryHandler>();
+        builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetUserCountsQuery, UserCountsDto>, GetUserCountsQueryHandler>();
+        builder.Services.AddScoped<NebaMessaging.IQueryHandler<ListUsersQuery, NebaMessaging.PagedResult<UserSummaryDto>>, ListUsersQueryHandler>();
 
         configureServices?.Invoke(builder.Services);
 

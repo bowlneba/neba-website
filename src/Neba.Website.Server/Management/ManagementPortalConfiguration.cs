@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 
 using Neba.Website.Server.Management.Bowlers.Addresses;
+using Neba.Website.Server.Management.Users;
 
 namespace Neba.Website.Server.Management;
 
@@ -27,6 +28,7 @@ internal static class ManagementPortalConfiguration
             services.AddSingleton(catalog);
             services.AddScoped<WaitingWorkLoader>();
             services.AddScoped<IWaitingWorkSource, BowlerAddressWaitingWork>();
+            services.AddScoped<IWaitingWorkSource, UserWaitingWork>();
 
             services.AddAuthorizationBuilder()
                 .AddPolicy(ManagementPortal.AccessPolicy, policy => policy

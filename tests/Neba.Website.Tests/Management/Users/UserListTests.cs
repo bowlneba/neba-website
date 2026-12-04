@@ -52,6 +52,9 @@ public sealed class UserListTests : IDisposable
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
         _ctx.Services.AddSingleton<HelpDocumentService>();
+
+        // The page loads only while the address is its own.
+        Navigate("/management/users");
     }
 
     public void Dispose()
@@ -73,6 +76,7 @@ public sealed class UserListTests : IDisposable
 
         // Assert
         cut.Markup.ShouldContain("You don't have permission to view users.");
+        cut.Find("a.neba-btn-secondary").GetAttribute("href").ShouldBe("/management");
     }
 
     [Fact(DisplayName = "Should not call ListUsersAsync when user lacks GetUsers permission")]
@@ -86,7 +90,7 @@ public sealed class UserListTests : IDisposable
         _ctx.Render<UserListPage>();
 
         // Assert
-        _mockApi.Verify(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _mockApi.Verify(x => x.ListUsersAsync(It.IsAny<string?>(), It.IsAny<bool?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ── Loading state ────────────────────────────────────────────────────────
@@ -96,14 +100,14 @@ public sealed class UserListTests : IDisposable
     {
         // Arrange
         _mockApi
-            .Setup(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.ListUsersAsync(It.IsAny<string?>(), It.IsAny<bool?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Returns(new TaskCompletionSource<IApiResponse<PaginationResponse<UserSummaryResponse>>>().Task);
 
         // Act
         var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Markup.ShouldContain("aria-busy=\"true\"");
+        cut.WaitForAssertion(() => cut.Find("[role=status]").GetAttribute("aria-label").ShouldBe("Loading users"));
     }
 
     // ── Error state ──────────────────────────────────────────────────────────
@@ -123,7 +127,7 @@ public sealed class UserListTests : IDisposable
 
     // ── Empty state ──────────────────────────────────────────────────────────
 
-    [Fact(DisplayName = "Should show empty row when no users match the filter")]
+    [Fact(DisplayName = "Should say there are no users when the list is empty")]
     public void Render_ShouldShowEmptyRow_WhenNoUsersExist()
     {
         // Arrange
@@ -133,7 +137,21 @@ public sealed class UserListTests : IDisposable
         var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.Markup.ShouldContain("No users match");
+        cut.Markup.ShouldContain("There are no users.");
+    }
+
+    [Fact(DisplayName = "Should say every invitation was accepted when the invited list is empty")]
+    public void Render_ShouldSayAllAccepted_WhenInvitedListIsEmpty()
+    {
+        // Arrange
+        SetupSuccessResponse([], totalItems: 0);
+        Navigate("/management/users?status=invited");
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        cut.Markup.ShouldContain("Every invitation has been accepted.");
     }
 
     [Fact(DisplayName = "Should give every table header a col scope")]
@@ -171,55 +189,79 @@ public sealed class UserListTests : IDisposable
         cut.Markup.ShouldContain("Invite Pending");
     }
 
-    // ── Filtering ────────────────────────────────────────────────────────────
+    // ── Search and status ────────────────────────────────────────────────────
 
-    [Fact(DisplayName = "Should filter rows by email substring")]
-    public void Input_ShouldFilterRows_ByEmail()
+    [Fact(DisplayName = "Typing should ask the API for the matching users, on every page")]
+    public void Input_ShouldAskApiForMatches_WhenTyping()
     {
         // Arrange
-        var match = UserSummaryResponseFactory.Create(email: "webmaster@bowlneba.com", roles: ["Webmaster"]);
-        var other = UserSummaryResponseFactory.Create(email: "staffer@bowlneba.com", roles: ["Staff"]);
-        SetupSuccessResponse([match, other], totalItems: 2);
-        var cut = _ctx.Render<UserListPage>();
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+        var cut = RenderWithoutPause();
 
         // Act
-        cut.Find("input.users-filter").Input("webmaster");
+        cut.Find("input.users-search").Input(" webmaster ");
 
         // Assert
-        cut.Markup.ShouldContain("webmaster@bowlneba.com");
-        cut.Markup.ShouldNotContain("staffer@bowlneba.com");
+        _mockApi.Verify(x => x.ListUsersAsync("webmaster", null, 1, 20, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact(DisplayName = "Should filter rows by role substring")]
-    public void Input_ShouldFilterRows_ByRole()
+    [Fact(DisplayName = "A search that matches nothing should say so, naming the search")]
+    public void Input_ShouldShowNoMatchRow_WhenNothingMatches()
     {
         // Arrange
-        var match = UserSummaryResponseFactory.Create(email: "a@bowlneba.com", roles: ["Webmaster"]);
-        var other = UserSummaryResponseFactory.Create(email: "b@bowlneba.com", roles: ["Staff"]);
-        SetupSuccessResponse([match, other], totalItems: 2);
-        var cut = _ctx.Render<UserListPage>();
+        SetupSuccessResponse([], totalItems: 0);
+        var cut = RenderWithoutPause();
 
         // Act
-        cut.Find("input.users-filter").Input("webmaster");
+        cut.Find("input.users-search").Input("nomatch");
 
         // Assert
-        cut.Markup.ShouldContain("a@bowlneba.com");
-        cut.Markup.ShouldNotContain("b@bowlneba.com");
+        cut.Find("tbody td").TextContent.ShouldBe("No users match \"nomatch\".");
     }
 
-    [Fact(DisplayName = "Should show no-match row when filter matches nothing")]
-    public void Input_ShouldShowNoMatchRow_WhenFilterMatchesNothing()
+    [Fact(DisplayName = "A search on a later page should go back to the first page")]
+    public void Input_ShouldReturnToFirstPage_WhenSearchingFromALaterPage()
     {
         // Arrange
-        var user = UserSummaryResponseFactory.Create(email: "a@bowlneba.com", roles: ["Webmaster"]);
-        SetupSuccessResponse([user], totalItems: 1);
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 45, pageNumber: 2);
+        Navigate("/management/users?status=invited&page=2");
+        var cut = RenderWithoutPause();
+
+        // Act
+        cut.Find("input.users-search").Input("a");
+
+        // Assert
+        _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/management/users?status=invited");
+    }
+
+    [Fact(DisplayName = "The invited status in the address should ask for unconfirmed users only")]
+    public void Render_ShouldAskForUnconfirmed_WhenAddressSaysInvited()
+    {
+        // Arrange
+        SetupSuccessResponse([], totalItems: 0);
+        Navigate("/management/users?status=invited");
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        _mockApi.Verify(x => x.ListUsersAsync(null, false, 1, 20, It.IsAny<CancellationToken>()), Times.Once);
+        cut.Find("select.users-status").GetAttribute("value").ShouldBe("invited");
+    }
+
+    [Fact(DisplayName = "Choosing the invited status should put it in the address")]
+    public void Change_ShouldPutStatusInAddress_WhenInvitedChosen()
+    {
+        // Arrange
+        SetupSuccessResponse([], totalItems: 0);
+        Navigate("/management/users");
         var cut = _ctx.Render<UserListPage>();
 
         // Act
-        cut.Find("input.users-filter").Input("nomatch");
+        cut.Find("select.users-status").Change("invited");
 
         // Assert
-        cut.Markup.ShouldContain("No users match \"nomatch\".");
+        _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/management/users?status=invited");
     }
 
     // ── Pagination ───────────────────────────────────────────────────────────
@@ -235,7 +277,7 @@ public sealed class UserListTests : IDisposable
 
         // Assert
         _mockApi.Verify(
-            x => x.ListUsersAsync(1, 20, It.IsAny<CancellationToken>()),
+            x => x.ListUsersAsync(null, null, 1, 20, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -251,7 +293,7 @@ public sealed class UserListTests : IDisposable
 
         // Assert
         _mockApi.Verify(
-            x => x.ListUsersAsync(2, 20, It.IsAny<CancellationToken>()),
+            x => x.ListUsersAsync(null, null, 2, 20, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -281,6 +323,36 @@ public sealed class UserListTests : IDisposable
 
         // Assert
         cut.FindAll("nav[aria-label='User pages'] a").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "On page 2 the pager should say where it is and link back without a page number")]
+    public void Render_ShouldLinkFirstPageWithoutNumber_WhenOnPageTwo()
+    {
+        // Arrange
+        SetupSuccessResponse(UserSummaryResponseFactory.Bogus(10, 21), totalItems: 45, pageNumber: 2);
+        NavigateToPage(2);
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        var pager = cut.Find("nav[aria-label='User pages']");
+        pager.TextContent.ShouldContain("Page 2 of 3");
+        pager.QuerySelector("a")!.GetAttribute("href").ShouldBe("/management/users");
+    }
+
+    [Fact(DisplayName = "Should lay the table out for phones, with the actions column labelled")]
+    public void Render_ShouldUseThePhoneLayout_WhenUsersLoad()
+    {
+        // Arrange
+        SetupSuccessResponse([UserSummaryResponseFactory.Create()], totalItems: 1);
+
+        // Act
+        var cut = _ctx.Render<UserListPage>();
+
+        // Assert
+        cut.Find("table").ClassList.ShouldContain("neba-data-table");
+        cut.FindAll("th")[^1].TextContent.ShouldBe("Actions");
     }
 
     // ── Reset password: visibility ──────────────────────────────────────────
@@ -484,10 +556,12 @@ public sealed class UserListTests : IDisposable
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private void NavigateToPage(int page)
-        => _ctx.Services
-            .GetRequiredService<NavigationManager>()
-            .NavigateTo($"http://localhost/management/users?page={page}");
+    private void NavigateToPage(int page) => Navigate($"/management/users?page={page}");
+
+    private void Navigate(string address) => _ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+
+    private IRenderedComponent<UserListPage> RenderWithoutPause()
+        => _ctx.Render<UserListPage>(parameters => parameters.Add(p => p.SearchDebounceMilliseconds, 0));
 
     private void SetupSuccessResponse(
         IReadOnlyCollection<UserSummaryResponse> users,
@@ -508,7 +582,7 @@ public sealed class UserListTests : IDisposable
         };
 
         _mockApi
-            .Setup(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.ListUsersAsync(It.IsAny<string?>(), It.IsAny<bool?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
     }
 
@@ -522,7 +596,7 @@ public sealed class UserListTests : IDisposable
         };
 
         _mockApi
-            .Setup(x => x.ListUsersAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.ListUsersAsync(It.IsAny<string?>(), It.IsAny<bool?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
     }
 }

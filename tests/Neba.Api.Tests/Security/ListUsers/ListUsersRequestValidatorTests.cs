@@ -77,4 +77,19 @@ public sealed class ListUsersRequestValidatorTests
         result.IsValid.ShouldBeTrue();
         result.Errors.ShouldBeEmpty();
     }
+
+    [Theory(DisplayName = "Validate should allow a search of 100 characters and refuse 101")]
+    [InlineData(100, true, TestDisplayName = "100")]
+    [InlineData(101, false, TestDisplayName = "101")]
+    public void Validate_ShouldLimitSearchLength(int length, bool valid)
+    {
+        // Arrange
+        var request = new ListUsersRequest { Search = new string('a', length) };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.IsValid.ShouldBe(valid);
+    }
 }

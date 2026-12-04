@@ -85,11 +85,13 @@ public sealed class ListUsersEndpointTests
         var endpoint = Factory.Create<ListUsersEndpoint>(queryHandlerMock.Object);
 
         // Act
-        await endpoint.HandleAsync(new ListUsersRequest { Page = 2, PageSize = 5 }, ct);
+        await endpoint.HandleAsync(new ListUsersRequest { Search = "amy", EmailConfirmed = false, Page = 2, PageSize = 5 }, ct);
 
         // Assert
         capturedQuery.ShouldNotBeNull();
         capturedQuery.Page.ShouldBe(2);
+        capturedQuery.Search.ShouldBe("amy");
+        capturedQuery.EmailConfirmed.ShouldBe(false);
         capturedQuery.PageSize.ShouldBe(5);
         endpoint.Response.PageNumber.ShouldBe(2);
         endpoint.Response.PageSize.ShouldBe(5);

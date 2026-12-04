@@ -16,6 +16,8 @@
 @inject ToastService ToastService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IAuthorizationService AuthorizationService
+@inject NavigationManager Navigation
+@implements IDisposable
 
 <PageTitle>Users - BowlNEBA</PageTitle>
 
@@ -31,6 +33,15 @@
             </Actions>
         </ManagementPageHeader>
 
+        <div class="users-tools">
+            <input type="search" class="neba-input users-search" aria-label="Search by email or role" placeholder="Search by email or role"
+                   autocomplete="off" maxlength="100" @bind="_term" @bind:event="oninput" @bind:after="DebounceAsync" />
+            <select class="neba-select users-status" aria-label="Show" @bind:get="@(StatusFilter ?? string.Empty)" @bind:set="ChangeStatus">
+                <option value="">All users</option>
+                <option value="@UsersModule.InvitedStatus">Invitations not accepted</option>
+            </select>
+        </div>
+
         <div class="neba-space-y-4">
             @if (_errorMessage is not null)
             {
@@ -38,78 +49,69 @@
                            OnDismiss="@(() => _errorMessage = null)" />
             }
 
-            @if (_isLoading)
-            {
-                <div aria-busy="true" aria-label="Loading users" class="mgmt-sheet mgmt-pad neba-space-y-4">
-                    @for (var i = 0; i < 5; i++)
+            <DelayedSkeleton IsLoading="@(_isLoading && _usersResult is null)" Label="Loading users">
+                <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="5" /></div></Skeleton>
+                <ChildContent>
+                    @if (_usersResult is not null)
                     {
-                        <div class="neba-skeleton h-6 w-full"></div>
-                    }
-                </div>
-            }
-            else
-            {
-                <div class="neba-space-y-4">
-                    <input type="search" class="neba-input users-filter" placeholder="Filter by email or role…"
-                           @bind="_filterQuery" @bind:event="oninput" @bind:after="ApplyFilter" />
-
-                    <div class="mgmt-sheet users-scroll">
-                        <table class="neba-table neba-data-table users-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Email</th>
-                                    <th scope="col">Roles</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var user in _filteredUsers)
-                                {
+                        <div class="mgmt-sheet users-scroll" aria-busy="@(_isLoading ? "true" : "false")">
+                            <table class="neba-table neba-data-table users-table">
+                                <thead>
                                     <tr>
-                                        <td>@user.Email</td>
-                                        <td>@string.Join(", ", user.Roles)</td>
-                                        <td>@(user.EmailConfirmed ? "Active" : "Invite Pending")</td>
-                                        <td class="text-right">
-                                            @if (!user.IsAdmin)
-                                            {
-                                                <AuthorizeView Policy="@Permissions.EditUser.PolicyName" Context="editContext">
+                                        <th scope="col">Email</th>
+                                        <th scope="col">Roles</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col"><span class="sr-only">Actions</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var user in _users)
+                                    {
+                                        <tr>
+                                            <td>@user.Email</td>
+                                            <td>@string.Join(", ", user.Roles)</td>
+                                            <td>@(user.EmailConfirmed ? "Active" : "Invite Pending")</td>
+                                            <td class="text-right">
+                                                @if (!user.IsAdmin)
+                                                {
+                                                    <AuthorizeView Policy="@Permissions.EditUser.PolicyName" Context="editContext">
+                                                        <Authorized>
+                                                            <a href="@UsersModule.EditHref(user.UserId)" class="neba-btn neba-btn-secondary users-edit-link"
+                                                               aria-label="@("Edit " + user.Email)" title="Edit permissions">
+                                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                                                                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                                    <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z" />
+                                                                </svg>
+                                                            </a>
+                                                        </Authorized>
+                                                    </AuthorizeView>
+                                                }
+                                                <AuthorizeView Policy="@Permissions.ResetUserPassword.PolicyName" Context="resetContext">
                                                     <Authorized>
-                                                        <a href="@UsersModule.EditHref(user.UserId)" class="neba-btn neba-btn-secondary users-edit-link"
-                                                           aria-label="@("Edit " + user.Email)" title="Edit permissions">
-                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
-                                                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                                <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z" />
-                                                            </svg>
-                                                        </a>
+                                                        <button type="button" class="neba-btn neba-btn-secondary users-reset"
+                                                                @onclick="@(() => RequestReset(user))">
+                                                            Reset Password
+                                                        </button>
                                                     </Authorized>
                                                 </AuthorizeView>
-                                            }
-                                            <AuthorizeView Policy="@Permissions.ResetUserPassword.PolicyName" Context="resetContext">
-                                                <Authorized>
-                                                    <button type="button" class="neba-btn neba-btn-secondary users-reset"
-                                                            @onclick="@(() => RequestReset(user))">
-                                                        Reset Password
-                                                    </button>
-                                                </Authorized>
-                                            </AuthorizeView>
-                                        </td>
-                                    </tr>
-                                }
-                                @if (_filteredUsers.Count == 0)
-                                {
-                                    <tr>
-                                        <td colspan="4">No users match "@_filterQuery".</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (_users.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="4">@EmptyText</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </ChildContent>
+            </DelayedSkeleton>
 
-                    <ManagementPager PageNumber="@PageNumber" PageSize="PageSize" TotalItems="@(_usersResult?.TotalItems ?? 0)"
-                                     PageHref="@PageHref" ShowPageNumber="true" AriaLabel="User pages" />
-                </div>
-            }
+            <ManagementPager PageNumber="@PageNumber" PageSize="PageSize" TotalItems="@(_usersResult?.TotalItems ?? 0)"
+                             PageHref="@PageHref" ShowPageNumber="true" AriaLabel="User pages" />
 
         </div>
 
@@ -133,30 +135,59 @@
 @code {
     private const int PageSize = 20;
 
-    [Parameter][SupplyParameterFromQuery(Name = "page")]
-    public int? Page { get; set; }
-
-    private int PageNumber => Page is > 0 ? Page.Value : 1;
-
-    private static string PageHref(int page)
-        => page > 1 ? UsersModule.Route + "?page=" + page : UsersModule.Route;
-
+    private CancellationTokenSource? _work;
+    private CancellationTokenSource? _debounce;
     private PaginationResponse<UserSummaryResponse>? _usersResult;
     private List<UserSummaryViewModel> _users = [];
-    private List<UserSummaryViewModel> _filteredUsers = [];
-    private string _filterQuery = string.Empty;
+    private (int Page, string? Status)? _loaded;
+    private string _term = string.Empty;
     private bool _isLoading = true;
     private string? _errorMessage;
     private UserSummaryViewModel? _userPendingReset;
     private bool _isResetting;
 
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? Status { get; set; }
+
+    [Parameter]
+    public int SearchDebounceMilliseconds { get; set; } = 300;
+
+    private int PageNumber => Page is > 0 ? Page.Value : 1;
+
+    // An address with any other status shows everyone.
+    private string? StatusFilter => Status == UsersModule.InvitedStatus ? Status : null;
+
+    private string PageHref(int page) => UsersModule.Href(StatusFilter, page);
+
+    private string EmptyText
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(_term))
+            {
+                return "No users match \"" + _term.Trim() + "\".";
+            }
+
+            return StatusFilter is null ? "There are no users." : "Every invitation has been accepted.";
+        }
+    }
+
     private string ResetConfirmMessage =>
         _userPendingReset is null
             ? string.Empty
-            : $"Send \"{_userPendingReset.Email}\" a link to set a new password? Their current password will stop working immediately.";
+            : "Send \"" + _userPendingReset.Email + "\" a link to set a new password? Their current password will stop working immediately.";
 
     protected override async Task OnParametersSetAsync()
     {
+        // On the way to another portal page, this one still hears the new address.
+        if (!IsAtThisPage() || _loaded == (PageNumber, StatusFilter))
+        {
+            return;
+        }
+
         // AuthorizeView below only gates rendered markup, not this lifecycle method, so an
         // authenticated-but-unpermissioned viewer would otherwise still trigger this API call on
         // every render - the server endpoint enforces the policy too (so nothing would leak), but
@@ -171,39 +202,108 @@
         await LoadUsersAsync();
     }
 
+    private bool IsAtThisPage()
+        => string.Equals(
+            Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath, UsersModule.Route, StringComparison.OrdinalIgnoreCase);
+
     private async Task LoadUsersAsync()
     {
+        Cancel(ref _work);
+        _work = new CancellationTokenSource();
+        var token = _work.Token;
+        var page = PageNumber;
+        var status = StatusFilter;
+        var search = string.IsNullOrWhiteSpace(_term) ? null : _term.Trim();
+        bool? emailConfirmed = status is null ? null : false;
+        _loaded = (page, status);
         _isLoading = true;
         _errorMessage = null;
-        _filterQuery = string.Empty;
 
         var result = await ApiExecutor.ExecuteAsync(
             "Security",
             "ListUsers",
-            ct => SecurityApi.ListUsersAsync(PageNumber, PageSize, ct));
+            ct => SecurityApi.ListUsersAsync(search, emailConfirmed, page, PageSize, ct),
+            token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
 
         _isLoading = false;
 
         if (result.IsError)
         {
             _errorMessage = result.FirstError.Description;
+            _usersResult = null;
+            _users = [];
+            return;
+        }
+
+        var lastPage = Math.Max(result.Value.TotalPages, 1);
+
+        if (page > lastPage)
+        {
+            if (IsAtThisPage())
+            {
+                _usersResult = null;
+                Navigation.NavigateTo(UsersModule.Href(status, lastPage), replace: true);
+            }
+
             return;
         }
 
         _usersResult = result.Value;
         _users = [.. result.Value.Items.Select(u => new UserSummaryViewModel(u.UserId, u.Email, u.EmailConfirmed, u.Roles))];
-        ApplyFilter();
     }
 
-    private void ApplyFilter()
-    {
-        var query = _filterQuery.Trim();
+    private void ChangeStatus(string? status)
+        => Navigation.NavigateTo(UsersModule.Href(string.IsNullOrEmpty(status) ? null : status));
 
-        _filteredUsers = query.Length == 0
-            ? [.. _users]
-            : [.. _users.Where(user =>
-                user.Email.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || user.Roles.Any(role => role.Contains(query, StringComparison.OrdinalIgnoreCase)))];
+    private async Task DebounceAsync()
+    {
+        Cancel(ref _debounce);
+
+        if (SearchDebounceMilliseconds > 0)
+        {
+            var debounce = _debounce = new CancellationTokenSource();
+
+            try
+            {
+                await Task.Delay(SearchDebounceMilliseconds, debounce.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return; // A newer keystroke replaced this search.
+            }
+        }
+
+        // The typing pause can end after the person has left for another page.
+        if (!IsAtThisPage())
+        {
+            return;
+        }
+
+        if (PageNumber != 1)
+        {
+            Navigation.NavigateTo(UsersModule.Href(StatusFilter), replace: true);
+            return;
+        }
+
+        await LoadUsersAsync();
+    }
+
+    private static void Cancel(ref CancellationTokenSource? source)
+    {
+        source?.Cancel();
+        source?.Dispose();
+        source = null;
+    }
+
+    public void Dispose()
+    {
+        Cancel(ref _work);
+        Cancel(ref _debounce);
     }
 
     private void RequestReset(UserSummaryViewModel user) => _userPendingReset = user;
@@ -234,7 +334,7 @@
             return;
         }
 
-        ToastService.Show("Password Reset Sent", $"A password-set link was emailed to \"{user.Email}\".", NotifySeverity.Success);
+        ToastService.Show("Password Reset Sent", "A password-set link was emailed to \"" + user.Email + "\".", NotifySeverity.Success);
     }
 
     private sealed record UserSummaryViewModel(string UserId, string Email, bool EmailConfirmed, IReadOnlyCollection<string> Roles)

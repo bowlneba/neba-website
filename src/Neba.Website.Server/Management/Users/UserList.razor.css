@@ -1,7 +1,19 @@
-.users-filter {
+.users-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.users-search {
+    flex: 1 1 220px;
     max-width: 320px;
 }
 
+.users-status {
+    width: auto;
+}
 
 .users-edit-link {
     margin-right: 0.5rem;
@@ -14,4 +26,37 @@
 
 .users-table {
     font-size: 0.875rem;
+}
+
+/* The width at which neba-data-table changes layout. Email takes the room its short first column usually leaves, and an
+   open row's actions take the whole line. */
+@media (max-width: 767px) {
+    .users-table {
+        --neba-data-table-first-col: minmax(0, 3.2fr);
+        --neba-data-table-detail-left: 1 / -2;
+        --neba-data-table-detail-inset: 1rem;
+    }
+
+    .users-table td:nth-child(1) {
+        overflow-wrap: anywhere;
+    }
+
+    .users-table td:nth-child(4) {
+        text-align: left;
+    }
+
+    /* An open row's actions sit side by side under their label. */
+    table.users-table tbody tr[data-expandable][data-open] > td[data-secondary]:nth-child(4) {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    table.users-table tbody tr[data-expandable][data-open] > td[data-secondary]:nth-child(4)::before {
+        flex-basis: 100%;
+    }
+
+    .users-edit-link {
+        margin-right: 0;
+    }
 }
