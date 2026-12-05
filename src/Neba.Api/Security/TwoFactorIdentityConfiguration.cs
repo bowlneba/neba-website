@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-using Neba.Api.Security.Infrastructure;
 using Neba.Api.Security.Domain;
+using Neba.Api.Security.Infrastructure;
 
 namespace Neba.Api.Security;
 

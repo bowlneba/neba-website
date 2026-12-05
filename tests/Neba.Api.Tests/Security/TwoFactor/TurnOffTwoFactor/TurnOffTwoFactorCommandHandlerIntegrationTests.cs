@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Testing;
 
-using Neba.Api.Tests.Security;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Database;
 using Neba.Api.Email;
@@ -15,6 +14,7 @@ using Neba.Api.Security;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.TwoFactor;
 using Neba.Api.Security.TwoFactor.TurnOffTwoFactor;
+using Neba.Api.Tests.Security;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Security;

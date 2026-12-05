@@ -11,9 +11,9 @@ using Microsoft.Extensions.Options;
 
 using Neba.Api.Contracts.Security.Authorization;
 using Neba.Api.Database;
-using Neba.Api.Security.Infrastructure;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
+using Neba.Api.Security.Infrastructure;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 
