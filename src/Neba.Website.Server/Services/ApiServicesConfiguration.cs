@@ -159,7 +159,17 @@ internal static class ApiServicesConfiguration
                 DisableUnsafeRetries(options);
             });
             services.RegisterApiEndpoint<ISeriesApi>();
-            services.RegisterApiEndpoint<ISecurityApi>();
+            services.RegisterApiEndpoint<ISecurityApi>(resilience: options =>
+            {
+                // Turning two-factor sign-in on or off and making new codes call Key Vault and send email before they
+                // answer. Giving up too early would lose recovery codes that are shown only once.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(35);
+                // Circuit breaker sampling duration must be at least double the attempt timeout.
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
+                // A resend can count a wrong code twice, spend a challenge, or lose those codes.
+                DisableUnsafeRetries(options);
+            });
             services.RegisterApiEndpoint<ICacheApi>();
 
             return services;
