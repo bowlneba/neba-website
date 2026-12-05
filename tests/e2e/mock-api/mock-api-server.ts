@@ -10,7 +10,7 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 
 import { handleAddressRequest, resolveAddressGetRoute } from './mock-addresses';
 import { E2E_PROJECT_NAMES } from './mock-projects';
-import { handleTwoFactorRequest } from './mock-two-factor';
+import { handleTwoFactorRequest, mockStaffTwoFactorEnabled } from './mock-two-factor';
 
 export { E2E_PROJECT_NAMES };
 export * from './mock-addresses';
@@ -3025,7 +3025,7 @@ function resolveUserDetailRoute(pathname: string): object | null {
         ...user,
         addedPermissions: [],
         removedPermissions: [],
-        twoFactorEnabled: false,
+        twoFactorEnabled: mockStaffTwoFactorEnabled(userId),
         version: 'mock-user-version',
       }
     : null;

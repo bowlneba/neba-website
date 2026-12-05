@@ -86,6 +86,14 @@ test.describe('Edit User page (authenticated)', () => {
     await expect(row.getByRole('radio', { name: 'Removed' })).toBeEnabled();
   });
 
+  for (const [userId, state] of [[INVITED_USER_ID, 'Off'], [ADMIN_USER_ID, 'On']]) {
+    test(`shows two-factor sign-in as ${state}`, async ({ page }) => {
+      await page.goto('/management/users/' + userId + '/edit');
+
+      await expect(page.locator('.edit-user-two-factor-state')).toHaveText(state);
+    });
+  }
+
   test('shows the Admin note and no switches for an Admin user', async ({ page }) => {
     await page.goto('/management/users/' + ADMIN_USER_ID + '/edit');
 

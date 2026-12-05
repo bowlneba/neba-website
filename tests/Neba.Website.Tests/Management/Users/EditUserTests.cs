@@ -151,6 +151,21 @@ public sealed class EditUserTests : IDisposable
 
     // ── Authorization ────────────────────────────────────────────────────────
 
+    [Theory(DisplayName = "Should say whether the account has two-factor sign-in on")]
+    [InlineData(true, "On", TestDisplayName = "On")]
+    [InlineData(false, "Off", TestDisplayName = "Off")]
+    public void Render_ShouldShowTwoFactorStatus(bool enabled, string expected)
+    {
+        // Arrange
+        SetupLoaded(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Journalist"], twoFactorEnabled: enabled));
+
+        // Act
+        var cut = RenderPage();
+
+        // Assert
+        cut.Find(".edit-user-two-factor-state").TextContent.ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "Should show a permission message when the caller lacks EditUser")]
     public void Render_ShouldShowPermissionMessage_WhenCallerLacksEditUser()
     {

@@ -70,6 +70,7 @@
                         <dt>Email</dt><dd>@_user.Email</dd>
                         <dt>Roles</dt><dd>@string.Join(", ", _user.Roles)</dd>
                         <dt>Status</dt><dd>@(_user.EmailConfirmed ? "Active" : "Invite pending")</dd>
+                        <dt>Two-factor sign-in</dt><dd class="edit-user-two-factor-state">@(_user.TwoFactorEnabled ? "On" : "Off")</dd>
                     </dl>
                 </div>
 
