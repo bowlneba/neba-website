@@ -307,6 +307,64 @@ public sealed class EditUserTests : IDisposable
         cut.Find(".edit-user-two-factor-state").TextContent.ShouldBe("On");
     }
 
+    [Theory(DisplayName = "A reset with a lost answer should show what the account says now")]
+    [InlineData(false, "Off", null, TestDisplayName = "It went through")]
+    [InlineData(true, "On", "Two-factor sign-in was not reset. Reload this user and try again.", TestDisplayName = "It did not")]
+    public async Task Reset_ShouldReadTheUser_WhenTheOutcomeIsUnknown(bool isStillOn, string state, string? error)
+    {
+        // Arrange
+        SetupRoles();
+        _mockApi
+            .SetupSequence(api => api.GetUserAsync(TargetUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Ok(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Journalist"], twoFactorEnabled: true)))
+            .ReturnsAsync(_responses.Ok(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Journalist"], twoFactorEnabled: isStillOn)));
+        _mockApi
+            .Setup(api => api.ResetTwoFactorAsync(TargetUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = RenderPage();
+        await cut.InvokeAsync(() => RowFor(cut, Permissions.DeleteTournament).QuerySelector("input[value=added]")!.Change("added"));
+        await cut.InvokeAsync(() => ResetButton(cut).Click());
+
+        // Act
+        await cut.InvokeAsync(() => ResetPrompt(cut).OnConfirm.InvokeAsync());
+
+        // Assert
+        cut.Find(".edit-user-two-factor-state").TextContent.ShouldBe(state);
+        cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeTrue();
+        if (error is null)
+        {
+            _toastService.Current.ShouldNotBeNull().Message.ShouldBe("Two-factor sign-in was reset.");
+            cut.Markup.ShouldNotContain("Unable to Reset Two-Factor");
+        }
+        else
+        {
+            cut.Markup.ShouldContain(error);
+        }
+    }
+
+    [Fact(DisplayName = "A reset whose outcome can't be read should say it is unknown")]
+    public async Task Reset_ShouldSayTheOutcomeIsUnknown_WhenTheUserCannotBeRead()
+    {
+        // Arrange
+        SetupRoles();
+        _mockApi
+            .SetupSequence(api => api.GetUserAsync(TargetUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Ok(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Journalist"], twoFactorEnabled: true)))
+            .ThrowsAsync(new HttpRequestException("connection lost"));
+        _mockApi
+            .Setup(api => api.ResetTwoFactorAsync(TargetUserId, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("connection lost"));
+        var cut = RenderPage();
+        await cut.InvokeAsync(() => ResetButton(cut).Click());
+
+        // Act
+        await cut.InvokeAsync(() => ResetPrompt(cut).OnConfirm.InvokeAsync());
+
+        // Assert
+        cut.Markup.ShouldContain("We couldn't confirm whether two-factor sign-in was reset. Reload this user to check.");
+        cut.Markup.ShouldNotContain("Two-factor sign-in was not reset.");
+    }
+
     private static AngleSharp.Dom.IElement ResetButton(IRenderedComponent<EditUserPage> cut)
         => cut.Find(".edit-user-two-factor button");
 

@@ -533,6 +533,21 @@ public sealed class TwoFactorSettingsTests : IDisposable
         cut.Find("#two-factor-code-error").TextContent.ShouldBe("Enter one of your saved codes.");
     }
 
+    [Fact(DisplayName = "Switching the kind of code should drop the error about the other one")]
+    public async Task NewCodes_ShouldDropTheCodeError_OnSwitch()
+    {
+        // Arrange
+        var cut = await RenderProofStepAsync(".two-factor-new-codes");
+        await cut.InvokeAsync(() => cut.Find("form").Submit());
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find(".two-factor-switch").Click());
+
+        // Assert
+        cut.FindAll("#two-factor-code-error").ShouldBeEmpty();
+        cut.Find("#two-factor-password-error").TextContent.ShouldBe("Enter your password.");
+    }
+
     [Fact(DisplayName = "New codes with a cookie that couldn't be written should offer to log in again, and warn after Done")]
     public async Task NewCodes_ShouldKeepTheWarning_WhenTheCookieIsNotWritten()
     {

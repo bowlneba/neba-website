@@ -5,7 +5,7 @@
             <p class="text-sm text-[var(--neba-text-muted)] mt-2">@Subtitle</p>
         </div>
         <div>
-            <label for="two-factor-password" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Password</label>
+            <FormLabel TValue="string" TargetId="two-factor-password" Required="true">Password</FormLabel>
             <input id="two-factor-password" type="password" class="neba-input w-full" autocomplete="current-password"
                    value="@Password" @oninput="@(e => PasswordChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
                    aria-invalid="@(PasswordError is null ? null : "true")"
@@ -16,7 +16,7 @@
             }
         </div>
         <div>
-            <label for="two-factor-code" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">@(IsRecoveryCode ? "Recovery code" : "Code from your app")</label>
+            <FormLabel TValue="string" TargetId="two-factor-code" Required="true">@(IsRecoveryCode ? "Recovery code" : "Code from your app")</FormLabel>
             @if (IsRecoveryCode)
             {
                 <input @key="@("recovery")" id="two-factor-code" class="neba-input neba-input-code w-full" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32"

@@ -117,6 +117,23 @@ internal static class RateLimitingConfiguration
 
                 options.AddPolicy(BowlerSearchPolicy, context =>
                 {
+                    // Staff pickers search too, and staff at one venue share an address, so a signed-in caller
+                    // gets their own bucket at the authenticated ceiling.
+                    var userId = context.User.Identity?.IsAuthenticated == true
+                        ? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                        : null;
+
+                    if (userId is not null)
+                    {
+                        return RateLimitPartition.GetFixedWindowLimiter($"bowler-search:user:{userId}",
+                            _ => new FixedWindowRateLimiterOptions
+                            {
+                                PermitLimit = authenticatedPermitLimit,
+                                Window = TimeSpan.FromSeconds(authenticatedWindowSeconds),
+                                QueueLimit = 0,
+                            });
+                    }
+
                     var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
                     return RateLimitPartition.GetFixedWindowLimiter($"bowler-search:{ip}",

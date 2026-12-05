@@ -29,6 +29,6 @@ test.describe('Phone menu account links', () => {
     await page.getByRole('link', { name: 'Set up two-factor' }).click();
 
     await expect(page).toHaveURL(/\/account\/two-factor\?action=turn-on$/);
-    await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+    await expect(page.getByLabel(/^Password\s*\(required\)$/)).toBeVisible();
   });
 });

@@ -35,7 +35,7 @@ You need to be logged in. Every account can do this and no permission is needed.
 
 Turning two-factor sign-in on does not make your current session a two-factor session. Sign in again to use actions that need one. The code you used to turn it on is spent, so wait for your app to show the next one.
 
-If you click **Cancel**, or leave before entering a code, nothing is turned on. Your app may keep an entry from that attempt. Starting again can give a new key, so delete any old BowlNEBA entry that gives codes the page refuses.
+If you click **Cancel**, or leave before entering a code, nothing is turned on, but any unused password reset or invite link no longer works. Your app may keep an entry from that attempt. Starting again can give a new key, so delete any old BowlNEBA entry that gives codes the page refuses.
 
 ## Make new recovery codes
 
@@ -68,8 +68,9 @@ Your authenticator key and recovery codes are deleted. Delete the BowlNEBA entry
 Turning on, turning off and making new codes each:
 
 - sign out your other sessions. Each one asks for a login once its current session runs out, within about 15 minutes.
-- stop any password reset or invite link you have not used. Ask for a new one if you need it.
 - email you a notice. If you didn't make the change, reset your password and contact website@bowlneba.com.
+
+Starting setup, turning on and turning off also stop any password reset or invite link you have not used. Ask for a new one if you need it. Making new codes does not stop them.
 
 ## If you lose your phone
 

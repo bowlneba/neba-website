@@ -7,10 +7,13 @@ const guards = [];
 let isAsking = false;
 let isReplaying = false;
 let passNextPop = false;
-let isLeaving = false;
+let isQuiet = false;
 
-// How long a confirmed leave keeps the browser's own "leave site?" prompt quiet.
-const LEAVING_MILLISECONDS = 2000;
+// Links that open another app and leave the page where it is. The browser may still raise its "leave site?" prompt.
+const APP_SCHEMES = ['mailto:', 'otpauth:', 'tel:'];
+
+// How long a confirmed leave, or a click on such a link, keeps the browser's own "leave site?" prompt quiet.
+const QUIET_MILLISECONDS = 2000;
 
 function findLink(event) {
     if (event.defaultPrevented || event.button !== 0
@@ -28,6 +31,17 @@ function findLink(event) {
     }
 
     return link;
+}
+
+function opensAnotherApp(event) {
+    const link = event.composedPath().find((element) => element instanceof HTMLAnchorElement);
+
+    return !event.defaultPrevented && APP_SCHEMES.includes(link?.protocol);
+}
+
+function quietBrowserPrompt() {
+    isQuiet = true;
+    setTimeout(() => { isQuiet = false; }, QUIET_MILLISECONDS);
 }
 
 function replay(action) {
@@ -68,6 +82,11 @@ async function ask(target, move) {
 
 function onClick(event) {
     if (isReplaying) {
+        return;
+    }
+
+    if (opensAnotherApp(event)) {
+        quietBrowserPrompt();
         return;
     }
 
@@ -124,8 +143,8 @@ function onPopState(event) {
 }
 
 function onBeforeUnload(event) {
-    // The person has just answered our prompt. The browser must not ask again.
-    if (isLeaving) {
+    // The person has just answered our prompt, or the page is staying put. The browser must not ask.
+    if (isQuiet) {
         event.stopImmediatePropagation();
     }
 }
@@ -140,7 +159,7 @@ function start() {
 function stop() {
     window.removeEventListener('click', onClick, true);
     delete window.nebaNavigationHold;
-    isLeaving = false;
+    isQuiet = false;
     passNextPop = false;
 }
 
@@ -162,8 +181,7 @@ export function watch(dotNet) {
                 return;
             }
 
-            isLeaving = true;
-            setTimeout(() => { isLeaving = false; }, LEAVING_MILLISECONDS);
+            quietBrowserPrompt();
             move.leave();
         },
         stay() {

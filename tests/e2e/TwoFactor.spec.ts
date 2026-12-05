@@ -39,7 +39,7 @@ async function signInWithCode(page: Page, email: string) {
 async function startSetup(page: Page) {
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(heading(page, 'Turn on two-factor sign-in')).toBeFocused();
-  await page.getByLabel('Password', { exact: true }).fill(MOCK_TWO_FACTOR_PASSWORD);
+  await page.getByLabel(/^Password\s*\(required\)$/).fill(MOCK_TWO_FACTOR_PASSWORD);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(heading(page, 'Add BowlNEBA to your app')).toBeFocused();
 }
@@ -64,7 +64,7 @@ async function expectNoSidewaysScroll(page: Page) {
 }
 
 async function prove(page: Page, submit: string) {
-  await page.getByLabel('Password', { exact: true }).fill(MOCK_TWO_FACTOR_PASSWORD);
+  await page.getByLabel(/^Password\s*\(required\)$/).fill(MOCK_TWO_FACTOR_PASSWORD);
   await page.getByLabel('Code from your app').fill(MOCK_TWO_FACTOR_APP_CODE);
   await page.getByRole('button', { name: submit, exact: true }).click();
 }
@@ -152,7 +152,7 @@ test.describe('Two-Factor Sign-In page', () => {
     await page.getByRole('link', { name: 'Set up two-factor' }).click();
 
     await expect(page).toHaveTitle('Two-Factor Sign-In - BowlNEBA');
-    await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+    await expect(page.getByLabel(/^Password\s*\(required\)$/)).toBeVisible();
   });
 
   test('Change Password is reachable from My Account', async ({ page }, testInfo) => {
@@ -178,6 +178,25 @@ test.describe('Two-Factor Sign-In page', () => {
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(MOCK_TWO_FACTOR_SHARED_KEY);
     }
     await expectNoSidewaysScroll(page);
+  });
+
+  test('opens the authenticator app without a leave prompt', async ({ page }, testInfo) => {
+    await signInWithPassword(page, twoFactorUser('off', testInfo).email);
+    await startSetup(page);
+    // The key is wired by script after the step is drawn, and so is the guard.
+    await clickUntilReported(page, 'Copy key', 'Key copied.');
+    const prompts: string[] = [];
+    page.on('dialog', async (dialog) => {
+      prompts.push(dialog.type());
+      await dialog.dismiss();
+    });
+
+    await page.getByRole('link', { name: 'Open in authenticator app' }).click();
+
+    // A prompt is raised as the click is handled, so a short wait is enough to see one.
+    await page.waitForTimeout(500);
+    expect(prompts).toEqual([]);
+    await expect(heading(page, 'Add BowlNEBA to your app')).toBeVisible();
   });
 
   test('turns on, keeps the codes until they are saved, then signs in with a code', async ({ page }, testInfo) => {

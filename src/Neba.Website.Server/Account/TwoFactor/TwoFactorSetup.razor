@@ -13,7 +13,7 @@
                 <p class="text-sm text-[var(--neba-text-muted)] mt-2">First, confirm it's you.</p>
             </div>
             <div>
-                <label for="two-factor-password" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Password</label>
+                <FormLabel TValue="string" TargetId="two-factor-password" Required="true">Password</FormLabel>
                 <input id="two-factor-password" type="password" class="neba-input w-full" autocomplete="current-password"
                        value="@Password" @oninput="@(e => PasswordChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
                        aria-invalid="@(PasswordError is null ? null : "true")"
@@ -52,7 +52,7 @@
             </div>
 
             <div>
-                <label for="two-factor-code" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Code from your app</label>
+                <FormLabel TValue="string" TargetId="two-factor-code" Required="true">Code from your app</FormLabel>
                 <input id="two-factor-code" class="neba-input neba-input-code w-full" inputmode="numeric" autocomplete="one-time-code" maxlength="32"
                        value="@Code" @oninput="@(e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
                        aria-invalid="@(CodeError is null ? null : "true")"

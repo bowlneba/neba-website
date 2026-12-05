@@ -43,7 +43,7 @@ test.describe('two-factor-sign-in help screenshots', () => {
     await expect(page.getByRole('heading', { name: 'Turn on two-factor sign-in' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'My Account' })).toBeHidden();
     await page.screenshot({ path: path.join(outDir, 'password.png') });
-    await page.getByLabel('Password', { exact: true }).fill(MOCK_TWO_FACTOR_PASSWORD);
+    await page.getByLabel(/^Password\s*\(required\)$/).fill(MOCK_TWO_FACTOR_PASSWORD);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
 

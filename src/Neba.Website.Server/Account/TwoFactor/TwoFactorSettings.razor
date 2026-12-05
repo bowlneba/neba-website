@@ -177,7 +177,8 @@
                                         SubmitLabel="Make new codes"
                                         @bind-Password="_password"
                                         @bind-Code="_code"
-                                        @bind-IsRecoveryCode="_isRecoveryCode"
+                                        IsRecoveryCode="_isRecoveryCode"
+                                        IsRecoveryCodeChanged="@((bool isRecoveryCode) => SwitchCodeKind(isRecoveryCode))"
                                         PasswordError="@_passwordError"
                                         CodeError="@_codeError"
                                         IsBusy="@_isBusy"
@@ -193,7 +194,8 @@
                                         SubmitClass="neba-btn-danger"
                                         @bind-Password="_password"
                                         @bind-Code="_code"
-                                        @bind-IsRecoveryCode="_isRecoveryCode"
+                                        IsRecoveryCode="_isRecoveryCode"
+                                        IsRecoveryCodeChanged="@((bool isRecoveryCode) => SwitchCodeKind(isRecoveryCode))"
                                         PasswordError="@_passwordError"
                                         CodeError="@_codeError"
                                         IsBusy="@_isBusy"
@@ -554,6 +556,13 @@
         {
             _isBusy = false;
         }
+    }
+
+    // An error about one kind of code says nothing about the other.
+    private void SwitchCodeKind(bool isRecoveryCode)
+    {
+        _isRecoveryCode = isRecoveryCode;
+        _codeError = null;
     }
 
     private bool HasProof()

@@ -207,7 +207,7 @@ Revisit with each new domain event: build the outbox or close #56. Option C (a c
 - `EF.Functions.ILike(match, pattern)` with no escape argument did not honor a backslash-escaped `%`, `_` or `\` against Npgsql (a name with a literal `%` never matched). Pass the escape character: `ILike(match, pattern, "\\")`. The bowler search handler does, and its tests cover each wildcard.
 - A class a use case needs from another feature belongs in the using feature's namespace. `FeatureBoundaryTests` reads a feature's root namespace (`Neba.Api.Features.Bowlers`), not only its use-case folders, as use-case code. So `BowlerTitlesReader`, which the tournament eligibility check needs, lives under `Features/Tournaments` instead of `Features/Bowlers`.
 - `Tournament` is public, so a type in its `Create`/`Update` signature (`PreviousTournamentFacts`) must be public too; `PropertyBuilder.IsUlid` needs a non-nullable struct, so a nullable typed ID column (`PreviousTournamentId`) is configured with `HasColumnName`/`HasMaxLength`/`IsFixedLength` directly.
-- A bowler search or any per-keystroke query needs its own rate-limit policy (`bowler-search`, 60 a minute, `RateLimiting:BowlerSearch*`); the group's public policy is 100 a minute.
+- A bowler search or any per-keystroke query needs its own rate-limit policy (`bowler-search`, 60 a minute per IP for anonymous callers, `RateLimiting:BowlerSearch*`; signed-in callers get their own bucket at the authenticated ceiling); the group's public policy is 100 a minute.
 
 ## Writing to the Software's database
 

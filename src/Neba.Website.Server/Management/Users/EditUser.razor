@@ -1,4 +1,5 @@
 @page "/management/users/{UserId}/edit"
+@using System.Net
 @using System.Security.Claims
 @using ErrorOr
 @using Microsoft.AspNetCore.Authorization
@@ -328,8 +329,25 @@
         _isResetting = true;
         _resetErrorMessage = null;
 
-        var result = await ApiExecutor.ExecuteAsync(
-            "Security", "ResetTwoFactor", ct => SecurityApi.ResetTwoFactorAsync(userId, ct));
+        HttpStatusCode? status = null;
+        var result = await ApiExecutor.ExecuteAsync("Security", "ResetTwoFactor", async ct =>
+        {
+            var response = await SecurityApi.ResetTwoFactorAsync(userId, ct);
+            status = response.StatusCode;
+            return response;
+        });
+
+        // No answer or a server error: the API saves the reset before it sends the notices, so read the user to see.
+        var isUnknown = result.IsError
+            && result.FirstError.Type == ErrorType.Failure
+            && (status is null || (int)status == 0 || (int)status >= 500);
+        bool? isStillOn = null;
+
+        if (isUnknown)
+        {
+            var latest = await ApiExecutor.ExecuteAsync("Security", "GetUser", ct => SecurityApi.GetUserAsync(userId, ct));
+            isStillOn = latest.IsError ? null : latest.Value.TwoFactorEnabled;
+        }
 
         _isResetting = false;
         _isResetConfirmOpen = false;
@@ -337,10 +355,16 @@
         // The page can move to another user while the reply is on its way.
         var isStillShown = string.Equals(UserId, userId, StringComparison.OrdinalIgnoreCase);
 
-        if (result.IsError)
+        if (result.IsError && isStillOn != false)
         {
             if (!isStillShown)
             {
+                return;
+            }
+
+            if (isUnknown && isStillOn is null)
+            {
+                _resetErrorMessage = "We couldn't confirm whether two-factor sign-in was reset. Reload this user to check.";
                 return;
             }
 
@@ -352,7 +376,9 @@
             return;
         }
 
-        ToastService.Show("Two-Factor Reset", "Two-factor sign-in was reset. " + email + " was sent an email.", NotifySeverity.Success);
+        // After a lost answer, nothing says the email went out.
+        var notice = result.IsError ? string.Empty : " " + email + " was sent an email.";
+        ToastService.Show("Two-Factor Reset", "Two-factor sign-in was reset." + notice, NotifySeverity.Success);
 
         // Changed in place: a reload would drop override changes that have not been saved. The account's version
         // does not cover two-factor sign-in, so a later save still goes through.
