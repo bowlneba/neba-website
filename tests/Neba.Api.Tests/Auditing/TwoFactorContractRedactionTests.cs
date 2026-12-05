@@ -14,6 +14,7 @@ using Neba.Api.Auditing;
 using Neba.Api.Contracts.Security.ConfirmTwoFactorSetup;
 using Neba.Api.Contracts.Security.GetTwoFactorStatus;
 using Neba.Api.Contracts.Security.Login;
+using Neba.Api.Contracts.Security.ReplaceRecoveryCodes;
 using Neba.Api.Contracts.Security.SignInWithTwoFactor;
 using Neba.Api.Contracts.Security.StartTwoFactorSetup;
 using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
@@ -37,6 +38,8 @@ public sealed class TwoFactorContractRedactionTests
     [InlineData(typeof(StartTwoFactorSetupResponse), "", TestDisplayName = "Start setup response")]
     [InlineData(typeof(ConfirmTwoFactorSetupRequest), "", TestDisplayName = "Confirm request")]
     [InlineData(typeof(ConfirmTwoFactorSetupResponse), "ExpiresAt,UserId", TestDisplayName = "Confirm response")]
+    [InlineData(typeof(ReplaceRecoveryCodesRequest), "IsRecoveryCode", TestDisplayName = "New codes request")]
+    [InlineData(typeof(ReplaceRecoveryCodesResponse), "ExpiresAt,UserId", TestDisplayName = "New codes response")]
     public void Contract_ShouldLeaveOnlyTheseUnclassified(Type contract, string allowed)
     {
         // Arrange

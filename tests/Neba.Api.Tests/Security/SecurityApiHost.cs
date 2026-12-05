@@ -29,6 +29,7 @@ using Neba.Api.Security.Login;
 using Neba.Api.Security.RefreshToken;
 using Neba.Api.Security.TwoFactor.ConfirmTwoFactorSetup;
 using Neba.Api.Security.TwoFactor.GetTwoFactorStatus;
+using Neba.Api.Security.TwoFactor.ReplaceRecoveryCodes;
 using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
 using Neba.Api.Security.TwoFactor.StartTwoFactorSetup;
 using Neba.Api.Security.UpdateUser;
@@ -68,7 +69,9 @@ internal sealed class SecurityApiHost
         typeof(StartTwoFactorSetupEndpoint),
         typeof(StartTwoFactorSetupRequestValidator),
         typeof(ConfirmTwoFactorSetupEndpoint),
-        typeof(ConfirmTwoFactorSetupRequestValidator)
+        typeof(ConfirmTwoFactorSetupRequestValidator),
+        typeof(ReplaceRecoveryCodesEndpoint),
+        typeof(ReplaceRecoveryCodesRequestValidator)
     ];
 
     private SecurityApiHost(WebApplication app, HttpClient client)
@@ -126,6 +129,7 @@ internal sealed class SecurityApiHost
         builder.Services.AddScoped<NebaMessaging.IQueryHandler<GetTwoFactorStatusQuery, ErrorOr<TwoFactorStatusDto>>, GetTwoFactorStatusQueryHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<StartTwoFactorSetupCommand, TwoFactorSetupDto>, StartTwoFactorSetupCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<ConfirmTwoFactorSetupCommand, ConfirmTwoFactorSetupDto>, ConfirmTwoFactorSetupCommandHandler>();
+        builder.Services.AddScoped<NebaMessaging.ICommandHandler<ReplaceRecoveryCodesCommand, ReplaceRecoveryCodesDto>, ReplaceRecoveryCodesCommandHandler>();
 
         // Not AddEncryption(): this host runs as Production, where a local private key is refused.
         builder.Services.AddTestAuthenticatorSecrets();

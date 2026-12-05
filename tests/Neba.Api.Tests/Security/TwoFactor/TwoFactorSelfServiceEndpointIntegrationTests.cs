@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.Contracts.Security.ReplaceRecoveryCodes;
 using Neba.Api.Email;
 using Neba.Api.Contracts.Security.StartTwoFactorSetup;
 using Neba.Api.Contracts.Security.RefreshToken;
@@ -139,5 +140,34 @@ public sealed class TwoFactorSelfServiceEndpointIntegrationTests(SecurityDbConte
         oldRefresh.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         challenge.TwoFactorChallenge.ShouldNotBeNullOrEmpty();
         codeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact(DisplayName = "New recovery codes should be returned to the signed-in user and not cached")]
+    public async Task ReplaceRecoveryCodes_ShouldReturnNewCodes()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        _emailSender
+            .Setup(s => s.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None))
+            .Returns(Task.CompletedTask);
+        ApplicationUser user;
+        TwoFactorEnrollment enrollment;
+        await using (var scope = _host.App.Services.CreateAsyncScope())
+        {
+            (user, enrollment) = await TwoFactorUserSeeder.SeedAsync(
+                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+        }
+
+        // Act
+        using var response = await SendAsync(
+            HttpMethod.Post, "/security/me/two-factor/recovery-codes",
+            TestAccessTokenFactory.Create(userId: user.Id),
+            ReplaceRecoveryCodesRequestFactory.Create(code: AuthenticatorCodeFactory.Create(enrollment.SharedKey)), ct);
+        var body = await response.Content.ReadFromJsonAsync<ReplaceRecoveryCodesResponse>(ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        body.ShouldNotBeNull().RecoveryCodes.Count.ShouldBe(10);
     }
 }

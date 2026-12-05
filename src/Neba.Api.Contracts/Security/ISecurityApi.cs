@@ -10,6 +10,7 @@ using Neba.Api.Contracts.Security.ListRoles;
 using Neba.Api.Contracts.Security.ListUsers;
 using Neba.Api.Contracts.Security.Login;
 using Neba.Api.Contracts.Security.RefreshToken;
+using Neba.Api.Contracts.Security.ReplaceRecoveryCodes;
 using Neba.Api.Contracts.Security.ResetPassword;
 using Neba.Api.Contracts.Security.SetPasswordFromToken;
 using Neba.Api.Contracts.Security.SignInWithTwoFactor;
@@ -42,6 +43,10 @@ public interface ISecurityApi
     /// <summary>Turns two-factor sign-in on and returns recovery codes and a new token pair.</summary>
     [Put("/security/me/two-factor")]
     Task<IApiResponse<ConfirmTwoFactorSetupResponse>> ConfirmTwoFactorSetupAsync([Body] ConfirmTwoFactorSetupRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces the current user's recovery codes and returns a new token pair.</summary>
+    [Post("/security/me/two-factor/recovery-codes")]
+    Task<IApiResponse<ReplaceRecoveryCodesResponse>> ReplaceRecoveryCodesAsync([Body] ReplaceRecoveryCodesRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Exchanges a valid refresh token for a new token pair.</summary>
     [Post("/security/refresh")]

@@ -207,7 +207,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 10. Ask two-factor users for a code at sign-in
 - [x] 11. Show a user their two-factor status
 - [x] 12. Let a user turn two-factor on
-- [ ] 13. Let a user make new recovery codes
+- [x] 13. Let a user make new recovery codes
 - [ ] 14. Let a user turn two-factor off
 - [ ] 15. Show whether a user has two-factor on
 - [ ] 16. Let staff reset a user's two-factor
