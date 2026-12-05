@@ -28,6 +28,7 @@ Every data-entry page (any page with an `EditForm`, file uploads, or similar use
   - `KeepsForm` names the navigations that keep the form and its input on screen, such as paging that list; they pass with no prompt.
   - **`NavigationLock` alone misses link clicks and browser Back.** `Routes.razor` renders statically, so a click on a link (and Back or Forward) is the router script's own affair and no `OnBeforeInternalNavigation` runs. `NavigationLock` hears only `NavigationManager.NavigateTo` from the page. `DirtyFormGuard.razor.js` covers the rest: it holds the click or the step and asks the guard (`MayFollow`).
     - Chrome runs window `popstate` listeners in the order they were added, capture or not. The hook is therefore `wwwroot/js/navigation-hold.js`, a classic script that `App.razor` loads before `blazor.web.js`. Keep that order.
+    - Chrome raises the native prompt for a link that only opens another app (`otpauth:`, `mailto:`, `tel:`). The script quiets it for a moment on such a click.
     - A held click is only marked handled (`preventDefault`), not stopped, so other listeners such as the portal's drawer still hear it.
     - A bUnit test cannot show any of this: its navigation fake is not a browser. Prove a guard change in Playwright (`UnsavedChangesGuard.spec.ts`).
 - The **page** owns dirty-tracking and passes the result in — the guard has no opinion on how dirty state is computed. Pattern (see `CreateArticle.razor`):
