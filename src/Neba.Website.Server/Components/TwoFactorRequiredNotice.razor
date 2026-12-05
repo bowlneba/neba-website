@@ -1,0 +1,93 @@
+@* Says why an action that needs a two-factor session is unavailable, and what to do about it. The API is the gate;
+   this reads the website's cookie, which can lag a reset made elsewhere by up to 15 minutes. *@
+@using Neba.Api.Contracts.Security
+@using Neba.Website.Server.Services
+@inject ApiExecutor ApiExecutor
+@inject ISecurityApi SecurityApi
+@inject NavigationManager NavigationManager
+
+@if (_view != NoticeView.Hidden)
+{
+    <DelayedSkeleton IsLoading="@(_view == NoticeView.Loading)" Label="Checking two-factor sign-in">
+        <Skeleton>
+            <NebaSkeletonLoader Type="SkeletonType.Text" Rows="2" />
+        </Skeleton>
+        <ChildContent>
+            <div class="two-factor-notice">
+                @switch (_view)
+                {
+                    case NoticeView.Off:
+                        <div>
+                            <strong>@Activity needs two-factor sign-in</strong>
+                            <p>Turn it on, then sign in again with a code.</p>
+                        </div>
+                        <a class="neba-btn neba-btn-primary" href="@SettingsHref" data-enhance-nav="false">Set up two-factor</a>
+                        break;
+
+                    case NoticeView.SignInAgain:
+                        <div>
+                            <strong>Sign in again to @Verb</strong>
+                            <p>Two-factor is on, but this session signed in without a code.</p>
+                        </div>
+                        <a class="neba-btn neba-btn-primary" href="@SignInHref" data-enhance-nav="false">Sign in again</a>
+                        break;
+
+                    case NoticeView.Unknown:
+                        <div>
+                            <strong>@Activity needs a two-factor session</strong>
+                            <p>We couldn't check your setting.</p>
+                        </div>
+                        <div class="two-factor-notice-links">
+                            <a class="neba-text-link" href="@SettingsHref" data-enhance-nav="false">Two-factor settings</a>
+                            <a class="neba-text-link" href="@SignInHref" data-enhance-nav="false">Sign in again</a>
+                        </div>
+                        break;
+                }
+            </div>
+        </ChildContent>
+    </DelayedSkeleton>
+}
+
+@code {
+    private enum NoticeView { Hidden, Loading, Off, SignInAgain, Unknown }
+
+    private const string SettingsHref = "/account/two-factor";
+
+    private NoticeView _view = NoticeView.Hidden;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    /// <summary>The action as the subject of a sentence, such as "Filing".</summary>
+    [Parameter, EditorRequired]
+    public string Activity { get; set; } = string.Empty;
+
+    /// <summary>The action after "to", such as "file".</summary>
+    [Parameter, EditorRequired]
+    public string Verb { get; set; } = string.Empty;
+
+    private string SignInHref
+        => "/account/login?ReturnUrl=" + Uri.EscapeDataString("/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await AuthenticationState).User.SignedInWithTwoFactor)
+        {
+            return;
+        }
+
+        _view = NoticeView.Loading;
+
+        // Claims cannot say whether two-factor sign-in is on, only whether this session used it.
+        var status = await ApiExecutor.ExecuteAsync(
+            "Security", "GetTwoFactorStatus", ct => SecurityApi.GetTwoFactorStatusAsync(ct));
+
+        if (status.IsError)
+        {
+            _view = NoticeView.Unknown;
+            return;
+        }
+
+        _view = status.Value.IsEnabled ? NoticeView.SignInAgain : NoticeView.Off;
+    }
+}
