@@ -949,4 +949,48 @@ public sealed class BearerTokenHandlerTests
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
+
+    [Theory(DisplayName = "A sign-in call should carry no token, and its 401 should come back with no refresh or resend")]
+    [InlineData("/security/login", 10, TestDisplayName = "Login")]
+    [InlineData("/security/login", -1, TestDisplayName = "Login near expiry")]
+    [InlineData("/security/login/two-factor", 10, TestDisplayName = "Code step")]
+    [InlineData("/security/login/two-factor", -1, TestDisplayName = "Code step near expiry")]
+    public async Task SendAsync_ShouldLeaveSignInCallsAlone(string path, int minutesUntilExpiry)
+    {
+        // Arrange
+        using var innerHandler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+        var httpContextAccessorMock = new Mock<IHttpContextAccessor>(MockBehavior.Strict);
+        // Strict with no setups - throws if a refresh is attempted.
+        var factoryMock = new Mock<IHttpClientFactory>(MockBehavior.Strict);
+        await using var circuit = CreateCircuit(SeededCache(BuildJwt(DateTimeOffset.UtcNow.AddMinutes(minutesUntilExpiry))));
+        using var sut = CreateHandler(innerHandler, httpContextAccessorMock.Object, factoryMock.Object, circuit);
+        using var client = new HttpClient(sut, disposeHandler: false);
+
+        // Act
+        using var response = await client.PostAsync(new Uri(ApiBaseUrl, path), content: null, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        innerHandler.Requests.ShouldHaveSingleItem().Headers.Authorization.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "A call about the signed-in person's own two-factor should carry their token")]
+    public async Task SendAsync_ShouldAttachBearerHeader_ForOwnTwoFactor()
+    {
+        // Arrange
+        using var innerHandler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        var httpContextAccessorMock = new Mock<IHttpContextAccessor>(MockBehavior.Strict);
+        httpContextAccessorMock.SetupGet(a => a.HttpContext).Returns((HttpContext?)null);
+        var factoryMock = new Mock<IHttpClientFactory>(MockBehavior.Strict);
+        var token = BuildJwt(DateTimeOffset.UtcNow.AddMinutes(10));
+        await using var circuit = CreateCircuit(SeededCache(token));
+        using var sut = CreateHandler(innerHandler, httpContextAccessorMock.Object, factoryMock.Object, circuit);
+        using var client = new HttpClient(sut, disposeHandler: false);
+
+        // Act
+        using var response = await client.GetAsync(new Uri(ApiBaseUrl, "/security/me/two-factor"), TestContext.Current.CancellationToken);
+
+        // Assert
+        innerHandler.Requests.ShouldHaveSingleItem().Headers.Authorization.ShouldBe(new AuthenticationHeaderValue("Bearer", token));
+    }
 }
