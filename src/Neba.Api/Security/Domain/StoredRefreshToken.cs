@@ -1,3 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
+
+using Methods = Neba.Api.Contracts.Security.AuthenticationMethods;
+
 namespace Neba.Api.Security.Domain;
 
 /// <summary>
@@ -11,6 +15,17 @@ public sealed record StoredRefreshToken
 
     /// <summary>Gets the time of the most recent successful redemption.</summary>
     public required DateTimeOffset IssuedAt { get; init; }
+
+    /// <summary>
+    /// Gets how the session signed in. Set at sign-in and copied on every refresh. A record stored without it,
+    /// or with null, reads as password only.
+    /// </summary>
+    [AllowNull]
+    public IReadOnlyList<string> AuthenticationMethods
+    {
+        get;
+        init => field = value ?? Methods.PasswordOnly;
+    } = Methods.PasswordOnly;
 }
 
 /// <summary>

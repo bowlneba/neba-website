@@ -10,9 +10,11 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 
 import { handleAddressRequest, resolveAddressGetRoute } from './mock-addresses';
 import { E2E_PROJECT_NAMES } from './mock-projects';
+import { handleTwoFactorRequest, mockStaffTwoFactorEnabled } from './mock-two-factor';
 
 export { E2E_PROJECT_NAMES };
 export * from './mock-addresses';
+export * from './mock-two-factor';
 
 const MOCK_TOURNAMENT_RULES_HTML = `
 <h1>NEBA Tournament Rules</h1>
@@ -60,9 +62,16 @@ function readRequestBody(req: IncomingMessage): Promise<string> {
 }
 
 // An unsigned JWT with a far-future "exp", so the website's token-expiry check treats it as fresh.
-function mockJwt(): string {
+function mockJwt({
+  sub = '01JX0000000000000000000001',
+  amr,
+  roles,
+  exp = 4102444800,
+}: { sub?: string; amr?: string[]; roles?: string[]; exp?: number } = {}): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  return `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: '01JX0000000000000000000001', exp: 4102444800 })}.mock`;
+  // JSON.stringify leaves out the claims that are not given. The role claim has the long name the API writes.
+  const claims = { sub, exp, amr, 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': roles };
+  return `${encode({ alg: 'none', typ: 'JWT' })}.${encode(claims)}.mock`;
 }
 
 function sendJsonResponse(res: ServerResponse, data: unknown, statusCode = 200): void {
@@ -3011,7 +3020,15 @@ function resolveUserDetailRoute(pathname: string): object | null {
   const userId = pathname.slice('/security/users/'.length);
   const user = MOCK_USERS.items.find((candidate) => candidate.userId === userId);
 
-  return user ? { ...user, addedPermissions: [], removedPermissions: [], version: 'mock-user-version' } : null;
+  return user
+    ? {
+        ...user,
+        addedPermissions: [],
+        removedPermissions: [],
+        twoFactorEnabled: mockStaffTwoFactorEnabled(userId),
+        version: 'mock-user-version',
+      }
+    : null;
 }
 
 // Mirrors ListUsersQueryHandler's search and emailConfirmed filter, and GetUserCountsQueryHandler.
@@ -3159,6 +3176,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     record: (key, body) => lastRequestBodies.set(key, body),
   });
   if (handled) return;
+
+  const handledTwoFactor = await handleTwoFactorRequest(req, res, requestUrl, {
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+    jwt: mockJwt,
+  });
+  if (handledTwoFactor) return;
 
   if (req.method === 'POST' && pathname === '/news') {
     if (sendMockOverrideErrorIfSet(res, pathname)) return;

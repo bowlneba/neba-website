@@ -13,6 +13,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
+using Neba.Api.Email;
+using Neba.Api.Encryption;
 using Neba.Api.Features.Cache.ClearCache;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
@@ -48,17 +50,22 @@ public sealed class ClearCacheEndpointDevelopmentAuthorizationTests(SecurityDbCo
         });
         builder.WebHost.UseSetting(WebHostDefaults.ServerUrlsKey, "http://127.0.0.1:0");
 
+        // The API and the website each ship an appsettings.Development.json, and only one of them
+        // lands in this project's output directory. Load the API's linked copy, which holds the
+        // development encryption keys, so the result does not depend on which one won.
+        builder.Configuration.AddJsonFile(
+            Path.Combine(AppContext.BaseDirectory, "Encryption", "Samples", "api.appsettings.Development.json"),
+            optional: false);
+
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["JwtSettings:Issuer"] = TestAccessTokenFactory.Settings.Issuer,
             ["JwtSettings:Audience"] = TestAccessTokenFactory.Settings.Audience,
             ["JwtSettings:SigningKey"] = TestAccessTokenFactory.Settings.SigningKey,
             ["WebsiteSettings:BaseUrl"] = "https://bowlneba.com",
-            // WebApplication.CreateBuilder() picks up Neba.Api's appsettings.Development.json
-            // (copied into this test project's output directory via the ProjectReference) once
-            // EnvironmentName is "Development", and that file restricts AllowedHosts to
-            // "localhost" - which the test client's 127.0.0.1 loopback address doesn't match.
-            // Override it back to "*" so the request isn't rejected by host filtering.
+            // The API's development settings restrict AllowedHosts to "localhost", which the test
+            // client's 127.0.0.1 loopback address doesn't match. Override it back to "*" so the
+            // request isn't rejected by host filtering.
             ["AllowedHosts"] = "*",
         });
 
@@ -79,6 +86,10 @@ public sealed class ClearCacheEndpointDevelopmentAuthorizationTests(SecurityDbCo
             .AddVersioning();
 
         builder.Services.AddFusionCache();
+
+        // Development validates every registration at build time, so what AddSecurity() depends on must be there.
+        builder.AddEncryption();
+        builder.Services.AddSingleton(new Mock<IEmailSender>(MockBehavior.Strict).Object);
         builder.AddSecurity();
 
         _app = builder.Build();

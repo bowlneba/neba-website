@@ -48,6 +48,13 @@ internal sealed class BearerTokenHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        // A sign-in call proves who someone is by itself. Sent with a signed-in person's token, its 401 (a wrong
+        // password) would refresh that session and send the call again, counting the failure twice.
+        if (IsSignIn(request))
+        {
+            return await base.SendAsync(request, cancellationToken);
+        }
+
         var session = ResolveSession();
         string? token = null;
 
@@ -101,6 +108,11 @@ internal sealed class BearerTokenHandler(
 
         return response;
     }
+
+    private static bool IsSignIn(HttpRequestMessage request)
+        => request.RequestUri?.AbsolutePath is { } path
+            && (path.Equals("/security/login", StringComparison.OrdinalIgnoreCase)
+                || path.Equals("/security/login/two-factor", StringComparison.OrdinalIgnoreCase));
 
     private ITokenSession? ResolveSession()
     {

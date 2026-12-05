@@ -102,4 +102,22 @@ public sealed class ClaimsPrincipalPermissionExtensionsTests
         // Assert
         result.ShouldBeFalse();
     }
+
+    [Theory(DisplayName = "SignedInWithTwoFactor should be true only when an amr claim says mfa")]
+    [InlineData(AuthenticationMethods.ClaimType, AuthenticationMethods.MultiFactor, true, TestDisplayName = "Short type, mfa")]
+    [InlineData(AuthenticationMethods.MappedClaimType, AuthenticationMethods.MultiFactor, true, TestDisplayName = "Mapped type, mfa")]
+    [InlineData(AuthenticationMethods.ClaimType, AuthenticationMethods.Password, false, TestDisplayName = "Password only")]
+    [InlineData(AuthenticationMethods.ClaimType, AuthenticationMethods.OneTimeCode, false, TestDisplayName = "One-time code only")]
+    [InlineData("other", AuthenticationMethods.MultiFactor, false, TestDisplayName = "Another claim type")]
+    public void SignedInWithTwoFactor_ShouldReadTheMultiFactorValue(string claimType, string value, bool expected)
+    {
+        // Arrange
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(claimType, value)]));
+
+        // Act
+        var result = user.SignedInWithTwoFactor;
+
+        // Assert
+        result.ShouldBe(expected);
+    }
 }

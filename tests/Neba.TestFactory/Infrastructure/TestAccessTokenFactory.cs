@@ -31,7 +31,8 @@ public static class TestAccessTokenFactory
         IReadOnlyCollection<string>? roles = null,
         IReadOnlyCollection<Permissions>? permissions = null,
         Ulid? userId = null,
-        bool omitUserId = false)
+        bool omitUserId = false,
+        IReadOnlyCollection<string>? authenticationMethods = null)
     {
         List<Claim> claims = omitUserId ? [] : [new Claim(JwtRegisteredClaimNames.Sub, (userId ?? Ulid.NewUlid()).ToString())];
 
@@ -43,6 +44,12 @@ public static class TestAccessTokenFactory
         foreach (var permission in permissions ?? [])
         {
             claims.Add(new Claim(Permissions.ClaimType, permission.Value));
+        }
+
+        // None by default: the gate reads a token without them as not two-factor.
+        foreach (var method in authenticationMethods ?? [])
+        {
+            claims.Add(new Claim(AuthenticationMethods.ClaimType, method));
         }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Settings.SigningKey));

@@ -544,18 +544,19 @@ public sealed class UserListTests : IDisposable
         cut.FindAll("a.users-edit-link").ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "Should hide the edit link on an Admin row")]
-    public void Render_ShouldHideEditLink_ForAdminRow()
+    [Fact(DisplayName = "Should show the edit link on an Admin row")]
+    public void Render_ShouldShowEditLink_ForAdminRow()
     {
         // Arrange
         _authContext.SetPolicies(Permissions.GetUsers.PolicyName, Permissions.EditUser.PolicyName);
-        SetupSuccessResponse([UserSummaryResponseFactory.Create(roles: ["Admin"])], totalItems: 1);
+        var user = UserSummaryResponseFactory.Create(roles: ["Admin"]);
+        SetupSuccessResponse([user], totalItems: 1);
 
         // Act
         var cut = _ctx.Render<UserListPage>();
 
         // Assert
-        cut.FindAll("a.users-edit-link").ShouldBeEmpty();
+        cut.Find("a.users-edit-link").GetAttribute("href").ShouldBe("/management/users/" + user.UserId + "/edit");
     }
 
     // ── Create ───────────────────────────────────────────────────────────────

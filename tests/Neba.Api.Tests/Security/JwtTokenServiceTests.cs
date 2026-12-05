@@ -64,7 +64,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create();
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
 
         // Assert
         result.AccessToken.ShouldNotBeEmpty();
@@ -77,7 +77,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create();
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
 
         // Assert
         result.RefreshToken.ShouldNotBeEmpty();
@@ -91,7 +91,7 @@ public sealed class JwtTokenServiceTests
         var now = _fakeTimeProvider.GetUtcNow();
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
 
         // Assert
         result.ExpiresAt.ShouldBe(now.AddMinutes(ValidSettings.AccessTokenExpiryMinutes));
@@ -105,7 +105,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create(id: userId);
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
 
         // Assert
@@ -120,7 +120,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create(email: email);
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
 
         // Assert
@@ -135,7 +135,7 @@ public sealed class JwtTokenServiceTests
         var expectedIat = _fakeTimeProvider.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
 
         // Assert
@@ -150,7 +150,7 @@ public sealed class JwtTokenServiceTests
         string[] roles = [Roles.Admin, Roles.Member];
 
         // Act
-        var result = _sut.CreateTokenPair(user, roles, []);
+        var result = _sut.CreateTokenPair(user, roles, [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
         var roleClaims = token.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
 
@@ -166,7 +166,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create();
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
 
         // Assert
@@ -181,7 +181,7 @@ public sealed class JwtTokenServiceTests
         Permissions[] permissions = [Permissions.CreateArticle, Permissions.EditArticle];
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], permissions);
+        var result = _sut.CreateTokenPair(user, [], permissions, AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
         var permissionClaims = token.Claims.Where(c => c.Type == "permission").Select(c => c.Value).ToList();
 
@@ -197,7 +197,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create();
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
 
         // Assert
@@ -212,7 +212,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create(usbcId: usbcId);
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
 
         // Assert
@@ -226,7 +226,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create(usbcId: null);
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
 
         // Assert
@@ -240,7 +240,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create();
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
         var token = ReadToken(result.AccessToken);
 
         // Assert
@@ -254,7 +254,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create();
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
 
         // Assert — ReadToken validates signature; an exception means the test fails
         Should.NotThrow(() => ReadToken(result.AccessToken));
@@ -267,7 +267,7 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create();
 
         // Act
-        var result = _sut.CreateTokenPair(user, [], []);
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
 
         // Assert
         var bytes = Should.NotThrow(() => Convert.FromBase64String(result.RefreshToken));
@@ -281,10 +281,27 @@ public sealed class JwtTokenServiceTests
         var user = ApplicationUserFactory.Create();
 
         // Act
-        var first = _sut.CreateTokenPair(user, [], []);
-        var second = _sut.CreateTokenPair(user, [], []);
+        var first = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
+        var second = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.PasswordOnly);
 
         // Assert
         first.RefreshToken.ShouldNotBe(second.RefreshToken);
+    }
+
+    [Fact(DisplayName = "CreateTokenPair should include one amr claim for each authentication method")]
+    public void CreateTokenPair_ShouldIncludeOneAmrClaimPerMethod()
+    {
+        // Arrange
+        var user = ApplicationUserFactory.Create();
+
+        // Act
+        var result = _sut.CreateTokenPair(user, [], [], AuthenticationMethods.TwoFactor);
+        var token = ReadToken(result.AccessToken);
+
+        // Assert
+        token.Claims
+            .Where(c => c.Type == AuthenticationMethods.ClaimType)
+            .Select(c => c.Value)
+            .ShouldBe(AuthenticationMethods.TwoFactor);
     }
 }

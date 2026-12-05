@@ -6,6 +6,7 @@ namespace Neba.TestFactory.Security;
 
 public static class UserDetailResponseFactory
 {
+    public const bool ValidTwoFactorEnabled = false;
     public const string ValidVersion = "8a2c1f4e-5b7d-4c0a-9e31-6f2b8d4a7c19";
 
     public static UserDetailResponse Create(
@@ -15,7 +16,8 @@ public static class UserDetailResponseFactory
         IReadOnlyCollection<string>? roles = null,
         IReadOnlyCollection<string>? addedPermissions = null,
         IReadOnlyCollection<string>? removedPermissions = null,
-        string? version = null)
+        string? version = null,
+        bool? twoFactorEnabled = null)
         => new()
         {
             UserId = userId ?? UserSummaryResponseFactory.ValidUserId,
@@ -24,7 +26,8 @@ public static class UserDetailResponseFactory
             Roles = roles ?? [UserSummaryResponseFactory.ValidRole],
             AddedPermissions = addedPermissions ?? [],
             RemovedPermissions = removedPermissions ?? [],
-            Version = version ?? ValidVersion
+            Version = version ?? ValidVersion,
+            TwoFactorEnabled = twoFactorEnabled ?? ValidTwoFactorEnabled
         };
 
     internal static IReadOnlyCollection<UserDetailResponse> Bogus(int count, Faker faker)
@@ -38,7 +41,8 @@ public static class UserDetailResponseFactory
             Roles = [faker.Random.Word()],
             AddedPermissions = [],
             RemovedPermissions = [],
-            Version = faker.Random.Guid().ToString()
+            Version = faker.Random.Guid().ToString(),
+            TwoFactorEnabled = faker.Random.Bool()
         })];
     }
 

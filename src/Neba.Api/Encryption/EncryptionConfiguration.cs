@@ -18,6 +18,7 @@ internal static class EncryptionConfiguration
                 ServiceDescriptor.Singleton<IValidateOptions<EncryptionKeySettings>, EncryptionKeySettingsValidator>());
 
             builder.AddEncryptionKey<BowlerPii>();
+            builder.AddEncryptionKey<AuthenticatorSecrets>();
 
             return builder;
         }

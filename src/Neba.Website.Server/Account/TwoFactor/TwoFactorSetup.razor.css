@@ -1,0 +1,24 @@
+.two-factor-qr {
+    display: block;
+    width: min(13rem, 70vw);
+    height: auto;
+    margin: 0 auto;
+    border-radius: var(--neba-radius);
+}
+
+.two-factor-key {
+    padding: 0.6rem;
+    border: 1px solid var(--neba-border);
+    border-radius: var(--neba-radius);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-align: center;
+    word-spacing: 0.35rem;
+    overflow-wrap: anywhere;
+}
+
+.two-factor-key-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    justify-content: center;
+}

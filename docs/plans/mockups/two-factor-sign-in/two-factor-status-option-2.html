@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup: Two-factor on, option 2: a row per setting</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="mockup.css"></head><body>
+<nav class="review" aria-label="Mockup states"><strong>Two-factor on, option 2: a row per setting</strong><button type="button" data-go="mfa">Signed in with a code</button><button type="button" data-go="pwd">Password-only session</button><button type="button" data-go="none">No codes left</button><button type="button" class="sp" id="theme">Dark mode</button></nav>
+<main>
+
+<section class="mid stack" data-s="mfa pwd none">
+<div class="stack"><h1>Two-factor sign-in</h1><p class="muted">On for sam.rivera@example.com</p></div>
+<div class="neba-card item" data-s="mfa none"><div><h2>This session signed in with a code</h2><p class="muted">Protected actions are available.</p></div></div>
+<div class="neba-card item hot" data-s="pwd"><div><h2>Sign in again to finish</h2><p class="muted">This session used only a password, so protected actions are unavailable.</p></div><button class="neba-btn neba-btn-primary">Sign in again</button></div>
+<div class="neba-card item" data-s="mfa pwd"><div><h2>Recovery codes</h2><div class="pips" role="img" aria-label="7 of 10 left"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i class="u"></i><i class="u"></i></div><p class="muted">7 of 10 left</p></div><button class="neba-btn neba-btn-secondary">New codes</button></div>
+<div class="neba-card item hot" data-s="none"><div><h2>No recovery codes left</h2><p class="muted">Make new ones now. Without them, losing your phone means asking staff for a reset.</p></div><button class="neba-btn neba-btn-primary">New codes</button></div>
+<div class="neba-card item"><div><h2>Turn off two-factor sign-in</h2><p class="muted">Needs your password and a code.</p></div><button class="neba-btn neba-btn-danger">Turn off</button></div>
+</section>
+</main>
+<script>
+const first='mfa';
+function go(s){document.querySelectorAll('[data-s]').forEach(e=>e.hidden=!e.dataset.s.split(' ').includes(s));
+document.querySelectorAll('.review [data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===s));location.hash=s;}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t){e.preventDefault();go(t.dataset.go);}});
+document.getElementById('theme').onclick=()=>document.documentElement.classList.toggle('dark');
+document.querySelectorAll('[data-enables]').forEach(c=>c.onchange=()=>document.getElementById(c.dataset.enables).classList.toggle('off',!c.checked));
+
+go(location.hash.slice(1)||first);
+</script></body></html>

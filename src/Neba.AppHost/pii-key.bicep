@@ -1,8 +1,8 @@
-@description('Name of the existing Key Vault to create the bowler PII key in.')
+@description('Name of the existing Key Vault to create the key in.')
 param keyVaultName string
 
-@description('Name of the RSA key that wraps the per-value AES keys for bowler PII.')
-param keyName string = 'bowlerpii-key'
+@description('Name of the RSA key that wraps the per-value AES keys of one data boundary.')
+param keyName string
 
 @description('Aspire passes this to every Bicep module, so the deploy fails without it. The key takes its region from the vault.')
 param location string = resourceGroup().location
@@ -15,7 +15,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
 // User on this vault, granted in AppHost.cs). A deploy does not add a version to an existing key;
 // rotation is manual.
 // Keep old versions enabled: each encrypted value names the version that decrypts it.
-resource bowlerPiiKey 'Microsoft.KeyVault/vaults/keys@2023-07-01' = {
+resource piiKey 'Microsoft.KeyVault/vaults/keys@2023-07-01' = {
   parent: keyVault
   name: keyName
   properties: {
@@ -28,6 +28,6 @@ resource bowlerPiiKey 'Microsoft.KeyVault/vaults/keys@2023-07-01' = {
   }
 }
 
-output keyUriWithVersion string = bowlerPiiKey.properties.keyUriWithVersion
+output keyUriWithVersion string = piiKey.properties.keyUriWithVersion
 // Uses the parameter, so analyzers do not report it as unused.
 output deploymentLocation string = location

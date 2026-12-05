@@ -56,6 +56,8 @@ internal static class CachingConfiguration
         {
             var cacheJsonOptions = new System.Text.Json.JsonSerializerOptions
             {
+                // Value tuples keep their data in fields; without this they round-trip through L2 as {}.
+                IncludeFields = true,
                 Converters = { new SmartEnumNameConverter<NameSuffix, string>() }
             };
 

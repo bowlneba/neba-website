@@ -56,7 +56,8 @@ internal static class AccountConfiguration
 
             services
                 .AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>()
-                .AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+                .AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>()
+                .AddSingleton<IAuthorizationHandler, MfaAuthorizationHandler>();
 
             services.AddCascadingAuthenticationState();
 

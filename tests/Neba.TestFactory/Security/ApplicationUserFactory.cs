@@ -12,14 +12,16 @@ public static class ApplicationUserFactory
         string? userName = null,
         string? email = null,
         string? usbcId = null,
-        bool emailConfirmed = false)
+        bool emailConfirmed = false,
+        bool twoFactorEnabled = false)
         => new()
         {
             Id = id ?? Ulid.NewUlid(),
             UserName = userName ?? ValidUserName,
             Email = email ?? ValidEmail,
             UsbcId = usbcId,
-            EmailConfirmed = emailConfirmed
+            EmailConfirmed = emailConfirmed,
+            TwoFactorEnabled = twoFactorEnabled
         };
 
     internal static IReadOnlyCollection<ApplicationUser> Bogus(int count, Faker faker)

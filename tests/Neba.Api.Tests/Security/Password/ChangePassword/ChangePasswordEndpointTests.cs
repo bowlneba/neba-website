@@ -6,6 +6,7 @@ using ErrorOr;
 
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Security.ChangePassword;
 using Neba.Api.Security.Password.ChangePassword;
 using Neba.TestFactory.Attributes;
@@ -32,6 +33,7 @@ public sealed class ChangePasswordEndpointTests
             endpoint.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [
                 new Claim(JwtRegisteredClaimNames.Sub, callerId.Value.ToString()),
+                new Claim(AuthenticationMethods.MappedClaimType, AuthenticationMethods.MultiFactor),
             ]));
         }
 
@@ -52,7 +54,8 @@ public sealed class ChangePasswordEndpointTests
                 It.Is<ChangePasswordCommand>(c =>
                     c.UserId == CallerId
                     && c.CurrentPassword == request.CurrentPassword
-                    && c.NewPassword == request.NewPassword),
+                    && c.NewPassword == request.NewPassword
+                    && c.CallerAuthenticationMethods.SequenceEqual(new[] { AuthenticationMethods.MultiFactor })),
                 ct))
             .ReturnsAsync(dto);
 

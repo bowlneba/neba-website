@@ -22,14 +22,14 @@ internal sealed class LoginEndpoint(Messaging.ICommandHandler<LoginCommand, Logi
             .MapToApiVersion(new ApiVersion(1, 0)));
 
         AllowAnonymous();
+        PreProcessor<NoStorePreProcessor<LoginRequest>>();
 
         Description(description => description
             .WithName("Login")
             .WithTags("Public")
             .Produces<LoginResponse>(StatusCodes.Status200OK)
             .ProducesProblemDetails(StatusCodes.Status400BadRequest)
-            .ProducesProblemDetails(StatusCodes.Status401Unauthorized)
-            .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity));
+            .ProducesProblemDetails(StatusCodes.Status401Unauthorized));
     }
 
     public override async Task HandleAsync(LoginRequest req, CancellationToken ct)
@@ -44,11 +44,12 @@ internal sealed class LoginEndpoint(Messaging.ICommandHandler<LoginCommand, Logi
             // Stryker disable once Statement
             await Send.OkAsync(new LoginResponse
             {
-                AccessToken = dto.AccessToken,
-                RefreshToken = dto.RefreshToken,
-                ExpiresAt = dto.ExpiresAt,
+                AccessToken = dto.Tokens?.AccessToken,
+                RefreshToken = dto.Tokens?.RefreshToken,
+                ExpiresAt = dto.Tokens?.ExpiresAt,
                 UserId = dto.UserId.ToString(),
                 Email = dto.Email,
+                TwoFactorChallenge = dto.TwoFactorChallenge,
             }, ct);
 
             // Stryker disable once Statement

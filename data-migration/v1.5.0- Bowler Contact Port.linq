@@ -19,9 +19,9 @@
     </DriverData>
   </Connection>
   <NuGetReference>Microsoft.Data.SqlClient</NuGetReference>
+  <Namespace>System.Threading.Tasks</Namespace>
 </Query>
 
-using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 
 // One-time port of each bowler's mailing address, email and deceased mark from the Software (dbo.Bowlers)

@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.Contracts.Security.Authorization;
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Account;
 
@@ -110,5 +112,20 @@ public sealed class AccountConfigurationTests
         var settings = services.BuildServiceProvider().GetRequiredService<AdminLoginSettings>();
         settings.Email.ShouldBe("admin@bowlneba.com");
         settings.Password.ShouldBe("super-secret");
+    }
+
+    [Fact(DisplayName = "AddAccountServices should register the two-factor authorization handler")]
+    public void AddAccountServices_ShouldRegisterTheTwoFactorHandler()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder().Build();
+
+        // Act
+        services.AddAccountServices(configuration, CreateEnvironment(Environments.Development));
+
+        // Assert
+        services.ShouldContain(sd => sd.ServiceType == typeof(IAuthorizationHandler)
+            && sd.ImplementationType == typeof(MfaAuthorizationHandler));
     }
 }

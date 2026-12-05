@@ -10,7 +10,7 @@ test.describe('Account menu (unauthenticated)', () => {
   });
 });
 
-test.describe('Change Password menu item', () => {
+test.describe('My Account menu item', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
   test('is shown to a signed-in user with no permissions', async ({ page }) => {
@@ -20,6 +20,6 @@ test.describe('Change Password menu item', () => {
     await page.waitForSelector('.account-menu');
 
     await page.getByRole('button', { name: 'Account menu' }).hover();
-    await expect(page.getByRole('link', { name: 'Change Password' })).toHaveAttribute('href', '/account/change-password');
+    await expect(page.getByRole('link', { name: 'My Account' })).toHaveAttribute('href', '/account');
   });
 });

@@ -98,6 +98,11 @@ jobs:
           BOWLER_PII_HASH_KEY: ${{ secrets.BOWLER_PII_HASH_KEY }}
         run: .github/scripts/check-hash-key.sh
 
+      - name: Check the authenticator hash key
+        env:
+          AUTHENTICATOR_HASH_KEY: ${{ secrets.AUTHENTICATOR_HASH_KEY }}
+        run: .github/scripts/check-hash-key.sh AUTHENTICATOR_HASH_KEY
+
       - name: Check the legacy SSN passphrase
         env:
           LEGACY_SSN_PASSPHRASE: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
@@ -151,6 +156,7 @@ jobs:
           Parameters__discordManualInterventionWebhookUrl: ${{ secrets.DISCORD_MANUAL_INTERVENTION_WEBHOOK_URL }}
           Parameters__discordNewsWebhookUrl: ${{ secrets.DISCORD_NEWS_WEBHOOK_URL }}
           Parameters__bowlerPiiHashKey: ${{ secrets.BOWLER_PII_HASH_KEY }}
+          Parameters__authenticatorHashKey: ${{ secrets.AUTHENTICATOR_HASH_KEY }}
           Parameters__legacySsnPassphrase: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
           Parameters__legacyWriteUsername: ${{ secrets.LEGACY_DB_WEBSITE_USERNAME }}
           Parameters__legacyWritePassword: ${{ secrets.LEGACY_DB_WEBSITE_PASSWORD }}

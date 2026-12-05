@@ -58,6 +58,30 @@ describe('DirtyFormGuard', () => {
         expect(routed).toEqual(['/elsewhere']);
     });
 
+    test.each(['otpauth://totp/x?secret=y', 'mailto:a@example.com', 'tel:5550100'])(
+        'quiets the browser prompt for %s, which opens another app',
+        (href) => {
+            guard(STAY_AT);
+            const element = link({ href });
+            const unload = { stopImmediatePropagation: jest.fn() };
+
+            click(element);
+            window.nebaNavigationHold.beforeUnload(unload);
+
+            expect(unload.stopImmediatePropagation).toHaveBeenCalled();
+        },
+    );
+
+    test('leaves the browser prompt alone after a click on another site', () => {
+        guard(STAY_AT);
+        const unload = { stopImmediatePropagation: jest.fn() };
+
+        click(link({ href: 'https://example.com/' }));
+        window.nebaNavigationHold.beforeUnload(unload);
+
+        expect(unload.stopImmediatePropagation).not.toHaveBeenCalled();
+    });
+
     test('holds a refused link until the person leaves', async () => {
         const { handle } = guard(STAY_AT);
 

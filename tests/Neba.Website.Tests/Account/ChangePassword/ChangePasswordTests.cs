@@ -52,6 +52,7 @@ public sealed class ChangePasswordTests : IDisposable
         _ctx.Services.AddSingleton(_mockApi.Object);
         _ctx.Services.AddSingleton(_mockCookieSync.Object);
         _ctx.Services.AddSingleton(_tokenCache);
+        _ctx.Services.AddScoped<SessionReplacement>();
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
     }
 
@@ -245,5 +246,15 @@ public sealed class ChangePasswordTests : IDisposable
 
         await cut.Find("form").SubmitAsync();
         cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "Cancel should go back to My Account")]
+    public void Render_ShouldLinkCancelToMyAccount()
+    {
+        // Arrange & Act
+        var cut = _ctx.Render<ChangePasswordPage>();
+
+        // Assert
+        cut.FindAll("a.neba-btn-secondary").ShouldHaveSingleItem().GetAttribute("href").ShouldBe("/account");
     }
 }

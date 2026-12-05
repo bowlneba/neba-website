@@ -1,5 +1,6 @@
 using Bogus;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Security.Domain;
 
 namespace Neba.TestFactory.Security;
@@ -8,15 +9,18 @@ public static class StoredRefreshTokenFactory
 {
     public const string ValidHash = "hashed-refresh-token-value";
     public static readonly DateTimeOffset ValidIssuedAt = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    public static readonly IReadOnlyList<string> ValidAuthenticationMethods = AuthenticationMethods.PasswordOnly;
 
     public static StoredRefreshToken Create(
         string? hash = null,
         DateTimeOffset? issuedAt = null,
-        IReadOnlyList<TokenSlot>? extraSlots = null)
+        IReadOnlyList<TokenSlot>? extraSlots = null,
+        IReadOnlyList<string>? authenticationMethods = null)
         => new()
         {
             Slots = [.. new[] { new TokenSlot { Hash = hash ?? ValidHash, GracedUntil = null } }, .. extraSlots ?? []],
             IssuedAt = issuedAt ?? ValidIssuedAt,
+            AuthenticationMethods = authenticationMethods ?? ValidAuthenticationMethods,
         };
 
     internal static IReadOnlyCollection<StoredRefreshToken> Bogus(int count, Faker faker)
@@ -26,6 +30,7 @@ public static class StoredRefreshTokenFactory
         {
             Slots = [new TokenSlot { Hash = faker.Random.Hash(), GracedUntil = null }],
             IssuedAt = faker.Date.PastOffset(2),
+            AuthenticationMethods = faker.Random.Bool() ? AuthenticationMethods.PasswordOnly : AuthenticationMethods.TwoFactor,
         })];
     }
 

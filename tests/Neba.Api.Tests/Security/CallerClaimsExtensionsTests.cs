@@ -114,4 +114,35 @@ public sealed class CallerClaimsExtensionsTests
         // Assert
         result.ShouldBeEmpty();
     }
+
+    [Theory(DisplayName = "CallerAuthenticationMethods reads the amr claim under its short and mapped types")]
+    [InlineData(AuthenticationMethods.ClaimType, TestDisplayName = "Short")]
+    [InlineData(AuthenticationMethods.MappedClaimType, TestDisplayName = "Mapped by the bearer scheme")]
+    public void CallerAuthenticationMethods_ShouldReturnValues_WhenClaimsPresent(string claimType)
+    {
+        // Arrange
+        var principal = CreatePrincipal(
+            new Claim(claimType, AuthenticationMethods.Password),
+            new Claim(claimType, AuthenticationMethods.MultiFactor),
+            new Claim("other", "value"));
+
+        // Act
+        var result = principal.CallerAuthenticationMethods();
+
+        // Assert
+        result.ShouldBe([AuthenticationMethods.Password, AuthenticationMethods.MultiFactor], ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "CallerAuthenticationMethods returns an empty collection when the caller has no amr claims")]
+    public void CallerAuthenticationMethods_ShouldReturnEmpty_WhenNoClaims()
+    {
+        // Arrange
+        var principal = CreatePrincipal();
+
+        // Act
+        var result = principal.CallerAuthenticationMethods();
+
+        // Assert
+        result.ShouldNotBeNull().ShouldBeEmpty();
+    }
 }

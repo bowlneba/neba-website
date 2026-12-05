@@ -14,6 +14,7 @@ async function choose(row: Locator, state: 'added' | 'default' | 'removed'): Pro
 
 const INVITED_USER_ID = '01JX0000000000000000000500';
 const ADMIN_USER_ID = '01JX0000000000000000000498';
+const STAFF_WITH_TWO_FACTOR_ID = '01JX0000000000000000000499';
 const CALLER_PERMISSIONS =
   'System.GetUsers,System.EditUser,Tournaments.DeleteTournament,Tournaments.ManageTournamentStatus';
 
@@ -36,6 +37,8 @@ test.describe('Edit User page (authenticated)', () => {
   // Overrides are keyed by path only (not method), so reset regardless of how a test ended.
   test.afterEach(async ({ page }) => {
     await page.request.post('http://localhost:5151/__mock/reset?path=/security/users/' + INVITED_USER_ID);
+    await page.request.post('http://localhost:5151/__mock/two-factor/reset?userId=' + STAFF_WITH_TWO_FACTOR_ID);
+    await page.request.post('http://localhost:5151/__mock/reset?path=/security/users/' + STAFF_WITH_TWO_FACTOR_ID + '/two-factor');
   });
 
   test('an old edit address leads to the page in the portal', async ({ page }) => {
@@ -84,6 +87,60 @@ test.describe('Edit User page (authenticated)', () => {
     const row = page.getByRole('row', { name: /Clear Cache/ });
     await expect(row.getByRole('radio', { name: 'Added' })).toBeDisabled();
     await expect(row.getByRole('radio', { name: 'Removed' })).toBeEnabled();
+  });
+
+  for (const [userId, state] of [[INVITED_USER_ID, 'Off'], [ADMIN_USER_ID, 'On']]) {
+    test(`shows two-factor sign-in as ${state}`, async ({ page }) => {
+      await page.goto('/management/users/' + userId + '/edit');
+
+      await expect(page.locator('.edit-user-two-factor-state')).toHaveText(state);
+    });
+  }
+
+  test('resets two-factor sign-in after asking, and keeps unsaved changes', async ({ page }) => {
+    await gotoInteractive(page, '/management/users/' + STAFF_WITH_TWO_FACTOR_ID + '/edit');
+    const state = page.locator('.edit-user-two-factor-state');
+    // The prompt's confirm button has the same name.
+    const reset = page.locator('.edit-user-two-factor').getByRole('button', { name: 'Reset two-factor' });
+    const row = page.getByRole('row', { name: /Delete Tournament/ });
+    await choose(row, 'added');
+    await expect(row).toContainText('Allowed');
+
+    await reset.click();
+    await page.locator('.confirm-action-modal-cancel').click();
+    await expect(state).toHaveText('On');
+
+    await reset.click();
+    await page.locator('.confirm-action-modal-confirm').click();
+
+    await expect(page.locator('.neba-toast-title')).toContainText('Two-Factor Reset');
+    await expect(state).toHaveText('Off');
+    await expect(row).toContainText('Allowed');
+    await expect(page.getByText('Two-factor sign-in is off.', { exact: true })).toBeVisible();
+    const recorded = await page.request.get(
+      'http://localhost:5151/__mock/last-request?method=DELETE&path=/security/users/' + STAFF_WITH_TWO_FACTOR_ID + '/two-factor',
+    );
+    expect(recorded.ok()).toBe(true);
+  });
+
+  test('says a refused reset was refused, and leaves two-factor on', async ({ page }) => {
+    await page.request.post('http://localhost:5151/__mock/fail?path=/security/users/' + STAFF_WITH_TWO_FACTOR_ID + '/two-factor&status=403');
+    await gotoInteractive(page, '/management/users/' + STAFF_WITH_TWO_FACTOR_ID + '/edit');
+
+    await page.locator('.edit-user-two-factor').getByRole('button', { name: 'Reset two-factor' }).click();
+    await page.locator('.confirm-action-modal-confirm').click();
+
+    await expect(page.locator('.neba-alert').filter({ hasText: 'Unable to Reset Two-Factor' })).toBeVisible();
+    await expect(page.locator('.edit-user-two-factor-state')).toHaveText('On');
+  });
+
+  test('shows an Admin the reset button, blocked for someone who is not an Admin', async ({ page }) => {
+    await page.goto('/management/users');
+    await page.getByRole('link', { name: 'Edit admin@bowlneba.com' }).click();
+
+    await expect(page.locator('.edit-user-two-factor .blockable-reason'))
+      .toHaveText("Only an Admin can reset an Admin's two-factor sign-in.");
+    await expect(page.locator('.edit-user-two-factor button')).toHaveAttribute('aria-disabled', 'true');
   });
 
   test('shows the Admin note and no switches for an Admin user', async ({ page }) => {

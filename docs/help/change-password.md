@@ -8,9 +8,13 @@ You need to be logged in. Every account can do this and no permission is needed.
 
 ## Steps
 
-1. Click the account icon in the top-right corner to open the account menu, then click **Change Password**.
+1. Click the account icon in the top-right corner to open the account menu, then click **My Account**. On a phone, open the menu button at the top and tap **My Account**.
 
-   ![Account menu open with the Change Password link visible](images/change-password/account-menu.png)
+   ![Account menu open with the My Account link visible](images/change-password/account-menu.png)
+
+   **My Account** shows your email, your roles and whether two-factor sign-in is on. Click **Change password**.
+
+   ![My Account with the Change password button](images/change-password/my-account.png)
 
 2. Fill in:
    - **Current Password**: the password you use now.
@@ -37,6 +41,7 @@ If you've typed anything and try to leave the page before submitting, you're ask
 
 ## What to know
 
+- **Two-factor sign-in stays as it was.** Changing your password does not turn it on or off.
 - **Wrong guesses lock the account.** The current password is checked the same way as at login: after 5 wrong tries the account locks for 5 minutes, and even the right password is refused until the lock ends.
 - **Wrong current password** shows "Current password is incorrect." and nothing changes.
 
@@ -56,7 +61,7 @@ If you've typed anything and try to leave the page before submitting, you're ask
 
 | What you see | What it means |
 | --- | --- |
-| No **Change Password** item in the account menu | You aren't logged in. Log in first. |
+| No **My Account** item in the account menu | You aren't logged in. Log in first. |
 | The **Change password** button is greyed out | A field is empty, the new passwords don't match, or the new password is the same as the current one. |
 | "Current password is incorrect." | The current password was mistyped. After 5 wrong tries the account locks for 5 minutes. |
 | "Too many incorrect attempts. Try again in a few minutes." | The account is locked. Wait 5 minutes, or use [Reset a Forgotten Password](forgot-password.md). |
@@ -66,5 +71,6 @@ If you've typed anything and try to leave the page before submitting, you're ask
 ## Related
 
 - [Reset a Forgotten Password](forgot-password.md): when you can't log in.
+- [Set Up Two-Factor Sign-In](two-factor-sign-in.md): add a code to your password.
 - [Reset a User's Password](reset-password.md): the admin action for someone else's account.
 - [`docs/policies/README.md`](../policies/README.md): the `Authenticated` policy this action requires.

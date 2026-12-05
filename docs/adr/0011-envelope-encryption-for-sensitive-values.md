@@ -8,7 +8,7 @@ Accepted
 
 The website must hold bowler SSNs, starting with those the management software stores today under a weak scheme. We want:
 
-- one key per data boundary (`BowlerPii` is the first),
+- one key per data boundary (`BowlerPii` was the first; `AuthenticatorSecrets`, for two-factor sign-in, is the second),
 - only `api` able to decrypt,
 - a browser able to encrypt a value before it leaves the page,
 - a fresh clone that runs and tests without Azure.
@@ -26,7 +26,7 @@ The website must hold bowler SSNs, starting with those the management software s
 
 ### Second vault
 
-`piivault` is referenced by `api` only, with Secrets User and Crypto Service Encryption User (read, wrap and unwrap; it cannot change keys). It holds the RSA 2048 wrapping key (`wrapKey` and `unwrapKey` only), the HMAC hash key and the legacy passphrase. Purge protection is on in production, because losing the key loses the data, and off in staging so the environment can be destroyed.
+`piivault` is referenced by `api` only, with Secrets User and Crypto Service Encryption User (read, wrap and unwrap; it cannot change keys). For each data boundary it holds an RSA 2048 wrapping key (`bowlerpii-key`, `authenticator-key`; `wrapKey` and `unwrapKey` only) and an HMAC hash key. It also holds the legacy passphrase. Purge protection is on in production, because losing the key loses the data, and off in staging so the environment can be destroyed.
 
 The deploy principal holds no role on `piivault`; the deploy writes its secrets through ARM. The vault sends its `AuditEvent` log to the `logs` workspace, so each secret read, wrap and unwrap is recorded with its caller.
 

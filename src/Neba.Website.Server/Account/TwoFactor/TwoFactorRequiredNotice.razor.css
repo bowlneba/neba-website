@@ -1,0 +1,22 @@
+.two-factor-notice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0.9rem;
+    border-left: 4px solid var(--neba-blue-600);
+    border-radius: var(--neba-radius);
+    background: rgba(85, 99, 221, 0.1);
+    font-size: 0.9rem;
+}
+
+.two-factor-notice p {
+    margin: 0;
+}
+
+.two-factor-notice-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}

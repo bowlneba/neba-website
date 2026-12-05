@@ -36,5 +36,14 @@ expect_failure "31 bytes" "$(key_of 31)"
 expect_failure "not Base64" "not-a-base64-key!"
 expect_failure "empty" ""
 
+AUTHENTICATOR_HASH_KEY="$(key_of 32)" "$script" AUTHENTICATOR_HASH_KEY > /dev/null 2>&1 \
+  || fail "named variable: expected success"
+if BOWLER_PII_HASH_KEY="$(key_of 32)" AUTHENTICATOR_HASH_KEY="" "$script" AUTHENTICATOR_HASH_KEY > /dev/null 2>&1; then
+  fail "named variable is empty: expected failure"
+fi
+bad_key="not-a-base64-key!"
+output="$(AUTHENTICATOR_HASH_KEY="$bad_key" "$script" AUTHENTICATOR_HASH_KEY 2>&1)" && fail "named variable is bad: expected failure"
+[[ "$output" == *AUTHENTICATOR_HASH_KEY* ]] || fail "named variable is bad: the error does not name it"
+[[ "$output" != *"$bad_key"* ]] || fail "named variable is bad: the error shows the value"
 [[ "$failures" -eq 0 ]] || exit 1
 echo "check-hash-key.sh: all tests passed."

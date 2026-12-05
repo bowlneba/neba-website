@@ -122,4 +122,26 @@ public sealed class GetUserQueryHandlerTests(SecurityDbContextFixture fixture)
         result.Value.RemovedPermissions.ShouldBeEmpty();
         result.Value.Roles.ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "HandleAsync reports two-factor sign-in without changing the account version")]
+    public async Task HandleAsync_ShouldReportTwoFactor_WithoutChangingTheVersion()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = ApplicationUserFactory.Create(emailConfirmed: true);
+        (await userManager.CreateAsync(user)).Succeeded.ShouldBeTrue();
+        var query = new GetUserQuery { UserId = user.Id };
+        var before = await new GetUserQueryHandler(fixture.CreateDbContext()).HandleAsync(query, ct);
+        await TwoFactorUserSeeder.EnableAsync(userManager, user);
+
+        // Act
+        var after = await new GetUserQueryHandler(fixture.CreateDbContext()).HandleAsync(query, ct);
+
+        // Assert
+        before.Value.TwoFactorEnabled.ShouldBeFalse();
+        after.Value.TwoFactorEnabled.ShouldBeTrue();
+        after.Value.Version.ShouldBe(before.Value.Version);
+    }
 }

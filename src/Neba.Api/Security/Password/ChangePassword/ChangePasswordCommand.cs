@@ -10,4 +10,6 @@ internal sealed record ChangePasswordCommand
     public required string CurrentPassword { get; init; }
 
     public required string NewPassword { get; init; }
+
+    public required IReadOnlyCollection<string> CallerAuthenticationMethods { get; init; }
 }

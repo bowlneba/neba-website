@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 
+import { enterPassword, resetTwoFactorUser, twoFactorUser } from '../fixtures/two-factor-sign-in';
+
 /**
  * Generates the screenshots embedded in docs/help/change-password.md.
  *
@@ -45,19 +47,32 @@ test.describe('change-password help screenshots', () => {
     await page.request.post('http://localhost:5151/__mock/reset?path=/security/password/change');
   });
 
-  test('account menu, filled form, and success', async ({ page }) => {
-    await page.request.post('/__test/login?permissions=&userId=01JX0000000000000000000001');
-
-    await page.goto('/');
+  test('account menu and My Account', async ({ page }, testInfo) => {
+    // A real sign-in: My Account asks the API for the two-factor status, which needs a token.
+    const user = twoFactorUser('off', testInfo);
+    await resetTwoFactorUser(page, user.userId);
+    await page.goto('/account/login');
+    await enterPassword(page, user.email);
+    await expect(page).toHaveURL(/\/$/);
     await page.waitForSelector('.account-menu');
 
     await page.getByRole('button', { name: 'Account menu' }).hover();
-    await expect(page.getByRole('link', { name: 'Change Password' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'My Account' })).toBeVisible();
     await waitForDropdownAnimation(page);
 
     await page.screenshot({ path: path.join(outDir, 'account-menu.png') });
 
-    await page.getByRole('link', { name: 'Change Password' }).click();
+    await page.getByRole('link', { name: 'My Account' }).click();
+    await expect(page.locator('.my-account-two-factor')).toBeVisible();
+    await page.mouse.move(0, 500);
+
+    await page.screenshot({ path: path.join(outDir, 'my-account.png'), fullPage: true });
+  });
+
+  test('filled form and success', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=&userId=01JX0000000000000000000001');
+
+    await page.goto('/account/change-password');
     await page.waitForSelector('#current-password');
 
     await fillForm(page, 'OldPassw0rd!', 'NewPassw0rd!');

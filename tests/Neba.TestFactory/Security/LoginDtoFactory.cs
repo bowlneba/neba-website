@@ -10,6 +10,7 @@ public static class LoginDtoFactory
     public const string ValidRefreshToken = "test-refresh-token-value";
     public static readonly DateTimeOffset ValidExpiresAt = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
     public const string ValidEmail = "test@bowlneba.com";
+    public const string ValidTwoFactorChallenge = LoginResponseFactory.ValidTwoFactorChallenge;
 
     internal static LoginDto Create(
         string? accessToken = null,
@@ -19,11 +20,22 @@ public static class LoginDtoFactory
         string? email = null)
         => new()
         {
-            AccessToken = accessToken ?? ValidAccessToken,
-            RefreshToken = refreshToken ?? ValidRefreshToken,
-            ExpiresAt = expiresAt ?? ValidExpiresAt,
+            Tokens = TokenPairFactory.Create(
+                accessToken ?? ValidAccessToken,
+                refreshToken ?? ValidRefreshToken,
+                expiresAt ?? ValidExpiresAt),
             UserId = userId ?? Ulid.NewUlid(),
             Email = email ?? ValidEmail,
+        };
+
+    /// <summary>The password step's result for a user with two-factor sign-in: no tokens, no email.</summary>
+    internal static LoginDto CreateChallenge(
+        Ulid? userId = null,
+        string? twoFactorChallenge = null)
+        => new()
+        {
+            UserId = userId ?? Ulid.NewUlid(),
+            TwoFactorChallenge = twoFactorChallenge ?? ValidTwoFactorChallenge,
         };
 
     internal static IReadOnlyCollection<LoginDto> Bogus(int count, Faker faker)
@@ -31,9 +43,7 @@ public static class LoginDtoFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new LoginDto
         {
-            AccessToken = faker.Random.AlphaNumeric(256),
-            RefreshToken = faker.Random.AlphaNumeric(64),
-            ExpiresAt = faker.Date.FutureOffset(),
+            Tokens = TokenPairFactory.Bogus(1, faker).Single(),
             UserId = Ulid.Bogus(faker),
             Email = faker.Internet.Email(),
         })];

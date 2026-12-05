@@ -27,6 +27,7 @@ Every deploy-time value is an Aspire parameter, set by a `Parameters__<name>` en
 | `webCertificateName`, `apiCertificateName`, `webWwwCertificateName` | `AZURE_*_CERTIFICATE_NAME` | Optional. Empty binds the hostname without a certificate. |
 | Ten secret parameters | GitHub secrets (Production or Staging environment) | See the table in the AppHost; Key Vault secret names are unchanged. |
 | `bowlerPiiHashKey`, `legacySsnPassphrase` | `BOWLER_PII_HASH_KEY`, `LEGACY_SSN_PASSPHRASE` | Written to `piivault`, which only `api` references (ADR-0011). The hash key is 32 random bytes in Base64; staging has its own. Never change it once hashes are stored. The passphrase holds no whitespace; the workflows check both. |
+| `authenticatorHashKey` | `AUTHENTICATOR_HASH_KEY` | Written to `piivault`. 32 random bytes in Base64; staging has its own. Never change it once recovery codes exist. |
 | `legacyWriteUsername`, `legacyWritePassword` | `LEGACY_DB_WEBSITE_USERNAME`, `LEGACY_DB_WEBSITE_PASSWORD` | Written to `piivault`. The login that writes bowler addresses to the Software; it must differ from the user in `LEGACY_DB_CONNECTION_STRING`, or the api fails at startup. Run the grant script on the database first. |
 
 A required parameter rejects an empty value, so a blank secret stops the deploy before it reaches Azure.

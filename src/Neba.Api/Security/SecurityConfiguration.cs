@@ -14,6 +14,7 @@ using Neba.Api.Database.Interceptors;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.Infrastructure;
 using Neba.Api.Security.Infrastructure.Authorization;
+using Neba.Api.Security.TwoFactor;
 
 using Npgsql;
 
@@ -96,6 +97,15 @@ internal static class SecurityConfiguration
             : websiteSettings;
     }
 
+    // Cookie auth exists only for the dashboard. The website's cookie slides for seven days and its claims do not
+    // change when a session is revoked, so no other path may read it.
+    private static string SelectAuthenticationScheme(HttpContext context)
+        => context.Request.Path.StartsWithSegments(BackgroundJobsDashboardPath, StringComparison.Ordinal)
+            && !context.Request.Headers.ContainsKey("Authorization")
+            && !context.Request.Query.ContainsKey(AccessTokenQueryParameterName)
+                ? CookieAuthenticationDefaults.AuthenticationScheme
+                : JwtBearerDefaults.AuthenticationScheme;
+
     // The Hangfire dashboard (/background-jobs) is a plain browser-navigated page,
     // not an API call the website's Refit clients attach a bearer token to, so it
     // has no other way to authenticate a linked-to visit. Scoped narrowly to that
@@ -136,7 +146,8 @@ internal static class SecurityConfiguration
                 .AddEntityFrameworkStores<SecurityDbContext>()
                 .AddDefaultTokenProviders()
                 .AddTokenProvider<InviteTokenProvider>(InviteTokenProvider.ProviderName)
-                .AddTokenProvider<ResetTokenProvider>(ResetTokenProvider.ProviderName);
+                .AddTokenProvider<ResetTokenProvider>(ResetTokenProvider.ProviderName)
+                .AddTwoFactorSignIn();
 
             // The default provider backs links emailed before the Reset and Invite providers existed, so it keeps
             // the one-day lifespan those links were sent with. Each provider has its own options type, so the
@@ -160,6 +171,11 @@ internal static class SecurityConfiguration
             builder.Services.AddSingleton(jwtSettings);
             builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
             builder.Services.AddScoped<IPermissionDenialReader, PermissionDenialReader>();
+            builder.Services.AddScoped<LockedUserTransaction>();
+            builder.Services.AddScoped<SecondFactorVerifier>();
+            builder.Services.AddScoped<SessionStarter>();
+            builder.Services.AddScoped<TwoFactorRemover>();
+            builder.Services.AddScoped<TwoFactorNotifier>();
 
             var websiteSettings = ReadWebsiteSettings(builder.Configuration);
 
@@ -172,14 +188,9 @@ internal static class SecurityConfiguration
                     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
                 })
                 .AddPolicyScheme(CombinedAuthenticationScheme, "JWT or Cookie", options =>
-                    // Every normal API call carries either an Authorization header or the
-                    // query-string fallback above; a plain browser navigation to the dashboard
-                    // with neither present falls back to the website's auth cookie, if any.
-                    options.ForwardDefaultSelector = context =>
-                        context.Request.Headers.ContainsKey("Authorization")
-                            || context.Request.Query.ContainsKey(AccessTokenQueryParameterName)
-                                ? JwtBearerDefaults.AuthenticationScheme
-                                : CookieAuthenticationDefaults.AuthenticationScheme)
+                    // A dashboard visit with neither a bearer header nor the query-string token falls back to the
+                    // website's auth cookie. Every other request is judged by its bearer token alone.
+                    options.ForwardDefaultSelector = SelectAuthenticationScheme)
                 .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
                     // Same scheme name, cookie name, and Data Protection application name
                     // (StorageConfiguration.DataProtectionApplicationName) as Neba.Website.Server's
@@ -211,7 +222,8 @@ internal static class SecurityConfiguration
 
             builder.Services
                 .AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>()
-                .AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+                .AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>()
+                .AddSingleton<IAuthorizationHandler, MfaAuthorizationHandler>();
 
             return builder;
         }

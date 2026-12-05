@@ -1,15 +1,21 @@
 using Neba.Api.Contracts.Security.ChangePassword;
+using Neba.Api.Contracts.Security.ConfirmTwoFactorSetup;
 using Neba.Api.Contracts.Security.CreateUser;
 using Neba.Api.Contracts.Security.ForgotPassword;
 using Neba.Api.Contracts.Security.GetCurrentUser;
+using Neba.Api.Contracts.Security.GetTwoFactorStatus;
 using Neba.Api.Contracts.Security.GetUser;
 using Neba.Api.Contracts.Security.GetUserCounts;
 using Neba.Api.Contracts.Security.ListRoles;
 using Neba.Api.Contracts.Security.ListUsers;
 using Neba.Api.Contracts.Security.Login;
 using Neba.Api.Contracts.Security.RefreshToken;
+using Neba.Api.Contracts.Security.ReplaceRecoveryCodes;
 using Neba.Api.Contracts.Security.ResetPassword;
 using Neba.Api.Contracts.Security.SetPasswordFromToken;
+using Neba.Api.Contracts.Security.SignInWithTwoFactor;
+using Neba.Api.Contracts.Security.StartTwoFactorSetup;
+using Neba.Api.Contracts.Security.TurnOffTwoFactor;
 using Neba.Api.Contracts.Security.UpdateUser;
 
 using Refit;
@@ -19,9 +25,37 @@ namespace Neba.Api.Contracts.Security;
 /// <summary>Defines the Security API contract for authentication and account management.</summary>
 public interface ISecurityApi
 {
-    /// <summary>Authenticates with email and password, returning a JWT and refresh token.</summary>
+    /// <summary>Checks email and password, returning tokens, or a challenge for a user with two-factor sign-in.</summary>
     [Post("/security/login")]
     Task<IApiResponse<LoginResponse>> LoginAsync([Body] LoginRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The second step of a two-factor sign-in. Anonymous.</summary>
+    [Post("/security/login/two-factor")]
+    Task<IApiResponse<SignInWithTwoFactorResponse>> SignInWithTwoFactorAsync([Body] SignInWithTwoFactorRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the current user's two-factor sign-in status.</summary>
+    [Get("/security/me/two-factor")]
+    Task<IApiResponse<GetTwoFactorStatusResponse>> GetTwoFactorStatusAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Creates a pending authenticator key for the current user.</summary>
+    [Post("/security/me/two-factor/authenticator-key")]
+    Task<IApiResponse<StartTwoFactorSetupResponse>> StartTwoFactorSetupAsync([Body] StartTwoFactorSetupRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Turns two-factor sign-in on and returns recovery codes and a new token pair.</summary>
+    [Put("/security/me/two-factor")]
+    Task<IApiResponse<ConfirmTwoFactorSetupResponse>> ConfirmTwoFactorSetupAsync([Body] ConfirmTwoFactorSetupRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces the current user's recovery codes and returns a new token pair.</summary>
+    [Post("/security/me/two-factor/recovery-codes")]
+    Task<IApiResponse<ReplaceRecoveryCodesResponse>> ReplaceRecoveryCodesAsync([Body] ReplaceRecoveryCodesRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Turns two-factor sign-in off. Returns a new token pair, or 204 with no body when already off.</summary>
+    [Delete("/security/me/two-factor")]
+    Task<IApiResponse<TurnOffTwoFactorResponse>> TurnOffTwoFactorAsync([Body] TurnOffTwoFactorRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Resets another user's two-factor sign-in. Requires System.EditUser.</summary>
+    [Delete("/security/users/{userId}/two-factor")]
+    Task<IApiResponse> ResetTwoFactorAsync(string userId, CancellationToken cancellationToken = default);
 
     /// <summary>Exchanges a valid refresh token for a new token pair.</summary>
     [Post("/security/refresh")]

@@ -60,6 +60,7 @@ internal sealed class GetUserEndpoint(IQueryHandler<GetUserQuery, ErrorOr<UserDe
             UserId = dto.UserId.ToString(),
             Email = dto.Email,
             EmailConfirmed = dto.EmailConfirmed,
+            TwoFactorEnabled = dto.TwoFactorEnabled,
             Version = dto.Version,
             Roles = dto.Roles,
             AddedPermissions = dto.AddedPermissions,

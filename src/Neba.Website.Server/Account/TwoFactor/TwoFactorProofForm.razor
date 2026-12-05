@@ -1,0 +1,109 @@
+<div class="neba-card">
+    <form class="neba-space-y-4" @onsubmit="OnSubmit" novalidate>
+        <div class="text-center">
+            <h1 @ref="_heading" tabindex="-1" class="text-xl font-bold font-display">@Title</h1>
+            <p class="text-sm text-[var(--neba-text-muted)] mt-2">@Subtitle</p>
+        </div>
+        <div>
+            <FormLabel TValue="string" TargetId="two-factor-password" Required="true">Password</FormLabel>
+            <input id="two-factor-password" type="password" class="neba-input w-full" autocomplete="current-password"
+                   value="@Password" @oninput="@(e => PasswordChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
+                   aria-invalid="@(PasswordError is null ? null : "true")"
+                   aria-describedby="@(PasswordError is null ? null : "two-factor-password-error")" />
+            @if (PasswordError is not null)
+            {
+                <p id="two-factor-password-error" role="alert" class="block text-sm text-red-600 mt-1">@PasswordError</p>
+            }
+        </div>
+        <div>
+            <FormLabel TValue="string" TargetId="two-factor-code" Required="true">@(IsRecoveryCode ? "Recovery code" : "Code from your app")</FormLabel>
+            @if (IsRecoveryCode)
+            {
+                <input @key="@("recovery")" id="two-factor-code" class="neba-input neba-input-code w-full" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32"
+                       value="@Code" @oninput="@(e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
+                       aria-invalid="@(CodeError is null ? null : "true")"
+                       aria-describedby="@(CodeError is null ? null : "two-factor-code-error")" />
+            }
+            else
+            {
+                <input @key="@("app")" id="two-factor-code" class="neba-input neba-input-code w-full" inputmode="numeric" autocomplete="one-time-code" maxlength="32"
+                       value="@Code" @oninput="@(e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
+                       aria-invalid="@(CodeError is null ? null : "true")"
+                       aria-describedby="@(CodeError is null ? null : "two-factor-code-error")" />
+            }
+            @if (CodeError is not null)
+            {
+                <p id="two-factor-code-error" role="alert" class="block text-sm text-red-600 mt-1">@CodeError</p>
+            }
+            <button type="button" class="neba-text-link mt-2 two-factor-switch" @onclick="SwitchAsync">
+                @(IsRecoveryCode ? "Use your app instead" : "Use a recovery code instead")
+            </button>
+        </div>
+        <button type="submit" class="neba-btn @SubmitClass w-full justify-center two-factor-submit" disabled="@IsBusy">@SubmitLabel</button>
+        <button type="button" class="neba-btn neba-btn-secondary w-full justify-center two-factor-cancel" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+    </form>
+</div>
+
+@code {
+    private ElementReference _heading;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Subtitle { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string SubmitLabel { get; set; } = string.Empty;
+
+    [Parameter]
+    public string SubmitClass { get; set; } = "neba-btn-primary";
+
+    [Parameter, EditorRequired]
+    public string Password { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> PasswordChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Code { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> CodeChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public bool IsRecoveryCode { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> IsRecoveryCodeChanged { get; set; }
+
+    [Parameter]
+    public string? PasswordError { get; set; }
+
+    [Parameter]
+    public string? CodeError { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnSubmit { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnCancel { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _heading.FocusAsync();
+        }
+    }
+
+    // What was typed for one kind of code is never right for the other.
+    private async Task SwitchAsync()
+    {
+        await CodeChanged.InvokeAsync(string.Empty);
+        await IsRecoveryCodeChanged.InvokeAsync(!IsRecoveryCode);
+    }
+}

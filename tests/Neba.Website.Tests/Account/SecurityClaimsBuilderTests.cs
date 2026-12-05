@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using Microsoft.AspNetCore.Authentication;
 
+using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Account;
 
@@ -77,6 +78,42 @@ public sealed class SecurityClaimsBuilderTests
 
         // Assert
         principal.FindFirst("usbc_id")!.Value.ShouldBe("12345");
+    }
+
+    [Fact(DisplayName = "Should copy each amr value when the JWT payload holds an array")]
+    public void BuildPrincipal_ShouldIncludeAmrValues_WhenPayloadHoldsAnArray()
+    {
+        // Arrange
+        var jwt = BuildJwt(new Dictionary<string, object>
+        {
+            ["sub"] = "user-1",
+            [AuthenticationMethods.ClaimType] = AuthenticationMethods.TwoFactor,
+        });
+
+        // Act
+        var principal = SecurityClaimsBuilder.BuildPrincipal(jwt, "user-1", "bowler@bowlneba.com");
+
+        // Assert
+        principal.FindAll(AuthenticationMethods.ClaimType).Select(c => c.Value)
+            .ShouldBe(AuthenticationMethods.TwoFactor, ignoreOrder: true);
+        principal.SignedInWithTwoFactor.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "Should copy the amr value when the JWT payload holds a string")]
+    public void BuildPrincipal_ShouldIncludeAmrValue_WhenPayloadHoldsAString()
+    {
+        // Arrange
+        var jwt = BuildJwt(new Dictionary<string, object>
+        {
+            ["sub"] = "user-1",
+            [AuthenticationMethods.ClaimType] = AuthenticationMethods.Password,
+        });
+
+        // Act
+        var principal = SecurityClaimsBuilder.BuildPrincipal(jwt, "user-1", "bowler@bowlneba.com");
+
+        // Assert
+        principal.FindAll(AuthenticationMethods.ClaimType).ShouldHaveSingleItem().Value.ShouldBe(AuthenticationMethods.Password);
     }
 
     [Fact(DisplayName = "Should ignore JWT payload claims that are not role or usbc_id")]

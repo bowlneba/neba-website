@@ -13,3 +13,9 @@
     font-size: 0.88rem;
     color: var(--neba-text-muted);
 }
+
+.edit-user-two-factor {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--neba-border);
+}

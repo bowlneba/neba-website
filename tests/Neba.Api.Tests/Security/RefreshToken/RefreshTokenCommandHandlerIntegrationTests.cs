@@ -87,7 +87,7 @@ public sealed class RefreshTokenCommandHandlerIntegrationTests(SecurityDbContext
                     Password = LoginRequestFactory.ValidPassword
                 },
                 CancellationToken.None);
-        return (user, loginResult.Value.RefreshToken);
+        return (user, loginResult.Value.Tokens.ShouldNotBeNull().RefreshToken);
     }
 
     [Fact(DisplayName = "HandleAsync returns InvalidRefreshToken when the user does not exist")]
@@ -628,5 +628,60 @@ public sealed class RefreshTokenCommandHandlerIntegrationTests(SecurityDbContext
 
         (followUpA.IsError ^ followUpB.IsError).ShouldBeTrue(
             "exactly one of the two reissued tokens - the CAS winner's - must remain durable, and the other - the CAS loser's one-time bridge token - must not");
+    }
+
+    private static IEnumerable<string> AccessTokenMethods(string accessToken)
+        => new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Claims
+            .Where(c => c.Type == AuthenticationMethods.ClaimType)
+            .Select(c => c.Value);
+
+    [Fact(DisplayName = "HandleAsync keeps two-factor through a rotation and a grace-window bridge token")]
+    public async Task HandleAsync_ShouldKeepTwoFactor_ThroughRotationAndBridge()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var securityDbContext = scope.ServiceProvider.GetRequiredService<SecurityDbContext>();
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var user = await SeedUserAsync(userManager);
+        await RefreshTokenStore.StoreAsync(
+            userManager, user, "two-factor-refresh-token", AuthenticationMethods.TwoFactor, timeProvider);
+        var command = new RefreshTokenCommand { UserId = user.Id, RefreshToken = "two-factor-refresh-token" };
+
+        // Act
+        var rotated = await CreateHandler(userManager, securityDbContext, timeProvider).HandleAsync(command, ct);
+        var bridged = await CreateHandler(userManager, securityDbContext, timeProvider).HandleAsync(command, ct);
+
+        // Assert
+        AccessTokenMethods(rotated.Value.AccessToken).ShouldBe(AuthenticationMethods.TwoFactor);
+        AccessTokenMethods(bridged.Value.AccessToken).ShouldBe(AuthenticationMethods.TwoFactor);
+        var storedJson = await userManager.GetAuthenticationTokenAsync(user, RefreshTokenProvider, RefreshTokenName);
+        JsonSerializer.Deserialize<StoredRefreshToken>(storedJson!)
+            .ShouldNotBeNull().AuthenticationMethods.ShouldBe(AuthenticationMethods.TwoFactor);
+    }
+
+    [Fact(DisplayName = "HandleAsync treats a record stored without authentication methods as password only")]
+    public async Task HandleAsync_ShouldIssuePasswordOnly_WhenTheStoredRecordHasNoMethods()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var securityDbContext = scope.ServiceProvider.GetRequiredService<SecurityDbContext>();
+        var user = await SeedUserAsync(userManager);
+        var oldRecord = JsonSerializer.Serialize(new
+        {
+            Slots = new[] { new { Hash = RefreshTokenStore.ComputeHash("old-refresh-token"), GracedUntil = (DateTimeOffset?)null } },
+            IssuedAt = DateTimeOffset.UtcNow
+        });
+        await userManager.SetAuthenticationTokenAsync(user, RefreshTokenProvider, RefreshTokenName, oldRecord);
+
+        // Act
+        var result = await CreateHandler(userManager, securityDbContext)
+            .HandleAsync(new RefreshTokenCommand { UserId = user.Id, RefreshToken = "old-refresh-token" }, ct);
+
+        // Assert
+        AccessTokenMethods(result.Value.AccessToken).ShouldBe(AuthenticationMethods.PasswordOnly);
     }
 }

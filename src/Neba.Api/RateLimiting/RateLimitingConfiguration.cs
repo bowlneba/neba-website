@@ -6,6 +6,7 @@ using System.Threading.RateLimiting;
 
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Neba.Api.RateLimiting;
 
@@ -14,6 +15,9 @@ internal static class RateLimitingConfiguration
     internal const string PublicPolicy = "public";
     internal const string PasswordRecoveryPolicy = "password-recovery";
     internal const string BowlerSearchPolicy = "bowler-search";
+    internal const string TwoFactorSignInPolicy = "two-factor-sign-in";
+
+    private const string UnknownIp = "unknown";
 
     extension(IServiceCollection services)
     {
@@ -38,6 +42,10 @@ internal static class RateLimitingConfiguration
             // The public bowler search runs on every pause in typing, so it gets a tighter limit than the public default.
             var bowlerSearchPermitLimit = config.GetPositiveInt("BowlerSearchPermitLimit", 60);
             var bowlerSearchWindowSeconds = config.GetPositiveInt("BowlerSearchWindowSeconds", 60);
+
+            // A code is six digits, so the second sign-in step gets its own tight limit on top of account lockout.
+            var twoFactorSignInPermitLimit = config.GetPositiveInt("TwoFactorSignInPermitLimit", 10);
+            var twoFactorSignInWindowSeconds = config.GetPositiveInt("TwoFactorSignInWindowSeconds", 300);
 
             // Trust X-Forwarded-For only from RFC 1918 private networks (Azure load balancers
             // and Container Apps infrastructure). RemoteIpAddress is rewritten by
@@ -85,7 +93,7 @@ internal static class RateLimitingConfiguration
                 {
                     // RemoteIpAddress is the visitor's address once the website forwards X-Forwarded-For
                     // (UseForwardedHeaders rewrites it).
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
 
                     return RateLimitPartition.GetFixedWindowLimiter($"password-recovery:{ip}",
                         _ => new FixedWindowRateLimiterOptions
@@ -96,9 +104,39 @@ internal static class RateLimitingConfiguration
                         });
                 });
 
+                options.AddPolicy(TwoFactorSignInPolicy, context =>
+                {
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
+
+                    return RateLimitPartition.GetFixedWindowLimiter($"two-factor-sign-in:{ip}",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = twoFactorSignInPermitLimit,
+                            Window = TimeSpan.FromSeconds(twoFactorSignInWindowSeconds),
+                            QueueLimit = 0,
+                        });
+                });
+
                 options.AddPolicy(BowlerSearchPolicy, context =>
                 {
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    // Staff pickers search too, and staff at one venue share an address, so a signed-in caller
+                    // gets their own bucket at the authenticated ceiling.
+                    var userId = context.User.Identity?.IsAuthenticated == true
+                        ? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                        : null;
+
+                    if (userId is not null)
+                    {
+                        return RateLimitPartition.GetFixedWindowLimiter($"bowler-search:user:{userId}",
+                            _ => new FixedWindowRateLimiterOptions
+                            {
+                                PermitLimit = authenticatedPermitLimit,
+                                Window = TimeSpan.FromSeconds(authenticatedWindowSeconds),
+                                QueueLimit = 0,
+                            });
+                    }
+
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
 
                     return RateLimitPartition.GetFixedWindowLimiter($"bowler-search:{ip}",
                         _ => new FixedWindowRateLimiterOptions
@@ -131,7 +169,7 @@ internal static class RateLimitingConfiguration
                             });
                     }
 
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
 
                     return RateLimitPartition.GetFixedWindowLimiter($"ip:{ip}",
                         _ => new FixedWindowRateLimiterOptions
@@ -142,6 +180,18 @@ internal static class RateLimitingConfiguration
                         });
                 });
             });
+        }
+    }
+
+    extension(IEndpointConventionBuilder builder)
+    {
+        // FastEndpoints applies a group's conventions after the endpoint's own, and the limiter reads the last
+        // policy on the endpoint, so a plain RequireRateLimiting loses to the group's "public" policy.
+        internal IEndpointConventionBuilder RequireOwnRateLimiting(string policyName)
+        {
+            builder.Finally(endpoint => endpoint.Metadata.Add(new EnableRateLimitingAttribute(policyName)));
+
+            return builder;
         }
     }
 

@@ -62,13 +62,18 @@ internal sealed class ChangePasswordCommandHandler(
             ];
         }
 
+        // The failed count is left to the password check above, which clears it only for a user without two-factor
+        // sign-in. For a two-factor user only a correct code clears it, so changing the password cannot buy more
+        // guesses at the code.
+
         // The refresh-token store keeps one record per user. Replacing it signs out every other device
         // (once its access token, at most 15 minutes, runs out) and gives this one a working pair.
         var roles = await userManager.GetRolesAsync(user);
         var permissions = await PermissionResolver.ResolveAsync(securityDbContext, user, roles, cancellationToken);
-        var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions);
+        var methods = SessionAuthenticationMethods.Continue(command.CallerAuthenticationMethods, user.TwoFactorEnabled);
+        var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions, methods);
 
-        await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, methods, timeProvider);
 
         // The old refresh token is already revoked, so a cancelled request must not fail here and lose the new pair.
         await notifier.NotifyAsync(user, CancellationToken.None);

@@ -56,8 +56,8 @@ public sealed class AccountMenuTests : IDisposable
         cut.FindAll("div.account-menu").ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "Should show Change Password to any signed-in user")]
-    public void Render_ShouldShowChangePassword_WhenAuthorized()
+    [Fact(DisplayName = "Should show My Account to any signed-in user")]
+    public void Render_ShouldShowMyAccount_WhenAuthorized()
     {
         // Arrange
         _authContext.SetAuthorized("test-user");
@@ -66,11 +66,11 @@ public sealed class AccountMenuTests : IDisposable
         var cut = _ctx.Render<AccountMenu>();
 
         // Assert
-        cut.Find("a[href='/account/change-password']").TextContent.ShouldBe("Change Password");
+        cut.Find("a[href='/account']").TextContent.ShouldBe("My Account");
     }
 
-    [Fact(DisplayName = "Should not show Change Password to an anonymous visitor")]
-    public void Render_ShouldNotShowChangePassword_WhenNotAuthorized()
+    [Fact(DisplayName = "Should not show My Account to an anonymous visitor")]
+    public void Render_ShouldNotShowMyAccount_WhenNotAuthorized()
     {
         // Arrange
         _authContext.SetNotAuthorized();
@@ -79,7 +79,7 @@ public sealed class AccountMenuTests : IDisposable
         var cut = _ctx.Render<AccountMenu>();
 
         // Assert
-        cut.FindAll("a[href='/account/change-password']").ShouldBeEmpty();
+        cut.FindAll("a[href='/account']").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Should render account trigger when user is authorized")]
@@ -146,7 +146,7 @@ public sealed class AccountMenuTests : IDisposable
 
         // Assert
         cut.FindAll("a.account-dropdown-link").Select(link => link.GetAttribute("href"))
-            .ShouldBe(["/management", "/account/change-password", "/account/logout"]);
+            .ShouldBe(["/management", "/account", "/account/logout"]);
         cut.FindAll("button.account-dropdown-link").ShouldNotContain(button => button.TextContent == "Clear Cache");
     }
 

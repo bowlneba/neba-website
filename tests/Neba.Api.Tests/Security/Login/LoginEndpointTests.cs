@@ -74,4 +74,25 @@ public sealed class LoginEndpointTests
         endpoint.Definition.Routes.ShouldContain(r => r.Contains("login"), "should include a 'login' route");
         endpoint.Definition.AnonymousVerbs.ShouldNotBeEmpty();
     }
+
+    [Fact(DisplayName = "HandleAsync should return only the user ID and challenge when a code is still needed")]
+    public async Task HandleAsync_ShouldReturnOnlyTheChallenge_WhenACodeIsNeeded()
+    {
+        // Arrange
+        var dto = LoginDtoFactory.CreateChallenge(userId: Ulid.Parse("01000000000000000000000001", CultureInfo.InvariantCulture));
+        var ct = TestContext.Current.CancellationToken;
+
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<LoginCommand, LoginDto>>(MockBehavior.Strict);
+        commandHandlerMock
+            .Setup(h => h.HandleAsync(It.IsAny<LoginCommand>(), ct))
+            .ReturnsAsync(dto);
+
+        var endpoint = Factory.Create<LoginEndpoint>(commandHandlerMock.Object);
+
+        // Act
+        await endpoint.HandleAsync(LoginRequestFactory.Create(), ct);
+
+        // Assert
+        await Verify(endpoint.Response);
+    }
 }

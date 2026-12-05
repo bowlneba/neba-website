@@ -377,7 +377,7 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var target = (await userManager.FindByIdAsync(user.Id.ToString()))!;
-        await RefreshTokenStore.StoreAsync(userManager, target, "refresh-token", TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, target, "refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
         await userManager.AccessFailedAsync(target);
 
         // Act
@@ -419,7 +419,7 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
             .IsError.ShouldBeFalse();
 
         // Act
-        await RefreshTokenStore.StoreAsync(userManager, signingIn, "refresh-token", TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, signingIn, "refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
 
         // Assert
         (await RefreshTokenStore.GetStoredJsonAsync(userManager, signingIn)).ShouldNotBeNull();
@@ -440,7 +440,7 @@ public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixtu
 
         // Act
         var exception = await Record.ExceptionAsync(
-            () => RefreshTokenStore.StoreAsync(userManager, stale, "refresh-token", TimeProvider.System));
+            () => RefreshTokenStore.StoreAsync(userManager, stale, "refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System));
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();

@@ -16,5 +16,18 @@ public static class ClaimsPrincipalPermissionExtensions
         /// <returns>True if the user has any of the specified permissions; otherwise, false.</returns>
         public bool HasAnyPermission(IReadOnlyCollection<Permissions> permissions)
             => permissions.Any(permission => user.HasClaim(Permissions.ClaimType, permission.Value));
+
+        /// <summary>
+        /// The session's authentication methods, from either the token's own claim type or the one the bearer
+        /// scheme renames it to. Empty when the principal carries none.
+        /// </summary>
+        public IReadOnlyList<string> SessionAuthenticationMethodValues()
+            => [.. user.Claims
+                .Where(claim => claim.Type is AuthenticationMethods.ClaimType or AuthenticationMethods.MappedClaimType)
+                .Select(claim => claim.Value)];
+
+        /// <summary>Whether the current session signed in with two factors.</summary>
+        public bool SignedInWithTwoFactor
+            => user.SessionAuthenticationMethodValues().Contains(AuthenticationMethods.MultiFactor, StringComparer.Ordinal);
     }
 }

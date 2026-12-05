@@ -182,7 +182,7 @@ test.describe('Users page (authenticated)', () => {
 test.describe('Users page (EditUser)', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
-  test('shows an edit link per non-Admin user and none on an Admin row', async ({ page }) => {
+  test('shows an edit link on every row, an Admin row included', async ({ page }) => {
     await page.request.post('/__test/login?permissions=System.GetUsers,System.EditUser');
 
     await page.goto('/management/users');
@@ -190,7 +190,7 @@ test.describe('Users page (EditUser)', () => {
 
     await expect(page.getByRole('link', { name: 'Edit webmaster@bowlneba.com' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Edit invited.staff@bowlneba.com' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Edit admin@bowlneba.com' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Edit admin@bowlneba.com' })).toBeVisible();
   });
 
   test('hides the edit links without the EditUser permission', async ({ page }) => {

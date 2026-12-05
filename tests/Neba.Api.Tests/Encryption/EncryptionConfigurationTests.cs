@@ -19,6 +19,7 @@ namespace Neba.Api.Tests.Encryption;
 public sealed class EncryptionConfigurationTests
 {
     private const string Section = "Encryption:Keys:BowlerPii";
+    private const string AuthenticatorSection = "Encryption:Keys:AuthenticatorSecrets";
     private const string KeyUri = "https://vault.example/keys/bowlerpii-key/0123456789abcdef0123456789abcdef";
 
     private static readonly string HashKey = Convert.ToBase64String(new byte[32]);
@@ -51,11 +52,20 @@ public sealed class EncryptionConfigurationTests
         return exception?.ShouldBeOfType<OptionsValidationException>();
     }
 
-    private static Dictionary<string, string?> ProductionSettings() => new()
+    private static Dictionary<string, string?> ProductionSettings() => WithAuthenticatorKey(new()
     {
         [$"{Section}:KeyVaultKeyUri"] = KeyUri,
         [$"{Section}:HashKey"] = HashKey
-    };
+    });
+
+    // A good second key, so a test that spoils the BowlerPii settings fails for that reason alone.
+    private static Dictionary<string, string?> WithAuthenticatorKey(Dictionary<string, string?> settings)
+    {
+        settings[$"{AuthenticatorSection}:KeyVaultKeyUri"] = KeyUri;
+        settings[$"{AuthenticatorSection}:HashKey"] = HashKey;
+
+        return settings;
+    }
 
     [Theory(DisplayName = "Startup should succeed outside Development with a Key Vault URI and hash key")]
     [InlineData("Production", TestDisplayName = "Production")]
@@ -87,6 +97,25 @@ public sealed class EncryptionConfigurationTests
         // Assert
         failure.ShouldNotBeNull();
         failure.Message.ShouldContain($"{Section}:{setting}");
+    }
+
+    [Theory(DisplayName = "Startup should fail when an authenticator secrets setting is missing or unusable")]
+    [InlineData("KeyVaultKeyUri", "", TestDisplayName = "Blank key URI")]
+    [InlineData("HashKey", "", TestDisplayName = "Blank hash key")]
+    [InlineData("KeyVaultKeyUri", "https://vault.example/keys/k", TestDisplayName = "Key URI without a version")]
+    [InlineData("HashKey", "c2hvcnQ=", TestDisplayName = "Short hash key")]
+    public async Task Start_ShouldFail_WhenAnAuthenticatorSettingIsBad(string setting, string value)
+    {
+        // Arrange
+        var settings = ProductionSettings();
+        settings[$"{AuthenticatorSection}:{setting}"] = value;
+
+        // Act
+        var failure = await StartAsync("Production", settings);
+
+        // Assert
+        failure.ShouldNotBeNull();
+        failure.Message.ShouldContain($"{AuthenticatorSection}:{setting}");
     }
 
     [Fact(DisplayName = "Startup should fail outside Development when a local private key is set")]
@@ -130,7 +159,7 @@ public sealed class EncryptionConfigurationTests
     public async Task Start_ShouldFail_WhenDevelopmentHasNoKey()
     {
         // Arrange
-        var settings = new Dictionary<string, string?> { [$"{Section}:HashKey"] = HashKey };
+        var settings = WithAuthenticatorKey(new() { [$"{Section}:HashKey"] = HashKey });
 
         // Act
         var failure = await StartAsync("Development", settings);
@@ -159,11 +188,11 @@ public sealed class EncryptionConfigurationTests
     public async Task Start_ShouldFail_WhenDevelopmentLocalKeyIsMalformed(string privateKey)
     {
         // Arrange
-        var settings = new Dictionary<string, string?>
+        var settings = WithAuthenticatorKey(new()
         {
             [$"{Section}:HashKey"] = HashKey,
             [$"{Section}:LocalPrivateKey"] = privateKey
-        };
+        });
 
         // Act
         var failure = await StartAsync("Development", settings);
@@ -215,6 +244,23 @@ public sealed class EncryptionConfigurationTests
         return app.StopAsync(TestContext.Current.CancellationToken);
     }
 
+    [Fact(DisplayName = "Both keys should resolve their own encryptor and hasher")]
+    public Task AddEncryption_ShouldResolveBothKeys_WhenSettingsAreComplete()
+    {
+        // Arrange
+        var app = Build("Production", ProductionSettings());
+
+        // Act
+        var encryptor = app.Services.GetRequiredService<IEncryptor<AuthenticatorSecrets>>();
+        var hasher = app.Services.GetRequiredService<IHasher<AuthenticatorSecrets>>();
+
+        // Assert
+        encryptor.ShouldNotBeNull();
+        hasher.ShouldNotBeNull();
+        app.Services.GetRequiredService<IEncryptor<BowlerPii>>().ShouldNotBeNull();
+        return app.StopAsync(TestContext.Current.CancellationToken);
+    }
+
     [Fact(DisplayName = "The local settings committed in the repo should load and work")]
     public async Task AddEncryption_ShouldRoundTrip_WithTheRepoDevelopmentSettings()
     {
@@ -235,11 +281,18 @@ public sealed class EncryptionConfigurationTests
         var encrypted = await encryptor.EncryptAsync(ssn, ct);
         var decrypted = await encryptor.DecryptAsync(encrypted, ct);
         var hash = app.Services.GetRequiredService<IHasher<BowlerPii>>().Hash(ssn);
+        var authenticatorEncryptor = app.Services.GetRequiredService<IEncryptor<AuthenticatorSecrets>>();
+        var authenticatorDecrypted = await authenticatorEncryptor.DecryptAsync(
+            await authenticatorEncryptor.EncryptAsync(ssn, ct), ct);
+        var authenticatorHash = app.Services.GetRequiredService<IHasher<AuthenticatorSecrets>>().Hash(ssn);
 
         // Assert
         decrypted.ShouldBe(ssn);
         Envelope.Decode(encrypted.Value).KeyVersion.ShouldBe(LocalKeyWrapper.KeyVersion);
         hash.Value.ShouldNotBeNullOrWhiteSpace();
+        authenticatorDecrypted.ShouldBe(ssn);
+        // Each key has its own hash key, so one value hashes differently under each.
+        authenticatorHash.Value.ShouldNotBe(hash.Value);
         await app.StopAsync(ct);
     }
 }
