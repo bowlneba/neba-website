@@ -193,8 +193,9 @@ test.describe('Two-Factor Sign-In page', () => {
 
     await page.getByRole('link', { name: 'Open in authenticator app' }).click();
 
-    // A prompt is raised as the click is handled, so a short wait is enough to see one.
-    await page.waitForTimeout(500);
+    // A prompt is raised as the click is handled and holds the page's script, so once the page has drawn two more
+    // frames, any prompt has been seen.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     expect(prompts).toEqual([]);
     await expect(heading(page, 'Add BowlNEBA to your app')).toBeVisible();
   });

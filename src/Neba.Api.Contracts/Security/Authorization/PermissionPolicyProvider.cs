@@ -21,18 +21,15 @@ public sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> opti
     {
         ArgumentNullException.ThrowIfNull(policyName);
 
-        if (policyName.StartsWith(Prefix, StringComparison.Ordinal))
+        return policyName switch
         {
-            return Task.FromResult<AuthorizationPolicy?>(RequirePermission(policyName[Prefix.Length..]).Build());
-        }
-
-        if (policyName.StartsWith(MfaPrefix, StringComparison.Ordinal))
-        {
-            return Task.FromResult<AuthorizationPolicy?>(
-                RequirePermission(policyName[MfaPrefix.Length..]).AddRequirements(new MfaRequirement()).Build());
-        }
-
-        return _fallback.GetPolicyAsync(policyName);
+            _ when policyName.StartsWith(Prefix, StringComparison.Ordinal)
+                => Task.FromResult<AuthorizationPolicy?>(RequirePermission(policyName[Prefix.Length..]).Build()),
+            _ when policyName.StartsWith(MfaPrefix, StringComparison.Ordinal)
+                => Task.FromResult<AuthorizationPolicy?>(
+                    RequirePermission(policyName[MfaPrefix.Length..]).AddRequirements(new MfaRequirement()).Build()),
+            _ => _fallback.GetPolicyAsync(policyName)
+        };
     }
 
     private static AuthorizationPolicyBuilder RequirePermission(string permission)

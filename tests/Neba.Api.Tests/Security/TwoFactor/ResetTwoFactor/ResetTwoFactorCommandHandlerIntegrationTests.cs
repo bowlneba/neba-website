@@ -122,9 +122,9 @@ public sealed class ResetTwoFactorCommandHandlerIntegrationTests(SecurityDbConte
 
         // Assert
         result.IsError.ShouldBeFalse();
-        var stored = await ReadAsync(target.Id);
-        stored.TwoFactorEnabled.ShouldBeFalse();
-        stored.RefreshRecord.ShouldBeNull();
+        var (twoFactorEnabled, refreshRecord, _) = await ReadAsync(target.Id);
+        twoFactorEnabled.ShouldBeFalse();
+        refreshRecord.ShouldBeNull();
         _emails.ShouldHaveSingleItem().To.ShouldBe(target.Email);
         var alert = _alerts.ShouldHaveSingleItem();
         alert.Severity.ShouldBe(DiscordAlertSeverity.Warning);
@@ -162,9 +162,9 @@ public sealed class ResetTwoFactorCommandHandlerIntegrationTests(SecurityDbConte
 
         // Assert
         result.FirstError.Code.ShouldBe(ResetTwoFactorErrors.AdminOnly.Code);
-        var stored = await ReadAsync(target.Id);
-        stored.TwoFactorEnabled.ShouldBeTrue();
-        stored.RefreshRecord.ShouldNotBeNull();
+        var (twoFactorEnabled, refreshRecord, _) = await ReadAsync(target.Id);
+        twoFactorEnabled.ShouldBeTrue();
+        refreshRecord.ShouldNotBeNull();
         _emails.ShouldBeEmpty();
         _alerts.ShouldBeEmpty();
     }

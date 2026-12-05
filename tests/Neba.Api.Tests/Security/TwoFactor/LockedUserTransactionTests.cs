@@ -48,9 +48,9 @@ public sealed class LockedUserTransactionTests(SecurityDbContextFixture fixture)
         return (await Users(scope).FindByIdAsync(userId.ToString()))!.AccessFailedCount;
     }
 
-    private static async Task<ErrorOr<Success>> CountFailureAsync(
+    private static Task<ErrorOr<Success>> CountFailureAsync(
         IServiceScope scope, Ulid userId, CancellationToken cancellationToken, Func<Task>? afterwards = null)
-        => await CreateTransaction(scope).ExecuteAsync<Success>(
+        => CreateTransaction(scope).ExecuteAsync<Success>(
             userId,
             TwoFactorErrors.UserNotFound,
             async (user, _) =>

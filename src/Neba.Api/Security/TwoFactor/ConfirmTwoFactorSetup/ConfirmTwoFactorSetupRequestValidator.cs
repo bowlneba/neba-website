@@ -16,8 +16,6 @@ internal sealed class ConfirmTwoFactorSetupRequestValidator : Validator<ConfirmT
             .WithMessage("Confirmation is required.");
 
         When(r => r.Confirmation is not null, () =>
-        {
-            RuleFor(r => r.Confirmation.Code).MustBeCode("ConfirmTwoFactorSetupRequest");
-        });
+            RuleFor(r => r.Confirmation.Code).MustBeCode("ConfirmTwoFactorSetupRequest"));
     }
 }

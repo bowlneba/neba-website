@@ -1,3 +1,4 @@
+import { Blob as NodeBlob } from 'node:buffer';
 import { describe, test, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import { initialize, REVOKE_DELAY_MILLISECONDS } from './RecoveryCodesPanel.razor.js';
 
@@ -24,13 +25,7 @@ async function click(root, id) {
 
 const status = (root) => root.querySelector('[data-status]').textContent;
 
-function readBlob(blob) {
-    return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.readAsText(blob);
-    });
-}
+const DomBlob = globalThis.Blob;
 
 describe('RecoveryCodesPanel', () => {
     let writeText;
@@ -40,9 +35,12 @@ describe('RecoveryCodesPanel', () => {
         Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
         URL.createObjectURL = jest.fn(() => 'blob:codes');
         URL.revokeObjectURL = jest.fn();
+        // jsdom's Blob has no text(); Node's does.
+        globalThis.Blob = NodeBlob;
     });
 
     afterEach(() => {
+        globalThis.Blob = DomBlob;
         jest.useRealTimers();
         jest.restoreAllMocks();
         document.body.innerHTML = '';
@@ -99,7 +97,7 @@ describe('RecoveryCodesPanel', () => {
         expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:codes');
 
         jest.useRealTimers();
-        await expect(readBlob(URL.createObjectURL.mock.calls[0][0])).resolves.toBe(`${CODES.join('\n')}\n`);
+        await expect(URL.createObjectURL.mock.calls[0][0].text()).resolves.toBe(`${CODES.join('\n')}\n`);
     });
 
     test('ignores other clicks', async () => {

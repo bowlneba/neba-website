@@ -15,15 +15,13 @@ internal sealed class GetTwoFactorStatusQueryHandler(UserManager<ApplicationUser
     {
         var user = await userManager.FindByIdAsync(query.UserId.ToString());
 
-        if (user is null)
-        {
-            return TwoFactorErrors.UserNotFound;
-        }
+        return user is null ? TwoFactorErrors.UserNotFound : await ReadStatusAsync(user);
+    }
 
-        return new TwoFactorStatusDto
+    private async Task<TwoFactorStatusDto> ReadStatusAsync(ApplicationUser user)
+        => new()
         {
             IsEnabled = user.TwoFactorEnabled,
             RecoveryCodesRemaining = user.TwoFactorEnabled ? await userManager.CountRecoveryCodesAsync(user) : 0
         };
-    }
 }

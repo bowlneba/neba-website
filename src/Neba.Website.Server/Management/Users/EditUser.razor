@@ -337,10 +337,7 @@
             return response;
         });
 
-        // No answer or a server error: the API saves the reset before it sends the notices, so read the user to see.
-        var isUnknown = result.IsError
-            && result.FirstError.Type == ErrorType.Failure
-            && (status is null || (int)status == 0 || (int)status >= 500);
+        var isUnknown = result.IsError && IsOutcomeUnknown(result.FirstError, status);
         bool? isStillOn = null;
 
         if (isUnknown)
@@ -357,22 +354,11 @@
 
         if (result.IsError && isStillOn != false)
         {
-            if (!isStillShown)
+            if (isStillShown)
             {
-                return;
+                _resetErrorMessage = DescribeResetFailure(result.FirstError, isUnknown && isStillOn is null);
             }
 
-            if (isUnknown && isStillOn is null)
-            {
-                _resetErrorMessage = "We couldn't confirm whether two-factor sign-in was reset. Reload this user to check.";
-                return;
-            }
-
-            // Only a refusal that came with a reason is repeated.
-            var reason = result.FirstError.Type is ErrorType.Validation or ErrorType.Conflict
-                ? result.FirstError.Description
-                : "Two-factor sign-in was not reset.";
-            _resetErrorMessage = reason + " Reload this user and try again.";
             return;
         }
 
@@ -386,6 +372,26 @@
         {
             _user = _user with { TwoFactorEnabled = false };
         }
+    }
+
+    // No answer or a server error: the API saves the reset before it sends the notices, so read the user to see.
+    private static bool IsOutcomeUnknown(Error error, HttpStatusCode? status)
+        => error.Type == ErrorType.Failure
+            && (status is null || (int)status == 0 || (int)status >= 500);
+
+    private static string DescribeResetFailure(Error error, bool isUnconfirmed)
+    {
+        if (isUnconfirmed)
+        {
+            return "We couldn't confirm whether two-factor sign-in was reset. Reload this user to check.";
+        }
+
+        // Only a refusal that came with a reason is repeated.
+        var reason = error.Type is ErrorType.Validation or ErrorType.Conflict
+            ? error.Description
+            : "Two-factor sign-in was not reset.";
+
+        return reason + " Reload this user and try again.";
     }
 
     // Takes the account as it is now, and drops the changes made to the old one.

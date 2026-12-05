@@ -261,14 +261,14 @@ public sealed class LoginCommandHandlerIntegrationTests(SecurityDbContextFixture
             .ShouldNotBeNull().AuthenticationMethods.ShouldBe(AuthenticationMethods.PasswordOnly);
     }
 
-    private static async Task<(ApplicationUser User, TwoFactorEnrollment Enrollment)> SeedTwoFactorUserAsync(IServiceScope scope)
+    private static Task<(ApplicationUser User, TwoFactorEnrollment Enrollment)> SeedTwoFactorUserAsync(IServiceScope scope)
     {
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         // For a two-factor user the password check reads the request, to look for a remembered device.
         scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>().Context
             = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
 
-        return await TwoFactorUserSeeder.SeedAsync(
+        return TwoFactorUserSeeder.SeedAsync(
             userManager, ApplicationUserFactory.Create(
                 userName: LoginRequestFactory.ValidEmail, email: LoginRequestFactory.ValidEmail, emailConfirmed: true));
     }

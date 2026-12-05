@@ -102,13 +102,6 @@ public sealed class TurnOffTwoFactorCommandHandlerIntegrationTests(SecurityDbCon
         (await Users(scope).AccessFailedAsync(user)).Succeeded.ShouldBeTrue();
     }
 
-    private async Task<bool> RedeemsAsync(Ulid userId, string recoveryCode)
-    {
-        using var scope = fixture.CreateScope();
-        var user = (await Users(scope).FindByIdAsync(userId.ToString()))!;
-        return (await Users(scope).RedeemTwoFactorRecoveryCodeAsync(user, recoveryCode)).Succeeded;
-    }
-
     private async Task<(string? Key, string? Codes, string? UsedCodes)> StoredTokensAsync(Ulid userId)
     {
         using var scope = fixture.CreateScope();

@@ -17,6 +17,8 @@ internal static class RateLimitingConfiguration
     internal const string BowlerSearchPolicy = "bowler-search";
     internal const string TwoFactorSignInPolicy = "two-factor-sign-in";
 
+    private const string UnknownIp = "unknown";
+
     extension(IServiceCollection services)
     {
         internal void AddRateLimiting(IConfiguration config)
@@ -91,7 +93,7 @@ internal static class RateLimitingConfiguration
                 {
                     // RemoteIpAddress is the visitor's address once the website forwards X-Forwarded-For
                     // (UseForwardedHeaders rewrites it).
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
 
                     return RateLimitPartition.GetFixedWindowLimiter($"password-recovery:{ip}",
                         _ => new FixedWindowRateLimiterOptions
@@ -104,7 +106,7 @@ internal static class RateLimitingConfiguration
 
                 options.AddPolicy(TwoFactorSignInPolicy, context =>
                 {
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
 
                     return RateLimitPartition.GetFixedWindowLimiter($"two-factor-sign-in:{ip}",
                         _ => new FixedWindowRateLimiterOptions
@@ -134,7 +136,7 @@ internal static class RateLimitingConfiguration
                             });
                     }
 
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
 
                     return RateLimitPartition.GetFixedWindowLimiter($"bowler-search:{ip}",
                         _ => new FixedWindowRateLimiterOptions
@@ -167,7 +169,7 @@ internal static class RateLimitingConfiguration
                             });
                     }
 
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
 
                     return RateLimitPartition.GetFixedWindowLimiter($"ip:{ip}",
                         _ => new FixedWindowRateLimiterOptions

@@ -16,8 +16,6 @@ internal sealed class StartTwoFactorSetupRequestValidator : Validator<StartTwoFa
             .WithMessage("Setup is required.");
 
         When(r => r.Setup is not null, () =>
-        {
-            RuleFor(r => r.Setup.Password).MustBePassword("StartTwoFactorSetupRequest");
-        });
+            RuleFor(r => r.Setup.Password).MustBePassword("StartTwoFactorSetupRequest"));
     }
 }

@@ -40,7 +40,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldReturn401_WhenThereIsNoToken()
     {
         // Arrange
-        string? token = null;
+        const string? token = null;
 
         // Act
         var status = await GetStatusAsync(token);

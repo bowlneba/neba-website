@@ -1,21 +1,21 @@
 <Query Kind="Program">
   <Connection>
-    <ID>e34b0eb3-dca3-44a7-a425-2099814c6c2d</ID>
+    <ID>1fc48aec-40be-4c6b-a8e7-a5b7f0248ee4</ID>
     <NamingServiceVersion>3</NamingServiceVersion>
     <Persist>true</Persist>
     <Driver Assembly="(internal)" PublicKeyToken="no-strong-name">LINQPad.Drivers.EFCore.DynamicDriver</Driver>
     <AllowDateOnlyTimeOnly>true</AllowDateOnlyTimeOnly>
     <SqlSecurity>true</SqlSecurity>
-    <Server>localhost</Server>
-    <UserName>postgres</UserName>
-    <DisplayName>neba-website (localhost)</DisplayName>
+    <UserName>nebaadmin</UserName>
     <Database>bowlneba</Database>
+    <Server>postgres-j7jlg5nmk67ym.postgres.database.azure.com</Server>
+    <DisplayName>neba-website</DisplayName>
+    <IsProduction>true</IsProduction>
     <DriverData>
       <EncryptSqlTraffic>True</EncryptSqlTraffic>
+      <MapSQLiteDecimals>true</MapSQLiteDecimals>
       <PreserveNumeric1>True</PreserveNumeric1>
       <EFProvider>Npgsql.EntityFrameworkCore.PostgreSQL</EFProvider>
-      <ExtraCxOptions>Include Error Detail=true;</ExtraCxOptions>
-      <Port>19630</Port>
     </DriverData>
   </Connection>
   <NuGetReference>Microsoft.Data.SqlClient</NuGetReference>
@@ -43,7 +43,7 @@
 // Run only after steps 1 to 4 of docs/plans/series-points-list.md#the-pre-2026-load.
 // The calculations are copies of SurvivorComputation.cs and PlacementComputation.cs in src/Neba.Api/Features/Series/Domain.
 
-string _seriesId = "01M8HMC29KFJSBMHEJ8CG74M3E";     // series.domain_id, the id in the website URL. Blank prompts for it.
+string _seriesId = "01M938W77YHZFC7D7D3F4ZJ675";     // series.domain_id, the id in the website URL. Blank prompts for it.
 bool _commit = false;      // false: check and dump only
 bool _resetOfficial = false;     // true: allow Official stages to go back to Computed
 

@@ -245,7 +245,7 @@ public sealed class EncryptionConfigurationTests
     }
 
     [Fact(DisplayName = "Both keys should resolve their own encryptor and hasher")]
-    public async Task AddEncryption_ShouldResolveBothKeys_WhenSettingsAreComplete()
+    public Task AddEncryption_ShouldResolveBothKeys_WhenSettingsAreComplete()
     {
         // Arrange
         var app = Build("Production", ProductionSettings());
@@ -258,7 +258,7 @@ public sealed class EncryptionConfigurationTests
         encryptor.ShouldNotBeNull();
         hasher.ShouldNotBeNull();
         app.Services.GetRequiredService<IEncryptor<BowlerPii>>().ShouldNotBeNull();
-        await app.StopAsync(TestContext.Current.CancellationToken);
+        return app.StopAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact(DisplayName = "The local settings committed in the repo should load and work")]

@@ -65,11 +65,11 @@ function resetUsers(userId: string | null): void {
 resetUsers(null);
 
 // Staff users in MOCK_USERS whose two-factor sign-in is on, until a reset.
-const STAFF_WITH_TWO_FACTOR = ['01JX0000000000000000000499', '01JX0000000000000000000498'];
+const STAFF_WITH_TWO_FACTOR = new Set(['01JX0000000000000000000499', '01JX0000000000000000000498']);
 const resetStaff = new Set<string>();
 
 export function mockStaffTwoFactorEnabled(userId: string): boolean {
-  return STAFF_WITH_TWO_FACTOR.includes(userId) && !resetStaff.has(userId);
+  return STAFF_WITH_TWO_FACTOR.has(userId) && !resetStaff.has(userId);
 }
 
 const PASSWORD_ONLY = ['pwd'];

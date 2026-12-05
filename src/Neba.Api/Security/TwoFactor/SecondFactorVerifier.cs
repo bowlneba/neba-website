@@ -17,12 +17,12 @@ internal sealed class SecondFactorVerifier(
     {
         var check = await signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
 
-        if (check.IsLockedOut)
+        return check switch
         {
-            return TwoFactorErrors.LockedOut;
-        }
-
-        return check.Succeeded ? Result.Success : TwoFactorErrors.IncorrectPassword;
+            { IsLockedOut: true } => TwoFactorErrors.LockedOut,
+            { Succeeded: true } => Result.Success,
+            _ => TwoFactorErrors.IncorrectPassword
+        };
     }
 
     public async Task<ErrorOr<Success>> VerifyCodeAsync(ApplicationUser user, string code, bool isRecoveryCode)
