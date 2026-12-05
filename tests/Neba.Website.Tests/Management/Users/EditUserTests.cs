@@ -170,7 +170,7 @@ public sealed class EditUserTests : IDisposable
     }
 
     [Theory(DisplayName = "Should say why two-factor sign-in can't be reset, and open nothing")]
-    [InlineData(CallerUserId, "Journalist", true, "You can't reset your own two-factor sign-in. Use Two-Factor Sign-In in the account menu.", TestDisplayName = "Own account")]
+    [InlineData(CallerUserId, "Journalist", true, "You can't reset your own two-factor sign-in. Use My Account in the account menu.", TestDisplayName = "Own account")]
     [InlineData(TargetUserId, "Admin", true, "Only an Admin can reset an Admin's two-factor sign-in.", TestDisplayName = "Admin, by someone who is not")]
     [InlineData(TargetUserId, "Journalist", false, "Two-factor sign-in is off.", TestDisplayName = "Off")]
     public async Task Reset_ShouldBeBlocked(string userId, string role, bool enabled, string reason)

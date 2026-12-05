@@ -92,10 +92,23 @@ test.describe('Two-Factor Sign-In page', () => {
     await page.waitForSelector('.account-menu');
 
     await page.getByRole('button', { name: 'Account menu' }).hover();
-    await page.getByRole('link', { name: 'Two-Factor Sign-In' }).click();
+    await page.getByRole('link', { name: 'My Account' }).click();
+    await expect(page).toHaveTitle('My Account - BowlNEBA');
+    await page.getByRole('link', { name: 'Set up two-factor' }).click();
 
-    await expect(page).toHaveURL(PAGE_URL);
     await expect(page).toHaveTitle('Two-Factor Sign-In - BowlNEBA');
+    await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+  });
+
+  test('Change Password is reachable from My Account', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await signInWithPassword(page, twoFactorUser('off', testInfo).email);
+    await page.goto('/account');
+
+    await page.getByRole('link', { name: 'Change password' }).click();
+
+    await expect(page).toHaveURL(/\/account\/change-password$/);
+    await expect(page.getByRole('heading', { name: 'Change Password' })).toBeVisible();
   });
 
   test('shows the QR code and the key to copy, and fits a phone', async ({ page, browserName }, testInfo) => {

@@ -38,17 +38,6 @@ test.describe('Change Password page (authenticated)', () => {
     return submit;
   }
 
-  test('is reachable from the account menu', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForSelector('.account-menu');
-
-    await page.getByRole('button', { name: 'Account menu' }).hover();
-    await page.getByRole('link', { name: 'Change Password' }).click();
-
-    await expect(page).toHaveURL(/\/account\/change-password$/);
-    await expect(page.getByRole('heading', { name: 'Change Password' })).toBeVisible();
-  });
-
   test('changes the password and stays signed in', async ({ page }) => {
     const submit = await fillForm(page, 'OldPassw0rd!', 'NewPassw0rd!');
     await submit.click();

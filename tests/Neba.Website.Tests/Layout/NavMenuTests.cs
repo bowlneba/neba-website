@@ -326,7 +326,7 @@ public sealed class NavMenuTests : IDisposable
         // Assert
         cut.FindAll(".nav-phone-only a")
             .Select(link => link.GetAttribute("href"))
-            .ShouldBe(["/account/two-factor", "/account/change-password", "/account/logout"]);
+            .ShouldBe(["/account", "/account/logout"]);
     }
 
     [Fact(DisplayName = "Should offer no account links when the user is not signed in")]
