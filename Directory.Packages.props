@@ -7,7 +7,7 @@
     <PackageVersion Include="Ardalis.SmartEnum" Version="9.0.0" />
     <PackageVersion Include="Ardalis.SmartEnum.EFCore" Version="9.0.0" />
     <PackageVersion Include="Ardalis.SmartEnum.SystemTextJson" Version="9.0.0" />
-    <PackageVersion Include="Aspire.Azure.Data.Tables" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Azure.Data.Tables" Version="17.0.1" />
     <PackageVersion Include="Aspire.Azure.Npgsql" Version="17.0.0" />
     <!-- No stable 17.0.0 yet: NuGet has only 17.0.0-preview.1.26567.5 (checked 2026-11-22). Move to 17.0.0 when it ships. -->
     <PackageVersion Include="Aspire.Azure.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
