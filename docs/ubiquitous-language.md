@@ -2727,7 +2727,7 @@ Not the Vincent Hall Memorial Series (formerly the Paul Forry Memorial Cup). Cup
 
 ### Application User
 
-**Definition**: An ASP.NET Identity account used to authenticate against the NEBA API — admin/staff login, not a public Bowler profile. Separate bounded context from `Bowlers`; the optional `UsbcId` is a typed link to a bowler's USBC number, not a foreign key to the `Bowler` aggregate.
+**Definition**: An ASP.NET Identity account used to authenticate against the NEBA API — admin/staff login, not a public Bowler profile. Separate bounded context from `Bowlers`; the optional `UsbcId` is a typed link to a bowler's USBC number, not a foreign key to the `Bowler` aggregate. An Application User may turn on Two-Factor Sign-In.
 
 **In Code**:
 
@@ -2770,18 +2770,98 @@ Not the Vincent Hall Memorial Series (formerly the Paul Forry Memorial Cup). Cup
 
 - Namespace: `Neba.Api.Security.Domain`
 - Type: `TokenPair` (record: `AccessToken`, `RefreshToken`, `ExpiresAt`)
+- The access token carries the session's Authentication Methods
 
 ---
 
 ### Stored Refresh Token
 
-**Definition**: The server-side record of an issued refresh token, kept via ASP.NET Identity's authentication token store. Holds a SHA-256 hash of the raw token (never the raw value) plus the issue time, so validity can be checked without retaining the secret itself. One stored token per user — issuing a new one overwrites the previous, which is how rotation is enforced (see `RefreshTokenStore`).
+**Definition**: The server-side record of a user's refresh tokens, kept via ASP.NET Identity's authentication token store. Holds SHA-256 hashes of the raw tokens (never the raw values), the issue time and the session's Authentication Methods. One record per user: a new sign-in overwrites it, and a refresh rotates the token within it (see `RefreshTokenStore`).
 
 **In Code**:
 
 - Namespace: `Neba.Api.Security.Domain`
-- Type: `StoredRefreshToken` (record: `Hash`, `IssuedAt`)
+- Type: `StoredRefreshToken` (record: `Slots`, `IssuedAt`, `AuthenticationMethods`)
 - Helper: `RefreshTokenStore` (centralizes the Identity token-provider/name pair and store/retrieve/remove operations)
+
+---
+
+### Two-Factor Sign-In
+
+**Definition**: An optional second step at sign-in. After the password, the user enters a code from an authenticator app, or a Recovery Code. Each user turns it on and off for their own account.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Security.TwoFactor`
+- Flag: `ApplicationUser.TwoFactorEnabled`
+
+---
+
+### Authenticator Key
+
+**Definition**: The secret shared between a user's account and their authenticator app, from which both work out the six-digit code. Stored encrypted. It is pending until the user confirms it with a code.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Security.Domain`
+- Token names: `TwoFactorTokens`
+
+---
+
+### Recovery Code
+
+**Definition**: A single-use code that stands in for the authenticator app. Ten are issued when Two-Factor Sign-In is turned on, shown once and stored only as hashes. Issuing new ones makes the old ones useless.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Security.TwoFactor`
+- Check: `SecondFactorVerifier`
+
+---
+
+### Sign-In Challenge
+
+**Definition**: Proof that the password step succeeded, handed to the caller in place of a Token Pair. Lasts five minutes, works once and is never stored.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Security`
+- Type: `SignInChallengeTokenProvider`
+
+---
+
+### Authentication Methods
+
+**Definition**: How the current session signed in: `pwd` (password), `otp` (one-time code) and `mfa` (more than one factor). Carried in the access token as `amr` claims and kept with the Stored Refresh Token.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Contracts.Security`
+- Type: `AuthenticationMethods`
+- Rule: `SessionAuthenticationMethods` (`Neba.Api.Security.Domain`)
+
+---
+
+### Two-Factor Session
+
+**Definition**: A session whose Authentication Methods include `mfa`. A recovery-code sign-in counts. Turning Two-Factor Sign-In on does not make the current session one.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Contracts.Security`
+- Check: `ClaimsPrincipal.SignedInWithTwoFactor`
+- Policy: `MfaPermission:{value}`
+
+---
+
+### Two-Factor Reset
+
+**Definition**: A staff action that removes another user's Authenticator Key and Recovery Codes, turns Two-Factor Sign-In off and ends their refresh token. Only an Admin may reset an Admin. No one resets their own account this way.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Security.TwoFactor.ResetTwoFactor`
+- Type: `ResetTwoFactorCommand`
 
 ---
 

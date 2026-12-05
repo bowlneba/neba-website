@@ -211,7 +211,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 14. Let a user turn two-factor off
 - [x] 15. Show whether a user has two-factor on
 - [x] 16. Let staff reset a user's two-factor
-- [ ] 17. Document the two-factor policy and terms
+- [x] 17. Document the two-factor policy and terms
 - [ ] 18. Stop retrying security writes from the website
 - [ ] 19. Redact security response bodies
 - [ ] 20. Send login calls without the signed-in token
