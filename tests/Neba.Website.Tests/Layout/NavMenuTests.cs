@@ -313,4 +313,32 @@ public sealed class NavMenuTests : IDisposable
         // Assert
         cut.FindAll(".nav-phone-only a[href='/management'][data-enhance-nav=false]").Count.ShouldBe(expected);
     }
+
+    [Fact(DisplayName = "Should offer the account links on a phone when the user is signed in")]
+    public void Render_ShouldOfferAccountLinks_WhenUserIsSignedIn()
+    {
+        // Arrange
+        _authContext.SetAuthorized("member@bowlneba.com");
+
+        // Act
+        var cut = _ctx.Render<NavMenu>();
+
+        // Assert
+        cut.FindAll(".nav-phone-only a")
+            .Select(link => link.GetAttribute("href"))
+            .ShouldBe(["/account/two-factor", "/account/change-password", "/account/logout"]);
+    }
+
+    [Fact(DisplayName = "Should offer no account links when the user is not signed in")]
+    public void Render_ShouldOfferNoAccountLinks_WhenUserIsNotSignedIn()
+    {
+        // Arrange
+        _authContext.SetNotAuthorized();
+
+        // Act
+        var cut = _ctx.Render<NavMenu>();
+
+        // Assert
+        cut.FindAll(".nav-phone-only a").ShouldBeEmpty();
+    }
 }

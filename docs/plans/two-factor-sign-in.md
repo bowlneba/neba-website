@@ -224,7 +224,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 27. Let Admins open an Admin's record
 - [x] 28. Add the notice for actions that need two-factor
 - [x] 29. Add two-factor help pages
-- [ ] 30. Add account links to the phone menu
+- [x] 30. Add account links to the phone menu
 
 ## Phase 1: API
 
@@ -10623,6 +10623,7 @@ Per commit: `dotnet test --project tests/Neba.Website.Tests` for the touched com
 - Turn off with a failed cookie write shows the same warning and "Log in again" link as confirm.
 - New codes with an unknown outcome: "Your new codes may not have been received. Make new recovery codes again."
 - bUnit cannot tell which of two submit buttons posted, so the mode switch and Enter are browser tests.
+- `TwoFactorPhoneMenu.spec.ts` and the account menu test sign in through the login page: after `__test/login`, which sets no tokens, the two-factor page's first call signs the user out.
 - A 401 sends the person to sign-out by navigation, so while a field on the two-factor page is filled the unsaved-changes prompt shows first, as on other guarded pages.
 
 ### Code: Phase 2 shared test pieces and existing-test changes

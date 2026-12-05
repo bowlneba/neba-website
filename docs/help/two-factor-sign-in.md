@@ -2,6 +2,8 @@
 
 Adds a code from an authenticator app to your password. Someone who learns your password still can't sign in. You can also make new recovery codes or turn two-factor sign-in off.
 
+Anyone with an account can turn this on. Open **Two-Factor Sign-In** from the account menu in the top-right corner, or on a phone from the menu button at the top.
+
 ## Prerequisites
 
 You need to be logged in. Every account can do this and no permission is needed. It is enforced through the `Authenticated` policy, see [`docs/policies/README.md`](../policies/README.md). You can only change your own account. You also need an authenticator app on your phone or computer.

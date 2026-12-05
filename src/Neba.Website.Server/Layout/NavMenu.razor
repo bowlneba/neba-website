@@ -87,7 +87,20 @@
                                     Centers
                                 </NavLink>
                             </li>
-                            @* The phone layout hides the banner, and the account menu with it, so this is the way in there. *@
+                            @* The phone layout hides the banner, and the account menu with it, so these links are the way in there. *@
+                            <AuthorizeView>
+                                <Authorized>
+                                    <li class="neba-nav-item nav-phone-only">
+                                        <a class="neba-nav-link" href="/account/two-factor" data-enhance-nav="false">Two-Factor Sign-In</a>
+                                    </li>
+                                    <li class="neba-nav-item nav-phone-only">
+                                        <a class="neba-nav-link" href="/account/change-password" data-enhance-nav="false">Change Password</a>
+                                    </li>
+                                    <li class="neba-nav-item nav-phone-only">
+                                        <a class="neba-nav-link" href="/account/logout" data-enhance-nav="false">Logout</a>
+                                    </li>
+                                </Authorized>
+                            </AuthorizeView>
                             <AuthorizeView Policy="@ManagementPortal.AccessPolicy">
                                 <Authorized>
                                     <li class="neba-nav-item nav-phone-only">

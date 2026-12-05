@@ -8,7 +8,7 @@ You need to be logged in. Every account can do this and no permission is needed.
 
 ## Steps
 
-1. Click the account icon in the top-right corner to open the account menu, then click **Change Password**.
+1. Click the account icon in the top-right corner to open the account menu, then click **Change Password**. On a phone, open the menu button at the top and tap **Change Password**.
 
    ![Account menu open with the Change Password link visible](images/change-password/account-menu.png)
 
