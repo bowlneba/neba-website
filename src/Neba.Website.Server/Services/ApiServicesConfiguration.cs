@@ -43,7 +43,7 @@ internal static class ApiServicesConfiguration
         // ApiException/ApiExceptionBase carry the live request (Authorization header) and response
         // (Set-Cookie header, body) — logging/OTel export can serialize these via reflection, so scrub
         // them before the exception propagates to ApiExecutor's logging/telemetry path. Bodies from address
-        // paths go too, so no address reaches a log or trace.
+        // and security paths go too, so no address, token or recovery code reaches a log or trace.
         MaxExceptionContentLength = 2048,
         ExceptionRedactor = exception =>
         {
@@ -53,7 +53,7 @@ internal static class ApiServicesConfiguration
             {
                 apiException.Headers.Remove("Set-Cookie");
 
-                if (CarriesAddresses(apiException.RequestMessage.RequestUri) && !IsClientProblem(apiException))
+                if (CarriesPrivateData(apiException.RequestMessage.RequestUri) && !IsClientProblem(apiException))
                 {
                     ClearBody(apiException);
                 }
@@ -61,8 +61,9 @@ internal static class ApiServicesConfiguration
         }
     };
 
-    // Responses from these paths can hold addresses. The public /bowling-centers list is not one of them.
-    private static bool CarriesAddresses(Uri? uri)
+    // Responses from these paths can hold addresses, tokens or recovery codes. The public /bowling-centers list is
+    // not one of them.
+    private static bool CarriesPrivateData(Uri? uri)
     {
         if (uri is null)
         {
@@ -71,7 +72,8 @@ internal static class ApiServicesConfiguration
 
         var path = uri.AbsolutePath;
 
-        return path.Equals("/bowlers", StringComparison.OrdinalIgnoreCase)
+        return path.StartsWith("/security/", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/bowlers", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/bowlers/", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/address-lookups", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/bowling-centers/records", StringComparison.OrdinalIgnoreCase)
@@ -79,7 +81,7 @@ internal static class ApiServicesConfiguration
                 && path.EndsWith("/address", StringComparison.OrdinalIgnoreCase));
     }
 
-    // ApiExecutor reads these for the reason of a 422 or 409, and the API's messages never repeat an address.
+    // ApiExecutor reads these for the reason of a 422 or 409, and the API's messages never repeat the private value.
     private static bool IsClientProblem(ApiException exception)
         => (int)exception.StatusCode is >= 400 and < 500
             && string.Equals(

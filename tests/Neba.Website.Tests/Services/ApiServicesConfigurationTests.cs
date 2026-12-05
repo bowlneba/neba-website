@@ -198,7 +198,7 @@ public sealed class ApiServicesConfigurationTests
         return exception;
     }
 
-    [Theory(DisplayName = "A failed response from an address path should lose its body")]
+    [Theory(DisplayName = "A failed response from an address or security path should lose its body")]
     [InlineData("/bowlers?name=pell", TestDisplayName = "Bowler search")]
     [InlineData("/bowlers/addresses", TestDisplayName = "Bowler address list")]
     [InlineData("/bowlers/01JSTX1234567890ABCDEFGHJK/address", TestDisplayName = "Bowler address")]
@@ -206,7 +206,13 @@ public sealed class ApiServicesConfigurationTests
     [InlineData("/bowling-centers/records", TestDisplayName = "Center records")]
     [InlineData("/bowling-centers/records/12345", TestDisplayName = "Center record")]
     [InlineData("/bowling-centers/12345/address", TestDisplayName = "Center address")]
-    public async Task ExceptionRedactor_ShouldClearBody_ForAddressPaths(string path)
+    [InlineData("/security/login", TestDisplayName = "Login")]
+    [InlineData("/security/login/two-factor", TestDisplayName = "Code step")]
+    [InlineData("/security/me/two-factor", TestDisplayName = "Own two-factor")]
+    [InlineData("/security/me/two-factor/authenticator-key", TestDisplayName = "Authenticator key")]
+    [InlineData("/security/me/two-factor/recovery-codes", TestDisplayName = "Recovery codes")]
+    [InlineData("/security/refresh", TestDisplayName = "Refresh")]
+    public async Task ExceptionRedactor_ShouldClearBody_ForPrivateDataPaths(string path)
     {
         // Arrange
 
@@ -220,6 +226,8 @@ public sealed class ApiServicesConfigurationTests
     }
 
     [Theory(DisplayName = "A refusal in problem details, and any other client's response, should keep its body")]
+    [InlineData("/security/me/two-factor", HttpStatusCode.Conflict, TestDisplayName = "409 on two-factor")]
+    [InlineData("/security/login/two-factor", HttpStatusCode.UnprocessableEntity, TestDisplayName = "422 on the code step")]
     [InlineData("/bowlers/01JSTX1234567890ABCDEFGHJK/address", HttpStatusCode.UnprocessableEntity, TestDisplayName = "422 on a bowler")]
     [InlineData("/bowling-centers/12345/address", HttpStatusCode.Conflict, TestDisplayName = "409 on a center")]
     [InlineData("/documents/bylaws", HttpStatusCode.InternalServerError, TestDisplayName = "Documents")]
