@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.Contracts.Security.TurnOffTwoFactor;
 using Neba.Api.Contracts.Security.ReplaceRecoveryCodes;
 using Neba.Api.Email;
 using Neba.Api.Contracts.Security.StartTwoFactorSetup;
@@ -169,5 +170,36 @@ public sealed class TwoFactorSelfServiceEndpointIntegrationTests(SecurityDbConte
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         body.ShouldNotBeNull().RecoveryCodes.Count.ShouldBe(10);
+    }
+
+    [Fact(DisplayName = "Turning two-factor off should take a DELETE with a body, then answer 204 once off")]
+    public async Task TurnOff_ShouldBindTheDeleteBody()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        _emailSender
+            .Setup(s => s.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None))
+            .Returns(Task.CompletedTask);
+        ApplicationUser user;
+        TwoFactorEnrollment enrollment;
+        await using (var scope = _host.App.Services.CreateAsyncScope())
+        {
+            (user, enrollment) = await TwoFactorUserSeeder.SeedAsync(
+                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+        }
+
+        var accessToken = TestAccessTokenFactory.Create(userId: user.Id);
+        var request = TurnOffTwoFactorRequestFactory.Create(code: AuthenticatorCodeFactory.Create(enrollment.SharedKey));
+
+        // Act
+        using var first = await SendAsync(HttpMethod.Delete, "/security/me/two-factor", accessToken, request, ct);
+        var body = await first.Content.ReadFromJsonAsync<TurnOffTwoFactorResponse>(ct);
+        using var second = await SendAsync(HttpMethod.Delete, "/security/me/two-factor", accessToken, request, ct);
+
+        // Assert
+        first.StatusCode.ShouldBe(HttpStatusCode.OK);
+        first.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        body.ShouldNotBeNull().AccessToken.ShouldNotBeNullOrEmpty();
+        second.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 }

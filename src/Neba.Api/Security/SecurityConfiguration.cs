@@ -174,6 +174,7 @@ internal static class SecurityConfiguration
             builder.Services.AddScoped<LockedUserTransaction>();
             builder.Services.AddScoped<SecondFactorVerifier>();
             builder.Services.AddScoped<SessionStarter>();
+            builder.Services.AddScoped<TwoFactorRemover>();
             builder.Services.AddScoped<TwoFactorNotifier>();
 
             var websiteSettings = ReadWebsiteSettings(builder.Configuration);

@@ -15,6 +15,7 @@ using Neba.Api.Contracts.Security.ResetPassword;
 using Neba.Api.Contracts.Security.SetPasswordFromToken;
 using Neba.Api.Contracts.Security.SignInWithTwoFactor;
 using Neba.Api.Contracts.Security.StartTwoFactorSetup;
+using Neba.Api.Contracts.Security.TurnOffTwoFactor;
 using Neba.Api.Contracts.Security.UpdateUser;
 
 using Refit;
@@ -47,6 +48,10 @@ public interface ISecurityApi
     /// <summary>Replaces the current user's recovery codes and returns a new token pair.</summary>
     [Post("/security/me/two-factor/recovery-codes")]
     Task<IApiResponse<ReplaceRecoveryCodesResponse>> ReplaceRecoveryCodesAsync([Body] ReplaceRecoveryCodesRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Turns two-factor sign-in off. Returns a new token pair, or 204 with no body when already off.</summary>
+    [Delete("/security/me/two-factor")]
+    Task<IApiResponse<TurnOffTwoFactorResponse>> TurnOffTwoFactorAsync([Body] TurnOffTwoFactorRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Exchanges a valid refresh token for a new token pair.</summary>
     [Post("/security/refresh")]
