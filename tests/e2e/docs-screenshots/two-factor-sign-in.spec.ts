@@ -34,7 +34,7 @@ test.describe('two-factor-sign-in help screenshots', () => {
     await page.screenshot({ path: path.join(outDir, 'off.png') });
 
     await page.getByRole('button', { name: 'Account menu' }).hover();
-    await expect(page.getByRole('link', { name: 'Two-Factor Sign-In' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'My Account' })).toBeVisible();
     await waitForDropdownAnimation(page);
     await page.screenshot({ path: path.join(outDir, 'account-menu.png') });
     await page.mouse.move(0, 500);

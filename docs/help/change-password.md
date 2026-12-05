@@ -8,9 +8,13 @@ You need to be logged in. Every account can do this and no permission is needed.
 
 ## Steps
 
-1. Click the account icon in the top-right corner to open the account menu, then click **Change Password**. On a phone, open the menu button at the top and tap **Change Password**.
+1. Click the account icon in the top-right corner to open the account menu, then click **My Account**. On a phone, open the menu button at the top and tap **My Account**.
 
-   ![Account menu open with the Change Password link visible](images/change-password/account-menu.png)
+   ![Account menu open with the My Account link visible](images/change-password/account-menu.png)
+
+   **My Account** shows your email, your roles and whether two-factor sign-in is on. Click **Change password**.
+
+   ![My Account with the Change password button](images/change-password/my-account.png)
 
 2. Fill in:
    - **Current Password**: the password you use now.
@@ -57,7 +61,7 @@ If you've typed anything and try to leave the page before submitting, you're ask
 
 | What you see | What it means |
 | --- | --- |
-| No **Change Password** item in the account menu | You aren't logged in. Log in first. |
+| No **My Account** item in the account menu | You aren't logged in. Log in first. |
 | The **Change password** button is greyed out | A field is empty, the new passwords don't match, or the new password is the same as the current one. |
 | "Current password is incorrect." | The current password was mistyped. After 5 wrong tries the account locks for 5 minutes. |
 | "Too many incorrect attempts. Try again in a few minutes." | The account is locked. Wait 5 minutes, or use [Reset a Forgotten Password](forgot-password.md). |

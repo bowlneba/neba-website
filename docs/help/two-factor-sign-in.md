@@ -2,7 +2,7 @@
 
 Adds a code from an authenticator app to your password. Someone who learns your password still can't sign in. You can also make new recovery codes or turn two-factor sign-in off.
 
-Anyone with an account can turn this on. Open **Two-Factor Sign-In** from the account menu in the top-right corner, or on a phone from the menu button at the top.
+Anyone with an account can turn this on. Open **My Account** from the account menu in the top-right corner, or on a phone from the menu button at the top.
 
 ## Prerequisites
 
@@ -10,11 +10,11 @@ You need to be logged in. Every account can do this and no permission is needed.
 
 ## Turn it on
 
-1. Click the account icon in the top-right corner, then click **Two-Factor Sign-In**.
+1. Click the account icon in the top-right corner, then click **My Account**.
 
-   ![Account menu with Two-Factor Sign-In](images/two-factor-sign-in/account-menu.png)
+   ![Account menu with My Account](images/two-factor-sign-in/account-menu.png)
 
-2. Click **Turn on**.
+2. Click **Set up two-factor**. If you open the **Two-Factor Sign-In** page another way, click **Turn on**.
 
    ![Two-factor sign-in off, with the Turn on button](images/two-factor-sign-in/off.png)
 
@@ -40,7 +40,7 @@ Each recovery code signs you in once. The page shows how many you have left.
 
 ![Two-factor sign-in on, with recovery codes left and Turn off](images/two-factor-sign-in/status.png)
 
-1. Open **Two-Factor Sign-In** and click **New codes**.
+1. Open **My Account**, click **Recovery codes**, then click **New codes**.
 2. Enter your password and a code from your app. To use a recovery code instead, click **Use a recovery code instead**.
 3. Click **Make new codes**, save the new codes, tick **I have saved these codes**, and click **Done**.
 
@@ -48,7 +48,7 @@ Your old codes stop working.
 
 ## Turn it off
 
-1. Open **Two-Factor Sign-In** and click **Turn off**.
+1. Open **My Account** and click **Turn off two-factor**.
 2. Enter your password and a code from your app or a recovery code.
 3. Click **Turn off two-factor sign-in**.
 
