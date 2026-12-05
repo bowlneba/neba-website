@@ -216,7 +216,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 19. Redact security response bodies
 - [x] 20. Send login calls without the signed-in token
 - [x] 21. Share the session replacement step
-- [ ] 22. Add the code step to the login page
+- [x] 22. Add the code step to the login page
 - [ ] 23. Add the recovery codes panel
 - [ ] 24. Add the Two-Factor Sign-In page
 - [ ] 25. Show two-factor status on Edit User
@@ -11396,9 +11396,9 @@ From commit 21 on, also run the touched Playwright specs. Run Jest in a `node:24
 | 19 | Redact security response bodies | Redactor hunk in `ApiServicesConfiguration.cs`; `ApiServicesConfigurationTests` | Bodies now carry keys and recovery codes | `Neba.Website.Tests` |
 | 20 | Send login calls without the signed-in token | `BearerTokenHandler.cs`; tests | A 401 would resend and count a password twice | `Neba.Website.Tests` |
 | 21 | Share the session replacement step | `SessionReplacement.cs` and registration, `ChangePassword.razor`, `ChangePasswordTests`, `SessionReplacementTests` | The new page replaces tokens the same way | `Neba.Website.Tests`; `ChangePassword.spec.ts` |
-| 22 | Add the code step to the login page | `Login.razor`, `TwoFactorFormModel.cs`, `LoginTests`; login routes and `mockJwt` in the mock; `fixtures/two-factor-sign-in.ts`, `LoginTwoFactor.spec.ts` | Replaces the fail-closed message from commit 10 | `Neba.Website.Tests`; `LoginTwoFactor.spec.ts` |
+| 22 | Add the code step to the login page | `Login.razor`, `TwoFactorFormModel.cs`, `LoginTests`; `neba_theme.css` (the login step uses its classes); login routes (`mock-two-factor.ts`) and `mockJwt` in the mock; `fixtures/two-factor-sign-in.ts`, `LoginTwoFactor.spec.ts` | Replaces the fail-closed message from commit 10 | `Neba.Website.Tests`; `LoginTwoFactor.spec.ts` |
 | 23 | Add the recovery codes panel | `RecoveryCodesPanel.razor`, `.css`, `.js`, `.tests.js`; bUnit tests | Used by both turning on and new codes | `Neba.Website.Tests`; Jest |
-| 24 | Add the Two-Factor Sign-In page | `TwoFactorSettings.razor` and `.css`, `TwoFactorSetup.razor` and `.css`, `TwoFactorProofForm.razor`, `AccountMenu.razor`, `Directory.Packages.props`, `.csproj`, `neba_theme.css`; `TwoFactorPageHost`, page, setup, proof-form and menu tests; two-factor routes in `mock-two-factor.ts`; `TwoFactor.spec.ts`, `AccountMenu.spec.ts` | One page with four tasks. One commit because the page file holds all four | `Neba.Website.Tests`; both specs |
+| 24 | Add the Two-Factor Sign-In page | `TwoFactorSettings.razor` and `.css`, `TwoFactorSetup.razor` and `.css`, `TwoFactorProofForm.razor`, `AccountMenu.razor`, `Directory.Packages.props`, `.csproj`; `TwoFactorPageHost`, page, setup, proof-form and menu tests; own two-factor routes in `mock-two-factor.ts`; `TwoFactor.spec.ts`, `AccountMenu.spec.ts` | One page with four tasks. One commit because the page file holds all four | `Neba.Website.Tests`; both specs |
 | 25 | Show two-factor status on Edit User | Status hunks in `EditUser.razor` and `.css`; tests and spec | Read before reset | `EditUserTests`; `EditUser.spec.ts` |
 | 26 | Let staff reset two-factor from Edit User | Reset hunks in `EditUser.razor` and `.css`; reset route and hook in the mock; tests and spec | Screen for commit 16 | `EditUserTests`; `EditUser.spec.ts` |
 | 27 | Let Admins open an Admin's record | `UserList.razor`, `UserListTests`, `Users.spec.ts` | Without the link no Admin can reach another Admin's reset | `UserListTests`; `Users.spec.ts` |

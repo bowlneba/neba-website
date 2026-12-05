@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Authentication.Cookies
 @using Neba.Api.Contracts.Security
 @using Neba.Api.Contracts.Security.Login
+@using Neba.Api.Contracts.Security.SignInWithTwoFactor
 @using Refit
 
 @inject ISecurityApi SecurityApi
@@ -15,52 +16,100 @@
 
 <div class="flex items-center justify-center min-h-[60vh] px-4">
     <div class="w-full max-w-sm">
+        @if (PasswordSet == true && !IsCodeStep)
+        {
+            <NebaAlert Severity="NotifySeverity.Success" Message="Your password has been set — you can now log in." Dismissible="false" />
+        }
+
+        @if (_alert is { } alert)
+        {
+            <NebaAlert Severity="@alert.Severity" Message="@alert.Message" Dismissible="false" />
+        }
+
         <div class="neba-card">
-            <div class="text-center mb-6">
-                <img src="/images/neba-logo.png" alt="NEBA" class="h-12 mx-auto mb-3" style="display:block;margin:0 auto;" />
-                <h1 class="text-xl font-bold text-[var(--neba-gray-900)] font-display">User Login</h1>
-            </div>
-
-            @if (PasswordSet == true)
+            @if (IsCodeStep)
             {
-                <div class="mb-4">
-                    <NebaAlert Severity="NotifySeverity.Success" Message="Your password has been set — you can now log in." Dismissible="false" />
+                <div class="text-center mb-6">
+                    <h1 class="text-xl font-bold text-[var(--neba-text)] font-display">Enter your code</h1>
+                    <p class="text-sm text-[var(--neba-text-muted)] mt-2">
+                        @(_codeForm.IsRecoveryCode ? "Enter one of your saved codes." : "Enter the code your authenticator app shows.")
+                    </p>
                 </div>
-            }
 
-            @if (_error is not null)
-            {
-                <div class="mb-4">
-                    <NebaAlert Severity="NotifySeverity.Error" Message="@_error" Dismissible="false" />
-                </div>
-            }
-
-            <EditForm Model="_model" FormName="LoginForm" OnValidSubmit="HandleLoginAsync" method="post" novalidate>
-                <DataAnnotationsValidator />
-                <div class="neba-space-y-4">
-                    <div>
-                        <label for="email" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Email</label>
-                        <InputText id="email" @bind-Value="_model.Email" type="email" autocomplete="email"
-                                   class="neba-input w-full" placeholder="user@bowlneba.com" aria-describedby="email-error" />
-                        <NebaValidationMessage For="@(() => _model.Email)" Id="email-error" Class="block text-sm text-red-600 mt-1" />
-                    </div>
-                    <div>
-                        <label for="password" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Password</label>
-                        <InputText id="password" @bind-Value="_model.Password" type="password" autocomplete="current-password"
-                                   class="neba-input w-full" aria-describedby="password-error" />
-                        <NebaValidationMessage For="@(() => _model.Password)" Id="password-error" Class="block text-sm text-red-600 mt-1" />
-                        <div class="flex justify-end mt-1.5">
-                            <a href="/account/forgot-password" class="text-sm text-[var(--neba-blue-700)] hover:underline" data-enhance-nav="false">Forgot password?</a>
+                <EditForm Model="_codeForm" FormName="TwoFactorForm" OnSubmit="HandleCodeAsync" method="post" novalidate>
+                    <input type="hidden" name="_codeForm.UserId" value="@_codeForm.UserId" />
+                    <input type="hidden" name="_codeForm.Challenge" value="@_codeForm.Challenge" />
+                    <input type="hidden" name="_codeForm.IsRecoveryCode" value="@(_codeForm.IsRecoveryCode ? "true" : "false")" />
+                    <div class="neba-space-y-4">
+                        <div>
+                            <label for="code" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">
+                                @(_codeForm.IsRecoveryCode ? "Recovery code" : "Code from your app")
+                            </label>
+                            @if (_codeForm.IsRecoveryCode)
+                            {
+                                <InputText id="code" @bind-Value="_codeForm.Code" class="neba-input neba-input-code w-full" maxlength="32"
+                                           autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus="autofocus"
+                                           aria-invalid="@(_codeError is null ? null : "true")"
+                                           aria-describedby="@(_codeError is null ? null : "code-error")" />
+                            }
+                            else
+                            {
+                                <InputText id="code" @bind-Value="_codeForm.Code" class="neba-input neba-input-code w-full" maxlength="32"
+                                           inputmode="numeric" autocomplete="one-time-code" autofocus="autofocus"
+                                           aria-invalid="@(_codeError is null ? null : "true")"
+                                           aria-describedby="@(_codeError is null ? null : "code-error")" />
+                            }
+                            @if (_codeError is not null)
+                            {
+                                <p id="code-error" role="alert" class="block text-sm text-red-600 mt-1">@_codeError</p>
+                            }
+                        </div>
+                        @* Verify comes first, so Enter presses it. *@
+                        <button type="submit" class="neba-btn neba-btn-primary w-full justify-center">Verify</button>
+                        <button type="submit" name="_codeForm.SwitchTo" value="@(_codeForm.IsRecoveryCode ? AppCode : RecoveryCode)" formnovalidate
+                                class="neba-btn neba-btn-secondary w-full justify-center login-switch">
+                            @(_codeForm.IsRecoveryCode ? "Use your app instead" : "Use a recovery code instead")
+                        </button>
+                        <div class="text-center">
+                            <a href="@ReturnUrlValidator.GetCancelUrl(ReturnUrl)" class="neba-text-link login-cancel" data-enhance-nav="false">Cancel</a>
                         </div>
                     </div>
-                    <button type="submit" class="neba-btn neba-btn-primary w-full justify-center" disabled="@_isSubmitting">
-                        @(_isSubmitting ? "Logging in…" : "Log in")
-                    </button>
-                    <a href="@ReturnUrlValidator.GetCancelUrl(ReturnUrl)" class="neba-btn neba-btn-secondary w-full justify-center" data-enhance-nav="false">
-                        Cancel
-                    </a>
+                </EditForm>
+            }
+            else
+            {
+                <div class="text-center mb-6">
+                    <img src="/images/neba-logo.png" alt="NEBA" class="h-12 mx-auto mb-3" style="display:block;margin:0 auto;" />
+                    <h1 class="text-xl font-bold text-[var(--neba-gray-900)] font-display">User Login</h1>
                 </div>
-            </EditForm>
+
+                <EditForm Model="_model" FormName="LoginForm" OnValidSubmit="HandleLoginAsync" method="post" novalidate>
+                    <DataAnnotationsValidator />
+                    <div class="neba-space-y-4">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Email</label>
+                            <InputText id="email" @bind-Value="_model.Email" type="email" autocomplete="email"
+                                       class="neba-input w-full" placeholder="user@bowlneba.com" aria-describedby="email-error" />
+                            <NebaValidationMessage For="@(() => _model.Email)" Id="email-error" Class="block text-sm text-red-600 mt-1" />
+                        </div>
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Password</label>
+                            <InputText id="password" @bind-Value="_model.Password" type="password" autocomplete="current-password"
+                                       class="neba-input w-full" aria-describedby="password-error" />
+                            <NebaValidationMessage For="@(() => _model.Password)" Id="password-error" Class="block text-sm text-red-600 mt-1" />
+                            <div class="flex justify-end mt-1.5">
+                                <a href="/account/forgot-password" class="text-sm text-[var(--neba-blue-700)] hover:underline" data-enhance-nav="false">Forgot password?</a>
+                            </div>
+                        </div>
+                        <button type="submit" class="neba-btn neba-btn-primary w-full justify-center" disabled="@_isSubmitting">
+                            @(_isSubmitting ? "Logging in…" : "Log in")
+                        </button>
+                        <a href="@ReturnUrlValidator.GetCancelUrl(ReturnUrl)" class="neba-btn neba-btn-secondary w-full justify-center" data-enhance-nav="false">
+                            Cancel
+                        </a>
+                    </div>
+                </EditForm>
+            }
         </div>
     </div>
 </div>
@@ -78,18 +127,38 @@
     [SupplyParameterFromQuery(Name = "passwordSet")]
     private bool? PasswordSet { get; set; }
 
-    [SupplyParameterFromForm(Name = "_model")]
+    [SupplyParameterFromForm(Name = "_model", FormName = "LoginForm")]
     private LoginFormModel? Form { get; set; }
+
+    [SupplyParameterFromForm(Name = "_codeForm", FormName = "TwoFactorForm")]
+    private TwoFactorFormModel? CodeForm { get; set; }
+
+    private const string AppCode = "app";
+    private const string RecoveryCode = "recovery";
+    private const string ExpiredMessage = "Your sign-in has expired. Enter your email and password again.";
+    private const string LockedMessage = "Your account is locked after too many failed attempts. Try again in a few minutes.";
+    private const string WrongCodeMessage = "That code is incorrect or has already been used.";
+    private const string TooManyAttemptsMessage = "Too many attempts. Wait a few minutes. You may need to enter your password again.";
+    private const string AppCodesDownMessage = "We couldn't check app codes right now. Try again, or use a recovery code.";
+    private const string RetryMessage = "Something went wrong. Please try again.";
+    private const string UnreachableMessage = "Unable to reach the server. Please try again.";
 
     private LoginFormModel _model = new();
 
-    private string? _error;
+    private TwoFactorFormModel _codeForm = new();
+
+    private (NotifySeverity Severity, string Message)? _alert;
+
+    private string? _codeError;
 
     private bool _isSubmitting;
+
+    private bool IsCodeStep => !string.IsNullOrEmpty(_codeForm.Challenge);
 
     protected override void OnParametersSet()
     {
         _model = Form ?? _model;
+        _codeForm = CodeForm ?? _codeForm;
 
 #if DEBUG
         if (Form is null && PrefillAdmin == true)
@@ -103,6 +172,7 @@
     private async Task HandleLoginAsync()
     {
         _isSubmitting = true;
+        _alert = null;
 
         IApiResponse<LoginResponse> response;
         try
@@ -116,29 +186,127 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Login request to the security API failed.");
-            _error = "Unable to reach the server. Please try again.";
-            _isSubmitting = false;
+            Refuse(UnreachableMessage);
             return;
         }
 
         if (!response.IsSuccessStatusCode || response.Content is null)
         {
-            _error = "Invalid email or password.";
-            _isSubmitting = false;
+            Refuse("Invalid email or password.");
             return;
         }
 
         var login = response.Content;
 
-        // No tokens means a code is still needed. This page cannot take one yet, so nobody is signed in.
-        if (login is not { AccessToken: { } accessToken, RefreshToken: { } refreshToken, Email: { } email })
+        if (login.TwoFactorChallenge is { } challenge)
         {
-            _error = "This account uses two-factor sign-in, which this page does not support yet.";
+            _codeForm = new TwoFactorFormModel { UserId = login.UserId, Challenge = challenge };
             _isSubmitting = false;
             return;
         }
 
-        var principal = SecurityClaimsBuilder.BuildPrincipal(accessToken, login.UserId, email);
+        if (login is not { AccessToken: { } accessToken, RefreshToken: { } refreshToken, Email: { } email })
+        {
+            Refuse(RetryMessage);
+            return;
+        }
+
+        await SignInAsync(login.UserId, email, accessToken, refreshToken);
+    }
+
+    private async Task HandleCodeAsync()
+    {
+        _alert = null;
+        _codeError = null;
+
+        // Without a circuit, switching between app and recovery code is a post of its own. It calls nothing.
+        if (_codeForm.SwitchTo is { } switchTo)
+        {
+            _codeForm.IsRecoveryCode = switchTo == RecoveryCode;
+            _codeForm.SwitchTo = null;
+            _codeForm.Code = string.Empty;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_codeForm.Code))
+        {
+            _codeError = _codeForm.IsRecoveryCode ? "Enter one of your saved codes." : "Enter the code your app shows now.";
+            return;
+        }
+
+        // Not through ApiExecutor, which signs out on a 401: here a 401 means the first step must be done again.
+        IApiResponse<SignInWithTwoFactorResponse> response;
+        try
+        {
+            response = await SecurityApi.SignInWithTwoFactorAsync(new SignInWithTwoFactorRequest
+            {
+                UserId = _codeForm.UserId ?? string.Empty,
+                Challenge = _codeForm.Challenge ?? string.Empty,
+                Code = _codeForm.Code,
+                IsRecoveryCode = _codeForm.IsRecoveryCode,
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Two-factor sign-in request to the security API failed.");
+            RetryCode(UnreachableMessage);
+            return;
+        }
+
+        if (response.IsSuccessStatusCode && response.Content is { } session)
+        {
+            await SignInAsync(session.UserId, session.Email, session.AccessToken, session.RefreshToken);
+            return;
+        }
+
+        switch ((int?)response.StatusCode)
+        {
+            case StatusCodes.Status400BadRequest:
+                _codeError = "Check the code and try again.";
+                _codeForm.Code = string.Empty;
+                break;
+            case StatusCodes.Status401Unauthorized:
+                StartAgain(NotifySeverity.Warning, ExpiredMessage);
+                break;
+            case StatusCodes.Status409Conflict:
+                StartAgain(NotifySeverity.Error, LockedMessage);
+                break;
+            case StatusCodes.Status422UnprocessableEntity:
+                RetryCode(WrongCodeMessage);
+                break;
+            case StatusCodes.Status429TooManyRequests:
+                RetryCode(TooManyAttemptsMessage, NotifySeverity.Warning);
+                break;
+            case StatusCodes.Status500InternalServerError when !_codeForm.IsRecoveryCode:
+                RetryCode(AppCodesDownMessage);
+                break;
+            default:
+                RetryCode(RetryMessage);
+                break;
+        }
+    }
+
+    private void Refuse(string message)
+    {
+        _alert = (NotifySeverity.Error, message);
+        _isSubmitting = false;
+    }
+
+    private void RetryCode(string message, NotifySeverity severity = NotifySeverity.Error)
+    {
+        _alert = (severity, message);
+        _codeForm.Code = string.Empty;
+    }
+
+    private void StartAgain(NotifySeverity severity, string message)
+    {
+        _alert = (severity, message);
+        _codeForm = new TwoFactorFormModel();
+    }
+
+    private async Task SignInAsync(string userId, string email, string accessToken, string refreshToken)
+    {
+        var principal = SecurityClaimsBuilder.BuildPrincipal(accessToken, userId, email);
         var properties = SecurityClaimsBuilder.BuildAuthenticationProperties(accessToken, refreshToken);
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);

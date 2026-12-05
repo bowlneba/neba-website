@@ -504,6 +504,35 @@ html, body {
   background-color: rgba(255, 255, 255, 0.05);
 }
 
+/* One-time and recovery codes: wide, even digits */
+.neba-input.neba-input-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.4rem;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+/* A button or link drawn as text */
+.neba-text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--neba-blue-700);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dark .neba-text-link {
+  color: var(--neba-blue-300);
+}
+
+.neba-text-link:focus-visible {
+  outline: 2px solid var(--neba-blue-500);
+  outline-offset: 2px;
+}
+
 /* Segmented date input (NebaDateInput) */
 .neba-date-input {
   display: inline-flex;
