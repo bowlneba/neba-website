@@ -19,7 +19,7 @@ public sealed class GetUserEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var dto = UserDetailDtoFactory.Create();
+        var dto = UserDetailDtoFactory.Create(twoFactorEnabled: true);
 
         var queryHandlerMock = new Mock<IQueryHandler<GetUserQuery, ErrorOr<UserDetailDto>>>(MockBehavior.Strict);
         queryHandlerMock
@@ -36,6 +36,7 @@ public sealed class GetUserEndpointTests
         endpoint.Response.UserId.ShouldBe(dto.UserId.ToString());
         endpoint.Response.Email.ShouldBe(dto.Email);
         endpoint.Response.EmailConfirmed.ShouldBe(dto.EmailConfirmed);
+        endpoint.Response.TwoFactorEnabled.ShouldBeTrue();
         endpoint.Response.Roles.ShouldBe(dto.Roles);
         endpoint.Response.AddedPermissions.ShouldBe(dto.AddedPermissions);
         endpoint.Response.RemovedPermissions.ShouldBe(dto.RemovedPermissions);

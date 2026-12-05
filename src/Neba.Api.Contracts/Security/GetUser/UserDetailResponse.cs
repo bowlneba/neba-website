@@ -15,6 +15,9 @@ public sealed record UserDetailResponse
     /// <summary>Whether the user has confirmed their email (set their password).</summary>
     public required bool EmailConfirmed { get; init; }
 
+    /// <summary>Whether the user signs in with two factors.</summary>
+    public required bool TwoFactorEnabled { get; init; }
+
     /// <summary>Changes each time the account changes. Send it back with an edit.</summary>
     public required string Version { get; init; }
 

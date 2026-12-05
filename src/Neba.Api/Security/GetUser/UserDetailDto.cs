@@ -8,6 +8,8 @@ internal sealed record UserDetailDto
 
     public required bool EmailConfirmed { get; init; }
 
+    public required bool TwoFactorEnabled { get; init; }
+
     public required string Version { get; init; }
 
     public required IReadOnlyCollection<string> Roles { get; init; }
