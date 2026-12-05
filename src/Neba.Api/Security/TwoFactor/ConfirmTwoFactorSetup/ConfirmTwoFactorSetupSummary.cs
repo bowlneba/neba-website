@@ -13,6 +13,13 @@ internal sealed class ConfirmTwoFactorSetupSummary : Summary<ConfirmTwoFactorSet
         Summary = "Turns two-factor sign-in on.";
         Description = "Checks a code from the pending key, turns two-factor sign-in on, ends other sessions and returns recovery codes once with a new token pair. The new pair is not a two-factor session: sign in again for that. Emails the account.";
 
+#pragma warning disable S2068, S6418
+        ExampleRequest = new ConfirmTwoFactorSetupRequest
+        {
+            Confirmation = new ConfirmTwoFactorSetupInput { Code = "123456" }
+        };
+#pragma warning restore S2068, S6418
+
         Response(200, "Two-factor sign-in is on. Replace the stored tokens.",
             contentType: MediaTypeNames.Application.Json,
             example: new ConfirmTwoFactorSetupResponse

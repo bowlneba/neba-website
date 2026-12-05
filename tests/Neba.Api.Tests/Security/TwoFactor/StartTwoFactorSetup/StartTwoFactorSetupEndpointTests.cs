@@ -45,7 +45,7 @@ public sealed class StartTwoFactorSetupEndpointTests
         var request = StartTwoFactorSetupRequestFactory.Create();
         _handler
             .Setup(h => h.HandleAsync(
-                It.Is<StartTwoFactorSetupCommand>(c => c.UserId == CallerId && c.Password == request.Password),
+                It.Is<StartTwoFactorSetupCommand>(c => c.UserId == CallerId && c.Password == request.Setup.Password),
                 ct))
             .ReturnsAsync(TwoFactorSetupDtoFactory.Create());
         var endpoint = CreateEndpoint();
@@ -90,6 +90,14 @@ public sealed class StartTwoFactorSetupEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(status);
+
+        if (status != 401)
+        {
+            var failure = endpoint.ValidationFailures.ShouldHaveSingleItem();
+            failure.ErrorCode.ShouldBe(errorCode);
+            var fieldWhenInput = errorCode == "TwoFactor.IncorrectPassword" ? "password" : "code";
+            failure.PropertyName.ShouldBe(status == 409 ? "generalErrors" : fieldWhenInput);
+        }
     }
 
     [Fact(DisplayName = "Configure should register a POST to me/two-factor/authenticator-key for any signed-in user")]

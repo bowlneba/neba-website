@@ -23,11 +23,14 @@ public sealed class ResetTwoFactorRequestValidatorTests
         result.IsValid.ShouldBeTrue();
     }
 
-    [Fact(DisplayName = "Validate should refuse an ID that is not a ULID")]
-    public void Validate_ShouldFail_ForAMalformedId()
+    [Theory(DisplayName = "Validate should refuse an ID that is not a ULID")]
+    [InlineData("not-a-ulid", TestDisplayName = "Wrong length")]
+    [InlineData("!!!!!!!!!!!!!!!!!!!!!!!!!!", TestDisplayName = "26 characters that are no ULID")]
+    [InlineData("8ZZZZZZZZZZZZZZZZZZZZZZZZZ", TestDisplayName = "Past the largest ULID")]
+    public void Validate_ShouldFail_ForAMalformedId(string userId)
     {
         // Arrange
-        var request = ResetTwoFactorRequestFactory.Create(userId: "not-a-ulid");
+        var request = ResetTwoFactorRequestFactory.Create(userId: userId);
 
         // Act
         var result = _validator.Validate(request);

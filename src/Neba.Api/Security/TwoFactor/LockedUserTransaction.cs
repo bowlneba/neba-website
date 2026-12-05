@@ -18,7 +18,7 @@ internal sealed class LockedUserTransaction(SecurityDbContext securityDbContext)
     /// </summary>
     /// <param name="userId">The user to lock.</param>
     /// <param name="whenMissing">Returned when no such user exists.</param>
-    /// <param name="work">The work. It may run again if the connection drops.</param>
+    /// <param name="work">The work. It may run again if the connection drops before the commit starts.</param>
     /// <param name="cancellationToken">Cancels the transaction.</param>
     public Task<ErrorOr<TResult>> ExecuteAsync<TResult>(
         Ulid userId,
@@ -56,7 +56,16 @@ internal sealed class LockedUserTransaction(SecurityDbContext securityDbContext)
         var user = await securityDbContext.Users.SingleAsync(u => u.Id == userId, cancellationToken);
         var result = await work(user, cancellationToken);
 
-        await transaction.CommitAsync(cancellationToken);
+        try
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Wrapped so the execution strategy does not run the work again: the commit may have landed, and a
+            // second run would answer as if there were nothing to do, losing recovery codes or an email.
+            throw new InvalidOperationException("The outcome of a two-factor change is unknown: its commit failed.", exception);
+        }
 
         return result;
     }

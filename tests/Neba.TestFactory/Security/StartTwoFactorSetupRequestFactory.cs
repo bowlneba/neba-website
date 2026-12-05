@@ -12,7 +12,10 @@ public static class StartTwoFactorSetupRequestFactory
         string? password = null)
         => new()
         {
-            Password = password ?? ValidPassword,
+            Setup = new StartTwoFactorSetupInput
+            {
+                Password = password ?? ValidPassword,
+            }
         };
 
     internal static IReadOnlyCollection<StartTwoFactorSetupRequest> Bogus(int count, Faker faker)
@@ -20,7 +23,10 @@ public static class StartTwoFactorSetupRequestFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new StartTwoFactorSetupRequest
         {
-            Password = faker.Internet.Password(12, false, "\\w", "A1a"),
+            Setup = new StartTwoFactorSetupInput
+            {
+                Password = faker.Internet.Password(12, false, "\\w", "A1a"),
+            }
         })];
     }
 

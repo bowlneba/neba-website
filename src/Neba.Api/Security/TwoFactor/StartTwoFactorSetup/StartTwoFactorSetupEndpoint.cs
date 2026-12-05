@@ -12,6 +12,7 @@ internal sealed class StartTwoFactorSetupEndpoint(Messaging.ICommandHandler<Star
 {
     public override void Configure()
     {
+        // 200, not 201: the reply holds secrets shown once, and there is no address to fetch them from again.
         Post("me/two-factor/authenticator-key");
         Group<SecurityEndpointGroup>();
 
@@ -45,7 +46,7 @@ internal sealed class StartTwoFactorSetupEndpoint(Messaging.ICommandHandler<Star
         var command = new StartTwoFactorSetupCommand
         {
             UserId = userId,
-            Password = req.Password
+            Password = req.Setup.Password
         };
 
         var result = await commandHandler.HandleAsync(command, ct);

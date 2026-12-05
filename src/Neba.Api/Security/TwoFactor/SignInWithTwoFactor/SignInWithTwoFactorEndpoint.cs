@@ -43,10 +43,10 @@ internal sealed class SignInWithTwoFactorEndpoint(
     {
         var command = new SignInWithTwoFactorCommand
         {
-            UserId = Ulid.Parse(req.UserId, CultureInfo.InvariantCulture),
-            Challenge = req.Challenge,
-            Code = req.Code,
-            IsRecoveryCode = req.IsRecoveryCode
+            UserId = Ulid.Parse(req.SignIn.UserId, CultureInfo.InvariantCulture),
+            Challenge = req.SignIn.Challenge,
+            Code = req.SignIn.Code,
+            IsRecoveryCode = req.SignIn.IsRecoveryCode
         };
 
         var result = await commandHandler.HandleAsync(command, ct);

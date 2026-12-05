@@ -34,6 +34,9 @@ interface TwoFactorUser {
   pendingKey: boolean;
   recoveryCodesRemaining: number;
   signInCodeCalls: number;
+  // Set by hooks, per user, so projects running side by side don't fail or slow each other.
+  refusals: Map<string, number>;
+  statusDelayMs: number;
 }
 
 const users = new Map<string, TwoFactorUser>();
@@ -52,6 +55,8 @@ function resetUsers(userId: string | null): void {
         pendingKey: false,
         recoveryCodesRemaining: kind === 'on' ? 10 : 0,
         signInCodeCalls: 0,
+        refusals: new Map(),
+        statusDelayMs: 0,
       });
     }
   }
@@ -168,7 +173,9 @@ async function handleLogin(exchange: Exchange): Promise<void> {
 }
 
 async function handleCodeSignIn(exchange: Exchange): Promise<void> {
-  const body = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof & { userId: string; challenge: string };
+  const { signIn: body } = JSON.parse(await exchange.deps.readBody(exchange.req)) as {
+    signIn: Proof & { userId: string; challenge: string };
+  };
   const user = users.get(body.userId);
   if (user) user.signInCodeCalls += 1;
 
@@ -187,7 +194,8 @@ async function handleCodeSignIn(exchange: Exchange): Promise<void> {
 }
 
 async function handleStartSetup(exchange: Exchange, user: TwoFactorUser): Promise<void> {
-  const { password } = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof;
+  const { setup } = JSON.parse(await exchange.deps.readBody(exchange.req)) as { setup: Proof };
+  const { password } = setup;
   if (refusedPassword(exchange, password)) return;
 
   if (user.enabled) {
@@ -203,7 +211,8 @@ async function handleStartSetup(exchange: Exchange, user: TwoFactorUser): Promis
 }
 
 async function handleConfirm(exchange: Exchange, user: TwoFactorUser): Promise<void> {
-  const { code } = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof;
+  const { confirmation } = JSON.parse(await exchange.deps.readBody(exchange.req)) as { confirmation: Proof };
+  const { code } = confirmation;
 
   if (user.enabled) {
     sendProblem(exchange, 409, 'generalErrors', 'Two-factor sign-in is already on.');
@@ -218,7 +227,7 @@ async function handleConfirm(exchange: Exchange, user: TwoFactorUser): Promise<v
 }
 
 async function handleReplaceCodes(exchange: Exchange, user: TwoFactorUser): Promise<void> {
-  const proof = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof;
+  const { proof } = JSON.parse(await exchange.deps.readBody(exchange.req)) as { proof: Proof };
 
   if (!user.enabled) {
     sendProblem(exchange, 409, 'generalErrors', 'Two-factor sign-in is not on.');
@@ -235,7 +244,7 @@ async function handleReplaceCodes(exchange: Exchange, user: TwoFactorUser): Prom
 }
 
 async function handleTurnOff(exchange: Exchange, user: TwoFactorUser): Promise<void> {
-  const proof = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof;
+  const { proof } = JSON.parse(await exchange.deps.readBody(exchange.req)) as { proof: Proof };
 
   // Already off: nothing changes and no tokens come back.
   if (!user.enabled) {
@@ -250,8 +259,11 @@ async function handleTurnOff(exchange: Exchange, user: TwoFactorUser): Promise<v
 }
 
 const OWN_ROUTES: Record<string, (exchange: Exchange, user: TwoFactorUser) => Promise<void> | void> = {
-  'GET /security/me/two-factor': (exchange, user) =>
-    exchange.deps.sendJson(exchange.res, { isEnabled: user.enabled, recoveryCodesRemaining: user.recoveryCodesRemaining }),
+  'GET /security/me/two-factor': async (exchange, user) => {
+    if (user.statusDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, user.statusDelayMs));
+
+    exchange.deps.sendJson(exchange.res, { isEnabled: user.enabled, recoveryCodesRemaining: user.recoveryCodesRemaining });
+  },
   'POST /security/me/two-factor/authenticator-key': handleStartSetup,
   'PUT /security/me/two-factor': handleConfirm,
   'POST /security/me/two-factor/recovery-codes': handleReplaceCodes,
@@ -260,7 +272,23 @@ const OWN_ROUTES: Record<string, (exchange: Exchange, user: TwoFactorUser) => Pr
 
 const STAFF_RESET_PATH = /^\/security\/users\/([^/]+)\/two-factor$/;
 
-function handleHook(exchange: Exchange, route: string, userId: string | null): boolean {
+function handleHook(exchange: Exchange, route: string, query: URLSearchParams): boolean {
+  const userId = query.get('userId');
+
+  // Refuses one of a user's own routes, such as "DELETE /security/me/two-factor", until the user is reset.
+  if (route === 'POST /__mock/two-factor/refuse') {
+    users.get(userId ?? '')?.refusals.set(query.get('route') ?? '', Number(query.get('status')));
+    sendEmpty(exchange.res, 204);
+    return true;
+  }
+
+  if (route === 'POST /__mock/two-factor/delay-status') {
+    const user = users.get(userId ?? '');
+    if (user) user.statusDelayMs = Number(query.get('ms'));
+    sendEmpty(exchange.res, 204);
+    return true;
+  }
+
   if (route === 'POST /__mock/two-factor/reset') {
     resetUsers(userId);
     if (userId) resetStaff.delete(userId);
@@ -287,7 +315,7 @@ export async function handleTwoFactorRequest(
   const pathname = requestUrl.pathname;
   const route = `${req.method} ${pathname}`;
 
-  if (handleHook(exchange, route, requestUrl.searchParams.get('userId'))) return true;
+  if (handleHook(exchange, route, requestUrl.searchParams)) return true;
 
   if (route === 'POST /security/login') {
     await handleLogin(exchange);
@@ -315,8 +343,11 @@ export async function handleTwoFactorRequest(
 
   const user = users.get(readClaims(req).sub ?? '');
 
-  if (user) await handler(exchange, user);
-  else sendEmpty(res, 401);
+  const refusal = user?.refusals.get(route);
+
+  if (!user) sendEmpty(res, 401);
+  else if (refusal) sendEmpty(res, refusal);
+  else await handler(exchange, user);
 
   return true;
 }

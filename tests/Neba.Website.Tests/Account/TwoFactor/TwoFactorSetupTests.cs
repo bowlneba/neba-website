@@ -3,6 +3,7 @@ using System.Net;
 using Bunit;
 
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 using Neba.Api.Contracts.Security.StartTwoFactorSetup;
 using Neba.TestFactory.Attributes;
@@ -67,7 +68,7 @@ public sealed class TwoFactorSetupTests : IDisposable
         await SubmitPasswordAsync(cut);
 
         // Assert
-        sent.ShouldNotBeNull().Password.ShouldBe(TypedPassword);
+        sent.ShouldNotBeNull().Setup.Password.ShouldBe(TypedPassword);
         cut.Find("h1").TextContent.ShouldBe("Add BowlNEBA to your app");
         cut.Find("svg.two-factor-qr").GetAttribute("aria-label").ShouldBe("QR code for your authenticator app");
         cut.Find("svg.two-factor-qr path").GetAttribute("d").ShouldNotBeNullOrEmpty();
@@ -123,10 +124,11 @@ public sealed class TwoFactorSetupTests : IDisposable
     public async Task Continue_ShouldStay_WhenTheCallFails(HttpStatusCode status, bool readsStatusAgain)
     {
         // Arrange
+        var statusReads = 0;
         _host.Api
             .Setup(x => x.StartTwoFactorSetupAsync(It.IsAny<StartTwoFactorSetupRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(_host.Responses.Failed<StartTwoFactorSetupResponse>(status));
-        var cut = await RenderPasswordStepAsync();
+        var cut = await RenderPasswordStepAsync(() => statusReads++);
 
         // Act
         await SubmitPasswordAsync(cut);
@@ -134,7 +136,7 @@ public sealed class TwoFactorSetupTests : IDisposable
         // Assert
         cut.Markup.ShouldContain("Something went wrong. Please try again.");
         cut.Find("#two-factor-password").ShouldNotBeNull();
-        _host.Api.Verify(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()), Times.Exactly(readsStatusAgain ? 2 : 1));
+        statusReads.ShouldBe(readsStatusAgain ? 2 : 1);
     }
 
     [Fact(DisplayName = "A conflict because two-factor is already on should show it as on")]
@@ -159,18 +161,58 @@ public sealed class TwoFactorSetupTests : IDisposable
         cut.Find(".two-factor-turn-off").ShouldNotBeNull();
     }
 
-    private IRenderedComponent<TwoFactorSettings> RenderOff()
+    [Fact(DisplayName = "Leaving the page should remove the key copy listener")]
+    public async Task Dispose_ShouldRemoveTheListener()
+    {
+        // Arrange
+        var cut = await RenderKeyStepAsync();
+
+        // Act
+        await _host.Ctx.DisposeComponentsAsync();
+
+        // Assert
+        cut.ShouldNotBeNull();
+        _host.Wiring.VerifyInvoke("dispose");
+    }
+
+    [Fact(DisplayName = "Leaving after the circuit has gone should not throw")]
+    public async Task Dispose_ShouldNotThrow_WhenCircuitIsGone()
+    {
+        // Arrange
+        _host.Wiring.SetupVoid("dispose").SetException(new JSDisconnectedException("gone"));
+        await RenderKeyStepAsync();
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => _host.Ctx.DisposeComponentsAsync());
+
+        // Assert
+        exception.ShouldBeNull();
+    }
+
+    private async Task<IRenderedComponent<TwoFactorSettings>> RenderKeyStepAsync()
+    {
+        _host.Api
+            .Setup(x => x.StartTwoFactorSetupAsync(It.IsAny<StartTwoFactorSetupRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Ok(StartTwoFactorSetupResponseFactory.Create()));
+        var cut = await RenderPasswordStepAsync();
+        await SubmitPasswordAsync(cut);
+
+        return cut;
+    }
+
+    private IRenderedComponent<TwoFactorSettings> RenderOff(Action? onStatusRead = null)
     {
         _host.Api
             .Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
+            .Callback<CancellationToken>(_ => onStatusRead?.Invoke())
             .ReturnsAsync(_host.Responses.Ok(GetTwoFactorStatusResponseFactory.CreateOff()));
 
         return _host.Ctx.Render<TwoFactorSettings>();
     }
 
-    private async Task<IRenderedComponent<TwoFactorSettings>> RenderPasswordStepAsync()
+    private async Task<IRenderedComponent<TwoFactorSettings>> RenderPasswordStepAsync(Action? onStatusRead = null)
     {
-        var cut = RenderOff();
+        var cut = RenderOff(onStatusRead);
         await cut.InvokeAsync(() => cut.Find(".two-factor-turn-on").Click());
 
         return cut;

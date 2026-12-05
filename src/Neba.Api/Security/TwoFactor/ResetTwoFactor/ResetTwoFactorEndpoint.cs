@@ -7,6 +7,8 @@ using ErrorOr;
 using FastEndpoints;
 using FastEndpoints.AspVersioning;
 
+using FluentValidation.Results;
+
 using Neba.Api.Contracts.Security.ResetTwoFactor;
 
 using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
@@ -57,7 +59,9 @@ internal sealed class ResetTwoFactorEndpoint(Messaging.ICommandHandler<ResetTwoF
         // Every error this command returns is a refusal.
         if (result.IsError)
         {
-            await Send.ForbiddenAsync(ct);
+            var refusal = result.FirstError;
+            AddError(new ValidationFailure("generalErrors", refusal.Description) { ErrorCode = refusal.Code });
+            await Send.ErrorsAsync(StatusCodes.Status403Forbidden, ct);
             // Stryker disable once Statement
             return;
         }

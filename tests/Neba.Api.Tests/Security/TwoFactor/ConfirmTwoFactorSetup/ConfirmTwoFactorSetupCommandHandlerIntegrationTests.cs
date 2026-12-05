@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.Tests.Security;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Database;
 using Neba.Api.Email;
@@ -29,6 +30,7 @@ public sealed class ConfirmTwoFactorSetupCommandHandlerIntegrationTests(Security
 {
     private readonly Mock<IEmailSender> _emailSender = new(MockBehavior.Strict);
     private readonly FakeLogger<ConfirmTwoFactorSetupCommandHandler> _logger = new();
+    private int _emailCount;
 
     public async ValueTask InitializeAsync()
         => await fixture.ResetAsync();
@@ -82,6 +84,7 @@ public sealed class ConfirmTwoFactorSetupCommandHandlerIntegrationTests(Security
     private void ExpectEmail()
         => _emailSender
             .Setup(s => s.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None))
+            .Callback<EmailMessage, CancellationToken>((_, _) => _emailCount++)
             .Returns(Task.CompletedTask);
 
     [Fact(DisplayName = "HandleAsync turns two-factor on with ten recovery codes and a password-only session")]
@@ -104,7 +107,7 @@ public sealed class ConfirmTwoFactorSetupCommandHandlerIntegrationTests(Security
             .Select(c => c.Value)
             .ShouldBe(AuthenticationMethods.PasswordOnly);
         (await ReloadAsync(user.Id)).TwoFactorEnabled.ShouldBeTrue();
-        _emailSender.Verify(s => s.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None), Times.Once);
+        _emailCount.ShouldBe(1);
     }
 
     [Fact(DisplayName = "HandleAsync logs who turned two-factor on and nothing secret")]
@@ -207,5 +210,20 @@ public sealed class ConfirmTwoFactorSetupCommandHandlerIntegrationTests(Security
         var stored = await ReloadAsync(user.Id);
         stored.TwoFactorEnabled.ShouldBeFalse();
         stored.AccessFailedCount.ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "HandleAsync counts two-factor turned on")]
+    public async Task HandleAsync_ShouldCountTurningOn()
+    {
+        // Arrange
+        ExpectEmail();
+        var (user, key) = await SeedUserWithPendingKeyAsync();
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await ConfirmAsync(user.Id, AuthenticatorCodeFactory.Create(key));
+
+        // Assert
+        measurements.Changes.ShouldContain(("turned_on", "success"));
     }
 }

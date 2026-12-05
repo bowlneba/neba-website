@@ -144,19 +144,23 @@ public sealed class TwoFactorSettingsTests : IDisposable
     {
         // Arrange
         ConfirmTwoFactorSetupRequest? sent = null;
+        var cookieWrites = 0;
         SetUpConfirm(_host.Responses.Ok(ConfirmTwoFactorSetupResponseFactory.Create(accessToken: "new-access", refreshToken: "new-refresh")))
             .Callback<ConfirmTwoFactorSetupRequest, CancellationToken>((request, _) => sent = request);
-        SetUpPersist(true);
+        _host.CookieSync
+            .Setup(x => x.PersistAsync(It.IsAny<SessionTokens>(), It.IsAny<CancellationToken>()))
+            .Callback<SessionTokens, CancellationToken>((_, _) => cookieWrites++)
+            .ReturnsAsync(true);
         var cut = await RenderSetupStepAsync();
 
         // Act
         await ConfirmAsync(cut);
 
         // Assert
-        sent.ShouldNotBeNull().Code.ShouldBe(TypedCode);
+        sent.ShouldNotBeNull().Confirmation.Code.ShouldBe(TypedCode);
         _host.TokenCache.AccessToken.ShouldBe("new-access");
         _host.TokenCache.RefreshToken.ShouldBe("new-refresh");
-        _host.CookieSync.Verify(x => x.PersistAsync(It.IsAny<SessionTokens>(), It.IsAny<CancellationToken>()), Times.Once);
+        cookieWrites.ShouldBe(1);
         cut.FindAll("li[data-code]").Count.ShouldBe(2);
         cut.Markup.ShouldContain("Two-factor sign-in is on. Your other sessions have been signed out.");
         cut.Find("button.two-factor-sign-in-again").HasAttribute("disabled").ShouldBeTrue();
@@ -305,9 +309,9 @@ public sealed class TwoFactorSettingsTests : IDisposable
 
         // Assert
         var request = sent.ShouldNotBeNull();
-        request.Password.ShouldBe(TypedPassword);
-        request.Code.ShouldBe(TypedCode);
-        request.IsRecoveryCode.ShouldBeTrue();
+        request.Proof.Password.ShouldBe(TypedPassword);
+        request.Proof.Code.ShouldBe(TypedCode);
+        request.Proof.IsRecoveryCode.ShouldBeTrue();
         _host.TokenCache.AccessToken.ShouldBe("new-access");
         cut.Find("button.two-factor-done").HasAttribute("disabled").ShouldBeTrue();
 
@@ -362,9 +366,9 @@ public sealed class TwoFactorSettingsTests : IDisposable
 
         // Assert
         var request = sent.ShouldNotBeNull();
-        request.Password.ShouldBe(TypedPassword);
-        request.Code.ShouldBe(TypedCode);
-        request.IsRecoveryCode.ShouldBeFalse();
+        request.Proof.Password.ShouldBe(TypedPassword);
+        request.Proof.Code.ShouldBe(TypedCode);
+        request.Proof.IsRecoveryCode.ShouldBeFalse();
         _host.TokenCache.AccessToken.ShouldBe("new-access");
         cut.Markup.ShouldContain("Two-factor sign-in is off. Your other sessions have been signed out.");
         cut.Find(".two-factor-turn-on").ShouldNotBeNull();
@@ -466,6 +470,189 @@ public sealed class TwoFactorSettingsTests : IDisposable
         wasAsked.ShouldBeTrue();
         _host.Ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/account/logout");
         cut.Markup.ShouldNotContain("Something went wrong.");
+    }
+
+    [Theory(DisplayName = "A load refused with a reason should repeat it")]
+    [InlineData(HttpStatusCode.Conflict, TestDisplayName = "409")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, TestDisplayName = "422")]
+    public async Task Load_ShouldRepeatTheReason(HttpStatusCode status)
+    {
+        // Arrange
+        _host.Api
+            .Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(await _host.Responses.ProblemAsync<GetTwoFactorStatusResponse>(status, "Not right now."));
+
+        // Act
+        var cut = _host.Ctx.Render<TwoFactorSettings>();
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Load Two-Factor Sign-In");
+        cut.Markup.ShouldContain("Not right now.");
+    }
+
+    [Fact(DisplayName = "A refusal that names no field should be said above the form")]
+    public async Task Confirm_ShouldSayTheReason_WhenNoFieldIsNamed()
+    {
+        // Arrange
+        SetUpConfirm(await _host.Responses.ProblemAsync<ConfirmTwoFactorSetupResponse>(HttpStatusCode.UnprocessableEntity, "That could not be done."));
+        var cut = await RenderSetupStepAsync();
+
+        // Act
+        await ConfirmAsync(cut);
+
+        // Assert
+        cut.Markup.ShouldContain("That could not be done.");
+        cut.FindAll("#two-factor-code-error").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "An empty setup code should be refused beside the field without a call")]
+    public async Task Confirm_ShouldRefuseAnEmptyCode()
+    {
+        // Arrange
+        var cut = await RenderSetupStepAsync();
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("form").Submit());
+
+        // Assert
+        cut.Find("#two-factor-code-error").TextContent.ShouldBe("Enter the code your app shows now.");
+        cut.Markup.ShouldNotContain("Something went wrong.");
+    }
+
+    [Fact(DisplayName = "An empty recovery code should ask for a saved code")]
+    public async Task NewCodes_ShouldAskForASavedCode()
+    {
+        // Arrange
+        var cut = await RenderProofStepAsync(".two-factor-new-codes");
+        await cut.InvokeAsync(() => cut.Find(".two-factor-switch").Click());
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("form").Submit());
+
+        // Assert
+        cut.Find("#two-factor-code-error").TextContent.ShouldBe("Enter one of your saved codes.");
+    }
+
+    [Fact(DisplayName = "New codes with a cookie that couldn't be written should offer to log in again, and warn after Done")]
+    public async Task NewCodes_ShouldKeepTheWarning_WhenTheCookieIsNotWritten()
+    {
+        // Arrange
+        SetUpReplace(_host.Responses.Ok(ReplaceRecoveryCodesResponseFactory.Create()));
+        SetUpPersist(false);
+        var cut = await RenderProofStepAsync(".two-factor-new-codes");
+        await ProveAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("input.recovery-saved").Change(true));
+        var link = cut.Find(LogInAgain).GetAttribute("href");
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("button.two-factor-done").Click());
+
+        // Assert
+        link.ShouldBe("/account/logout");
+        cut.Markup.ShouldContain("We couldn't refresh your session.");
+        cut.Find(LogInAgain).ShouldNotBeNull();
+    }
+
+    [Fact(DisplayName = "Done should keep the codes on screen until the status arrives, then focus the new heading")]
+    public async Task Done_ShouldWaitForTheStatus()
+    {
+        // Arrange
+        var reload = new TaskCompletionSource<Refit.IApiResponse<GetTwoFactorStatusResponse>>();
+        _host.Api
+            .SetupSequence(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Ok(GetTwoFactorStatusResponseFactory.Create()))
+            .Returns(reload.Task);
+        SetUpReplace(_host.Responses.Ok(ReplaceRecoveryCodesResponseFactory.Create()));
+        SetUpPersist(true);
+        var cut = _host.Ctx.Render<TwoFactorSettings>();
+        await cut.InvokeAsync(() => cut.Find(".two-factor-new-codes").Click());
+        await ProveAsync(cut);
+        await cut.InvokeAsync(() => cut.Find("input.recovery-saved").Change(true));
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("button.two-factor-done").Click());
+        await Task.Delay(TimeSpan.FromMilliseconds(250), Xunit.TestContext.Current.CancellationToken);
+        var codesWhileWaiting = cut.FindAll("li[data-code]").Count;
+        var doneDisabled = cut.Find("button.two-factor-done").HasAttribute("disabled");
+        var focusesBefore = _host.Ctx.JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count;
+        await cut.InvokeAsync(() => reload.SetResult(_host.Responses.Ok(GetTwoFactorStatusResponseFactory.Create())));
+
+        // Assert
+        codesWhileWaiting.ShouldBe(2);
+        doneDisabled.ShouldBeTrue();
+        await cut.WaitForAssertionAsync(() => cut.Find(".two-factor-turn-off").ShouldNotBeNull());
+        await cut.WaitForAssertionAsync(() => _host.Ctx.JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count.ShouldBeGreaterThan(focusesBefore));
+    }
+
+    [Fact(DisplayName = "Turning off what is already off should keep the form until the status arrives")]
+    public async Task TurnOff_ShouldWaitForTheStatus_OnNoContent()
+    {
+        // Arrange
+        var reload = new TaskCompletionSource<Refit.IApiResponse<GetTwoFactorStatusResponse>>();
+        _host.Api
+            .SetupSequence(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Ok(GetTwoFactorStatusResponseFactory.Create()))
+            .Returns(reload.Task);
+        SetUpTurnOff(_host.Responses.NoContent<TurnOffTwoFactorResponse>());
+        var cut = _host.Ctx.Render<TwoFactorSettings>();
+        await cut.InvokeAsync(() => cut.Find(".two-factor-turn-off").Click());
+
+        // Act
+        await ProveAsync(cut);
+        await Task.Delay(TimeSpan.FromMilliseconds(250), Xunit.TestContext.Current.CancellationToken);
+        var formWhileWaiting = cut.FindAll("button.two-factor-submit").Count;
+        await cut.InvokeAsync(() => reload.SetResult(_host.Responses.Ok(GetTwoFactorStatusResponseFactory.CreateOff())));
+
+        // Assert
+        formWhileWaiting.ShouldBe(1);
+        await cut.WaitForAssertionAsync(() => cut.Find(".two-factor-turn-on").ShouldNotBeNull());
+    }
+
+    [Theory(DisplayName = "A turn off with no clear answer while two-factor is still on should stay on the form")]
+    [InlineData(HttpStatusCode.OK, TestDisplayName = "200 without a body")]
+    [InlineData(HttpStatusCode.InternalServerError, TestDisplayName = "500")]
+    public async Task TurnOff_ShouldStay_WhenTheStatusIsStillOn(HttpStatusCode status)
+    {
+        // Arrange
+        SetUpTurnOff(status == HttpStatusCode.OK
+            ? _host.Responses.NoContent<TurnOffTwoFactorResponse>(HttpStatusCode.OK)
+            : _host.Responses.Failed<TurnOffTwoFactorResponse>(status));
+        var cut = await RenderProofStepAsync(".two-factor-turn-off");
+
+        // Act
+        await ProveAsync(cut);
+
+        // Assert
+        cut.Markup.ShouldContain("Something went wrong. Please try again.");
+        cut.Find("button.two-factor-submit").ShouldNotBeNull();
+        cut.FindAll(LogInAgain).ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Nothing more should be sent or cancelled while the new session is being saved")]
+    public async Task TurnOff_ShouldStayBusy_WhileTheCookieIsWritten()
+    {
+        // Arrange
+        var written = new TaskCompletionSource<bool>();
+        var calls = 0;
+        SetUpTurnOff(_host.Responses.Ok(TurnOffTwoFactorResponseFactory.Create()))
+            .Callback<TurnOffTwoFactorRequest, CancellationToken>((_, _) => calls++);
+        _host.CookieSync
+            .Setup(x => x.PersistAsync(It.IsAny<SessionTokens>(), It.IsAny<CancellationToken>()))
+            .Returns(written.Task);
+        var cut = await RenderProofStepAsync(".two-factor-turn-off");
+        await ProveAsync(cut);
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("form").Submit());
+        var submitDisabled = cut.Find("button.two-factor-submit").HasAttribute("disabled");
+        var cancelDisabled = cut.Find("button.two-factor-cancel").HasAttribute("disabled");
+        await cut.InvokeAsync(() => written.SetResult(true));
+
+        // Assert
+        calls.ShouldBe(1);
+        submitDisabled.ShouldBeTrue();
+        cancelDisabled.ShouldBeTrue();
+        await cut.WaitForAssertionAsync(() => cut.Find(".two-factor-turn-on").ShouldNotBeNull());
     }
 
     private void SetUpStatus(GetTwoFactorStatusResponse first, GetTwoFactorStatusResponse? then = null)

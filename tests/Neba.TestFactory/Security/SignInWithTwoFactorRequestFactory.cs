@@ -18,10 +18,13 @@ public static class SignInWithTwoFactorRequestFactory
         bool? isRecoveryCode = null)
         => new()
         {
-            UserId = userId ?? ValidUserId,
-            Challenge = challenge ?? ValidChallenge,
-            Code = code ?? ValidCode,
-            IsRecoveryCode = isRecoveryCode ?? ValidIsRecoveryCode,
+            SignIn = new SignInWithTwoFactorInput
+            {
+                UserId = userId ?? ValidUserId,
+                Challenge = challenge ?? ValidChallenge,
+                Code = code ?? ValidCode,
+                IsRecoveryCode = isRecoveryCode ?? ValidIsRecoveryCode,
+            }
         };
 
     internal static IReadOnlyCollection<SignInWithTwoFactorRequest> Bogus(int count, Faker faker)
@@ -29,10 +32,13 @@ public static class SignInWithTwoFactorRequestFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new SignInWithTwoFactorRequest
         {
-            UserId = Ulid.BogusString(faker),
-            Challenge = faker.Random.AlphaNumeric(128),
-            Code = faker.Random.ReplaceNumbers("######"),
-            IsRecoveryCode = faker.Random.Bool(),
+            SignIn = new SignInWithTwoFactorInput
+            {
+                UserId = Ulid.BogusString(faker),
+                Challenge = faker.Random.AlphaNumeric(128),
+                Code = faker.Random.ReplaceNumbers("######"),
+                IsRecoveryCode = faker.Random.Bool(),
+            }
         })];
     }
 

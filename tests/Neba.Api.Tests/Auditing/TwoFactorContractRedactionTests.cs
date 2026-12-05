@@ -32,16 +32,16 @@ public sealed class TwoFactorContractRedactionTests
 
     [Theory(DisplayName = "Every password, code, challenge, token and email should be classified")]
     [InlineData(typeof(LoginResponse), "ExpiresAt,UserId", TestDisplayName = "Login response")]
-    [InlineData(typeof(SignInWithTwoFactorRequest), "IsRecoveryCode,UserId", TestDisplayName = "Code step request")]
+    [InlineData(typeof(SignInWithTwoFactorInput), "IsRecoveryCode,UserId", TestDisplayName = "Code step request")]
     [InlineData(typeof(SignInWithTwoFactorResponse), "ExpiresAt,UserId", TestDisplayName = "Code step response")]
     [InlineData(typeof(GetTwoFactorStatusResponse), "IsEnabled,RecoveryCodesRemaining", TestDisplayName = "Status response")]
-    [InlineData(typeof(StartTwoFactorSetupRequest), "", TestDisplayName = "Start setup request")]
+    [InlineData(typeof(StartTwoFactorSetupInput), "", TestDisplayName = "Start setup request")]
     [InlineData(typeof(StartTwoFactorSetupResponse), "", TestDisplayName = "Start setup response")]
-    [InlineData(typeof(ConfirmTwoFactorSetupRequest), "", TestDisplayName = "Confirm request")]
+    [InlineData(typeof(ConfirmTwoFactorSetupInput), "", TestDisplayName = "Confirm request")]
     [InlineData(typeof(ConfirmTwoFactorSetupResponse), "ExpiresAt,UserId", TestDisplayName = "Confirm response")]
-    [InlineData(typeof(ReplaceRecoveryCodesRequest), "IsRecoveryCode", TestDisplayName = "New codes request")]
+    [InlineData(typeof(ReplaceRecoveryCodesInput), "IsRecoveryCode", TestDisplayName = "New codes request")]
     [InlineData(typeof(ReplaceRecoveryCodesResponse), "ExpiresAt,UserId", TestDisplayName = "New codes response")]
-    [InlineData(typeof(TurnOffTwoFactorRequest), "IsRecoveryCode", TestDisplayName = "Turn off request")]
+    [InlineData(typeof(TurnOffTwoFactorInput), "IsRecoveryCode", TestDisplayName = "Turn off request")]
     [InlineData(typeof(TurnOffTwoFactorResponse), "ExpiresAt,UserId", TestDisplayName = "Turn off response")]
     public void Contract_ShouldLeaveOnlyTheseUnclassified(Type contract, string allowed)
     {
@@ -86,7 +86,7 @@ public sealed class TwoFactorContractRedactionTests
         // Assert
         var scrubbed = JsonSerializer.Serialize(auditEvent.Action.RequestBody!.Value);
         scrubbed.ShouldContain("\"IsRecoveryCode\":true");
-        scrubbed.ShouldNotContain(request.Code);
-        scrubbed.ShouldNotContain(request.Challenge);
+        scrubbed.ShouldNotContain(request.SignIn.Code);
+        scrubbed.ShouldNotContain(request.SignIn.Challenge);
     }
 }

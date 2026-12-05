@@ -7,7 +7,6 @@ using Neba.Api.Database;
 using Neba.Api.Messaging;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.Infrastructure.Authorization;
-using Neba.Api.Security.TwoFactor;
 
 namespace Neba.Api.Security.Login;
 

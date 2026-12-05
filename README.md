@@ -78,7 +78,7 @@ src/
 │   ├── Tournaments/               # Feature folder: pages + feature-specific components
 │   ├── Sponsors/
 │   ├── Series/
-│   ├── Account/                   # Login/Logout, admin auth
+│   ├── Account/                   # Login/Logout, My Account, two-factor sign-in
 │   ├── Management/                # Management Portal: modules, access rules, Home
 │   ├── Components/                # Generic, reusable components (no domain knowledge)
 │   ├── Layout/
@@ -127,6 +127,7 @@ src/
 | **Production** | Azure (Container Apps, Monitor, Key Vault, Blob Storage, Maps) |
 | **Background Jobs** | Hangfire |
 | **Field Encryption** | AES-256-GCM envelope encryption for sensitive values, with RSA keys in a second Key Vault that only the API can reach ([ADR-0011](docs/adr/0011-envelope-encryption-for-sensitive-values.md)) |
+| **Two-Factor Sign-In** | ASP.NET Core Identity authenticator app codes and recovery codes; Net.Codecrete.QrCodeGenerator draws the setup QR code |
 | **Image Processing** | SixLabors ImageSharp (Hall of Fame photo resize; commercial license) |
 | **Caching** | FusionCache |
 | **API Documentation** | Scalar |
@@ -200,6 +201,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
 ### Website Administration
 
 - [x] Authentication/Authorization
+  - [x] Two-factor sign-in
 - [ ] Tournament Management
   - [x] Create Tournament
   - [x] Oil Patterns

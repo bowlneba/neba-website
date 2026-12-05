@@ -20,6 +20,7 @@ internal static class SecurityMetrics
     internal const string TwoFactorChangeCountName = "neba.security.two_factor.change.count";
 
     internal const string SuccessResult = "success";
+    internal const string SetupStartedAction = "setup_started";
     internal const string TurnedOnAction = "turned_on";
     internal const string TurnedOffAction = "turned_off";
     internal const string CodesReplacedAction = "codes_replaced";

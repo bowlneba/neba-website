@@ -219,14 +219,21 @@ public sealed class EditUserTests : IDisposable
         // Assert
         message.ShouldBe("This removes invited.staff@bowlneba.com's authenticator and recovery codes, signs out their other sessions and emails them.");
         ResetPrompt(cut).IsOpen.ShouldBeFalse();
-        _mockApi.Verify(api => api.ResetTwoFactorAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        cut.Markup.ShouldNotContain("Unable to Reset Two-Factor");
+        cut.Find(".edit-user-two-factor-state").TextContent.ShouldBe("On");
     }
 
     [Fact(DisplayName = "A reset should show two-factor off without reloading, and keep unsaved changes")]
     public async Task Reset_ShouldChangeTheStatusInPlace()
     {
         // Arrange
-        SetupLoaded(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Journalist"], twoFactorEnabled: true));
+        var userReads = 0;
+        var user = UserDetailResponseFactory.Create(userId: TargetUserId, email: "invited.staff@bowlneba.com", roles: ["Journalist"], twoFactorEnabled: true);
+        SetupRoles();
+        _mockApi
+            .Setup(api => api.GetUserAsync(TargetUserId, It.IsAny<CancellationToken>()))
+            .Callback<string, CancellationToken>((_, _) => userReads++)
+            .ReturnsAsync(_responses.Ok(user));
         _mockApi
             .Setup(api => api.ResetTwoFactorAsync(TargetUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(_responses.Accepted());
@@ -242,7 +249,37 @@ public sealed class EditUserTests : IDisposable
         ResetPrompt(cut).IsOpen.ShouldBeFalse();
         RowFor(cut, Permissions.DeleteTournament).QuerySelector("input[value=added]")!.HasAttribute("checked").ShouldBeTrue();
         cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeTrue();
-        _mockApi.Verify(api => api.GetUserAsync(TargetUserId, It.IsAny<CancellationToken>()), Times.Once);
+        userReads.ShouldBe(1);
+        var toast = _toastService.Current.ShouldNotBeNull();
+        toast.Title.ShouldBe("Two-Factor Reset");
+        toast.Severity.ShouldBe(NotifySeverity.Success);
+        toast.Message.ShouldBe("Two-factor sign-in was reset. invited.staff@bowlneba.com was sent an email.");
+    }
+
+    [Fact(DisplayName = "A refusal that arrives after the page moved to another user should not be shown on them")]
+    public async Task Reset_ShouldIgnoreALateRefusal_ForAnotherUser()
+    {
+        // Arrange
+        const string OtherUserId = "01JX0000000000000000000600";
+        SetupLoaded(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Journalist"], twoFactorEnabled: true));
+        SetupUser(UserDetailResponseFactory.Create(userId: OtherUserId, roles: ["Journalist"], twoFactorEnabled: true));
+        var answer = new TaskCompletionSource<Refit.IApiResponse>();
+        _mockApi
+            .Setup(api => api.ResetTwoFactorAsync(TargetUserId, It.IsAny<CancellationToken>()))
+            .Returns(answer.Task);
+        var cut = RenderPage();
+        await cut.InvokeAsync(() => ResetButton(cut).Click());
+        var prompt = ResetPrompt(cut);
+        var pending = cut.InvokeAsync(() => prompt.OnConfirm.InvokeAsync());
+        cut.Render(parameters => parameters.Add(p => p.UserId, OtherUserId));
+
+        // Act
+        await cut.InvokeAsync(() => answer.SetResult(_responses.FailedWrite(HttpStatusCode.Forbidden)));
+        await pending;
+
+        // Assert
+        cut.Markup.ShouldNotContain("Unable to Reset Two-Factor");
+        cut.Find(".edit-user-two-factor-state").TextContent.ShouldBe("On");
     }
 
     [Theory(DisplayName = "A failed reset should say so under its own title and suggest reloading")]

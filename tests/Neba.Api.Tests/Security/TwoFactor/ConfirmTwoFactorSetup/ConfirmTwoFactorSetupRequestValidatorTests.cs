@@ -38,4 +38,19 @@ public sealed class ConfirmTwoFactorSetupRequestValidatorTests
         // Assert
         result.Errors.ShouldContain(e => e.ErrorCode == errorCode);
     }
+
+#nullable disable
+    [Fact(DisplayName = "Validate should refuse a request with no input")]
+    public void Validate_ShouldFail_WhenTheInputIsMissing()
+    {
+        // Arrange
+        var request = ConfirmTwoFactorSetupRequestFactory.Create() with { Confirmation = null };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("ConfirmTwoFactorSetupRequest.ConfirmationRequired");
+    }
+#nullable enable
 }

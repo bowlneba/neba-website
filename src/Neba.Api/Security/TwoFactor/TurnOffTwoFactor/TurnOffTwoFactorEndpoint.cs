@@ -12,6 +12,7 @@ internal sealed class TurnOffTwoFactorEndpoint(Messaging.ICommandHandler<TurnOff
 {
     public override void Configure()
     {
+        // 200 with a body, unlike other deletes: turning off replaces the caller's tokens. 204 means already off.
         Delete("me/two-factor");
         Group<SecurityEndpointGroup>();
 
@@ -46,9 +47,9 @@ internal sealed class TurnOffTwoFactorEndpoint(Messaging.ICommandHandler<TurnOff
         var command = new TurnOffTwoFactorCommand
         {
             UserId = userId,
-            Password = req.Password,
-            Code = req.Code,
-            IsRecoveryCode = req.IsRecoveryCode
+            Password = req.Proof.Password,
+            Code = req.Proof.Code,
+            IsRecoveryCode = req.Proof.IsRecoveryCode
         };
 
         var result = await commandHandler.HandleAsync(command, ct);

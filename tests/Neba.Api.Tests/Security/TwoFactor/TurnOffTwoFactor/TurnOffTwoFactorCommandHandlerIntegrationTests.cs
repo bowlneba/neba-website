@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.Tests.Security;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Database;
 using Neba.Api.Email;
@@ -245,5 +246,33 @@ public sealed class TurnOffTwoFactorCommandHandlerIntegrationTests(SecurityDbCon
         record.Message.ShouldContain(user.Id.ToString());
         record.Message.ShouldNotContain(user.Email!);
         record.Message.ShouldNotContain(enrollment.RecoveryCodes[0]);
+    }
+
+    [Fact(DisplayName = "HandleAsync counts two-factor turned off")]
+    public async Task HandleAsync_ShouldCountTurningOff()
+    {
+        // Arrange
+        var (user, enrollment) = await SeedAsync();
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await TurnOffAsync(user.Id, AuthenticatorCodeFactory.Create(enrollment.SharedKey));
+
+        // Assert
+        measurements.Changes.ShouldContain(("turned_off", "success"));
+    }
+
+    [Fact(DisplayName = "HandleAsync counts a refused turn off with its reason")]
+    public async Task HandleAsync_ShouldCountAWrongPassword()
+    {
+        // Arrange
+        var (user, enrollment) = await SeedAsync();
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await TurnOffAsync(user.Id, AuthenticatorCodeFactory.Create(enrollment.SharedKey), password: "WrongPassword9");
+
+        // Assert
+        measurements.Changes.ShouldContain(("turned_off", "incorrect_password"));
     }
 }

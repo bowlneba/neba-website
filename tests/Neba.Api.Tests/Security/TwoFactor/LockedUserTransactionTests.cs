@@ -1,6 +1,10 @@
+using System.Data.Common;
+
 using ErrorOr;
 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Database;
@@ -151,5 +155,44 @@ public sealed class LockedUserTransactionTests(SecurityDbContextFixture fixture)
         // Assert
         finishedWhileLocked.ShouldBeFalse();
         (await FailedCountAsync(userId)).ShouldBe(2);
+    }
+
+    [Fact(DisplayName = "ExecuteAsync does not run the work again when the commit fails with a transient error")]
+    public async Task ExecuteAsync_ShouldNotRetry_WhenTheCommitFails()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var userId = await SeedUserAsync();
+        var options = new DbContextOptionsBuilder<SecurityDbContext>()
+            .UseNpgsql(fixture.ConnectionString, npgsql => npgsql
+                .MigrationsHistoryTable(SecurityDbContext.MigrationsHistoryTableName, SecurityDbContext.Schema)
+                .EnableRetryOnFailure(3, TimeSpan.FromMilliseconds(10), null))
+            .UseSnakeCaseNamingConvention()
+            .AddInterceptors(new FailAfterCommit())
+            .Options;
+        await using var dbContext = new SecurityDbContext(options);
+        var runs = 0;
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => new LockedUserTransaction(dbContext).ExecuteAsync<Success>(
+            userId,
+            TwoFactorErrors.UserNotFound,
+            (_, _) =>
+            {
+                runs++;
+                return Task.FromResult<ErrorOr<Success>>(Result.Success);
+            },
+            ct));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>().InnerException.ShouldBeOfType<TimeoutException>();
+        runs.ShouldBe(1);
+    }
+
+    private sealed class FailAfterCommit : DbTransactionInterceptor
+    {
+        public override Task TransactionCommittedAsync(
+            DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+            => throw new TimeoutException("The reply to the commit was lost.");
     }
 }

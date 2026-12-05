@@ -240,10 +240,13 @@
         {
             response = await SecurityApi.SignInWithTwoFactorAsync(new SignInWithTwoFactorRequest
             {
-                UserId = _codeForm.UserId ?? string.Empty,
-                Challenge = _codeForm.Challenge ?? string.Empty,
-                Code = _codeForm.Code,
-                IsRecoveryCode = _codeForm.IsRecoveryCode,
+                SignIn = new SignInWithTwoFactorInput
+                {
+                    UserId = _codeForm.UserId ?? string.Empty,
+                    Challenge = _codeForm.Challenge ?? string.Empty,
+                    Code = _codeForm.Code,
+                    IsRecoveryCode = _codeForm.IsRecoveryCode,
+                }
             });
         }
         catch (Exception ex)

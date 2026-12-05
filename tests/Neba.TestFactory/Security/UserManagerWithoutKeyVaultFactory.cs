@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Database;
+using Neba.Api.Security.Infrastructure;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.TwoFactor;
 

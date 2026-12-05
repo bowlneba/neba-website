@@ -38,6 +38,7 @@ test.describe('Edit User page (authenticated)', () => {
   test.afterEach(async ({ page }) => {
     await page.request.post('http://localhost:5151/__mock/reset?path=/security/users/' + INVITED_USER_ID);
     await page.request.post('http://localhost:5151/__mock/two-factor/reset?userId=' + STAFF_WITH_TWO_FACTOR_ID);
+    await page.request.post('http://localhost:5151/__mock/reset?path=/security/users/' + STAFF_WITH_TWO_FACTOR_ID + '/two-factor');
   });
 
   test('an old edit address leads to the page in the portal', async ({ page }) => {
@@ -120,6 +121,17 @@ test.describe('Edit User page (authenticated)', () => {
       'http://localhost:5151/__mock/last-request?method=DELETE&path=/security/users/' + STAFF_WITH_TWO_FACTOR_ID + '/two-factor',
     );
     expect(recorded.ok()).toBe(true);
+  });
+
+  test('says a refused reset was refused, and leaves two-factor on', async ({ page }) => {
+    await page.request.post('http://localhost:5151/__mock/fail?path=/security/users/' + STAFF_WITH_TWO_FACTOR_ID + '/two-factor&status=403');
+    await gotoInteractive(page, '/management/users/' + STAFF_WITH_TWO_FACTOR_ID + '/edit');
+
+    await page.locator('.edit-user-two-factor').getByRole('button', { name: 'Reset two-factor' }).click();
+    await page.locator('.confirm-action-modal-confirm').click();
+
+    await expect(page.locator('.neba-alert').filter({ hasText: 'Unable to Reset Two-Factor' })).toBeVisible();
+    await expect(page.locator('.edit-user-two-factor-state')).toHaveText('On');
   });
 
   test('shows an Admin the reset button, blocked for someone who is not an Admin', async ({ page }) => {

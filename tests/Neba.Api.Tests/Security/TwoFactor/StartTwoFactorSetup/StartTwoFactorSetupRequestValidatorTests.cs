@@ -38,4 +38,19 @@ public sealed class StartTwoFactorSetupRequestValidatorTests
         // Assert
         result.Errors.ShouldContain(e => e.ErrorCode == errorCode);
     }
+
+#nullable disable
+    [Fact(DisplayName = "Validate should refuse a request with no input")]
+    public void Validate_ShouldFail_WhenTheInputIsMissing()
+    {
+        // Arrange
+        var request = StartTwoFactorSetupRequestFactory.Create() with { Setup = null };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("StartTwoFactorSetupRequest.SetupRequired");
+    }
+#nullable enable
 }

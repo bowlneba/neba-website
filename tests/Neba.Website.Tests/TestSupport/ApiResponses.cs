@@ -21,9 +21,9 @@ internal sealed class ApiResponses : IDisposable
         => Own(new StubApiResponse<object> { IsSuccessStatusCode = true, StatusCode = status });
 
     /// <summary>A 204 from a call that answers with a body only when something changed.</summary>
-    public IApiResponse<T> NoContent<T>()
+    public IApiResponse<T> NoContent<T>(HttpStatusCode status = HttpStatusCode.NoContent)
         where T : class
-        => Own(new StubApiResponse<T> { IsSuccessStatusCode = true, StatusCode = HttpStatusCode.NoContent });
+        => Own(new StubApiResponse<T> { IsSuccessStatusCode = true, StatusCode = status });
 
     /// <summary>A failure with no body. ApiExecutor gives 404 as NotFound and anything else as Failure.</summary>
     public IApiResponse<T> Failed<T>(HttpStatusCode status)

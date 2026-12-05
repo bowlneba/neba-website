@@ -12,6 +12,7 @@ internal sealed class ReplaceRecoveryCodesEndpoint(Messaging.ICommandHandler<Rep
 {
     public override void Configure()
     {
+        // 200, not 201: the reply holds secrets shown once, and there is no address to fetch them from again.
         Post("me/two-factor/recovery-codes");
         Group<SecurityEndpointGroup>();
 
@@ -45,9 +46,9 @@ internal sealed class ReplaceRecoveryCodesEndpoint(Messaging.ICommandHandler<Rep
         var command = new ReplaceRecoveryCodesCommand
         {
             UserId = userId,
-            Password = req.Password,
-            Code = req.Code,
-            IsRecoveryCode = req.IsRecoveryCode,
+            Password = req.Proof.Password,
+            Code = req.Proof.Code,
+            IsRecoveryCode = req.Proof.IsRecoveryCode,
             CallerAuthenticationMethods = User.CallerAuthenticationMethods()
         };
 

@@ -22,7 +22,8 @@ internal static class RefreshTokenStore
 
     /// <summary>
     /// Replaces any existing record with a single, fully-valid slot for <paramref name="rawToken"/>.
-    /// Used only at login, which always starts a session with no grace state to preserve.
+    /// Used wherever a session starts or replaces the caller's own (login, the code step, password change and the
+    /// two-factor changes), none of which has grace state to preserve.
     /// </summary>
     public static async Task StoreAsync(
         UserManager<ApplicationUser> userManager,

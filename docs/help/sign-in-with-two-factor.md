@@ -29,7 +29,7 @@ Without your phone, click **Use a recovery code instead**, enter one of your sav
 
 ## API
 
-`POST /security/login` returns a `twoFactorChallenge` and no tokens when two-factor sign-in is on. Send it to `POST /security/login/two-factor` with `{ "userId": "...", "challenge": "...", "code": "...", "isRecoveryCode": false }`.
+`POST /security/login` returns a `twoFactorChallenge` and no tokens when two-factor sign-in is on. Send it to `POST /security/login/two-factor` with `{ "signIn": { "userId": "...", "challenge": "...", "code": "...", "isRecoveryCode": false } }`.
 
 - **200 OK**: signed in. The body holds the tokens.
 - **400 Bad Request**: a field is missing or too long.

@@ -58,4 +58,35 @@ public sealed class TwoFactorSignInEndpointRateLimitTests : IAsyncLifetime
             h => h.HandleAsync(It.IsAny<SignInWithTwoFactorCommand>(), It.IsAny<CancellationToken>()),
             Times.Exactly(RateLimitedEndpointHost.PermitLimit));
     }
+
+    [Fact(DisplayName = "POST /security/login/two-factor should allow ten tries in five minutes by default")]
+    public async Task SignInWithTwoFactor_ShouldAllowTenTries_ByDefault()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var uri = new Uri("/security/login/two-factor", UriKind.Relative);
+        var request = SignInWithTwoFactorRequestFactory.Create();
+        var host = await RateLimitedEndpointHost.StartAsync(
+            null,
+            services => services.AddSingleton(_handler.Object),
+            typeof(SignInWithTwoFactorEndpoint),
+            typeof(SignInWithTwoFactorRequestValidator));
+        var statuses = new List<HttpStatusCode>();
+        TimeSpan? retryAfter = null;
+
+        // Act
+        for (var attempt = 0; attempt <= 10; attempt++)
+        {
+            using var response = await host.Client.PostAsJsonAsync(uri, request, ct);
+            statuses.Add(response.StatusCode);
+            retryAfter = response.Headers.RetryAfter?.Delta;
+        }
+
+        await host.StopAsync();
+
+        // Assert
+        statuses.Take(10).ShouldAllBe(status => status == HttpStatusCode.OK);
+        statuses[10].ShouldBe(HttpStatusCode.TooManyRequests);
+        retryAfter.ShouldNotBeNull().ShouldBeInRange(TimeSpan.FromSeconds(240), TimeSpan.FromSeconds(300));
+    }
 }

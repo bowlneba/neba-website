@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Testing;
 
+using Microsoft.Extensions.Logging;
+using Neba.Api.Tests.Security;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Database;
 using Neba.Api.Discord;
@@ -63,7 +65,7 @@ public sealed class ResetTwoFactorCommandHandlerIntegrationTests(SecurityDbConte
 
             if (!await roleManager.RoleExistsAsync(role))
             {
-                (await roleManager.CreateAsync(new ApplicationRole(role))).Succeeded.ShouldBeTrue();
+                (await roleManager.CreateAsync(ApplicationRoleFactory.Create(name: role))).Succeeded.ShouldBeTrue();
             }
 
             (await userManager.AddToRoleAsync(user, role)).Succeeded.ShouldBeTrue();
@@ -232,5 +234,42 @@ public sealed class ResetTwoFactorCommandHandlerIntegrationTests(SecurityDbConte
         result.IsError.ShouldBeFalse();
         (await ReadAsync(target.Id)).TwoFactorEnabled.ShouldBeFalse();
         _alerts.ShouldHaveSingleItem();
+    }
+
+    [Theory(DisplayName = "HandleAsync warns who tried a refused reset, and counts it")]
+    [InlineData(true, "own_account", "ResetTwoFactor.OwnAccount", TestDisplayName = "Own account")]
+    [InlineData(false, "admin_only", "ResetTwoFactor.AdminOnly", TestDisplayName = "Admin target")]
+    public async Task HandleAsync_ShouldLogAndCountARefusal(bool ownAccount, string expectedResult, string errorCode)
+    {
+        // Arrange
+        var target = await SeedAsync("target", role: Roles.Admin);
+        var caller = ownAccount ? target : await SeedAsync("caller", twoFactor: false);
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await ResetAsync(target.Id, caller.Id);
+
+        // Assert
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Warning);
+        record.Message.ShouldBe($"Two-factor reset of user {target.Id} by {caller.Id} refused: {errorCode}");
+        measurements.Changes.ShouldContain(("reset", expectedResult));
+    }
+
+    [Theory(DisplayName = "HandleAsync counts a reset, and one with nothing to reset")]
+    [InlineData(true, "success", TestDisplayName = "Two-factor on")]
+    [InlineData(false, "already_off", TestDisplayName = "Already off")]
+    public async Task HandleAsync_ShouldCountTheOutcome(bool twoFactor, string expectedResult)
+    {
+        // Arrange
+        var target = await SeedAsync("target", twoFactor: twoFactor);
+        var caller = await SeedAsync("caller", twoFactor: false);
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await ResetAsync(target.Id, caller.Id);
+
+        // Assert
+        measurements.Changes.ShouldContain(("reset", expectedResult));
     }
 }

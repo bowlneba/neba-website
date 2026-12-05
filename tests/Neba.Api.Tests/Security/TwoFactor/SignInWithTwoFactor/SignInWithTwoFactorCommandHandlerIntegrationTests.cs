@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+using Neba.Api.Tests.Security;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Database;
 using Neba.Api.Email;
@@ -30,6 +33,8 @@ public sealed class SignInWithTwoFactorCommandHandlerIntegrationTests(SecurityDb
     private const int AttemptsBeforeLockout = 5;
 
     private readonly Mock<IEmailSender> _emailSender = new(MockBehavior.Strict);
+    private readonly FakeLogger<SignInWithTwoFactorCommandHandler> _logger = new();
+    private int _emailCount;
 
     public async ValueTask InitializeAsync()
         => await fixture.ResetAsync();
@@ -59,7 +64,7 @@ public sealed class SignInWithTwoFactorCommandHandlerIntegrationTests(SecurityDb
                 _emailSender.Object,
                 new WebsiteSettings { BaseUrl = "https://bowlneba.com" },
                 NullLogger<TwoFactorNotifier>.Instance),
-            NullLogger<SignInWithTwoFactorCommandHandler>.Instance);
+            _logger);
     }
 
     private async Task<(ApplicationUser User, TwoFactorEnrollment Enrollment)> SeedAsync(ApplicationUser? user = null)
@@ -104,6 +109,7 @@ public sealed class SignInWithTwoFactorCommandHandlerIntegrationTests(SecurityDb
     private void ExpectEmail()
         => _emailSender
             .Setup(s => s.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None))
+            .Callback<EmailMessage, CancellationToken>((_, _) => _emailCount++)
             .Returns(Task.CompletedTask);
 
     [Theory(DisplayName = "HandleAsync starts a two-factor session for a correct code")]
@@ -133,9 +139,7 @@ public sealed class SignInWithTwoFactorCommandHandlerIntegrationTests(SecurityDb
         var stored = await Users(scope).GetAuthenticationTokenAsync(await ReloadAsync(user.Id), "RefreshToken", "RefreshToken");
         JsonSerializer.Deserialize<StoredRefreshToken>(stored!)
             .ShouldNotBeNull().AuthenticationMethods.ShouldBe(AuthenticationMethods.TwoFactor);
-        _emailSender.Verify(
-            s => s.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None),
-            isRecoveryCode ? Times.Once() : Times.Never());
+        _emailCount.ShouldBe(isRecoveryCode ? 1 : 0);
     }
 
     [Theory(DisplayName = "HandleAsync refuses a bad challenge without saying whether the account is locked")]
@@ -331,5 +335,43 @@ public sealed class SignInWithTwoFactorCommandHandlerIntegrationTests(SecurityDb
 
         // Assert
         result.IsError.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "HandleAsync logs and counts a sign-in without logging the code or challenge")]
+    public async Task HandleAsync_ShouldLogAndCountASignIn()
+    {
+        // Arrange
+        var (user, enrollment) = await SeedAsync();
+        var challenge = await ChallengeAsync(user.Id);
+        var code = AuthenticatorCodeFactory.Create(enrollment.SharedKey);
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await SignInAsync(Command(user.Id, challenge, code));
+
+        // Assert
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldBe($"User {user.Id} signed in with two factors. Recovery code: False");
+        record.Message.ShouldNotContain(challenge);
+        measurements.SignIns.ShouldContain(("app", "success"));
+    }
+
+    [Fact(DisplayName = "HandleAsync logs and counts a refused sign-in with its reason")]
+    public async Task HandleAsync_ShouldLogAndCountARefusal()
+    {
+        // Arrange
+        var (user, _) = await SeedAsync();
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await SignInAsync(Command(user.Id, "not-a-challenge", "123456", isRecoveryCode: true));
+
+        // Assert
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldBe(
+            $"Two-factor sign-in refused for user {user.Id}: {TwoFactorErrors.InvalidChallenge.Code}. Recovery code: True");
+        measurements.SignIns.ShouldContain(("recovery_code", "invalid_challenge"));
     }
 }

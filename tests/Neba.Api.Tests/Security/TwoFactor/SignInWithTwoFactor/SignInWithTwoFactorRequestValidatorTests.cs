@@ -25,6 +25,7 @@ public sealed class SignInWithTwoFactorRequestValidatorTests
 
     [Theory(DisplayName = "Validate should name the field that has the wrong shape")]
     [InlineData("not-a-ulid", null, null, "SignInWithTwoFactorRequest.UserIdInvalid", TestDisplayName = "Bad user ID")]
+    [InlineData("!!!!!!!!!!!!!!!!!!!!!!!!!!", null, null, "SignInWithTwoFactorRequest.UserIdInvalid", TestDisplayName = "26 characters that are no ULID")]
     [InlineData(null, "", null, "SignInWithTwoFactorRequest.ChallengeRequired", TestDisplayName = "No challenge")]
     [InlineData(null, null, "", "SignInWithTwoFactorRequest.CodeRequired", TestDisplayName = "No code")]
     [InlineData(null, null, "123456789012345678901234567890123", "SignInWithTwoFactorRequest.CodeTooLong", TestDisplayName = "Long code")]
@@ -52,4 +53,19 @@ public sealed class SignInWithTwoFactorRequestValidatorTests
         // Assert
         result.Errors.ShouldContain(e => e.ErrorCode == "SignInWithTwoFactorRequest.ChallengeTooLong");
     }
+
+#nullable disable
+    [Fact(DisplayName = "Validate should refuse a request with no input")]
+    public void Validate_ShouldFail_WhenTheInputIsMissing()
+    {
+        // Arrange
+        var request = SignInWithTwoFactorRequestFactory.Create() with { SignIn = null };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("SignInWithTwoFactorRequest.SignInRequired");
+    }
+#nullable enable
 }

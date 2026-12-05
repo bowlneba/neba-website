@@ -17,8 +17,6 @@ internal sealed class ConfirmTwoFactorSetupCommandHandler(
     ILogger<ConfirmTwoFactorSetupCommandHandler> logger)
     : ICommandHandler<ConfirmTwoFactorSetupCommand, ConfirmTwoFactorSetupDto>
 {
-    private const int RecoveryCodeCount = 10;
-
     public async Task<ErrorOr<ConfirmTwoFactorSetupDto>> HandleAsync(
         ConfirmTwoFactorSetupCommand command, CancellationToken cancellationToken)
     {
@@ -75,7 +73,7 @@ internal sealed class ConfirmTwoFactorSetupCommandHandler(
 
         (await userManager.SetTwoFactorEnabledAsync(user, enabled: true)).EnsureSucceeded("turn two-factor on");
 
-        var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, RecoveryCodeCount)
+        var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, TwoFactorLimits.RecoveryCodeCount)
             ?? throw new InvalidOperationException("The recovery codes could not be saved.");
 
         (await userManager.ResetAccessFailedCountAsync(user)).EnsureSucceeded("reset the failed count");

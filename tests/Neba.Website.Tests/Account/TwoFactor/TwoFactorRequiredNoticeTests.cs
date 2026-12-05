@@ -1,5 +1,3 @@
-using System.Net;
-
 using Bunit;
 
 using Microsoft.AspNetCore.Components;
@@ -8,13 +6,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Neba.Api.Contracts.Security.GetTwoFactorStatus;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Security;
-using Neba.Website.Server.Components;
-using Neba.Website.Tests.Account.TwoFactor;
+using Neba.Website.Server.Account.TwoFactor;
 
-namespace Neba.Website.Tests.Components;
+namespace Neba.Website.Tests.Account.TwoFactor;
 
 [UnitTest]
-[Component("Website.Components.TwoFactorRequiredNotice")]
+[Component("Website.Account.TwoFactorRequiredNotice")]
 public sealed class TwoFactorRequiredNoticeTests : IDisposable
 {
     private const string SignInHref = "/account/login?ReturnUrl=%2Ffilings%3Fyear%3D2026";
@@ -23,7 +20,7 @@ public sealed class TwoFactorRequiredNoticeTests : IDisposable
 
     public void Dispose() => _host.Dispose();
 
-    [Fact(DisplayName = "A session that used a code should see nothing and cause no call")]
+    [Fact(DisplayName = "A session that used a code should see nothing")]
     public void Render_ShouldShowNothing_WhenSignedInWithCode()
     {
         // Arrange
@@ -31,21 +28,20 @@ public sealed class TwoFactorRequiredNoticeTests : IDisposable
         _host = new TwoFactorPageHost(signedInWithCode: true);
 
         // Act
-        var cut = Render();
+        var cut = Render(GetTwoFactorStatusResponseFactory.Create());
 
         // Assert
         cut.Markup.Trim().ShouldBeEmpty();
-        _host.Api.VerifyNoOtherCalls();
     }
 
     [Fact(DisplayName = "Two-factor off should explain why and link to setting it up")]
     public void Render_ShouldOfferSetup_WhenOff()
     {
         // Arrange
-        SetUpStatus(GetTwoFactorStatusResponseFactory.CreateOff());
+        var status = GetTwoFactorStatusResponseFactory.CreateOff();
 
         // Act
-        var cut = Render();
+        var cut = Render(status);
 
         // Assert
         cut.Find("strong").TextContent.ShouldBe("Filing needs two-factor sign-in");
@@ -58,26 +54,21 @@ public sealed class TwoFactorRequiredNoticeTests : IDisposable
     public void Render_ShouldOfferSignInAgain_WhenOn()
     {
         // Arrange
-        SetUpStatus(GetTwoFactorStatusResponseFactory.Create());
+        var status = GetTwoFactorStatusResponseFactory.Create();
 
         // Act
-        var cut = Render();
+        var cut = Render(status);
 
         // Assert
         cut.Find("strong").TextContent.ShouldBe("Sign in again to file");
         cut.Find("a.neba-btn").GetAttribute("href").ShouldBe(SignInHref);
     }
 
-    [Fact(DisplayName = "A failed check should say so and give both links")]
-    public void Render_ShouldGiveBothLinks_WhenStatusFails()
+    [Fact(DisplayName = "A status that could not be read should say so and give both links")]
+    public void Render_ShouldGiveBothLinks_WhenStatusIsUnknown()
     {
-        // Arrange
-        _host.Api
-            .Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_host.Responses.Failed<GetTwoFactorStatusResponse>(HttpStatusCode.InternalServerError));
-
-        // Act
-        var cut = Render();
+        // Arrange & Act
+        var cut = Render(status: null);
 
         // Assert
         cut.Find("strong").TextContent.ShouldBe("Filing needs a two-factor session");
@@ -87,28 +78,21 @@ public sealed class TwoFactorRequiredNoticeTests : IDisposable
     [Fact(DisplayName = "Should show a skeleton while the status loads")]
     public void Render_ShouldShowSkeleton_WhileLoading()
     {
-        // Arrange
-        var answer = new TaskCompletionSource<Refit.IApiResponse<GetTwoFactorStatusResponse>>();
-        _host.Api.Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>())).Returns(answer.Task);
-
-        // Act
-        var cut = Render();
+        // Arrange & Act
+        var cut = Render(status: null, isLoading: true);
 
         // Assert
         cut.WaitForAssertion(() => cut.Find("[aria-busy=true]").GetAttribute("aria-label").ShouldBe("Checking two-factor sign-in"));
     }
 
-    private void SetUpStatus(GetTwoFactorStatusResponse status)
-        => _host.Api
-            .Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_host.Responses.Ok(status));
-
-    private IRenderedComponent<TwoFactorRequiredNotice> Render()
+    private IRenderedComponent<TwoFactorRequiredNotice> Render(GetTwoFactorStatusResponse? status, bool isLoading = false)
     {
         _host.Ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/filings?year=2026");
 
         return _host.Ctx.Render<TwoFactorRequiredNotice>(parameters => parameters
             .Add(notice => notice.Activity, "Filing")
-            .Add(notice => notice.Verb, "file"));
+            .Add(notice => notice.Verb, "file")
+            .Add(notice => notice.IsLoading, isLoading)
+            .Add(notice => notice.Status, status));
     }
 }

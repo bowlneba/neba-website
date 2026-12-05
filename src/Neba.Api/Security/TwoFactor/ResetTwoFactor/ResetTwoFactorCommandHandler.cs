@@ -28,7 +28,7 @@ internal sealed class ResetTwoFactorCommandHandler(
     {
         if (command.UserId == command.CallerUserId)
         {
-            return Refuse(ResetTwoFactorErrors.OwnAccount, "own_account");
+            return Refuse(command, ResetTwoFactorErrors.OwnAccount, "own_account");
         }
 
         // A missing user is already reset, as with any delete.
@@ -40,7 +40,7 @@ internal sealed class ResetTwoFactorCommandHandler(
 
         if (result.IsError)
         {
-            return Refuse(result.FirstError, "admin_only");
+            return Refuse(command, result.FirstError, "admin_only");
         }
 
         if (result.Value.ResetUser is not { } reset)
@@ -70,8 +70,9 @@ internal sealed class ResetTwoFactorCommandHandler(
         return Result.Deleted;
     }
 
-    private static Error Refuse(Error error, string result)
+    private Error Refuse(ResetTwoFactorCommand command, Error error, string result)
     {
+        logger.LogTwoFactorResetRefused(command.UserId, command.CallerUserId, error.Code);
         SecurityMetrics.RecordTwoFactorChange(SecurityMetrics.ResetAction, result);
         return error;
     }
@@ -111,4 +112,10 @@ internal static partial class ResetTwoFactorCommandHandlerLogMessages
     [LoggerMessage(Level = LogLevel.Information, Message = "Two-factor sign-in of user {UserId} reset by {CallerUserId}")]
     public static partial void LogTwoFactorReset(
         this ILogger<ResetTwoFactorCommandHandler> logger, Ulid userId, Ulid callerUserId);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Two-factor reset of user {UserId} by {CallerUserId} refused: {ErrorCode}")]
+    public static partial void LogTwoFactorResetRefused(
+        this ILogger<ResetTwoFactorCommandHandler> logger, Ulid userId, Ulid callerUserId, string errorCode);
 }

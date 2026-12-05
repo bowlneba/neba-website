@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 using Neba.Api.Database;
 using Neba.Api.Encryption;
+using Neba.Api.Security.Domain;
 
-namespace Neba.Api.Security.Domain;
+namespace Neba.Api.Security.Infrastructure;
 
 /// <summary>
 /// Identity's user store, except that the authenticator key is stored encrypted and recovery codes are stored

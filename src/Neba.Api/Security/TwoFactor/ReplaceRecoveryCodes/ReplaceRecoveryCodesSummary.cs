@@ -13,6 +13,13 @@ internal sealed class ReplaceRecoveryCodesSummary : Summary<ReplaceRecoveryCodes
         Summary = "Replaces the recovery codes.";
         Description = "Checks the password and a code or recovery code, replaces every recovery code, ends other sessions and returns a new token pair that keeps the session sign-in methods. Emails the account.";
 
+#pragma warning disable S2068, S6418
+        ExampleRequest = new ReplaceRecoveryCodesRequest
+        {
+            Proof = new ReplaceRecoveryCodesInput { Password = "correct-horse-1", Code = "123456", IsRecoveryCode = false }
+        };
+#pragma warning restore S2068, S6418
+
         Response(200, "New codes. Replace the stored tokens.",
             contentType: MediaTypeNames.Application.Json,
             example: new ReplaceRecoveryCodesResponse

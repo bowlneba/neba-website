@@ -45,7 +45,7 @@ public sealed class ConfirmTwoFactorSetupEndpointTests
         var request = ConfirmTwoFactorSetupRequestFactory.Create();
         _handler
             .Setup(h => h.HandleAsync(
-                It.Is<ConfirmTwoFactorSetupCommand>(c => c.UserId == CallerId && c.Code == request.Code),
+                It.Is<ConfirmTwoFactorSetupCommand>(c => c.UserId == CallerId && c.Code == request.Confirmation.Code),
                 ct))
             .ReturnsAsync(ConfirmTwoFactorSetupDtoFactory.Create(userId: CallerId));
         var endpoint = CreateEndpoint();
@@ -91,6 +91,14 @@ public sealed class ConfirmTwoFactorSetupEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(status);
+
+        if (status != 401)
+        {
+            var failure = endpoint.ValidationFailures.ShouldHaveSingleItem();
+            failure.ErrorCode.ShouldBe(errorCode);
+            var fieldWhenInput = errorCode == "TwoFactor.IncorrectPassword" ? "password" : "code";
+            failure.PropertyName.ShouldBe(status == 409 ? "generalErrors" : fieldWhenInput);
+        }
     }
 
     [Fact(DisplayName = "Configure should register a PUT to me/two-factor for any signed-in user")]

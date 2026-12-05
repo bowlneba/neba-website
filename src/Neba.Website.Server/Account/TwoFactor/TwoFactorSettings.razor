@@ -48,7 +48,7 @@
                 case Step.LoadFailed:
                     <div class="neba-space-y-4">
                         <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load Two-Factor Sign-In" Message="@_loadError" Dismissible="false" />
-                        <button type="button" class="neba-btn neba-btn-secondary two-factor-retry" @onclick="LoadAsync">Try again</button>
+                        <button type="button" class="neba-btn neba-btn-secondary two-factor-retry" disabled="@_isBusy" @onclick="@(() => RunAsync(LoadAsync))">Try again</button>
                     </div>
                     break;
 
@@ -72,8 +72,8 @@
                                     PasswordError="@_passwordError"
                                     CodeError="@_codeError"
                                     IsBusy="@_isBusy"
-                                    OnContinue="StartSetupAsync"
-                                    OnConfirm="ConfirmSetupAsync"
+                                    OnContinue="@(() => RunAsync(StartSetupAsync))"
+                                    OnConfirm="@(() => RunAsync(ConfirmSetupAsync))"
                                     OnCancel="@(() => MoveTo(Step.Off))" />
                     break;
 
@@ -102,7 +102,7 @@
                         {
                             <p><a href="/account/logout" class="neba-text-link two-factor-log-in-again" data-enhance-nav="false">Log in again</a></p>
                         }
-                        <button type="button" class="neba-btn neba-btn-primary w-full justify-center two-factor-done" disabled="@(!_codesSaved)" @onclick="LoadAsync">Done</button>
+                        <button type="button" class="neba-btn neba-btn-primary w-full justify-center two-factor-done" disabled="@(!_codesSaved || _isBusy)" @onclick="@(() => RunAsync(LoadAsync))">Done</button>
                     </RecoveryCodesPanel>
                     break;
 
@@ -139,7 +139,7 @@
                                 <div>
                                     <h2 class="two-factor-item-title">Recovery codes</h2>
                                     <div class="two-factor-pips" role="img" aria-label="@CodesLeftText">
-                                        @for (var i = 0; i < Math.Max(RecoveryCodeCount, _codesRemaining); i++)
+                                        @for (var i = 0; i < Math.Max(TwoFactorLimits.RecoveryCodeCount, _codesRemaining); i++)
                                         {
                                             <i class="@(i < _codesRemaining ? "two-factor-pip" : "two-factor-pip two-factor-pip-used")"></i>
                                         }
@@ -181,7 +181,7 @@
                                         PasswordError="@_passwordError"
                                         CodeError="@_codeError"
                                         IsBusy="@_isBusy"
-                                        OnSubmit="ReplaceCodesAsync"
+                                        OnSubmit="@(() => RunAsync(ReplaceCodesAsync))"
                                         OnCancel="@(() => MoveTo(Step.On))" />
                     break;
 
@@ -197,7 +197,7 @@
                                         PasswordError="@_passwordError"
                                         CodeError="@_codeError"
                                         IsBusy="@_isBusy"
-                                        OnSubmit="TurnOffAsync"
+                                        OnSubmit="@(() => RunAsync(TurnOffAsync))"
                                         OnCancel="@(() => MoveTo(Step.On))" />
                     break;
             }
@@ -208,7 +208,6 @@
 @code {
     private enum Step { Loading, LoadFailed, Off, Password, Setup, CodesAfterTurnOn, On, NewCodes, CodesAfterReplace, TurnOff }
 
-    private const int RecoveryCodeCount = 10;
     private const string SignInAgainHref = "/account/login?ReturnUrl=%2Faccount%2Ftwo-factor";
     private const string GenericMessage = "Something went wrong. Please try again.";
     private const string TurnedOnMessage = "Two-factor sign-in is on. Your other sessions have been signed out.";
@@ -263,7 +262,7 @@
         ? "Leave without saving your codes? They won't be shown again."
         : "You have unsaved changes. If you leave this page now, they will be lost.";
 
-    private string CodesLeftText => _codesRemaining + " of " + Math.Max(RecoveryCodeCount, _codesRemaining) + " left";
+    private string CodesLeftText => _codesRemaining + " of " + Math.Max(TwoFactorLimits.RecoveryCodeCount, _codesRemaining) + " left";
 
     protected override async Task OnInitializedAsync()
     {
@@ -295,18 +294,23 @@
 
     private async Task LoadAsync()
     {
-        // The first load leaves focus where the router put it. A reload after Done moves it to the new heading.
-        var isReload = _step != Step.Loading && _step != Step.LoadFailed;
-        Reset(Step.Loading);
+        // The first load leaves focus where the router put it. A reload moves it to the new heading, and keeps the
+        // step on screen until the answer is in: the skeleton can hold that heading back past the render that focuses it.
+        var isReload = _step is not (Step.Loading or Step.LoadFailed);
+
+        if (!isReload)
+        {
+            Reset(Step.Loading);
+        }
 
         var (result, _) = await ReadStatusAsync();
 
         if (result.IsError)
         {
+            Reset(Step.LoadFailed);
             _loadError = result.FirstError.Type is ErrorType.Validation or ErrorType.Conflict
                 ? result.FirstError.Description
                 : GenericMessage;
-            _step = Step.LoadFailed;
             return;
         }
 
@@ -359,7 +363,7 @@
             return;
         }
 
-        var request = new StartTwoFactorSetupRequest { Password = _password };
+        var request = new StartTwoFactorSetupRequest { Setup = new StartTwoFactorSetupInput { Password = _password } };
         var (result, status) = await CallAsync<StartTwoFactorSetupResponse>(
             "StartTwoFactorSetup", ct => SecurityApi.StartTwoFactorSetupAsync(request, ct));
 
@@ -390,7 +394,7 @@
             return;
         }
 
-        var request = new ConfirmTwoFactorSetupRequest { Code = _code };
+        var request = new ConfirmTwoFactorSetupRequest { Confirmation = new ConfirmTwoFactorSetupInput { Code = _code } };
         var (result, status) = await CallAsync<ConfirmTwoFactorSetupResponse>(
             "ConfirmTwoFactorSetup", ct => SecurityApi.ConfirmTwoFactorSetupAsync(request, ct));
 
@@ -398,6 +402,8 @@
         {
             var response = result.Value;
             await UseNewTokensAsync(response.UserId, response.Email, response.AccessToken, response.RefreshToken);
+            // The new session used only a password, and the page's own claims do not change with the cookie.
+            _signedInWithCode = false;
             ShowNewCodes(Step.CodesAfterTurnOn, response.RecoveryCodes);
             _alert = (NotifySeverity.Success, TurnedOnMessage);
             return;
@@ -431,7 +437,10 @@
             return;
         }
 
-        var request = new ReplaceRecoveryCodesRequest { Password = _password, Code = _code, IsRecoveryCode = _isRecoveryCode };
+        var request = new ReplaceRecoveryCodesRequest
+        {
+            Proof = new ReplaceRecoveryCodesInput { Password = _password, Code = _code, IsRecoveryCode = _isRecoveryCode }
+        };
         var (result, status) = await CallAsync<ReplaceRecoveryCodesResponse>(
             "ReplaceRecoveryCodes", ct => SecurityApi.ReplaceRecoveryCodesAsync(request, ct));
 
@@ -473,11 +482,13 @@
             return;
         }
 
-        var request = new TurnOffTwoFactorRequest { Password = _password, Code = _code, IsRecoveryCode = _isRecoveryCode };
+        var request = new TurnOffTwoFactorRequest
+        {
+            Proof = new TurnOffTwoFactorInput { Password = _password, Code = _code, IsRecoveryCode = _isRecoveryCode }
+        };
         TurnOffTwoFactorResponse? session = null;
         HttpStatusCode? status = null;
 
-        _isBusy = true;
         // The overload without a body: a 204 (already off) has none, which the other one treats as a failure.
         var result = await ApiExecutor.ExecuteAsync("Security", "TurnOffTwoFactor", async ct =>
         {
@@ -486,11 +497,11 @@
             status = response.StatusCode;
             return (Refit.IApiResponse)response;
         });
-        _isBusy = false;
 
         if (!result.IsError && session is not null)
         {
             await UseNewTokensAsync(session.UserId, session.Email, session.AccessToken, session.RefreshToken);
+            _signedInWithCode = false;
             MoveTo(Step.Off);
             _alert = _showLogInAgain
                 ? (NotifySeverity.Warning, "Two-factor sign-in is off. " + SessionNotSavedMessage)
@@ -525,6 +536,26 @@
         ShowRefusal(result.FirstError);
     }
 
+    // One action at a time. It stays busy until the next step shows, the cookie write after a change included.
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
     private bool HasProof()
     {
         _alert = null;
@@ -540,14 +571,12 @@
     {
         HttpStatusCode? status = null;
 
-        _isBusy = true;
         var result = await ApiExecutor.ExecuteAsync("Security", operation, async ct =>
         {
             var response = await call(ct);
             status = response.StatusCode;
             return response;
         });
-        _isBusy = false;
 
         return (result, status);
     }
@@ -601,9 +630,13 @@
             return;
         }
 
+        // A request validator names the field with its input in front, such as "proof.password".
         var fields = error.GetFieldErrors();
-        _passwordError = fields.FirstOrDefault(field => string.Equals(field.Name, "password", StringComparison.OrdinalIgnoreCase))?.Reason;
-        _codeError = fields.FirstOrDefault(field => string.Equals(field.Name, "code", StringComparison.OrdinalIgnoreCase))?.Reason;
+        string? ReasonFor(string name)
+            => fields.FirstOrDefault(field => string.Equals(field.Name.Split('.')[^1], name, StringComparison.OrdinalIgnoreCase))?.Reason;
+
+        _passwordError = ReasonFor("password");
+        _codeError = ReasonFor("code");
 
         if (_passwordError is null && _codeError is null)
         {

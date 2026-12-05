@@ -13,6 +13,13 @@ internal sealed class StartTwoFactorSetupSummary : Summary<StartTwoFactorSetupEn
         Summary = "Starts turning two-factor sign-in on.";
         Description = "Checks the password and creates a new pending authenticator key, replacing any earlier pending one. Two-factor sign-in stays off until a code from the key is confirmed.";
 
+#pragma warning disable S2068, S6418
+        ExampleRequest = new StartTwoFactorSetupRequest
+        {
+            Setup = new StartTwoFactorSetupInput { Password = "correct-horse-1" }
+        };
+#pragma warning restore S2068, S6418
+
         Response(200, "The pending key.",
             contentType: MediaTypeNames.Application.Json,
             example: new StartTwoFactorSetupResponse

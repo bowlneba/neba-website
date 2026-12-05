@@ -13,6 +13,19 @@ internal sealed class SignInWithTwoFactorSummary : Summary<SignInWithTwoFactorEn
         Summary = "Completes a two-factor sign-in.";
         Description = "Takes the challenge from the login step and an authenticator app code or a recovery code. Wrong codes count toward the same lockout as wrong passwords. A recovery code works once and emails the account.";
 
+#pragma warning disable S2068, S6418
+        ExampleRequest = new SignInWithTwoFactorRequest
+        {
+            SignIn = new SignInWithTwoFactorInput
+            {
+                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXX",
+                Challenge = "CfDJ8...",
+                Code = "123456",
+                IsRecoveryCode = false
+            }
+        };
+#pragma warning restore S2068, S6418
+
         Response(200, "Signed in.",
             contentType: MediaTypeNames.Application.Json,
             example: new SignInWithTwoFactorResponse

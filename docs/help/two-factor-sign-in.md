@@ -19,6 +19,9 @@ You need to be logged in. Every account can do this and no permission is needed.
    ![Two-factor sign-in off, with the Turn on button](images/two-factor-sign-in/off.png)
 
 3. Enter your **Password** and click **Continue**.
+
+   ![Password step with Continue](images/two-factor-sign-in/password.png)
+
 4. Scan the QR code with your authenticator app. If you can't scan it, click **Copy key** and enter the key in the app. On the phone that holds the app, click **Open in authenticator app**.
 
    ![QR code, setup key and code field](images/two-factor-sign-in/setup.png)
@@ -42,6 +45,9 @@ Each recovery code signs you in once. The page shows how many you have left.
 
 1. Open **My Account**, click **Recovery codes**, then click **New codes**.
 2. Enter your password and a code from your app. To use a recovery code instead, click **Use a recovery code instead**.
+
+   ![Form for making new recovery codes](images/two-factor-sign-in/new-codes.png)
+
 3. Click **Make new codes**, save the new codes, tick **I have saved these codes**, and click **Done**.
 
 Your old codes stop working.
@@ -50,6 +56,9 @@ Your old codes stop working.
 
 1. Open **My Account** and click **Turn off two-factor**.
 2. Enter your password and a code from your app or a recovery code.
+
+   ![Form for turning two-factor sign-in off](images/two-factor-sign-in/turn-off.png)
+
 3. Click **Turn off two-factor sign-in**.
 
 Your authenticator key and recovery codes are deleted. Delete the BowlNEBA entry in your app: if you turn two-factor sign-in on again, you scan a new code.
@@ -71,9 +80,9 @@ Sign in with a recovery code (see [Sign In With a Code](sign-in-with-two-factor.
 All need a login (a bearer token) and act only on the account in the token.
 
 - `GET /security/me/two-factor`: whether it is on, and how many recovery codes are left.
-- `POST /security/me/two-factor/authenticator-key` with `{ "password": "..." }`: the key to put in the app.
-- `PUT /security/me/two-factor` with `{ "code": "..." }`: turns it on. Returns the recovery codes and a new token pair.
-- `POST /security/me/two-factor/recovery-codes` with `{ "password": "...", "code": "...", "isRecoveryCode": false }`: new codes and a new token pair.
+- `POST /security/me/two-factor/authenticator-key` with `{ "setup": { "password": "..." } }`: the key to put in the app.
+- `PUT /security/me/two-factor` with `{ "confirmation": { "code": "..." } }`: turns it on. Returns the recovery codes and a new token pair.
+- `POST /security/me/two-factor/recovery-codes` with `{ "proof": { "password": "...", "code": "...", "isRecoveryCode": false } }`: new codes and a new token pair.
 - `DELETE /security/me/two-factor` with the same body: turns it off. **200** with a new token pair, or **204** when it was already off.
 
 **409 Conflict** means the account is locked or in the wrong state. **422 Unprocessable Entity** means the password or code is wrong.

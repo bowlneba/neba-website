@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,7 +92,7 @@ public sealed class TwoFactorSelfServiceEndpointIntegrationTests(SecurityDbConte
     private async Task<LoginResponse> LogInAsync(string email, CancellationToken ct)
     {
         using var response = await _host.Client.PostAsJsonAsync(
-            "/security/login", new LoginRequest { Email = email, Password = LoginRequestFactory.ValidPassword }, ct);
+            "/security/login", LoginRequestFactory.Create(email: email), ct);
 
         return (await response.Content.ReadFromJsonAsync<LoginResponse>(ct))!;
     }
@@ -123,7 +124,7 @@ public sealed class TwoFactorSelfServiceEndpointIntegrationTests(SecurityDbConte
             ConfirmTwoFactorSetupRequestFactory.Create(AuthenticatorCodeFactory.Create(setup.SharedKey)), ct);
         var confirmed = (await confirmResponse.Content.ReadFromJsonAsync<ConfirmTwoFactorSetupResponse>(ct))!;
         using var oldRefresh = await _host.Client.PostAsJsonAsync(
-            "/security/refresh", new RefreshTokenRequest { UserId = before.UserId, RefreshToken = before.RefreshToken! }, ct);
+            "/security/refresh", RefreshTokenRequestFactory.Create(userId: before.UserId, refreshToken: before.RefreshToken), ct);
         var challenge = await LogInAsync(user.Email!, ct);
         using var codeResponse = await _host.Client.PostAsJsonAsync(
             "/security/login/two-factor",
@@ -201,5 +202,47 @@ public sealed class TwoFactorSelfServiceEndpointIntegrationTests(SecurityDbConte
         first.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         body.ShouldNotBeNull().AccessToken.ShouldNotBeNullOrEmpty();
         second.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Theory(DisplayName = "Every change to two-factor sign-in should be refused without a token")]
+    [InlineData("POST", "/security/me/two-factor/authenticator-key", TestDisplayName = "Start setup")]
+    [InlineData("PUT", "/security/me/two-factor", TestDisplayName = "Confirm setup")]
+    [InlineData("POST", "/security/me/two-factor/recovery-codes", TestDisplayName = "New codes")]
+    [InlineData("DELETE", "/security/me/two-factor", TestDisplayName = "Turn off")]
+    public async Task Change_ShouldReturn401_WithoutAToken(string method, string path)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var request = new HttpRequestMessage(new HttpMethod(method), path) { Content = JsonContent.Create(new { }) };
+
+        // Act
+        using var response = await _host.Client.SendAsync(request, ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory(DisplayName = "Every change to two-factor sign-in should answer 400 naming a missing field")]
+    [InlineData("POST", "/security/me/two-factor/authenticator-key", "{\"setup\":{\"password\":\"\"}}", "setup.password", TestDisplayName = "Start setup")]
+    [InlineData("PUT", "/security/me/two-factor", "{\"confirmation\":{\"code\":\"\"}}", "confirmation.code", TestDisplayName = "Confirm setup")]
+    [InlineData("POST", "/security/me/two-factor/recovery-codes", "{\"proof\":{\"password\":\"x\",\"code\":\"\",\"isRecoveryCode\":false}}", "proof.code", TestDisplayName = "New codes")]
+    [InlineData("DELETE", "/security/me/two-factor", "{\"proof\":{\"password\":\"\",\"code\":\"123456\",\"isRecoveryCode\":false}}", "proof.password", TestDisplayName = "Turn off")]
+    public async Task Change_ShouldReturn400_WhenAFieldIsMissing(string method, string path, string json, string field)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var request = new HttpRequestMessage(new HttpMethod(method), path)
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", TestAccessTokenFactory.Create());
+
+        // Act
+        using var response = await _host.Client.SendAsync(request, ct);
+        var body = await response.Content.ReadAsStringAsync(ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        body.ShouldContain(field);
     }
 }

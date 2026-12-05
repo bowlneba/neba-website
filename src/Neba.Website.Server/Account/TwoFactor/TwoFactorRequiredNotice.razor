@@ -1,20 +1,19 @@
 @* Says why an action that needs a two-factor session is unavailable, and what to do about it. The API is the gate;
-   this reads the website's cookie, which can lag a reset made elsewhere by up to 15 minutes. *@
+   this reads the website's cookie, which can lag a reset made elsewhere by up to 15 minutes. The page reads the
+   two-factor status and passes it in. *@
 @using Neba.Api.Contracts.Security
-@using Neba.Website.Server.Services
-@inject ApiExecutor ApiExecutor
-@inject ISecurityApi SecurityApi
+@using Neba.Api.Contracts.Security.GetTwoFactorStatus
 @inject NavigationManager NavigationManager
 
-@if (_view != NoticeView.Hidden)
+@if (View != NoticeView.Hidden)
 {
-    <DelayedSkeleton IsLoading="@(_view == NoticeView.Loading)" Label="Checking two-factor sign-in">
+    <DelayedSkeleton IsLoading="@(View == NoticeView.Loading)" Label="Checking two-factor sign-in">
         <Skeleton>
             <NebaSkeletonLoader Type="SkeletonType.Text" Rows="2" />
         </Skeleton>
         <ChildContent>
             <div class="two-factor-notice">
-                @switch (_view)
+                @switch (View)
                 {
                     case NoticeView.Off:
                         <div>
@@ -53,7 +52,7 @@
 
     private const string SettingsHref = "/account/two-factor";
 
-    private NoticeView _view = NoticeView.Hidden;
+    private bool _signedInWithCode;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
@@ -66,28 +65,27 @@
     [Parameter, EditorRequired]
     public string Verb { get; set; } = string.Empty;
 
+    /// <summary>Whether the page is still reading the status.</summary>
+    [Parameter, EditorRequired]
+    public bool IsLoading { get; set; }
+
+    /// <summary>The user's two-factor status, or null when it could not be read.</summary>
+    [Parameter, EditorRequired]
+    public GetTwoFactorStatusResponse? Status { get; set; }
+
+    // Claims cannot say whether two-factor sign-in is on, only whether this session used it.
+    private NoticeView View => this switch
+    {
+        { _signedInWithCode: true } => NoticeView.Hidden,
+        { IsLoading: true } => NoticeView.Loading,
+        { Status: null } => NoticeView.Unknown,
+        { Status.IsEnabled: true } => NoticeView.SignInAgain,
+        _ => NoticeView.Off
+    };
+
     private string SignInHref
         => "/account/login?ReturnUrl=" + Uri.EscapeDataString("/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
 
     protected override async Task OnInitializedAsync()
-    {
-        if ((await AuthenticationState).User.SignedInWithTwoFactor)
-        {
-            return;
-        }
-
-        _view = NoticeView.Loading;
-
-        // Claims cannot say whether two-factor sign-in is on, only whether this session used it.
-        var status = await ApiExecutor.ExecuteAsync(
-            "Security", "GetTwoFactorStatus", ct => SecurityApi.GetTwoFactorStatusAsync(ct));
-
-        if (status.IsError)
-        {
-            _view = NoticeView.Unknown;
-            return;
-        }
-
-        _view = status.Value.IsEnabled ? NoticeView.SignInAgain : NoticeView.Off;
-    }
+        => _signedInWithCode = (await AuthenticationState).User.SignedInWithTwoFactor;
 }

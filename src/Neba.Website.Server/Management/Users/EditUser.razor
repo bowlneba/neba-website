@@ -334,9 +334,17 @@
         _isResetting = false;
         _isResetConfirmOpen = false;
 
+        // The page can move to another user while the reply is on its way.
+        var isStillShown = string.Equals(UserId, userId, StringComparison.OrdinalIgnoreCase);
+
         if (result.IsError)
         {
-            // Only a refusal that came with a reason is repeated. The API's 403 carries none.
+            if (!isStillShown)
+            {
+                return;
+            }
+
+            // Only a refusal that came with a reason is repeated.
             var reason = result.FirstError.Type is ErrorType.Validation or ErrorType.Conflict
                 ? result.FirstError.Description
                 : "Two-factor sign-in was not reset.";
@@ -348,7 +356,7 @@
 
         // Changed in place: a reload would drop override changes that have not been saved. The account's version
         // does not cover two-factor sign-in, so a later save still goes through.
-        if (_user?.UserId == userId)
+        if (isStillShown && _user is not null)
         {
             _user = _user with { TwoFactorEnabled = false };
         }

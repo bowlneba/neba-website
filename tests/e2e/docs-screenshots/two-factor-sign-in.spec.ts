@@ -40,6 +40,9 @@ test.describe('two-factor-sign-in help screenshots', () => {
     await page.mouse.move(0, 500);
 
     await page.getByRole('button', { name: 'Turn on' }).click();
+    await expect(page.getByRole('heading', { name: 'Turn on two-factor sign-in' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'My Account' })).toBeHidden();
+    await page.screenshot({ path: path.join(outDir, 'password.png') });
     await page.getByLabel('Password', { exact: true }).fill(MOCK_TWO_FACTOR_PASSWORD);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
@@ -57,6 +60,16 @@ test.describe('two-factor-sign-in help screenshots', () => {
     await expect(page.getByRole('heading', { name: 'Sign in again to finish' })).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'status.png'), fullPage: true });
+
+    await page.getByRole('button', { name: 'New codes' }).click();
+    await expect(page.getByRole('heading', { name: 'Make new recovery codes' })).toBeVisible();
+    await page.screenshot({ path: path.join(outDir, 'new-codes.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    await page.getByRole('button', { name: 'Turn off', exact: true }).click();
+    // The status view has a heading with the same words, so wait for the form's button.
+    await expect(page.getByRole('button', { name: 'Turn off two-factor sign-in' })).toBeVisible();
+    await page.screenshot({ path: path.join(outDir, 'turn-off.png'), fullPage: true });
 
     await resetTwoFactorUser(page, user.userId);
   });

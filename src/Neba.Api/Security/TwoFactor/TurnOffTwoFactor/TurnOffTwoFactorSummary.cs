@@ -13,6 +13,13 @@ internal sealed class TurnOffTwoFactorSummary : Summary<TurnOffTwoFactorEndpoint
         Summary = "Turns two-factor sign-in off.";
         Description = "Checks the password and a code or recovery code, deletes the authenticator key and recovery codes, ends other sessions and returns a new token pair. Emails the account.";
 
+#pragma warning disable S2068, S6418
+        ExampleRequest = new TurnOffTwoFactorRequest
+        {
+            Proof = new TurnOffTwoFactorInput { Password = "correct-horse-1", Code = "123456", IsRecoveryCode = false }
+        };
+#pragma warning restore S2068, S6418
+
         Response(200, "Turned off. Replace the stored tokens.",
             contentType: MediaTypeNames.Application.Json,
             example: new TurnOffTwoFactorResponse

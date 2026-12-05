@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
+using Microsoft.Extensions.Logging.Testing;
+using Neba.Api.Tests.Security;
 using Neba.Api.Database;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.TwoFactor;
@@ -20,6 +22,8 @@ namespace Neba.Api.Tests.Security.TwoFactor.StartTwoFactorSetup;
 public sealed class StartTwoFactorSetupCommandHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {
+    private readonly FakeLogger<StartTwoFactorSetupCommandHandler> _logger = new();
+
     public async ValueTask InitializeAsync()
         => await fixture.ResetAsync();
 
@@ -46,7 +50,8 @@ public sealed class StartTwoFactorSetupCommandHandlerIntegrationTests(SecurityDb
         var handler = new StartTwoFactorSetupCommandHandler(
             Users(scope),
             new LockedUserTransaction(scope.ServiceProvider.GetRequiredService<SecurityDbContext>()),
-            new SecondFactorVerifier(Users(scope), signInManager));
+            new SecondFactorVerifier(Users(scope), signInManager),
+            _logger);
 
         return await handler.HandleAsync(
             new StartTwoFactorSetupCommand { UserId = userId, Password = password },
@@ -139,5 +144,38 @@ public sealed class StartTwoFactorSetupCommandHandlerIntegrationTests(SecurityDb
 
         // Assert
         result.FirstError.Code.ShouldBe(TwoFactorErrors.UserNotFound.Code);
+    }
+
+    [Fact(DisplayName = "HandleAsync logs and counts a started setup without the key")]
+    public async Task HandleAsync_ShouldLogAndCountAStart()
+    {
+        // Arrange
+        var user = await SeedUserAsync();
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        var result = await StartAsync(user.Id);
+
+        // Assert
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Message.ShouldBe($"User {user.Id} started setting up two-factor sign-in");
+        record.Message.ShouldNotContain(result.Value.SharedKey);
+        measurements.Changes.ShouldContain(("setup_started", "success"));
+    }
+
+    [Fact(DisplayName = "HandleAsync logs and counts a refused setup with its reason")]
+    public async Task HandleAsync_ShouldLogAndCountARefusal()
+    {
+        // Arrange
+        var user = await SeedUserAsync();
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await StartAsync(user.Id, "WrongPassword9");
+
+        // Assert
+        _logger.Collector.GetSnapshot().ShouldHaveSingleItem().Message.ShouldBe(
+            $"Two-factor setup refused for user {user.Id}: {TwoFactorErrors.IncorrectPassword.Code}");
+        measurements.Changes.ShouldContain(("setup_started", "incorrect_password"));
     }
 }

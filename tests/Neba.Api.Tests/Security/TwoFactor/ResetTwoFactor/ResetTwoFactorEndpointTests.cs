@@ -76,6 +76,9 @@ public sealed class ResetTwoFactorEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(403);
+        var failure = endpoint.ValidationFailures.ShouldHaveSingleItem();
+        failure.PropertyName.ShouldBe("generalErrors");
+        failure.ErrorCode.ShouldBe(errorCode);
     }
 
     [Fact(DisplayName = "HandleAsync should return 401 when the token names no user")]

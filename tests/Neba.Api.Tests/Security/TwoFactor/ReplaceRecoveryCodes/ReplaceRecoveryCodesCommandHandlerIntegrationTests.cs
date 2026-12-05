@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.Tests.Security;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Database;
 using Neba.Api.Email;
@@ -248,5 +249,19 @@ public sealed class ReplaceRecoveryCodesCommandHandlerIntegrationTests(SecurityD
         record.Message.ShouldNotContain(user.Email!);
         record.Message.ShouldNotContain(enrollment.RecoveryCodes[0]);
         result.Value.RecoveryCodes.ShouldAllBe(c => !record.Message.Contains(c));
+    }
+
+    [Fact(DisplayName = "HandleAsync counts new recovery codes")]
+    public async Task HandleAsync_ShouldCountNewCodes()
+    {
+        // Arrange
+        var (user, enrollment) = await SeedAsync();
+        using var measurements = new TwoFactorMeasurements();
+
+        // Act
+        await ReplaceAsync(user.Id, AuthenticatorCodeFactory.Create(enrollment.SharedKey));
+
+        // Assert
+        measurements.Changes.ShouldContain(("codes_replaced", "success"));
     }
 }

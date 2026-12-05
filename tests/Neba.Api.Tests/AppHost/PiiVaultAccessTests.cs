@@ -79,4 +79,30 @@ public sealed class PiiVaultAccessTests
         audit.Parameters["keyVaultName"].ShouldBeOfType<BicepOutputReference>().Resource.Name.ShouldBe(PiiVault);
         audit.Parameters.Keys.ShouldContain("workspaceId");
     }
+
+    [Theory(DisplayName = "Each data boundary should have its own key in the PII vault when publishing")]
+    [InlineData("bowlerpiikey", "bowlerpii-key", "Encryption__Keys__BowlerPii__KeyVaultKeyUri", TestDisplayName = "Bowler PII")]
+    [InlineData("authenticatorkey", "authenticator-key", "Encryption__Keys__AuthenticatorSecrets__KeyVaultKeyUri", TestDisplayName = "Authenticator secrets")]
+    public async Task AppModel_ShouldGiveTheApiEachKey_WhenPublishing(string resourceName, string keyName, string variable)
+    {
+        // Arrange
+        await using var builder = await BuildPublishModelAsync();
+        var api = builder.Resources.Single(r => r.Name == "api");
+        var variables = new Dictionary<string, object>();
+        var context = new EnvironmentCallbackContext(
+            builder.ExecutionContext, api, variables, TestContext.Current.CancellationToken);
+
+        // Act
+        foreach (var annotation in api.Annotations.OfType<EnvironmentCallbackAnnotation>())
+        {
+            await annotation.Callback(context);
+        }
+
+        // Assert
+        var keyUri = variables[variable].ShouldBeOfType<BicepOutputReference>();
+        keyUri.Resource.Name.ShouldBe(resourceName);
+        keyUri.Name.ShouldBe("keyUriWithVersion");
+        builder.Resources.OfType<AzureBicepResource>().Single(r => r.Name == resourceName)
+            .Parameters["keyName"].ShouldBe(keyName);
+    }
 }

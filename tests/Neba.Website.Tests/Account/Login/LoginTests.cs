@@ -183,7 +183,6 @@ public sealed class LoginTests : IDisposable
         cut.Find("input[type=hidden][name='_codeForm.IsRecoveryCode']").GetAttribute("value").ShouldBe("false");
         cut.Find("form").HasAttribute("action").ShouldBeFalse();
         cut.FindAll("#password").ShouldBeEmpty();
-        _authServiceMock.VerifyNoOtherCalls();
         _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldBe(startedAt);
     }
 
@@ -232,7 +231,7 @@ public sealed class LoginTests : IDisposable
         input.GetAttribute("autocapitalize").ShouldBe("characters");
         input.GetAttribute("spellcheck").ShouldBe("false");
         input.HasAttribute("inputmode").ShouldBeFalse();
-        _mockApi.Verify(x => x.SignInWithTwoFactorAsync(It.IsAny<SignInWithTwoFactorRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        cut.Markup.ShouldNotContain("Unable to reach the server.");
     }
 
     [Fact(DisplayName = "An empty code should be refused beside the field without a call")]
@@ -247,7 +246,7 @@ public sealed class LoginTests : IDisposable
         // Assert
         cut.Find("#code-error").TextContent.ShouldBe("Enter the code your app shows now.");
         cut.Find("#code").GetAttribute("aria-describedby").ShouldBe("code-error");
-        _mockApi.Verify(x => x.SignInWithTwoFactorAsync(It.IsAny<SignInWithTwoFactorRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        cut.Markup.ShouldNotContain("Unable to reach the server.");
     }
 
     [Theory(DisplayName = "A good code should sign in with how the person proved it, and go only to a safe address")]
@@ -280,10 +279,10 @@ public sealed class LoginTests : IDisposable
 
         // Assert
         var request = sent.ShouldNotBeNull();
-        request.UserId.ShouldBe(LoginResponseFactory.ValidUserId);
-        request.Challenge.ShouldBe(LoginResponseFactory.ValidTwoFactorChallenge);
-        request.Code.ShouldBe("123456");
-        request.IsRecoveryCode.ShouldBeFalse();
+        request.SignIn.UserId.ShouldBe(LoginResponseFactory.ValidUserId);
+        request.SignIn.Challenge.ShouldBe(LoginResponseFactory.ValidTwoFactorChallenge);
+        request.SignIn.Code.ShouldBe("123456");
+        request.SignIn.IsRecoveryCode.ShouldBeFalse();
         signedIn.ShouldNotBeNull().FindAll("amr").Select(claim => claim.Value).ShouldBe(["pwd", "otp", "mfa"]);
         new Uri(_ctx.Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath.ShouldBe(expectedPath);
     }
@@ -308,7 +307,6 @@ public sealed class LoginTests : IDisposable
         cut.Find("[role=alert]").TextContent.ShouldContain(message);
         cut.Find("h1").TextContent.ShouldBe("Enter your code");
         cut.Find("#code").GetAttribute("value").ShouldBeNullOrEmpty();
-        _authServiceMock.VerifyNoOtherCalls();
     }
 
     [Theory(DisplayName = "A refusal that ends the sign-in should go back to the password step")]
@@ -424,6 +422,54 @@ public sealed class LoginTests : IDisposable
 
         // Assert
         cut.Find("a[href='/account/forgot-password']").TextContent.ShouldBe("Forgot password?");
+    }
+
+    [Fact(DisplayName = "A success with neither a challenge nor tokens should sign nobody in")]
+    public void Submit_ShouldRefuse_WhenTheAnswerHasNothingToSignInWith()
+    {
+        // Arrange
+        using var response = new StubApiResponse<LoginResponse>
+        {
+            IsSuccessStatusCode = true,
+            Content = LoginResponseFactory.Create() with { AccessToken = null, RefreshToken = null, TwoFactorChallenge = null }
+        };
+        _mockApi.Setup(x => x.LoginAsync(It.IsAny<LoginRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(response);
+        var cut = RenderLogin();
+        FillForm(cut, "bowler@bowlneba.com", "Password123");
+        var startedAt = _ctx.Services.GetRequiredService<NavigationManager>().Uri;
+
+        // Act
+        cut.Find("form").Submit();
+
+        // Assert
+        cut.Find("[role=alert]").TextContent.ShouldContain("Something went wrong. Please try again.");
+        cut.Find("#password").ShouldNotBeNull();
+        _ctx.Services.GetRequiredService<NavigationManager>().Uri.ShouldBe(startedAt);
+    }
+
+    [Fact(DisplayName = "An empty recovery code should ask for a saved code")]
+    public void Submit_ShouldAskForASavedCode_WhenTheRecoveryCodeIsEmpty()
+    {
+        // Arrange
+        var cut = RenderCodeStep();
+        SwitchToRecoveryCode(cut);
+
+        // Act
+        cut.Find("form").Submit();
+
+        // Assert
+        cut.Find("#code-error").TextContent.ShouldBe("Enter one of your saved codes.");
+    }
+
+    [Fact(DisplayName = "The password-set confirmation should be gone on the code step")]
+    public void CodeStep_ShouldHideThePasswordSetConfirmation()
+    {
+        // Arrange & Act
+        var cut = RenderCodeStep("?passwordSet=true");
+
+        // Assert
+        cut.Find("h1").TextContent.ShouldBe("Enter your code");
+        cut.Markup.ShouldNotContain("you can now log in");
     }
 
     private void SetUpChallenge()

@@ -16,9 +16,12 @@ public static class ReplaceRecoveryCodesRequestFactory
         bool? isRecoveryCode = null)
         => new()
         {
-            Password = password ?? ValidPassword,
-            Code = code ?? ValidCode,
-            IsRecoveryCode = isRecoveryCode ?? ValidIsRecoveryCode,
+            Proof = new ReplaceRecoveryCodesInput
+            {
+                Password = password ?? ValidPassword,
+                Code = code ?? ValidCode,
+                IsRecoveryCode = isRecoveryCode ?? ValidIsRecoveryCode,
+            }
         };
 
     internal static IReadOnlyCollection<ReplaceRecoveryCodesRequest> Bogus(int count, Faker faker)
@@ -26,9 +29,12 @@ public static class ReplaceRecoveryCodesRequestFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new ReplaceRecoveryCodesRequest
         {
-            Password = faker.Internet.Password(12, false, "\\w", "A1a"),
-            Code = faker.Random.ReplaceNumbers("######"),
-            IsRecoveryCode = faker.Random.Bool(),
+            Proof = new ReplaceRecoveryCodesInput
+            {
+                Password = faker.Internet.Password(12, false, "\\w", "A1a"),
+                Code = faker.Random.ReplaceNumbers("######"),
+                IsRecoveryCode = faker.Random.Bool(),
+            }
         })];
     }
 

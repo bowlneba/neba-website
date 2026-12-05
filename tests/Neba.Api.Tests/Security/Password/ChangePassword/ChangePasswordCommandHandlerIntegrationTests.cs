@@ -59,8 +59,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
             new PasswordChangedNotifier(
                 emailSender ?? _emailSender.Object,
                 new WebsiteSettings { BaseUrl = "https://bowlneba.com" },
-                NullLogger<PasswordChangedNotifier>.Instance),
-            NullLogger<ChangePasswordCommandHandler>.Instance);
+                NullLogger<PasswordChangedNotifier>.Instance));
 
     private static async Task<ApplicationUser> SeedUserAsync(UserManager<ApplicationUser> userManager)
     {
@@ -308,14 +307,21 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         JsonSerializer.Deserialize<StoredRefreshToken>(stored!).ShouldNotBeNull().AuthenticationMethods.ShouldBe(methods);
     }
 
-    [Fact(DisplayName = "HandleAsync resets the failed sign-in count after a change, for a two-factor user too")]
-    public async Task HandleAsync_ShouldResetTheFailedCount_WhenTwoFactorIsOn()
+    [Theory(DisplayName = "HandleAsync clears the failed sign-in count only for a user without two-factor sign-in")]
+    [InlineData(true, 2, TestDisplayName = "Two-factor on: kept, so a new password buys no more guesses")]
+    [InlineData(false, 0, TestDisplayName = "Two-factor off: cleared")]
+    public async Task HandleAsync_ShouldKeepTheFailedCount_WhenTwoFactorIsOn(bool twoFactorEnabled, int expectedCount)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var (user, _) = await TwoFactorUserSeeder.SeedAsync(userManager);
+        var user = ApplicationUserFactory.Create(
+            userName: LoginRequestFactory.ValidEmail,
+            email: LoginRequestFactory.ValidEmail,
+            emailConfirmed: true,
+            twoFactorEnabled: twoFactorEnabled);
+        await userManager.CreateAsync(user, LoginRequestFactory.ValidPassword);
         // For a two-factor user the password check reads the request, to look for a remembered device.
         scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>().Context =
             new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -331,6 +337,6 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         using var readScope = fixture.CreateScope();
         var stored = await readScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>()
             .FindByIdAsync(user.Id.ToString());
-        stored!.AccessFailedCount.ShouldBe(0);
+        stored!.AccessFailedCount.ShouldBe(expectedCount);
     }
 }

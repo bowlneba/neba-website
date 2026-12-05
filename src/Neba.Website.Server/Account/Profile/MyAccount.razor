@@ -32,39 +32,39 @@
     </div>
 
     <div class="neba-card my-account-item">
-        <div>
-            <h2 class="my-account-item-title">Two-factor sign-in</h2>
-            @if (_isLoading)
-            {
-                <p class="my-account-item-note" aria-busy="true">Checking status…</p>
-            }
-            else if (_status is null)
-            {
-                <p class="my-account-item-note">We couldn't check whether it is on.</p>
-            }
-            else
-            {
-                <p class="my-account-item-note my-account-two-factor-state">@(_status.IsEnabled ? "On" : "Off")</p>
-            }
-        </div>
-        @if (!_isLoading)
-        {
-            @if (_status is null)
-            {
-                <a class="neba-btn neba-btn-secondary my-account-two-factor" href="/account/two-factor" data-enhance-nav="false">Two-factor settings</a>
-            }
-            else if (_status.IsEnabled)
-            {
-                <div class="my-account-actions">
-                    <a class="neba-text-link my-account-recovery-codes" href="/account/two-factor" data-enhance-nav="false">Recovery codes</a>
-                    <a class="neba-btn neba-btn-danger my-account-two-factor" href="/account/two-factor?action=turn-off" data-enhance-nav="false">Turn off two-factor</a>
+        <DelayedSkeleton IsLoading="@_isLoading" Label="Checking two-factor sign-in">
+            <Skeleton>
+                <NebaSkeletonLoader Type="SkeletonType.Text" Rows="2" />
+            </Skeleton>
+            <ChildContent>
+                <div>
+                    <h2 class="my-account-item-title">Two-factor sign-in</h2>
+                    @if (_status is null)
+                    {
+                        <p class="my-account-item-note">We couldn't check whether it is on.</p>
+                    }
+                    else
+                    {
+                        <p class="my-account-item-note my-account-two-factor-state">@(_status.IsEnabled ? "On" : "Off")</p>
+                    }
                 </div>
-            }
-            else
-            {
-                <a class="neba-btn neba-btn-primary my-account-two-factor" href="/account/two-factor?action=turn-on" data-enhance-nav="false">Set up two-factor</a>
-            }
-        }
+                @if (_status is null)
+                {
+                    <a class="neba-btn neba-btn-secondary my-account-two-factor" href="/account/two-factor" data-enhance-nav="false">Two-factor settings</a>
+                }
+                else if (_status.IsEnabled)
+                {
+                    <div class="my-account-actions">
+                        <a class="neba-text-link my-account-recovery-codes" href="/account/two-factor" data-enhance-nav="false">Recovery codes</a>
+                        <a class="neba-btn neba-btn-danger my-account-two-factor" href="/account/two-factor?action=turn-off" data-enhance-nav="false">Turn off two-factor</a>
+                    </div>
+                }
+                else
+                {
+                    <a class="neba-btn neba-btn-primary my-account-two-factor" href="/account/two-factor?action=turn-on" data-enhance-nav="false">Set up two-factor</a>
+                }
+            </ChildContent>
+        </DelayedSkeleton>
     </div>
 </div>
 

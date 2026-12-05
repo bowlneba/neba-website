@@ -4,12 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Database;
 using Neba.Api.Encryption;
+using Neba.Api.Security.Infrastructure;
 using Neba.Api.Security.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Security;
 
-namespace Neba.Api.Tests.Security.TwoFactor;
+namespace Neba.Api.Tests.Security.Infrastructure;
 
 [IntegrationTest]
 [Component("Security")]

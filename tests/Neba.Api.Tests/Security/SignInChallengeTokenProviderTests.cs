@@ -10,7 +10,7 @@ using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Security;
 
-namespace Neba.Api.Tests.Security.TwoFactor;
+namespace Neba.Api.Tests.Security;
 
 [IntegrationTest]
 [Component("Security")]

@@ -33,9 +33,9 @@ public sealed class SignInWithTwoFactorEndpointTests
         _handler
             .Setup(h => h.HandleAsync(
                 It.Is<SignInWithTwoFactorCommand>(c =>
-                    c.UserId == Ulid.Parse(request.UserId, CultureInfo.InvariantCulture)
-                    && c.Challenge == request.Challenge
-                    && c.Code == request.Code
+                    c.UserId == Ulid.Parse(request.SignIn.UserId, CultureInfo.InvariantCulture)
+                    && c.Challenge == request.SignIn.Challenge
+                    && c.Code == request.SignIn.Code
                     && c.IsRecoveryCode),
                 ct))
             .ReturnsAsync(SignInWithTwoFactorDtoFactory.Create(
@@ -68,6 +68,14 @@ public sealed class SignInWithTwoFactorEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(status);
+
+        if (status != 401)
+        {
+            var failure = endpoint.ValidationFailures.ShouldHaveSingleItem();
+            failure.ErrorCode.ShouldBe(errorCode);
+            var fieldWhenInput = errorCode == "TwoFactor.IncorrectPassword" ? "password" : "code";
+            failure.PropertyName.ShouldBe(status == 409 ? "generalErrors" : fieldWhenInput);
+        }
     }
 
     [Fact(DisplayName = "Configure should register an anonymous POST to login/two-factor")]

@@ -242,3 +242,15 @@ Found in the v1.2.0 performance review. Each is fine at today's and the near-ter
 ## Identity `ConcurrencyStamp` is not a page version
 
 Sign-in, sign-out, a failed password and any token write give a user a new `ConcurrencyStamp`. An edit page that used it as its version refused saves nobody had conflicted with, and writing a new one from an admin save made an overlapping sign-in lose its token write. `UpdateUser` builds the version from what the page shows (`UserAccountVersion`) and queues two saves on a row lock (a no-op `ExecuteUpdate` inside a transaction). `UserManager` returns a failed `IdentityResult` rather than throwing, so check it.
+
+## Per-endpoint rate limits on grouped endpoints
+
+- FastEndpoints applies a group's conventions after the endpoint's own, and the limiter reads the last policy on the endpoint. A plain `RequireRateLimiting` on a grouped endpoint loses to the group's `public` policy. Use `RequireOwnRateLimiting` and prove it with a test on a real FastEndpoints host (`tests/Neba.Api.Tests/RateLimiting/`).
+
+## Value tuples in cached values
+
+- Value tuples keep their data in fields, so without `IncludeFields = true` on the cache's `JsonSerializerOptions` they come back from L2 as `{}`. `CachingConfiguration` sets it; keep it, and prefer a record for a new cached value.
+
+## Failed sign-in count and two-factor users
+
+- Never call `ResetAccessFailedCountAsync` after a password check alone. Identity clears the count itself for a user without two-factor sign-in. For a two-factor user only a correct code may clear it, or whoever knows the password can reset the count and keep guessing codes.

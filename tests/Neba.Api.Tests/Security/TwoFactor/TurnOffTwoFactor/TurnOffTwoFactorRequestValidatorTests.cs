@@ -41,4 +41,19 @@ public sealed class TurnOffTwoFactorRequestValidatorTests
         // Assert
         result.Errors.ShouldContain(e => e.ErrorCode == errorCode);
     }
+
+#nullable disable
+    [Fact(DisplayName = "Validate should refuse a request with no input")]
+    public void Validate_ShouldFail_WhenTheInputIsMissing()
+    {
+        // Arrange
+        var request = TurnOffTwoFactorRequestFactory.Create() with { Proof = null };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("TurnOffTwoFactorRequest.ProofRequired");
+    }
+#nullable enable
 }

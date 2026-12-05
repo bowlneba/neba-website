@@ -1,7 +1,12 @@
 using System.Net;
+using System.Reflection;
 using System.Security.Claims;
 
 using Bunit;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Security;
@@ -57,6 +62,9 @@ public sealed class MyAccountTests : IDisposable
         var link = cut.Find(".my-account-two-factor");
         link.TextContent.ShouldBe(label);
         link.GetAttribute("href").ShouldBe(href);
+        cut.Find(".my-account-two-factor-state").TextContent.ShouldBe(isEnabled ? "On" : "Off");
+        cut.FindAll("a.my-account-recovery-codes").Select(a => a.GetAttribute("href"))
+            .ShouldBe(isEnabled ? ["/account/two-factor"] : []);
     }
 
     [Fact(DisplayName = "Should still link to two-factor settings when the status cannot be read")]
@@ -72,5 +80,51 @@ public sealed class MyAccountTests : IDisposable
 
         // Assert
         cut.Find(".my-account-two-factor").GetAttribute("href").ShouldBe("/account/two-factor");
+        cut.FindAll(".my-account-item-note")[^1].TextContent.ShouldBe("We couldn't check whether it is on.");
+    }
+
+    [Fact(DisplayName = "A user with no role should be shown as having none")]
+    public void Render_ShouldSayNone_WhenTheUserHasNoRole()
+    {
+        // Arrange
+        _host.Api
+            .Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Ok(GetTwoFactorStatusResponseFactory.CreateOff()));
+
+        // Act
+        var cut = _host.Ctx.Render<MyAccount>();
+
+        // Assert
+        cut.Find(".my-account-roles").TextContent.ShouldBe("None");
+    }
+
+    [Fact(DisplayName = "Should show a skeleton while two-factor is being checked")]
+    public void Render_ShouldShowSkeleton_WhileChecking()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource<Refit.IApiResponse<Neba.Api.Contracts.Security.GetTwoFactorStatus.GetTwoFactorStatusResponse>>();
+        _host.Api.Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>())).Returns(answer.Task);
+
+        // Act
+        var cut = _host.Ctx.Render<MyAccount>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find("[aria-busy=true]").GetAttribute("aria-label").ShouldBe("Checking two-factor sign-in"));
+        cut.FindAll(".my-account-two-factor").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "The page should need a signed-in user and not prerender")]
+    public void Page_ShouldRequireSignInAndSkipPrerendering()
+    {
+        // Arrange
+        var page = typeof(MyAccount);
+
+        // Act
+        var authorize = page.GetCustomAttribute<AuthorizeAttribute>();
+        var renderMode = page.GetCustomAttribute<RenderModeAttribute>();
+
+        // Assert
+        authorize.ShouldNotBeNull();
+        renderMode.ShouldNotBeNull().Mode.ShouldBeOfType<InteractiveServerRenderMode>().Prerender.ShouldBeFalse();
     }
 }

@@ -13,19 +13,24 @@ internal sealed class SignInWithTwoFactorRequestValidator : Validator<SignInWith
 
     public SignInWithTwoFactorRequestValidator()
     {
-        RuleFor(r => r.UserId)
-            .Must(id => Ulid.TryParse(id, out _))
-            .WithErrorCode("SignInWithTwoFactorRequest.UserIdInvalid")
-            .WithMessage("UserId must be a valid ULID.");
+        RuleFor(r => r.SignIn)
+            .NotNull()
+            .WithErrorCode("SignInWithTwoFactorRequest.SignInRequired")
+            .WithMessage("SignIn is required.");
 
-        RuleFor(r => r.Challenge)
-            .NotEmpty()
-            .WithErrorCode("SignInWithTwoFactorRequest.ChallengeRequired")
-            .WithMessage("Challenge is required.")
-            .MaximumLength(ChallengeMaxLength)
-            .WithErrorCode("SignInWithTwoFactorRequest.ChallengeTooLong")
-            .WithMessage($"Challenge must be {ChallengeMaxLength} characters or fewer.");
+        When(r => r.SignIn is not null, () =>
+        {
+            RuleFor(r => r.SignIn.UserId).MustBeUlid("SignInWithTwoFactorRequest");
 
-        RuleFor(r => r.Code).MustBeCode("SignInWithTwoFactorRequest");
+            RuleFor(r => r.SignIn.Challenge)
+                .NotEmpty()
+                .WithErrorCode("SignInWithTwoFactorRequest.ChallengeRequired")
+                .WithMessage("Challenge is required.")
+                .MaximumLength(ChallengeMaxLength)
+                .WithErrorCode("SignInWithTwoFactorRequest.ChallengeTooLong")
+                .WithMessage($"Challenge must be {ChallengeMaxLength} characters or fewer.");
+
+            RuleFor(r => r.SignIn.Code).MustBeCode("SignInWithTwoFactorRequest");
+        });
     }
 }

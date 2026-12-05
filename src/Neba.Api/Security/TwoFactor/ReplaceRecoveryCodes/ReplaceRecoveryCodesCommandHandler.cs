@@ -2,6 +2,7 @@ using ErrorOr;
 
 using Microsoft.AspNetCore.Identity;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Messaging;
 using Neba.Api.Security.Domain;
 
@@ -16,8 +17,6 @@ internal sealed class ReplaceRecoveryCodesCommandHandler(
     ILogger<ReplaceRecoveryCodesCommandHandler> logger)
     : ICommandHandler<ReplaceRecoveryCodesCommand, ReplaceRecoveryCodesDto>
 {
-    private const int RecoveryCodeCount = 10;
-
     public async Task<ErrorOr<ReplaceRecoveryCodesDto>> HandleAsync(
         ReplaceRecoveryCodesCommand command, CancellationToken cancellationToken)
     {
@@ -76,7 +75,7 @@ internal sealed class ReplaceRecoveryCodesCommandHandler(
             return code.Errors;
         }
 
-        var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, RecoveryCodeCount)
+        var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, TwoFactorLimits.RecoveryCodeCount)
             ?? throw new InvalidOperationException("The recovery codes could not be saved.");
 
         (await userManager.ResetAccessFailedCountAsync(user)).EnsureSucceeded("reset the failed count");

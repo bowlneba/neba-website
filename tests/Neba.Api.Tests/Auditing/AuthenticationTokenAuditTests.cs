@@ -29,6 +29,8 @@ public sealed class AuthenticationTokenAuditTests(SecurityDbContextFixture fixtu
     private InMemoryDataProvider _securityProvider = null!;
     private InMemoryDataProvider _defaultProvider = null!;
     private SecurityApiHost _host = null!;
+    private IAuditDataProvider _previousProvider = null!;
+    private EventCreationPolicy _previousPolicy;
 
     public async ValueTask InitializeAsync()
     {
@@ -36,6 +38,9 @@ public sealed class AuthenticationTokenAuditTests(SecurityDbContextFixture fixtu
 
         _securityProvider = new InMemoryDataProvider();
         _defaultProvider = new InMemoryDataProvider();
+
+        _previousProvider = Audit.Core.Configuration.DataProvider;
+        _previousPolicy = Audit.Core.Configuration.CreationPolicy;
 
         Audit.Core.Configuration.Setup()
             .Use(new SecurityAuditDataProviderRouter(_securityProvider, _defaultProvider))
@@ -53,8 +58,16 @@ public sealed class AuthenticationTokenAuditTests(SecurityDbContextFixture fixtu
 
     public async ValueTask DisposeAsync()
     {
-        Audit.Core.Configuration.ResetCustomActions();
-        await _host.StopAsync();
+        try
+        {
+            await _host.StopAsync();
+        }
+        finally
+        {
+            Audit.Core.Configuration.ResetCustomActions();
+            Audit.Core.Configuration.DataProvider = _previousProvider;
+            Audit.Core.Configuration.CreationPolicy = _previousPolicy;
+        }
     }
 
     [Fact(DisplayName = "Saving an authenticator key or recovery codes writes no audit record of the stored token")]

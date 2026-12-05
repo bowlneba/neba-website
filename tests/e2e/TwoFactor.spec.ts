@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { test, expect, type Page } from '@playwright/test';
 
-import { enterPassword, resetTwoFactorUser, twoFactorUser } from './fixtures/two-factor-sign-in';
+import { delayTwoFactorStatus, enterPassword, refuseTwoFactorRoute, resetTwoFactorUser, twoFactorUser } from './fixtures/two-factor-sign-in';
 import {
   MOCK_TWO_FACTOR_APP_CODE,
   MOCK_TWO_FACTOR_PASSWORD,
@@ -83,6 +83,61 @@ test.describe('Two-Factor Sign-In page', () => {
     await page.goto('/account/two-factor');
 
     await expect(page).toHaveURL(/\/account\/login\?/i);
+  });
+
+  test('sends a visitor who is not signed in from My Account to the login page', async ({ page }) => {
+    await page.goto('/account');
+
+    await expect(page).toHaveURL(/\/account\/login\?/i);
+  });
+
+  test('says on My Account that it could not check two-factor', async ({ page }, testInfo) => {
+    const user = twoFactorUser('on', testInfo);
+    await signInWithCode(page, user.email);
+    await refuseTwoFactorRoute(page, user.userId, 'GET /security/me/two-factor', 403);
+
+    await page.goto('/account');
+
+    await expect(page.getByText("We couldn't check whether it is on.")).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Two-factor settings' })).toHaveAttribute('href', '/account/two-factor');
+  });
+
+  test('refuses empty fields beside each of them', async ({ page }, testInfo) => {
+    await signInWithCode(page, twoFactorUser('on', testInfo).email);
+    await page.getByRole('button', { name: 'New codes' }).click();
+    await expect(heading(page, 'Make new recovery codes')).toBeFocused();
+
+    await page.getByRole('button', { name: 'Make new codes' }).click();
+
+    await expect(page.getByText('Enter your password.')).toBeVisible();
+    await expect(page.getByText('Enter the code your app shows now.')).toBeVisible();
+  });
+
+  test('stays on the form when turning off is refused', async ({ page }, testInfo) => {
+    const user = twoFactorUser('on', testInfo);
+    await signInWithCode(page, user.email);
+    await page.getByRole('button', { name: 'Turn off', exact: true }).click();
+    await expect(heading(page, 'Turn off two-factor sign-in')).toBeFocused();
+    await refuseTwoFactorRoute(page, user.userId, 'DELETE /security/me/two-factor', 403);
+
+    await prove(page, 'Turn off two-factor sign-in');
+
+    await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Turn off two-factor sign-in' })).toBeEnabled();
+  });
+
+  test('focuses the status heading after Done, however slow the status is', async ({ page }, testInfo) => {
+    const user = twoFactorUser('on', testInfo);
+    await signInWithCode(page, user.email);
+    await page.getByRole('button', { name: 'New codes' }).click();
+    await prove(page, 'Make new codes');
+    await page.getByLabel('I have saved these codes').check();
+    await delayTwoFactorStatus(page, user.userId, 1000);
+
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    await expect(page.getByRole('button', { name: 'Done' })).toBeDisabled();
+    await expect(heading(page, 'Two-factor sign-in')).toBeFocused();
   });
 
   test('is reachable from the account menu', async ({ page }, testInfo) => {

@@ -12,7 +12,10 @@ public static class ConfirmTwoFactorSetupRequestFactory
         string? code = null)
         => new()
         {
-            Code = code ?? ValidCode,
+            Confirmation = new ConfirmTwoFactorSetupInput
+            {
+                Code = code ?? ValidCode,
+            }
         };
 
     internal static IReadOnlyCollection<ConfirmTwoFactorSetupRequest> Bogus(int count, Faker faker)
@@ -20,7 +23,10 @@ public static class ConfirmTwoFactorSetupRequestFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new ConfirmTwoFactorSetupRequest
         {
-            Code = faker.Random.ReplaceNumbers("######"),
+            Confirmation = new ConfirmTwoFactorSetupInput
+            {
+                Code = faker.Random.ReplaceNumbers("######"),
+            }
         })];
     }
 

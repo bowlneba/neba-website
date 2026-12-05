@@ -47,9 +47,9 @@ public sealed class TurnOffTwoFactorEndpointTests
             .Setup(h => h.HandleAsync(
                 It.Is<TurnOffTwoFactorCommand>(c =>
                     c.UserId == CallerId
-                    && c.Password == request.Password
-                    && c.Code == request.Code
-                    && c.IsRecoveryCode == request.IsRecoveryCode),
+                    && c.Password == request.Proof.Password
+                    && c.Code == request.Proof.Code
+                    && c.IsRecoveryCode == request.Proof.IsRecoveryCode),
                 ct))
             .ReturnsAsync(TurnOffTwoFactorDtoFactory.Create(NewSessionFactory.Create(userId: CallerId)));
         var endpoint = CreateEndpoint();
@@ -111,6 +111,14 @@ public sealed class TurnOffTwoFactorEndpointTests
 
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(status);
+
+        if (status != 401)
+        {
+            var failure = endpoint.ValidationFailures.ShouldHaveSingleItem();
+            failure.ErrorCode.ShouldBe(errorCode);
+            var fieldWhenInput = errorCode == "TwoFactor.IncorrectPassword" ? "password" : "code";
+            failure.PropertyName.ShouldBe(status == 409 ? "generalErrors" : fieldWhenInput);
+        }
     }
 
     [Fact(DisplayName = "Configure should register a DELETE to me/two-factor for any signed-in user")]

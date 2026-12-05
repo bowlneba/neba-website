@@ -77,6 +77,17 @@ test.describe('Login with two-factor sign-in', () => {
     await expect(page).toHaveURL(LANDED);
   });
 
+  test('asks for the code when it is left empty', async ({ page }, testInfo) => {
+    const user = twoFactorUser('on', testInfo);
+    await reachCodeStep(page, user.email);
+    const callsBefore = await signInCodeCalls(page, user.userId);
+
+    await page.getByRole('button', { name: 'Verify' }).click();
+
+    await expect(page.getByText('Enter the code your app shows now.')).toBeVisible();
+    expect(await signInCodeCalls(page, user.userId)).toBe(callsBefore);
+  });
+
   test('goes back to the password step when the sign-in has expired', async ({ page }, testInfo) => {
     await reachCodeStep(page, twoFactorUser('on', testInfo).email);
 

@@ -45,7 +45,7 @@ internal sealed class ConfirmTwoFactorSetupEndpoint(Messaging.ICommandHandler<Co
         var command = new ConfirmTwoFactorSetupCommand
         {
             UserId = userId,
-            Code = req.Code
+            Code = req.Confirmation.Code
         };
 
         var result = await commandHandler.HandleAsync(command, ct);

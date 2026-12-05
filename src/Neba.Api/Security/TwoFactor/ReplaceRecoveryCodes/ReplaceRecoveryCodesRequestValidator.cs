@@ -1,5 +1,7 @@
 using FastEndpoints;
 
+using FluentValidation;
+
 using Neba.Api.Contracts.Security.ReplaceRecoveryCodes;
 
 namespace Neba.Api.Security.TwoFactor.ReplaceRecoveryCodes;
@@ -8,8 +10,16 @@ internal sealed class ReplaceRecoveryCodesRequestValidator : Validator<ReplaceRe
 {
     public ReplaceRecoveryCodesRequestValidator()
     {
-        RuleFor(r => r.Password).MustBePassword("ReplaceRecoveryCodesRequest");
+        RuleFor(r => r.Proof)
+            .NotNull()
+            .WithErrorCode("ReplaceRecoveryCodesRequest.ProofRequired")
+            .WithMessage("Proof is required.");
 
-        RuleFor(r => r.Code).MustBeCode("ReplaceRecoveryCodesRequest");
+        When(r => r.Proof is not null, () =>
+        {
+            RuleFor(r => r.Proof.Password).MustBePassword("ReplaceRecoveryCodesRequest");
+
+            RuleFor(r => r.Proof.Code).MustBeCode("ReplaceRecoveryCodesRequest");
+        });
     }
 }

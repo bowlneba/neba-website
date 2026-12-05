@@ -66,7 +66,7 @@ public sealed class TwoFactorSignInEndpointIntegrationTests(SecurityDbContextFix
         var session = (await codeResponse.Content.ReadFromJsonAsync<SignInWithTwoFactorResponse>(ct))!;
         using var refreshResponse = await _host.Client.PostAsJsonAsync(
             "/security/refresh",
-            new RefreshTokenRequest { UserId = session.UserId, RefreshToken = session.RefreshToken },
+            RefreshTokenRequestFactory.Create(userId: session.UserId, refreshToken: session.RefreshToken),
             ct);
         var refreshed = (await refreshResponse.Content.ReadFromJsonAsync<RefreshTokenResponse>(ct))!;
 
@@ -93,6 +93,6 @@ public sealed class TwoFactorSignInEndpointIntegrationTests(SecurityDbContextFix
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        body.ShouldContain("\"errors\":{\"code\":[\"Code is required.\"]}");
+        body.ShouldContain("\"errors\":{\"signIn.code\":[\"Code is required.\"]}");
     }
 }

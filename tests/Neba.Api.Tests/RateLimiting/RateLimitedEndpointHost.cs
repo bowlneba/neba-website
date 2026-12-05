@@ -37,11 +37,11 @@ internal sealed class RateLimitedEndpointHost
     public HttpClient Client { get; }
 
     /// <summary>Starts the host on a free local port.</summary>
-    /// <param name="policySettingPrefix">The settings prefix of the policy under test, such as <c>BowlerSearch</c>.</param>
+    /// <param name="policySettingPrefix">The settings prefix of the policy under test, such as <c>BowlerSearch</c>, or <c>null</c> for the defaults.</param>
     /// <param name="configureServices">Registers the endpoint's handler.</param>
     /// <param name="endpointTypes">The endpoint and its validator.</param>
     public static async Task<RateLimitedEndpointHost> StartAsync(
-        string policySettingPrefix,
+        string? policySettingPrefix,
         Action<IServiceCollection> configureServices,
         params Type[] endpointTypes)
     {
@@ -56,9 +56,17 @@ internal sealed class RateLimitedEndpointHost
             ["AllowedHosts"] = "*",
             ["RateLimiting:PermitLimit"] = PublicPermitLimit,
             ["RateLimiting:WindowSeconds"] = WindowSeconds,
-            [$"RateLimiting:{policySettingPrefix}PermitLimit"] = $"{PermitLimit}",
-            [$"RateLimiting:{policySettingPrefix}WindowSeconds"] = WindowSeconds,
         });
+
+        // With no prefix the policy under test keeps its default limits.
+        if (policySettingPrefix is not null)
+        {
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [$"RateLimiting:{policySettingPrefix}PermitLimit"] = $"{PermitLimit}",
+                [$"RateLimiting:{policySettingPrefix}WindowSeconds"] = WindowSeconds,
+            });
+        }
 
         configureServices(builder.Services);
 

@@ -262,7 +262,7 @@ All data lives in `security."AspNetUserTokens"` (key `user_id, login_provider, n
 - `StoredRefreshToken` gains `AuthenticationMethods`, per record, default `["pwd"]` (old or null JSON reads as that). Values: `["pwd"]` or `["pwd","otp","mfa"]`. Rotation and the grace-window bridge token copy it from the record, never from the request. `RefreshTokenStore.StoreAsync` takes it as a required parameter. `ChangePasswordCommandHandler` carries the caller's value and grants `mfa` only while `TwoFactorEnabled` is true.
 - New key `AuthenticatorSecrets`: marker class, `EncryptionConfiguration`, local keys in `appsettings.Development.json`, a second `piivault` key and a hash-key secret in `AppHost.cs`, and the parameter mapped in `cd.yml`, `staging.yml` and `hotfix.yml`. The hash-key secret is already set in the Production and Staging GitHub environments (startup fails without it); never change it once codes exist. `web` gets no access to `piivault`.
 - Transactions: the code step, turn on, turn off, new codes and staff reset each run in one delegate in `CreateExecutionStrategy`: clear the tracker, begin, lock the user row with a no-op `ExecuteUpdate`, **then** load the user. A wrong code calls `AccessFailedAsync` and commits. A right code renews the security stamp, resets the failed count and stores the refresh record. Check every `IdentityResult`; send email after commit. A Key Vault failure rolls back and counts nothing.
-- Because the password step no longer resets the failed count for two-factor users, change password, turn off and new codes reset it after full success.
+- The password step no longer resets the failed count for two-factor users, and change password does not reset it either: whoever knows the password could otherwise clear the count and keep guessing codes. Turn off and new codes reset it after full success.
 - Audit: `ApplicationUser` changes are already audited; `IdentityUserToken` stays out of auditing. Password, app code, recovery code (in and out), challenge, shared key and `otpauth` URI are `[PrivateData]`. A recovery-code sign-in must be visible in the API audit record without any private value. A successful two-factor sign-in now writes a redacted `ApplicationUser` audit record.
 - `GetUser` reads `TwoFactorEnabled`; it stays out of `UserAccountVersion`.
 - No migration. Before release, check that no user already has `two_factor_enabled` set or rows under `[AspNetUserStore]` (not checked: the database server was unavailable; goes in the pull request notes).
@@ -320,10 +320,12 @@ Contracts (`Neba.Api.Contracts`, shared with the website):
 | `ReplaceRecoveryCodes` | POST `/security/me/two-factor/recovery-codes` | `password`, `code`, `isRecoveryCode` | 200 `recoveryCodes` and token pair | 400, 401, 409 not on or locked, 422 | Yes; keeps the caller's methods, never adds `mfa` |
 | `TurnOffTwoFactor` | DELETE `/security/me/two-factor` (body) | `password`, `code`, `isRecoveryCode` | 200 token pair; **204 if already off** | 400, 401, 409 locked, 422 | Yes, `["pwd"]` |
 
+Changed in review: each two-factor request wraps its fields in one input (`signIn`, `setup`, `confirmation` or `proof`).
+
 - Password checks use `CheckPasswordSignInAsync(lockoutOnFailure: true)` inside the locked transaction; the failed count resets only after password and code both pass. A wrong setup code also counts toward lockout.
 - 422 errors name the field (`password` or `code`). The API makes no QR image.
 - A recovery code used for new codes or turn off sends both the change email and the recovery-code email.
-- `ChangePassword` passes the caller's methods, applies the keep-`mfa` rule and resets the failed count. `RefreshTokenCommandHandler` copies methods from the stored record into the JWT and the new record, never from the request.
+- `ChangePassword` passes the caller's methods, applies the keep-`mfa` rule and leaves the failed count alone for a two-factor user. `RefreshTokenCommandHandler` copies methods from the stored record into the JWT and the new record, never from the request.
 
 ### Staff reset (`Security/TwoFactor/ResetTwoFactor/`)
 

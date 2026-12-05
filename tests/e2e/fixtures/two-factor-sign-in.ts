@@ -13,6 +13,15 @@ export async function resetTwoFactorUser(page: Page, userId: string): Promise<vo
   await page.request.post(`${MOCK_API}/__mock/two-factor/reset?userId=${userId}`);
 }
 
+export async function refuseTwoFactorRoute(page: Page, userId: string, route: string, status: number): Promise<void> {
+  const query = new URLSearchParams({ userId, route, status: String(status) });
+  await page.request.post(`${MOCK_API}/__mock/two-factor/refuse?${query}`);
+}
+
+export async function delayTwoFactorStatus(page: Page, userId: string, ms: number): Promise<void> {
+  await page.request.post(`${MOCK_API}/__mock/two-factor/delay-status?userId=${userId}&ms=${ms}`);
+}
+
 export async function signInCodeCalls(page: Page, userId: string): Promise<number> {
   const response = await page.request.get(`${MOCK_API}/__mock/two-factor/sign-in-code-calls?userId=${userId}`);
   return ((await response.json()) as { count: number }).count;
