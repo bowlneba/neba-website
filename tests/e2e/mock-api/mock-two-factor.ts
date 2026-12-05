@@ -13,6 +13,7 @@ export const MOCK_TWO_FACTOR_APP_CODE = '123456';
 export const MOCK_TWO_FACTOR_LOCKED_CODE = '000409';
 export const MOCK_TWO_FACTOR_EXPIRED_CODE = '000401';
 export const MOCK_TWO_FACTOR_THROTTLED_CODE = '000429';
+export const MOCK_TWO_FACTOR_SHARED_KEY = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 export const MOCK_TWO_FACTOR_RECOVERY_CODES = [
   'MOCK1-AAAAA', 'MOCK2-BBBBB', 'MOCK3-CCCCC', 'MOCK4-DDDDD', 'MOCK5-EEEEE',
   'MOCK6-FFFFF', 'MOCK7-GGGGG', 'MOCK8-HHHHH', 'MOCK9-JJJJJ', 'MOCKX-KKKKK',
@@ -77,6 +78,7 @@ interface Exchange {
 }
 
 interface Proof {
+  password?: string;
   code?: string;
   isRecoveryCode?: boolean;
 }
@@ -103,6 +105,11 @@ function sendEmpty(res: ServerResponse, status: number): void {
   res.end();
 }
 
+function readClaims(req: IncomingMessage): { sub?: string; amr?: string[] } {
+  const payload = req.headers.authorization?.split('.')[1];
+  return payload ? JSON.parse(Buffer.from(payload, 'base64url').toString()) : {};
+}
+
 function bare(code: string): string {
   return code.replace(/[\s-]/g, '');
 }
@@ -117,6 +124,21 @@ function isValidCode(proof: Proof): boolean {
 }
 
 const WRONG_CODE = 'That code is incorrect or has already been used.';
+
+function refusedPassword(exchange: Exchange, password: string | undefined): boolean {
+  if (password === MOCK_TWO_FACTOR_PASSWORD) return false;
+
+  sendProblem(exchange, 422, 'password', 'Password is incorrect.');
+  return true;
+}
+
+function refusedProof(exchange: Exchange, proof: Proof): boolean {
+  if (refusedPassword(exchange, proof.password)) return true;
+  if (isValidCode(proof)) return false;
+
+  sendProblem(exchange, 422, 'code', WRONG_CODE);
+  return true;
+}
 
 async function handleLogin(exchange: Exchange): Promise<void> {
   const body = JSON.parse(await exchange.deps.readBody(exchange.req)) as { email: string; password: string };
@@ -153,6 +175,78 @@ async function handleCodeSignIn(exchange: Exchange): Promise<void> {
     exchange.deps.sendJson(exchange.res, session(exchange, user, WITH_CODE));
   }
 }
+
+async function handleStartSetup(exchange: Exchange, user: TwoFactorUser): Promise<void> {
+  const { password } = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof;
+  if (refusedPassword(exchange, password)) return;
+
+  if (user.enabled) {
+    sendProblem(exchange, 409, 'generalErrors', 'Two-factor sign-in is already on.');
+    return;
+  }
+
+  user.pendingKey = true;
+  exchange.deps.sendJson(exchange.res, {
+    sharedKey: MOCK_TWO_FACTOR_SHARED_KEY,
+    authenticatorUri: `otpauth://totp/BowlNEBA:${encodeURIComponent(user.email)}?secret=${MOCK_TWO_FACTOR_SHARED_KEY}&issuer=BowlNEBA&digits=6`,
+  });
+}
+
+async function handleConfirm(exchange: Exchange, user: TwoFactorUser): Promise<void> {
+  const { code } = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof;
+
+  if (user.enabled) {
+    sendProblem(exchange, 409, 'generalErrors', 'Two-factor sign-in is already on.');
+  } else if (!user.pendingKey) {
+    sendProblem(exchange, 409, 'generalErrors', 'Start turning two-factor sign-in on before entering a code.');
+  } else if (!isValidCode({ code })) {
+    sendProblem(exchange, 422, 'code', WRONG_CODE);
+  } else {
+    Object.assign(user, { enabled: true, pendingKey: false, recoveryCodesRemaining: MOCK_TWO_FACTOR_RECOVERY_CODES.length });
+    exchange.deps.sendJson(exchange.res, { recoveryCodes: MOCK_TWO_FACTOR_RECOVERY_CODES, ...session(exchange, user, PASSWORD_ONLY) });
+  }
+}
+
+async function handleReplaceCodes(exchange: Exchange, user: TwoFactorUser): Promise<void> {
+  const proof = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof;
+
+  if (!user.enabled) {
+    sendProblem(exchange, 409, 'generalErrors', 'Two-factor sign-in is not on.');
+    return;
+  }
+
+  if (refusedProof(exchange, proof)) return;
+
+  user.recoveryCodesRemaining = MOCK_TWO_FACTOR_RECOVERY_CODES.length;
+  exchange.deps.sendJson(exchange.res, {
+    recoveryCodes: MOCK_TWO_FACTOR_RECOVERY_CODES,
+    ...session(exchange, user, readClaims(exchange.req).amr ?? PASSWORD_ONLY),
+  });
+}
+
+async function handleTurnOff(exchange: Exchange, user: TwoFactorUser): Promise<void> {
+  const proof = JSON.parse(await exchange.deps.readBody(exchange.req)) as Proof;
+
+  // Already off: nothing changes and no tokens come back.
+  if (!user.enabled) {
+    sendEmpty(exchange.res, 204);
+    return;
+  }
+
+  if (refusedProof(exchange, proof)) return;
+
+  Object.assign(user, { enabled: false, pendingKey: false, recoveryCodesRemaining: 0 });
+  exchange.deps.sendJson(exchange.res, session(exchange, user, PASSWORD_ONLY));
+}
+
+const OWN_ROUTES: Record<string, (exchange: Exchange, user: TwoFactorUser) => Promise<void> | void> = {
+  'GET /security/me/two-factor': (exchange, user) =>
+    exchange.deps.sendJson(exchange.res, { isEnabled: user.enabled, recoveryCodesRemaining: user.recoveryCodesRemaining }),
+  'POST /security/me/two-factor/authenticator-key': handleStartSetup,
+  'PUT /security/me/two-factor': handleConfirm,
+  'POST /security/me/two-factor/recovery-codes': handleReplaceCodes,
+  'DELETE /security/me/two-factor': handleTurnOff,
+};
 
 function handleHook(exchange: Exchange, route: string, userId: string | null): boolean {
   if (route === 'POST /__mock/two-factor/reset') {
@@ -191,5 +285,13 @@ export async function handleTwoFactorRequest(
     return true;
   }
 
-  return false;
+  const handler = OWN_ROUTES[route];
+  if (!handler) return false;
+
+  const user = users.get(readClaims(req).sub ?? '');
+
+  if (user) await handler(exchange, user);
+  else sendEmpty(res, 401);
+
+  return true;
 }

@@ -1,0 +1,191 @@
+@using Neba.Api.Contracts.Security.StartTwoFactorSetup
+@using Net.Codecrete.QrCodeGenerator
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
+@inject ILogger<TwoFactorSetup> Logger
+
+<div class="neba-card">
+    @if (Setup is null)
+    {
+        <form class="neba-space-y-4" @onsubmit="OnContinue" novalidate>
+            <div class="text-center">
+                <h1 @ref="_heading" tabindex="-1" class="text-xl font-bold font-display">Turn on two-factor sign-in</h1>
+                <p class="text-sm text-[var(--neba-text-muted)] mt-2">First, confirm it's you.</p>
+            </div>
+            <div>
+                <label for="two-factor-password" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Password</label>
+                <input id="two-factor-password" type="password" class="neba-input w-full" autocomplete="current-password"
+                       value="@Password" @oninput="@(e => PasswordChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
+                       aria-invalid="@(PasswordError is null ? null : "true")"
+                       aria-describedby="@(PasswordError is null ? null : "two-factor-password-error")" />
+                @if (PasswordError is not null)
+                {
+                    <p id="two-factor-password-error" role="alert" class="block text-sm text-red-600 mt-1">@PasswordError</p>
+                }
+            </div>
+            <button type="submit" class="neba-btn neba-btn-primary w-full justify-center" disabled="@IsBusy">Continue</button>
+            <button type="button" class="neba-btn neba-btn-secondary w-full justify-center two-factor-cancel" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+        </form>
+    }
+    else
+    {
+        <form class="neba-space-y-4" @onsubmit="OnConfirm" novalidate>
+            <div class="text-center">
+                <h1 @ref="_heading" tabindex="-1" class="text-xl font-bold font-display">Add BowlNEBA to your app</h1>
+                <p class="text-sm text-[var(--neba-text-muted)] mt-2">Scan this with an authenticator app.</p>
+            </div>
+
+            @* Black on white in both themes: scanners need it. *@
+            <svg class="two-factor-qr" viewBox="@_qrViewBox" role="img" aria-label="QR code for your authenticator app" shape-rendering="crispEdges">
+                <rect width="100%" height="100%" fill="#fff" />
+                <path d="@_qrPath" fill="#000" />
+            </svg>
+
+            <div class="neba-space-y-4" @ref="_keyArea">
+                <p class="text-sm text-[var(--neba-text-muted)] text-center">Can't scan it? Enter this key instead.</p>
+                <div class="two-factor-key" data-code="@Setup.SharedKey">@GroupedKey</div>
+                <div class="two-factor-key-actions">
+                    <button type="button" class="neba-text-link two-factor-copy-key" data-copy="Key copied.">Copy key</button>
+                    <a class="neba-text-link two-factor-open-app" href="@Setup.AuthenticatorUri.OriginalString">Open in authenticator app</a>
+                </div>
+                <p class="text-sm text-[var(--neba-text-muted)] text-center" role="status" data-status></p>
+            </div>
+
+            <div>
+                <label for="two-factor-code" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Code from your app</label>
+                <input id="two-factor-code" class="neba-input neba-input-code w-full" inputmode="numeric" autocomplete="one-time-code" maxlength="32"
+                       value="@Code" @oninput="@(e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
+                       aria-invalid="@(CodeError is null ? null : "true")"
+                       aria-describedby="@(CodeError is null ? null : "two-factor-code-error")" />
+                @if (CodeError is not null)
+                {
+                    <p id="two-factor-code-error" role="alert" class="block text-sm text-red-600 mt-1">@CodeError</p>
+                }
+            </div>
+            <button type="submit" class="neba-btn neba-btn-primary w-full justify-center" disabled="@IsBusy">Turn on</button>
+            <button type="button" class="neba-btn neba-btn-secondary w-full justify-center two-factor-cancel" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+        </form>
+    }
+</div>
+
+@code {
+    private const string ModulePath = "./Account/TwoFactor/RecoveryCodesPanel.razor.js";
+    private const int QuietZone = 4;
+
+    private ElementReference _heading;
+    private ElementReference _keyArea;
+    private StartTwoFactorSetupResponse? _drawn;
+    private string _qrPath = string.Empty;
+    private string _qrViewBox = "0 0 0 0";
+    private bool _isNewStep = true;
+    private bool _needsWiring;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _wiring;
+
+    /// <summary>The pending key, or null while the password is still to be given.</summary>
+    [Parameter]
+    public StartTwoFactorSetupResponse? Setup { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Password { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> PasswordChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Code { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> CodeChanged { get; set; }
+
+    [Parameter]
+    public string? PasswordError { get; set; }
+
+    [Parameter]
+    public string? CodeError { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnContinue { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnCancel { get; set; }
+
+    private string GroupedKey
+        => string.Join(' ', (Setup?.SharedKey ?? string.Empty).ToUpperInvariant().Chunk(4).Select(group => new string(group)));
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Setup, _drawn))
+        {
+            return;
+        }
+
+        _drawn = Setup;
+        _isNewStep = true;
+        _needsWiring = Setup is not null;
+
+        if (Setup is null)
+        {
+            _qrPath = string.Empty;
+            return;
+        }
+
+        var qr = QrCode.EncodeText(Setup.AuthenticatorUri.OriginalString, QrCode.Ecc.Medium);
+        var side = qr.Size + (2 * QuietZone);
+        _qrViewBox = "0 0 " + side + " " + side;
+        _qrPath = qr.ToGraphicsPath(QuietZone);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isNewStep)
+        {
+            _isNewStep = false;
+            await _heading.FocusAsync();
+        }
+
+        if (!_needsWiring)
+        {
+            return;
+        }
+
+        _needsWiring = false;
+
+        try
+        {
+            _module ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
+            _wiring = await _module.InvokeAsync<IJSObjectReference>("initialize", _keyArea);
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogDebug(ex, "Key copy not wired: the circuit disconnected.");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_wiring is not null)
+            {
+                await _wiring.InvokeVoidAsync("dispose");
+                await _wiring.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogDebug(ex, "Key copy module disposal skipped: the circuit disconnected.");
+        }
+    }
+}

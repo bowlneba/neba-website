@@ -1,0 +1,609 @@
+@page "/account/two-factor"
+
+@using System.Net
+@using System.Security.Claims
+@using ErrorOr
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Security
+@using Neba.Api.Contracts.Security.ConfirmTwoFactorSetup
+@using Neba.Api.Contracts.Security.GetTwoFactorStatus
+@using Neba.Api.Contracts.Security.ReplaceRecoveryCodes
+@using Neba.Api.Contracts.Security.StartTwoFactorSetup
+@using Neba.Api.Contracts.Security.TurnOffTwoFactor
+@using Neba.Website.Server.Account.Session
+@using Neba.Website.Server.Services
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@inject ApiExecutor ApiExecutor
+@inject ISecurityApi SecurityApi
+@inject SessionReplacement SessionReplacement
+
+<PageTitle>Two-Factor Sign-In - BowlNEBA</PageTitle>
+
+<DirtyFormGuard IsDirty="@IsDirty" Message="@GuardMessage" />
+
+<div class="two-factor-page @(IsWide ? "two-factor-page-wide" : null)">
+
+    @if (_alert is { } alert)
+    {
+        <NebaAlert Severity="@alert.Severity" Message="@alert.Message" Dismissible="false" />
+    }
+
+    @if (_showLogInAgain && !ShowsCodes)
+    {
+        <p class="text-center mb-4"><a href="/account/logout" class="neba-text-link two-factor-log-in-again" data-enhance-nav="false">Log in again</a></p>
+    }
+
+    <DelayedSkeleton IsLoading="@(_step == Step.Loading)" Label="Loading two-factor sign-in">
+        <Skeleton>
+            <div class="neba-space-y-4">
+                <NebaSkeletonLoader Type="SkeletonType.Custom" Width="60%" Height="2rem" />
+                <NebaSkeletonLoader Type="SkeletonType.Text" Rows="4" />
+            </div>
+        </Skeleton>
+        <ChildContent>
+            @switch (_step)
+            {
+                case Step.LoadFailed:
+                    <div class="neba-space-y-4">
+                        <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load Two-Factor Sign-In" Message="@_loadError" Dismissible="false" />
+                        <button type="button" class="neba-btn neba-btn-secondary two-factor-retry" @onclick="LoadAsync">Try again</button>
+                    </div>
+                    break;
+
+                case Step.Off:
+                    <div class="neba-card neba-space-y-4">
+                        <div class="text-center">
+                            <h1 @ref="_heading" tabindex="-1" class="text-xl font-bold font-display">Two-factor sign-in</h1>
+                            <p class="text-sm text-[var(--neba-text-muted)] mt-2">Off for @_email</p>
+                        </div>
+                        <p>Add a code from an authenticator app to your password. If someone learns your password, they still can't sign in.</p>
+                        <p class="text-sm text-[var(--neba-text-muted)]">Some staff actions, such as filing 1099s, need it.</p>
+                        <button type="button" class="neba-btn neba-btn-primary w-full justify-center two-factor-turn-on" @onclick="@(() => MoveTo(Step.Password))">Turn on</button>
+                    </div>
+                    break;
+
+                case Step.Password:
+                case Step.Setup:
+                    <TwoFactorSetup Setup="@_setup"
+                                    @bind-Password="_password"
+                                    @bind-Code="_code"
+                                    PasswordError="@_passwordError"
+                                    CodeError="@_codeError"
+                                    IsBusy="@_isBusy"
+                                    OnContinue="StartSetupAsync"
+                                    OnConfirm="ConfirmSetupAsync"
+                                    OnCancel="@(() => MoveTo(Step.Off))" />
+                    break;
+
+                case Step.CodesAfterTurnOn:
+                    <RecoveryCodesPanel Codes="@_recoveryCodes" @bind-Saved="_codesSaved">
+                        <p class="text-sm text-[var(--neba-text-muted)]">To use protected actions now, sign in again. The code you just used is spent, so wait for your app to show the next one.</p>
+                        @if (_codesSaved)
+                        {
+                            @if (_showLogInAgain)
+                            {
+                                <p><a href="/account/logout" class="neba-text-link two-factor-log-in-again" data-enhance-nav="false">Log in again</a></p>
+                            }
+
+                            <a href="@SignInAgainHref" class="neba-btn neba-btn-primary w-full justify-center two-factor-sign-in-again" data-enhance-nav="false">Sign in again</a>
+                        }
+                        else
+                        {
+                            <button type="button" class="neba-btn neba-btn-primary w-full justify-center two-factor-sign-in-again" disabled>Sign in again</button>
+                        }
+                    </RecoveryCodesPanel>
+                    break;
+
+                case Step.CodesAfterReplace:
+                    <RecoveryCodesPanel Codes="@_recoveryCodes" @bind-Saved="_codesSaved">
+                        @if (_codesSaved && _showLogInAgain)
+                        {
+                            <p><a href="/account/logout" class="neba-text-link two-factor-log-in-again" data-enhance-nav="false">Log in again</a></p>
+                        }
+                        <button type="button" class="neba-btn neba-btn-primary w-full justify-center two-factor-done" disabled="@(!_codesSaved)" @onclick="LoadAsync">Done</button>
+                    </RecoveryCodesPanel>
+                    break;
+
+                case Step.On:
+                    <div class="neba-space-y-4">
+                        <div>
+                            <h1 @ref="_heading" tabindex="-1" class="text-xl font-bold font-display">Two-factor sign-in</h1>
+                            <p class="text-sm text-[var(--neba-text-muted)] mt-2">On for @_email</p>
+                        </div>
+
+                        @if (_signedInWithCode)
+                        {
+                            <div class="neba-card two-factor-item two-factor-item-session">
+                                <div>
+                                    <h2 class="two-factor-item-title">This session signed in with a code</h2>
+                                    <p class="two-factor-item-note">Protected actions are available.</p>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="neba-card two-factor-item two-factor-item-hot two-factor-item-session">
+                                <div>
+                                    <h2 class="two-factor-item-title">Sign in again to finish</h2>
+                                    <p class="two-factor-item-note">This session used only a password, so protected actions are unavailable.</p>
+                                </div>
+                                <a href="@SignInAgainHref" class="neba-btn neba-btn-primary two-factor-sign-in-again" data-enhance-nav="false">Sign in again</a>
+                            </div>
+                        }
+
+                        @if (_codesRemaining > 0)
+                        {
+                            <div class="neba-card two-factor-item two-factor-item-codes">
+                                <div>
+                                    <h2 class="two-factor-item-title">Recovery codes</h2>
+                                    <div class="two-factor-pips" role="img" aria-label="@CodesLeftText">
+                                        @for (var i = 0; i < Math.Max(RecoveryCodeCount, _codesRemaining); i++)
+                                        {
+                                            <i class="@(i < _codesRemaining ? "two-factor-pip" : "two-factor-pip two-factor-pip-used")"></i>
+                                        }
+                                    </div>
+                                    <p class="two-factor-item-note">@CodesLeftText</p>
+                                </div>
+                                <button type="button" class="neba-btn neba-btn-secondary two-factor-new-codes" @onclick="@(() => MoveTo(Step.NewCodes))">New codes</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="neba-card two-factor-item two-factor-item-hot two-factor-item-codes">
+                                <div>
+                                    <h2 class="two-factor-item-title">No recovery codes left</h2>
+                                    <p class="two-factor-item-note">Make new ones now. Without them, losing your phone means asking staff for a reset.</p>
+                                </div>
+                                <button type="button" class="neba-btn neba-btn-primary two-factor-new-codes" @onclick="@(() => MoveTo(Step.NewCodes))">New codes</button>
+                            </div>
+                        }
+
+                        <div class="neba-card two-factor-item">
+                            <div>
+                                <h2 class="two-factor-item-title">Turn off two-factor sign-in</h2>
+                                <p class="two-factor-item-note">Needs your password and a code.</p>
+                            </div>
+                            <button type="button" class="neba-btn neba-btn-danger two-factor-turn-off" @onclick="@(() => MoveTo(Step.TurnOff))">Turn off</button>
+                        </div>
+                    </div>
+                    break;
+
+                case Step.NewCodes:
+                    <TwoFactorProofForm @key="Step.NewCodes"
+                                        Title="Make new recovery codes"
+                                        Subtitle="Your old codes stop working."
+                                        SubmitLabel="Make new codes"
+                                        @bind-Password="_password"
+                                        @bind-Code="_code"
+                                        @bind-IsRecoveryCode="_isRecoveryCode"
+                                        PasswordError="@_passwordError"
+                                        CodeError="@_codeError"
+                                        IsBusy="@_isBusy"
+                                        OnSubmit="ReplaceCodesAsync"
+                                        OnCancel="@(() => MoveTo(Step.On))" />
+                    break;
+
+                case Step.TurnOff:
+                    <TwoFactorProofForm @key="Step.TurnOff"
+                                        Title="Turn off two-factor sign-in"
+                                        Subtitle="Your password alone will sign you in."
+                                        SubmitLabel="Turn off two-factor sign-in"
+                                        SubmitClass="neba-btn-danger"
+                                        @bind-Password="_password"
+                                        @bind-Code="_code"
+                                        @bind-IsRecoveryCode="_isRecoveryCode"
+                                        PasswordError="@_passwordError"
+                                        CodeError="@_codeError"
+                                        IsBusy="@_isBusy"
+                                        OnSubmit="TurnOffAsync"
+                                        OnCancel="@(() => MoveTo(Step.On))" />
+                    break;
+            }
+        </ChildContent>
+    </DelayedSkeleton>
+</div>
+
+@code {
+    private enum Step { Loading, LoadFailed, Off, Password, Setup, CodesAfterTurnOn, On, NewCodes, CodesAfterReplace, TurnOff }
+
+    private const int RecoveryCodeCount = 10;
+    private const string SignInAgainHref = "/account/login?ReturnUrl=%2Faccount%2Ftwo-factor";
+    private const string GenericMessage = "Something went wrong. Please try again.";
+    private const string TurnedOnMessage = "Two-factor sign-in is on. Your other sessions have been signed out.";
+    private const string TurnedOffMessage = "Two-factor sign-in is off. Your other sessions have been signed out.";
+    private const string CodesLostAfterTurnOnMessage = "Two-factor is on but your codes were not received. Sign in again, then make new recovery codes.";
+    private const string NewCodesUnknownMessage = "Your new codes may not have been received. Make new recovery codes again.";
+    private const string TurnOffUnknownMessage = "Two-factor sign-in is off, but your session may not have been updated.";
+    private const string SessionNotSavedMessage = "We couldn't refresh your session. You'll be asked to log in again.";
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private Step _step = Step.Loading;
+    private ElementReference _heading;
+    private bool _focusHeading;
+    private string? _email;
+    private bool _signedInWithCode;
+    private int _codesRemaining;
+    private string? _loadError;
+    private (NotifySeverity Severity, string Message)? _alert;
+    private bool _showLogInAgain;
+    private bool _isBusy;
+
+    // Secrets. Held only while their step is on screen: see Reset.
+    private string _password = string.Empty;
+    private string _code = string.Empty;
+    private bool _isRecoveryCode;
+    private string? _passwordError;
+    private string? _codeError;
+    private StartTwoFactorSetupResponse? _setup;
+    private IReadOnlyCollection<string> _recoveryCodes = [];
+    private bool _codesSaved;
+
+    private bool ShowsCodes => _step is Step.CodesAfterTurnOn or Step.CodesAfterReplace;
+
+    private bool IsWide => ShowsCodes || _step == Step.On;
+
+    private bool IsDirty => _step switch
+    {
+        Step.Password => _password.Length > 0,
+        Step.Setup => true,
+        Step.CodesAfterTurnOn or Step.CodesAfterReplace => !_codesSaved,
+        Step.NewCodes or Step.TurnOff => _password.Length > 0 || _code.Length > 0,
+        _ => false
+    };
+
+    private string GuardMessage => ShowsCodes
+        ? "Leave without saving your codes? They won't be shown again."
+        : "You have unsaved changes. If you leave this page now, they will be lost.";
+
+    private string CodesLeftText => _codesRemaining + " of " + Math.Max(RecoveryCodeCount, _codesRemaining) + " left";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthenticationState).User;
+        _email = user.FindFirstValue(ClaimTypes.Email);
+        _signedInWithCode = user.SignedInWithTwoFactor;
+
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Only the headings drawn here. The child components focus their own.
+        if (_focusHeading && _step is Step.Off or Step.On)
+        {
+            _focusHeading = false;
+            await _heading.FocusAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        // The first load leaves focus where the router put it. A reload after Done moves it to the new heading.
+        var isReload = _step != Step.Loading && _step != Step.LoadFailed;
+        Reset(Step.Loading);
+
+        var (result, _) = await ReadStatusAsync();
+
+        if (result.IsError)
+        {
+            _loadError = result.FirstError.Type is ErrorType.Validation or ErrorType.Conflict
+                ? result.FirstError.Description
+                : GenericMessage;
+            _step = Step.LoadFailed;
+            return;
+        }
+
+        Show(result.Value);
+        _focusHeading = isReload;
+    }
+
+    // Leaves the current step, dropping every secret it held and what was said about it.
+    private void Reset(Step step)
+    {
+        _password = string.Empty;
+        _code = string.Empty;
+        _isRecoveryCode = false;
+        _passwordError = null;
+        _codeError = null;
+        _setup = null;
+        _recoveryCodes = [];
+        _codesSaved = false;
+        _alert = null;
+        _step = step;
+    }
+
+    private void MoveTo(Step step)
+    {
+        Reset(step);
+        _focusHeading = true;
+    }
+
+    private void Show(GetTwoFactorStatusResponse status)
+    {
+        _codesRemaining = status.RecoveryCodesRemaining;
+        // A reload after Done keeps the warning that the cookie was not written.
+        var warn = _showLogInAgain;
+        Reset(status.IsEnabled ? Step.On : Step.Off);
+
+        if (warn)
+        {
+            _alert = (NotifySeverity.Warning, SessionNotSavedMessage);
+        }
+    }
+
+    private async Task StartSetupAsync()
+    {
+        _passwordError = null;
+        _alert = null;
+
+        if (_password.Length == 0)
+        {
+            _passwordError = "Enter your password.";
+            return;
+        }
+
+        var request = new StartTwoFactorSetupRequest { Password = _password };
+        var (result, status) = await CallAsync<StartTwoFactorSetupResponse>(
+            "StartTwoFactorSetup", ct => SecurityApi.StartTwoFactorSetupAsync(request, ct));
+
+        if (!result.IsError)
+        {
+            Reset(Step.Setup);
+            _setup = result.Value;
+            return;
+        }
+
+        if (result.FirstError.Type == ErrorType.Conflict || IsOutcomeUnknown(result.FirstError, status))
+        {
+            await ReconcileAsync(expectedEnabled: false, StateMessage(result.FirstError));
+            return;
+        }
+
+        ShowRefusal(result.FirstError);
+    }
+
+    private async Task ConfirmSetupAsync()
+    {
+        _codeError = null;
+        _alert = null;
+
+        if (string.IsNullOrWhiteSpace(_code))
+        {
+            _codeError = "Enter the code your app shows now.";
+            return;
+        }
+
+        var request = new ConfirmTwoFactorSetupRequest { Code = _code };
+        var (result, status) = await CallAsync<ConfirmTwoFactorSetupResponse>(
+            "ConfirmTwoFactorSetup", ct => SecurityApi.ConfirmTwoFactorSetupAsync(request, ct));
+
+        if (!result.IsError)
+        {
+            var response = result.Value;
+            await UseNewTokensAsync(response.UserId, response.Email, response.AccessToken, response.RefreshToken);
+            ShowNewCodes(Step.CodesAfterTurnOn, response.RecoveryCodes);
+            _alert = (NotifySeverity.Success, TurnedOnMessage);
+            return;
+        }
+
+        if (result.FirstError.Type == ErrorType.Conflict)
+        {
+            // Still off: the pending key is gone or the account is locked. Either way, start from the password.
+            if (await ReconcileAsync(expectedEnabled: false, result.FirstError.Description))
+            {
+                MoveTo(Step.Password);
+                _alert = (NotifySeverity.Error, result.FirstError.Description);
+            }
+
+            return;
+        }
+
+        if (IsOutcomeUnknown(result.FirstError, status))
+        {
+            await ReconcileAsync(expectedEnabled: false, GenericMessage, CodesLostAfterTurnOnMessage);
+            return;
+        }
+
+        ShowRefusal(result.FirstError);
+    }
+
+    private async Task ReplaceCodesAsync()
+    {
+        if (!HasProof())
+        {
+            return;
+        }
+
+        var request = new ReplaceRecoveryCodesRequest { Password = _password, Code = _code, IsRecoveryCode = _isRecoveryCode };
+        var (result, status) = await CallAsync<ReplaceRecoveryCodesResponse>(
+            "ReplaceRecoveryCodes", ct => SecurityApi.ReplaceRecoveryCodesAsync(request, ct));
+
+        if (!result.IsError)
+        {
+            var response = result.Value;
+            await UseNewTokensAsync(response.UserId, response.Email, response.AccessToken, response.RefreshToken);
+            ShowNewCodes(Step.CodesAfterReplace, response.RecoveryCodes);
+            return;
+        }
+
+        if (result.FirstError.Type == ErrorType.Conflict)
+        {
+            await ReconcileAsync(expectedEnabled: true, result.FirstError.Description);
+            return;
+        }
+
+        if (IsOutcomeUnknown(result.FirstError, status))
+        {
+            var (latest, _) = await ReadStatusAsync();
+
+            if (!latest.IsError)
+            {
+                Show(latest.Value);
+                _focusHeading = true;
+            }
+
+            _alert = (NotifySeverity.Warning, NewCodesUnknownMessage);
+            return;
+        }
+
+        ShowRefusal(result.FirstError);
+    }
+
+    private async Task TurnOffAsync()
+    {
+        if (!HasProof())
+        {
+            return;
+        }
+
+        var request = new TurnOffTwoFactorRequest { Password = _password, Code = _code, IsRecoveryCode = _isRecoveryCode };
+        TurnOffTwoFactorResponse? session = null;
+        HttpStatusCode? status = null;
+
+        _isBusy = true;
+        // The overload without a body: a 204 (already off) has none, which the other one treats as a failure.
+        var result = await ApiExecutor.ExecuteAsync("Security", "TurnOffTwoFactor", async ct =>
+        {
+            var response = await SecurityApi.TurnOffTwoFactorAsync(request, ct);
+            session = response.Content;
+            status = response.StatusCode;
+            return (Refit.IApiResponse)response;
+        });
+        _isBusy = false;
+
+        if (!result.IsError && session is not null)
+        {
+            await UseNewTokensAsync(session.UserId, session.Email, session.AccessToken, session.RefreshToken);
+            MoveTo(Step.Off);
+            _alert = _showLogInAgain
+                ? (NotifySeverity.Warning, "Two-factor sign-in is off. " + SessionNotSavedMessage)
+                : (NotifySeverity.Success, TurnedOffMessage);
+            return;
+        }
+
+        if (!result.IsError && status == HttpStatusCode.NoContent)
+        {
+            // Already off, and nothing changed, so the tokens in use are still good.
+            await LoadAsync();
+            return;
+        }
+
+        // A success without a readable body leaves the outcome unknown.
+        if (result.IsError && result.FirstError.Type == ErrorType.Conflict)
+        {
+            await ReconcileAsync(expectedEnabled: true, result.FirstError.Description);
+            return;
+        }
+
+        if (!result.IsError || IsOutcomeUnknown(result.FirstError, status))
+        {
+            if (!await ReconcileAsync(expectedEnabled: true, GenericMessage, TurnOffUnknownMessage))
+            {
+                _showLogInAgain = true;
+            }
+
+            return;
+        }
+
+        ShowRefusal(result.FirstError);
+    }
+
+    private bool HasProof()
+    {
+        _alert = null;
+        _passwordError = _password.Length == 0 ? "Enter your password." : null;
+        var codePrompt = _isRecoveryCode ? "Enter one of your saved codes." : "Enter the code your app shows now.";
+        _codeError = string.IsNullOrWhiteSpace(_code) ? codePrompt : null;
+
+        return _passwordError is null && _codeError is null;
+    }
+
+    private async Task<(ErrorOr<T> Result, HttpStatusCode? Status)> CallAsync<T>(
+        string operation, Func<CancellationToken, Task<Refit.IApiResponse<T>>> call)
+    {
+        HttpStatusCode? status = null;
+
+        _isBusy = true;
+        var result = await ApiExecutor.ExecuteAsync("Security", operation, async ct =>
+        {
+            var response = await call(ct);
+            status = response.StatusCode;
+            return response;
+        });
+        _isBusy = false;
+
+        return (result, status);
+    }
+
+    private Task<(ErrorOr<GetTwoFactorStatusResponse> Result, HttpStatusCode? Status)> ReadStatusAsync()
+        => CallAsync<GetTwoFactorStatusResponse>("GetTwoFactorStatus", ct => SecurityApi.GetTwoFactorStatusAsync(ct));
+
+    // No answer, a server error or an unreadable success: the change may or may not have happened. A 401 has
+    // already started signing the person out.
+    private static bool IsOutcomeUnknown(Error error, HttpStatusCode? status)
+        => error.Type == ErrorType.Failure
+            && (status is null || (int)status >= 500 || (int)status is >= 200 and < 300 || (int)status == 0);
+
+    private static string StateMessage(Error error)
+        => error.Type == ErrorType.Conflict ? error.Description : GenericMessage;
+
+    /// <summary>
+    /// Reads the status after a refusal over the account's state, or an unknown outcome. Moves to the matching view when
+    /// it is not what the step expected. Returns true when the state is unchanged and the step stays.
+    /// </summary>
+    private async Task<bool> ReconcileAsync(bool expectedEnabled, string unchangedMessage, string? changedMessage = null)
+    {
+        var (status, _) = await ReadStatusAsync();
+
+        if (!status.IsError && status.Value.IsEnabled != expectedEnabled)
+        {
+            Show(status.Value);
+            _focusHeading = true;
+            _alert = (NotifySeverity.Warning, changedMessage ?? unchangedMessage);
+            return false;
+        }
+
+        _code = string.Empty;
+        _alert = (NotifySeverity.Error, unchangedMessage);
+        return true;
+    }
+
+    // A 400 or 422 names the field that was wrong. Anything else is said above the form.
+    private void ShowRefusal(Error error)
+    {
+        if (error.Type == ErrorType.Unauthorized)
+        {
+            return;
+        }
+
+        _code = string.Empty;
+
+        if (error.Type != ErrorType.Validation)
+        {
+            _alert = (NotifySeverity.Error, GenericMessage);
+            return;
+        }
+
+        var fields = error.GetFieldErrors();
+        _passwordError = fields.FirstOrDefault(field => string.Equals(field.Name, "password", StringComparison.OrdinalIgnoreCase))?.Reason;
+        _codeError = fields.FirstOrDefault(field => string.Equals(field.Name, "code", StringComparison.OrdinalIgnoreCase))?.Reason;
+
+        if (_passwordError is null && _codeError is null)
+        {
+            _alert = (NotifySeverity.Error, error.Description);
+        }
+    }
+
+    private async Task UseNewTokensAsync(string userId, string email, string accessToken, string refreshToken)
+        => _showLogInAgain = !await SessionReplacement.ReplaceAsync(new SessionTokens(userId, email, accessToken, refreshToken));
+
+    private void ShowNewCodes(Step step, IReadOnlyCollection<string> codes)
+    {
+        Reset(step);
+        _recoveryCodes = codes;
+    }
+}

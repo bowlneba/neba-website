@@ -1,0 +1,66 @@
+.two-factor-page {
+    max-width: 24rem;
+    margin: 2.5rem auto 4rem;
+    padding: 0 1rem;
+    box-sizing: content-box;
+}
+
+.two-factor-page-wide {
+    max-width: 34rem;
+}
+
+/* One row per setting: what it is on the left, what to do about it on the right. */
+.two-factor-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.two-factor-item > div {
+    flex: 1 1 16rem;
+}
+
+.two-factor-item-hot {
+    border-left: 4px solid var(--neba-warning);
+}
+
+.two-factor-item-title {
+    margin: 0;
+    font-family: var(--neba-font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.two-factor-item-note {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    color: var(--neba-text-muted);
+}
+
+/* A dot per recovery code: filled while it can still be used. */
+.two-factor-pips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+}
+
+.two-factor-pip {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 50%;
+    background: var(--neba-blue-600);
+}
+
+.two-factor-pip-used {
+    background: transparent;
+    border: 1px solid var(--neba-border);
+}
+
+@media (max-width: 30rem) {
+    .two-factor-item .neba-btn {
+        width: 100%;
+    }
+}

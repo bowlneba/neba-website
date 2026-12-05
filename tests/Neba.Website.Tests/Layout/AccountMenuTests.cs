@@ -146,7 +146,7 @@ public sealed class AccountMenuTests : IDisposable
 
         // Assert
         cut.FindAll("a.account-dropdown-link").Select(link => link.GetAttribute("href"))
-            .ShouldBe(["/management", "/account/change-password", "/account/logout"]);
+            .ShouldBe(["/management", "/account/change-password", "/account/two-factor", "/account/logout"]);
         cut.FindAll("button.account-dropdown-link").ShouldNotContain(button => button.TextContent == "Clear Cache");
     }
 
