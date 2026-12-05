@@ -217,7 +217,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 20. Send login calls without the signed-in token
 - [x] 21. Share the session replacement step
 - [x] 22. Add the code step to the login page
-- [ ] 23. Add the recovery codes panel
+- [x] 23. Add the recovery codes panel
 - [ ] 24. Add the Two-Factor Sign-In page
 - [ ] 25. Show two-factor status on Edit User
 - [ ] 26. Let staff reset two-factor from Edit User

@@ -1,0 +1,94 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
+@inject ILogger<RecoveryCodesPanel> Logger
+
+<div class="neba-space-y-4">
+    <div class="recovery-slip" @ref="_slip">
+        <h1 @ref="_heading" tabindex="-1" class="text-xl font-bold font-display">Save your recovery codes</h1>
+        <p class="text-sm text-[var(--neba-text-muted)] mt-2">Each code signs you in once if you lose your phone. We can't show them again.</p>
+        <ol class="recovery-codes" aria-label="Recovery codes">
+            @foreach (var recoveryCode in Codes)
+            {
+                <li data-code>@recoveryCode</li>
+            }
+        </ol>
+        <div class="recovery-actions">
+            <button type="button" class="neba-btn neba-btn-secondary recovery-copy" data-copy="Codes copied.">Copy codes</button>
+            <button type="button" class="neba-btn neba-btn-secondary recovery-download" data-download="bowlneba-recovery-codes.txt">Download</button>
+            <span class="text-sm text-[var(--neba-text-muted)]" role="status" data-status></span>
+        </div>
+    </div>
+
+    <div class="neba-card neba-space-y-4">
+        <label class="flex items-start gap-2 text-sm">
+            <input type="checkbox" class="recovery-saved mt-1" checked="@Saved" @onchange="@(e => SavedChanged.InvokeAsync(e.Value is true))" />
+            <span>I have saved these codes</span>
+        </label>
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    private const string ModulePath = "./Account/TwoFactor/RecoveryCodesPanel.razor.js";
+
+    private ElementReference _slip;
+    private ElementReference _heading;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _wiring;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<string> Codes { get; set; } = [];
+
+    /// <summary>Whether the person says they have kept the codes.</summary>
+    [Parameter, EditorRequired]
+    public bool Saved { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> SavedChanged { get; set; }
+
+    /// <summary>What comes after the checkbox: the next step.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await _heading.FocusAsync();
+
+        try
+        {
+            // The listener lives in the browser: a clipboard call made after a round trip can lose the click's right to it.
+            _module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
+            _wiring = await _module.InvokeAsync<IJSObjectReference>("initialize", _slip);
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogDebug(ex, "Recovery code buttons not wired: the circuit disconnected.");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_wiring is not null)
+            {
+                await _wiring.InvokeVoidAsync("dispose");
+                await _wiring.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogDebug(ex, "Recovery code module disposal skipped: the circuit disconnected.");
+        }
+    }
+}
