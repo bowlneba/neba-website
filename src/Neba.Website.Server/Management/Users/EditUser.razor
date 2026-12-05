@@ -65,6 +65,12 @@
 
                 <DirtyFormGuard IsDirty="@_isDirty" />
 
+                @if (_resetErrorMessage is not null)
+                {
+                    <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Reset Two-Factor" Message="@_resetErrorMessage" Dismissible="true"
+                               OnDismiss="@(() => _resetErrorMessage = null)" />
+                }
+
                 <div class="neba-card">
                     <dl class="edit-user-meta">
                         <dt>Email</dt><dd>@_user.Email</dd>
@@ -72,7 +78,21 @@
                         <dt>Status</dt><dd>@(_user.EmailConfirmed ? "Active" : "Invite pending")</dd>
                         <dt>Two-factor sign-in</dt><dd class="edit-user-two-factor-state">@(_user.TwoFactorEnabled ? "On" : "Off")</dd>
                     </dl>
+                    <div class="edit-user-two-factor">
+                        <BlockableButton BlockedReason="@ResetBlockedReason" ButtonClass="neba-btn-danger" OnClick="@OpenResetConfirm" IsBusy="@_isResetting">
+                            Reset two-factor
+                        </BlockableButton>
+                    </div>
                 </div>
+
+                <ConfirmActionModal IsOpen="@_isResetConfirmOpen"
+                                    Title="Reset two-factor sign-in?"
+                                    Message="@ResetConfirmMessage"
+                                    ConfirmLabel="Reset two-factor"
+                                    BusyLabel="Resetting..."
+                                    IsBusy="@_isResetting"
+                                    OnConfirm="ResetTwoFactorAsync"
+                                    OnCancel="@(() => _isResetConfirmOpen = false)" />
 
                 @if (IsAdminUser)
                 {
@@ -130,6 +150,10 @@
     private PermissionOverrideSet _original = new();
     private IReadOnlyCollection<string> _callerPermissions = [];
     private bool _isOwnAccount;
+    private bool _isCallerAdmin;
+    private bool _isResetConfirmOpen;
+    private bool _isResetting;
+    private string? _resetErrorMessage;
     private bool _isLoading = true;
     private bool _notFound;
     private bool _isOutOfDate;
@@ -137,6 +161,28 @@
     private bool _isDirty;
     private string? _loadErrorMessage;
     private string? _errorMessage;
+
+    // Why this caller may not reset this account's two-factor sign-in. The API refuses the first two as well.
+    private string? ResetBlockedReason
+    {
+        get
+        {
+            if (_isOwnAccount)
+            {
+                return "You can't reset your own two-factor sign-in. Use Two-Factor Sign-In in the account menu.";
+            }
+
+            if (IsAdminUser && !_isCallerAdmin)
+            {
+                return "Only an Admin can reset an Admin's two-factor sign-in.";
+            }
+
+            return _user?.TwoFactorEnabled == true ? null : "Two-factor sign-in is off.";
+        }
+    }
+
+    private string ResetConfirmMessage
+        => "This removes " + _user?.Email + "'s authenticator and recovery codes, signs out their other sessions and emails them.";
 
     private bool IsAdminUser
         => _user is not null
@@ -161,6 +207,7 @@
         }
 
         _callerPermissions = [.. principal.FindAll(Permissions.ClaimType).Select(claim => claim.Value)];
+        _isCallerAdmin = principal.IsInRole(PermissionOverrideRules.AdminRoleName);
         _isOwnAccount = string.Equals(
             principal.FindFirstValue(ClaimTypes.NameIdentifier), UserId, StringComparison.OrdinalIgnoreCase);
 
@@ -176,6 +223,8 @@
         _loadErrorMessage = null;
         _errorMessage = null;
         _isOutOfDate = false;
+        _resetErrorMessage = null;
+        _isResetConfirmOpen = false;
 
         var userTask = ApiExecutor.ExecuteAsync(
             "Security", "GetUser", ct => SecurityApi.GetUserAsync(UserId, ct));
@@ -263,6 +312,46 @@
         await Task.Yield();
 
         NavigationManager.NavigateTo(UsersModule.Route);
+    }
+
+    private void OpenResetConfirm() => _isResetConfirmOpen = true;
+
+    private async Task ResetTwoFactorAsync()
+    {
+        if (_user is null || _isResetting)
+        {
+            return;
+        }
+
+        var userId = UserId;
+        var email = _user.Email;
+        _isResetting = true;
+        _resetErrorMessage = null;
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "Security", "ResetTwoFactor", ct => SecurityApi.ResetTwoFactorAsync(userId, ct));
+
+        _isResetting = false;
+        _isResetConfirmOpen = false;
+
+        if (result.IsError)
+        {
+            // Only a refusal that came with a reason is repeated. The API's 403 carries none.
+            var reason = result.FirstError.Type is ErrorType.Validation or ErrorType.Conflict
+                ? result.FirstError.Description
+                : "Two-factor sign-in was not reset.";
+            _resetErrorMessage = reason + " Reload this user and try again.";
+            return;
+        }
+
+        ToastService.Show("Two-Factor Reset", "Two-factor sign-in was reset. " + email + " was sent an email.", NotifySeverity.Success);
+
+        // Changed in place: a reload would drop override changes that have not been saved. The account's version
+        // does not cover two-factor sign-in, so a later save still goes through.
+        if (_user?.UserId == userId)
+        {
+            _user = _user with { TwoFactorEnabled = false };
+        }
     }
 
     // Takes the account as it is now, and drops the changes made to the old one.

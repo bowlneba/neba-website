@@ -19,6 +19,7 @@ using Neba.Website.Server.Components;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
+using Neba.Website.Tests.TestSupport;
 
 using Refit;
 using Refit.Testing;
@@ -38,6 +39,7 @@ public sealed class EditUserTests : IDisposable
     private readonly Mock<ISecurityApi> _mockApi;
     private readonly BunitAuthorizationContext _authContext;
     private readonly ToastService _toastService;
+    private readonly ApiResponses _responses = new();
 
     public EditUserTests()
     {
@@ -70,6 +72,7 @@ public sealed class EditUserTests : IDisposable
     {
         _ctx.Dispose();
         _toastService.Dispose();
+        _responses.Dispose();
     }
 
     private IRenderedComponent<EditUserPage> RenderPage(string userId = TargetUserId)
@@ -165,6 +168,113 @@ public sealed class EditUserTests : IDisposable
         // Assert
         cut.Find(".edit-user-two-factor-state").TextContent.ShouldBe(expected);
     }
+
+    [Theory(DisplayName = "Should say why two-factor sign-in can't be reset, and open nothing")]
+    [InlineData(CallerUserId, "Journalist", true, "You can't reset your own two-factor sign-in. Use Two-Factor Sign-In in the account menu.", TestDisplayName = "Own account")]
+    [InlineData(TargetUserId, "Admin", true, "Only an Admin can reset an Admin's two-factor sign-in.", TestDisplayName = "Admin, by someone who is not")]
+    [InlineData(TargetUserId, "Journalist", false, "Two-factor sign-in is off.", TestDisplayName = "Off")]
+    public async Task Reset_ShouldBeBlocked(string userId, string role, bool enabled, string reason)
+    {
+        // Arrange
+        SetupLoaded(UserDetailResponseFactory.Create(userId: userId, roles: [role], twoFactorEnabled: enabled));
+        var cut = RenderPage(userId);
+
+        // Act
+        await cut.InvokeAsync(() => ResetButton(cut).Click());
+
+        // Assert
+        cut.Find(".edit-user-two-factor .blockable-reason").TextContent.ShouldBe(reason);
+        ResetButton(cut).GetAttribute("aria-disabled").ShouldBe("true");
+        ResetPrompt(cut).IsOpen.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "An Admin should be able to reset another Admin, though the overrides stay closed")]
+    public async Task Reset_ShouldBeOffered_ForAdminByAdmin()
+    {
+        // Arrange
+        _authContext.SetRoles("Admin");
+        SetupLoaded(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Admin"], twoFactorEnabled: true));
+        var cut = RenderPage();
+
+        // Act
+        await cut.InvokeAsync(() => ResetButton(cut).Click());
+
+        // Assert
+        ResetPrompt(cut).IsOpen.ShouldBeTrue();
+        cut.FindAll("input[type=radio]").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Reset should ask first, and Cancel should call nothing")]
+    public async Task Reset_ShouldCallNothing_OnCancel()
+    {
+        // Arrange
+        SetupLoaded(UserDetailResponseFactory.Create(userId: TargetUserId, email: "invited.staff@bowlneba.com", roles: ["Journalist"], twoFactorEnabled: true));
+        var cut = RenderPage();
+        await cut.InvokeAsync(() => ResetButton(cut).Click());
+        var message = ResetPrompt(cut).Message;
+
+        // Act
+        await cut.InvokeAsync(() => ResetPrompt(cut).OnCancel.InvokeAsync());
+
+        // Assert
+        message.ShouldBe("This removes invited.staff@bowlneba.com's authenticator and recovery codes, signs out their other sessions and emails them.");
+        ResetPrompt(cut).IsOpen.ShouldBeFalse();
+        _mockApi.Verify(api => api.ResetTwoFactorAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "A reset should show two-factor off without reloading, and keep unsaved changes")]
+    public async Task Reset_ShouldChangeTheStatusInPlace()
+    {
+        // Arrange
+        SetupLoaded(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Journalist"], twoFactorEnabled: true));
+        _mockApi
+            .Setup(api => api.ResetTwoFactorAsync(TargetUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Accepted());
+        var cut = RenderPage();
+        await cut.InvokeAsync(() => RowFor(cut, Permissions.DeleteTournament).QuerySelector("input[value=added]")!.Change("added"));
+        await cut.InvokeAsync(() => ResetButton(cut).Click());
+
+        // Act
+        await cut.InvokeAsync(() => ResetPrompt(cut).OnConfirm.InvokeAsync());
+
+        // Assert
+        cut.Find(".edit-user-two-factor-state").TextContent.ShouldBe("Off");
+        ResetPrompt(cut).IsOpen.ShouldBeFalse();
+        RowFor(cut, Permissions.DeleteTournament).QuerySelector("input[value=added]")!.HasAttribute("checked").ShouldBeTrue();
+        cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeTrue();
+        _mockApi.Verify(api => api.GetUserAsync(TargetUserId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory(DisplayName = "A failed reset should say so under its own title and suggest reloading")]
+    [InlineData(HttpStatusCode.Conflict, "The account changed. Reload this user and try again.", TestDisplayName = "With a reason")]
+    [InlineData(HttpStatusCode.Forbidden, "Two-factor sign-in was not reset. Reload this user and try again.", TestDisplayName = "Without one")]
+    public async Task Reset_ShouldReportAFailure(HttpStatusCode status, string expected)
+    {
+        // Arrange
+        SetupLoaded(UserDetailResponseFactory.Create(userId: TargetUserId, roles: ["Journalist"], twoFactorEnabled: true));
+        var answer = status == HttpStatusCode.Conflict
+            ? await _responses.ProblemWriteAsync(status, "The account changed.")
+            : _responses.FailedWrite(status);
+        _mockApi
+            .Setup(api => api.ResetTwoFactorAsync(TargetUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(answer);
+        var cut = RenderPage();
+        await cut.InvokeAsync(() => ResetButton(cut).Click());
+
+        // Act
+        await cut.InvokeAsync(() => ResetPrompt(cut).OnConfirm.InvokeAsync());
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Reset Two-Factor");
+        cut.Markup.ShouldContain(expected);
+        cut.Find(".edit-user-two-factor-state").TextContent.ShouldBe("On");
+    }
+
+    private static AngleSharp.Dom.IElement ResetButton(IRenderedComponent<EditUserPage> cut)
+        => cut.Find(".edit-user-two-factor button");
+
+    private static ConfirmActionModal ResetPrompt(IRenderedComponent<EditUserPage> cut)
+        => cut.FindComponents<ConfirmActionModal>().Single(modal => modal.Instance.Title == "Reset two-factor sign-in?").Instance;
 
     [Fact(DisplayName = "Should show a permission message when the caller lacks EditUser")]
     public void Render_ShouldShowPermissionMessage_WhenCallerLacksEditUser()

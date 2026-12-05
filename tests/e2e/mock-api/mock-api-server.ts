@@ -3180,6 +3180,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   const handledTwoFactor = await handleTwoFactorRequest(req, res, requestUrl, {
     readBody: readRequestBody,
     sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
     jwt: mockJwt,
   });
   if (handledTwoFactor) return;

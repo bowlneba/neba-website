@@ -59,11 +59,12 @@ function resetUsers(userId: string | null): void {
 
 resetUsers(null);
 
-// Staff users in MOCK_USERS whose two-factor sign-in is on.
+// Staff users in MOCK_USERS whose two-factor sign-in is on, until a reset.
 const STAFF_WITH_TWO_FACTOR = ['01JX0000000000000000000499', '01JX0000000000000000000498'];
+const resetStaff = new Set<string>();
 
 export function mockStaffTwoFactorEnabled(userId: string): boolean {
-  return STAFF_WITH_TWO_FACTOR.includes(userId);
+  return STAFF_WITH_TWO_FACTOR.includes(userId) && !resetStaff.has(userId);
 }
 
 const PASSWORD_ONLY = ['pwd'];
@@ -75,6 +76,8 @@ let issued = 0;
 export interface MockTwoFactorDeps {
   readBody: (req: IncomingMessage) => Promise<string>;
   sendJson: (res: ServerResponse, data: unknown, statusCode?: number) => void;
+  sendOverride: (res: ServerResponse, pathname: string) => boolean;
+  record: (key: string, body: string) => void;
   jwt: (claims: { sub?: string; amr?: string[]; exp?: number }) => string;
 }
 
@@ -255,9 +258,13 @@ const OWN_ROUTES: Record<string, (exchange: Exchange, user: TwoFactorUser) => Pr
   'DELETE /security/me/two-factor': handleTurnOff,
 };
 
+const STAFF_RESET_PATH = /^\/security\/users\/([^/]+)\/two-factor$/;
+
 function handleHook(exchange: Exchange, route: string, userId: string | null): boolean {
   if (route === 'POST /__mock/two-factor/reset') {
     resetUsers(userId);
+    if (userId) resetStaff.delete(userId);
+    else resetStaff.clear();
     sendEmpty(exchange.res, 204);
     return true;
   }
@@ -289,6 +296,17 @@ export async function handleTwoFactorRequest(
 
   if (route === 'POST /security/login/two-factor') {
     await handleCodeSignIn(exchange);
+    return true;
+  }
+
+  const staffReset = STAFF_RESET_PATH.exec(pathname);
+
+  if (req.method === 'DELETE' && staffReset) {
+    if (deps.sendOverride(res, pathname)) return true;
+
+    deps.record(route, '{}');
+    resetStaff.add(staffReset[1]);
+    sendEmpty(res, 204);
     return true;
   }
 

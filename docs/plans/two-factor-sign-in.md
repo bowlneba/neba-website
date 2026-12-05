@@ -220,7 +220,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 23. Add the recovery codes panel
 - [x] 24. Add the Two-Factor Sign-In page
 - [x] 25. Show two-factor status on Edit User
-- [ ] 26. Let staff reset two-factor from Edit User
+- [x] 26. Let staff reset two-factor from Edit User
 - [ ] 27. Let Admins open an Admin's record
 - [ ] 28. Add the notice for actions that need two-factor
 - [ ] 29. Add two-factor help pages
