@@ -18,6 +18,7 @@ using Microsoft.Extensions.Hosting;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Security.Login;
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Email;
 using Neba.Api.RateLimiting;
 using Neba.Api.Security;
@@ -30,6 +31,7 @@ using Neba.Api.Security.RefreshToken;
 using Neba.Api.Security.TwoFactor.ConfirmTwoFactorSetup;
 using Neba.Api.Security.TwoFactor.GetTwoFactorStatus;
 using Neba.Api.Security.TwoFactor.ReplaceRecoveryCodes;
+using Neba.Api.Security.TwoFactor.ResetTwoFactor;
 using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
 using Neba.Api.Security.TwoFactor.StartTwoFactorSetup;
 using Neba.Api.Security.TwoFactor.TurnOffTwoFactor;
@@ -74,7 +76,9 @@ internal sealed class SecurityApiHost
         typeof(ReplaceRecoveryCodesEndpoint),
         typeof(ReplaceRecoveryCodesRequestValidator),
         typeof(TurnOffTwoFactorEndpoint),
-        typeof(TurnOffTwoFactorRequestValidator)
+        typeof(TurnOffTwoFactorRequestValidator),
+        typeof(ResetTwoFactorEndpoint),
+        typeof(ResetTwoFactorRequestValidator)
     ];
 
     private SecurityApiHost(WebApplication app, HttpClient client)
@@ -90,8 +94,8 @@ internal sealed class SecurityApiHost
     /// <summary>Starts the host on a free local port.</summary>
     /// <param name="connectionString">The fixture's database.</param>
     /// <param name="configureServices">
-    /// Runs last, so it can replace the email sender (a strict mock with nothing set up) or the authenticator
-    /// encryptor.
+    /// Runs last, so it can replace the email sender and Discord notifier (strict mocks with nothing set up) or
+    /// the authenticator encryptor.
     /// </param>
     /// <param name="settings">Configuration added over the defaults, such as rate limits.</param>
     public static async Task<SecurityApiHost> StartAsync(
@@ -134,10 +138,12 @@ internal sealed class SecurityApiHost
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<ConfirmTwoFactorSetupCommand, ConfirmTwoFactorSetupDto>, ConfirmTwoFactorSetupCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<ReplaceRecoveryCodesCommand, ReplaceRecoveryCodesDto>, ReplaceRecoveryCodesCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<TurnOffTwoFactorCommand, TurnOffTwoFactorDto>, TurnOffTwoFactorCommandHandler>();
+        builder.Services.AddScoped<NebaMessaging.ICommandHandler<ResetTwoFactorCommand, Deleted>, ResetTwoFactorCommandHandler>();
 
         // Not AddEncryption(): this host runs as Production, where a local private key is refused.
         builder.Services.AddTestAuthenticatorSecrets();
         builder.Services.AddSingleton(new Mock<IEmailSender>(MockBehavior.Strict).Object);
+        builder.Services.AddSingleton(new Mock<IDiscordNotifier>(MockBehavior.Strict).Object);
 
         configureServices?.Invoke(builder.Services);
 

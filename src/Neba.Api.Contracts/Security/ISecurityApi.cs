@@ -53,6 +53,10 @@ public interface ISecurityApi
     [Delete("/security/me/two-factor")]
     Task<IApiResponse<TurnOffTwoFactorResponse>> TurnOffTwoFactorAsync([Body] TurnOffTwoFactorRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Resets another user's two-factor sign-in. Requires System.EditUser.</summary>
+    [Delete("/security/users/{userId}/two-factor")]
+    Task<IApiResponse> ResetTwoFactorAsync(string userId, CancellationToken cancellationToken = default);
+
     /// <summary>Exchanges a valid refresh token for a new token pair.</summary>
     [Post("/security/refresh")]
     Task<IApiResponse<RefreshTokenResponse>> RefreshTokenAsync([Body] RefreshTokenRequest request, CancellationToken cancellationToken = default);
