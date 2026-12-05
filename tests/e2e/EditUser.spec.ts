@@ -122,6 +122,15 @@ test.describe('Edit User page (authenticated)', () => {
     expect(recorded.ok()).toBe(true);
   });
 
+  test('shows an Admin the reset button, blocked for someone who is not an Admin', async ({ page }) => {
+    await page.goto('/management/users');
+    await page.getByRole('link', { name: 'Edit admin@bowlneba.com' }).click();
+
+    await expect(page.locator('.edit-user-two-factor .blockable-reason'))
+      .toHaveText("Only an Admin can reset an Admin's two-factor sign-in.");
+    await expect(page.locator('.edit-user-two-factor button')).toHaveAttribute('aria-disabled', 'true');
+  });
+
   test('shows the Admin note and no switches for an Admin user', async ({ page }) => {
     await page.goto('/management/users/' + ADMIN_USER_ID + '/edit');
 
