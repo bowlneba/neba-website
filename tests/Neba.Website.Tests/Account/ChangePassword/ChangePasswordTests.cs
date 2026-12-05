@@ -52,6 +52,7 @@ public sealed class ChangePasswordTests : IDisposable
         _ctx.Services.AddSingleton(_mockApi.Object);
         _ctx.Services.AddSingleton(_mockCookieSync.Object);
         _ctx.Services.AddSingleton(_tokenCache);
+        _ctx.Services.AddScoped<SessionReplacement>();
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
     }
 

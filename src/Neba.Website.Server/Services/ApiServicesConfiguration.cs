@@ -126,6 +126,7 @@ internal static class ApiServicesConfiguration
             services.AddScoped<CircuitHandler, CircuitServicesActivityHandler>();
             services.AddSingleton<SessionTokenProtector>();
             services.AddScoped<ISessionCookieSync, SessionCookieSync>();
+            services.AddScoped<SessionReplacement>();
             services.TryAddSingleton(TimeProvider.System);
             services.AddTransient<BearerTokenHandler>();
             services.AddTransient<ClientIpForwardingHandler>();

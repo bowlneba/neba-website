@@ -215,7 +215,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 18. Stop retrying security writes from the website
 - [x] 19. Redact security response bodies
 - [x] 20. Send login calls without the signed-in token
-- [ ] 21. Share the session replacement step
+- [x] 21. Share the session replacement step
 - [ ] 22. Add the code step to the login page
 - [ ] 23. Add the recovery codes panel
 - [ ] 24. Add the Two-Factor Sign-In page
