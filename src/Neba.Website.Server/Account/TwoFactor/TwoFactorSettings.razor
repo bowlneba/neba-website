@@ -221,6 +221,10 @@
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
+    // Set by the My Account buttons to open the matching step.
+    [SupplyParameterFromQuery]
+    private string? Action { get; set; }
+
     private Step _step = Step.Loading;
     private ElementReference _heading;
     private bool _focusHeading;
@@ -268,6 +272,15 @@
         _signedInWithCode = user.SignedInWithTwoFactor;
 
         await LoadAsync();
+
+        if (_step == Step.Off && Action == "turn-on")
+        {
+            MoveTo(Step.Password);
+        }
+        else if (_step == Step.On && Action == "turn-off")
+        {
+            MoveTo(Step.TurnOff);
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

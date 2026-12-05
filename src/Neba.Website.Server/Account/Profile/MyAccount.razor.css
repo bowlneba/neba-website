@@ -1,0 +1,61 @@
+.my-account-page {
+    max-width: 34rem;
+    margin: 2.5rem auto 4rem;
+    padding: 0 1rem;
+    box-sizing: content-box;
+}
+
+.my-account-details {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+}
+
+.my-account-details dt {
+    font-weight: 700;
+}
+
+.my-account-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* One row per setting: what it is on the left, what to do about it on the right. */
+.my-account-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.my-account-item-title {
+    margin: 0;
+    font-family: var(--neba-font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.my-account-item-note {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    color: var(--neba-text-muted);
+}
+
+.my-account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+}
+
+@media (max-width: 30rem) {
+    .my-account-item .neba-btn {
+        width: 100%;
+    }
+
+    .my-account-actions {
+        width: 100%;
+    }
+}

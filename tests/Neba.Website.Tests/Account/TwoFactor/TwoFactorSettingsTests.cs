@@ -52,6 +52,27 @@ public sealed class TwoFactorSettingsTests : IDisposable
         renderMode.ShouldNotBeNull().Mode.ShouldBeOfType<InteractiveServerRenderMode>().Prerender.ShouldBeFalse();
     }
 
+    [Theory(DisplayName = "The action in the address should open its step only when it fits the status")]
+    [InlineData("turn-on", false, "Password", false, TestDisplayName = "Turn on while off")]
+    [InlineData("turn-off", true, "Turn off two-factor sign-in", false, TestDisplayName = "Turn off while on")]
+    [InlineData("turn-off", false, "Off for", true, TestDisplayName = "Turn off while already off")]
+    public void Render_ShouldOpenStep_ForAction(string action, bool isEnabled, string expected, bool offersTurnOn)
+    {
+        // Arrange
+        var status = isEnabled ? GetTwoFactorStatusResponseFactory.Create() : GetTwoFactorStatusResponseFactory.CreateOff();
+        _host.Api
+            .Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Ok(status));
+        _host.Ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/account/two-factor?action=" + action);
+
+        // Act
+        var cut = _host.Ctx.Render<TwoFactorSettings>();
+
+        // Assert
+        cut.Markup.ShouldContain(expected);
+        cut.FindAll(".two-factor-turn-on").Count.ShouldBe(offersTurnOn ? 1 : 0);
+    }
+
     [Fact(DisplayName = "Should show a skeleton while the status loads")]
     public void Render_ShouldShowSkeleton_WhileLoading()
     {
