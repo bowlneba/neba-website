@@ -6,6 +6,7 @@ using Audit.Core;
 using Audit.Hangfire;
 
 using Hangfire;
+using Hangfire.Community.Dashboard.JobsInsights;
 using Hangfire.Console;
 using Hangfire.PostgreSql;
 
@@ -164,7 +165,8 @@ internal static class BackgroundJobsConfiguration
                             JobExpirationCheckInterval = TimeSpan.FromHours(1),
                             CountersAggregateInterval = TimeSpan.FromMinutes(5),
                             TransactionSynchronisationTimeout = TimeSpan.FromSeconds(60)
-                        });
+                        })
+                    .UseJobsInsights();
             });
 
             services.AddHangfireServer((serviceProvider, options) =>

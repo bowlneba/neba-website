@@ -38,6 +38,7 @@
     <PackageReference Include="Google.Apis.Auth" />
     <PackageReference Include="Google.Apis.Drive.v3" />
     <PackageReference Include="Hangfire.AspNetCore" />
+    <PackageReference Include="Hangfire.Community.Dashboard.JobsInsights" />
     <PackageReference Include="Hangfire.Console" />
     <PackageReference Include="Hangfire.PostgreSql" />
     <PackageReference Include="HtmlAgilityPack" />

@@ -56,6 +56,7 @@
     <PackageVersion Include="Google.Apis.Auth" Version="1.79.0" />
     <PackageVersion Include="Google.Apis.Drive.v3" Version="1.78.0.4327" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.Community.Dashboard.JobsInsights" Version="1.0.1" />
     <PackageVersion Include="Hangfire.Console" Version="1.4.3" />
     <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
