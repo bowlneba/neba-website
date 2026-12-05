@@ -37,6 +37,7 @@ If you've typed anything and try to leave the page before submitting, you're ask
 
 ## What to know
 
+- **Two-factor sign-in stays as it was.** Changing your password does not turn it on or off.
 - **Wrong guesses lock the account.** The current password is checked the same way as at login: after 5 wrong tries the account locks for 5 minutes, and even the right password is refused until the lock ends.
 - **Wrong current password** shows "Current password is incorrect." and nothing changes.
 
@@ -66,5 +67,6 @@ If you've typed anything and try to leave the page before submitting, you're ask
 ## Related
 
 - [Reset a Forgotten Password](forgot-password.md): when you can't log in.
+- [Set Up Two-Factor Sign-In](two-factor-sign-in.md): add a code to your password.
 - [Reset a User's Password](reset-password.md): the admin action for someone else's account.
 - [`docs/policies/README.md`](../policies/README.md): the `Authenticated` policy this action requires.

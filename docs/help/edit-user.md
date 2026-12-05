@@ -10,11 +10,11 @@ You can only give someone a permission you hold yourself. Permissions you don't 
 
 ## Steps
 
-1. Open the **Users** page ([Management Portal](management-portal.md) → **System** → **Users**; see [View Users](list-users.md)) and click the pencil icon on the user's row. Admin accounts have no edit icon.
+1. Open the **Users** page ([Management Portal](management-portal.md) → **System** → **Users**; see [View Users](list-users.md)) and click the pencil icon on the user's row.
 
    ![Users table with the edit icon on each row](images/edit-user/users-list.png)
 
-2. The **Edit User** page shows the user's email, roles, and status, then a table of every permission:
+2. The **Edit User** page shows the user's email, roles, status, and whether **Two-factor sign-in** is **On** or **Off** (see [Reset a User's Two-Factor Sign-In](reset-two-factor.md)), then a table of every permission:
    - **Granted by role** — the user's roles that allow the permission.
    - **Override** — the three-way switch: **Added** (left, green check), **Default** (middle, gray dash), **Removed** (right, red cross).
    - **Result** — whether the user can do this after your change, **Allowed** or **Not allowed**.
@@ -38,6 +38,7 @@ If someone else changed the account after you opened it, the save is refused. Cl
 
 - **Admin accounts** have every permission, so overrides don't apply. The page shows a short note and no switches.
 - **Your own account** is read-only. Ask another admin to change your permissions.
+- **Reset two-factor** works on this page even for an Admin, if you are an Admin. See [Reset a User's Two-Factor Sign-In](reset-two-factor.md).
 - Roles, email, and other details can't be changed from this page.
 
 ## Troubleshooting
@@ -55,5 +56,6 @@ If someone else changed the account after you opened it, the save is refused. Cl
 ## Related
 
 - [View Users](list-users.md) — where the edit icon lives.
+- [Reset a User's Two-Factor Sign-In](reset-two-factor.md) — for someone who lost their device.
 - [Create a User](create-user.md) — set overrides when you first invite someone.
 - [`docs/policies/README.md`](../policies/README.md) — the `Permission:{value}` policy this action requires and how it's evaluated.

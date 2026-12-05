@@ -22,6 +22,8 @@ You need two permissions: `System.GetUsers`, which opens the [Users](list-users.
 
 This is the same set-password mechanism used for [inviting a new user](create-user.md#setting-the-password-invite-flow): the link opens `/account/set-password` with the user's id and token embedded in the URL, requires no login to use, and is one-time — using it (or letting it expire) invalidates it for further use. The user's existing password stays valid until they actually complete the link — sending the reset alone does not lock them out.
 
+A password reset does not turn two-factor sign-in off. If the user has lost their device, also [reset their two-factor sign-in](reset-two-factor.md).
+
 ## API
 
 `POST /security/password/reset` with a `{ "userId": "<ulid>" }` body — this is what the button above calls. Direct API access (e.g. via Swagger or a REST client) works the same way if you need to script it.

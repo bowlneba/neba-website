@@ -1,0 +1,94 @@
+# Set Up Two-Factor Sign-In
+
+Adds a code from an authenticator app to your password. Someone who learns your password still can't sign in. You can also make new recovery codes or turn two-factor sign-in off.
+
+## Prerequisites
+
+You need to be logged in. Every account can do this and no permission is needed. It is enforced through the `Authenticated` policy, see [`docs/policies/README.md`](../policies/README.md). You can only change your own account. You also need an authenticator app on your phone or computer.
+
+## Turn it on
+
+1. Click the account icon in the top-right corner, then click **Two-Factor Sign-In**.
+
+   ![Account menu with Two-Factor Sign-In](images/two-factor-sign-in/account-menu.png)
+
+2. Click **Turn on**.
+
+   ![Two-factor sign-in off, with the Turn on button](images/two-factor-sign-in/off.png)
+
+3. Enter your **Password** and click **Continue**.
+4. Scan the QR code with your authenticator app. If you can't scan it, click **Copy key** and enter the key in the app. On the phone that holds the app, click **Open in authenticator app**.
+
+   ![QR code, setup key and code field](images/two-factor-sign-in/setup.png)
+
+5. Enter the 6-digit **Code from your app** and click **Turn on**.
+6. Save your recovery codes. Click **Copy codes** or **Download**, and keep them somewhere other than your phone. **They are shown only once.**
+
+   ![Recovery codes with Copy codes and Download](images/two-factor-sign-in/recovery-codes.png)
+
+7. Tick **I have saved these codes**, then click **Sign in again**.
+
+Turning two-factor sign-in on does not make your current session a two-factor session. Sign in again to use actions that need one. The code you used to turn it on is spent, so wait for your app to show the next one.
+
+If you click **Cancel**, or leave before entering a code, nothing is turned on. Your app may keep an entry from that attempt. Starting again can give a new key, so delete any old BowlNEBA entry that gives codes the page refuses.
+
+## Make new recovery codes
+
+Each recovery code signs you in once. The page shows how many you have left.
+
+![Two-factor sign-in on, with recovery codes left and Turn off](images/two-factor-sign-in/status.png)
+
+1. Open **Two-Factor Sign-In** and click **New codes**.
+2. Enter your password and a code from your app. To use a recovery code instead, click **Use a recovery code instead**.
+3. Click **Make new codes**, save the new codes, tick **I have saved these codes**, and click **Done**.
+
+Your old codes stop working.
+
+## Turn it off
+
+1. Open **Two-Factor Sign-In** and click **Turn off**.
+2. Enter your password and a code from your app or a recovery code.
+3. Click **Turn off two-factor sign-in**.
+
+Your authenticator key and recovery codes are deleted. Delete the BowlNEBA entry in your app: if you turn two-factor sign-in on again, you scan a new code.
+
+## What happens after a change
+
+Turning on, turning off and making new codes each:
+
+- sign out your other sessions. Each one asks for a login once its current session runs out, within about 15 minutes.
+- stop any password reset or invite link you have not used. Ask for a new one if you need it.
+- email you a notice. If you didn't make the change, reset your password and contact website@bowlneba.com.
+
+## If you lose your phone
+
+Sign in with a recovery code (see [Sign In With a Code](sign-in-with-two-factor.md)). Then turn two-factor sign-in off with another recovery code and turn it on again with your new phone. If you have no recovery codes left, ask staff to [reset your two-factor sign-in](reset-two-factor.md).
+
+## API
+
+All need a login (a bearer token) and act only on the account in the token.
+
+- `GET /security/me/two-factor`: whether it is on, and how many recovery codes are left.
+- `POST /security/me/two-factor/authenticator-key` with `{ "password": "..." }`: the key to put in the app.
+- `PUT /security/me/two-factor` with `{ "code": "..." }`: turns it on. Returns the recovery codes and a new token pair.
+- `POST /security/me/two-factor/recovery-codes` with `{ "password": "...", "code": "...", "isRecoveryCode": false }`: new codes and a new token pair.
+- `DELETE /security/me/two-factor` with the same body: turns it off. **200** with a new token pair, or **204** when it was already off.
+
+**409 Conflict** means the account is locked or in the wrong state. **422 Unprocessable Entity** means the password or code is wrong.
+
+## Troubleshooting
+
+| What you see | What it means |
+| --- | --- |
+| "Password is incorrect." | The password was mistyped. After 5 wrong tries the account locks for 5 minutes. |
+| "That code is incorrect or has already been used." | Each code works once. Wait for the next one, and check that your phone sets its time automatically. Wrong codes also count toward the lock. |
+| "Too many incorrect attempts. Try again in a few minutes." | The account is locked. Wait 5 minutes. |
+| "Two-factor is on but your codes were not received." | The answer was lost on the way. Sign in again, then make new recovery codes. |
+| "Your new codes may not have been received." | Make new recovery codes again. |
+| "We couldn't refresh your session." | The change was made. Click **Log in again**. |
+
+## Related
+
+- [Sign In With a Code](sign-in-with-two-factor.md)
+- [Reset a User's Two-Factor Sign-In](reset-two-factor.md): the staff action for someone who lost their device.
+- [Change Your Password](change-password.md)

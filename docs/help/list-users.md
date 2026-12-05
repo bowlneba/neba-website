@@ -29,7 +29,8 @@ On a phone, tap a row to show **Edit** and **Reset Password**.
 ## Related actions
 
 - **Create a user** — click **Create user** at the top of the page (shown with the `System.CreateUser` permission). See [Create a User](create-user.md).
-- **Edit permissions** — click the pencil icon on a row (shown with the `System.EditUser` permission; Admin accounts have none). See [Edit a User's Permissions](edit-user.md).
+- **Edit permissions** — click the pencil icon on a row (shown with the `System.EditUser` permission). An Admin's page has no permission switches. See [Edit a User's Permissions](edit-user.md).
+- **Reset two-factor** — on the same edit page. See [Reset a User's Two-Factor Sign-In](reset-two-factor.md).
 - **Reset password** — a separate action available from this same page. See [Reset a User's Password](reset-password.md).
 
 ## Troubleshooting

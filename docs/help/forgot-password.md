@@ -36,6 +36,7 @@ You land on the login page with a "Your password has been set" message. Log in w
 - **You can ask for one new link every 2 minutes** for each account. Asking again sooner sends nothing, and the page still shows the same message.
 - **Too many requests from one network** are blocked for a while. If the page says it couldn't send your request, wait a few minutes and try again.
 - **No email?** Check your spam folder, check that you typed the address you registered with, and wait a few minutes. If you never had an account, no email is sent.
+- **Two-factor sign-in stays on.** A new password does not turn it off, so logging in still asks for a code. See [Sign In With a Code](sign-in-with-two-factor.md).
 - **Using the link signs you out everywhere.** Every device that was logged in to the account has to log in again.
 - **You get a notice.** After the new password is set, BowlNEBA emails the account a "Your password was changed" notice. If you didn't do it, reset the password again right away and contact website@bowlneba.com.
 

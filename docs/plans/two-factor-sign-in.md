@@ -223,7 +223,7 @@ In `docs/plans/mockups/two-factor-sign-in/`. For the "on" view use `two-factor-s
 - [x] 26. Let staff reset two-factor from Edit User
 - [x] 27. Let Admins open an Admin's record
 - [x] 28. Add the notice for actions that need two-factor
-- [ ] 29. Add two-factor help pages
+- [x] 29. Add two-factor help pages
 - [ ] 30. Add account links to the phone menu
 
 ## Phase 1: API
