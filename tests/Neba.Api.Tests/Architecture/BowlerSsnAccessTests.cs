@@ -1,0 +1,67 @@
+using ArchUnitNET.Domain;
+using ArchUnitNET.Loader;
+
+using Neba.Api.Database;
+using Neba.Api.Database.Configurations;
+using Neba.Api.Features.Bowlers.Domain;
+using Neba.TestFactory.Attributes;
+
+namespace Neba.Api.Tests.Architecture;
+
+[UnitTest]
+[Component("Architecture")]
+public sealed class BowlerSsnAccessTests
+{
+    private static readonly ArchUnitNET.Domain.Architecture Api =
+        new ArchLoader().LoadAssemblies(typeof(AppDbContext).Assembly).Build();
+
+    private static readonly Lazy<ArchUnitNET.Domain.Architecture> Tests =
+        new(() => new ArchLoader().LoadAssemblies(typeof(BowlerSsnAccessTests).Assembly).Build());
+
+    // Nested and compiler-generated types count as the type that declares them.
+    private static List<string> FindUsers(IEnumerable<IType> types, string target)
+        => [.. types
+            .Where(type => type.Dependencies.Any(dependency => dependency.Target.FullName == target))
+            .Select(type => type.FullName.Split('+')[0])
+            .Where(name => name != target)
+            .Distinct()
+            .Order()];
+
+    // AppDbContext is listed only for ApplyConfiguration(new BowlerSsnConfiguration()), whose generic argument
+    // names the type. It has no DbSet for it.
+    [Fact(DisplayName = "Only BowlerSsnStore and the BowlerSsn EF mapping should depend on BowlerSsn")]
+    public void OnlyTheStoreAndConfiguration_ShouldDependOnBowlerSsn()
+    {
+        // Arrange
+        var target = typeof(BowlerSsn).FullName!;
+
+        // Act
+        var users = FindUsers(Api.Types, target);
+
+        // Assert
+        users.ShouldBe(
+            [typeof(BowlerSsnStore).FullName!, typeof(BowlerSsnConfiguration).FullName!, typeof(AppDbContext).FullName!],
+            ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "The check should find a made-up class that names BowlerSsn inside a nested type")]
+    public void FindUsers_ShouldCatchAMadeUpOffender()
+    {
+        // Arrange
+        var testTypes = Tests.Value.Types.Where(t => t.FullName.StartsWith(typeof(MadeUpOffender).FullName!, StringComparison.Ordinal));
+
+        // Act
+        var users = FindUsers(testTypes, typeof(BowlerSsn).FullName!);
+
+        // Assert
+        users.ShouldBe([typeof(MadeUpOffender).FullName!.Split('+')[0]]);
+    }
+
+    internal static class MadeUpOffender
+    {
+        internal static class Nested
+        {
+            internal static BowlerSsn? Pick(IEnumerable<BowlerSsn> all) => all.FirstOrDefault();
+        }
+    }
+}

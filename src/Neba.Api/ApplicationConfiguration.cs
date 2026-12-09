@@ -1,3 +1,4 @@
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.HallOfFame;
 using Neba.Api.Features.Stats.GetSeasonStats;
 using Neba.Api.Features.Tournaments;
@@ -36,6 +37,7 @@ public static class ApplicationConfiguration
             services.AddScoped<DefendingTeamsReader>();
             services.AddScoped<TournamentSeriesReader>();
             services.AddScoped<BowlerTitlesReader>();
+            services.AddScoped<BowlerSsnStore>();
             services.AddScoped<PasswordChangedNotifier>();
         }
     }

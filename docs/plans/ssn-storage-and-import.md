@@ -59,7 +59,7 @@ Before the last commit, run the full unit suite (`dotnet test --filter-trait "Ca
 
 - **Commit 7 (table):** run `dotnet ef migrations add AddBowlerSsns` as the Database layer gives it (from `src/Neba.Api`, with a dummy `ConnectionStrings__bowlneba`). The global tool is 11.x and the packages 10.x: stop and report on any version warning. Compare with the expected Up and Down; reorder columns by hand only (`.claude/skills/add-ef-migration`). Take the owned type's name for the audit snapshot from the Verify diff.
 - **Commit 8:** read each handler's constructor before writing its SQL-capture test; the list of handlers is not verified as complete. Grep `Set<Bowler>()` for any path missed.
-- **Commit 10 or 11:** grep `src` and the AppHost for `Include Error Detail`. Production must not set it: with it on, a unique-hash error would put the hash into an exception that `DiscordJobFailureFilter` posts.
+- **Commit 10 or 11:** (done in commit 10: nothing in `src` or `.github` sets it. `AppDbContextFixture` does, so a leak test on a duplicate hash must build its own context without it.) Grep `src` and the AppHost for `Include Error Detail`. Production must not set it: with it on, a unique-hash error would put the hash into an exception that `DiscordJobFailureFilter` posts.
 - **Commit 13:** run the whole `Legacy` component afterwards (`--filter-trait "Component=Legacy"`); several existing strict-mock helpers change.
 
 ### After the last commit (tell the user; these are theirs to do)
@@ -114,7 +114,7 @@ None: there is no UI.
 - [x] 7. Add the bowler SSN table
 - [x] 8. Guard SSN exposure in contracts and bowler queries
 - [x] 9. Add the SSN write audit event
-- [ ] 10. Add the bowler SSN store
+- [x] 10. Add the bowler SSN store
 - [ ] 11. Import SSNs from the Software
 - [ ] 12. Add the per-bowler SSN sync job
 - [ ] 13. Queue the SSN job after Software bowler syncs
@@ -1151,11 +1151,19 @@ internal sealed class BowlerSsnStore(AppDbContext db, IBowlerSsnAuditLog auditLo
 
         return candidates.ToDictionary(
             candidate => candidate.Key,
-            candidate => !stored.TryGetValue(candidate.Key, out var hash)
-                ? BowlerSsnMatch.None
-                : string.Equals(hash, candidate.Value.Value, StringComparison.Ordinal)
-                    ? BowlerSsnMatch.Same
-                    : BowlerSsnMatch.Different);
+            candidate => Match(stored.GetValueOrDefault(candidate.Key), candidate.Value));
+    }
+
+    private static BowlerSsnMatch Match(string? stored, Hashed<BowlerPii> candidate)
+    {
+        if (stored is null)
+        {
+            return BowlerSsnMatch.None;
+        }
+
+        return string.Equals(stored, candidate.Value, StringComparison.Ordinal)
+            ? BowlerSsnMatch.Same
+            : BowlerSsnMatch.Different;
     }
 
     /// <summary>For each of <paramref name="hashes"/> already stored, the bowler that holds it. One query on the unique hash index.</summary>
@@ -4581,7 +4589,9 @@ public sealed class BowlerSsnAccessTests
             .Distinct()
             .Order()];
 
-    [Fact(DisplayName = "Only BowlerSsnStore and the BowlerSsn EF configuration should depend on BowlerSsn")]
+    // AppDbContext is listed only for ApplyConfiguration(new BowlerSsnConfiguration()), whose generic argument
+    // names the type. It has no DbSet for it.
+    [Fact(DisplayName = "Only BowlerSsnStore and the BowlerSsn EF mapping should depend on BowlerSsn")]
     public void OnlyTheStoreAndConfiguration_ShouldDependOnBowlerSsn()
     {
         // Arrange
@@ -4591,7 +4601,9 @@ public sealed class BowlerSsnAccessTests
         var users = FindUsers(Api.Types, target);
 
         // Assert
-        users.ShouldBe([typeof(BowlerSsnStore).FullName!, typeof(BowlerSsnConfiguration).FullName!], ignoreOrder: true);
+        users.ShouldBe(
+            [typeof(BowlerSsnStore).FullName!, typeof(BowlerSsnConfiguration).FullName!, typeof(AppDbContext).FullName!],
+            ignoreOrder: true);
     }
 
     [Fact(DisplayName = "The check should find a made-up class that names BowlerSsn inside a nested type")]
@@ -5114,7 +5126,7 @@ public sealed class SensitiveDataLoggingTests(AppDbContextFixture fixture)
             await seed.SaveChangesAsync(ct);
         }
 
-        var provider = new FakeLoggerProvider();
+        using var provider = new FakeLoggerProvider();
         using var loggerFactory = LoggerFactory.Create(logging => logging.AddProvider(provider).SetMinimumLevel(LogLevel.Debug));
         // As production builds it, minus pooling and interceptors, and without EnableSensitiveDataLogging.
         var options = new DbContextOptionsBuilder<AppDbContext>()

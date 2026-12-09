@@ -4,7 +4,7 @@ namespace Neba.Api.Features.Bowlers.Domain;
 
 /// <summary>
 /// A bowler's SSN, encrypted with <see cref="BowlerPii"/>. Kept apart from <see cref="Bowler"/> with no navigation,
-/// so loading it is a deliberate act. Read and written only through <c>BowlerSsnStore</c>.
+/// so loading it is a deliberate act. Read and written only through <see cref="BowlerSsnStore"/>.
 /// </summary>
 internal sealed class BowlerSsn
 {
