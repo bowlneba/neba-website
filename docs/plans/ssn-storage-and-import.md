@@ -121,7 +121,7 @@ None: there is no UI.
 - [x] 14. Add SSNs to the weekly legacy sync
 - [x] 15. Add the SSN backfill job
 - [x] 16. Guard who may handle SSN secrets and job arguments
-- [ ] 17. Document the trigger permission and bowler SSNs
+- [x] 17. Document the trigger permission and bowler SSNs
 - [ ] 18. Revise the encryption plan for iteration 2
 
 ## Decisions locked in during scoping
@@ -5415,7 +5415,7 @@ No spec depends on these lists (grepped `MOCK_ROLES`, 'Manager' and 'Tournament 
 
 ### Docs
 
-- [ ] `docs/policies/README.md`: a `Permission:BackgroundJobs.TriggerJobs` row (Admin through `List`, Webmaster seeded, checked by the dashboard's `IsReadOnlyFunc` rather than an ASP.NET policy, needs `BackgroundJobs.ViewDashboard` to open the dashboard); update the `BackgroundJobs.ViewDashboard` holders to Admin, Webmaster, Manager and Tournament Director (also in `docs/policies/can-access-management-portal.md` if it lists holders).
+- [ ] `docs/policies/README.md` (it had no `ViewDashboard` row, so one was added too): a `Permission:BackgroundJobs.TriggerJobs` row (Admin through `List`, Webmaster seeded, checked by the dashboard's `IsReadOnlyFunc` rather than an ASP.NET policy, needs `BackgroundJobs.ViewDashboard` to open the dashboard); update the `BackgroundJobs.ViewDashboard` holders to Admin, Webmaster, Manager and Tournament Director (also in `docs/policies/can-access-management-portal.md` if it lists holders).
 - [ ] `docs/help/management-portal.md` (line 36 area): only staff with Trigger Background Jobs can run, retry or delete jobs.
 - [ ] `docs/ubiquitous-language.md`: a "Bowler SSN" entry under Bowlers; update "Encrypted Value" (drop "No entity uses it yet"; fix the text naming columns on `bowlers`). "SSN on file" waits for #298.
 - [ ] `docs/plans/encryption.md` Iteration 2: the `bowler_ssns` table replaces the columns on `bowlers`; `LegacyBowlerSsnRow` replaces "add SSN to `LegacyBowlerRow`"; compare by hash replaces "always overwrite"; NOT NULL plus `ck_bowler_ssns_ssn_present` replaces the both-or-null check; the filter is gone; the self-check job replaces the health check; answer both open questions (merge is a requirement on #131; rewrite only when the hash differs).

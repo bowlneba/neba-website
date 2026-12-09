@@ -33,7 +33,7 @@ Home lists the work waiting for you, such as "12 bowler addresses are not verifi
 ![The portal's menu with the System tools](images/management-portal/system.png)
 
 - **Users**: [view](list-users.md), [create](create-user.md) and [edit](edit-user.md) staff accounts, and [reset passwords](reset-password.md).
-- **Background Jobs**: opens the background jobs dashboard in a new tab.
+- **Background Jobs**: opens the background jobs dashboard in a new tab. You can look at jobs there. Only staff with the **Trigger Background Jobs** permission can run, retry or delete them.
 - **Clear Cache**: click it, then confirm with **Clear Cache**. A message says whether it worked. Pages may load slowly until the cache fills again.
 
   ![The Clear Cache confirmation](images/management-portal/clear-cache.png)

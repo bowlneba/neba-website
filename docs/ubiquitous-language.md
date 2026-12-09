@@ -95,7 +95,7 @@
 
 ### Encrypted Value
 
-**Definition**: A value object that holds a sensitive value as an entity stores it: the ciphertext and a keyed hash used to find duplicates. The two are always set together, and neither is the plaintext. No entity uses it yet.
+**Definition**: A value object that holds a sensitive value as an entity stores it: the ciphertext and a keyed hash used to find duplicates. The two are always set together, and neither is the plaintext. [Bowler SSN](#bowler-ssn) holds one.
 
 **Characteristics**:
 
@@ -810,6 +810,26 @@ Suffix is not free-text. If a value outside this set is required in the future, 
 
 - Namespace: `Neba.Api.Features.Bowlers.Domain`
 - Type: `NameSuffix` (SmartEnum with string value)
+
+---
+
+### Bowler SSN
+
+**Definition**: A [Bowler](#bowler)'s Social Security number, or ITIN, kept for tax reporting. Stored as an [Encrypted Value](#encrypted-value), apart from the Bowler record, so nothing that loads a Bowler loads it.
+
+**Characteristics**:
+
+- **At most one per Bowler**, and no two Bowlers share one
+- **Nine digits**: dashes and spaces are dropped before it is stored
+- **Source**: imported from the organization management software. A blank value there never removes the website's
+- **Never shown**: no page or endpoint returns it, its ciphertext or its hash, or says whether one is on file
+- **Audited**: each write records who made it and whether it added or replaced, never the value
+
+**In Code**:
+
+- Namespace: `Neba.Api.Features.Bowlers.Domain`
+- Type: `BowlerSsn` (table `bowler_ssns`, keyed by `BowlerId`, no navigation from `Bowler`)
+- Read and written only through `BowlerSsnStore`
 
 ---
 
