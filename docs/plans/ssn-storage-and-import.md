@@ -116,7 +116,7 @@ None: there is no UI.
 - [x] 9. Add the SSN write audit event
 - [x] 10. Add the bowler SSN store
 - [x] 11. Import SSNs from the Software
-- [ ] 12. Add the per-bowler SSN sync job
+- [x] 12. Add the per-bowler SSN sync job
 - [ ] 13. Queue the SSN job after Software bowler syncs
 - [ ] 14. Add SSNs to the weekly legacy sync
 - [ ] 15. Add the SSN backfill job
