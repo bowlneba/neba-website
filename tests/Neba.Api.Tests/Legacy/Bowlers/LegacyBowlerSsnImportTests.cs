@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Auditing;
 using Neba.Api.Database;
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Tests.Encryption;
@@ -62,7 +63,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
     private async Task<LegacyBowlerSsnImportResult> ImportAsync(params LegacyBowlerSsnRow[] rows)
     {
         await using var db = fixture.CreateDbContext();
-        return await CreateImport(db).ImportAsync(rows, dryRun: false, TestContext.Current.CancellationToken);
+        return await CreateImport(db).ImportAsync(rows, TestContext.Current.CancellationToken);
     }
 
     private static LegacyBowlerSsnRow Row(int legacyId, string plaintext)
@@ -185,7 +186,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         await using var db = fixture.CreateDbContext();
 
         // Act
-        var result = await CreateImport(db).ImportAsync([LegacyBowlerSsnRowFactory.Create(LegacyId, softwareValue)], dryRun: false, ct);
+        var result = await CreateImport(db).ImportAsync([LegacyBowlerSsnRowFactory.Create(LegacyId, softwareValue)], ct);
 
         // Assert
         var problem = result.Problems.ShouldHaveSingleItem();
@@ -270,7 +271,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         await using var db = fixture.CreateDbContext();
 
         // Act
-        var result = await CreateImport(db).ImportAsync(rows, dryRun: false, ct);
+        var result = await CreateImport(db).ImportAsync(rows, ct);
 
         // Assert
         result.Problems.ShouldHaveSingleItem().Key.ShouldBe(LegacyBowlerSsnProblem.DuplicateOfAnotherBowler);
@@ -296,7 +297,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         await using var db = fixture.CreateDbContext();
 
         // Act
-        var result = await CreateImport(db).ImportAsync(rows, dryRun: false, ct);
+        var result = await CreateImport(db).ImportAsync(rows, ct);
 
         // Assert
         result.Problems.ShouldHaveSingleItem().Key.ShouldBe(LegacyBowlerSsnProblem.DuplicateOfAnotherBowler);
@@ -359,7 +360,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         await using var db = fixture.CreateDbContext(counter);
 
         // Act
-        var result = await CreateImport(db).ImportAsync(rows, dryRun: false, ct);
+        var result = await CreateImport(db).ImportAsync(rows, ct);
 
         // Assert
         result.Added.ShouldBe(120);
@@ -387,7 +388,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         await using var db = fixture.CreateDbContext();
 
         // Act
-        var result = await CreateImport(db).ImportAsync(rows, dryRun: true, ct);
+        var result = await CreateImport(db).PreviewAsync(rows, ct);
 
         // Assert
         result.Added.ShouldBe(1);
@@ -416,7 +417,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         await using var db = fixture.CreateDbContext();
 
         // Act
-        await CreateImport(db).ImportAsync(rows, dryRun: false, ct);
+        await CreateImport(db).ImportAsync(rows, ct);
 
         // Assert
         _wrapper.Unwraps.ShouldBe(0);
@@ -489,7 +490,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         await using var db = fixture.CreateDbContext();
 
         // Act
-        var result = await CreateImport(db).ImportAsync(rows, dryRun: false, ct);
+        var result = await CreateImport(db).ImportAsync(rows, ct);
 
         // Assert
         var stored = (await ReadSsnAsync(written)).ShouldNotBeNull();

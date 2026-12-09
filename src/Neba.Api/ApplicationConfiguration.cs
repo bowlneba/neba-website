@@ -1,3 +1,4 @@
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.HallOfFame;
 using Neba.Api.Features.Stats.GetSeasonStats;

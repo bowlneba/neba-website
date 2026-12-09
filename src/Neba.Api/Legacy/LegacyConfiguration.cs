@@ -46,7 +46,6 @@ internal static class LegacyConfiguration
 
             builder.Services.AddSingleton<LegacyDecryptor>();
             builder.Services.AddScoped<LegacyBowlerSsnImport>();
-            builder.Services.AddScoped<LegacyBowlerSsnImport>();
             builder.Services.AddSingleton<LegacyWriteConnectionFactory>();
             builder.Services.AddSingleton<ISoftwareAddressWriteBack, LegacySoftwareAddressWriteBack>();
 

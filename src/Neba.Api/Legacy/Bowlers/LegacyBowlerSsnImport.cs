@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Database;
 using Neba.Api.Encryption;
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 
 namespace Neba.Api.Legacy.Bowlers;
@@ -24,12 +25,25 @@ internal sealed class LegacyBowlerSsnImport(
     // One save per chunk, as BowlerWeeklySyncJob.
     internal const int SaveBatchSize = 50;
 
+    /// <summary>Imports <paramref name="rows"/>, encrypting and saving each new or changed value.</summary>
+    public Task<LegacyBowlerSsnImportResult> ImportAsync(IReadOnlyList<LegacyBowlerSsnRow> rows, CancellationToken ct)
+        => RunAsync(rows, ImportMode.Write, ct);
+
     /// <summary>
-    /// Imports <paramref name="rows"/>. A dry run reads, decrypts, checks and compares, but encrypts and saves
-    /// nothing; its Added and Replaced counts are what a real run would write.
+    /// Reads, decrypts, checks and compares <paramref name="rows"/>, but encrypts and saves nothing. The Added and
+    /// Replaced counts are what <see cref="ImportAsync"/> would write.
     /// </summary>
-    public async Task<LegacyBowlerSsnImportResult> ImportAsync(
-        IReadOnlyList<LegacyBowlerSsnRow> rows, bool dryRun, CancellationToken ct)
+    public Task<LegacyBowlerSsnImportResult> PreviewAsync(IReadOnlyList<LegacyBowlerSsnRow> rows, CancellationToken ct)
+        => RunAsync(rows, ImportMode.DryRun, ct);
+
+    private enum ImportMode
+    {
+        Write,
+        DryRun
+    }
+
+    private async Task<LegacyBowlerSsnImportResult> RunAsync(
+        IReadOnlyList<LegacyBowlerSsnRow> rows, ImportMode mode, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(rows);
 
@@ -46,13 +60,13 @@ internal sealed class LegacyBowlerSsnImport(
 
         foreach (var chunk in hashed.Chunk(SaveBatchSize))
         {
-            await ImportChunkAsync(chunk, sharedHashes, dryRun, tally, ct);
+            await ImportChunkAsync(chunk, sharedHashes, mode, tally, ct);
         }
 
-        var result = tally.ToResult(dryRun, rows.Count);
+        var result = tally.ToResult(mode, rows.Count);
 
         logger.LogSsnImportCompleted(
-            dryRun, result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.ProblemCount);
+            result.DryRun, result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.ProblemCount);
 
         return result;
     }
@@ -99,7 +113,7 @@ internal sealed class LegacyBowlerSsnImport(
     private async Task ImportChunkAsync(
         HashedRow[] chunk,
         Dictionary<Hashed<BowlerPii>, List<int>> sharedHashes,
-        bool dryRun,
+        ImportMode mode,
         Tally tally,
         CancellationToken ct)
     {
@@ -142,7 +156,7 @@ internal sealed class LegacyBowlerSsnImport(
                 tally.Replaced++;
             }
 
-            if (!dryRun)
+            if (mode == ImportMode.Write)
             {
                 writes.Add((row.BowlerId, await EncryptLegacyValueAsync(row.Row, ct)));
             }
@@ -239,9 +253,9 @@ internal sealed class LegacyBowlerSsnImport(
             ids.Add(legacyBowlerId);
         }
 
-        public LegacyBowlerSsnImportResult ToResult(bool dryRun, int read)
+        public LegacyBowlerSsnImportResult ToResult(ImportMode mode, int read)
             => new(
-                dryRun, read, Blank, Unchanged, Added, Replaced,
+                mode == ImportMode.DryRun, read, Blank, Unchanged, Added, Replaced,
                 _problems.ToDictionary(
                     pair => pair.Key,
                     pair => (IReadOnlyList<int>)[.. pair.Value.Distinct().Order()]),

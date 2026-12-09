@@ -3,6 +3,7 @@ using ArchUnitNET.Loader;
 
 using Neba.Api.Database;
 using Neba.Api.Database.Configurations;
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.TestFactory.Attributes;
 

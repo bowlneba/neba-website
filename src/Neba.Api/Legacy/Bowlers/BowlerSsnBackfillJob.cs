@@ -54,7 +54,9 @@ internal sealed class BowlerSsnBackfillJob(
 
         logger.LogSsnBackfillStarted(dryRun, rows.Count, AmbientActorContext.ActorId ?? FallbackActorId);
 
-        var result = await import.ImportAsync(rows, dryRun, ct);
+        var result = dryRun
+            ? await import.PreviewAsync(rows, ct)
+            : await import.ImportAsync(rows, ct);
 
         // The full lists go to the job console; the Discord alert truncates.
         foreach (var problem in result.Problems.Keys.Order())

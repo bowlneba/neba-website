@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 using Neba.Api.Database;
 using Neba.Api.Encryption;
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Tests.Encryption;
 using Neba.TestFactory.Attributes;
@@ -14,7 +15,7 @@ using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Encryption;
 using Neba.TestFactory.Infrastructure;
 
-namespace Neba.Api.Tests.Features.Bowlers.Domain;
+namespace Neba.Api.Tests.Features.Bowlers;
 
 [IntegrationTest]
 [Component("Bowlers")]

@@ -41,7 +41,7 @@ internal sealed class BowlerSsnSyncJob(
             return;
         }
 
-        var result = await import.ImportAsync([row], dryRun: false, ct);
+        var result = await import.ImportAsync([row], ct);
 
         if (LegacyBowlerSsnAlerts.Create(result) is { } alert)
         {

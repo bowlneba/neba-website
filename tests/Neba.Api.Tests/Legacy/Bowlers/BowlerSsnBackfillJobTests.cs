@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Testing;
 using Neba.Api.Auditing;
 using Neba.Api.Database;
 using Neba.Api.Discord;
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Identity;
 using Neba.Api.Legacy.Bowlers;

@@ -1,4 +1,4 @@
-namespace Neba.Api.Features.Bowlers.Domain;
+namespace Neba.Api.Features.Bowlers;
 
 /// <summary>
 /// How a candidate SSN hash compares with what the website stores for that bowler.

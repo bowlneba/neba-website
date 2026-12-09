@@ -10,6 +10,7 @@ using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Database.Interceptors;
 using Neba.Api.Encryption;
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Tests.Encryption;
 using Neba.TestFactory.Attributes;

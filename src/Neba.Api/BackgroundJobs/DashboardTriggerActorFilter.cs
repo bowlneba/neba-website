@@ -7,10 +7,11 @@ using Neba.Api.Security;
 namespace Neba.Api.BackgroundJobs;
 
 /// <summary>
-/// Records who started a job from the dashboard, and makes that person the audit actor while it runs. Hangfire
+/// Records who started a job with Trigger now on the dashboard, and makes that person the audit actor while it runs. Hangfire
 /// stores no user, and the API audit skips the dashboard path. Same capture-then-restore pattern as
 /// <see cref="CorrelationIdJobFilter"/>. A job that sets its own actor (<c>LegacyActor.EnterActorScope</c>) still
-/// overrides it inside the job.
+/// overrides it inside the job. Requeue and delete change an existing job's state and never reach this filter, so they
+/// record no actor.
 /// </summary>
 internal sealed class DashboardTriggerActorFilter(IHttpContextAccessor httpContextAccessor)
     : IClientFilter, IServerFilter

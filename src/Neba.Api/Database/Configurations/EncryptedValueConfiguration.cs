@@ -56,7 +56,8 @@ internal static class EncryptedValueConfiguration
         where TKey : IEncryptionKey
     {
         /// <summary>
-        /// Adds a unique index on the hash. NULLs stay distinct, so rows without a value never clash.
+        /// Adds a unique index on the hash. NULLs stay distinct, so a nullable owner's rows without a value never clash; a
+        /// NOT NULL hash column (as in <c>bowler_ssns</c>) makes this a no-op that the migration already records.
         /// </summary>
         public OwnedNavigationBuilder<TOwner, EncryptedValue<TKey>> HasUniqueHash()
         {

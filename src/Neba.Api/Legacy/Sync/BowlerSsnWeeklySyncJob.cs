@@ -41,7 +41,7 @@ internal sealed class BowlerSsnWeeklySyncJob(
 #pragma warning restore DAP005
 
         // The import logs the summary.
-        var result = await import.ImportAsync(rows, dryRun: false, ct);
+        var result = await import.ImportAsync(rows, ct);
 
         if (LegacyBowlerSsnAlerts.Create(result) is { } alert)
         {

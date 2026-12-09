@@ -3,8 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using Neba.Api.Auditing;
 using Neba.Api.Database;
 using Neba.Api.Encryption;
+using Neba.Api.Features.Bowlers.Domain;
 
-namespace Neba.Api.Features.Bowlers.Domain;
+namespace Neba.Api.Features.Bowlers;
 
 /// <summary>
 /// The only way to read or write <see cref="BowlerSsn"/>. Compares by hash and never decrypts. Each write saves on
