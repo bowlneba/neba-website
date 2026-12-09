@@ -1,8 +1,12 @@
 using Azure.Identity;
 using Azure.Security.KeyVault.Keys.Cryptography;
 
+using Hangfire;
+
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+
+using Neba.Api.BackgroundJobs;
 
 namespace Neba.Api.Encryption;
 
@@ -36,6 +40,21 @@ internal static class EncryptionConfiguration
 
             builder.Services.AddSingleton<IHasher<TKey>>(sp => new Hasher<TKey>(Convert.FromBase64String(
                 sp.GetRequiredService<IOptionsMonitor<EncryptionKeySettings>>().Get(TKey.Name).HashKey)));
+        }
+    }
+
+    extension(WebApplication app)
+    {
+        /// <summary>
+        /// Registers the self-check for staff to start from the dashboard; it never fires on its own. Not gated, so
+        /// it runs in staging.
+        /// </summary>
+        public void UseEncryptionSelfCheckJob()
+        {
+            using var scope = app.Services.CreateScope();
+            var scheduler = scope.ServiceProvider.GetRequiredService<IBackgroundJobScheduler>();
+
+            scheduler.AddOrUpdateRecurring(EncryptionSelfCheckJob.RecurringJobId, new EncryptionSelfCheckJob(), Cron.Never());
         }
     }
 

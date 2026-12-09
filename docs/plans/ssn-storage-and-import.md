@@ -108,7 +108,7 @@ None: there is no UI.
 - [x] 1. Add the SSN storage and import plan
 - [x] 2. Require a permission to trigger background jobs
 - [x] 3. Record who triggers a job from the dashboard
-- [ ] 4. Add an encryption self-check job
+- [x] 4. Add an encryption self-check job
 - [ ] 5. Drop the filter from the unique hash index
 - [ ] 6. Add the SSN format rule
 - [ ] 7. Add the bowler SSN table
@@ -4533,7 +4533,7 @@ public void Constructor_ShouldCoverEveryKey()
 
 [Fact(DisplayName = "The made-up value should not look like an SSN")]
 public async Task ExecuteAsync_ShouldNotUseSsnShapedValue()
-// RecordingEncryptor over both; assert no recorded plaintext passes SsnFormat.TryNormalize.
+// RecordingEncryptor over both; assert every recorded plaintext starts with "self-check-" (SsnFormat arrives in commit 6).
 
 private sealed class RecordingEncryptor<TKey>(IEncryptor<TKey> inner) : IEncryptor<TKey> where TKey : IEncryptionKey
 {

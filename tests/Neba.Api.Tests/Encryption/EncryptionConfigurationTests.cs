@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 
+using Hangfire;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Encryption;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
@@ -23,6 +26,26 @@ public sealed class EncryptionConfigurationTests
     private const string KeyUri = "https://vault.example/keys/bowlerpii-key/0123456789abcdef0123456789abcdef";
 
     private static readonly string HashKey = Convert.ToBase64String(new byte[32]);
+
+    [Fact(DisplayName = "UseEncryptionSelfCheckJob should register the self-check as a recurring job that never fires on its own")]
+    public void UseEncryptionSelfCheckJob_ShouldRegisterNeverFiring()
+    {
+        // Arrange
+        var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
+        schedulerMock
+            .Setup(s => s.AddOrUpdateRecurring("encryption-self-check", It.IsAny<EncryptionSelfCheckJob>(), Cron.Never()))
+            .Verifiable();
+
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton(schedulerMock.Object);
+        var app = builder.Build();
+
+        // Act
+        app.UseEncryptionSelfCheckJob();
+
+        // Assert
+        schedulerMock.VerifyAll();
+    }
 
     private static string PrivateKey()
     {
