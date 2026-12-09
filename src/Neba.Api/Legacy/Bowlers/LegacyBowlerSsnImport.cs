@@ -1,0 +1,309 @@
+using System.Security.Cryptography;
+
+using Microsoft.EntityFrameworkCore;
+
+using Neba.Api.Database;
+using Neba.Api.Encryption;
+using Neba.Api.Features.Bowlers.Domain;
+
+namespace Neba.Api.Legacy.Bowlers;
+
+/// <summary>
+/// Imports bowlers' SSNs from the Software. Compares by hash and encrypts only a new or changed value, so a rerun
+/// makes about no Key Vault calls. A blank Software value never removes the website's. Plaintext lives only inside
+/// <c>HashLegacyValue</c> and <c>EncryptLegacyValueAsync</c>.
+/// </summary>
+internal sealed class LegacyBowlerSsnImport(
+    AppDbContext db,
+    BowlerSsnStore store,
+    LegacyDecryptor decryptor,
+    IHasher<BowlerPii> hasher,
+    IEncryptor<BowlerPii> encryptor,
+    ILogger<LegacyBowlerSsnImport> logger)
+{
+    // One save per chunk, as BowlerWeeklySyncJob.
+    internal const int SaveBatchSize = 50;
+
+    /// <summary>
+    /// Imports <paramref name="rows"/>. A dry run reads, decrypts, checks and compares, but encrypts and saves
+    /// nothing; its Added and Replaced counts are what a real run would write.
+    /// </summary>
+    public async Task<LegacyBowlerSsnImportResult> ImportAsync(
+        IReadOnlyList<LegacyBowlerSsnRow> rows, bool dryRun, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+
+        var tally = new Tally();
+        var present = rows.Where(row => !string.IsNullOrWhiteSpace(row.Ssn)).ToList();
+        tally.Blank = rows.Count - present.Count;
+
+        // Hashes for the whole call before any write, so a duplicate is found however the rows are ordered or chunked.
+        var hashed = await HashAllAsync(present, tally, ct);
+        var sharedHashes = hashed
+            .GroupBy(row => row.Hash)
+            .Where(group => group.Count() > 1)
+            .ToDictionary(group => group.Key, group => group.Select(row => row.Row.Id).ToList());
+
+        foreach (var chunk in hashed.Chunk(SaveBatchSize))
+        {
+            await ImportChunkAsync(chunk, sharedHashes, dryRun, tally, ct);
+        }
+
+        var result = tally.ToResult(dryRun, rows.Count);
+
+        logger.LogSsnImportCompleted(
+            dryRun, result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.ProblemCount);
+
+        return result;
+    }
+
+    private async Task<List<HashedRow>> HashAllAsync(List<LegacyBowlerSsnRow> rows, Tally tally, CancellationToken ct)
+    {
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var legacyIds = rows.Select(row => (int?)row.Id).ToList();
+        var bowlerIds = await db.Set<Bowler>()
+            .Where(bowler => legacyIds.Contains(bowler.LegacyId))
+            .Select(bowler => new { bowler.LegacyId, bowler.Id })
+            .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, bowler => bowler.Id, ct);
+
+        var hashed = new List<HashedRow>(rows.Count);
+
+        foreach (var row in rows)
+        {
+            // Checked first, so a row the website cannot hold is never decrypted.
+            if (!bowlerIds.TryGetValue(row.Id, out var bowlerId))
+            {
+                logger.LogSsnNoWebsiteBowler(row.Id);
+                tally.Report(LegacyBowlerSsnProblem.NoWebsiteBowler, row.Id);
+                continue;
+            }
+
+            var (hash, problem) = HashLegacyValue(row);
+
+            if (hash is null)
+            {
+                tally.Report(problem!.Value, row.Id);
+                continue;
+            }
+
+            hashed.Add(new HashedRow(row, bowlerId, hash));
+        }
+
+        return hashed;
+    }
+
+    private async Task ImportChunkAsync(
+        HashedRow[] chunk,
+        Dictionary<Hashed<BowlerPii>, List<int>> sharedHashes,
+        bool dryRun,
+        Tally tally,
+        CancellationToken ct)
+    {
+        var matches = await store.CompareAsync(chunk.ToDictionary(row => row.BowlerId, row => row.Hash), ct);
+        var holders = await store.FindHoldersAsync([.. chunk.Select(row => row.Hash).Distinct()], ct);
+        var holderLegacyIds = await LegacyIdsOfAsync([.. holders.Values.Distinct()], ct);
+
+        var writes = new List<(BowlerId BowlerId, EncryptedValue<BowlerPii> Ssn)>();
+
+        foreach (var row in chunk)
+        {
+            var match = matches[row.BowlerId];
+
+            if (match == BowlerSsnMatch.Same)
+            {
+                tally.Unchanged++;
+                continue;
+            }
+
+            // The bowler that already holds the hash keeps it.
+            if (holders.TryGetValue(row.Hash, out var holder) && holder != row.BowlerId)
+            {
+                ReportDuplicate(row.Row.Id, holderLegacyIds.GetValueOrDefault(holder), tally);
+                continue;
+            }
+
+            // No bowler holds it yet, so none of them gets it: the result must not depend on row order.
+            if (sharedHashes.TryGetValue(row.Hash, out var sharers))
+            {
+                ReportDuplicate(row.Row.Id, sharers.First(id => id != row.Row.Id), tally);
+                continue;
+            }
+
+            if (match == BowlerSsnMatch.None)
+            {
+                tally.Added++;
+            }
+            else
+            {
+                tally.Replaced++;
+            }
+
+            if (!dryRun)
+            {
+                writes.Add((row.BowlerId, await EncryptLegacyValueAsync(row.Row, ct)));
+            }
+        }
+
+        if (writes.Count > 0)
+        {
+            await store.UpsertAsync(writes, ct);
+        }
+    }
+
+    // Decrypt, normalize, hash. The plaintext is a local here and goes nowhere else.
+    private (Hashed<BowlerPii>? Hash, LegacyBowlerSsnProblem? Problem) HashLegacyValue(LegacyBowlerSsnRow row)
+    {
+        string plaintext;
+
+        try
+        {
+            plaintext = decryptor.Decrypt(row.Ssn!);
+        }
+        catch (Exception exception) when (exception is FormatException or CryptographicException)
+        {
+            // Logged by type only, never the exception object: its message or stack can quote the input, and
+            // HangfireConsoleLoggerProvider writes whole exceptions to the dashboard.
+            logger.LogSsnUndecryptable(row.Id, exception.GetType().Name);
+
+            return (null, LegacyBowlerSsnProblem.Undecryptable);
+        }
+
+        if (!SsnFormat.TryNormalize(plaintext, out var digits))
+        {
+            logger.LogSsnNotNineDigits(row.Id);
+
+            return (null, LegacyBowlerSsnProblem.NotNineDigits);
+        }
+
+        return (hasher.Hash(digits), null);
+    }
+
+    // Decrypted a second time on purpose, so no plaintext is held across the database round trips above. One Key
+    // Vault wrap call per value.
+    private async Task<EncryptedValue<BowlerPii>> EncryptLegacyValueAsync(LegacyBowlerSsnRow row, CancellationToken ct)
+    {
+        if (!SsnFormat.TryNormalize(decryptor.Decrypt(row.Ssn!), out var digits))
+        {
+            // It read the first time, so this is a bug, not bad data. The message names the bowler only.
+            throw new InvalidOperationException($"Legacy bowler {row.Id}'s SSN read differently the second time.");
+        }
+
+        var encrypted = await encryptor.EncryptAsync(digits, ct);
+
+        return new EncryptedValue<BowlerPii>(encrypted, hasher.Hash(digits));
+    }
+
+    private async Task<Dictionary<BowlerId, int?>> LegacyIdsOfAsync(List<BowlerId> bowlerIds, CancellationToken ct)
+        => bowlerIds.Count == 0
+            ? []
+            : await db.Set<Bowler>()
+                .Where(bowler => bowlerIds.Contains(bowler.Id))
+                .Select(bowler => new { bowler.Id, bowler.LegacyId })
+                .ToDictionaryAsync(bowler => bowler.Id, bowler => bowler.LegacyId, ct);
+
+    private void ReportDuplicate(int legacyBowlerId, int? holderLegacyBowlerId, Tally tally)
+    {
+        logger.LogSsnDuplicate(legacyBowlerId, holderLegacyBowlerId);
+        tally.Report(LegacyBowlerSsnProblem.DuplicateOfAnotherBowler, legacyBowlerId);
+        tally.Duplicates.Add(new LegacyBowlerSsnDuplicate(legacyBowlerId, holderLegacyBowlerId));
+    }
+
+    private sealed record HashedRow(LegacyBowlerSsnRow Row, BowlerId BowlerId, Hashed<BowlerPii> Hash);
+
+    private sealed class Tally
+    {
+        private readonly Dictionary<LegacyBowlerSsnProblem, List<int>> _problems = [];
+
+        public int Blank { get; set; }
+
+        public int Unchanged { get; set; }
+
+        public int Added { get; set; }
+
+        public int Replaced { get; set; }
+
+        public List<LegacyBowlerSsnDuplicate> Duplicates { get; } = [];
+
+        public void Report(LegacyBowlerSsnProblem problem, int legacyBowlerId)
+        {
+            if (!_problems.TryGetValue(problem, out var ids))
+            {
+                ids = [];
+                _problems[problem] = ids;
+            }
+
+            ids.Add(legacyBowlerId);
+        }
+
+        public LegacyBowlerSsnImportResult ToResult(bool dryRun, int read)
+            => new(
+                dryRun, read, Blank, Unchanged, Added, Replaced,
+                _problems.ToDictionary(
+                    pair => pair.Key,
+                    pair => (IReadOnlyList<int>)[.. pair.Value.Distinct().Order()]),
+                [.. Duplicates.OrderBy(duplicate => duplicate.LegacyBowlerId)]);
+    }
+}
+
+/// <summary>Why a legacy SSN was not stored. The website keeps what it had.</summary>
+internal enum LegacyBowlerSsnProblem
+{
+    Undecryptable,
+    NotNineDigits,
+    DuplicateOfAnotherBowler,
+    NoWebsiteBowler
+}
+
+/// <summary>A legacy bowler whose SSN matches another bowler's. The holder's legacy id is null for a website-only bowler.</summary>
+internal sealed record LegacyBowlerSsnDuplicate(int LegacyBowlerId, int? HolderLegacyBowlerId);
+
+/// <summary>
+/// What an import did. In a dry run, <see cref="Added"/> and <see cref="Replaced"/> are what a real run would write.
+/// Holds legacy ids and counts only.
+/// </summary>
+internal sealed record LegacyBowlerSsnImportResult(
+    bool DryRun,
+    int Read,
+    int Blank,
+    int Unchanged,
+    int Added,
+    int Replaced,
+    IReadOnlyDictionary<LegacyBowlerSsnProblem, IReadOnlyList<int>> Problems,
+    IReadOnlyList<LegacyBowlerSsnDuplicate> Duplicates)
+{
+    public int ProblemCount => Problems.Values.Sum(ids => ids.Count);
+
+    public bool HasProblems => ProblemCount > 0;
+}
+
+internal static partial class LegacyBowlerSsnImportLogMessages
+{
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Legacy bowler {LegacyBowlerId}'s SSN could not be decrypted ({ExceptionType}); the website kept what it had.")]
+    public static partial void LogSsnUndecryptable(this ILogger<LegacyBowlerSsnImport> logger, int legacyBowlerId, string exceptionType);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Legacy bowler {LegacyBowlerId}'s SSN is not nine digits; the website kept what it had.")]
+    public static partial void LogSsnNotNineDigits(this ILogger<LegacyBowlerSsnImport> logger, int legacyBowlerId);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Legacy bowler {LegacyBowlerId}'s SSN matches another bowler's (legacy id {HolderLegacyBowlerId}; blank for a website-only bowler); not saved.")]
+    public static partial void LogSsnDuplicate(this ILogger<LegacyBowlerSsnImport> logger, int legacyBowlerId, int? holderLegacyBowlerId);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Legacy bowler {LegacyBowlerId} has an SSN in the Software but no website record; not saved.")]
+    public static partial void LogSsnNoWebsiteBowler(this ILogger<LegacyBowlerSsnImport> logger, int legacyBowlerId);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "SSN import finished (dry run: {DryRun}): {Read} read, {Blank} blank, {Unchanged} already current, {Added} added, {Replaced} replaced, {Problems} with problems.")]
+    public static partial void LogSsnImportCompleted(this ILogger<LegacyBowlerSsnImport> logger, bool dryRun, int read, int blank, int unchanged, int added, int replaced, int problems);
+}

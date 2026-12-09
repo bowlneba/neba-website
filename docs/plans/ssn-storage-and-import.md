@@ -115,7 +115,7 @@ None: there is no UI.
 - [x] 8. Guard SSN exposure in contracts and bowler queries
 - [x] 9. Add the SSN write audit event
 - [x] 10. Add the bowler SSN store
-- [ ] 11. Import SSNs from the Software
+- [x] 11. Import SSNs from the Software
 - [ ] 12. Add the per-bowler SSN sync job
 - [ ] 13. Queue the SSN job after Software bowler syncs
 - [ ] 14. Add SSNs to the weekly legacy sync
@@ -1533,7 +1533,7 @@ internal sealed class LegacyBowlerSsnImport(
 
     private async Task<Dictionary<BowlerId, int?>> LegacyIdsOfAsync(List<BowlerId> bowlerIds, CancellationToken ct)
         => bowlerIds.Count == 0
-            ? new Dictionary<BowlerId, int?>()
+            ? []
             : await db.Set<Bowler>()
                 .Where(bowler => bowlerIds.Contains(bowler.Id))
                 .Select(bowler => new { bowler.Id, bowler.LegacyId })
@@ -5561,7 +5561,7 @@ One commit per idea, in this order. Each commit holds its code and the tests for
 
 11. **Import SSNs from the Software**
     - `src/Neba.Api/Legacy/Bowlers/LegacyBowlerSsnRow.cs`, `src/Neba.Api/Legacy/Bowlers/LegacyBowlerSsnImport.cs`, `src/Neba.Api/Legacy/Bowlers/LegacyBowlerSsnAlerts.cs`, `src/Neba.Api/Legacy/LegacyConfiguration.cs` (register the import only).
-    - Factories: `tests/Neba.TestFactory/Legacy/LegacySsnSamples.cs` (samples moved out of `LegacyDecryptorTests`, plus the test-only legacy encryptor), `tests/Neba.TestFactory/Legacy/LegacyBowlerSsnRowFactory.cs`, `tests/Neba.Api.Tests/Encryption/SsnLeakAssertions.cs`.
+    - Factories: `tests/Neba.TestFactory/Legacy/LegacySsnSamples.cs` (samples moved out of `LegacyDecryptorTests`, plus the test-only legacy encryptor), `tests/Neba.TestFactory/Legacy/LegacyBowlerSsnRowFactory.cs`.
     - Tests: `LegacyBowlerSsnImportTests`, `LegacyBowlerSsnAlertsTests`, `LegacyDecryptorTests` (use the moved samples).
     - Why: the decrypt, check, hash, compare and encrypt logic, tested with rows passed in, before any job feeds it.
 
