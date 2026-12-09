@@ -122,7 +122,7 @@ None: there is no UI.
 - [x] 15. Add the SSN backfill job
 - [x] 16. Guard who may handle SSN secrets and job arguments
 - [x] 17. Document the trigger permission and bowler SSNs
-- [ ] 18. Revise the encryption plan for iteration 2
+- [x] 18. Revise the encryption plan for iteration 2
 
 ## Decisions locked in during scoping
 

@@ -267,22 +267,18 @@ The user verifies in staging: deploy, then wrap and unwrap with the real vault. 
 
 ## Iteration 2
 
-- Add `ssn_encrypted` and `ssn_hash` to `bowlers`, always set together, with a unique index on `ssn_hash` where it is not null.
-- Exclude both from change auditing.
-- Add SSN to `LegacyBowlerRow` and all three paths: new bowler, update and weekly sync.
-- Decrypt with the legacy code, check the 9 digits, then encrypt and hash.
+Built under issue #296. [ssn-storage-and-import.md](ssn-storage-and-import.md) holds the detail and the reasons.
+
+- A `bowler_ssns` table, keyed by bowler, holds `ssn_encrypted` and `ssn_hash`. `bowlers` gets no new columns, and nothing navigates from `Bowler` to it.
+- Both columns are NOT NULL, `ck_bowler_ssns_ssn_present` refuses an empty value, and the unique index on `ssn_hash` has no filter.
+- The table is left out of change auditing. Each write records its own audit event, with no value in it.
+- The import reads SSNs with its own row type, `LegacyBowlerSsnRow`; `LegacyBowlerRow` carries none. A job per bowler follows the new, update and membership syncs, and the weekly sync has its own SSN step.
+- The import decrypts with the legacy code, checks the 9 digits, then compares by hash. It encrypts and saves only a new or changed value.
 - A blank legacy value keeps what the website has.
-- A bad value raises an alert, and the rest of the bowler still saves.
-- Backfill all bowlers once and always overwrite. The weekly sync only reads recently changed rows.
+- A bad value raises an alert, and the bowler itself is not touched.
+- Staff start the one-time backfill from the background jobs dashboard, first as a dry run.
+- Before the backfill, staff start `encryption-self-check` from the same dashboard. It round-trips a made-up value through each key, in staging and in production.
 - The 402 legacy SSNs were unique on 2026-11-27.
-
-### From the iteration 1 review
-
-- Add a check constraint so the two columns are both set or both null: `(ssn_encrypted IS NULL) = (ssn_hash IS NULL)`. Today a half-filled row can be saved.
-- Quote the column name in the `HasUniqueHash()` index filter. Without quotes, a prefix with capitals or other special characters would not match its column.
-- Test replacing a saved value (also with the same hash) and clearing it, saving and reloading after each.
-- Map the test entity with `ConfigureShadowId()`, or cover that key pattern in the `Bowler` mapping test.
-- Prove wrap and unwrap in staging before the backfill. Proposed: a health check on `api` that encrypts and decrypts a made-up value and keeps the result for some hours, so probes do not call Key Vault each time. This also proves the Crypto Service Encryption User role is enough.
 
 ## After the first production deploy
 
@@ -291,5 +287,8 @@ The user verifies in staging: deploy, then wrap and unwrap with the real vault. 
 ## Open questions
 
 - Does any compliance rule require FIPS-validated algorithms or modules?
-- Iteration 2: how should bowler merge and delete treat SSN, so a removed record does not hold a hash that blocks the surviving one?
-- Iteration 2: should the weekly sync rewrite SSN on every run, or only when the hash differs? Rewriting every time creates a change and an audit entry each run.
+
+Settled in iteration 2:
+
+- **Merge and delete.** Merging bowlers (#131) must delete the retired bowler's `bowler_ssns` row, or its hash blocks the surviving record.
+- **Weekly sync.** It rewrites an SSN only when the hash differs.
