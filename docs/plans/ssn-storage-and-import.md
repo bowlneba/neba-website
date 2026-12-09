@@ -120,7 +120,7 @@ None: there is no UI.
 - [x] 13. Queue the SSN job after Software bowler syncs
 - [x] 14. Add SSNs to the weekly legacy sync
 - [x] 15. Add the SSN backfill job
-- [ ] 16. Guard who may handle SSN secrets and job arguments
+- [x] 16. Guard who may handle SSN secrets and job arguments
 - [ ] 17. Document the trigger permission and bowler SSNs
 - [ ] 18. Revise the encryption plan for iteration 2
 
@@ -4956,6 +4956,7 @@ public sealed class SsnJobArgumentTests
     public void SsnJob_ShouldTakeOnlyIdsAndFlags(Type jobType)
     {
         // Arrange
+        ArgumentNullException.ThrowIfNull(jobType);
         var publicMethods = jobType.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
 
         // Act
@@ -4994,7 +4995,9 @@ public sealed class SsnJobArgumentTests
 
     internal sealed class MadeUpJob
     {
+#pragma warning disable CA1822 // The check reads instance methods, as Hangfire jobs have.
         public Task RunAsync(string ssn, CancellationToken ct) => Task.CompletedTask;
+#pragma warning restore CA1822
     }
 }
 ```
