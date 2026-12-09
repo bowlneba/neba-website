@@ -2844,6 +2844,7 @@ const MOCK_USERS = {
 };
 
 const ALL_PERMISSION_VALUES = [
+  'BackgroundJobs.TriggerJobs',
   'BackgroundJobs.ViewDashboard',
   'Bowlers.VerifyAddresses',
   'Bowlers.ViewAddresses',
@@ -2878,6 +2879,7 @@ const MOCK_ROLES = {
     {
       name: 'Manager',
       permissions: [
+        'BackgroundJobs.ViewDashboard',
         'Bowlers.VerifyAddresses',
         'Bowlers.ViewAddresses',
         'BowlingCenters.VerifyAddress',
@@ -2898,6 +2900,7 @@ const MOCK_ROLES = {
     {
       name: 'Tournament Director',
       permissions: [
+        'BackgroundJobs.ViewDashboard',
         'Bowlers.VerifyAddresses',
         'Bowlers.ViewAddresses',
         'Tournaments.CreateTournament',
@@ -2910,6 +2913,7 @@ const MOCK_ROLES = {
     {
       name: 'Webmaster',
       permissions: [
+        'BackgroundJobs.TriggerJobs',
         'BackgroundJobs.ViewDashboard',
         'Bowlers.VerifyAddresses',
         'Bowlers.ViewAddresses',

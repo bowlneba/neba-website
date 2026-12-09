@@ -82,7 +82,7 @@ Sections are named by layer and heading: "DB" = "Database layer", "API" = "API l
 | --- | --- |
 | 1 | None (the plan file itself) |
 | 2 | API → "Dashboard and permission" (`Permission.cs`, `SecurityRoleSeeder.cs`, `HangfireDashboardAuthorizationFilter.cs`, `BackgroundJobConfiguration.cs`); Tests → "1. Permission, dashboard read-only, trigger actor filter" (all but `DashboardTriggerActorFilterTests`), "Edits to existing tests that break" (`SecurityRoleSeederTests`), "E2E mock" |
-| 3 | API → `DashboardTriggerActorFilter.cs` and its registration in `BackgroundJobConfiguration.cs`; Tests → `DashboardTriggerActorFilterTests.cs` |
+| 3 | API → `DashboardTriggerActorFilter.cs` and its registration in `BackgroundJobConfiguration.cs`; Tests → `DashboardTriggerActorFilterTests.cs`, and the filter and `TriggeredBy` parts of `HangfireDashboardTriggerTests.cs` |
 | 4 | API → "Encryption self-check"; `InfrastructureConfiguration.cs` (the self-check call only); Tests → `TestBowlerPii.cs`, `CountingKeyWrapper.cs`, "9. Encryption self-check" |
 | 5 | DB → "3. `EncryptedValueConfiguration.cs`", "Updated `EncryptedValueConfigurationTests`" |
 | 6 | API → `SsnFormat.cs`; Tests → `SsnFormatTests.cs` |
@@ -106,7 +106,7 @@ None: there is no UI.
 ### Progress
 
 - [x] 1. Add the SSN storage and import plan
-- [ ] 2. Require a permission to trigger background jobs
+- [x] 2. Require a permission to trigger background jobs
 - [ ] 3. Record who triggers a job from the dashboard
 - [ ] 4. Add an encryption self-check job
 - [ ] 5. Drop the filter from the unique hash index
@@ -5517,7 +5517,7 @@ One commit per idea, in this order. Each commit holds its code and the tests for
 
 3. **Record who triggers a job from the dashboard**
    - `src/Neba.Api/BackgroundJobs/DashboardTriggerActorFilter.cs`, its registration in `BackgroundJobConfiguration.cs`.
-   - Tests: `DashboardTriggerActorFilterTests`.
+   - Tests: `DashboardTriggerActorFilterTests`; `HangfireDashboardTriggerTests` gains the filter in its `RecurringJobManager` and the `TriggeredBy` assertion (commit 2 lands it without them, since the filter does not exist yet).
    - Why: Hangfire stores no user, so without it the audit trail of the backfill could not name the person who started it.
 
 4. **Add an encryption self-check job**

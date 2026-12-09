@@ -19,4 +19,11 @@ internal sealed class HangfireApiDashboardAuthorizationFilter
     /// </summary>
     internal static bool Authorize(ClaimsPrincipal user)
         => user.HasAnyPermission([Permissions.ViewBackgroundJobsDashboard]);
+
+    /// <summary>
+    /// Whether <paramref name="user"/> may trigger, requeue or delete jobs. Without it the dashboard is read-only.
+    /// A static on a <see cref="ClaimsPrincipal"/> for the same testing reason as <see cref="Authorize(ClaimsPrincipal)"/>.
+    /// </summary>
+    internal static bool CanTrigger(ClaimsPrincipal user)
+        => user.HasAnyPermission([Permissions.TriggerBackgroundJobs]);
 }
