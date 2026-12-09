@@ -454,7 +454,7 @@ public sealed class NewBowlerSyncJobTests(AppDbContextFixture fixture, LegacySql
         await InsertLegacyBowlerAsync(1);
         var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
         await using var failing = fixture.CreateDbContext(new ThrowingSaveInterceptor());
-        var job = CreateJob(jobs: jobs, dbContext: failing);
+        var job = CreateJob(dbContext: failing, jobs: jobs);
 
         // Act
         var act = () => job.SyncAsync(1, ct);

@@ -67,8 +67,8 @@ public sealed class BowlerSsnPersistenceTests(AppDbContextFixture fixture)
         command.Parameters.AddWithValue("id", bowlerId.Value.ToString());
         if (encrypted is not null)
         {
-            command.Parameters.AddWithValue("encrypted", encrypted);
-            command.Parameters.AddWithValue("hash", hash ?? string.Empty);
+            command.Parameters.AddWithValue(nameof(encrypted), encrypted);
+            command.Parameters.AddWithValue(nameof(hash), hash ?? string.Empty);
         }
 
         return await command.ExecuteNonQueryAsync(ct);

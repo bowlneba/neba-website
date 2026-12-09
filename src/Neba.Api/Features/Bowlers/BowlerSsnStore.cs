@@ -38,16 +38,12 @@ internal sealed class BowlerSsnStore(AppDbContext db, IBowlerSsnAuditLog auditLo
     }
 
     private static BowlerSsnMatch Match(string? stored, Hashed<BowlerPii> candidate)
-    {
-        if (stored is null)
+        => stored switch
         {
-            return BowlerSsnMatch.None;
-        }
-
-        return string.Equals(stored, candidate.Value, StringComparison.Ordinal)
-            ? BowlerSsnMatch.Same
-            : BowlerSsnMatch.Different;
-    }
+            null => BowlerSsnMatch.None,
+            _ when string.Equals(stored, candidate.Value, StringComparison.Ordinal) => BowlerSsnMatch.Same,
+            _ => BowlerSsnMatch.Different,
+        };
 
     /// <summary>For each of <paramref name="hashes"/> already stored, the bowler that holds it. One query on the unique hash index.</summary>
     public async Task<IReadOnlyDictionary<Hashed<BowlerPii>, BowlerId>> FindHoldersAsync(

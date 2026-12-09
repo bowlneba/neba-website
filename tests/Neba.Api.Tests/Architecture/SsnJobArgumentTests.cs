@@ -65,8 +65,8 @@ public sealed class SsnJobArgumentTests
 
     internal sealed class MadeUpJob
     {
-#pragma warning disable CA1822 // The check reads instance methods, as Hangfire jobs have.
+#pragma warning disable CA1822, IDE0060, RCS1163, S1172 // The check reads instance methods and parameters, as Hangfire jobs have; the body is unused.
         public Task RunAsync(string ssn, CancellationToken ct) => Task.CompletedTask;
-#pragma warning restore CA1822
+#pragma warning restore CA1822, IDE0060, RCS1163, S1172
     }
 }

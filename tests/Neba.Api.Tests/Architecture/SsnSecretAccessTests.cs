@@ -20,10 +20,10 @@ public sealed class SsnSecretAccessTests
 
     private static List<string> FindTakers(IEnumerable<Type> types, IReadOnlyCollection<Type> secrets)
         => [.. types
-            .Where(type => !type.IsGenericTypeDefinition)
-            .Where(type => type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .SelectMany(constructor => constructor.GetParameters())
-                .Any(parameter => secrets.Contains(parameter.ParameterType)))
+            .Where(type => !type.IsGenericTypeDefinition
+                && type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .SelectMany(constructor => constructor.GetParameters())
+                    .Any(parameter => secrets.Contains(parameter.ParameterType)))
             .Select(Outermost)
             .Select(type => type.FullName!)
             .Distinct()

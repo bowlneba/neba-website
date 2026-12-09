@@ -44,15 +44,18 @@ internal static class LegacyBowlerSsnAlerts
     {
         ArgumentNullException.ThrowIfNull(result);
 
-        if (problem == LegacyBowlerSsnProblem.DuplicateOfAnotherBowler)
-        {
-            return [.. result.Duplicates.Select(duplicate => duplicate.HolderLegacyBowlerId is { } holder
-                ? string.Create(CultureInfo.InvariantCulture, $"{duplicate.LegacyBowlerId} (matches {holder})")
-                : string.Create(CultureInfo.InvariantCulture, $"{duplicate.LegacyBowlerId} (matches a website-only bowler)"))];
-        }
+        return problem == LegacyBowlerSsnProblem.DuplicateOfAnotherBowler
+            ? DuplicateLines(result)
+            : ProblemLines(result, problem);
+    }
 
-        return result.Problems.TryGetValue(problem, out var ids)
+    private static List<string> DuplicateLines(LegacyBowlerSsnImportResult result)
+        => [.. result.Duplicates.Select(duplicate => duplicate.HolderLegacyBowlerId is { } holder
+            ? string.Create(CultureInfo.InvariantCulture, $"{duplicate.LegacyBowlerId} (matches {holder})")
+            : string.Create(CultureInfo.InvariantCulture, $"{duplicate.LegacyBowlerId} (matches a website-only bowler)"))];
+
+    private static List<string> ProblemLines(LegacyBowlerSsnImportResult result, LegacyBowlerSsnProblem problem)
+        => result.Problems.TryGetValue(problem, out var ids)
             ? [.. ids.Select(id => id.ToString(CultureInfo.InvariantCulture))]
             : [];
-    }
 }

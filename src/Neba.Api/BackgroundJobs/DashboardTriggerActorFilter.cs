@@ -58,10 +58,9 @@ internal sealed class DashboardTriggerActorFilter(IHttpContextAccessor httpConte
 
     /// <summary>The signed-in user's id for a dashboard request; otherwise null. Split out for tests.</summary>
     internal static string? TriggeredBy(HttpContext? httpContext)
-        => httpContext is not null
-            // The dashboard is a mapped branch: PathBase holds /background-jobs and Path the rest, so check both.
-            && httpContext.Request.PathBase.Add(httpContext.Request.Path)
-                .StartsWithSegments(BackgroundJobsConfiguration.DashboardPath, StringComparison.OrdinalIgnoreCase)
+        // The dashboard is a mapped branch: PathBase holds /background-jobs and Path the rest, so check both.
+        => httpContext?.Request.PathBase.Add(httpContext.Request.Path)
+                .StartsWithSegments(BackgroundJobsConfiguration.DashboardPath, StringComparison.OrdinalIgnoreCase) == true
             && httpContext.User.Identity?.IsAuthenticated == true
                 ? httpContext.User.CallerUserId?.ToString()
                 : null;

@@ -65,8 +65,16 @@ internal sealed class LegacyBowlerSsnImport(
 
         var result = tally.ToResult(mode, rows.Count);
 
-        logger.LogSsnImportCompleted(
-            result.DryRun, result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.ProblemCount);
+        if (result.DryRun)
+        {
+            logger.LogSsnDryRunCompleted(
+                result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.ProblemCount);
+        }
+        else
+        {
+            logger.LogSsnImportCompleted(
+                result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.ProblemCount);
+        }
 
         return result;
     }
@@ -78,7 +86,7 @@ internal sealed class LegacyBowlerSsnImport(
             return [];
         }
 
-        var legacyIds = rows.Select(row => (int?)row.Id).ToList();
+        var legacyIds = rows.ConvertAll(row => (int?)row.Id);
         var bowlerIds = await db.Set<Bowler>()
             .Where(bowler => legacyIds.Contains(bowler.LegacyId))
             .Select(bowler => new { bowler.LegacyId, bowler.Id })
@@ -318,6 +326,11 @@ internal static partial class LegacyBowlerSsnImportLogMessages
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "SSN import finished (dry run: {DryRun}): {Read} read, {Blank} blank, {Unchanged} already current, {Added} added, {Replaced} replaced, {Problems} with problems.")]
-    public static partial void LogSsnImportCompleted(this ILogger<LegacyBowlerSsnImport> logger, bool dryRun, int read, int blank, int unchanged, int added, int replaced, int problems);
+        Message = "SSN dry run finished: {Read} read, {Blank} blank, {Unchanged} already current, {Added} would add, {Replaced} would replace, {Problems} with problems.")]
+    public static partial void LogSsnDryRunCompleted(this ILogger<LegacyBowlerSsnImport> logger, int read, int blank, int unchanged, int added, int replaced, int problems);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "SSN import finished: {Read} read, {Blank} blank, {Unchanged} already current, {Added} added, {Replaced} replaced, {Problems} with problems.")]
+    public static partial void LogSsnImportCompleted(this ILogger<LegacyBowlerSsnImport> logger, int read, int blank, int unchanged, int added, int replaced, int problems);
 }
