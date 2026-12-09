@@ -24,7 +24,7 @@ internal static class BackgroundJobsConfiguration
 {
     internal const string JobAuditTableName = "JobAuditEvents";
 
-    /// <summary>Where the dashboard is mapped.</summary>
+    /// <summary>Where the dashboard is mapped. <see cref="DashboardTriggerActorFilter"/> reads it too.</summary>
     internal const string DashboardPath = "/background-jobs";
 
     /// <summary>
@@ -76,6 +76,8 @@ internal static class BackgroundJobsConfiguration
                 return settings;
             });
 
+            // DashboardTriggerActorFilter reads the current request.
+            services.AddHttpContextAccessor();
             services.AddHangfireInfrastructure(configuration);
 
             services.AddSingleton<ILoggerProvider, HangfireConsoleLoggerProvider>();
@@ -129,6 +131,8 @@ internal static class BackgroundJobsConfiguration
                     .UseFilter(new HangfireConsoleServerFilter())
                     .UseFilter(new DiscordJobFailureFilter(serviceProvider.GetRequiredService<IDiscordNotifier>()))
                     .UseFilter(new CorrelationIdJobFilter())
+                    // Before the audit filter, so the job's own audit event carries the dashboard user.
+                    .UseFilter(new DashboardTriggerActorFilter(serviceProvider.GetRequiredService<IHttpContextAccessor>()))
                     .UseConsole()
                     .AddAuditJobExecutionFilter(config => config
                         .EventType("Job:{type}.{method}")

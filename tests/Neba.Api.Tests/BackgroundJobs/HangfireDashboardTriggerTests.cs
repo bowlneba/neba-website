@@ -52,8 +52,10 @@ public sealed class HangfireDashboardTriggerTests : IAsyncLifetime
         builder.Services.AddSingleton<IGlobalConfiguration>(GlobalConfiguration.Configuration);
         builder.Services.AddSingleton<JobStorage>(_storage);
         builder.Services.AddSingleton(DashboardRoutes.Routes);
-        // Its own filter list, not the global one.
-        builder.Services.AddSingleton<IRecurringJobManager>(new RecurringJobManager(_storage, new JobFilterCollection()));
+        // Its own filter list, not the global one, with the production client filter in it.
+        builder.Services.AddSingleton<IRecurringJobManager>(services => new RecurringJobManager(
+            _storage,
+            new JobFilterCollection { new DashboardTriggerActorFilter(services.GetRequiredService<IHttpContextAccessor>()) }));
 
         _app = builder.Build();
         _app.UseAuthentication();
@@ -97,8 +99,8 @@ public sealed class HangfireDashboardTriggerTests : IAsyncLifetime
         _storage.GetMonitoringApi().EnqueuedCount("default").ShouldBe(0);
     }
 
-    [Fact(DisplayName = "A dashboard user with TriggerBackgroundJobs should queue the job")]
-    public async Task TriggerRecurringJob_ShouldQueueJob_WhenUserCanTrigger()
+    [Fact(DisplayName = "A dashboard user with TriggerBackgroundJobs should queue the job, stamped with who triggered it")]
+    public async Task TriggerRecurringJob_ShouldQueueStampedJob_WhenUserCanTrigger()
     {
         // Arrange
         using var client = CreateClient(Permissions.ViewBackgroundJobsDashboard, Permissions.TriggerBackgroundJobs);
@@ -109,7 +111,9 @@ public sealed class HangfireDashboardTriggerTests : IAsyncLifetime
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        _storage.GetMonitoringApi().EnqueuedCount("default").ShouldBe(1);
+        var jobId = _storage.GetMonitoringApi().EnqueuedJobs("default", 0, 10).ShouldHaveSingleItem().Key;
+        using var connection = _storage.GetConnection();
+        connection.GetJobParameter(jobId, "TriggeredBy").ShouldBe($"\"{UserId}\"");
     }
 
     internal sealed class HeaderAuthenticationHandler(

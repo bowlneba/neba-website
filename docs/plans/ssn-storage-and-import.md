@@ -107,7 +107,7 @@ None: there is no UI.
 
 - [x] 1. Add the SSN storage and import plan
 - [x] 2. Require a permission to trigger background jobs
-- [ ] 3. Record who triggers a job from the dashboard
+- [x] 3. Record who triggers a job from the dashboard
 - [ ] 4. Add an encryption self-check job
 - [ ] 5. Drop the filter from the unique hash index
 - [ ] 6. Add the SSN format rule
@@ -2728,6 +2728,8 @@ New:
     /// <summary>Where the dashboard is mapped. <see cref="DashboardTriggerActorFilter"/> reads it too.</summary>
     internal const string DashboardPath = "/background-jobs";
 ```
+
+Also add `services.AddHttpContextAccessor();` in `AddBackgroundJobs`, just before `AddHangfireInfrastructure`: some tests build a container with `AddBackgroundJobs` alone, and the filter resolves the accessor there. The test in `HangfireGlobalAuditFilterIntegrationTests` also asserts that this filter runs before the audit filter (that class can hold only one test: `UseConsole()` runs once per process).
 
 Old:
 
