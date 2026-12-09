@@ -110,7 +110,7 @@ None: there is no UI.
 - [x] 3. Record who triggers a job from the dashboard
 - [x] 4. Add an encryption self-check job
 - [x] 5. Drop the filter from the unique hash index
-- [ ] 6. Add the SSN format rule
+- [x] 6. Add the SSN format rule
 - [ ] 7. Add the bowler SSN table
 - [ ] 8. Guard SSN exposure in contracts and bowler queries
 - [ ] 9. Add the SSN write audit event
