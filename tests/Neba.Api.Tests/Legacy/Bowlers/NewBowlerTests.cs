@@ -364,12 +364,105 @@ public sealed class NewBowlerSyncJobTests(AppDbContextFixture fixture, LegacySql
     private NewBowlerSyncJob CreateJob(
         FakeLogger<NewBowlerSyncJob>? logger = null,
         Mock<IManualInterventionNotifier>? notifier = null,
-        AppDbContext? dbContext = null) =>
+        AppDbContext? dbContext = null,
+        Mock<IBackgroundJobClient>? jobs = null) =>
         new(
             dbContext ?? _dbContext,
             _legacyConnection,
+            (jobs ?? LegacyJobClientMocks.Accepting()).Object,
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<NewBowlerSyncJob>());
+
+    [Fact(DisplayName = "SyncAsync should queue BowlerSsnSyncJob with the legacy id only after the bowler is saved")]
+    public async Task SyncAsync_ShouldQueueSsnJobAfterSave_WhenBowlerIsCreated()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1);
+        var savedAtQueueTime = new List<bool>();
+        var queued = new List<Job>();
+        var jobs = LegacyJobClientMocks.Accepting(queued, _ =>
+        {
+            using var check = fixture.CreateDbContext();
+            savedAtQueueTime.Add(check.Set<Bowler>().Any(b => b.LegacyId == 1));
+        });
+
+        // Act
+        await CreateJob(jobs: jobs).SyncAsync(1, ct);
+
+        // Assert
+        var ssnJob = queued.ShouldHaveSingleItem();
+        ssnJob.Type.ShouldBe(typeof(BowlerSsnSyncJob));
+        ssnJob.Method.Name.ShouldBe(nameof(BowlerSsnSyncJob.SyncAsync));
+        ssnJob.Args[0].ShouldBe(1);
+        savedAtQueueTime.ShouldBe([true]);
+    }
+
+    [Fact(DisplayName = "SyncAsync should queue BowlerSsnSyncJob when the bowler was already synced")]
+    public async Task SyncAsync_ShouldQueueSsnJob_WhenAlreadySynced()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        _dbContext.Set<Bowler>().Add(BowlerFactory.Create(legacyId: 1));
+        await _dbContext.SaveChangesAsync(ct);
+        await InsertLegacyBowlerAsync(1);
+        var queued = new List<Job>();
+
+        // Act
+        await CreateJob(jobs: LegacyJobClientMocks.Accepting(queued)).SyncAsync(1, ct);
+
+        // Assert
+        var ssnJob = queued.ShouldHaveSingleItem();
+        ssnJob.Type.ShouldBe(typeof(BowlerSsnSyncJob));
+        ssnJob.Args[0].ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "SyncAsync should not queue the SSN job when the legacy id is not found")]
+    public async Task SyncAsync_ShouldNotQueue_WhenRowMissing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+
+        // Act
+        await CreateJob(jobs: jobs).SyncAsync(999, ct);
+
+        // Assert
+        jobs.Invocations.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SyncAsync should not queue the SSN job when the bowler cannot be created")]
+    public async Task SyncAsync_ShouldNotQueue_WhenNameIsInvalid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1, firstName: string.Empty);
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+
+        // Act
+        await CreateJob(jobs: jobs).SyncAsync(1, ct);
+
+        // Assert
+        jobs.Invocations.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SyncAsync should not queue the SSN job when the bowler save throws")]
+    public async Task SyncAsync_ShouldNotQueue_WhenSaveThrows()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1);
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+        await using var failing = fixture.CreateDbContext(new ThrowingSaveInterceptor());
+        var job = CreateJob(jobs: jobs, dbContext: failing);
+
+        // Act
+        var act = () => job.SyncAsync(1, ct);
+
+        // Assert
+        await act.ShouldThrowAsync<DbUpdateException>();
+        jobs.Invocations.ShouldBeEmpty();
+    }
 
     [Fact(DisplayName = "SyncAsync should never name bowler_ssns in its SQL")]
     public async Task SyncAsync_ShouldNotNameSsnTable()

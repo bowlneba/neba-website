@@ -117,7 +117,7 @@ None: there is no UI.
 - [x] 10. Add the bowler SSN store
 - [x] 11. Import SSNs from the Software
 - [x] 12. Add the per-bowler SSN sync job
-- [ ] 13. Queue the SSN job after Software bowler syncs
+- [x] 13. Queue the SSN job after Software bowler syncs
 - [ ] 14. Add SSNs to the weekly legacy sync
 - [ ] 15. Add the SSN backfill job
 - [ ] 16. Guard who may handle SSN secrets and job arguments
@@ -4242,7 +4242,7 @@ private sealed class ThrowingSaveInterceptor : SaveChangesInterceptor
 }
 ```
 
-FLAG: `UseExceptionProcessor()` may wrap or rethrow the `DbUpdateException`. If the type differs, assert `ShouldThrowAsync<Exception>` on the actual type you see.
+`ThrowingSaveInterceptor` lives in `LegacyJobClientMocks.cs`, since both the New Bowler and Update Bowler tests use it.
 
 ##### tests/Neba.Api.Tests/Legacy/Bowlers/UpdateBowlerTests.cs (`UpdateBowlerSyncJobTests`: helper edit, new tests)
 
@@ -4340,7 +4340,7 @@ public async Task UpsertAsync_ShouldNotQueue_WhenBowlerExists()
 // Arrange: SeedWebsiteBowlerAsync(1); strict jobs, no setup. Assert: no invocations.
 ```
 
-FLAG (production, existing code): `BowlerMembershipSyncJob.UpsertAsync` adds a created bowler and then returns without saving when the outcome is `Unchanged`. So "queue after each bowler they create" has no save to follow on that path. Decide whether that path saves; the test above uses a membership that is new.
+Checked: `BowlerMembershipSyncJob.UpsertAsync` returns without saving when the outcome is `Unchanged`, but a bowler it has just created holds no memberships, so `Apply` can only return `Created` or `Failed` for it. Every created bowler is saved before the job is queued.
 
 ##### tests/Neba.Api.Tests/Legacy/Sync/BowlerMembershipWeeklySyncTests.cs (`BowlerMembershipWeeklySyncJobTests`: helper edit, new test)
 

@@ -170,6 +170,7 @@ internal sealed class UpdateBowlerRequestValidator
 internal sealed class UpdateBowlerSyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
+    IBackgroundJobClient jobs,
     IFusionCache cache,
     IManualInterventionNotifier manualInterventionNotifier,
     ILogger<UpdateBowlerSyncJob> logger)
@@ -228,6 +229,7 @@ internal sealed class UpdateBowlerSyncJob(
             await db.SaveChangesAsync(ct);
 
             await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
+            QueueSsnSync(legacyBowlerId);
 
             return;
         }
@@ -244,6 +246,7 @@ internal sealed class UpdateBowlerSyncJob(
             }
 
             await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
+            QueueSsnSync(legacyBowlerId);
 
             return;
         }
@@ -258,7 +261,13 @@ internal sealed class UpdateBowlerSyncJob(
 
         // Cleared even when nothing changed: a retry after a save that never reached this line finds nothing to change.
         await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
+
+        // Queued even when nothing changed: the Software save may have changed only the SSN.
+        QueueSsnSync(legacyBowlerId);
     }
+
+    private void QueueSsnSync(int legacyBowlerId)
+        => jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(legacyBowlerId, CancellationToken.None));
 
     private async Task SaveUpdateAsync(Bowler existing, LegacyBowlerRow row, CancellationToken ct)
     {

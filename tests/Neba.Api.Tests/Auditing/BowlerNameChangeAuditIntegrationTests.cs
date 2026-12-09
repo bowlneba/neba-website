@@ -15,6 +15,7 @@ using Neba.Api.Database.Interceptors;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy.Bowlers;
+using Neba.Api.Tests.Legacy;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
@@ -164,6 +165,7 @@ public sealed class BowlerNameChangeAuditIntegrationTests(
         var job = new UpdateBowlerSyncJob(
             dbContext,
             _legacyConnection,
+            LegacyJobClientMocks.Accepting().Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object,
             new FakeLogger<UpdateBowlerSyncJob>());

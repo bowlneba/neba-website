@@ -57,6 +57,7 @@ internal sealed class NewBowlerRequestValidator
 internal sealed class NewBowlerSyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
+    IBackgroundJobClient jobs,
     IManualInterventionNotifier manualInterventionNotifier,
     ILogger<NewBowlerSyncJob> logger)
 {
@@ -101,6 +102,7 @@ internal sealed class NewBowlerSyncJob(
             // requirement in the Testing section below without introducing "which fields are
             // safe to overwrite from a legacy row" as a question this action has to answer.
             logger.LogLegacyBowlerAlreadySynced(legacyBowlerId, existing.Id);
+            QueueSsnSync(legacyBowlerId);
             return;
         }
 
@@ -121,7 +123,12 @@ internal sealed class NewBowlerSyncJob(
 
         await db.Set<Bowler>().AddAsync(created.Value.Bowler, ct);
         await db.SaveChangesAsync(ct);
+
+        QueueSsnSync(legacyBowlerId);
     }
+
+    private void QueueSsnSync(int legacyBowlerId)
+        => jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(legacyBowlerId, CancellationToken.None));
 }
 
 internal static class LegacyBowlerExtensions
