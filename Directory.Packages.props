@@ -124,7 +124,7 @@
     <PackageVersion Include="StronglyTypedId.Templates" Version="1.0.0-beta08" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
-    <PackageVersion Include="System.Drawing.Common" Version="[10.0.15,11.0.0)" />
+    <PackageVersion Include="System.Drawing.Common" Version="10.0.16" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="[10.0.15,11.0.0)" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="[10.0.15,11.0.0)" />
