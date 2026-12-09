@@ -119,7 +119,7 @@ None: there is no UI.
 - [x] 12. Add the per-bowler SSN sync job
 - [x] 13. Queue the SSN job after Software bowler syncs
 - [x] 14. Add SSNs to the weekly legacy sync
-- [ ] 15. Add the SSN backfill job
+- [x] 15. Add the SSN backfill job
 - [ ] 16. Guard who may handle SSN secrets and job arguments
 - [ ] 17. Document the trigger permission and bowler SSNs
 - [ ] 18. Revise the encryption plan for iteration 2
@@ -1891,7 +1891,11 @@ internal sealed class BowlerSsnBackfillJob(
         foreach (var problem in result.Problems.Keys.Order())
         {
             var lines = LegacyBowlerSsnAlerts.Lines(result, problem);
-            logger.LogSsnBackfillProblem(problem, lines.Count, string.Join(", ", lines));
+
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogSsnBackfillProblem(problem, lines.Count, string.Join(", ", lines));
+            }
         }
 
         if (LegacyBowlerSsnAlerts.Create(result) is { } alert)
@@ -2355,12 +2359,11 @@ Old:
             app.UseApiAuditMiddleware();
 ```
 
-New:
+New (the self-check call landed in commit 4, before `UseLegacyWeeklySync`):
 
 ```csharp
             app.UseLegacyWeeklySync();
             app.UseLegacySsnBackfillJobs();
-            app.UseEncryptionSelfCheckJob();
             app.UseApiAuditMiddleware();
 ```
 
