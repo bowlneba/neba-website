@@ -118,7 +118,7 @@ None: there is no UI.
 - [x] 11. Import SSNs from the Software
 - [x] 12. Add the per-bowler SSN sync job
 - [x] 13. Queue the SSN job after Software bowler syncs
-- [ ] 14. Add SSNs to the weekly legacy sync
+- [x] 14. Add SSNs to the weekly legacy sync
 - [ ] 15. Add the SSN backfill job
 - [ ] 16. Guard who may handle SSN secrets and job arguments
 - [ ] 17. Document the trigger permission and bowler SSNs

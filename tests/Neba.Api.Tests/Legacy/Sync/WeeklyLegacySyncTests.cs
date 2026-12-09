@@ -97,6 +97,32 @@ public sealed class WeeklyLegacySyncJobTests
         bowlerJob.Args[0].ShouldBe(now.UtcDateTime.AddDays(-8));
     }
 
+    [Fact(DisplayName = "RunAsync should schedule the SSN step 30 minutes later with the same since value")]
+    public async Task RunAsync_ShouldScheduleSsnStep()
+    {
+        // Arrange
+        var now = new DateTimeOffset(2026, 10, 19, 12, 0, 0, TimeSpan.Zero);
+        var captured = new List<(Job Job, IState State)>();
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+        jobs
+            .Setup(j => j.Create(It.IsAny<Job>(), It.IsAny<IState>()))
+            .Callback<Job, IState>((queued, state) => captured.Add((queued, state)))
+            .Returns("job-1");
+        var job = new WeeklyLegacySyncJob(jobs.Object, new FakeTimeProvider(now), new FakeLogger<WeeklyLegacySyncJob>());
+
+        // Act
+        await job.RunAsync();
+
+        // Assert
+        var ssnStep = captured.Single(c => c.Job.Type == typeof(BowlerSsnWeeklySyncJob));
+        ssnStep.Job.Method.Name.ShouldBe(nameof(BowlerSsnWeeklySyncJob.SyncAsync));
+        ssnStep.Job.Args[0].ShouldBe(now.UtcDateTime.AddDays(-8));
+        var delay = ssnStep.State.ShouldBeOfType<ScheduledState>().EnqueueAt - DateTime.UtcNow;
+        delay.ShouldBeGreaterThan(TimeSpan.FromMinutes(29));
+        delay.ShouldBeLessThanOrEqualTo(BowlerSsnWeeklySyncJob.StartDelay);
+        BowlerSsnWeeklySyncJob.StartDelay.ShouldBe(TimeSpan.FromMinutes(30));
+    }
+
     [Fact(DisplayName = "RunAsync should log the failure and not throw when a table cannot be enqueued")]
     public async Task RunAsync_ShouldLogAndNotThrow_WhenEnqueueFails()
     {

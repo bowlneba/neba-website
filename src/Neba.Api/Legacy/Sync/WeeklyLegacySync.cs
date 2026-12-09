@@ -28,6 +28,10 @@ internal static class WeeklyLegacySync
         // 15 minutes after the bowler step so bowlers exist first and the two jobs do not both create one.
         (jobs, since) => jobs.Schedule<BowlerMembershipWeeklySyncJob>(
             job => job.SyncAsync(since, CancellationToken.None), BowlerMembershipWeeklySyncJob.StartDelay),
+
+        // 30 minutes after the bowler step, after the membership step too: both create bowlers.
+        (jobs, since) => jobs.Schedule<BowlerSsnWeeklySyncJob>(
+            job => job.SyncAsync(since, CancellationToken.None), BowlerSsnWeeklySyncJob.StartDelay),
     ];
 }
 
