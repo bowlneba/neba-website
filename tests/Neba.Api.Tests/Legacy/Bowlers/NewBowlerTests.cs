@@ -363,12 +363,34 @@ public sealed class NewBowlerSyncJobTests(AppDbContextFixture fixture, LegacySql
 
     private NewBowlerSyncJob CreateJob(
         FakeLogger<NewBowlerSyncJob>? logger = null,
-        Mock<IManualInterventionNotifier>? notifier = null) =>
+        Mock<IManualInterventionNotifier>? notifier = null,
+        AppDbContext? dbContext = null) =>
         new(
-            _dbContext,
+            dbContext ?? _dbContext,
             _legacyConnection,
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<NewBowlerSyncJob>());
+
+    [Fact(DisplayName = "SyncAsync should never name bowler_ssns in its SQL")]
+    public async Task SyncAsync_ShouldNotNameSsnTable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var other = BowlerFactory.Create(legacyId: 900);
+        _dbContext.Set<Bowler>().Add(other);
+        _dbContext.Set<BowlerSsn>().Add(BowlerSsnFactory.Create(other.Id));
+        await _dbContext.SaveChangesAsync(ct);
+        await InsertLegacyBowlerAsync(1);
+        var capture = new SqlCaptureInterceptor();
+        await using var context = fixture.CreateDbContext(capture);
+
+        // Act
+        await CreateJob(dbContext: context).SyncAsync(1, ct);
+
+        // Assert
+        capture.Commands.ShouldNotBeEmpty();
+        capture.AnyCommandNames("bowler_ssns").ShouldBeFalse();
+    }
 
     [Fact(DisplayName = "SyncAsync should not create a bowler and should log a warning when the legacy id is not found")]
     public async Task SyncAsync_ShouldNotCreateBowlerAndShouldLogWarning_WhenLegacyIdIsNotFound()

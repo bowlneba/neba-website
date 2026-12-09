@@ -112,7 +112,7 @@ None: there is no UI.
 - [x] 5. Drop the filter from the unique hash index
 - [x] 6. Add the SSN format rule
 - [x] 7. Add the bowler SSN table
-- [ ] 8. Guard SSN exposure in contracts and bowler queries
+- [x] 8. Guard SSN exposure in contracts and bowler queries
 - [ ] 9. Add the SSN write audit event
 - [ ] 10. Add the bowler SSN store
 - [ ] 11. Import SSNs from the Software
@@ -4889,8 +4889,9 @@ public sealed partial class SsnExposureTests
         var offenders = FindExposures(types);
 
         // Assert
+        // "Ssn" twice: Inner.Ssn, and BowlerSsn.Ssn reached through Row.
         offenders.Select(o => o[(o.LastIndexOf('.') + 1)..]).ShouldBe(
-            ["Fingerprint", "Sealed", "Cipher", "Row", "Ssn", "SsnHash", "HashOfSsn", "TaxId", "HasSsnOnFile"],
+            ["Fingerprint", "Sealed", "Cipher", "Row", "Ssn", "Ssn", "SsnHash", "HashOfSsn", "TaxId", "HasSsnOnFile"],
             ignoreOrder: true);
     }
 
@@ -5077,6 +5078,8 @@ public sealed class BowlerSsnQueryIsolationTests(AppDbContextFixture fixture)
     // "Resending a bowler's address should never name bowler_ssns in its SQL"       ResendBowlerAddressCommandHandler
 }
 ```
+
+Other bowler queries (series, tournament eligibility, awards and stats jobs) are not captured one by one: with no navigation to `BowlerSsn` (first test here) and only the store touching its set (`BowlerSsnAccessTests`), they cannot reach the table.
 
 `SqlCaptureInterceptor` (Database layer) exposes `IReadOnlyList<string> Commands`, `AnyCommandNames(text)` and `Clear()`. For the job paths (`NewBowlerSyncJob`, `UpdateBowlerSyncJob`, `BowlerWeeklySyncJob`, `SendBowlerAddressToSoftware`), add one test in each existing job test class. Pass `fixture.CreateDbContext(capture)` to `CreateJob(dbContext: …)` and assert the same, after seeding an SSN row for the bowler.
 
@@ -5546,7 +5549,7 @@ One commit per idea, in this order. Each commit holds its code and the tests for
    - Why: the schema alone, so a reviewer can check keys, cascade, constraints and the audit exclusion before any code writes to it. Cannot ship through `hotfix.yml`.
 
 8. **Guard SSN exposure in contracts and bowler queries**
-   - Tests only: `SsnExposureTests` (replaces `HashExposureTests.cs`, which is deleted), `BowlerSsnQueryIsolationTests`, `SensitiveDataLoggingTests`, and the SQL-capture additions to the existing `NewBowlerTests`, `UpdateBowlerTests`, `WeeklyLegacySyncTests` and `SendBowlerAddressToSoftwareTests` setups.
+   - Tests only: `SsnExposureTests` (replaces `HashExposureTests.cs`, which is deleted), `BowlerSsnQueryIsolationTests`, `SensitiveDataLoggingTests` (the production-options test only; the write-log test needs the store and lands in commit 10), and the SQL-capture additions to the existing `NewBowlerTests`, `UpdateBowlerTests`, `WeeklyLegacySyncTests` and `SendBowlerAddressToSoftwareTests` setups.
    - Why: once the table exists, prove that no response carries SSN data and that no existing bowler query reads the table, before any writer lands.
 
 9. **Add the SSN write audit event**
@@ -5557,7 +5560,7 @@ One commit per idea, in this order. Each commit holds its code and the tests for
 
 10. **Add the bowler SSN store**
     - `src/Neba.Api/Features/Bowlers/Domain/BowlerSsnStore.cs`, `src/Neba.Api/Features/Bowlers/Domain/BowlerSsnMatch.cs`, `src/Neba.Api/ApplicationConfiguration.cs`.
-    - Tests: `BowlerSsnStoreTests`, `BowlerSsnAccessTests`.
+    - Tests: `BowlerSsnStoreTests`, `BowlerSsnAccessTests`, and the write-log test in `SensitiveDataLoggingTests` (that class becomes an integration test then). `tests/Neba.Api.Tests/Encryption/SsnLeakAssertions.cs` lands here, not in commit 11, since both use it.
     - Why: the one door to the table, with the test that keeps it the only door.
 
 11. **Import SSNs from the Software**

@@ -747,6 +747,27 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
     }
 
     // Runs once, just before the context under test first reads from the website's database.
+    [Fact(DisplayName = "SyncAsync should never name bowler_ssns in its SQL")]
+    public async Task SyncAsync_ShouldNotNameSsnTable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var existing = BowlerFactory.Create(legacyId: 1);
+        _dbContext.Set<Bowler>().Add(existing);
+        _dbContext.Set<BowlerSsn>().Add(BowlerSsnFactory.Create(existing.Id));
+        await _dbContext.SaveChangesAsync(ct);
+        await InsertLegacyBowlerAsync(1, lastName: "Changed");
+        var capture = new SqlCaptureInterceptor();
+        await using var context = fixture.CreateDbContext(capture);
+
+        // Act
+        await CreateJob(dbContext: context).SyncAsync(1, ct);
+
+        // Assert
+        capture.Commands.ShouldNotBeEmpty();
+        capture.AnyCommandNames("bowler_ssns").ShouldBeFalse();
+    }
+
     private sealed class BeforeFirstReadInterceptor(Func<CancellationToken, Task> interfere) : DbCommandInterceptor
     {
         private bool _hasRun;

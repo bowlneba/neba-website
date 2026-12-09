@@ -273,6 +273,29 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<BowlerWeeklySyncJob>());
 
+    [Fact(DisplayName = "SyncAsync should never name bowler_ssns in its SQL")]
+    public async Task SyncAsync_ShouldNotNameSsnTable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var existing = BowlerFactory.Create(legacyId: 1);
+        _dbContext.Set<Bowler>().Add(existing);
+        _dbContext.Set<BowlerSsn>().Add(BowlerSsnFactory.Create(existing.Id));
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await InsertLegacyBowlerAsync(1, Since, lastName: "Changed");
+        await InsertLegacyBowlerAsync(2, Since);
+        var capture = new SqlCaptureInterceptor();
+        await using var context = fixture.CreateDbContext(capture);
+
+        // Act
+        await CreateJob(dbContext: context).SyncAsync(Since, ct);
+
+        // Assert
+        capture.Commands.ShouldNotBeEmpty();
+        capture.AnyCommandNames("bowler_ssns").ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "SyncAsync should only read bowlers updated at or after the since value")]
     public async Task SyncAsync_ShouldOnlyReadBowlersUpdatedAtOrAfterSince()
     {
