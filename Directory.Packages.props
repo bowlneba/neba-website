@@ -54,16 +54,16 @@
     <PackageVersion Include="FastEndpoints.AspVersioning" Version="9.0.0" />
     <PackageVersion Include="FastEndpoints.Swagger" Version="9.0.0" />
     <PackageVersion Include="Google.Apis.Auth" Version="1.79.0" />
-    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.78.0.4327" />
+    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.79.0.4344" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.Community.Dashboard.JobsInsights" Version="1.0.1" />
     <PackageVersion Include="Hangfire.Console" Version="1.4.3" />
     <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <PackageVersion Include="HtmlAgilityPack" Version="1.13.1" />
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.75" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.88" />
     <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
-    <PackageVersion Include="MailKit" Version="5.0.0" />
+    <PackageVersion Include="MailKit" Version="5.1.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <!-- MessagePack stays below 4.x: StreamJsonRpc (used by Aspire.Hosting) throws MissingMethodException
          against 4.0.0, and the build does not catch it. Revisit with the .NET 11 work (#132). -->
@@ -71,16 +71,16 @@
     <!-- Microsoft runtime-train packages (ASP.NET Core, EF Core, Microsoft.Extensions.*, System.Drawing.Common)
          stay on 10.x: the dotnet11 branch carries the 11.x versions. The exclusive upper bound also keeps
          `dotnet outdated` from suggesting 11.x, while still allowing 10.x updates. -->
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="[10.0.15,11.0.0)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="[10.0.15,11.0.0)" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="[10.0.15,11.0.0)" />
-    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="[10.0.15,11.0.0)" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="[10.0.15,11.0.0)" />
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="[10.0.15,11.0.0)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="[10.0.15,11.0.0)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="[10.0.15,11.0.0)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="[10.0.15,11.0.0)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="[10.0.15,11.0.0)" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="[10.11.1,11.0.0)" />
@@ -113,7 +113,7 @@
     <PackageVersion Include="Refit.HttpClientFactory" Version="18.1.0" />
     <PackageVersion Include="Refit.Testing" Version="18.1.0" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.4" />
     <PackageVersion Include="Scrutor.AspNetCore" Version="3.3.0" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.4" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
