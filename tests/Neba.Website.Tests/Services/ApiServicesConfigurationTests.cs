@@ -184,6 +184,26 @@ public sealed class ApiServicesConfigurationTests
         ApiServicesConfiguration.RefitSettings.MaxExceptionContentLength.ShouldBe(2048);
     }
 
+    [Fact(DisplayName = "Should strip Authorization header when redacting a transport error")]
+    public void ExceptionRedactor_ShouldStripAuthorizationHeader_WhenRequestFailsBeforeResponse()
+    {
+        // Arrange
+        using var requestMessage = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com/data");
+        requestMessage.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "secret-token");
+
+        var exception = new ApiRequestException(
+            requestMessage,
+            HttpMethod.Get,
+            ApiServicesConfiguration.RefitSettings,
+            new HttpRequestException("connection refused"));
+
+        // Act
+        ApiServicesConfiguration.RefitSettings.ExceptionRedactor!.Invoke(exception);
+
+        // Assert
+        exception.RequestMessage.Headers.Authorization.ShouldBeNull();
+    }
+
     private static async Task<ApiException> RedactAsync(string path, HttpStatusCode status, string mediaType)
     {
         using var requestMessage = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com" + path);
