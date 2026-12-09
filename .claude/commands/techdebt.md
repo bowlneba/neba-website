@@ -6,9 +6,10 @@ Scan the codebase for technical debt and architecture violations.
 
 ### Architecture Violations
 
-1. **Cross-domain references in Domain folders**
-   - Domain folders (Bowlers, Tournaments, BowlingCenters, Content) should NOT import from each other
-   - Search for: imports between domain folders in `src/Neba.Domain/`
+1. **Use cases depending on other use cases**
+   - A use-case folder must not depend on another feature's use-case code (a feature's `Domain` folder may be referenced)
+   - Search for: `using` of another feature's non-Domain namespace under `src/Neba.Api/Features/`
+   - `tests/Neba.Api.Tests/Architecture/FeatureBoundaryTests.cs` already enforces this; run it first
 
 2. **Commands not returning ErrorOr<T>**
    - All commands must return `ErrorOr<T>`, never throw for business rules

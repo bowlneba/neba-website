@@ -1,6 +1,9 @@
+using Audit.Hangfire;
+
 using Azure.Data.Tables;
 
 using Hangfire;
+using Hangfire.Common;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -128,7 +131,7 @@ public sealed class HangfireGlobalAuditFilterIntegrationTests(AppDbContextFixtur
         }
     }
 
-    [Fact(DisplayName = "The globally registered Hangfire audit filter writes an audit event without job arguments, for a job with no explicit attribute")]
+    [Fact(DisplayName = "The globally registered Hangfire audit filter writes an audit event without job arguments, for a job with no explicit attribute, after the dashboard actor filter")]
     public async Task Execute_ShouldProduceAuditEvent_ForJobWithNoExplicitAuditAttribute()
     {
         // Arrange
@@ -143,6 +146,15 @@ public sealed class HangfireGlobalAuditFilterIntegrationTests(AppDbContextFixtur
 
         var json = entity.GetString("Data") ?? string.Concat(entity.Keys.Select(k => entity[k]?.ToString()));
         json.ShouldNotContain(SecretArgument);
+
+        // The actor filter runs first, so the job's audit event carries the dashboard user. Checked here, not in
+        // its own test: Hangfire.Console can only be initialized once, so this class holds one test.
+        var filters = JobFilterProviders.Providers.GetFilters(Job.FromExpression(() => UnattributedTestJob.Run()))
+            .Select(filter => filter.Instance.GetType())
+            .ToList();
+        var actorFilter = filters.IndexOf(typeof(DashboardTriggerActorFilter));
+        actorFilter.ShouldBeGreaterThanOrEqualTo(0);
+        actorFilter.ShouldBeLessThan(filters.IndexOf(typeof(AuditJobExecutionFilterAttribute)));
     }
 
     private async Task<TableEntity?> WaitForEventAsync()

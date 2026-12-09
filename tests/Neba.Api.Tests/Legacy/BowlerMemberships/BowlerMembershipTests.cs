@@ -646,12 +646,58 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         _dbContext.ChangeTracker.Clear();
     }
 
-    private BowlerMembershipSyncJob CreateJob(FakeLogger<BowlerMembershipSyncJob>? logger = null, AppDbContext? dbContext = null) =>
+    private BowlerMembershipSyncJob CreateJob(
+        FakeLogger<BowlerMembershipSyncJob>? logger = null,
+        AppDbContext? dbContext = null,
+        Mock<IBackgroundJobClient>? jobs = null) =>
         new(
             dbContext ?? _dbContext,
             _legacyConnection,
+            (jobs ?? LegacyJobClientMocks.Accepting()).Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             logger ?? new FakeLogger<BowlerMembershipSyncJob>());
+
+    [Fact(DisplayName = "UpsertAsync should queue BowlerSsnSyncJob after it creates and saves a missing bowler")]
+    public async Task UpsertAsync_ShouldQueueSsnJobAfterSave_WhenItCreatesTheBowler()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyMembershipAsync(10, bowlerId: 1);
+        var savedAtQueueTime = new List<bool>();
+        var queued = new List<Job>();
+        var jobs = LegacyJobClientMocks.Accepting(queued, _ =>
+        {
+            using var check = fixture.CreateDbContext();
+            savedAtQueueTime.Add(check.Set<Bowler>().Any(b => b.LegacyId == 1));
+        });
+
+        // Act
+        await CreateJob(jobs: jobs).UpsertAsync(10, ct);
+
+        // Assert
+        var ssnJob = queued.ShouldHaveSingleItem();
+        ssnJob.Type.ShouldBe(typeof(BowlerSsnSyncJob));
+        ssnJob.Args[0].ShouldBe(1);
+        savedAtQueueTime.ShouldBe([true]);
+    }
+
+    [Fact(DisplayName = "UpsertAsync should not queue the SSN job when the bowler already exists")]
+    public async Task UpsertAsync_ShouldNotQueue_WhenBowlerExists()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyMembershipAsync(10, bowlerId: 1);
+        await SeedWebsiteBowlerAsync(1);
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+
+        // Act
+        await CreateJob(jobs: jobs).UpsertAsync(10, ct);
+
+        // Assert
+        jobs.Invocations.ShouldBeEmpty();
+    }
 
     private Task<List<BowlerMembership>> WebsiteMembershipsAsync()
         => _dbContext.Set<BowlerMembership>().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
@@ -917,7 +963,7 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         await InsertLegacyMembershipAsync(10);
         await CreateJob().UpsertAsync(10, ct);
         _dbContext.ChangeTracker.Clear();
-        var newBowlerJob = new NewBowlerSyncJob(_dbContext, _legacyConnection, new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object, new FakeLogger<NewBowlerSyncJob>());
+        var newBowlerJob = new NewBowlerSyncJob(_dbContext, _legacyConnection, LegacyJobClientMocks.Accepting().Object, new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object, new FakeLogger<NewBowlerSyncJob>());
 
         // Act
         await newBowlerJob.SyncAsync(1, ct);
@@ -934,7 +980,7 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         var ct = TestContext.Current.CancellationToken;
         await InsertLegacyBowlerAsync(1);
         await InsertLegacyMembershipAsync(10);
-        await new NewBowlerSyncJob(_dbContext, _legacyConnection, new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object, new FakeLogger<NewBowlerSyncJob>()).SyncAsync(1, ct);
+        await new NewBowlerSyncJob(_dbContext, _legacyConnection, LegacyJobClientMocks.Accepting().Object, new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object, new FakeLogger<NewBowlerSyncJob>()).SyncAsync(1, ct);
         _dbContext.ChangeTracker.Clear();
 
         // Act

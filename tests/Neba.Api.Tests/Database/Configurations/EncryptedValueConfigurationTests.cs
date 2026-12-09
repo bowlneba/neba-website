@@ -11,7 +11,8 @@ using Npgsql;
 
 namespace Neba.Api.Tests.Database.Configurations;
 
-// No production entity has an encrypted value yet, so these tests map their own.
+// These tests map their own entity so the helper is covered alone, including an optional value.
+// BowlerSsnConfigurationTests and BowlerSsnPersistenceTests cover the production mapping.
 [IntegrationTest]
 [Component("Encryption")]
 public sealed class EncryptedValueConfigurationTests : IAsyncLifetime
@@ -36,7 +37,7 @@ public sealed class EncryptedValueConfigurationTests : IAsyncLifetime
     private static EncryptedValue<BowlerPii> Secret(string value, string hash)
         => new(new Encrypted<BowlerPii>(value), new Hashed<BowlerPii>(hash));
 
-    [Fact(DisplayName = "The name should prefix the encrypted and hash columns, with a unique filtered index")]
+    [Fact(DisplayName = "The name should prefix the encrypted and hash columns, with a unique index whose nulls stay distinct")]
     public void HasEncryptedValue_ShouldMapColumnsAndIndex()
     {
         // Arrange
@@ -57,7 +58,8 @@ public sealed class EncryptedValueConfigurationTests : IAsyncLifetime
         hash.GetMaxLength().ShouldBe(44);
         index.IsUnique.ShouldBeTrue();
         index.Properties.ShouldHaveSingleItem().Name.ShouldBe("Hash");
-        index.GetFilter().ShouldBe("ssn_hash IS NOT NULL");
+        index.GetFilter().ShouldBeNull();
+        index.FindAnnotation("Npgsql:NullsDistinct")!.Value.ShouldBe(true);
         index.GetDatabaseName().ShouldBe("ix_people_ssn_hash");
     }
 

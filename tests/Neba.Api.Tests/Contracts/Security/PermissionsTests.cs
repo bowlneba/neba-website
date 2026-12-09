@@ -241,4 +241,30 @@ public sealed class PermissionsTests
         // Assert
         policyName.ShouldBe($"MfaPermission:{permission.Value}");
     }
+
+    [Fact(DisplayName = "TriggerBackgroundJobs should have the value BackgroundJobs.TriggerJobs and the name Trigger Background Jobs")]
+    public void TriggerBackgroundJobs_ShouldHaveExpectedValueAndName()
+    {
+        // Arrange
+        var permission = Permissions.TriggerBackgroundJobs;
+
+        // Act
+        var (value, name) = (permission.Value, permission.Name);
+
+        // Assert
+        value.ShouldBe("BackgroundJobs.TriggerJobs");
+        name.ShouldBe("Trigger Background Jobs");
+    }
+
+    [Fact(DisplayName = "Permissions.List should contain TriggerBackgroundJobs, which gives Admin the permission")]
+    public void PermissionsList_ShouldContainTriggerBackgroundJobs()
+    {
+        // Arrange
+
+        // Act
+        var permissions = Permissions.List;
+
+        // Assert
+        permissions.ShouldContain(Permissions.TriggerBackgroundJobs);
+    }
 }

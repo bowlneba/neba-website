@@ -4,6 +4,8 @@ using System.Globalization;
 
 using Dapper;
 
+using Hangfire;
+
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Caching;
@@ -22,6 +24,7 @@ namespace Neba.Api.Legacy.Sync;
 internal sealed class BowlerMembershipWeeklySyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
+    IBackgroundJobClient jobs,
     IFusionCache cache,
     IManualInterventionNotifier manualInterventionNotifier,
     ILogger<BowlerMembershipWeeklySyncJob> logger)
@@ -259,13 +262,16 @@ internal sealed class BowlerMembershipWeeklySyncJob(
     private async Task<UpsertCounts> UpsertAsync(List<LegacyBowlerMembershipRow> rows, CancellationToken ct)
     {
         var counts = new UpsertCounts();
-        var bowlerCreated = false;
+        var createdLegacyBowlerIds = new HashSet<int>();
 
         foreach (var chunk in rows.Chunk(SaveBatchSize))
         {
             foreach (var (row, outcome, created) in await SaveChunkAsync(chunk, ct))
             {
-                bowlerCreated |= created;
+                if (created)
+                {
+                    createdLegacyBowlerIds.Add(row.BowlerId);
+                }
 
                 switch (outcome)
                 {
@@ -285,9 +291,14 @@ internal sealed class BowlerMembershipWeeklySyncJob(
             }
         }
 
-        if (bowlerCreated)
+        if (createdLegacyBowlerIds.Count > 0)
         {
             await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
+        }
+
+        foreach (var legacyBowlerId in createdLegacyBowlerIds)
+        {
+            jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(legacyBowlerId, CancellationToken.None));
         }
 
         return counts;

@@ -313,4 +313,51 @@ public sealed class LegacyConfigurationTests
         // Assert — the strict mock throws on AddOrUpdate, so reaching here means nothing registered
         manager.Invocations.ShouldHaveSingleItem().Method.Name.ShouldBe(nameof(Hangfire.IRecurringJobManager.RemoveIfExists));
     }
+
+    [Fact(DisplayName = "UseLegacySsnBackfillJobs should register the dry-run and real backfill jobs, neither firing on its own")]
+    public void UseLegacySsnBackfillJobs_ShouldRegisterBothNeverFiring()
+    {
+        // Arrange
+        var registered = new List<(string Id, Hangfire.Common.Job Job, string Cron)>();
+        var manager = new Mock<Hangfire.IRecurringJobManager>(MockBehavior.Strict);
+        manager
+            .Setup(m => m.AddOrUpdate(It.IsAny<string>(), It.IsAny<Hangfire.Common.Job>(), It.IsAny<string>(), It.IsAny<Hangfire.RecurringJobOptions>()))
+            .Callback<string, Hangfire.Common.Job, string, Hangfire.RecurringJobOptions>((id, job, cron, _) => registered.Add((id, job, cron)));
+
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Legacy:ConnectionString"] = "data source=test;initial catalog=neba"
+        });
+        builder.Services.AddSingleton(manager.Object);
+        using var app = builder.Build();
+
+        // Act
+        app.UseLegacySsnBackfillJobs();
+
+        // Assert
+        registered.Select(r => r.Id).ShouldBe(["legacy-ssn-backfill-dry-run", "legacy-ssn-backfill"]);
+        registered.ShouldAllBe(r => r.Cron == Hangfire.Cron.Never());
+        registered.ShouldAllBe(r => r.Job.Type == typeof(Neba.Api.Legacy.Bowlers.BowlerSsnBackfillJob));
+        registered.Select(r => (bool)r.Job.Args[0]!).ShouldBe([true, false]);
+    }
+
+    [Fact(DisplayName = "UseLegacySsnBackfillJobs should remove both backfill jobs when the connection string is blank")]
+    public void UseLegacySsnBackfillJobs_ShouldRemoveBoth_WhenNoConnectionString()
+    {
+        // Arrange
+        var manager = new Mock<Hangfire.IRecurringJobManager>(MockBehavior.Strict);
+        manager.Setup(m => m.RemoveIfExists(Neba.Api.Legacy.Bowlers.BowlerSsnBackfillJob.DryRunRecurringJobId));
+        manager.Setup(m => m.RemoveIfExists(Neba.Api.Legacy.Bowlers.BowlerSsnBackfillJob.RecurringJobId));
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton(manager.Object);
+        using var app = builder.Build();
+
+        // Act
+        app.UseLegacySsnBackfillJobs();
+
+        // Assert: the strict mock throws on AddOrUpdate, so reaching here means nothing registered.
+        manager.Invocations.Count.ShouldBe(2);
+        manager.Invocations.ShouldAllBe(i => i.Method.Name == nameof(Hangfire.IRecurringJobManager.RemoveIfExists));
+    }
 }

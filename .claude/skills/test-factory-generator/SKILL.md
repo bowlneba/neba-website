@@ -26,8 +26,7 @@ The factory goes in `tests/Neba.TestFactory/` under a subfolder matching the dom
 
 | Source assembly              | Factory subfolder         |
 |------------------------------|---------------------------|
-| `Neba.Domain.<Area>`         | `<Area>/`                 |
-| `Neba.Application.<Area>`    | `<Area>/`                 |
+| `Neba.Api.Features.<Area>`   | `<Area>/`                 |
 | `Neba.Api.Contracts.<Area>`  | `<Area>/`                 |
 | `Neba.Website.Server.<Area>` | `<Area>/`                 |
 
@@ -50,7 +49,7 @@ Check whether the subfolder already exists and whether a factory for this type a
 using Bogus;
 
 using <SourceTypeNamespace>;
-// Add any other domain namespaces needed (e.g., Neba.Domain.Bowlers for BowlerId)
+// Add any other domain namespaces needed (e.g., Neba.Api.Features.Bowlers.Domain for BowlerId)
 
 namespace Neba.TestFactory.<Area>;
 

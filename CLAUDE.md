@@ -4,8 +4,7 @@ Before implementing or reviewing code, read `.github/instructions/pull-request-r
 
 For detailed architectural context:
 
-- Backend: `docs/architecture/backend.md` (or wherever you put ARCHITECTURE.md)
-- Blazor: `docs/architecture/blazor.md`
+- Backend: `docs/architecture/backend.md`- Blazor: `docs/architecture/blazor.md`
 
 ## Self-Maintenance
 

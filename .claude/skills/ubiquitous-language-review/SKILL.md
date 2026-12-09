@@ -13,7 +13,7 @@ Audit the alignment between `docs/ubiquitous-language.md` and the XML documentat
 git diff main...HEAD --name-only
 ```
 
-Collect every `src/Neba.Domain/**/*.cs` file that appears in the diff — these are **priority files** reviewed first. After reviewing priority files, extend the scan to all domain types.
+Collect every `src/Neba.Api/Features/*/Domain/**/*.cs` and `src/Neba.Api/Domain/**/*.cs` file that appears in the diff — these are **priority files** reviewed first. After reviewing priority files, extend the scan to all domain types.
 
 ### 2. Load the Ubiquitous Language
 
@@ -27,7 +27,7 @@ Build a lookup: `TypeName → { definition, properties[] }`.
 
 ### 3. Scan domain types
 
-Glob `src/Neba.Domain/**/*.cs`. For each file, identify:
+Glob `src/Neba.Api/Features/*/Domain/**/*.cs` and `src/Neba.Api/Domain/**/*.cs`. For each file, identify:
 
 - **Type declarations**: `class`, `record`, `record struct`, `struct`, `enum` — capture name, kind (aggregate root / entity / value object / SmartEnum / strongly-typed ID), and any existing `<summary>` comment
 - **Property declarations**: on each type, capture name and existing `<summary>` comment
@@ -38,7 +38,7 @@ Glob `src/Neba.Domain/**/*.cs`. For each file, identify:
 - Inherits `SmartEnum` or `SmartFlagEnum` → SmartEnum
 - Has `[StronglyTypedId]` attribute → strongly-typed ID
 - `sealed record` or `readonly record struct` that is not an aggregate → value object
-- All others in `Neba.Domain` → entity or domain concept
+- All others in a `Domain` namespace → entity or domain concept
 
 ### 4-6. Cross-reference
 

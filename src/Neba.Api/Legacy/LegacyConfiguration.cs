@@ -45,6 +45,7 @@ internal static class LegacyConfiguration
                 .ValidateOnStart();
 
             builder.Services.AddSingleton<LegacyDecryptor>();
+            builder.Services.AddScoped<LegacyBowlerSsnImport>();
             builder.Services.AddSingleton<LegacyWriteConnectionFactory>();
             builder.Services.AddSingleton<ISoftwareAddressWriteBack, LegacySoftwareAddressWriteBack>();
 
@@ -113,6 +114,34 @@ internal static class LegacyConfiguration
                 job => job.RunAsync(),
                 WeeklyLegacySync.Cron,
                 new RecurringJobOptions { TimeZone = LegacyTimeZones.Eastern });
+        }
+
+        /// <summary>
+        /// Registers the SSN backfill for staff to start from the dashboard; it never fires on its own. Kept apart
+        /// from <see cref="UseLegacyWeeklySync"/> so that method's tests are unchanged.
+        /// </summary>
+        public void UseLegacySsnBackfillJobs()
+        {
+            using var scope = app.Services.CreateScope();
+            var recurringJobs = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+
+            // Same gate as the weekly sync: with no Software database it could only fail.
+            if (!HasConnectionString(app.Configuration))
+            {
+                recurringJobs.RemoveIfExists(BowlerSsnBackfillJob.DryRunRecurringJobId);
+                recurringJobs.RemoveIfExists(BowlerSsnBackfillJob.RecurringJobId);
+                return;
+            }
+
+            recurringJobs.AddOrUpdate<BowlerSsnBackfillJob>(
+                BowlerSsnBackfillJob.DryRunRecurringJobId,
+                job => job.RunAsync(true, CancellationToken.None),
+                Cron.Never());
+
+            recurringJobs.AddOrUpdate<BowlerSsnBackfillJob>(
+                BowlerSsnBackfillJob.RecurringJobId,
+                job => job.RunAsync(false, CancellationToken.None),
+                Cron.Never());
         }
     }
 

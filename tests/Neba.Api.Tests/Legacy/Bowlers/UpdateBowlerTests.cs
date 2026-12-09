@@ -511,13 +511,129 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
     private UpdateBowlerSyncJob CreateJob(
         FakeLogger<UpdateBowlerSyncJob>? logger = null,
         Mock<IManualInterventionNotifier>? notifier = null,
-        AppDbContext? dbContext = null) =>
+        AppDbContext? dbContext = null,
+        Mock<IBackgroundJobClient>? jobs = null) =>
         new(
             dbContext ?? _dbContext,
             _legacyConnection,
+            (jobs ?? LegacyJobClientMocks.Accepting()).Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<UpdateBowlerSyncJob>());
+
+    [Fact(DisplayName = "SyncAsync should queue BowlerSsnSyncJob after saving a changed bowler")]
+    public async Task SyncAsync_ShouldQueueSsnJobAfterSave_WhenBowlerChanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, name: NameFactory.Create(lastName: "Jones"));
+        await InsertLegacyBowlerAsync(1, lastName: "Smith");
+        var lastNameAtQueueTime = new List<string>();
+        var queued = new List<Job>();
+        var jobs = LegacyJobClientMocks.Accepting(queued, _ =>
+        {
+            using var check = fixture.CreateDbContext();
+            lastNameAtQueueTime.Add(check.Set<Bowler>().AsNoTracking().Single(b => b.LegacyId == 1).Name.LastName);
+        });
+
+        // Act
+        await CreateJob(jobs: jobs).SyncAsync(1, ct);
+
+        // Assert
+        var ssnJob = queued.ShouldHaveSingleItem();
+        ssnJob.Type.ShouldBe(typeof(BowlerSsnSyncJob));
+        ssnJob.Args[0].ShouldBe(1);
+        lastNameAtQueueTime.ShouldBe(["Smith"]);
+    }
+
+    [Fact(DisplayName = "SyncAsync should queue BowlerSsnSyncJob when nothing on the bowler changed, since only the SSN may have")]
+    public async Task SyncAsync_ShouldQueueSsnJob_WhenUnchanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1);
+        await InsertLegacyBowlerAsync(1);
+        await CreateJob().SyncAsync(1, ct); // The first run brings the bowler level with the Software.
+        _dbContext.ChangeTracker.Clear();
+        var queued = new List<Job>();
+
+        // Act
+        await CreateJob(jobs: LegacyJobClientMocks.Accepting(queued)).SyncAsync(1, ct);
+
+        // Assert
+        queued.ShouldHaveSingleItem().Type.ShouldBe(typeof(BowlerSsnSyncJob));
+    }
+
+    [Fact(DisplayName = "SyncAsync should queue BowlerSsnSyncJob after creating a bowler the website did not have")]
+    public async Task SyncAsync_ShouldQueueSsnJob_WhenFallbackCreates()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1);
+        var savedAtQueueTime = new List<bool>();
+        var queued = new List<Job>();
+        var jobs = LegacyJobClientMocks.Accepting(queued, _ =>
+        {
+            using var check = fixture.CreateDbContext();
+            savedAtQueueTime.Add(check.Set<Bowler>().Any(b => b.LegacyId == 1));
+        });
+
+        // Act
+        await CreateJob(jobs: jobs).SyncAsync(1, ct);
+
+        // Assert
+        queued.ShouldHaveSingleItem().Type.ShouldBe(typeof(BowlerSsnSyncJob));
+        savedAtQueueTime.ShouldBe([true]);
+    }
+
+    [Fact(DisplayName = "SyncAsync should queue BowlerSsnSyncJob when the legacy name is rejected but the website has the bowler")]
+    public async Task SyncAsync_ShouldQueueSsnJob_WhenNameRejected()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1);
+        await InsertLegacyBowlerAsync(1, firstName: string.Empty);
+        var queued = new List<Job>();
+
+        // Act
+        await CreateJob(jobs: LegacyJobClientMocks.Accepting(queued)).SyncAsync(1, ct);
+
+        // Assert
+        queued.ShouldHaveSingleItem().Type.ShouldBe(typeof(BowlerSsnSyncJob));
+    }
+
+    [Fact(DisplayName = "SyncAsync should not queue the SSN job when the legacy id is not found")]
+    public async Task SyncAsync_ShouldNotQueue_WhenRowMissing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+
+        // Act
+        await CreateJob(jobs: jobs).SyncAsync(999, ct);
+
+        // Assert
+        jobs.Invocations.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SyncAsync should not queue the SSN job when the save throws")]
+    public async Task SyncAsync_ShouldNotQueue_WhenSaveThrows()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedExistingBowlerAsync(1, name: NameFactory.Create(lastName: "Jones"));
+        await InsertLegacyBowlerAsync(1, lastName: "Smith");
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+        await using var failing = fixture.CreateDbContext(new ThrowingSaveInterceptor());
+        var job = CreateJob(dbContext: failing, jobs: jobs);
+
+        // Act
+        var act = () => job.SyncAsync(1, ct);
+
+        // Assert
+        await act.ShouldThrowAsync<DbUpdateException>();
+        jobs.Invocations.ShouldBeEmpty();
+    }
 
     [Fact(DisplayName = "SyncAsync should not persist anything and should log a warning when the legacy id is not found")]
     public async Task SyncAsync_ShouldNotPersistAnythingAndShouldLogWarning_WhenLegacyIdIsNotFound()
@@ -747,6 +863,27 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
     }
 
     // Runs once, just before the context under test first reads from the website's database.
+    [Fact(DisplayName = "SyncAsync should never name bowler_ssns in its SQL")]
+    public async Task SyncAsync_ShouldNotNameSsnTable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var existing = BowlerFactory.Create(legacyId: 1);
+        _dbContext.Set<Bowler>().Add(existing);
+        _dbContext.Set<BowlerSsn>().Add(BowlerSsnFactory.Create(existing.Id));
+        await _dbContext.SaveChangesAsync(ct);
+        await InsertLegacyBowlerAsync(1, lastName: "Changed");
+        var capture = new SqlCaptureInterceptor();
+        await using var context = fixture.CreateDbContext(capture);
+
+        // Act
+        await CreateJob(dbContext: context).SyncAsync(1, ct);
+
+        // Assert
+        capture.Commands.ShouldNotBeEmpty();
+        capture.AnyCommandNames("bowler_ssns").ShouldBeFalse();
+    }
+
     private sealed class BeforeFirstReadInterceptor(Func<CancellationToken, Task> interfere) : DbCommandInterceptor
     {
         private bool _hasRun;

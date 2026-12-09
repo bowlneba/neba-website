@@ -6,22 +6,31 @@ using FastEndpoints;
 using Neba.Api.Contracts;
 using Neba.Api.Database;
 using Neba.Api.Encryption;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Architecture;
 
-/// <summary>
-/// An SSN hash must never leave the API.
-/// </summary>
+/// <summary>An SSN, its ciphertext or its hash must never leave the API.</summary>
 [UnitTest]
 [Component("Architecture")]
-public sealed partial class HashExposureTests
+public sealed partial class SsnExposureTests
 {
-    [GeneratedRegex("(ssn|socialsecurity).*hash|hash.*(ssn|socialsecurity)", RegexOptions.IgnoreCase)]
-    private static partial Regex SsnHashName();
+    // PascalCase words, so "ClassName" does not match but "Ssn", "SsnHash", "HashOfSsn" and "HasSsnOnFile" do.
+    [GeneratedRegex(@"(?:^|(?<=[a-z0-9]))(?:Ssn|SSN|SocialSecurity|TaxId|TaxID)(?=$|[A-Z0-9_])")]
+    private static partial Regex SsnName();
+
+    private static readonly Type[] SecretTypeDefinitions = [typeof(Encrypted<>), typeof(Hashed<>), typeof(EncryptedValue<>)];
+
+    // (declaring type, property) pairs allowed to match. Empty; the future "SSN on file" flag will need an entry.
+    private static readonly (Type Type, string Property)[] Allowed = [];
+
+    private static bool IsSecretType(Type type)
+        => type == typeof(BowlerSsn)
+            || (type.IsGenericType && SecretTypeDefinitions.Contains(type.GetGenericTypeDefinition()));
 
     // The given types and everything reachable from their public properties.
-    private static List<string> FindHashProperties(IEnumerable<Type> roots)
+    private static List<string> FindExposures(IEnumerable<Type> roots)
     {
         var offenders = new List<string>();
         var seen = new HashSet<Type>();
@@ -52,11 +61,9 @@ public sealed partial class HashExposureTests
             foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public))
             {
                 var propertyType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-                var isHashType = propertyType.IsGenericType
-                    && (propertyType.GetGenericTypeDefinition() == typeof(Hashed<>)
-                        || propertyType.GetGenericTypeDefinition() == typeof(EncryptedValue<>));
 
-                if (isHashType || SsnHashName().IsMatch(property.Name))
+                if ((IsSecretType(propertyType) || SsnName().IsMatch(property.Name))
+                    && !Allowed.Contains((type, property.Name)))
                 {
                     offenders.Add($"{type.FullName}.{property.Name}");
                 }
@@ -92,50 +99,50 @@ public sealed partial class HashExposureTests
         }
     }
 
-    [Fact(DisplayName = "No contract type should have an SSN hash property")]
-    public void Contracts_ShouldNotExposeAnSsnHash()
+    [Fact(DisplayName = "No contract type should carry an SSN, its ciphertext or its hash")]
+    public void Contracts_ShouldNotExposeAnSsn()
     {
         // Arrange
         var types = typeof(CollectionResponse<>).Assembly.GetTypes();
 
         // Act
-        var offenders = FindHashProperties(types);
+        var offenders = FindExposures(types);
 
         // Assert
         offenders.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "No endpoint response should have an SSN hash property")]
-    public void EndpointResponses_ShouldNotExposeAnSsnHash()
+    [Fact(DisplayName = "No endpoint response should carry an SSN, its ciphertext or its hash")]
+    public void EndpointResponses_ShouldNotExposeAnSsn()
     {
         // Arrange
         var types = EndpointResponseTypes().ToList();
 
         // Act
-        var offenders = FindHashProperties(types);
+        var offenders = FindExposures(types);
 
         // Assert
         types.ShouldNotBeEmpty();
         offenders.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "The check should catch a hash property by type or by name, however deeply nested")]
-    public void FindHashProperties_ShouldReportOffenders()
+    [Fact(DisplayName = "The check should catch an SSN by type or by name however deeply nested, and ignore look-alike names")]
+    public void FindExposures_ShouldReportOffenders()
     {
         // Arrange
         Type[] types = [typeof(Outer)];
 
         // Act
-        var offenders = FindHashProperties(types);
+        var offenders = FindExposures(types);
 
         // Assert
-        offenders.Count.ShouldBe(3);
-        offenders.ShouldContain(o => o.EndsWith(".Fingerprint", StringComparison.Ordinal));
-        offenders.ShouldContain(o => o.EndsWith(".SsnHash", StringComparison.Ordinal));
-        offenders.ShouldContain(o => o.EndsWith(".Sealed", StringComparison.Ordinal));
+        // "Ssn" twice: Inner.Ssn, and BowlerSsn.Ssn reached through Row.
+        offenders.Select(o => o[(o.LastIndexOf('.') + 1)..]).ShouldBe(
+            ["Fingerprint", "Sealed", "Cipher", "Row", "Ssn", "Ssn", "SsnHash", "HashOfSsn", "TaxId", "HasSsnOnFile"],
+            ignoreOrder: true);
     }
 
-    // Properties here are public so the check, which reads public properties, can see them.
+    // Public properties, so the check (which reads public properties) can see them.
     internal sealed class Outer
     {
         public IReadOnlyCollection<Inner> Items { get; init; } = [];
@@ -147,6 +154,20 @@ public sealed partial class HashExposureTests
 
         public EncryptedValue<BowlerPii>? Sealed { get; init; }
 
+        public Encrypted<BowlerPii>? Cipher { get; init; }
+
+        public BowlerSsn? Row { get; init; }
+
+        public string? Ssn { get; init; }
+
         public string? SsnHash { get; init; }
+
+        public string? HashOfSsn { get; init; }
+
+        public string? TaxId { get; init; }
+
+        public bool HasSsnOnFile { get; init; }
+
+        public string? ClassName { get; init; }
     }
 }

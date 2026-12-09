@@ -104,7 +104,9 @@ public static class InfrastructureConfiguration
             app.UseUploadCleanupJob();
             app.UseSeasonRolloverJob();
             app.UseSeriesRemoveMakeOfficialJob();
+            app.UseEncryptionSelfCheckJob();
             app.UseLegacyWeeklySync();
+            app.UseLegacySsnBackfillJobs();
             app.UseApiAuditMiddleware();
 
             return app;

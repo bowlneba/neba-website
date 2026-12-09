@@ -273,9 +273,15 @@ public sealed class Permissions
     #region Background Jobs
 
     /// <summary>
-    /// Permission to view and manage the background jobs dashboard.
+    /// Permission to view the background jobs dashboard. Held by Admin, Webmaster, Manager and Tournament Director.
     /// </summary>
     public static readonly Permissions ViewBackgroundJobsDashboard = new("BackgroundJobs.ViewDashboard", "View Background Jobs Dashboard");
+
+    /// <summary>
+    /// Permission to trigger, requeue and delete jobs on the background jobs dashboard. Opening the dashboard still
+    /// needs <see cref="ViewBackgroundJobsDashboard"/>. Held by Admin and Webmaster.
+    /// </summary>
+    public static readonly Permissions TriggerBackgroundJobs = new("BackgroundJobs.TriggerJobs", "Trigger Background Jobs");
 
     #endregion
 

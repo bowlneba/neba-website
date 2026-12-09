@@ -8,6 +8,7 @@ using Audit.Hangfire;
 using Hangfire;
 using Hangfire.Community.Dashboard.JobsInsights;
 using Hangfire.Console;
+using Hangfire.Dashboard;
 using Hangfire.PostgreSql;
 
 using Microsoft.Extensions.Options;
@@ -23,6 +24,9 @@ namespace Neba.Api.BackgroundJobs;
 internal static class BackgroundJobsConfiguration
 {
     internal const string JobAuditTableName = "JobAuditEvents";
+
+    /// <summary>Where the dashboard is mapped. <see cref="DashboardTriggerActorFilter"/> reads it too.</summary>
+    internal const string DashboardPath = "/background-jobs";
 
     /// <summary>
     /// Builds the data provider that stores Hangfire job audit events in Azure Table Storage.
@@ -73,6 +77,8 @@ internal static class BackgroundJobsConfiguration
                 return settings;
             });
 
+            // DashboardTriggerActorFilter reads the current request.
+            services.AddHttpContextAccessor();
             services.AddHangfireInfrastructure(configuration);
 
             services.AddSingleton<ILoggerProvider, HangfireConsoleLoggerProvider>();
@@ -126,6 +132,8 @@ internal static class BackgroundJobsConfiguration
                     .UseFilter(new HangfireConsoleServerFilter())
                     .UseFilter(new DiscordJobFailureFilter(serviceProvider.GetRequiredService<IDiscordNotifier>()))
                     .UseFilter(new CorrelationIdJobFilter())
+                    // Before the audit filter, so the job's own audit event carries the dashboard user.
+                    .UseFilter(new DashboardTriggerActorFilter(serviceProvider.GetRequiredService<IHttpContextAccessor>()))
                     .UseConsole()
                     .AddAuditJobExecutionFilter(config => config
                         .EventType("Job:{type}.{method}")
@@ -190,7 +198,7 @@ internal static class BackgroundJobsConfiguration
             {
                 var websiteSettings = app.Services.GetService<WebsiteSettings>();
 
-                app.UseHangfireDashboard("/background-jobs", new DashboardOptions
+                app.UseHangfireDashboard(DashboardPath, new DashboardOptions
                 {
                     // "Back to site" link: point at the website, not the API. Tests that remove
                     // security services leave this unset, which keeps Hangfire's default ("/").
@@ -199,7 +207,8 @@ internal static class BackgroundJobsConfiguration
                     DashboardTitle = "Background Jobs - API",
                     StatsPollingInterval = 5000,
                     DisplayStorageConnectionString = false,
-                    IsReadOnlyFunc = _ => false
+                    // Viewing needs ViewDashboard (the Authorization filter); triggering, requeueing and deleting need TriggerJobs.
+                    IsReadOnlyFunc = context => !HangfireApiDashboardAuthorizationFilter.CanTrigger(context.GetHttpContext().User)
                 });
             }
         }

@@ -16,8 +16,8 @@ namespace Neba.Api.Database.Configurations;
 /// </remarks>
 internal static class EncryptedValueConfiguration
 {
-    // Base64 of an HMAC-SHA256.
-    private const int HashLength = 44;
+    // Base64 of an HMAC-SHA256. Internal so a table's check constraint can use it.
+    internal const int HashLength = 44;
 
     extension<T>(EntityTypeBuilder<T> builder)
         where T : class
@@ -56,15 +56,14 @@ internal static class EncryptedValueConfiguration
         where TKey : IEncryptionKey
     {
         /// <summary>
-        /// Adds a unique index on the hash, over rows that have one.
+        /// Adds a unique index on the hash. NULLs stay distinct, so a nullable owner's rows without a value never clash; a
+        /// NOT NULL hash column (as in <c>bowler_ssns</c>) makes this a no-op that the migration already records.
         /// </summary>
         public OwnedNavigationBuilder<TOwner, EncryptedValue<TKey>> HasUniqueHash()
         {
-            var column = builder.Property(v => v.Hash).Metadata.GetColumnName();
-
             builder.HasIndex(v => v.Hash)
                 .IsUnique()
-                .HasFilter($"{column} IS NOT NULL");
+                .AreNullsDistinct();
 
             return builder;
         }

@@ -19,6 +19,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.BowlerMemberships;
+using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Legacy.Sync;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
@@ -224,10 +225,55 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
             .OrderBy(id => id)
             .ToListAsync(TestContext.Current.CancellationToken);
 
+    [Fact(DisplayName = "SyncAsync should queue BowlerSsnSyncJob for each bowler it creates, after the save")]
+    public async Task SyncAsync_ShouldQueueSsnJobPerCreatedBowler()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyBowlerAsync(2);
+        await InsertLegacyMembershipAsync(10, Since.AddDays(1), bowlerId: 1);
+        await InsertLegacyMembershipAsync(11, Since.AddDays(1), bowlerId: 2);
+        var savedAtQueueTime = new List<bool>();
+        var queued = new List<Job>();
+        var jobs = LegacyJobClientMocks.Accepting(queued, job =>
+        {
+            using var check = fixture.CreateDbContext();
+            var legacyId = (int)job.Args[0]!;
+            savedAtQueueTime.Add(check.Set<Bowler>().Any(b => b.LegacyId == legacyId));
+        });
+
+        // Act
+        await CreateJob(jobs: jobs).SyncAsync(Since, ct);
+
+        // Assert
+        queued.ShouldAllBe(job => job.Type == typeof(BowlerSsnSyncJob));
+        queued.Select(job => (int)job.Args[0]!).ShouldBe([1, 2], ignoreOrder: true);
+        savedAtQueueTime.ShouldBe([true, true]);
+    }
+
+    [Fact(DisplayName = "SyncAsync should not queue the SSN job for a bowler that already exists")]
+    public async Task SyncAsync_ShouldNotQueue_WhenBowlerExists()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyMembershipAsync(10, Since.AddDays(1), bowlerId: 1);
+        await SeedWebsiteBowlerAsync(1);
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+
+        // Act
+        await CreateJob(jobs: jobs).SyncAsync(Since, ct);
+
+        // Assert
+        jobs.Invocations.ShouldBeEmpty();
+    }
+
     private BowlerMembershipWeeklySyncJob CreateJob(
         FakeLogger<BowlerMembershipWeeklySyncJob>? logger = null,
         List<DiscordAlert>? alerts = null,
-        AppDbContext? dbContext = null)
+        AppDbContext? dbContext = null,
+        Mock<IBackgroundJobClient>? jobs = null)
     {
         var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
         notifier
@@ -238,6 +284,7 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
         return new BowlerMembershipWeeklySyncJob(
             dbContext ?? _dbContext,
             _legacyConnection,
+            (jobs ?? LegacyJobClientMocks.Accepting()).Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             notifier.Object,
             logger ?? new FakeLogger<BowlerMembershipWeeklySyncJob>());

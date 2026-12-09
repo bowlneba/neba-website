@@ -7,7 +7,7 @@ using Neba.Api.Legacy.Bowlers;
 namespace Neba.TestFactory.Legacy;
 
 // The slice of the Software's Bowlers table the write-back, grants and round-trip tests need: the weekly sync's
-// columns plus the coordinates, the verified mark and a stand-in for the SSN.
+// columns plus the coordinates, the verified mark and the SSN.
 internal static class LegacySoftwareBowlersTable
 {
     public const string SsnColumn = "SSN";
@@ -55,18 +55,21 @@ internal static class LegacySoftwareBowlersTable
     }
 
     // Defaults to an unverified row with no coordinates, holding the factory's default address.
+    // ssn is the Software's ciphertext (LegacySsnSamples). Null leaves the column empty, as for most bowlers.
     public static async Task InsertAsync(
         SqlConnection connection,
         int id = LegacyBowlerRowFactory.ValidId,
         LegacySoftwareAddressRow? address = null,
-        DateTime? updatedAt = null)
+        DateTime? updatedAt = null,
+        string? ssn = null)
     {
         await using (var insert = connection.CreateCommand())
         {
             insert.CommandText = """
                 INSERT INTO Bowlers (Id, FirstName, LastName, Gender, SSN, Audit_UpdatedTimestamp)
-                VALUES (@Id, @FirstName, @LastName, 0, N'not-a-real-ssn', @UpdatedAt)
+                VALUES (@Id, @FirstName, @LastName, 0, @Ssn, @UpdatedAt)
                 """;
+            insert.Parameters.AddWithValue("@Ssn", (object?)ssn ?? DBNull.Value);
             insert.Parameters.AddWithValue("@Id", id);
             insert.Parameters.AddWithValue("@FirstName", LegacyBowlerRowFactory.ValidFirstName);
             insert.Parameters.AddWithValue("@LastName", LegacyBowlerRowFactory.ValidLastName);

@@ -97,6 +97,32 @@ public sealed class WeeklyLegacySyncJobTests
         bowlerJob.Args[0].ShouldBe(now.UtcDateTime.AddDays(-8));
     }
 
+    [Fact(DisplayName = "RunAsync should schedule the SSN step 30 minutes later with the same since value")]
+    public async Task RunAsync_ShouldScheduleSsnStep()
+    {
+        // Arrange
+        var now = new DateTimeOffset(2026, 10, 19, 12, 0, 0, TimeSpan.Zero);
+        var captured = new List<(Job Job, IState State)>();
+        var jobs = new Mock<IBackgroundJobClient>(MockBehavior.Strict);
+        jobs
+            .Setup(j => j.Create(It.IsAny<Job>(), It.IsAny<IState>()))
+            .Callback<Job, IState>((queued, state) => captured.Add((queued, state)))
+            .Returns("job-1");
+        var job = new WeeklyLegacySyncJob(jobs.Object, new FakeTimeProvider(now), new FakeLogger<WeeklyLegacySyncJob>());
+
+        // Act
+        await job.RunAsync();
+
+        // Assert
+        var ssnStep = captured.Single(c => c.Job.Type == typeof(BowlerSsnWeeklySyncJob));
+        ssnStep.Job.Method.Name.ShouldBe(nameof(BowlerSsnWeeklySyncJob.SyncAsync));
+        ssnStep.Job.Args[0].ShouldBe(now.UtcDateTime.AddDays(-8));
+        var delay = ssnStep.State.ShouldBeOfType<ScheduledState>().EnqueueAt - DateTime.UtcNow;
+        delay.ShouldBeGreaterThan(TimeSpan.FromMinutes(29));
+        delay.ShouldBeLessThanOrEqualTo(BowlerSsnWeeklySyncJob.StartDelay);
+        BowlerSsnWeeklySyncJob.StartDelay.ShouldBe(TimeSpan.FromMinutes(30));
+    }
+
     [Fact(DisplayName = "RunAsync should log the failure and not throw when a table cannot be enqueued")]
     public async Task RunAsync_ShouldLogAndNotThrow_WhenEnqueueFails()
     {
@@ -272,6 +298,29 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<BowlerWeeklySyncJob>());
+
+    [Fact(DisplayName = "SyncAsync should never name bowler_ssns in its SQL")]
+    public async Task SyncAsync_ShouldNotNameSsnTable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var existing = BowlerFactory.Create(legacyId: 1);
+        _dbContext.Set<Bowler>().Add(existing);
+        _dbContext.Set<BowlerSsn>().Add(BowlerSsnFactory.Create(existing.Id));
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await InsertLegacyBowlerAsync(1, Since, lastName: "Changed");
+        await InsertLegacyBowlerAsync(2, Since);
+        var capture = new SqlCaptureInterceptor();
+        await using var context = fixture.CreateDbContext(capture);
+
+        // Act
+        await CreateJob(dbContext: context).SyncAsync(Since, ct);
+
+        // Assert
+        capture.Commands.ShouldNotBeEmpty();
+        capture.AnyCommandNames("bowler_ssns").ShouldBeFalse();
+    }
 
     [Fact(DisplayName = "SyncAsync should only read bowlers updated at or after the since value")]
     public async Task SyncAsync_ShouldOnlyReadBowlersUpdatedAtOrAfterSince()

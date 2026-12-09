@@ -175,6 +175,29 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
         ShouldLogNoAddress();
     }
 
+    [Fact(DisplayName = "Sending an address should never name bowler_ssns in its SQL")]
+    public async Task HandleAsync_ShouldNotNameSsnTable()
+    {
+        // Arrange
+        var id = await SeedBowlerAsync();
+        await using (var seed = fixture.CreateDbContext())
+        {
+            seed.Set<BowlerSsn>().Add(BowlerSsnFactory.Create(id));
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await InsertSoftwareRowAsync();
+        var capture = new SqlCaptureInterceptor();
+        await using var db = fixture.CreateDbContext(capture);
+
+        // Act
+        await RunAsync(id, db);
+
+        // Assert
+        capture.Commands.ShouldNotBeEmpty();
+        capture.AnyCommandNames("bowler_ssns").ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "The job's saves should be made under the legacy actor")]
     public async Task HandleAsync_ShouldSaveUnderLegacyActor()
     {

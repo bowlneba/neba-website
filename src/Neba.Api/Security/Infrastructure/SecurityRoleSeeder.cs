@@ -47,6 +47,7 @@ internal static class SecurityRoleSeeder
             Permissions.ManageFinale,
 
             Permissions.ViewBackgroundJobsDashboard,
+            Permissions.TriggerBackgroundJobs,
 
             Permissions.RefreshDocument,
 
@@ -84,7 +85,9 @@ internal static class SecurityRoleSeeder
             Permissions.ViewBowlerAddresses,
             Permissions.VerifyBowlerAddresses,
             Permissions.ViewBowlingCenters,
-            Permissions.VerifyBowlingCenterAddress
+            Permissions.VerifyBowlingCenterAddress,
+
+            Permissions.ViewBackgroundJobsDashboard
         ],
 
         [Roles.TournamentDirector] =
@@ -99,7 +102,9 @@ internal static class SecurityRoleSeeder
             Permissions.ManageFinale,
 
             Permissions.ViewBowlerAddresses,
-            Permissions.VerifyBowlerAddresses
+            Permissions.VerifyBowlerAddresses,
+
+            Permissions.ViewBackgroundJobsDashboard
         ],
 
         [Roles.Journalist] =

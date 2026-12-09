@@ -5,6 +5,8 @@ using Dapper;
 
 using ErrorOr;
 
+using Hangfire;
+
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Caching;
@@ -119,6 +121,7 @@ internal static class LegacyBowlerMembershipSync
 internal sealed class BowlerMembershipSyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
+    IBackgroundJobClient jobs,
     IFusionCache cache,
     ILogger<BowlerMembershipSyncJob> logger)
 {
@@ -217,6 +220,7 @@ internal sealed class BowlerMembershipSyncJob(
         if (bowlerCreated)
         {
             await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
+            jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(row.BowlerId, CancellationToken.None));
         }
     }
 

@@ -49,13 +49,10 @@ Run the same commands as CI:
 dotnet build
 
 # Unit tests
-dotnet test tests/Neba.Domain.Tests
-dotnet test tests/Neba.Application.Tests
-dotnet test tests/Neba.Website.Tests
+dotnet test --filter-trait "Category=Unit"
 
 # Integration tests (requires Docker)
-dotnet test tests/Neba.Infrastructure.Tests
-dotnet test tests/Neba.Api.Tests
+dotnet test --filter-trait "Category=Integration"
 
 # E2E tests
 npm run test:e2e
