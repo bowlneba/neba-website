@@ -84,6 +84,7 @@ internal sealed class AppDbContext(
     {
         modelBuilder.ApplyConfiguration(new BowlingCenterConfiguration());
         modelBuilder.ApplyConfiguration(new BowlerConfiguration());
+        modelBuilder.ApplyConfiguration(new BowlerSsnConfiguration());
         modelBuilder.ApplyConfiguration(new BowlerMembershipConfiguration());
         modelBuilder.ApplyConfiguration(new HallOfFameInductionConfiguration());
         modelBuilder.ApplyConfiguration(new SeasonConfiguration());

@@ -260,6 +260,23 @@ namespace Neba.Api.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Neba.Api.Features.Bowlers.Domain.BowlerSsn", b =>
+                {
+                    b.Property<string>("BowlerId")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .HasColumnName("bowler_id")
+                        .IsFixedLength();
+
+                    b.HasKey("BowlerId")
+                        .HasName("pk_bowler_ssns");
+
+                    b.ToTable("bowler_ssns", "app", t =>
+                        {
+                            t.HasCheckConstraint("ck_bowler_ssns_ssn_present", "ssn_encrypted <> '' AND char_length(ssn_hash) = 44");
+                        });
+                });
+
             modelBuilder.Entity("Neba.Api.Features.BowlingCenters.Domain.BowlingCenter", b =>
                 {
                     b.Property<int>("db_id")
@@ -2424,6 +2441,52 @@ namespace Neba.Api.Database.Migrations
                         });
 
                     b.Navigation("Name")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Neba.Api.Features.Bowlers.Domain.BowlerSsn", b =>
+                {
+                    b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", null)
+                        .WithOne()
+                        .HasForeignKey("Neba.Api.Features.Bowlers.Domain.BowlerSsn", "BowlerId")
+                        .HasPrincipalKey("Neba.Api.Features.Bowlers.Domain.Bowler", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bowler_ssns_bowlers_bowler_id");
+
+                    b.OwnsOne("Neba.Api.Encryption.EncryptedValue<Neba.Api.Encryption.BowlerPii>", "Ssn", b1 =>
+                        {
+                            b1.Property<string>("BowlerSsnBowlerId")
+                                .HasColumnType("character(26)")
+                                .HasColumnName("bowler_id");
+
+                            b1.Property<string>("Hash")
+                                .IsRequired()
+                                .HasMaxLength(44)
+                                .HasColumnType("character varying(44)")
+                                .HasColumnName("ssn_hash");
+
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("ssn_encrypted");
+
+                            b1.HasKey("BowlerSsnBowlerId");
+
+                            b1.HasIndex("Hash")
+                                .IsUnique()
+                                .HasDatabaseName("ix_bowler_ssns_ssn_hash");
+
+                            NpgsqlIndexBuilderExtensions.AreNullsDistinct(b1.HasIndex("Hash"), true);
+
+                            b1.ToTable("bowler_ssns", "app");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BowlerSsnBowlerId")
+                                .HasConstraintName("fk_bowler_ssns_bowler_ssns_bowler_id");
+                        });
+
+                    b.Navigation("Ssn")
                         .IsRequired();
                 });
 

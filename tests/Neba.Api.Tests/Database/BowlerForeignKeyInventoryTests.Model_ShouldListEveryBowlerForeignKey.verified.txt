@@ -2,6 +2,7 @@
   bowler_memberships.bowler_id (BowlerMembership),
   bowler_of_the_year_awards.bowler_id (BowlerOfTheYearAward),
   bowler_season_stats.bowler_id (BowlerSeasonStats),
+  bowler_ssns.bowler_id (BowlerSsn),
   hall_of_fame_inductions.bowler_id (HallOfFameInduction),
   high_average_awards.bowler_id (HighAverageAward),
   high_block_awards.bowler_id (HighBlockAward),

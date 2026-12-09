@@ -111,7 +111,7 @@ None: there is no UI.
 - [x] 4. Add an encryption self-check job
 - [x] 5. Drop the filter from the unique hash index
 - [x] 6. Add the SSN format rule
-- [ ] 7. Add the bowler SSN table
+- [x] 7. Add the bowler SSN table
 - [ ] 8. Guard SSN exposure in contracts and bowler queries
 - [ ] 9. Add the SSN write audit event
 - [ ] 10. Add the bowler SSN store
@@ -268,12 +268,6 @@ internal sealed class BowlerSsnConfiguration
         builder.Navigation(bowlerSsn => bowlerSsn.Ssn)
             .IsRequired();
 
-        // If model building or `migrations add` says bowler_id has two column types (character(26) and
-        // text), the owned type's hidden key did not take the owner's length. Set it here:
-        //
-        // builder.OwnsOne(bowlerSsn => bowlerSsn.Ssn)
-        //     .Property<BowlerId>($"{nameof(BowlerSsn)}{nameof(BowlerSsn.BowlerId)}")
-        //     .IsUlid(BowlerConfiguration.ForeignKeyName);
     }
 }
 ```
@@ -509,6 +503,7 @@ public sealed class SqlCaptureInterceptor : DbCommandInterceptor
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 using Neba.Api.Database;
@@ -535,7 +530,10 @@ public sealed class BowlerSsnConfigurationTests
             .UseSnakeCaseNamingConvention()
             .Options);
 
-        _ssnType = context.Model.FindEntityType(typeof(BowlerSsn))!;
+        // The design-time model: check constraints and index annotations are not in the read-optimized one.
+        var model = context.GetService<IDesignTimeModel>().Model;
+
+        _ssnType = model.FindEntityType(typeof(BowlerSsn))!;
         _valueType = _ssnType.FindNavigation(nameof(BowlerSsn.Ssn))!.TargetEntityType;
     }
 
@@ -731,7 +729,9 @@ public sealed class BowlerSsnPersistenceTests(AppDbContextFixture fixture)
     {
         await using var connection = new NpgsqlConnection(fixture.ConnectionString);
         await connection.OpenAsync(ct);
+#pragma warning disable CA2100 // Every caller passes a constant from this file; values go in parameters
         await using var command = new NpgsqlCommand(sql, connection);
+#pragma warning restore CA2100
         command.Parameters.AddWithValue("id", bowlerId.Value.ToString());
         if (encrypted is not null)
         {
@@ -857,7 +857,8 @@ public sealed class BowlerSsnPersistenceTests(AppDbContextFixture fixture)
         var exception = await Should.ThrowAsync<UniqueConstraintException>(() => second.SaveChangesAsync(ct));
 
         // Assert
-        exception.ConstraintName.ShouldBe("pk_bowler_ssns");
+        // EntityFramework.Exceptions names only indexes, so a primary key's name comes from PostgreSQL's error.
+        exception.InnerException.ShouldBeOfType<PostgresException>().ConstraintName.ShouldBe("pk_bowler_ssns");
     }
 
     [Theory(DisplayName = "An empty ciphertext or a hash that is not 44 characters should break ck_bowler_ssns_ssn_present")]
@@ -990,7 +991,7 @@ namespace Neba.Api.Features.Bowlers.Domain;
 
 /// <summary>
 /// A bowler's SSN, encrypted with <see cref="BowlerPii"/>. Kept apart from <see cref="Bowler"/> with no navigation,
-/// so loading it is a deliberate act. Read and written only through <see cref="BowlerSsnStore"/>.
+/// so loading it is a deliberate act. Read and written only through <c>BowlerSsnStore</c>.
 /// </summary>
 internal sealed class BowlerSsn
 {
@@ -5440,7 +5441,7 @@ Prove each of these while coding; most have a test that settles it.
 
 1. **The owned type's hidden key length.** I don't know whether EF carries `character(26)` onto it. `Configure_ShouldShareBowlerIdColumnWithOwnedKey` will show it, and the commented fallback in section 1 fixes it.
 2. **The owned type's name in the audit inventory.**
-3. **Unique-violation exception output.** Whether `UniqueConstraintException.ConstraintName` is filled for the PK and for the index on the owned type. The property exists in EntityFramework.Exceptions 10.0.2; which value it holds was not checked. `ReferenceConstraintException.ConstraintName` is assumed the same way.
+3. **Unique-violation exception output.** Settled in commit 7: `UniqueConstraintException.ConstraintName` is filled for the index on the owned type and **null for the primary key** (read it from the inner `PostgresException`). `ReferenceConstraintException.ConstraintName` is assumed the same way.
 4. **EF API names.** `IsColumnNullable(in StoreObjectIdentifier)`, `GetColumnType(in StoreObjectIdentifier)`, `GetCheckConstraints()` and `ICheckConstraint.Name`/`Sql` are from memory of EF's relational extensions; no existing test here uses them.
 5. **Replacement emits a single UPDATE.** The two replace tests prove it.
 6. **The migration.** The expected Up and Down are my best guess at EF's output: column order, the `NullsDistinct` annotation, and no extra foreign-key index. `migrations add` has not been run with the 11.x tool against the 10.x packages.

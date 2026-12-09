@@ -52,6 +52,10 @@ internal static class AuditingConfiguration
     // audited entity must be listed: EF models each as its own entity type, and UseOptIn opts in
     // per type. Name, for one, shares Bowler's table, and without it a change to just the name
     // produces no audit row at all.
+    //
+    // Not listed, on purpose: BowlerSsn and its owned EncryptedValue<BowlerPii>. A change row would hold the
+    // ciphertext and hash. BowlerSsnStore records its own event (Pii:BowlerSsnWritten) with no value instead.
+    // AuditClassificationInventoryTests shows both as "not audited"; adding either here is a security change.
     internal static readonly IReadOnlyList<Type> AppDbContextAuditedTypes =
     [
         typeof(Bowler), typeof(Name), typeof(BowlerMembership), typeof(Season), typeof(Tournament),
