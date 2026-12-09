@@ -109,7 +109,7 @@ None: there is no UI.
 - [x] 2. Require a permission to trigger background jobs
 - [x] 3. Record who triggers a job from the dashboard
 - [x] 4. Add an encryption self-check job
-- [ ] 5. Drop the filter from the unique hash index
+- [x] 5. Drop the filter from the unique hash index
 - [ ] 6. Add the SSN format rule
 - [ ] 7. Add the bowler SSN table
 - [ ] 8. Guard SSN exposure in contracts and bowler queries
