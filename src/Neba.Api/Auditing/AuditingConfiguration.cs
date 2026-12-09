@@ -7,6 +7,7 @@ using Audit.WebApi;
 using Azure.Identity;
 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Neba.Api.Contacts.Domain;
 using Neba.Api.Database;
@@ -144,6 +145,8 @@ internal static class AuditingConfiguration
             builder.Services.AddSingleton<PooledAuditSaveChangesInterceptor>();
             builder.Services.AddSingleton<AuditEnrichmentAction>();
             builder.Services.AddSingleton<ApiAuditPayloadScrubbingAction>();
+            builder.Services.TryAddSingleton<IAuditScopeFactory, AuditScopeFactory>();
+            builder.Services.AddSingleton<IBowlerSsnAuditLog, BowlerSsnAuditLog>();
 
             var defaultProvider = new AzureTableDataProvider(config => config
                 .ConfigureConnection(builder.Configuration.GetConnectionString("tables"))

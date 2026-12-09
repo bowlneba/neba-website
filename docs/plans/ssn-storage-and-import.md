@@ -113,7 +113,7 @@ None: there is no UI.
 - [x] 6. Add the SSN format rule
 - [x] 7. Add the bowler SSN table
 - [x] 8. Guard SSN exposure in contracts and bowler queries
-- [ ] 9. Add the SSN write audit event
+- [x] 9. Add the SSN write audit event
 - [ ] 10. Add the bowler SSN store
 - [ ] 11. Import SSNs from the Software
 - [ ] 12. Add the per-bowler SSN sync job
@@ -2833,23 +2833,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 ```
 
-Old:
-
-```csharp
-    // produces no audit row at all.
-    internal static readonly IReadOnlyList<Type> AppDbContextAuditedTypes =
-```
-
-New:
-
-```csharp
-    // produces no audit row at all.
-    //
-    // BowlerSsn and its owned EncryptedValue<BowlerPii> are left out on purpose: change auditing would copy the
-    // ciphertext and hash into the audit table. BowlerSsnStore records each write through IBowlerSsnAuditLog instead,
-    // with no value.
-    internal static readonly IReadOnlyList<Type> AppDbContextAuditedTypes =
-```
+The "not listed on purpose" comment beside `AppDbContextAuditedTypes` landed with commit 7.
 
 Old:
 
@@ -3040,7 +3024,7 @@ internal sealed class RecordingBowlerSsnAuditLog : IBowlerSsnAuditLog
 
     public IReadOnlyList<(BowlerId BowlerId, BowlerSsnChange Change)> Records => [.. _records];
 
-    public Task RecordWrittenAsync(BowlerId bowlerId, BowlerSsnChange change, CancellationToken ct)
+    public Task RecordWrittenAsync(BowlerId bowlerId, BowlerSsnChange change, CancellationToken cancellationToken)
     {
         _records.Enqueue((bowlerId, change));
 
@@ -3694,9 +3678,9 @@ Pass a test subclass of Audit.NET's `AuditScopeFactory` (verified: `public virtu
 
 ```csharp
 [Theory(DisplayName = "RecordWrittenAsync should write one Pii:BowlerSsnWritten event naming the bowler and the change")]
-[InlineData(BowlerSsnChange.Added, TestDisplayName = "Added")]
-[InlineData(BowlerSsnChange.Replaced, TestDisplayName = "Replaced")]
-public async Task RecordWrittenAsync_ShouldWriteOneEvent(BowlerSsnChange change)
+[InlineData("Added", TestDisplayName = "Added")]
+[InlineData("Replaced", TestDisplayName = "Replaced")]
+public async Task RecordWrittenAsync_ShouldWriteOneEvent(string change)   // the enum is internal
 // Act: RecordWrittenAsync(id, change). Assert: provider.GetAllEvents() has one; EventType "Pii:BowlerSsnWritten"; custom fields BowlerId and Change.
 
 [Fact(DisplayName = "The audit event should hold no field beyond the bowler id and the change")]
@@ -5460,7 +5444,7 @@ Prove each of these while coding; most have a test that settles it.
   - That the dashboard's Trigger now creates the job through the global client filters, so `OnCreating` sees the request's `HttpContext`.
   - That filters registered with the same order run in registration order, so the job audit event's first insert already has the actor.
   - That `[DisplayName("SSN backfill (dry run: {0})")]` renders the bool as written.
-- **Audit.NET:** that `AuditEnrichmentAction` (a global custom action) runs for scopes made by a fresh `AuditScopeFactory`. Also that Audit.WebApi and Audit.EntityFramework register no `IAuditScopeFactory` of their own; `TryAdd` keeps theirs if they do.
+- **Audit.NET:** (settled in commit 9 by a throwaway script: global `OnEventSaving` actions do run) that `AuditEnrichmentAction` (a global custom action) runs for scopes made by a fresh `AuditScopeFactory`. Also that Audit.WebApi and Audit.EntityFramework register no `IAuditScopeFactory` of their own; `TryAdd` keeps theirs if they do.
 - **EF:**
   - That the projections of the internal `Ssn.Hash` on the owned type translate.
   - That `ids.Contains(ssn.BowlerId)` translates for a `List<BowlerId>`. The precedent is `tournamentIds.Contains(tournament.Id)`.
