@@ -1,6 +1,6 @@
-using Azure.Data.Tables;
-
 using Audit.Hangfire;
+
+using Azure.Data.Tables;
 
 using Hangfire;
 using Hangfire.Common;

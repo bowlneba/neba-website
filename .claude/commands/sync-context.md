@@ -5,7 +5,7 @@ Load essential project context for a new session.
 ## Steps
 
 1. **Read architecture docs** (summarize key points):
-   - `docs/architecture/backend.md` - Clean Architecture, DDD, CQRS patterns
+   - `docs/architecture/backend.md` - vertical slices, CQRS handlers in each feature folder
    - `docs/architecture/blazor.md` - Component architecture, services
    - `.github/instructions/pull-request-review.instructions.md` - Code review checklist
 

@@ -40,12 +40,12 @@ For each **In Code** type reference in the UL:
 **F. Referenced type not found in codebase**
 The UL entry says `Type: Foo` or `Type: Foo (aggregate root)` but no such type exists under the stated namespace.
 
-Flag as: `[STALE UL] UL entry "TermName" references TypeName but no such type found in Neba.Domain`
+Flag as: `[STALE UL] UL entry "TermName" references TypeName but no such type found in the feature's Domain namespace`
 
 **G. Referenced namespace mismatch**
 The type exists but lives in a different namespace than the UL states.
 
-Flag as: `[STALE UL NAMESPACE] UL entry "TermName" says Neba.Domain.X but TypeName is in Neba.Domain.Y`
+Flag as: `[STALE UL NAMESPACE] UL entry "TermName" says Neba.Api.Features.X.Domain but TypeName is in Neba.Api.Features.Y.Domain`
 
 ## Method parameter notes (lightweight)
 
