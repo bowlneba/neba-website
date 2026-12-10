@@ -62,8 +62,8 @@ public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fix
     }
 
     [Theory(DisplayName = "The database should refuse a year outside 2000 to 2100")]
-    [InlineData(1999)]
-    [InlineData(2101)]
+    [InlineData(1999, TestDisplayName = "Before 2000")]
+    [InlineData(2101, TestDisplayName = "After 2100")]
     public async Task Database_ShouldRefuseYear_WhenOutOfRange(int year)
     {
         // Arrange
@@ -77,8 +77,8 @@ public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fix
     }
 
     [Theory(DisplayName = "The database should refuse an amount of zero or less")]
-    [InlineData(0)]
-    [InlineData(-1)]
+    [InlineData(0, TestDisplayName = "Zero")]
+    [InlineData(-1, TestDisplayName = "Negative")]
     public async Task Database_ShouldRefuseAmount_WhenNotPositive(int amount)
     {
         // Arrange

@@ -8,13 +8,13 @@ namespace Neba.Api.Tests.Features.TaxReporting.Domain;
 public sealed class ReadinessCheckKindTests
 {
     [Theory(DisplayName = "ReadinessCheckKind should keep its values")]
-    [InlineData("noThreshold", 0)]
-    [InlineData("tournamentNotFinished", 1)]
-    [InlineData("resultsNotRecorded", 2)]
-    [InlineData("seriesWithoutPlacement", 3)]
-    [InlineData("seriesPayoutNotSettled", 4)]
-    [InlineData("seriesPlacementStale", 5)]
-    [InlineData("skippedResultRows", 6)]
+    [InlineData("noThreshold", 0, TestDisplayName = "No threshold")]
+    [InlineData("tournamentNotFinished", 1, TestDisplayName = "Tournament not finished")]
+    [InlineData("resultsNotRecorded", 2, TestDisplayName = "Results not recorded")]
+    [InlineData("seriesWithoutPlacement", 3, TestDisplayName = "Series without Placement")]
+    [InlineData("seriesPayoutNotSettled", 4, TestDisplayName = "Series payout not settled")]
+    [InlineData("seriesPlacementStale", 5, TestDisplayName = "Series Placement stale")]
+    [InlineData("skippedResultRows", 6, TestDisplayName = "Skipped result rows")]
     public void ReadinessCheckKind_ShouldKeepValues(string name, int value)
     {
         // Arrange & Act

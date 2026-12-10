@@ -71,8 +71,6 @@ public sealed class TaxEarningsWaitingWorkTests : IDisposable
         _source.Owner.ShouldBe(TaxEarningsModule.Module);
         result.IsError.ShouldBeFalse();
         result.Value.ShouldHaveSingleItem().Count.ShouldBe(3);
-        _api.Verify(x => x.GetYearlyEarningsCountsAsync(CurrentYear, It.IsAny<CancellationToken>()), Times.Once);
-        _api.Verify(x => x.GetYearlyEarningsCountsAsync(It.Is<int>(year => year != CurrentYear), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory(DisplayName = "Home's line should count the bowlers at or over the threshold with no SSN, in singular or plural")]

@@ -139,8 +139,8 @@ public sealed class AddTaxReportingEarningsMigrationTests(AppDbContextFixture fi
         backfilled.ShouldBe(["completed-with-results", "truncated-with-results"]);
     }
 
-    [Fact(DisplayName = "Down then Up should leave the schema and both seed rows as Up alone does")]
-    public async Task DownThenUp_ShouldRestoreSchemaAndSeedRows()
+    [Fact(DisplayName = "Down then Up should apply again and leave both seed rows")]
+    public async Task DownThenUp_ShouldRestoreSeedRows()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;

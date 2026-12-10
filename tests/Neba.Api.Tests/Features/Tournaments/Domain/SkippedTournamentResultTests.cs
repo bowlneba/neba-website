@@ -30,8 +30,8 @@ public sealed class SkippedTournamentResultTests
     }
 
     [Theory(DisplayName = "Create should refuse a legacy bowler id of zero or less")]
-    [InlineData(0)]
-    [InlineData(-1)]
+    [InlineData(0, TestDisplayName = "Zero")]
+    [InlineData(-1, TestDisplayName = "Negative")]
     public void Create_ShouldRefuseLegacyBowlerId_WhenNotPositive(int legacyBowlerId)
     {
         // Arrange & Act
@@ -43,8 +43,8 @@ public sealed class SkippedTournamentResultTests
     }
 
     [Theory(DisplayName = "Create should refuse a row count of zero or less")]
-    [InlineData(0)]
-    [InlineData(-1)]
+    [InlineData(0, TestDisplayName = "Zero")]
+    [InlineData(-1, TestDisplayName = "Negative")]
     public void Create_ShouldRefuseRowCount_WhenNotPositive(int rowCount)
     {
         // Arrange & Act
@@ -99,9 +99,9 @@ public sealed class SkippedTournamentResultTests
     }
 
     [Theory(DisplayName = "Create should refuse an error code for any other reason")]
-    [InlineData("UnmappedBowler")]
-    [InlineData("DuplicateRows")]
-    [InlineData("CannotBePlaced")]
+    [InlineData("UnmappedBowler", TestDisplayName = "Unmapped bowler")]
+    [InlineData("DuplicateRows", TestDisplayName = "Duplicate rows")]
+    [InlineData("CannotBePlaced", TestDisplayName = "Cannot be placed")]
     public void Create_ShouldRefuseErrorCode_WhenNotRejected(string reasonName)
     {
         // Arrange & Act

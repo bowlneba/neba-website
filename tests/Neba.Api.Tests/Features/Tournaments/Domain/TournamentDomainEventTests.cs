@@ -52,8 +52,8 @@ public sealed class TournamentDomainEventTests
     }
 
     [Theory(DisplayName = "MarkResultsRecorded should leave ResultsRecordedAt null when it returns Tournament.NotFinalized")]
-    [InlineData("Scheduled")]
-    [InlineData("Cancelled")]
+    [InlineData("Scheduled", TestDisplayName = "Scheduled")]
+    [InlineData("Cancelled", TestDisplayName = "Cancelled")]
     public void MarkResultsRecorded_ShouldLeaveResultsRecordedAtNull_WhenNotFinalized(string statusName)
     {
         // Arrange

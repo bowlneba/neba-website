@@ -31,12 +31,12 @@ public sealed class LeftOutRulesTests
     }
 
     [Theory(DisplayName = "IsLeftOut should be true exactly when ReasonsFor is not empty")]
-    [InlineData(false, "United States")]
-    [InlineData(false, null)]
-    [InlineData(false, "Canada")]
-    [InlineData(true, "United States")]
-    [InlineData(true, "Canada")]
-    [InlineData(true, null)]
+    [InlineData(false, "United States", TestDisplayName = "Living, US")]
+    [InlineData(false, null, TestDisplayName = "Living, no address")]
+    [InlineData(false, "Canada", TestDisplayName = "Living, Canada")]
+    [InlineData(true, "United States", TestDisplayName = "Deceased, US")]
+    [InlineData(true, "Canada", TestDisplayName = "Deceased, Canada")]
+    [InlineData(true, null, TestDisplayName = "Deceased, no address")]
     public void IsLeftOut_ShouldMatchReasonsFor(bool isDeceased, string? country)
     {
         // Arrange

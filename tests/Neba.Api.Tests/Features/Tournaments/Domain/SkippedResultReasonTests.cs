@@ -8,10 +8,10 @@ namespace Neba.Api.Tests.Features.Tournaments.Domain;
 public sealed class SkippedResultReasonTests
 {
     [Theory(DisplayName = "SkippedResultReason should keep its stored values")]
-    [InlineData("UnmappedBowler", 0)]
-    [InlineData("DuplicateRows", 1)]
-    [InlineData("CannotBePlaced", 2)]
-    [InlineData("Rejected", 3)]
+    [InlineData("UnmappedBowler", 0, TestDisplayName = "Unmapped bowler")]
+    [InlineData("DuplicateRows", 1, TestDisplayName = "Duplicate rows")]
+    [InlineData("CannotBePlaced", 2, TestDisplayName = "Cannot be placed")]
+    [InlineData("Rejected", 3, TestDisplayName = "Rejected")]
     public void SkippedResultReason_ShouldKeepStoredValues(string name, int value)
     {
         // Arrange & Act

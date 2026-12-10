@@ -30,7 +30,7 @@ public sealed class ManagementPortalPolicyTests
             permissions.Select(permission => new Claim(Permissions.ClaimType, permission.Value)),
             signedIn ? "Test" : null));
 
-    [Fact(DisplayName = "The portal should register the Addresses source for Home, one per request")]
+    [Fact(DisplayName = "The portal should register each Home waiting work source, one per request")]
     public void AddManagementPortal_ShouldRegisterWaitingWorkSources_WhenCalled()
     {
         // Arrange

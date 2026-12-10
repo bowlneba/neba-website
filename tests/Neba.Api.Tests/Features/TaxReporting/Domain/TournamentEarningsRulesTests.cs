@@ -9,10 +9,10 @@ namespace Neba.Api.Tests.Features.TaxReporting.Domain;
 public sealed class TournamentEarningsRulesTests
 {
     [Theory(DisplayName = "Counts should be true only for Completed and Truncated")]
-    [InlineData("Scheduled", false)]
-    [InlineData("Completed", true)]
-    [InlineData("Truncated", true)]
-    [InlineData("Cancelled", false)]
+    [InlineData("Scheduled", false, TestDisplayName = "Scheduled")]
+    [InlineData("Completed", true, TestDisplayName = "Completed")]
+    [InlineData("Truncated", true, TestDisplayName = "Truncated")]
+    [InlineData("Cancelled", false, TestDisplayName = "Cancelled")]
     public void Counts_ShouldBeTrueOnlyForCompletedAndTruncated(string status, bool expected)
     {
         // Arrange

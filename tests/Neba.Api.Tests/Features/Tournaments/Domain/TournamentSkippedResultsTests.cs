@@ -163,8 +163,8 @@ public sealed class TournamentSkippedResultsTests
     }
 
     [Theory(DisplayName = "ReplaceSkippedResults should return Tournament.NotFinalized for a Scheduled or Cancelled tournament")]
-    [InlineData("Scheduled")]
-    [InlineData("Cancelled")]
+    [InlineData("Scheduled", TestDisplayName = "Scheduled")]
+    [InlineData("Cancelled", TestDisplayName = "Cancelled")]
     public void ReplaceSkippedResults_ShouldReturnNotFinalized_WhenNotFinalized(string statusName)
     {
         // Arrange

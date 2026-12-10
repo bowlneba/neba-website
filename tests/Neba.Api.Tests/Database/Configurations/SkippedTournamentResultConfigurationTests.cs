@@ -119,8 +119,8 @@ public sealed class SkippedTournamentResultConfigurationTests(AppDbContextFixtur
     }
 
     [Theory(DisplayName = "The database should refuse a row count of zero or less")]
-    [InlineData(0)]
-    [InlineData(-1)]
+    [InlineData(0, TestDisplayName = "Zero")]
+    [InlineData(-1, TestDisplayName = "Negative")]
     public async Task Database_ShouldRefuseRowCount_WhenNotPositive(int rowCount)
     {
         // Arrange

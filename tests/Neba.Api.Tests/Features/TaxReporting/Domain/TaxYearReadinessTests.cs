@@ -211,12 +211,12 @@ public sealed class TaxYearReadinessTests
     }
 
     [Theory(DisplayName = "Evaluate should name one failing check per kind")]
-    [InlineData("noThreshold")]
-    [InlineData("tournamentNotFinished")]
-    [InlineData("resultsNotRecorded")]
-    [InlineData("seriesWithoutPlacement")]
-    [InlineData("seriesPayoutNotSettled")]
-    [InlineData("skippedResultRows")]
+    [InlineData("noThreshold", TestDisplayName = "No threshold")]
+    [InlineData("tournamentNotFinished", TestDisplayName = "Tournament not finished")]
+    [InlineData("resultsNotRecorded", TestDisplayName = "Results not recorded")]
+    [InlineData("seriesWithoutPlacement", TestDisplayName = "Series without Placement")]
+    [InlineData("seriesPayoutNotSettled", TestDisplayName = "Series payout not settled")]
+    [InlineData("skippedResultRows", TestDisplayName = "Skipped result rows")]
     public void Evaluate_ShouldNameOneFailingCheckPerKind(string kindName)
     {
         // Arrange
