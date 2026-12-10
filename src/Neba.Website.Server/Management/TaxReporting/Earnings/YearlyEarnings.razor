@@ -14,6 +14,10 @@
             {
                 <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadSummaryAsync">Reload figures</button>
             }
+            if (_yearsState == EarningsLoadState.Failed)
+            {
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadYearsAsync">Reload years</button>
+            }
             <TaxYearReadinessPill State="@_readinessState" Readiness="@_readiness" IsOpen="@_readinessOpen"
                                   PanelId="@ReadinessPanelId" OnToggle="ToggleReadiness" />
             <TaxYearPicker Years="@_years" Selected="@year" OnChange="ChangeYear" />
@@ -23,7 +27,7 @@
 
 @if (_outOfRangeYear is { } missing)
 {
-    <div class="mgmt-sheet earn-state" role="status">
+    <div class="mgmt-sheet mgmt-state earn-state" role="status">
         <p>There is no tax year @missing.</p>
         <a class="neba-btn neba-btn-secondary" href="@TaxEarningsModule.Href(null)">Go to the current year</a>
     </div>
@@ -32,7 +36,7 @@ else if (_year is null)
 {
     if (_yearsState == EarningsLoadState.Failed || _noCurrentYear)
     {
-        <div class="mgmt-sheet earn-state" role="alert">
+        <div class="mgmt-sheet mgmt-state earn-state" role="alert">
             <p>@(_noCurrentYear ? "The current tax year could not be found." : "The tax years could not be loaded.")</p>
             <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadForAddressAsync">Try again</button>
         </div>

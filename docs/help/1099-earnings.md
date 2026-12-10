@@ -39,9 +39,10 @@ Some results cannot be recorded on the website, for example a row with no matchi
 | What you see | What it means |
 | --- | --- |
 | No **Tax Reporting** in the menu | You lack `Tax.ViewReadiness`. Email website@bowlneba.com. |
-| "There is no tax year …" | The address names a year with no data. Click **Go to the current year**. |
+| "There is no tax year …" | The address names a year before 2000 or after 2100. Click **Go to the current year**. |
 | "Could not load readiness." | The checks did not load. Click **Try again**. |
 | **Reload figures** | The totals did not load. Click it. |
+| **Reload years** | The year picker did not load. Click it. |
 | The list shows an error | Click **Try again**. If it stays, email website@bowlneba.com. |
 
 ## Related

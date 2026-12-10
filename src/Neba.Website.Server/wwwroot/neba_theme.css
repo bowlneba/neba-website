@@ -1766,6 +1766,8 @@ a:focus-visible {
    ========================================================================== */
 .mgmt-sheet { background: var(--neba-surface); border: 1px solid var(--neba-border); border-radius: var(--neba-radius-lg); }
 .mgmt-pad { padding: 1rem 1.125rem; }
+.mgmt-state { display: grid; gap: 0.75rem; justify-items: center; padding: 2.75rem 1.125rem; text-align: center; }
+.mgmt-state p { margin: 0; }
 .mgmt-muted { color: var(--neba-text-muted); }
 .mgmt-small { font-size: 0.8125rem; }
 

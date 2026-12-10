@@ -166,6 +166,27 @@ public sealed class YearlyEarningsTests : IDisposable
         picker.QuerySelectorAll("option").Select(option => option.TextContent).ShouldBe(["2026"]);
     }
 
+    [Fact(DisplayName = "With a year in the address, failed years should offer to reload them and then enable the picker")]
+    public async Task Picker_ShouldReloadYears_WhenYearsFailWithAYear()
+    {
+        // Arrange
+        _host.SetupYearAnswers(
+            _host.Responses.Failed<CollectionResponse<TaxYearResponse>>(HttpStatusCode.InternalServerError),
+            _host.Responses.Ok(new CollectionResponse<TaxYearResponse>
+            {
+                Items = [TaxYearResponseFactory.Create(year: 2026, isCurrent: true)]
+            }));
+        var cut = _host.Render("?year=2026");
+        await cut.WaitForAssertionAsync(() => cut.Find(YearPicker).HasAttribute("disabled").ShouldBeTrue());
+
+        // Act
+        await cut.FindAll("button").Single(button => button.TextContent == "Reload years").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(YearPicker).HasAttribute("disabled").ShouldBeFalse());
+        cut.FindAll("button").ShouldNotContain(button => button.TextContent == "Reload years");
+    }
+
     [Fact(DisplayName = "A page past the end should be replaced by the last page, keeping the year and filter")]
     public void Load_ShouldReplaceWithLastPage_WhenPageIsPastTheEnd()
     {

@@ -12,8 +12,6 @@
 .earn-scroll { overflow-x: auto; }
 .earn-table { font-size: 0.875rem; }
 .earn-num { text-align: right; font-variant-numeric: tabular-nums; }
-.earn-empty { display: grid; gap: 0.75rem; justify-items: center; padding: 2.75rem 1.125rem; text-align: center; }
-.earn-empty p { margin: 0; }
 .earn-pager { padding: 0.625rem 1rem; border-top: 1px solid var(--neba-border); }
 
 .earn-who {
