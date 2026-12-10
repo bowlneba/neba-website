@@ -47,7 +47,7 @@ Decisions 2026-12-10:
 | 3: list state in the URL | Skip | Not a .NET 11 feature for us: we have no QuickGrid. | When users ask to share a sorted or filtered view. |
 | 4: form validation, `Label`, `DisplayName`, `TempData` | Skip | No current need. `FormLabel` adds our "(required)" marker. | When we add a public static SSR form. |
 | 5: static SSR and `CacheView` | Skip on this branch | Changes the "every routable page is InteractiveServer" rule and needs its own trial. | When circuit count or first content time on public pages becomes a problem. |
-| 6: sign-in refresh on circuits | Trialed; awaiting a decision | See the results under item 6. | n/a |
+| 6: sign-in refresh on circuits | Skip | Trialed. Risk of losing a half-filled form for little protection. Results under item 6. | If staff on shared computers need other tabs to clear after sign-out. |
 
 One small PR per item. Order is by value to us.
 

@@ -29,7 +29,6 @@ Picked 2026-12-10. One item per commit, in this order.
 
 - [x] **.NET skills repo** (`github.com/dotnet/skills`): compared. We have no Blazor skill of our own: `dotnet-blazor` is that repo's plugin, already enabled. Upstream has no match for our `dotnet-aspnet-core` skill, so it stays; updated it for .NET 11. Upstream added `add-aspire-to-blazor` and small edits since our copy: `/marketplace-refresh` picks them up.
 - [x] **Double load on pre-render**: fixed by turning pre-rendering off on the two pages that still loaded twice, as `docs/learnings/blazor-ui.md` already requires. `[PersistentState]` not adopted.
-- [ ] **Sign-in refresh on live circuits** (trial done, awaiting a decision): it never fires with our settings. Results in [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2, item 6.
 - [ ] **Zstandard response compression** (trial): the API compresses nothing today. Measure size and time of the largest endpoints. Responses that carry tokens must stay uncompressed.
 
 ### Skipped (checked 2026-12-10)
@@ -39,6 +38,7 @@ Picked 2026-12-10. One item per commit, in this order.
 | Runtime async (`runtime-async=on`) | Microsoft's [runtime async page](https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/runtime-async) calls it a preview, and preview features are out of scope. No load tool to measure a gain. | When Microsoft drops the preview label, or at the .NET 12 upgrade. |
 | Built-in OpenTelemetry tracing | `Azure.Monitor.OpenTelemetry.AspNetCore` still depends on `OpenTelemetry.Instrumentation.AspNetCore`, so removing our reference gains little and risks the health check filter and span tags. | When the Azure Monitor package drops that dependency. |
 | Drop `UseAntiforgery()` for Fetch Metadata checks | Tokens work today; removing them weakens a defense for little gain. | If tokens cause real failures, or Blazor stops supporting them. Own PR. |
+| Sign-in refresh on live circuits | Trialed: never fires with our 7-day cookie. Capping the lifetime works, but a removed permission can wipe a half-filled form, and the API already enforces the change within 15 minutes. | If staff on shared computers need other tabs to clear after sign-out, or permissions must change on open pages. First test whether `/_blazor/refresh` extends the sliding cookie. |
 | Union types | No candidate: our empty interfaces (`IDomainEvent`, `ICommand<T>`, `IQuery<T>`) are open sets. `ErrorOr<T>` stays. | When a feature needs a fixed set of unrelated types. |
 | `closed` hierarchies | Only two abstract classes (`AggregateRoot`, `LogoUploadEndpoint<T>`), and nothing switches over their subtypes. | When a domain type family appears that code switches over. |
 | `~/` asset paths | Found no such feature for `.razor` files. `App.razor` already uses `@Assets`. | Only if Microsoft documents it for components. |
