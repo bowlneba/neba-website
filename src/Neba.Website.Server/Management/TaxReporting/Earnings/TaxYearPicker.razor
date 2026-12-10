@@ -5,7 +5,7 @@
         @bind:get="SelectedText" @bind:set="ChangeAsync">
     @foreach (var option in _options)
     {
-        <option value="@TaxEarningsDisplay.YearText(option.Year)">@Label(option)</option>
+        <option value="@TaxEarningsDisplay.YearText(option.Year)" selected="@(option.Year == Selected)">@Label(option)</option>
     }
 </select>
 

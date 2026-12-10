@@ -205,6 +205,22 @@ public sealed class ManagementSidebarTests : IDisposable
         cut.Markup.ShouldNotContain("System");
     }
 
+    [Fact(DisplayName = "Someone who may view tax readiness should see Tax Reporting with 1099 Earnings, before System")]
+    public void Render_ShouldShowTaxReporting_WhenPersonMayViewTaxReadiness()
+    {
+        // Arrange
+        UseRealCatalog();
+
+        // Act
+        var cut = Render(Permissions.ViewTaxReadiness, Permissions.GetUsers);
+
+        // Assert
+        cut.FindAll("h2").Select(heading => heading.TextContent).ShouldBe(["Tax Reporting", "System"]);
+        cut.FindAll("a").Select(link => link.GetAttribute("href"))
+            .ShouldBe(["management", "management/tax/earnings", "management/users"]);
+        cut.Find("a[href='management/tax/earnings']").TextContent.ShouldContain("1099 Earnings");
+    }
+
     [Theory(DisplayName = "Should mark the current page, and Home only on Home itself")]
     [InlineData("management", "management", TestDisplayName = "Home")]
     [InlineData("management/filing", "management/filing", TestDisplayName = "A module")]

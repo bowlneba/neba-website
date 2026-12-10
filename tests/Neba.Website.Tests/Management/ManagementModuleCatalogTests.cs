@@ -132,6 +132,7 @@ public sealed class ManagementModuleCatalogTests
         [
             ("Addresses", "Bowlers", "/management/bowlers/addresses", "home_pin", Permissions.ViewBowlerAddresses),
             ("Bowling Centers", null, "/management/bowling-centers", "domain", Permissions.ViewBowlingCenters),
+            ("1099 Earnings", "Tax Reporting", "/management/tax/earnings", "receipt_long", Permissions.ViewTaxReadiness),
             ("Users", "System", "/management/users", "group", Permissions.GetUsers),
         ]);
     }

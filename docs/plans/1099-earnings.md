@@ -102,7 +102,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 14. Add tax reporting response factories and the e2e mock
 - [x] 15. Register the tax reporting API client
 - [x] 16. Add 1099 Earnings display helpers and components
-- [ ] 17. Add the 1099 Earnings page
+- [x] 17. Add the 1099 Earnings page
 - [ ] 18. Show the 1099 line on portal Home
 
 ## Decisions locked in during scoping
@@ -6288,7 +6288,7 @@ public sealed class AddTaxReportingEarningsMigrationTests(AppDbContextFixture fi
 - [x] `docs/policies/README.md` row and `docs/architecture/permission-based-security.md` catalog row for `Tax.ViewReadiness`.
 - [x] `docs/ubiquitous-language.md`: Tax Year, Reporting Threshold, Yearly Earnings and Earnings Part, At or Over the Threshold, Left Out, SSN on File, Tax Year Readiness and Readiness Check, Skipped Result, Results Recorded At, Series Payout Date.
 - [x] `docs/learnings/backend.md`: the deceased-mark exception and the `SsnOnFile` exception.
-- [ ] Help page `docs/help/1099-earnings.md` comes with Phase 2.
+- [x] Help page `docs/help/1099-earnings.md` comes with Phase 2.
 
 ### Deferred and out of scope
 
@@ -7947,8 +7947,8 @@ Both the pill and the panel use it, so it is shared and belongs in the theme. Th
 
 ### Docs
 
-- [ ] `docs/help/1099-earnings.md` via the `help-documentation` skill once the page runs (screenshots), in the same commit as `HelpDocName="1099-earnings"` (otherwise the help button opens a missing doc). Embedded by glob; no csproj change. It covers: readiness only blocks filing; what each readiness check means; left-out bowlers; SSN on file is yes or no only.
-- [ ] `docs/help/management-portal.md`: a "Tax Reporting" section linking it.
+- [x] `docs/help/1099-earnings.md` via the `help-documentation` skill once the page runs (screenshots), in the same commit as `HelpDocName="1099-earnings"` (otherwise the help button opens a missing doc). Embedded by glob; no csproj change. It covers: readiness only blocks filing; what each readiness check means; left-out bowlers; SSN on file is yes or no only.
+- [x] `docs/help/management-portal.md`: a "Tax Reporting" section linking it.
 
 ### Tests and factories
 
@@ -12138,6 +12138,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
     - `YearlyEarnings.razor`, `.razor.cs`, `.razor.css`; `TaxEarningsModule.cs`; `ManagementGroups.cs`; `ManagementModuleCatalog.cs`.
     - Help: `docs/help/1099-earnings.md` (run the `help-documentation` skill against the running page for screenshots), `docs/help/management-portal.md` ("Tax Reporting" section). They ship here because the page's help button names `1099-earnings`.
     - Tests: `TaxEarningsHost`, `YearlyEarningsTests`, `YearlyEarningsListTests`, `YearlyEarningsReadinessTests`, `BowlerEarningsSourcesTests`, `TaxEarningsModuleTests`, `ManagementSidebarTests`, `ManagementPortalPolicyTests` (`Tax.ViewReadiness` row), `ManagementModuleCatalogTests` (edit); `ManagementPortalLockTests` picks the page up by reflection. Playwright: `TaxEarnings.spec.ts`, `TaxEarningsErrors.spec.ts`, `ManagementPortal.spec.ts` (diff).
+    - Drift: the page's S3358 nested ternary became an if/else; `TaxYearPicker.razor` options carry `selected="@(option.Year == Selected)"` (options added after first render lose the bound value); the e2e bowler-row locator filters with `has:` relative to the row; `BowlerEarningsSourcesTests` counts `tr.earn-detail .srcs` (each open row has two lists); three test files carry a scoped VSTHRD003 pragma; the `ManagementPortalPolicyTests` source rename waits for commit 18. Screenshots come from `tests/e2e/docs-screenshots/1099-earnings.spec.ts` against the e2e mock. `Neba.Website.Tests` passes (3882); `TaxEarnings`, `TaxEarningsErrors` and `ManagementPortal` e2e pass (132).
     - Why: the module, the sidebar link and the page arrive together, so no link points at a missing page.
 
 18. **Show the 1099 line on portal Home**

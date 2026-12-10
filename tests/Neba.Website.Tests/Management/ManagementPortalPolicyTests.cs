@@ -52,6 +52,7 @@ public sealed class ManagementPortalPolicyTests
     [Theory(DisplayName = "A person with one module's or tool's permission should pass")]
     [InlineData("Bowlers.ViewAddresses", TestDisplayName = "Addresses")]
     [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "Bowling Centers")]
+    [InlineData("Tax.ViewReadiness", TestDisplayName = "1099 Earnings")]
     [InlineData("System.GetUsers", TestDisplayName = "Users")]
     [InlineData("BackgroundJobs.ViewDashboard", TestDisplayName = "Background Jobs")]
     [InlineData("Cache.Clear", TestDisplayName = "Clear Cache")]
