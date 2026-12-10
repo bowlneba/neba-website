@@ -35,6 +35,7 @@ internal sealed class SyncTournamentResultsJob(
 
         var tournament = await db.Set<Tournament>()
             .Include(t => t.Results)
+            .Include(t => t.SkippedResults)
             .SingleOrDefaultAsync(t => t.LegacyId == legacyTournamentId, ct);
         if (tournament is null)
         {
@@ -58,13 +59,27 @@ internal sealed class SyncTournamentResultsJob(
         var placeByLegacyBowlerId = TournamentPlaceCalculator.ComputePlaces(
             singleResultRows, qualifyingRows, teamRosters.Teams, teamRosters.Members, teamRosters.Squads);
 
-        var legacyBowlerIds = singleResultRows.Select(r => r.BowlerId).Distinct().ToList();
+        // Every row's bowler, duplicates included, so a skipped bowler's old result can be removed.
+        var legacyBowlerIds = resultRows.Select(r => r.BowlerId).Distinct().ToList();
         var bowlerIdsByLegacyId = await db.Bowlers
             .Where(bowler => bowler.LegacyId != null && legacyBowlerIds.Contains(bowler.LegacyId.Value))
             .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, bowler => bowler.Id, ct);
 
-        var unmappedLegacyBowlerIds = AddResults(
+        var skipped = AddResults(
             tournament, singleResultRows, bowlerIdsByLegacyId, placeByLegacyBowlerId, legacyTournamentId);
+        skipped.AddRange(DuplicateSkips(resultRows, duplicateBowlerIds, bowlerIdsByLegacyId));
+
+        // Replaced on every sync, so a fixed row drops off. Also removes each skipped bowler's old result.
+        var replaced = tournament.ReplaceSkippedResults(skipped);
+        if (replaced.IsError)
+        {
+            logger.LogLegacySkippedResultsNotRecorded(legacyTournamentId, replaced.FirstError.Code);
+        }
+
+        var unmappedLegacyBowlerIds = skipped
+            .Where(row => row.Reason == SkippedResultReason.UnmappedBowler)
+            .Select(row => row.LegacyBowlerId)
+            .ToList();
 
         // Raised on every sync, even one that adds nothing: the re-sync is the Series' redelivery path.
         var recorded = tournament.MarkResultsRecorded(timeProvider.GetUtcNow());
@@ -262,22 +277,22 @@ internal sealed class SyncTournamentResultsJob(
         return manualInterventionNotifier.NotifyAsync(alert, ct);
     }
 
-    // Returns the legacy ids of bowlers with no website bowler, whose results were skipped.
-    private List<int> AddResults(
+    // Returns the rows it could not record: bowlers with no website bowler, rows that cannot be placed, rows refused.
+    private List<SkippedResultDefinition> AddResults(
         Tournament tournament,
         List<LegacyResultRow> singleResultRows,
         Dictionary<int, BowlerId> bowlerIdsByLegacyId,
         Dictionary<int, int> placeByLegacyBowlerId,
         int legacyTournamentId)
     {
-        var unmappedLegacyBowlerIds = new List<int>();
+        var skipped = new List<SkippedResultDefinition>();
 
         foreach (var row in singleResultRows)
         {
             if (!bowlerIdsByLegacyId.TryGetValue(row.BowlerId, out var bowlerId))
             {
                 logger.LogLegacyBowlerNotSyncedForResultSync(row.BowlerId, legacyTournamentId);
-                unmappedLegacyBowlerIds.Add(row.BowlerId);
+                skipped.Add(Skip(row, null, SkippedResultReason.UnmappedBowler));
                 continue;
             }
 
@@ -287,6 +302,7 @@ internal sealed class SyncTournamentResultsJob(
                 // no-show with no qualifying stats at all) - can't be placed. Logged and
                 // skipped; needs manual entry in the Software.
                 logger.LogLegacyResultCannotBePlaced(row.BowlerId, legacyTournamentId);
+                skipped.Add(Skip(row, bowlerId, SkippedResultReason.CannotBePlaced));
                 continue;
             }
 
@@ -295,11 +311,40 @@ internal sealed class SyncTournamentResultsJob(
             if (recorded.IsError)
             {
                 logger.LogLegacyResultSyncSkipped(row.BowlerId, legacyTournamentId, recorded.FirstError.Description);
+                // The code only: it is stored, and a description is free text.
+                skipped.Add(Skip(row, bowlerId, SkippedResultReason.Rejected) with { ErrorCode = recorded.FirstError.Code });
             }
         }
 
-        return unmappedLegacyBowlerIds;
+        return skipped;
     }
+
+    private static SkippedResultDefinition Skip(LegacyResultRow row, BowlerId? bowlerId, SkippedResultReason reason)
+        => new()
+        {
+            LegacyBowlerId = row.BowlerId,
+            BowlerId = bowlerId,
+            Reason = reason,
+            RowCount = 1,
+            SoftwarePrizeMoney = row.PrizeMoney,
+        };
+
+    // One row per duplicated bowler, with every row's prize money summed.
+    private static IEnumerable<SkippedResultDefinition> DuplicateSkips(
+        List<LegacyResultRow> resultRows,
+        List<int> duplicateBowlerIds,
+        Dictionary<int, BowlerId> bowlerIdsByLegacyId)
+        => resultRows
+            .Where(row => duplicateBowlerIds.Contains(row.BowlerId))
+            .GroupBy(row => row.BowlerId)
+            .Select(group => new SkippedResultDefinition
+            {
+                LegacyBowlerId = group.Key,
+                BowlerId = bowlerIdsByLegacyId.TryGetValue(group.Key, out var bowlerId) ? bowlerId : null,
+                Reason = SkippedResultReason.DuplicateRows,
+                RowCount = group.Count(),
+                SoftwarePrizeMoney = group.Sum(row => row.PrizeMoney),
+            });
 
     private Task NotifyUnmappedBowlersAsync(
         int legacyTournamentId,

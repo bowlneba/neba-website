@@ -91,7 +91,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 3. Add tax year and yearly earnings rules
 - [x] 4. Store skipped results, results-recorded time and reporting thresholds
 - [x] 5. Add tax year readiness rules
-- [ ] 6. Record skipped rows in the results sync
+- [x] 6. Record skipped rows in the results sync
 - [ ] 7. Add the Tax.ViewReadiness permission
 - [ ] 8. Add the yearly earnings reader
 - [ ] 9. Add the tax year readiness reader
@@ -12066,6 +12066,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
 6. **Record skipped rows in the results sync**
    - `src/Neba.Api/Legacy/Tournaments/Complete/SyncTournamentResultsJob.cs` (diff in section 3; commit 4 already added the `TimeProvider` parameter and the `MarkResultsRecorded(now)` call).
    - Tests: `SyncTournamentResultsJobTests` (edits).
+   - Drift: for a Scheduled or Cancelled tournament the job now also logs `LogLegacySkippedResultsNotRecorded` (code `Tournament.NotFinalized`), so the existing "not marked recorded" log test finds its warning among two records instead of one. `AcceptingNotifier` and the `SkippedResults` include in `ReloadTournamentAsync` landed here (commit 4 had only `CreateJob`).
    - Why: from here on, every sync writes the rows readiness reports; it needs commit 4's table.
 
 7. **Add the Tax.ViewReadiness permission**
