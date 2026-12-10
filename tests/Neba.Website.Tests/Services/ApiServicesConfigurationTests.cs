@@ -10,6 +10,7 @@ using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.Documents;
 using Neba.Api.Contracts.Security;
+using Neba.Api.Contracts.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Account.Session;
 using Neba.Website.Server.Services;
@@ -82,6 +83,7 @@ public sealed class ApiServicesConfigurationTests
         var bowlersApi = provider.GetRequiredService<IBowlersApi>();
         var centersApi = provider.GetRequiredService<IBowlingCentersApi>();
         var lookupsApi = provider.GetRequiredService<IAddressLookupsApi>();
+        var taxReportingApi = provider.GetRequiredService<ITaxReportingApi>();
 
         // Assert
         documentsApi.ShouldNotBeNull();
@@ -89,6 +91,7 @@ public sealed class ApiServicesConfigurationTests
         bowlersApi.ShouldNotBeNull();
         centersApi.ShouldNotBeNull();
         lookupsApi.ShouldNotBeNull();
+        taxReportingApi.ShouldNotBeNull();
     }
 
     [Fact(DisplayName = "AddApiServices should throw on start validation when BaseUrl is missing")]
@@ -218,7 +221,7 @@ public sealed class ApiServicesConfigurationTests
         return exception;
     }
 
-    [Theory(DisplayName = "A failed response from an address or security path should lose its body")]
+    [Theory(DisplayName = "A failed response from an address, security or tax path should lose its body")]
     [InlineData("/bowlers?name=pell", TestDisplayName = "Bowler search")]
     [InlineData("/bowlers/addresses", TestDisplayName = "Bowler address list")]
     [InlineData("/bowlers/01JSTX1234567890ABCDEFGHJK/address", TestDisplayName = "Bowler address")]
@@ -232,6 +235,12 @@ public sealed class ApiServicesConfigurationTests
     [InlineData("/security/me/two-factor/authenticator-key", TestDisplayName = "Authenticator key")]
     [InlineData("/security/me/two-factor/recovery-codes", TestDisplayName = "Recovery codes")]
     [InlineData("/security/refresh", TestDisplayName = "Refresh")]
+    [InlineData("/tax-years", TestDisplayName = "Tax years")]
+    [InlineData("/tax-years/2026", TestDisplayName = "Tax year")]
+    [InlineData("/tax-years/2026/earnings", TestDisplayName = "Yearly earnings")]
+    [InlineData("/tax-years/2026/earnings/counts", TestDisplayName = "Yearly earnings counts")]
+    [InlineData("/tax-years/2026/earnings/01JSTX1234567890ABCDEFGHJK", TestDisplayName = "A bowler's earnings")]
+    [InlineData("/tax-years/2026/readiness", TestDisplayName = "Readiness")]
     public async Task ExceptionRedactor_ShouldClearBody_ForPrivateDataPaths(string path)
     {
         // Arrange

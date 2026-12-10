@@ -100,7 +100,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 12. Add the tax year readiness endpoint
 - [x] 13. Document tax reporting terms
 - [x] 14. Add tax reporting response factories and the e2e mock
-- [ ] 15. Register the tax reporting API client
+- [x] 15. Register the tax reporting API client
 - [ ] 16. Add 1099 Earnings display helpers and components
 - [ ] 17. Add the 1099 Earnings page
 - [ ] 18. Show the 1099 line on portal Home
