@@ -20,7 +20,7 @@ Generic guidance for hosting, pipeline, configuration and security. Repo-specifi
 
 - Blazor UI: `dotnet-blazor` plugin skills (`author-component`, `coordinate-components`).
 - Building an API from scratch: `dotnet-aspnetcore:dotnet-webapi`. **Reference only.** It recommends a service layer, which conflicts with our slices. Read it for OpenAPI and error-handling ideas.
-- Docs: [ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-10.0), [Best practices](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices?view=aspnetcore-10.0).
+- Docs: [ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0), [Best practices](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices?view=aspnetcore-11.0).
 
 ## Workflow
 
@@ -32,10 +32,12 @@ Generic guidance for hosting, pipeline, configuration and security. Repo-specifi
 
 ```
 ExceptionHandler → HSTS → HttpsRedirection → StaticFiles → Routing → CORS
-→ Authentication → Authorization → RateLimiter → ResponseCaching → Endpoints
+→ Authentication → Authorization → Antiforgery → RateLimiter → ResponseCaching → Endpoints
 ```
 
 Authentication must come before authorization, and both before the endpoints. A misplaced `UseAuthorization` or `UseCors` fails without an error, so check the order whenever you add middleware.
+
+ASP.NET Core 11 checks cross-origin form posts by itself. The website still calls `UseAntiforgery()`, and its token result wins. Do not remove it without a decision.
 
 ## Configuration
 
