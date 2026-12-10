@@ -36,6 +36,7 @@ internal sealed class SyncTournamentResultsJob(
         var tournament = await db.Set<Tournament>()
             .Include(t => t.Results)
             .Include(t => t.SkippedResults)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(t => t.LegacyId == legacyTournamentId, ct);
         if (tournament is null)
         {
@@ -45,6 +46,9 @@ internal sealed class SyncTournamentResultsJob(
             logger.LogLegacyTournamentNotSyncedForResultSync(legacyTournamentId);
             return;
         }
+
+        // Read before the sync changes the results: a former winner's title cache needs clearing too.
+        var formerWinnerIds = WinnerIds(tournament);
 
         var resultRows = await LoadResultRowsAsync(legacyTournamentId);
         var qualifyingRows = await LoadQualifyingRowsAsync(legacyTournamentId);
@@ -105,7 +109,7 @@ internal sealed class SyncTournamentResultsJob(
         await cache.RemoveByTagAsync(CacheDescriptors.Tournaments.EligibleBowlersTag, token: ct);
 
         // Each winner's cached title list (GetBowlerTitlesQuery) lasts days and nothing else clears it.
-        foreach (var winnerId in tournament.Results.Where(result => result.Place == 1).Select(result => result.BowlerId).Distinct())
+        foreach (var winnerId in formerWinnerIds.Union(WinnerIds(tournament)))
         {
             await cache.RemoveAsync(CacheDescriptors.Bowlers.Titles(winnerId).Key, token: ct);
         }
@@ -133,6 +137,9 @@ internal sealed class SyncTournamentResultsJob(
             await NotifyUnmappedBowlersAsync(legacyTournamentId, isTeamTournament, unmappedLegacyBowlerIds, ct);
         }
     }
+
+    private static List<BowlerId> WinnerIds(Tournament tournament)
+        => [.. tournament.Results.Where(result => result.Place == 1).Select(result => result.BowlerId)];
 
     private async Task<List<LegacyResultRow>> LoadResultRowsAsync(int legacyTournamentId)
     {

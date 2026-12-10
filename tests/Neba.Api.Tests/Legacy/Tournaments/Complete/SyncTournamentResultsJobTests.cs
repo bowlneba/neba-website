@@ -415,6 +415,42 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         (await cache.GetOrSetAsync(runnerUpTitles.Key, _ => Task.FromResult("fresh-value"), token: ct)).ShouldBe("stale-cached-value");
     }
 
+    [Theory(DisplayName = "SyncAsync should evict the cached titles of a former winner")]
+    [InlineData(false, TestDisplayName = "when a re-sync moves them to second place")]
+    [InlineData(true, TestDisplayName = "when a re-sync skips them")]
+    public async Task SyncAsync_ShouldEvictFormerWinnersTitlesCache(bool skipped)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        var formerWinner = await CreateBowlerAsync(100, ct);
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+        await CreateJob().SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+
+        if (skipped)
+        {
+            // A second row makes the bowler a duplicate, which removes the stored result.
+            var secondStatsId = await InsertStatsAsync(100, 42);
+            await InsertResultsStatsAsync(secondStatsId, place: 2, payout: 300m, points: 90);
+        }
+        else
+        {
+            await UpdateResultsStatsAsync(statsId, place: 2, payout: 300m, points: 90);
+        }
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        var titles = CacheDescriptors.Bowlers.Titles(formerWinner.Id);
+        await cache.GetOrSetAsync(titles.Key, _ => Task.FromResult("stale-cached-value"), tags: titles.Tags, token: ct);
+
+        // Act
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier()).SyncAsync(42, ct);
+
+        // Assert
+        (await cache.GetOrSetAsync(titles.Key, _ => Task.FromResult("fresh-value"), token: ct)).ShouldBe("fresh-value");
+    }
+
     [Fact(DisplayName = "SyncAsync should evict the cached reads of the next tournament, which show these winners as defenders")]
     public async Task SyncAsync_ShouldEvictSuccessorCache_AfterSaving()
     {
