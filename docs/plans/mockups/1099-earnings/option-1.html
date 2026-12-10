@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1099 Earnings, option 1 - BowlNEBA mockup (#297)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../../../design/management-portal/portal.css">
+<link rel="stylesheet" href="earnings.css">
+<style>.stack-gap > * + * { margin-top: 16px; }</style>
+<script>window.EARNINGS_OPTIONS = {};</script>
+<script src="earnings.js"></script>
+</head>
+<body data-shell="a">
+<div class="shell">
+  <nav class="side" aria-label="Management">
+    <div class="brand"><img src="../../../../src/Neba.Website.Server/wwwroot/images/neba-logo.png" alt="">Management</div>
+    <a class="nav" href="#" style="margin-top:12px"><span class="ms" aria-hidden="true">home</span>Home</a>
+    <h2>Bowlers</h2>
+    <a class="nav" href="#"><span class="ms" aria-hidden="true">home_pin</span>Addresses</a>
+    <hr style="border:0;border-top:1px solid #ffffff3d;margin:14px 10px">
+    <a class="nav" href="#"><span class="ms" aria-hidden="true">domain</span>Bowling Centers</a>
+    <h2>Tax Reporting</h2>
+    <a class="nav" href="#" aria-current="page"><span class="ms" aria-hidden="true">receipt_long</span>1099 Earnings</a>
+    <h2>System</h2>
+    <a class="nav" href="#"><span class="ms" aria-hidden="true">group</span>Users</a>
+  </nav>
+  <header class="bar"><span class="name brandlet">Management</span><a class="back push" href="#"><span class="ms" aria-hidden="true">arrow_back</span><span>Back to BowlNEBA</span></a><button class="who" type="button" aria-label="Account menu"><span class="ms" aria-hidden="true">account_circle</span></button></header>
+  <main class="main">
+
+    <div class="head"><div><h1>1099 Earnings</h1><p data-slot="subtitle"></p></div><div class="actions"><select class="in" id="year" aria-label="Tax year"><option value="2027">2027</option><option value="2026">2026 (current)</option><option value="2025">2025</option></select><button class="help" type="button" aria-label="Help">?</button></div></div>
+    <div class="stack-gap">
+      <section class="sheet" aria-label="Summary" data-slot="summary"></section>
+      <section class="sheet" aria-label="Readiness" data-slot="readiness"></section>
+      <section class="sheet" aria-label="Earnings">
+        <div class="toolbar"><h2>Earnings</h2><div class="push" data-slot="filter"></div></div>
+        <div data-slot="table"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="foot">v1.5.0</footer>
+</div>
+<div class="review">
+  <strong>Mockup controls (not part of the page)</strong>
+  <label>Readiness <select id="mode"><option value="normal">Answers quickly</option><option value="slow">Answers slowly (3 s)</option><option value="fail">Fails</option></select></label>
+  <span>Try years 2026 (not ready), 2025 (ready, $600) and 2027 (no threshold). Narrow the window for the phone layout.</span>
+  <span class="addr" id="addr"></span>
+</div>
+</body>
+</html>
