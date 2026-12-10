@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { useMockLock } from './mock-lock';
+import { MOCK_TAX_CURRENT_NO_SSN_COUNT, MOCK_TAX_CURRENT_YEAR } from './mock-api/mock-api-server';
 
 const MOCK_API = 'http://localhost:5151';
 const COUNTS = '/bowlers/addresses/counts';
@@ -79,5 +80,20 @@ test.describe('Management Portal home: invitations', () => {
 
     await expect(page).toHaveURL(/\/management\/users\?status=invited$/);
     await expect(page.locator('.neba-table tbody tr')).toHaveCount(1);
+  });
+});
+
+test.describe('Management Portal home: 1099 earnings', () => {
+  test('links the bowlers at or over the threshold with no SSN on file to that filter', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=Tax.ViewReadiness');
+    await page.goto('/management');
+    const line = page.getByRole('link', { name: /at or over the 1099 threshold ha(s|ve) no SSN on file/ });
+    await expect(line).toContainText(String(MOCK_TAX_CURRENT_NO_SSN_COUNT));
+
+    await line.click();
+
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams))
+      .toEqual({ year: String(MOCK_TAX_CURRENT_YEAR), filter: 'atOrOverNoSsn' });
+    await expect(page.getByRole('combobox', { name: 'Show' })).toHaveValue('atOrOverNoSsn');
   });
 });

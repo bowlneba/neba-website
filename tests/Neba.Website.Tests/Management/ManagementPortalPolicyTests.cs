@@ -31,7 +31,7 @@ public sealed class ManagementPortalPolicyTests
             signedIn ? "Test" : null));
 
     [Fact(DisplayName = "The portal should register the Addresses source for Home, one per request")]
-    public void AddManagementPortal_ShouldRegisterAddressSource_WhenCalled()
+    public void AddManagementPortal_ShouldRegisterWaitingWorkSources_WhenCalled()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -44,6 +44,7 @@ public sealed class ManagementPortalPolicyTests
         sources.Select(source => source.ImplementationType).ShouldBe(
         [
             typeof(Neba.Website.Server.Management.Bowlers.Addresses.BowlerAddressWaitingWork),
+            typeof(Neba.Website.Server.Management.TaxReporting.Earnings.TaxEarningsWaitingWork),
             typeof(Neba.Website.Server.Management.Users.UserWaitingWork),
         ]);
         sources.ShouldAllBe(source => source.Lifetime == ServiceLifetime.Scoped);

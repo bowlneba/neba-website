@@ -103,7 +103,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 15. Register the tax reporting API client
 - [x] 16. Add 1099 Earnings display helpers and components
 - [x] 17. Add the 1099 Earnings page
-- [ ] 18. Show the 1099 line on portal Home
+- [x] 18. Show the 1099 line on portal Home
 
 ## Decisions locked in during scoping
 
@@ -12144,6 +12144,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
 18. **Show the 1099 line on portal Home**
     - `TaxEarningsWaitingWork.cs`; `ManagementPortalConfiguration.cs` (register between the address and user sources).
     - Tests: `TaxEarningsWaitingWorkTests`; `ManagementPortalPolicyTests.AddManagementPortal_ShouldRegisterWaitingWorkSources_WhenCalled` (renamed, three sources); Playwright `ManagementPortalHome.spec.ts` (diff).
+    - Drift: none. `Neba.Website.Tests` passes (3892); `ManagementPortalHome` and `ManagementPortal` e2e pass (111).
     - Why: the Home line links to a filter of the page, so it comes after commit 17.
 
 The PR's `<Version>` bump in `Directory.Build.props` belongs to PR prep (its value depends on the target branch), not to this list.
