@@ -3,16 +3,20 @@ using System.Data;
 using Dapper;
 
 using Neba.Api.Discord;
+using Neba.Api.Features.Bowlers;
 using Neba.Api.Legacy.Bowlers;
 
 namespace Neba.Api.Legacy.Sync;
 
 /// <summary>
-/// Imports the SSNs of bowlers the Software changed in the window, catching per-bowler calls that never landed.
+/// Imports the SSNs of bowlers the Software changed in the window, catching per-bowler calls that never landed, and
+/// of every bowler the website has no SSN for. The second group covers a bowler another job created and queued no SSN
+/// job for, and a duplicate cleared by fixing the other bowler's record, neither of which changes that bowler's row.
 /// </summary>
 internal sealed class BowlerSsnWeeklySyncJob(
     IDbConnection legacyConnection,
     LegacyBowlerSsnImport import,
+    BowlerSsnStore store,
     IManualInterventionNotifier manualInterventionNotifier)
 {
     // After the bowler step (at once) and the membership step (15 minutes), which both create bowlers.
@@ -22,23 +26,7 @@ internal sealed class BowlerSsnWeeklySyncJob(
     {
         using var _ = LegacyActor.EnterActorScope();
 
-        const string sql = $"""
-            SELECT
-                {LegacyBowlerSsnRow.SelectColumns}
-            FROM
-                Bowlers
-            WHERE
-                Audit_UpdatedTimestamp >= @Since
-                AND SSN IS NOT NULL
-            ORDER BY
-                Id
-            """;
-
-        // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
-#pragma warning disable DAP005
-        var rows = (await legacyConnection.QueryAsync<LegacyBowlerSsnRow>(
-            new CommandDefinition(sql, new { Since = since }, cancellationToken: ct))).ToList();
-#pragma warning restore DAP005
+        var rows = await ReadRowsAsync(since, ct);
 
         // The import logs the summary.
         var result = await import.ImportAsync(rows, ct);
@@ -47,5 +35,42 @@ internal sealed class BowlerSsnWeeklySyncJob(
         {
             await manualInterventionNotifier.NotifyAsync(alert, ct);
         }
+    }
+
+    // One import call over both groups, so a duplicate is found whichever group each bowler is in. The second query
+    // reads the whole table and is filtered here: too many ids for an IN list, and a few thousand rows once a week is fine.
+    private async Task<List<LegacyBowlerSsnRow>> ReadRowsAsync(DateTime since, CancellationToken ct)
+    {
+        const string changedSql = $"""
+            SELECT
+                {LegacyBowlerSsnRow.SelectColumns}
+            FROM
+                Bowlers
+            WHERE
+                Audit_UpdatedTimestamp >= @Since
+                AND SSN IS NOT NULL
+            """;
+        const string allSql = $"""
+            SELECT
+                {LegacyBowlerSsnRow.SelectColumns}
+            FROM
+                Bowlers
+            WHERE
+                SSN IS NOT NULL
+            """;
+
+        // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
+#pragma warning disable DAP005
+        var changed = await legacyConnection.QueryAsync<LegacyBowlerSsnRow>(
+            new CommandDefinition(changedSql, new { Since = since }, cancellationToken: ct));
+        var all = await legacyConnection.QueryAsync<LegacyBowlerSsnRow>(
+            new CommandDefinition(allSql, cancellationToken: ct));
+#pragma warning restore DAP005
+
+        var withoutSsn = await store.FindLegacyIdsWithoutSsnAsync(ct);
+
+        return [.. changed.Concat(all.Where(row => withoutSsn.Contains(row.Id)))
+            .DistinctBy(row => row.Id)
+            .OrderBy(row => row.Id)];
     }
 }

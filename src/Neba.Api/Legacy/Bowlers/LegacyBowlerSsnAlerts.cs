@@ -15,9 +15,11 @@ internal static class LegacyBowlerSsnAlerts
         "These legacy bowlers' SSNs were not saved on the website; it kept what it had. "
         + "Undecryptable: the Software's value could not be read (if nearly every bowler is listed, check the SSN passphrase). "
         + "NotNineDigits: the value is not nine digits once dashes and spaces are dropped. "
-        + "DuplicateOfAnotherBowler: another bowler has the same SSN; check which record is right. "
+        + "DuplicateOfAnotherBowler: another bowler has the same SSN; check which record is right, and give the wrong one "
+        + "its own SSN (blanking it does not remove the website's copy). "
         + "NoWebsiteBowler: the bowler is not on the website yet; the next sync or backfill run picks it up. "
-        + "Fix the SSN in the Software; the next sync picks it up.";
+        + "Fix the SSN in the Software. The weekly sync retries every bowler with no SSN on the website; "
+        + "for one that has an older SSN there, save that bowler again.";
 
     /// <summary>The alert for <paramref name="result"/>, or null when it found no problems.</summary>
     public static DiscordAlert? Create(LegacyBowlerSsnImportResult result)
