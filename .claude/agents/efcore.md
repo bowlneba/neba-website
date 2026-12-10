@@ -28,7 +28,7 @@ Copy from a real file, not from memory:
 - PostgreSQL through Npgsql with the snake-case naming convention. Tables sit in `AppDbContext.DefaultSchema`.
 - Entities use the shadow-id helper `ConfigureShadowId()` plus `IsUlid()` on the typed ID and an alternate key. Follow the copied configuration exactly.
 - `Neba.MigrationService` applies migrations; it takes `app` or `security` as its one argument.
-- Migrations live in `Neba.Api`. The design-time factories are `AppDbContextDesignTimeFactory` and `SecurityDbContextDesignTimeFactory`. Run `dotnet ef` from `src/Neba.Api`. The factory reads `ConnectionStrings:bowlneba` and throws without it; supply it through user secrets or the `ConnectionStrings__bowlneba` environment variable. `migrations add` and `migrations list --no-connect` need no live database, so a dummy value is enough.
+- Migrations live in `Neba.Api`. The design-time factories are `AppDbContextDesignTimeFactory` and `SecurityDbContextDesignTimeFactory`. `.config/dotnet-ef.json` names the project, so `dotnet ef` runs from anywhere in the repo; `--output-dir` stays relative to `src/Neba.Api`. The factory reads `ConnectionStrings:bowlneba` and throws without it; supply it through user secrets or the `ConnectionStrings__bowlneba` environment variable. `migrations add` and `migrations list --no-connect` need no live database, so a dummy value is enough.
 
   ```
   dotnet ef migrations add <Name> --context AppDbContext --output-dir Database/Migrations

@@ -10,13 +10,13 @@ Read `docs/learnings/backend.md` (the EF navigation section) and the `dotnet-ent
 ## Steps
 
 1. **Change the model first.** Edit the entity and its configuration. Copy `src/Neba.Api/Database/Configurations/SponsorConfiguration.cs` (ids, alternate keys, `ToTable("...", AppDbContext.DefaultSchema)`); for an owned type copy `AddressConfiguration.cs`. A collection navigation never uses `= []` on an `IReadOnlyCollection<T>` property.
-2. **Generate the migration.** From `src/Neba.Api`, with a `ConnectionStrings__bowlneba` value set (a dummy is enough; no database is needed):
+2. **Generate the migration.** From anywhere in the repo (`.config/dotnet-ef.json` names the project; `--output-dir` stays relative to `src/Neba.Api`), with a `ConnectionStrings__bowlneba` value set (a dummy is enough; no database is needed):
 
    ```
    dotnet ef migrations add <Name> --context AppDbContext --output-dir Database/Migrations
    ```
 
-   The security context uses `--context SecurityDbContext --output-dir Database/Migrations/Security`. This `add` form is inferred from the file layout and `migrations list` was verified; check where the files land. The global `dotnet ef` tool is 11.x and the EF packages are 10.x, so stop and report a version warning or odd output.
+   The security context uses `--context SecurityDbContext --output-dir Database/Migrations/Security`. This `add` form is inferred from the file layout and `migrations list` was verified; check where the files land. The `dotnet ef` tool is global, not pinned, so stop and report a version warning or odd output.
 3. **Review the generated code line by line.** Look for a rename emitted as drop plus add, a column drop or type narrowing, and a new required column on a populated table (it needs a default or a backfill). Never hand-edit the model snapshot, and never edit a migration that has shipped. Add a new one.
 4. **Backfill data in the same migration** with `migrationBuilder.Sql(...)`, after the schema change it depends on, and safe to run twice (guard with `WHERE`). Quote identifiers for PostgreSQL (snake case).
 5. **Test a data change.** Copy `tests/Neba.Api.Tests/Database/Migrations/AddArticleAnnouncedAtMigrationTests.cs`: it migrates to the previous migration, inserts rows, applies the new one, and asserts the result. Add a configuration test beside `tests/Neba.Api.Tests/Database/Configurations/`.
