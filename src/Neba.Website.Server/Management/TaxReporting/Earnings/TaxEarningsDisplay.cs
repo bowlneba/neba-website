@@ -12,16 +12,13 @@ namespace Neba.Website.Server.Management.TaxReporting.Earnings;
 /// <summary>Text for the 1099 Earnings page. Unknown API values fall back to the raw string.</summary>
 internal static class TaxEarningsDisplay
 {
-    public const int FirstYear = 2000;
-    public const int LastYear = 2100;
-
     public static IReadOnlyList<string> Filters { get; } =
     [
         YearlyEarningsFilterValues.All, YearlyEarningsFilterValues.AtOrOver,
         YearlyEarningsFilterValues.AtOrOverNoSsn, YearlyEarningsFilterValues.LeftOut,
     ];
 
-    public static bool IsTaxYear(int year) => year is >= FirstYear and <= LastYear;
+    public static bool IsTaxYear(int year) => year is >= TaxYearBounds.MinYear and <= TaxYearBounds.MaxYear;
 
     /// <summary>Always cents: "$2,000.00".</summary>
     public static string Money(decimal amount) => amount.ToString("C2", DisplayCulture.English);
@@ -99,23 +96,21 @@ internal static class TaxEarningsDisplay
             _ => "Left out: " + reason,
         };
 
-    // The API sends SkippedResultReason names; the contracts hold no constants for them.
     public static string SkippedReasonLabel(string reason)
         => reason switch
         {
-            "UnmappedBowler" => "No website bowler",
-            "DuplicateRows" => "Duplicate rows",
-            "CannotBePlaced" => "No place to record",
-            "Rejected" => "Refused by the tournament",
+            SkippedResultReasonValues.UnmappedBowler => "No website bowler",
+            SkippedResultReasonValues.DuplicateRows => "Duplicate rows",
+            SkippedResultReasonValues.CannotBePlaced => "No place to record",
+            SkippedResultReasonValues.Rejected => "Refused by the tournament",
             _ => reason,
         };
 
-    // The API sends PayoutStep names.
     public static string StepLabel(string step)
         => step switch
         {
-            "Placement" => "Placement Round",
-            "Finale" => "Finale",
+            PayoutStepValues.Placement => "Placement Round",
+            PayoutStepValues.Finale => "Finale",
             _ => step,
         };
 

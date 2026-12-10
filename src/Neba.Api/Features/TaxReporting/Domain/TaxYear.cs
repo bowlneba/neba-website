@@ -1,10 +1,12 @@
+using Neba.Api.Contracts.TaxReporting;
+
 namespace Neba.Api.Features.TaxReporting.Domain;
 
 /// <summary>A calendar year of earnings, in Eastern time.</summary>
 internal static class TaxYear
 {
-    public const int MinYear = 2000;
-    public const int MaxYear = 2100;
+    public const int MinYear = TaxYearBounds.MinYear;
+    public const int MaxYear = TaxYearBounds.MaxYear;
 
     /// <summary>The first year the year picker lists; earlier years stay reachable by URL.</summary>
     public const int FirstListedYear = 2026;

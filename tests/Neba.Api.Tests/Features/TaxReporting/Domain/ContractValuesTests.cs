@@ -1,6 +1,8 @@
 using Neba.Api.Contracts.TaxReporting;
+using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Features.TaxReporting.Domain;
@@ -53,6 +55,36 @@ public sealed class ContractValuesTests
 
         // Act
         var names = ReadinessCheckKind.List.Select(kind => kind.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "SkippedResultReasonValues should match SkippedResultReason's names")]
+    public void SkippedResultReasonValues_ShouldMatchSkippedResultReasonNames()
+    {
+        // Arrange
+        string[] values =
+        [
+            SkippedResultReasonValues.UnmappedBowler, SkippedResultReasonValues.DuplicateRows,
+            SkippedResultReasonValues.CannotBePlaced, SkippedResultReasonValues.Rejected
+        ];
+
+        // Act
+        var names = SkippedResultReason.List.Select(reason => reason.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "PayoutStepValues should match PayoutStep's names")]
+    public void PayoutStepValues_ShouldMatchPayoutStepNames()
+    {
+        // Arrange
+        string[] values = [PayoutStepValues.Placement, PayoutStepValues.Finale];
+
+        // Act
+        var names = Enum.GetNames<PayoutStep>();
 
         // Assert
         names.ShouldBe(values, ignoreOrder: true);
