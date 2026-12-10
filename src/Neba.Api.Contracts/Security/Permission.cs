@@ -285,6 +285,15 @@ public sealed class Permissions
 
     #endregion
 
+    #region Tax
+
+    /// <summary>
+    /// Permission to view yearly 1099 earnings and whether a tax year is ready to file. Held by Admin, Webmaster and Manager.
+    /// </summary>
+    public static readonly Permissions ViewTaxReadiness = new("Tax.ViewReadiness", "View Tax Readiness");
+
+    #endregion
+
     #region Cache
 
     /// <summary>
