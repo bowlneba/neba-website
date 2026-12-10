@@ -247,6 +247,26 @@ public sealed class LegacySeasonStatsCalculatorTests
         result.AverageFinish.ShouldBe(5m);
     }
 
+    [Fact(DisplayName = "Compute should keep AverageFinish exact when the mean has no exact binary form")]
+    public void Compute_ShouldKeepAverageFinishExact_WhenMeanHasNoExactBinaryForm()
+    {
+        // Arrange - 23 places over 20 results is 1.15. Averaged as a double it is 1.1499999999999999,
+        // which the numeric(5,1) column stores as 1.1 instead of 1.2.
+        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var results = Enumerable.Range(100, 20)
+            .Select(id => new LegacyBowlerResultRow(1, id, id < 103 ? 2 : 1, 0m, 0, null))
+            .ToArray();
+
+        // Act
+        var result = ComputeSingle(
+            seasonTournaments: EligibleTournaments([.. Enumerable.Range(100, 20)]),
+            qualifyingStats: qualifying,
+            results: results);
+
+        // Assert
+        result.AverageFinish.ShouldBe(1.15m);
+    }
+
     [Fact(DisplayName = "Compute should exclude non-positive Place values from HighFinish and AverageFinish")]
     public void Compute_ShouldExcludeNonPositivePlaceValues_FromHighAndAverageFinish()
     {

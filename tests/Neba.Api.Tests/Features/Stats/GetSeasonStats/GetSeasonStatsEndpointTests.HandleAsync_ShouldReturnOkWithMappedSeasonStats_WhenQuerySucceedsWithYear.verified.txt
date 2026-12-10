@@ -21,7 +21,7 @@
       Tournaments: 5,
       Entries: 18,
       Finals: 8,
-      Winnings: 2709.989386009980000
+      Winnings: 2709.9893860099788511774931975
     },
     {
       BowlerId: 01G8TYWVGPC8RY4N28100A724Q,
@@ -30,7 +30,7 @@
       Tournaments: 9,
       Entries: 20,
       Finals: 2,
-      Winnings: 2532.990955530195000
+      Winnings: 2532.9909555301960422113438655
     },
     {
       BowlerId: 01JNFK9VVTQ9VV3V9VD5J9RY8Q,
@@ -39,7 +39,7 @@
       Tournaments: 11,
       Entries: 2,
       Finals: 9,
-      Winnings: 1421.439145422280000
+      Winnings: 1421.4391454222793931272406100
     },
     {
       BowlerId: 01GM8XWXTB2NMBTQRCCK827P3E,
@@ -48,7 +48,7 @@
       Tournaments: 14,
       Entries: 13,
       Finals: 9,
-      Winnings: 3936.751635715715000
+      Winnings: 3936.7516357157156248192109160
     },
     {
       BowlerId: 01G63BVAXV9YJGGCH6RXYVFKQG,
@@ -57,7 +57,7 @@
       Tournaments: 2,
       Entries: 18,
       Finals: 7,
-      Winnings: 1433.956204649970000
+      Winnings: 1433.9562046499718106495890880
     },
     {
       BowlerId: 01HN9183KSKDHYB1XE2BGWMRZV,
@@ -66,8 +66,8 @@
       Tournaments: 2,
       Entries: 3,
       Finals: 7,
-      AverageFinish: 9.35272501192648,
-      Winnings: 1767.41203142675000
+      AverageFinish: 9.352725011926481979429581770,
+      Winnings: 1767.4120314267519060713595990
     },
     {
       BowlerId: 01F82FFS3BXMFWZVN17YM3TWV6,
@@ -76,7 +76,7 @@
       Tournaments: 4,
       Entries: 3,
       Finals: 9,
-      Winnings: 1242.396869343890000
+      Winnings: 1242.3968693438902644032850730
     },
     {
       BowlerId: 01F9SZ61WHP1D718CJ4XMC7K56,
@@ -85,8 +85,8 @@
       Tournaments: 11,
       Entries: 5,
       Finals: 10,
-      AverageFinish: 5.892294402649765,
-      Winnings: 3990.707322485145000
+      AverageFinish: 5.8922944026497627856286953826,
+      Winnings: 3990.7073224851430381932004820
     },
     {
       BowlerId: 01K8TF80K25HVTSGN5VXR9YYRD,
@@ -95,7 +95,7 @@
       Tournaments: 1,
       Entries: 16,
       Finals: 5,
-      Winnings: 3912.313619587715000
+      Winnings: 3912.3136195877167287093811865
     },
     {
       BowlerId: 01JA98Q4N4M3KS2PQRCWND969D,
@@ -103,7 +103,7 @@
       Points: 347,
       Tournaments: 6,
       Entries: 1,
-      Winnings: 1660.422969917030000
+      Winnings: 1660.4229699170322542833844180
     },
     {
       BowlerId: 01FK5ZQMS4WTCRKVNNJ0RZ7ATT,
@@ -111,7 +111,7 @@
       Points: 675,
       Tournaments: 8,
       Entries: 6,
-      Winnings: 2164.126395789965000
+      Winnings: 2164.1263957899653513905491310
     },
     {
       BowlerId: 01G0VPZP2JSBXMTV1M221ET2XH,
@@ -120,8 +120,8 @@
       Tournaments: 14,
       Entries: 13,
       Finals: 8,
-      AverageFinish: 7.05364075771237,
-      Winnings: 4799.540599249090000
+      AverageFinish: 7.0536407577123682033359841621,
+      Winnings: 4799.5405992490891566859545490
     },
     {
       BowlerId: 01GM8V2NM6F63Y3TTPC1KMT31B,
@@ -130,7 +130,7 @@
       Tournaments: 10,
       Entries: 7,
       Finals: 5,
-      Winnings: 1485.841507784015000
+      Winnings: 1485.8415077840170237521988385
     },
     {
       BowlerId: 01F9Y1XZAFR0PT9CM90R0AKQJM,
@@ -139,7 +139,7 @@
       Tournaments: 12,
       Entries: 14,
       Finals: 3,
-      Winnings: 1525.245139619915000
+      Winnings: 1525.2451396199154243227269490
     }
   ],
   SeniorOfTheYear: [
@@ -150,7 +150,7 @@
       Tournaments: 4,
       Entries: 10,
       Finals: 9,
-      Winnings: 2743.215934719525000
+      Winnings: 2743.2159347195250731488158635
     },
     {
       BowlerId: 01HYADTCYXSQD1WBD838ZSZJW5,
@@ -159,7 +159,7 @@
       Tournaments: 8,
       Entries: 15,
       Finals: 2,
-      Winnings: 4747.625272603530000
+      Winnings: 4747.6252726035311768626456795
     },
     {
       BowlerId: 01HFCBY2SZCYP10VBY5T8NB6SD,
@@ -168,7 +168,7 @@
       Tournaments: 11,
       Entries: 8,
       Finals: 6,
-      Winnings: 3726.870205126175000
+      Winnings: 3726.8702051261765051393126670
     }
   ],
   WomanOfTheYear: [
@@ -179,7 +179,7 @@
       Tournaments: 5,
       Entries: 10,
       Finals: 4,
-      Winnings: 907.618566838845000
+      Winnings: 907.6185668388468685829906235
     },
     {
       BowlerId: 01HP1KKF2GQ26SA50CQ1EZN5C0,
@@ -188,7 +188,7 @@
       Tournaments: 14,
       Entries: 5,
       Finals: 3,
-      Winnings: 3976.55442076575000
+      Winnings: 3976.5544207657477215889230140
     },
     {
       BowlerId: 01G3BX2VCSZNP3BRF85G63C34M,
@@ -197,8 +197,8 @@
       Tournaments: 10,
       Entries: 19,
       Finals: 7,
-      AverageFinish: 5.269661644133584,
-      Winnings: 3922.430262399105000
+      AverageFinish: 5.2696616441335815683721932605,
+      Winnings: 3922.4302623991064153941010775
     },
     {
       BowlerId: 01J63MN89ECFY039T813TGYPHW,
@@ -207,8 +207,8 @@
       Tournaments: 8,
       Entries: 11,
       Finals: 4,
-      AverageFinish: 7.718753479290175,
-      Winnings: 597.493602241155000
+      AverageFinish: 7.7187534792901730806846671838,
+      Winnings: 597.49360224115366513331082400
     },
     {
       BowlerId: 01F2TMT5NJ204WYRC8VM028X9F,
@@ -217,8 +217,8 @@
       Tournaments: 8,
       Entries: 12,
       Finals: 4,
-      AverageFinish: 1.093422886493347,
-      Winnings: 2401.763253101040000
+      AverageFinish: 1.0934228864933470647125002270,
+      Winnings: 2401.7632531010374430380238665
     }
   ],
   RookieOfTheYear: [
@@ -229,7 +229,7 @@
       Tournaments: 13,
       Entries: 3,
       Finals: 5,
-      Winnings: 3434.610515103960000
+      Winnings: 3434.6105151039596492523742200
     },
     {
       BowlerId: 01EZMS3XEEJRQY67FPHYWADW0C,
@@ -238,8 +238,8 @@
       Tournaments: 2,
       Entries: 10,
       Finals: 10,
-      AverageFinish: 5.415201674874496,
-      Winnings: 3964.452659229030000
+      AverageFinish: 5.4152016748745001040177271533,
+      Winnings: 3964.4526592290274535912431020
     },
     {
       BowlerId: 01HE5WXWXF2K7YHBFZK8KBFN56,
@@ -248,8 +248,8 @@
       Tournaments: 13,
       Entries: 7,
       Finals: 1,
-      AverageFinish: 2.848040335740916,
-      Winnings: 4200.563209224755000
+      AverageFinish: 2.8480403357409128928257047168,
+      Winnings: 4200.5632092247546793828405500
     },
     {
       BowlerId: 01HE102JG64F9GCWXTFPVHHFEZ,
@@ -258,8 +258,8 @@
       Tournaments: 1,
       Entries: 5,
       Finals: 3,
-      AverageFinish: 1.8094001229896212,
-      Winnings: 4527.724457219115000
+      AverageFinish: 1.8094001229896210236613995903,
+      Winnings: 4527.7244572191149840634238900
     }
   ],
   YouthOfTheYear: [
@@ -270,137 +270,137 @@
       Tournaments: 11,
       Entries: 11,
       Finals: 2,
-      Winnings: 4014.227927669055000
+      Winnings: 4014.2279276690573386332516750
     }
   ],
   HighAverage: [
     {
       BowlerId: 01FAPWGNT8W8KM6FMN2BE7PMFQ,
       BowlerName: Gregoria Bahringer,
-      Average: 167.274822414514960,
+      Average: 167.27482241451499200834973635,
       Games: 162,
       Tournaments: 1,
-      FieldAverage: 12.447111025660825
+      FieldAverage: 12.447111025660815286641991405
     },
     {
       BowlerId: 01J92EYBYH13Y5Q53X5JQQXZEQ,
       BowlerName: Jane Bahringer,
-      Average: 221.615407574742720,
+      Average: 221.61540757474275764593585336,
       Games: 78,
       Tournaments: 4,
-      FieldAverage: -2.761778083053325
+      FieldAverage: -2.7617780830533145142169360050
     },
     {
       BowlerId: 01HGD054EGSBA0104Z90CE5MMJ,
       BowlerName: Elise Bahringer,
-      Average: 218.996333623768880,
+      Average: 218.99633362376891732026251702,
       Games: 87,
       Tournaments: 4,
-      FieldAverage: 13.249328892328475
+      FieldAverage: 13.249328892328463558314410875
     },
     {
       BowlerId: 01JH7ES3693NJP2WSN54HR0ESA,
       BowlerName: Gregorio Bahringer,
-      Average: 211.284410497771760,
+      Average: 211.28441049777176630186659167,
       Games: 49,
       Tournaments: 8,
-      FieldAverage: 8.824504033580650
+      FieldAverage: 8.824504033580657935686986092
     },
     {
       BowlerId: 01JWYE2CQ766EKN71DJV5E1YT9,
       BowlerName: Jane Bahringer, Sr.,
-      Average: 173.946799647038240,
+      Average: 173.94679964703824381899721630,
       Games: 27,
       Tournaments: 7,
-      FieldAverage: -4.920700774491150
+      FieldAverage: -4.9207007744911596125447772475
     },
     {
       BowlerId: 01GY01DRKNZ663VPNSBNZWM2WB,
       BowlerName: Jane Bahringer, II,
-      Average: 219.355875509491120,
+      Average: 219.35587550949112944920216250,
       Games: 45,
       Tournaments: 10,
-      FieldAverage: 12.767738507952425
+      FieldAverage: 12.767738507952420268232174295
     },
     {
       BowlerId: 01GBTF5AQFKZ8QP031AQW8A4WC,
       BowlerName: Jane Bahringer, III,
-      Average: 177.323268180397920,
+      Average: 177.32326818039792826198208786,
       Games: 86,
       Tournaments: 6,
-      FieldAverage: 10.659727345062300
+      FieldAverage: 10.659727345062292580557539168
     },
     {
       BowlerId: 01F2CXMEBP1YD7XCHHMSNPSBKM,
       BowlerName: Mckenzie Bahringer, II,
-      Average: 192.641493735202320,
+      Average: 192.64149373520234931334016437,
       Games: 195,
       Tournaments: 14,
-      FieldAverage: 13.822373349136850
+      FieldAverage: 13.822373349136846676366019438
     },
     {
       BowlerId: 01GB4EKX6N882RN3X93TF8K7SK,
       BowlerName: Jane Bahringer, V,
-      Average: 217.677288086934640,
+      Average: 217.67728808693461495238352654,
       Games: 65,
       Tournaments: 8,
-      FieldAverage: 13.098407102794575
+      FieldAverage: 13.098407102794576983839647255
     },
     {
       BowlerId: 01FARPW931V4CT3HKV1KAH4964,
       BowlerName: Jane Bahringer,
-      Average: 181.4955254045760,
+      Average: 181.49552540457599025813806293,
       Games: 68,
       Tournaments: 10,
-      FieldAverage: 12.556676109114975
+      FieldAverage: 12.556676109114975892211418795
     },
     {
       BowlerId: 01HNGFR8R0GB4793299QWXD016,
       BowlerName: Jane Bahringer, II,
-      Average: 222.469114694962800,
+      Average: 222.46911469496279956103990116,
       Games: 27,
       Tournaments: 10,
-      FieldAverage: 1.00115625234375
+      FieldAverage: 1.001156252343745334254521140
     },
     {
       BowlerId: 01JN3569DXKX01WJ4VK0RPK5BS,
       BowlerName: Jane Bahringer, III,
-      Average: 196.892112999638560,
+      Average: 196.89211299963859325146131596,
       Games: 93,
       Tournaments: 1,
-      FieldAverage: 13.42642781949900
+      FieldAverage: 13.426427819499012761284006955
     },
     {
       BowlerId: 01HNS40CNRQ79FVVNG7299T10R,
       BowlerName: Jane Bahringer, Sr.,
-      Average: 221.097887750294960,
+      Average: 221.09788775029493912427369650,
       Games: 114,
       Tournaments: 1,
-      FieldAverage: 11.497734261908450
+      FieldAverage: 11.497734261908443831323722862
     },
     {
       BowlerId: 01FC1262FCZFTS9X15YD389W0Q,
       BowlerName: Allen Bahringer, Sr.,
-      Average: 160.295546692933680,
+      Average: 160.29554669293367696880636686,
       Games: 136,
       Tournaments: 9,
-      FieldAverage: 9.754266957637975
+      FieldAverage: 9.754266957637978130435385538
     },
     {
       BowlerId: 01F9DPM6C2B69GP2KCKR9Z1KFQ,
       BowlerName: Jane Bahringer, Jr.,
-      Average: 154.5412354564951920,
+      Average: 154.54123545649518955968915179,
       Games: 195,
       Tournaments: 15,
-      FieldAverage: -7.7089608077467225
+      FieldAverage: -7.7089608077467235841551129750
     },
     {
       BowlerId: 01JAN763TWAM8CK2KYF1FQ39C1,
       BowlerName: Morris Bahringer, V,
-      Average: 196.207127071082160,
+      Average: 196.20712707108218353369011311,
       Games: 66,
       Tournaments: 7,
-      FieldAverage: 13.752137540724200
+      FieldAverage: 13.752137540724191366869888498
     }
   ],
   HighBlock: [
@@ -481,110 +481,110 @@
     {
       BowlerId: 01GGFJ04TA3HZ7R6KTGREHQD52,
       BowlerName: Damion Bahringer, II,
-      MatchPlayAverage: 214.167634800154560,
+      MatchPlayAverage: 214.16763480015454490512638586,
       Games: 16,
       Wins: 4,
-      WinPercentage: 86.470053198966200,
-      Winnings: 1435.44838132125000
+      WinPercentage: 86.47005319896622355102522306,
+      Winnings: 1435.4483813212479126342202560
     },
     {
       BowlerId: 01GH14CTA97E2GB08SD612XM94,
       BowlerName: Jane Bahringer, Sr.,
-      MatchPlayAverage: 166.457245022271440,
+      MatchPlayAverage: 166.45724502227140728649601442,
       Games: 12,
       Wins: 10,
       Losses: 6,
-      WinPercentage: 86.0877754567600,
-      Winnings: 2514.54873593270000
+      WinPercentage: 86.08777545675997400209666921,
+      Winnings: 2514.5487359327023391131206155
     },
     {
       BowlerId: 01JED361VDQM6ETHJ6T7WYTDV8,
       BowlerName: Kenny Bahringer,
-      MatchPlayAverage: 174.64611144021440,
+      MatchPlayAverage: 174.64611144021437993956169521,
       Games: 10,
       Wins: 1,
       Losses: 7,
-      WinPercentage: 47.169115975112200,
-      Winnings: 2369.574949783075000
+      WinPercentage: 47.169115975112241301303583900,
+      Winnings: 2369.5749497830750907034769170
     },
     {
       BowlerId: 01HWACV3ZE7VP864022QWYSA32,
       BowlerName: Noemie Bahringer,
-      MatchPlayAverage: 205.661438952973760,
+      MatchPlayAverage: 205.66143895297377852671161236,
       Games: 13,
       Wins: 7,
       Losses: 3,
-      WinPercentage: 94.121768043433200,
-      Winnings: 1398.24888501235000
+      WinPercentage: 94.12176804343320712931131311,
+      Winnings: 1398.2488850123475643272286105
     },
     {
       BowlerId: 01JKZFA237BK0D71FNPC5S7RG1,
       BowlerName: Jane Bahringer, Jr.,
-      MatchPlayAverage: 219.052881369857520,
+      MatchPlayAverage: 219.05288136985753055796521949,
       Games: 12,
       Wins: 5,
       Losses: 5,
-      WinPercentage: 73.40244030272700,
-      Winnings: 426.238696289360000
+      WinPercentage: 73.402440302727012255701311010,
+      Winnings: 426.23869628935988351781105600
     },
     {
       BowlerId: 01GE6R892Z24C3FJNVYZSNK7BF,
       BowlerName: Dean Bahringer, Sr.,
-      MatchPlayAverage: 214.590016112006240,
+      MatchPlayAverage: 214.59001611200627657183304109,
       Games: 19,
       Losses: 9,
-      WinPercentage: 36.685871256834800,
-      Winnings: 805.927068370360000
+      WinPercentage: 36.685871256834767795140805900,
+      Winnings: 805.9270683703603777026103215
     },
     {
       BowlerId: 01KDPWJAJHZHXKYDT975VQR7RK,
       BowlerName: Jane Bahringer, II,
-      MatchPlayAverage: 227.641101478431920,
+      MatchPlayAverage: 227.64110147843188869387631712,
       Games: 2,
       Wins: 10,
       Losses: 6,
-      WinPercentage: 96.174358388490200,
-      Winnings: 2614.446458227210000
+      WinPercentage: 96.17435838849021090268820444,
+      Winnings: 2614.4464582272092245673889010
     },
     {
       BowlerId: 01EVDSWJWH808J7JD1S7FJPNT4,
       BowlerName: Jedediah Bahringer, II,
-      MatchPlayAverage: 164.968747838851440,
+      MatchPlayAverage: 164.96874783885141280137531794,
       Games: 17,
       Wins: 1,
       Losses: 4,
-      WinPercentage: 49.630230455487100,
-      Winnings: 2080.668402873290000
+      WinPercentage: 49.630230455487139851200595330,
+      Winnings: 2080.6684028732908009473590025
     },
     {
       BowlerId: 01H2B2GQZQSNZ9XJ68VV04X6Z3,
       BowlerName: Jane Bahringer,
-      MatchPlayAverage: 220.416883374758480,
+      MatchPlayAverage: 220.41688337475847880853052630,
       Games: 19,
       Wins: 9,
       Losses: 10,
-      WinPercentage: 84.563161751517600,
-      Winnings: 1951.561850473080000
+      WinPercentage: 84.56316175151763481210309692,
+      Winnings: 1951.5618504730805615743349790
     },
     {
       BowlerId: 01K079AHCKTQE1SEATP9G0SWFN,
       BowlerName: Verna Bahringer,
-      MatchPlayAverage: 221.019253652086160,
+      MatchPlayAverage: 221.01925365208613172285367910,
       Games: 17,
       Wins: 7,
       Losses: 4,
-      WinPercentage: 47.421146392552700,
-      Winnings: 2931.431549569330000
+      WinPercentage: 47.421146392552715465029677940,
+      Winnings: 2931.4315495693271662602796825
     },
     {
       BowlerId: 01H7JWDAAJS5PTTC3R6DHQP1Q5,
       BowlerName: Wilber Bahringer, V,
-      MatchPlayAverage: 219.740338171711360,
+      MatchPlayAverage: 219.74033817171134685963806987,
       Games: 6,
       Wins: 8,
       Losses: 1,
-      WinPercentage: 34.147773047046600,
-      Winnings: 2148.152793360945000
+      WinPercentage: 34.147773047046631189616050510,
+      Winnings: 2148.1527933609451119778555040
     }
   ],
   MatchPlayRecord: [
@@ -593,60 +593,60 @@
       BowlerName: Justen Bahringer,
       Wins: 1,
       Losses: 4,
-      WinPercentage: 62.730411143382300,
+      WinPercentage: 62.730411143382269756330060770,
       Finals: 1,
-      MatchPlayAverage: 214.044464595636560,
-      Winnings: 552.079025913065000
+      MatchPlayAverage: 214.04446459563656546265519864,
+      Winnings: 552.07902591306673434345952950
     },
     {
       BowlerId: 01F2SJAHWZ5GSAWQGRHH3VHXBX,
       BowlerName: Everette Bahringer,
       Wins: 3,
       Losses: 8,
-      WinPercentage: 35.289335220721200,
+      WinPercentage: 35.289335220721240737873358740,
       Finals: 13,
-      MatchPlayAverage: 200.505589084003840,
-      Winnings: 3882.686227505415000
+      MatchPlayAverage: 200.50558908400385682568867196,
+      Winnings: 3882.6862275054147000119542100
     },
     {
       BowlerId: 01HN5QJX4BJS5ZXA6S4V0BE62V,
       BowlerName: Jane Bahringer, Sr.,
       Wins: 4,
       Losses: 8,
-      WinPercentage: 66.429619475467900,
+      WinPercentage: 66.429619475467882594443835840,
       Finals: 13,
-      MatchPlayAverage: 205.96047776563120,
-      Winnings: 230.9593093725665000
+      MatchPlayAverage: 205.96047776563115583314811374,
+      Winnings: 230.95930937256630571807747300
     },
     {
       BowlerId: 01FN9RVS7NPYPSPAWJS7C5JZTM,
       BowlerName: Jane Bahringer,
       Wins: 2,
       Losses: 2,
-      WinPercentage: 70.695002456519300,
+      WinPercentage: 70.695002456519284717018081210,
       Finals: 6,
-      MatchPlayAverage: 192.241874654890000,
-      Winnings: 3238.397288712860000
+      MatchPlayAverage: 192.24187465488998149965027551,
+      Winnings: 3238.3972887128581463755949700
     },
     {
       BowlerId: 01JABMYYHDHA6YK0JJ1KPTC01G,
       BowlerName: Florence Bahringer,
       Wins: 1,
       Losses: 1,
-      WinPercentage: 9.2877338683641200,
+      WinPercentage: 9.287733868364120293215080440,
       Finals: 7,
-      MatchPlayAverage: 202.514980832354640,
-      Winnings: 3589.30510170260000
+      MatchPlayAverage: 202.51498083235461855622361327,
+      Winnings: 3589.3051017025973115082138065
     },
     {
       BowlerId: 01GZM14Z38M8PZ2D84G8K4YPPJ,
       BowlerName: Aurelio Bahringer,
       Wins: 5,
       Losses: 9,
-      WinPercentage: 89.922600560785600,
+      WinPercentage: 89.92260056078554830705229506,
       Finals: 8,
-      MatchPlayAverage: 217.392530770689520,
-      Winnings: 522.946508379165000
+      MatchPlayAverage: 217.39253077068950048555961985,
+      Winnings: 522.94650837916255292636691350
     }
   ],
   MatchPlayAppearances: [
@@ -732,119 +732,119 @@
     {
       BowlerId: 01FW1QGW815M8JA6THF86X12RK,
       BowlerName: Jazmin Bahringer,
-      PointsPerEntry: 75.439512145444510,
+      PointsPerEntry: 75.439512145444520552217682051,
       Points: 192,
       Entries: 13
     },
     {
       BowlerId: 01GEQDFFNTDAP6YXABENCBTRTX,
       BowlerName: Jane Bahringer, Jr.,
-      PointsPerEntry: 11.238975083101060,
+      PointsPerEntry: 11.238975083101063520002460554,
       Points: 511,
       Entries: 6
     },
     {
       BowlerId: 01KBA4QAZEMJKE9GBMF9Y0Z40P,
       BowlerName: Bette Bahringer, IV,
-      PointsPerEntry: 23.702195893834450,
+      PointsPerEntry: 23.702195893834435147518036043,
       Points: 805,
       Entries: 4
     },
     {
       BowlerId: 01F2NT0MQ7907G9EXXYKHGMHPD,
       BowlerName: Tiana Bahringer, V,
-      PointsPerEntry: 85.309463308802590,
+      PointsPerEntry: 85.30946330880255223938490872,
       Points: 403,
       Entries: 17
     },
     {
       BowlerId: 01HTAZ7K08NV3M5YXRNRNY8BYT,
       BowlerName: Junior Bahringer, III,
-      PointsPerEntry: 70.848665740736110,
+      PointsPerEntry: 70.848665740736135321142796786,
       Points: 447,
       Entries: 3
     },
     {
       BowlerId: 01G90HGPEK3HC3SHNRE1TN6P8X,
       BowlerName: Jane Bahringer, V,
-      PointsPerEntry: 71.351728835772610,
+      PointsPerEntry: 71.351728835772598724673798643,
       Points: 160,
       Entries: 17
     },
     {
       BowlerId: 01JZG49037C0B0B6KF1HGCHN1X,
       BowlerName: Jane Bahringer, V,
-      PointsPerEntry: 58.78386520258330,
+      PointsPerEntry: 58.783865202583310827222362604,
       Points: 471,
       Entries: 9
     },
     {
       BowlerId: 01HWF0VJ3RVWMGB6YMGZQEV4FP,
       BowlerName: Melvina Bahringer, V,
-      PointsPerEntry: 13.5763516386860770,
+      PointsPerEntry: 13.576351638686075598561053824,
       Points: 878,
       Entries: 1
     },
     {
       BowlerId: 01FXCSB7CKDMJP9THJJ621KN8W,
       BowlerName: Makayla Bahringer,
-      PointsPerEntry: 14.3474928077065780,
+      PointsPerEntry: 14.347492807706582057525324107,
       Points: 1000,
       Entries: 7
     },
     {
       BowlerId: 01HDNXA0X2GKZZKADM25T305ZW,
       BowlerName: Jaeden Bahringer, Jr.,
-      PointsPerEntry: 17.8671655561156390,
+      PointsPerEntry: 17.867165556115641167345131633,
       Points: 368,
       Entries: 18
     },
     {
       BowlerId: 01H35WHV4VGM77HN8H0NDTXPF2,
       BowlerName: Eusebio Bahringer,
-      PointsPerEntry: 58.224153182573710,
+      PointsPerEntry: 58.224153182573683551481735780,
       Points: 963,
       Entries: 3
     },
     {
       BowlerId: 01HQP1S8AMAFMEHG4CK9M95Z3R,
       BowlerName: Jane Bahringer,
-      PointsPerEntry: 36.889648510557430,
+      PointsPerEntry: 36.889648510557436211776405348,
       Points: 120,
       Entries: 9
     },
     {
       BowlerId: 01FTJ38WZ81NKZ0FQ5229WF96X,
       BowlerName: Jane Bahringer, IV,
-      PointsPerEntry: 90.516073825078120,
+      PointsPerEntry: 90.51607382507811938587849454,
       Points: 781,
       Entries: 7
     },
     {
       BowlerId: 01FJKVKAYS4MBWX29JNQE2W4ST,
       BowlerName: Jane Bahringer,
-      PointsPerEntry: 26.384975508034720,
+      PointsPerEntry: 26.384975508034683999714076210,
       Points: 177,
       Entries: 18
     },
     {
       BowlerId: 01JT10BKG127ZZ0A0Z3PGQ3WMW,
       BowlerName: Aliza Bahringer, III,
-      PointsPerEntry: 47.27166824381410,
+      PointsPerEntry: 47.271668243814103926858649633,
       Points: 478,
       Entries: 9
     },
     {
       BowlerId: 01HVP1F1XK8G5BV5N2J9PEBAAV,
       BowlerName: Percy Bahringer, V,
-      PointsPerEntry: 31.855054386823930,
+      PointsPerEntry: 31.855054386823928036509556701,
       Points: 472,
       Entries: 8
     },
     {
       BowlerId: 01GAHAD1NBAETXDN05M2TT9VET,
       BowlerName: Jane Bahringer, V,
-      PointsPerEntry: 65.241895371695020,
+      PointsPerEntry: 65.241895371695001193401708409,
       Points: 973,
       Entries: 14
     }
@@ -855,84 +855,84 @@
       BowlerName: Triston Bahringer,
       Points: 240,
       Tournaments: 15,
-      PointsPerTournament: 31.520365868471680
+      PointsPerTournament: 31.520365868471734716038668018
     },
     {
       BowlerId: 01FQPX85DKVNYHYADASV907G8B,
       BowlerName: Jane Bahringer, Jr.,
       Points: 965,
       Tournaments: 12,
-      PointsPerTournament: 64.392137804251240
+      PointsPerTournament: 64.392137804251226018692477734
     },
     {
       BowlerId: 01JT1ZXHNBRHWWZA7B43BGTH5P,
       BowlerName: Burnice Bahringer, V,
       Points: 62,
       Tournaments: 15,
-      PointsPerTournament: 126.334632912806560
+      PointsPerTournament: 126.33463291280653262305122552
     },
     {
       BowlerId: 01F1VBEF7HKVSBWWTA3NRDPJE6,
       BowlerName: Jane Bahringer,
       Points: 406,
       Tournaments: 9,
-      PointsPerTournament: 18.144858744062880
+      PointsPerTournament: 18.144858744062883071368474930
     },
     {
       BowlerId: 01HXVBVYZ0N33P0WHBZ4KJ2GQY,
       BowlerName: Hadley Bahringer,
       Points: 54,
       Tournaments: 5,
-      PointsPerTournament: 146.050286402949240
+      PointsPerTournament: 146.05028640294926089993055030
     },
     {
       BowlerId: 01JX0WVRJH71MNC4H5EDJCYK67,
       BowlerName: Kianna Bahringer,
       Points: 69,
       Tournaments: 13,
-      PointsPerTournament: 58.922512852085040
+      PointsPerTournament: 58.922512852085062728946240896
     },
     {
       BowlerId: 01FTT8RQ6G604K8J2WY9J7RNB0,
       BowlerName: Jane Bahringer, II,
       Points: 104,
       Tournaments: 13,
-      PointsPerTournament: 124.101380172232740
+      PointsPerTournament: 124.10138017223280693102083206
     },
     {
       BowlerId: 01F107MY92P2ZMB749M2HXYVV1,
       BowlerName: Jane Bahringer, III,
       Points: 849,
       Tournaments: 3,
-      PointsPerTournament: 72.398349075763680
+      PointsPerTournament: 72.398349075763652749060383946
     },
     {
       BowlerId: 01HFY1TY0GFECMBZ0S7VRKHJQ5,
       BowlerName: Murray Bahringer,
       Points: 573,
       Tournaments: 7,
-      PointsPerTournament: 60.593020762592980
+      PointsPerTournament: 60.593020762593026162790010862
     },
     {
       BowlerId: 01HREA19KH2KTTCXHWWWFRS0CG,
       BowlerName: Jennie Bahringer,
       Points: 312,
       Tournaments: 11,
-      PointsPerTournament: 107.602789177374320
+      PointsPerTournament: 107.60278917737435611101659561
     },
     {
       BowlerId: 01G8TJ83NMKB9CM33JHC0VP6VF,
       BowlerName: Jane Bahringer,
       Points: 268,
       Tournaments: 7,
-      PointsPerTournament: 86.296999015052340
+      PointsPerTournament: 86.29699901505234027609958502
     },
     {
       BowlerId: 01KCCSRCDGYNG4NT1NWV57KER6,
       BowlerName: Jane Bahringer,
       Points: 98,
       Tournaments: 8,
-      PointsPerTournament: 67.219746344359480
+      PointsPerTournament: 67.219746344359475598295716730
     }
   ],
   FinalsPerEntry: [
@@ -941,133 +941,133 @@
       BowlerName: Jane Bahringer,
       Finals: 5,
       Entries: 9,
-      FinalsPerEntry: 0.1886164752480655
+      FinalsPerEntry: 0.1886164752480650547150631269
     },
     {
       BowlerId: 01HJ6SN0FFAVV6X5YFK4D7SRAQ,
       BowlerName: Jane Bahringer,
       Finals: 6,
       Entries: 18,
-      FinalsPerEntry: 0.15125985813851445
+      FinalsPerEntry: 0.1512598581385146134792307748
     },
     {
       BowlerId: 01J7H434Z5PHS1R9J1E769NQ1Z,
       BowlerName: Princess Bahringer, II,
       Finals: 8,
       Entries: 2,
-      FinalsPerEntry: 0.46705943237387570
+      FinalsPerEntry: 0.4670594323738754771735415261
     },
     {
       BowlerId: 01HHXZC5NBG699W9WXQPYAVY42,
       BowlerName: Allan Bahringer,
       Finals: 11,
       Entries: 3,
-      FinalsPerEntry: 0.86099565283441680
+      FinalsPerEntry: 0.8609956528344171466926582070
     },
     {
       BowlerId: 01JFP0K1F93FPVJRJ6GEYJRT7Y,
       BowlerName: Jane Bahringer,
       Finals: 9,
       Entries: 12,
-      FinalsPerEntry: 0.50461648840206530
+      FinalsPerEntry: 0.5046164884020651025808845703
     },
     {
       BowlerId: 01GPF4ZBTC38Q946K60ZXMXE95,
       BowlerName: Nelda Bahringer,
       Finals: 8,
       Entries: 12,
-      FinalsPerEntry: 0.822994682203510
+      FinalsPerEntry: 0.8229946822035101139380941504
     },
     {
       BowlerId: 01J9WWP60QFACKNPN1DXZYX1N2,
       BowlerName: Jane Bahringer,
       Finals: 14,
       Entries: 4,
-      FinalsPerEntry: 0.73539925433481095
+      FinalsPerEntry: 0.7353992543348108090750514521
     },
     {
       BowlerId: 01H4T5JWSX5AFSFMKQ029WKW6H,
       BowlerName: Jane Bahringer,
       Finals: 14,
       Entries: 6,
-      FinalsPerEntry: 0.20429341367180160
+      FinalsPerEntry: 0.2042934136718015311617868690
     },
     {
       BowlerId: 01HBD6WWF56JAANX4QPTRWXH5M,
       BowlerName: Kiera Bahringer, II,
       Finals: 14,
       Entries: 16,
-      FinalsPerEntry: 0.56257043774825075
+      FinalsPerEntry: 0.5625704377482507956287349771
     }
   ],
   AverageFinishes: [
     {
       BowlerId: 01HA7920Z6QJMHM1P43AP44094,
       BowlerName: Jane Bahringer,
-      AverageFinish: 12.615254755884066,
+      AverageFinish: 12.615254755884062420889790702,
       Finals: 1,
-      Winnings: 2370.386904743680000
+      Winnings: 2370.3869047436801342776391265
     },
     {
       BowlerId: 01JGXZ09FRH9RBDXSHKM903HSY,
       BowlerName: Jane Bahringer, Jr.,
-      AverageFinish: 13.542285841210874,
+      AverageFinish: 13.542285841210878638563031018,
       Finals: 12,
-      Winnings: 1344.224946268010000
+      Winnings: 1344.2249462680075366982634930
     },
     {
       BowlerId: 01GEJRRHQQ1E8AGGWFR980F7ZB,
       BowlerName: Micaela Bahringer,
-      AverageFinish: 9.725468733685774,
+      AverageFinish: 9.725468733685775690744890198,
       Finals: 5,
-      Winnings: 1011.974467435840000
+      Winnings: 1011.9744674358398250912927095
     },
     {
       BowlerId: 01G1EP5FTHM8W801TTTWWZET89,
       BowlerName: Jane Bahringer,
-      AverageFinish: 6.68694583963926,
+      AverageFinish: 6.6869458396392622567816488294,
       Finals: 7,
-      Winnings: 4520.752439052220000
+      Winnings: 4520.7524390522169088768578150
     },
     {
       BowlerId: 01GDK46CWNWBDNQ26ZGMV70YRQ,
       BowlerName: Jane Bahringer,
-      AverageFinish: 14.786158818651996,
+      AverageFinish: 14.786158818651996549320415398,
       Finals: 8,
-      Winnings: 1268.89316424210000
+      Winnings: 1268.8931642421022449873646565
     },
     {
       BowlerId: 01K8XVSQ2RT75W7M1HPNFRZFN3,
       BowlerName: Jane Bahringer, III,
-      AverageFinish: 5.324245968053228,
+      AverageFinish: 5.3242459680532320254187084174,
       Finals: 3,
-      Winnings: 1360.599355008730000
+      Winnings: 1360.5993550087322474517748105
     },
     {
       BowlerId: 01G1H8S8R44TFMZRDZJRJW73XA,
       BowlerName: Jane Bahringer,
-      AverageFinish: 8.506794813790734,
+      AverageFinish: 8.506794813790728326807766280,
       Finals: 6,
-      Winnings: 170.2065161290610000
+      Winnings: 170.20651612906088218091227300
     },
     {
       BowlerId: 01GW5TFZPCQHMVQKAYPRJSWH93,
       BowlerName: Reuben Bahringer, III,
-      AverageFinish: 4.408189629860316,
+      AverageFinish: 4.4081896298603106543190222062,
       Finals: 2,
-      Winnings: 1195.976946594185000
+      Winnings: 1195.9769465941828825439330330
     },
     {
       BowlerId: 01J1JX5MZZ3PWAEZ4R455DSHVA,
       BowlerName: Jane Bahringer, V,
-      AverageFinish: 7.74343505350102,
+      AverageFinish: 7.7434350535010152416504070058,
       Finals: 15,
-      Winnings: 3018.566587948505000
+      Winnings: 3018.5665879485040763441361380
     }
   ],
   SeasonAtAGlance: {
     TotalEntries: 373,
-    TotalPrizeMoney: 27629.352901889633000
+    TotalPrizeMoney: 27629.352901889638882693134291
   },
   SeasonsBests: {
     HighGame: 287,
@@ -1078,13 +1078,13 @@
     HighBlockBowlers: {
       01GZP8YMBBW7TFXRT9V4NSK0J0: Yasmine Bahringer, Jr.
     },
-    HighAverage: 215.674665726569790,
+    HighAverage: 215.67466572656979112432296120,
     HighAverageBowlers: {
       01JVJFEZAZ4M52JYZ1VMVZ0ZWS: Jane Bahringer, Sr.
     }
   },
   FieldMatchPlaySummary: {
-    HighestWinPercentage: 89.444054821247250,
+    HighestWinPercentage: 89.44405482124725970116685403,
     HighestWinPercentageBowlers: {
       01GY4GMHDK4Y8E3WR62JSKY9B3: Jane Bahringer
     },
@@ -1137,324 +1137,324 @@
       BowlerId: 01J53RR7B5AS1D3ACS764P19P0,
       BowlerName: Jane Bahringer, III,
       Points: 933,
-      Average: 203.51662377524960,
+      Average: 203.51662377524963432051663403,
       Games: 88,
       Finals: 15,
       Wins: 8,
       Losses: 8,
-      WinPercentage: 3.3449582305480500,
-      MatchPlayAverage: 193.042208609656560,
-      Winnings: 4632.109443020125000,
-      FieldAverage: -9.5718534335362975,
+      WinPercentage: 3.3449582305480528299224118900,
+      MatchPlayAverage: 193.04220860965652484253496368,
+      Winnings: 4632.1094430201265046420644465,
+      FieldAverage: -9.571853433536297410533233432,
       Tournaments: 6
     },
     {
       BowlerId: 01F71WFEX4TBZR09Y3S75EV6K8,
       BowlerName: Dante Bahringer, III,
       Points: 804,
-      Average: 192.413630766055360,
+      Average: 192.41363076605537685281888116,
       Games: 176,
       Wins: 3,
-      WinPercentage: 70.094504798806500,
-      MatchPlayAverage: 180.961910016351360,
-      Winnings: 1583.062501895735000,
-      FieldAverage: -2.124376884719525,
+      WinPercentage: 70.094504798806511747244485380,
+      MatchPlayAverage: 180.96191001635133943636901677,
+      Winnings: 1583.0625018957361627158775265,
+      FieldAverage: -2.1243768847195318438814126700,
       Tournaments: 6
     },
     {
       BowlerId: 01F9QDD30R4DVW5XV6Y493YWHP,
       BowlerName: Dewayne Bahringer,
       Points: 900,
-      Average: 153.9298082161367920,
+      Average: 153.92980821613679087711545890,
       Games: 127,
       Finals: 6,
       Wins: 8,
       Losses: 8,
-      WinPercentage: 2.1713907840528500,
-      MatchPlayAverage: 153.0527377142816480,
-      Winnings: 2996.132724450965000,
-      FieldAverage: -1.927442777402450,
+      WinPercentage: 2.1713907840528481191233467500,
+      MatchPlayAverage: 153.05273771428164919505832131,
+      Winnings: 2996.1327244509627920621142040,
+      FieldAverage: -1.927442777402439133549449935,
       Tournaments: 11
     },
     {
       BowlerId: 01J5Y157R68PDS1TPEEHT7VZMH,
       BowlerName: Jane Bahringer,
       Points: 574,
-      Average: 177.669840318928400,
+      Average: 177.66984031892839812627471474,
       Games: 49,
       Finals: 2,
       Wins: 7,
-      WinPercentage: 61.90363627947100,
-      MatchPlayAverage: 157.966688614323120,
-      Winnings: 1832.99592548655000,
-      FieldAverage: 9.561312671080850,
+      WinPercentage: 61.903636279471052628053939770,
+      MatchPlayAverage: 157.96668861432312414017076207,
+      Winnings: 1832.9959254865516027344085615,
+      FieldAverage: 9.561312671080843816895367128,
       Tournaments: 2
     },
     {
       BowlerId: 01GS5NQ98W2V1N5AEGS8EPE0XQ,
       BowlerName: Elisha Bahringer, II,
       Points: 166,
-      Average: 162.935137568477120,
+      Average: 162.93513756847713969122537492,
       Games: 29,
       Finals: 15,
       Wins: 7,
-      WinPercentage: 73.994387813841200,
-      MatchPlayAverage: 170.312648909312080,
-      Winnings: 1832.737797793345000,
-      FieldAverage: 14.853831401492400,
+      WinPercentage: 73.994387813841178136442522370,
+      MatchPlayAverage: 170.31264890931204547541710781,
+      Winnings: 1832.7377977933445585279059740,
+      FieldAverage: 14.853831401492390562601997318,
       Tournaments: 8
     },
     {
       BowlerId: 01FJVTV6VDKNJFA88DN5EVVQE9,
       BowlerName: Jane Bahringer,
       Points: 144,
-      Average: 173.129120144587520,
+      Average: 173.12912014458753162671200698,
       Games: 58,
       Finals: 4,
       Wins: 3,
       Losses: 5,
-      WinPercentage: 72.885222953225100,
-      MatchPlayAverage: 222.772556912513680,
-      Winnings: 870.44023017885000,
-      FieldAverage: 0.551502083219350,
+      WinPercentage: 72.885222953225126119036758610,
+      MatchPlayAverage: 222.77255691251371061412100971,
+      Winnings: 870.4402301788517759550956045,
+      FieldAverage: 0.551502083219356509236064312,
       Tournaments: 6
     },
     {
       BowlerId: 01GWDQ4T1WDHGXCFB4WTV3X481,
       BowlerName: Jane Bahringer, V,
       Points: 49,
-      Average: 213.479444637652240,
+      Average: 213.47944463765222700146750867,
       Games: 81,
       Finals: 3,
       Wins: 7,
       Losses: 6,
-      WinPercentage: 80.846616523734600,
-      MatchPlayAverage: 183.036179073637440,
-      Winnings: 4296.652101584080000,
-      FieldAverage: -4.596113937253175,
+      WinPercentage: 80.84661652373458240461445712,
+      MatchPlayAverage: 183.03617907363743277926459996,
+      Winnings: 4296.6521015840825059584062730,
+      FieldAverage: -4.5961139372531852054226675375,
       Tournaments: 1
     },
     {
       BowlerId: 01JE3Y7509S4NA36Z3ZVW21550,
       BowlerName: Felix Bahringer, Jr.,
       Points: 490,
-      Average: 223.645979759118480,
+      Average: 223.64597975911850724628493481,
       Games: 32,
       Finals: 4,
       Wins: 5,
       Losses: 4,
-      WinPercentage: 57.434717080292600,
-      MatchPlayAverage: 217.350477831135680,
-      Winnings: 700.016038352630000,
-      FieldAverage: 11.090300751892050,
+      WinPercentage: 57.434717080292629898252698690,
+      MatchPlayAverage: 217.35047783113572883451070083,
+      Winnings: 700.01603835263104258501698500,
+      FieldAverage: 11.090300751892057662395529860,
       Tournaments: 9
     },
     {
       BowlerId: 01KC666GAQ017ABAKFYVPES3A7,
       BowlerName: Amir Bahringer, Sr.,
       Points: 490,
-      Average: 227.081447465848880,
+      Average: 227.08144746584885353968275013,
       Games: 198,
       Finals: 5,
       Wins: 10,
       Losses: 10,
-      WinPercentage: 83.283448351213400,
-      MatchPlayAverage: 162.564274972567440,
-      Winnings: 2938.17595948380000,
-      FieldAverage: 13.975358728307925,
+      WinPercentage: 83.28344835121345157702421602,
+      MatchPlayAverage: 162.56427497256746184106646070,
+      Winnings: 2938.1759594838025018148641720,
+      FieldAverage: 13.975358728307932798529122920,
       Tournaments: 5
     },
     {
       BowlerId: 01F306K486WHVFC833XRPS6FSS,
       BowlerName: Brant Bahringer, V,
       Points: 682,
-      Average: 150.47540754101956640,
+      Average: 150.47540754101956614330326545,
       Games: 114,
       Finals: 5,
       Wins: 5,
       Losses: 7,
-      WinPercentage: 32.945460748367700,
-      MatchPlayAverage: 183.125982374477200,
-      Winnings: 1778.499009915860000,
-      FieldAverage: -8.5267649397844275,
+      WinPercentage: 32.945460748367694225891000310,
+      MatchPlayAverage: 183.12598237447719196069328973,
+      Winnings: 1778.4990099158598519935026160,
+      FieldAverage: -8.526764939784428586067033250,
       Tournaments: 9
     },
     {
       BowlerId: 01HS0Q5NY8KDHFS81KFHT4WPP7,
       BowlerName: Jane Bahringer, V,
       Points: 698,
-      Average: 173.558307636323520,
+      Average: 173.55830763632352997660746042,
       Games: 41,
       Finals: 8,
       Wins: 10,
       Losses: 5,
-      WinPercentage: 2.4069020070167700,
-      MatchPlayAverage: 208.450708304741760,
-      Winnings: 4612.653699988805000,
-      FieldAverage: 3.632005389608450,
+      WinPercentage: 2.4069020070167732733290577600,
+      MatchPlayAverage: 208.45070830474174528035291587,
+      Winnings: 4612.6536999888034795702651535,
+      FieldAverage: 3.632005389608445322657814812,
       Tournaments: 1
     },
     {
       BowlerId: 01J65HGMJDZ1ZR0J6KS4MM6F64,
       BowlerName: Jane Bahringer, V,
       Points: 403,
-      Average: 225.493849253046240,
+      Average: 225.49384925304625681974357576,
       Games: 198,
       Wins: 1,
       Losses: 9,
-      WinPercentage: 85.560545085724700,
-      MatchPlayAverage: 168.517977641205280,
-      Winnings: 42.01479025278930000,
-      FieldAverage: -7.6699383918521650,
+      WinPercentage: 85.56054508572469297078555428,
+      MatchPlayAverage: 168.51797764120529210529753073,
+      Winnings: 42.014790252789292746005145500,
+      FieldAverage: -7.6699383918521638059395684200,
       Tournaments: 15
     },
     {
       BowlerId: 01JY9136M9TE8YKHC57SQKDT8Q,
       BowlerName: Mckenna Bahringer, V,
       Points: 305,
-      Average: 162.812764650589200,
+      Average: 162.81276465058921232298416726,
       Games: 169,
       Finals: 4,
       Wins: 3,
       Losses: 10,
-      WinPercentage: 10.926719434059600,
-      MatchPlayAverage: 215.476776764484480,
-      Winnings: 776.754704200085000,
-      FieldAverage: -7.9395893509218425,
+      WinPercentage: 10.926719434059560531746768670,
+      MatchPlayAverage: 215.47677676448448558232939831,
+      Winnings: 776.75470420008274619050325800,
+      FieldAverage: -7.939589350921842092478897258,
       Tournaments: 15
     },
     {
       BowlerId: 01HCJZYGDJ8J8N87SBT110VPRQ,
       BowlerName: Jane Bahringer, V,
       Points: 306,
-      Average: 164.082900366784480,
+      Average: 164.08290036678449208551455740,
       Games: 141,
       Finals: 9,
       Wins: 4,
       Losses: 6,
-      WinPercentage: 52.578762337834900,
-      MatchPlayAverage: 227.19385068732960,
-      Winnings: 3917.773263024990000,
-      FieldAverage: 14.456214974381125,
+      WinPercentage: 52.578762337834927809154805800,
+      MatchPlayAverage: 227.19385068732958821158263163,
+      Winnings: 3917.7732630249917367137868495,
+      FieldAverage: 14.456214974381129678704382968,
       Tournaments: 2
     },
     {
       BowlerId: 01HJ46SV0MTMD2N9X3SW479JP7,
       BowlerName: Jane Bahringer,
       Points: 133,
-      Average: 219.078601109366240,
+      Average: 219.07860110936621111932254280,
       Games: 80,
       Wins: 4,
       Losses: 7,
-      WinPercentage: 52.805424645918200,
-      MatchPlayAverage: 171.37755987298560,
-      Winnings: 3750.187726109375000,
-      FieldAverage: 1.133566073204200,
+      WinPercentage: 52.805424645918153103707481930,
+      MatchPlayAverage: 171.37755987298561421994236298,
+      Winnings: 3750.1877261093757853771535340,
+      FieldAverage: 1.133566073204188839884665185,
       Tournaments: 7
     },
     {
       BowlerId: 01HVAYT3RDRD3WYBWBKDKKMGW4,
       BowlerName: Deion Bahringer,
       Points: 326,
-      Average: 188.791160899582880,
+      Average: 188.79116089958285940042514994,
       Games: 117,
       Finals: 11,
       Wins: 8,
       Losses: 5,
-      WinPercentage: 58.343007256436600,
-      MatchPlayAverage: 225.806793680324560,
-      Winnings: 2844.242466541120000,
-      FieldAverage: -1.326649774018050,
+      WinPercentage: 58.343007256436629770490753800,
+      MatchPlayAverage: 225.80679368032458675941143156,
+      Winnings: 2844.2424665411203399401074420,
+      FieldAverage: -1.326649774018046901158385252,
       Tournaments: 1
     },
     {
       BowlerId: 01HFJ22FDSTXCT61WWVQBK84QZ,
       BowlerName: Jane Bahringer,
       Points: 947,
-      Average: 173.582934524669760,
+      Average: 173.58293452466974748915617966,
       Games: 196,
       Finals: 8,
       Wins: 2,
       Losses: 8,
-      WinPercentage: 36.856809461888300,
-      MatchPlayAverage: 195.148224106593120,
-      Winnings: 4486.355811583975000,
-      FieldAverage: 8.6855929059375,
+      WinPercentage: 36.856809461888301315823923690,
+      MatchPlayAverage: 195.14822410659315998771035083,
+      Winnings: 4486.3558115839752282738572830,
+      FieldAverage: 8.685592905937503660496190605,
       Tournaments: 9
     },
     {
       BowlerId: 01JS9J9N4TNN1SRDVFJ1S81NEN,
       BowlerName: Jane Bahringer, Sr.,
       Points: 320,
-      Average: 184.43127212786640,
+      Average: 184.43127212786640800601389856,
       Games: 129,
       Finals: 13,
       Wins: 5,
       Losses: 2,
-      WinPercentage: 41.828405829997900,
-      MatchPlayAverage: 187.755847330091440,
-      Winnings: 3767.794600579790000,
-      FieldAverage: 9.56316547913625,
+      WinPercentage: 41.828405829997922227292406210,
+      MatchPlayAverage: 187.75584733009145210758106259,
+      Winnings: 3767.7946005797918749280484010,
+      FieldAverage: 9.563165479136243596336441898,
       Tournaments: 12
     },
     {
       BowlerId: 01GDQZB3ZN138Y44XBQ0Q9JPNW,
       BowlerName: Jane Bahringer, III,
       Points: 841,
-      Average: 222.182980213399520,
+      Average: 222.18298021339950132357898838,
       Games: 68,
       Finals: 6,
       Wins: 9,
       Losses: 4,
-      WinPercentage: 88.264446606982700,
-      MatchPlayAverage: 182.61909750877840,
-      Winnings: 4162.728641723620000,
-      FieldAverage: 0.643960738388800,
+      WinPercentage: 88.26444660698270494592065916,
+      MatchPlayAverage: 182.61909750877837410598658607,
+      Winnings: 4162.7286417236220028570414795,
+      FieldAverage: 0.643960738388803799470139210,
       Tournaments: 12
     },
     {
       BowlerId: 01FKADGNGM9F3Q2RQ7R1PR6BBN,
       BowlerName: Jane Bahringer, Sr.,
       Points: 374,
-      Average: 220.633354480673280,
+      Average: 220.63335448067325827992135601,
       Games: 76,
       Finals: 4,
       Wins: 10,
       Losses: 7,
-      WinPercentage: 73.952017945215100,
-      MatchPlayAverage: 219.94748807975440,
-      Winnings: 1117.178989163220000,
-      FieldAverage: 11.799961441103350,
+      WinPercentage: 73.952017945215109406831288650,
+      MatchPlayAverage: 219.94748807975439852668841922,
+      Winnings: 1117.1789891632176450197988515,
+      FieldAverage: 11.799961441103352099979417745,
       Tournaments: 10
     },
     {
       BowlerId: 01K7AYXJWZVXFWJB8SK8DHPK71,
       BowlerName: Jane Bahringer,
       Points: 859,
-      Average: 206.33679262191840,
+      Average: 206.33679262191838787998676707,
       Games: 68,
       Finals: 3,
       Wins: 3,
       Losses: 9,
-      WinPercentage: 54.005227309654100,
-      MatchPlayAverage: 185.403866113817280,
-      Winnings: 4292.134744716870000,
-      FieldAverage: -9.3915055992042200,
+      WinPercentage: 54.005227309654102452185497900,
+      MatchPlayAverage: 185.40386611381725501246364729,
+      Winnings: 4292.1347447168711752851777420,
+      FieldAverage: -9.391505599204220660486397420,
       Tournaments: 5
     },
     {
       BowlerId: 01K7X0KRT2QPJ297RF25H0EFZC,
       BowlerName: Jane Bahringer,
       Points: 170,
-      Average: 224.407667291540480,
+      Average: 224.40766729154050018735233607,
       Games: 192,
       Finals: 3,
       Wins: 9,
       Losses: 1,
-      WinPercentage: 72.504289761420500,
-      MatchPlayAverage: 162.95903035111680,
-      Winnings: 4180.097225671680000,
-      FieldAverage: 6.201114871632825,
+      WinPercentage: 72.504289761420470661335002660,
+      MatchPlayAverage: 162.95903035111680257074340261,
+      Winnings: 4180.0972256716795172337697295,
+      FieldAverage: 6.201114871632826819336514745,
       Tournaments: 13
     }
   ]
