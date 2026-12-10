@@ -16,21 +16,23 @@ Source: the .NET Conf 2026 session "EF Core 11" (2026-11-13). The talk used SQL 
 
 ## Part 1: Check in Phase 2 (the upgrade PR)
 
-- [ ] **Owned-entity complex property workaround.** `OwnedNavigationComplexPropertyExtension.cs` exists because EF 10's snapshot generator emits a call that does not compile. Generate a scratch migration on EF 11. If the snapshot compiles without the extension, delete the extension in its own PR. If not, keep it.
+Status 2026-12-10: upgraded. The owned-entity extension stays, and a scratch migration was empty on both contexts. SQL comparison and migration retry are still open; `AsEnumerable()` cleanup moves to Part 2.
+
+- [x] **Owned-entity complex property workaround.** `OwnedNavigationComplexPropertyExtension.cs` exists because EF 10's snapshot generator emits a call that does not compile. Generate a scratch migration on EF 11. If the snapshot compiles without the extension, delete the extension in its own PR. If not, keep it.
 - [ ] **Migration retry.** The talk says `Migrate` and `MigrateAsync` now use the configured retry execution strategy. Our `MigrateAsync()` calls in `Neba.MigrationService` then retry on transient errors. Check that a retried migration run leaves no partial state, and that migrations hold no code that breaks when it runs twice. Run the service against a throttled or restarted database once.
-- [ ] **Package bumps.** Add `Microsoft.EntityFrameworkCore.Sqlite` (used in tests) to the Phase 2 bump list. Per the talk, the Sqlite provider 11 drops `netstandard2.0` and needs .NET 10 or later; we are fine on net11. SQL Server and Cosmos provider changes (SqlClient 7, `_jObject`, Newtonsoft to System.Text.Json) do not touch us.
+- [x] **Package bumps.** Add `Microsoft.EntityFrameworkCore.Sqlite` (used in tests) to the Phase 2 bump list. Per the talk, the Sqlite provider 11 drops `netstandard2.0` and needs .NET 10 or later; we are fine on net11. SQL Server and Cosmos provider changes (SqlClient 7, `_jObject`, Newtonsoft to System.Text.Json) do not touch us.
 - [ ] **Join pruning and SQL changes.** EF 11 removes joins and `ORDER BY` keys the query does not need. Diff the SQL for the heaviest queries (tournament, stats, bowler search) before and after, on the same data. Expect shorter SQL. Any query that gets slower or returns different rows is a bug to report.
 - [ ] **`int.Parse` and other newly translated methods.** Queries that fell back to client evaluation or a workaround may now translate. Grep for `AsEnumerable()` and `ToList()` calls placed only to get past a translation gap. Do not change them in the upgrade PR.
-- [ ] **New analyzer warnings.** EF 11 flags more raw SQL misuse (`FromSqlRaw`, `SqlQueryRaw`) and incorrect `IAsyncEnumerable` use. Fix real hits. Suppress false positives in `.editorconfig` with a reason.
+- [x] **New analyzer warnings.** EF 11 flags more raw SQL misuse (`FromSqlRaw`, `SqlQueryRaw`) and incorrect `IAsyncEnumerable` use. Fix real hits. Suppress false positives in `.editorconfig` with a reason.
 - [ ] **`--no-build` for Package Manager Console and migration bundles with central package management.** We use central package management (`Directory.Packages.props`). If we ship a migration bundle, confirm it builds.
-- [ ] **No-op column alters.** EF 11 skips `ALTER COLUMN` when only the CLR type changes and the database type stays the same. Confirm the scratch migration has no spurious alters. (This overlaps the empty-snapshot-diff check in the upgrade plan.)
-- [ ] Items already in the upgrade plan: throw on no migrations, latest migration ID in the snapshot, `List<T>` backing field rule, SmartEnum and typed ID converters.
+- [x] **No-op column alters.** EF 11 skips `ALTER COLUMN` when only the CLR type changes and the database type stays the same. Confirm the scratch migration has no spurious alters. (This overlaps the empty-snapshot-diff check in the upgrade plan.)
+- [x] Items already in the upgrade plan: throw on no migrations, latest migration ID in the snapshot, `List<T>` backing field rule, SmartEnum and typed ID converters.
 
 ## Part 2: Adopt afterward (separate PRs)
 
 Do:
 
-- **`.config/dotnet-ef.json`**: set `project` and `startupProject` once so `dotnet ef migrations add` needs no flags. We have two contexts, so check how it handles `--context` (the talk showed `--context "*"` for all contexts; confirm). Low risk, do first.
+- **`.config/dotnet-ef.json` (done)**: set `project` and `startupProject` once so `dotnet ef migrations add` needs no flags. We have two contexts, so check how it handles `--context` (the talk showed `--context "*"` for all contexts; confirm). Low risk, do first.
 - **`FullJoin`, `LeftJoin`, `RightJoin`, `MaxBy`, `MinBy` translation**: use where a query uses `GroupJoin` plus `DefaultIfEmpty` or `OrderBy...First`. Also in the Phase 3 list of the upgrade plan. Add a query test per change.
 - **Unconstrained foreign keys (`IsConstraint(false)`)**: relevant to the Software (legacy) data sync. Where synced rows can arrive before their parents, a relationship that EF knows about but the database does not enforce may remove sync-order fragility. Evaluate only when a sync fails for that reason. We do not weaken constraints for convenience.
 - **Indexes on complex properties**: where a complex property holds columns we filter on, declare the index in the model, not in raw SQL. Check Npgsql 11 support first.

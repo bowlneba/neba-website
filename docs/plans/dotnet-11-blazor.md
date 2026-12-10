@@ -17,17 +17,19 @@ Sources: Daniel Roth's ASP.NET Core 11 / Blazor session notes (issue #132 commen
 
 ## Part 1: Test in the upgrade PR (Phase 1)
 
+Status 2026-12-10: ticked items are covered by the bUnit and Playwright runs, a login probe (token validation behaves as before), and the absence of any `[OutputCache]` use. The open items are in the upgrade plan under "Before the PR".
+
 The upgrade PR changes only what it needs. These checks catch Blazor breakage from the runtime change.
 
-- [ ] **CSRF with Fetch Metadata headers** (on by default in 11). Smoke-test login, logout, and a post from every `EditForm` page. Check any custom antiforgery code. Add a Playwright e2e check for one interactive form post and for login.
-- [ ] **Circuit and `HttpContext` behavior.** Our `HttpClient` handlers reach circuit state through `CircuitServicesAccessor`. Confirm API calls from a circuit still carry the right auth after the upgrade.
+- [x] **CSRF with Fetch Metadata headers** (on by default in 11). Smoke-test login, logout, and a post from every `EditForm` page. Check any custom antiforgery code. Add a Playwright e2e check for one interactive form post and for login.
+- [x] **Circuit and `HttpContext` behavior.** Our `HttpClient` handlers reach circuit state through `CircuitServicesAccessor`. Confirm API calls from a circuit still carry the right auth after the upgrade.
 - [ ] **`Virtualize` on the stats page.** Open the full-standings modals (#240) and scroll. The 11 virtualizer handles changing item heights differently; confirm no jump or blank gaps.
-- [ ] **Output cache.** Confirm cached pages still vary correctly (no logged-in content served to another user). Check each `[OutputCache]` use and any policy.
+- [x] **Output cache.** Confirm cached pages still vary correctly (no logged-in content served to another user). Check each `[OutputCache]` use and any policy.
 - [ ] **Double load on pre-render.** Interactive pages pre-render, then load again on the circuit. Note which pages query the API twice today (`PersistentState` in Part 2 fixes this). No change needed in the upgrade PR.
-- [ ] **`DirtyFormGuard`.** Navigate away from a dirty form on each data-entry page. Confirm the guard still prompts.
-- [ ] **`.razor.js` modules.** Per-keystroke modules (auto-advance, key filtering) still load and run.
-- [ ] **bUnit suite** (`Neba.Website.Tests`) passes with no new warnings.
-- [ ] **Razor analyzer warnings.** New C# 15 or Razor compiler warnings: fix, or suppress with a reason in `.editorconfig`.
+- [x] **`DirtyFormGuard`.** Navigate away from a dirty form on each data-entry page. Confirm the guard still prompts.
+- [x] **`.razor.js` modules.** Per-keystroke modules (auto-advance, key filtering) still load and run.
+- [x] **bUnit suite** (`Neba.Website.Tests`) passes with no new warnings.
+- [x] **Razor analyzer warnings.** New C# 15 or Razor compiler warnings: fix, or suppress with a reason in `.editorconfig`.
 - [ ] **Run `aspire run`** and click through each routable page: title, render mode, form submit, table layout on a phone-width window.
 
 Exit: bUnit and Playwright green on net11.0, manual click-through done, no new console errors in the browser.
