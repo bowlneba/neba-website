@@ -6,6 +6,7 @@ using FastEndpoints;
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
 using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
+using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Database;
 using Neba.Api.Encryption;
 using Neba.Api.Features.Bowlers.Domain;
@@ -29,6 +30,7 @@ public sealed partial class SsnExposureTests
     [
         (typeof(TaxYearDetailResponse), nameof(TaxYearDetailResponse.AtOrOverWithoutSsnCount)),
         (typeof(YearlyEarningsCountsResponse), nameof(YearlyEarningsCountsResponse.AtOrOverWithoutSsnCount)),
+        (typeof(YearlyEarningsListItemResponse), nameof(YearlyEarningsListItemResponse.HasSsnOnFile)),
     ];
 
     private static bool IsSecretType(Type type)

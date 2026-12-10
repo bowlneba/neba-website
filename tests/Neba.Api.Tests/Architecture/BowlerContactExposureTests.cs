@@ -12,10 +12,12 @@ using Neba.Api.Contracts.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
 using Neba.Api.Contracts.Bowlers.SaveBowlerAddress;
 using Neba.Api.Contracts.Security;
+using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.GetBowlerAddress;
 using Neba.Api.Features.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Features.Bowlers.ListBowlerAddresses;
+using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
 
@@ -23,7 +25,8 @@ namespace Neba.Api.Tests.Architecture;
 
 /// <summary>
 /// A bowler's email and deceased mark never leave the API. A bowler's address leaves it only through the
-/// permission-protected staff address contracts listed here.
+/// permission-protected staff address contracts listed here. The one named exception: the 1099 earnings list's
+/// LeftOutReasons, served only behind Tax.ViewReadiness.
 /// </summary>
 [UnitTest]
 [Component("Architecture")]
@@ -222,6 +225,68 @@ public sealed partial class BowlerContactExposureTests
         {
             endpoint.Definition.PreBuiltUserPolicies.ShouldBe([Permissions.ViewBowlerAddresses.PolicyName]);
         }
+    }
+
+    // Whether a type, or anything reachable from its public properties, has a property with this name.
+    private static bool ReachesPropertyNamed(Type root, string propertyName)
+    {
+        var seen = new HashSet<Type>();
+        var queue = new Queue<Type>([root]);
+
+        while (queue.TryDequeue(out var type))
+        {
+            if (!seen.Add(type))
+            {
+                continue;
+            }
+
+            foreach (var argument in type.IsGenericType ? type.GetGenericArguments() : [])
+            {
+                queue.Enqueue(argument);
+            }
+
+            if (type.IsArray)
+            {
+                queue.Enqueue(type.GetElementType()!);
+            }
+
+            if (type.Namespace?.StartsWith("Neba.", StringComparison.Ordinal) != true)
+            {
+                continue;
+            }
+
+            foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+            {
+                if (property.Name == propertyName)
+                {
+                    return true;
+                }
+
+                queue.Enqueue(property.PropertyType);
+            }
+        }
+
+        return false;
+    }
+
+    // The deceased regex does not match "LeftOutReasons", so this test is the only guard on the one named exception.
+    [Fact(DisplayName = "Only endpoints that need Tax.ViewReadiness should serve a bowler's left-out reasons")]
+    public void LeftOutReasons_ShouldBeServedOnlyBehindViewTaxReadiness()
+    {
+        // Arrange
+        var guarded = Factory.Create<ListYearlyEarningsEndpoint>(
+            new Mock<IQueryHandler<ListYearlyEarningsQuery, PagedResult<YearlyEarningsListItemDto>>>(MockBehavior.Strict).Object);
+
+        // Act
+        var serving = EndpointsWithResponses()
+            .Where(pair => ReachesPropertyNamed(pair.Response, nameof(YearlyEarningsListItemResponse.LeftOutReasons)))
+            .Select(pair => pair.Endpoint)
+            .Distinct()
+            .ToList();
+
+        // Assert
+        serving.ShouldBe([typeof(ListYearlyEarningsEndpoint)]);
+        guarded.Definition.PreBuiltUserPolicies.ShouldBe([Permissions.ViewTaxReadiness.PolicyName]);
     }
 
     [Fact(DisplayName = "The check should catch a deceased mark anywhere and bowler contact data by type or name, but not another type's address")]

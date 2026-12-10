@@ -96,7 +96,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 8. Add the yearly earnings reader
 - [x] 9. Add the tax year readiness reader
 - [x] 10. Add tax year and earnings count endpoints
-- [ ] 11. Add yearly earnings list and bowler sources endpoints
+- [x] 11. Add yearly earnings list and bowler sources endpoints
 - [ ] 12. Add the tax year readiness endpoint
 - [ ] 13. Document tax reporting terms
 - [ ] 14. Add tax reporting response factories and the e2e mock
@@ -12100,6 +12100,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
     - Use cases `ListYearlyEarnings/`, `GetBowlerYearlyEarnings/`; their responses; the two `ITaxReportingApi` methods.
     - Factories: `YearlyEarningsListItemDtoFactory`, `TournamentEarningDtoFactory`, `SeriesPayoutEarningDtoFactory`, `BowlerYearlyEarningsDtoFactory`, `ListYearlyEarnings*Factory`, `GetBowlerYearlyEarnings*Factory`.
     - Tests: `ListYearlyEarningsEndpointTests`, `ListYearlyEarningsRequestValidatorTests`, the bowler endpoint, validator, summary and handler tests; `TaxYearsAuthorizationTests` rows; `BowlerContactExposureTests` additions; `SsnExposureTests` (allow `YearlyEarningsListItemResponse.HasSsnOnFile`).
+    - Drift: the `SeriesPayoutEarningDtoFactory` date uses `faker.Date.BetweenDateOnly` (S6562); `TaxYearsAuthorizationTests` now covers five routes (readiness comes in commit 12); the reader tests keep the local `PageQuery`.
     - Why: these return names beside money, so they get their own review of exposure and paging.
 
 12. **Add the tax year readiness endpoint**

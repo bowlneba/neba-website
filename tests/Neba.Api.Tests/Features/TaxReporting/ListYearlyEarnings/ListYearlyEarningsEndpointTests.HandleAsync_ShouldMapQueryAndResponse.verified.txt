@@ -1,0 +1,38 @@
+﻿{
+  Items: [
+    {
+      BowlerId: 01JVMDTMTYTBC7PAP8EZ49CY3V,
+      BowlerName: Renner, Zoie,
+      Total: 5305.45,
+      TournamentPrizeMoney: 3586.81,
+      SeriesPayouts: 1718.64,
+      IsAtOrOverThreshold: true,
+      HasSsnOnFile: true
+    },
+    {
+      BowlerId: 01H7RPRTEC8E977B5AX9Q5S9KK,
+      BowlerName: Crooks, Lambert,
+      Total: 2427.55,
+      TournamentPrizeMoney: 2427.55,
+      IsAtOrOverThreshold: true,
+      HasSsnOnFile: false
+    },
+    {
+      BowlerId: 01FJ93Z3CSXGJ0ASW7M7VP966B,
+      BowlerName: Schroeder, Kellie,
+      Total: 629.76,
+      TournamentPrizeMoney: 629.76,
+      IsAtOrOverThreshold: false,
+      HasSsnOnFile: true,
+      LeftOutReasons: [
+        deceased
+      ]
+    }
+  ],
+  TotalItems: 40,
+  PageNumber: 2,
+  PageSize: 3,
+  TotalPages: 14,
+  HasPreviousPage: true,
+  HasNextPage: true
+}

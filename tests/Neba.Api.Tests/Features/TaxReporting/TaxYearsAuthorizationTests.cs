@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Headers;
 
+using ErrorOr;
+
 using FastEndpoints;
 
 using Microsoft.AspNetCore.Builder;
@@ -12,9 +14,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Security;
+using Neba.Api.Features.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Features.TaxReporting.GetTaxYear;
 using Neba.Api.Features.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Features.TaxReporting.ListTaxYears;
+using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Messaging;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
@@ -33,6 +37,8 @@ namespace Neba.Api.Tests.Features.TaxReporting;
 public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {
+    private const string BowlerId = "01JSTX1234567890ABCDEFGHJK";
+
     private WebApplication _app = null!;
     private HttpClient _client = null!;
 
@@ -59,17 +65,26 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         var year = new Mock<IQueryHandler<GetTaxYearQuery, TaxYearDetailDto>>(MockBehavior.Strict);
         year.Setup(h => h.HandleAsync(It.IsAny<GetTaxYearQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(TaxYearDetailDtoFactory.Create());
+        var list = new Mock<IQueryHandler<ListYearlyEarningsQuery, PagedResult<YearlyEarningsListItemDto>>>(MockBehavior.Strict);
+        list.Setup(h => h.HandleAsync(It.IsAny<ListYearlyEarningsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PagedResult<YearlyEarningsListItemDto>([], 0));
+        var bowler = new Mock<IQueryHandler<GetBowlerYearlyEarningsQuery, ErrorOr<BowlerYearlyEarningsDto>>>(MockBehavior.Strict);
+        bowler.Setup(h => h.HandleAsync(It.IsAny<GetBowlerYearlyEarningsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BowlerYearlyEarningsDtoFactory.Create());
         var counts = new Mock<IQueryHandler<GetYearlyEarningsCountsQuery, YearlyEarningsCountsDto>>(MockBehavior.Strict);
         counts.Setup(h => h.HandleAsync(It.IsAny<GetYearlyEarningsCountsQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(YearlyEarningsCountsDtoFactory.Create());
 
         builder.Services.AddSingleton(years.Object);
         builder.Services.AddSingleton(year.Object);
+        builder.Services.AddSingleton(list.Object);
         builder.Services.AddSingleton(counts.Object);
+        builder.Services.AddSingleton(bowler.Object);
 
         Type[] endpoints =
         [
-            typeof(ListTaxYearsEndpoint), typeof(GetTaxYearEndpoint), typeof(GetYearlyEarningsCountsEndpoint)
+            typeof(ListTaxYearsEndpoint), typeof(GetTaxYearEndpoint), typeof(ListYearlyEarningsEndpoint),
+            typeof(GetYearlyEarningsCountsEndpoint), typeof(GetBowlerYearlyEarningsEndpoint)
         ];
 
         builder.Services
@@ -123,7 +138,9 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
     [Theory(DisplayName = "A tax year read should need a token")]
     [InlineData("/tax-years", TestDisplayName = "Years")]
     [InlineData("/tax-years/2026", TestDisplayName = "Year summary")]
+    [InlineData("/tax-years/2026/earnings", TestDisplayName = "Earnings list")]
     [InlineData("/tax-years/2026/earnings/counts", TestDisplayName = "Counts")]
+    [InlineData($"/tax-years/2026/earnings/{BowlerId}", TestDisplayName = "One bowler")]
     public async Task Get_ShouldReturn401_WithoutAToken(string path)
     {
         // Arrange
@@ -138,7 +155,9 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
     [Theory(DisplayName = "A tax year read should refuse another module's view permission")]
     [InlineData("/tax-years", TestDisplayName = "Years")]
     [InlineData("/tax-years/2026", TestDisplayName = "Year summary")]
+    [InlineData("/tax-years/2026/earnings", TestDisplayName = "Earnings list")]
     [InlineData("/tax-years/2026/earnings/counts", TestDisplayName = "Counts")]
+    [InlineData($"/tax-years/2026/earnings/{BowlerId}", TestDisplayName = "One bowler")]
     public async Task Get_ShouldReturn403_WithoutTheViewPermission(string path)
     {
         // Arrange
@@ -154,7 +173,9 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
     [Theory(DisplayName = "A tax year read should succeed with Tax.ViewReadiness and not be stored")]
     [InlineData("/tax-years", TestDisplayName = "Years")]
     [InlineData("/tax-years/2026", TestDisplayName = "Year summary")]
+    [InlineData("/tax-years/2026/earnings", TestDisplayName = "Earnings list")]
     [InlineData("/tax-years/2026/earnings/counts", TestDisplayName = "Counts")]
+    [InlineData($"/tax-years/2026/earnings/{BowlerId}", TestDisplayName = "One bowler")]
     public async Task Get_ShouldReturn200AndNoStore_WithTheViewPermission(string path)
     {
         // Arrange
