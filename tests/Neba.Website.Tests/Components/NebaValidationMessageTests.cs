@@ -26,14 +26,16 @@ public sealed class NebaValidationMessageTests : IDisposable
 
     public void Dispose() => _ctx.Dispose();
 
-    [Fact(DisplayName = "Should render nothing when the field has no validation errors")]
-    public void Render_ShouldRenderNothing_WhenFieldIsValid()
+    [Fact(DisplayName = "Should render only a hidden, empty placeholder when the field has no validation errors")]
+    public void Render_ShouldRenderHiddenEmptyPlaceholder_WhenFieldIsValid()
     {
         // Arrange & Act
         var cut = Render();
 
         // Assert
-        cut.Markup.ShouldBeEmpty();
+        var placeholder = cut.Find("#name-error");
+        placeholder.HasAttribute("hidden").ShouldBeTrue();
+        placeholder.TextContent.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Should render the message with the given id, role alert, and the error text when the field is invalid")]
