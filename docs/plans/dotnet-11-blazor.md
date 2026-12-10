@@ -36,6 +36,19 @@ Exit: bUnit and Playwright green on net11.0, manual click-through done, no new c
 
 ## Part 2: Adopt after the upgrade (separate PRs)
 
+Decisions 2026-12-10:
+
+| Item | Decision | Why | Revisit |
+| --- | --- | --- | --- |
+| 1, step A: state across pre-render | Adopt now | Each interactive page loads its data twice. | n/a |
+| 1, steps B to D: keep form work across drops and deploys | Defer, own branch | Highest risk here, and unproven on Container Apps revisions. | When a user loses form work, or before a release that deploys during tournament data entry. |
+| 1, step E: auto-pause hidden tabs | Skip | Low value; causes reconnects users did not ask for. | When circuit memory drives up replica count or cost. |
+| 2: `Virtualize` additions | Skip | No request for them. `SeasonStats.razor` has ten `Virtualize` components, and 11 raises their default `OverscanCount` from 3 to 15: check in the pre-release click-through. | When a user needs to jump to a bowler in standings, or scrolling misbehaves. |
+| 3: list state in the URL | Skip | Not a .NET 11 feature for us: we have no QuickGrid. | When users ask to share a sorted or filtered view. |
+| 4: form validation, `Label`, `DisplayName`, `TempData` | Skip | No current need. `FormLabel` adds our "(required)" marker. | When we add a public static SSR form. |
+| 5: static SSR and `CacheView` | Skip on this branch | Changes the "every routable page is InteractiveServer" rule and needs its own trial. | When circuit count or first content time on public pages becomes a problem. |
+| 6: sign-in refresh on circuits | Trial now | Blazor turns it on by itself; find out whether it does anything with our cookie sign-in. | n/a |
+
 One small PR per item. Order is by value to us.
 
 ### 1. Persist state across pre-render, drops, and deploys (highest value)

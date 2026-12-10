@@ -25,26 +25,27 @@ Tracks issue [#132](https://github.com/bowlneba/neba-website/issues/132). Update
 
 ### Feature branch (from `dotnet11`)
 
-Runtime behavior (measure each):
+Picked 2026-12-10. One item per commit, in this order.
 
-- [ ] **Runtime async** (`runtime-async=on`): trial, compare test times and an API load test, then decide. Opt-out is per project. Write an ADR if adopted.
-- [ ] **Native OpenTelemetry tracing**: check whether `OpenTelemetry.Instrumentation.AspNetCore` is still needed in `Neba.ServiceDefaults` (`AddSource("Microsoft.AspNetCore")`). Remove only if traces stay equivalent.
-- [ ] **Zstandard response compression**: evaluate for the API.
-- [ ] **SignalR re-authentication** on live Blazor circuits, so a role or permission change applies without a reconnect. See [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2, item 6.
-- [ ] **Fetch Metadata CSRF**: decide whether to drop `UseAntiforgery()` and tokens. Today token validation behaves as on .NET 10. If dropping: check ingress passes `Sec-Fetch-Site`, test a forged cross-origin post gets 400, and ship it on its own.
-- [ ] **Blazor features**: [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2.
-- [ ] **EF Core features**: [dotnet-11-efcore.md](dotnet-11-efcore.md), Part 2.
-
-Tooling:
-
-- [ ] **Razor tooling**: try `~/` asset paths on one page and check they work with fingerprinted assets.
 - [ ] **.NET skills repo** (`github.com/dotnet/skills`): compare with our own `dotnet-aspnet-core` and `dotnet-blazor` skills.
+- [ ] **Keep state from pre-render** on the heaviest interactive pages, so each loads its data once. ADR first. See [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2, item 1, step A.
+- [ ] **Sign-in refresh on live circuits** (trial): measure how long an open page keeps a removed permission. See [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2, item 6.
+- [ ] **Zstandard response compression** (trial): the API compresses nothing today. Measure size and time of the largest endpoints. Responses that carry tokens must stay uncompressed.
 
-Evaluate only (do not adopt without a decision and an ADR):
+### Skipped (checked 2026-12-10)
 
-- [ ] **Union types**: `ErrorOr<T>` stays our command result type. Candidates are closed sets of unrelated types that use marker interfaces. Value-type cases box, and `default(union)` holds null. Test the FastEndpoints path first.
-- [ ] **`closed` hierarchies**: domain type families we own. The subtype list becomes public API. Check the feature-boundary architecture test.
-- Skip: extension indexers, async validation (validators stay structural), Entra ID scaffolding, Blazor WebAssembly items.
+| Item | Why we skipped it | Revisit |
+| --- | --- | --- |
+| Runtime async (`runtime-async=on`) | Microsoft's [runtime async page](https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/runtime-async) calls it a preview, and preview features are out of scope. No load tool to measure a gain. | When Microsoft drops the preview label, or at the .NET 12 upgrade. |
+| Built-in OpenTelemetry tracing | `Azure.Monitor.OpenTelemetry.AspNetCore` still depends on `OpenTelemetry.Instrumentation.AspNetCore`, so removing our reference gains little and risks the health check filter and span tags. | When the Azure Monitor package drops that dependency. |
+| Drop `UseAntiforgery()` for Fetch Metadata checks | Tokens work today; removing them weakens a defense for little gain. | If tokens cause real failures, or Blazor stops supporting them. Own PR. |
+| Union types | No candidate: our empty interfaces (`IDomainEvent`, `ICommand<T>`, `IQuery<T>`) are open sets. `ErrorOr<T>` stays. | When a feature needs a fixed set of unrelated types. |
+| `closed` hierarchies | Only two abstract classes (`AggregateRoot`, `LogoUploadEndpoint<T>`), and nothing switches over their subtypes. | When a domain type family appears that code switches over. |
+| `~/` asset paths | Found no such feature for `.razor` files. `App.razor` already uses `@Assets`. | Only if Microsoft documents it for components. |
+
+Never in scope: extension indexers, async validation (validators stay structural), Entra ID scaffolding, Blazor WebAssembly items.
+
+Blazor and EF Core skips are in their own files.
 
 ### Before the PR into `release/v1.5.0`
 
