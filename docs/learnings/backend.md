@@ -268,3 +268,7 @@ Sign-in, sign-out, a failed password and any token write give a user a new `Conc
 ## .NET 11: typed responses in FastEndpoints summaries
 
 A description-only `Response(429, "...")` registers response metadata with no body type. On .NET 11 it can win over the typed `Produces` declaration and remove the schema from the OpenAPI document. Declare the type: `Response<ProblemDetails>(429, "...", "application/problem+json")`.
+
+## Response compression
+
+The API compresses anonymous `GET` responses only (`Compression/ResponseCompressionConfiguration.cs`). Compressed size over HTTPS can leak content (BREACH), so a request with `Authorization` or `Cookie`, and every non-`GET`, stays plain. Do not widen this to signed-in responses, and do not add an anonymous `GET` that returns a secret. A .NET caller gets compression only if its handler sets `AutomaticDecompression`; the website's API clients do.

@@ -29,7 +29,7 @@ Picked 2026-12-10. One item per commit, in this order.
 
 - [x] **.NET skills repo** (`github.com/dotnet/skills`): compared. We have no Blazor skill of our own: `dotnet-blazor` is that repo's plugin, already enabled. Upstream has no match for our `dotnet-aspnet-core` skill, so it stays; updated it for .NET 11. Upstream added `add-aspire-to-blazor` and small edits since our copy: `/marketplace-refresh` picks them up.
 - [x] **Double load on pre-render**: fixed by turning pre-rendering off on the two pages that still loaded twice, as `docs/learnings/blazor-ui.md` already requires. `[PersistentState]` not adopted.
-- [ ] **Zstandard response compression** (trial): the API compresses nothing today. Measure size and time of the largest endpoints. Responses that carry tokens must stay uncompressed.
+- [x] **Zstandard response compression**: adopted for anonymous `GET`s. Local API, 2026-12-10: `/stats` 2,345,794 to 91,180 bytes (median 28.6 to 15.7 ms), `/tournaments/champions` 341,674 to 55,713 bytes, `/hall-of-fame/points` 118,794 to 17,303 bytes. Signed-in and `POST` responses stay plain.
 
 ### Skipped (checked 2026-12-10)
 
