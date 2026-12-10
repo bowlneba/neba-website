@@ -30,25 +30,16 @@ Status 2026-12-10: upgraded. The owned-entity extension stays, and a scratch mig
 
 ## Part 2: Adopt afterward (separate PRs)
 
-Do:
+Checked 2026-12-10. Nothing left to change on this branch.
 
-- **`.config/dotnet-ef.json` (done)**: set `project` and `startupProject` once so `dotnet ef migrations add` needs no flags. We have two contexts, so check how it handles `--context` (the talk showed `--context "*"` for all contexts; confirm). Low risk, do first.
-- **`FullJoin`, `LeftJoin`, `RightJoin`, `MaxBy`, `MinBy` translation**: use where a query uses `GroupJoin` plus `DefaultIfEmpty` or `OrderBy...First`. Also in the Phase 3 list of the upgrade plan. Add a query test per change.
-- **Unconstrained foreign keys (`IsConstraint(false)`)**: relevant to the Software (legacy) data sync. Where synced rows can arrive before their parents, a relationship that EF knows about but the database does not enforce may remove sync-order fragility. Evaluate only when a sync fails for that reason. We do not weaken constraints for convenience.
-- **Indexes on complex properties**: where a complex property holds columns we filter on, declare the index in the model, not in raw SQL. Check Npgsql 11 support first.
-
-Evaluate only:
-
-- **JSON index and JSON complex types with inheritance (TPT/TPC)**: no current need. Revisit if a feature needs JSON columns. PostgreSQL JSON support depends on Npgsql, not on the SQL Server items in the talk.
-- **Temporal property mapping**: SQL Server only. Skip.
-
-Skip (SQL Server, Cosmos, or SQLite only):
-
-- **Vector search** (`VectorSearch`, `WITH APPROXIMATE`, DiskANN) and the "not loaded by default" vector column change. We use PostgreSQL and the plan lists vector search as out of scope. If it returns, look at pgvector support in Npgsql, not this talk.
-- **Full-text search** (`FreeTextTable`, `ContainsTable`): SQL Server only. PostgreSQL full-text search is a separate Npgsql feature.
-- **`EF.Functions.JsonContains` / `JsonPathExists`, compatibility level 170**: SQL Server. Check Npgsql's own JSON containment support if we ever query `jsonb`.
-- **Cosmos**: transactional batches, bulk execution, session tokens. We do not use Cosmos.
-- **SQLite `half` type**: not used.
+| Item | Decision | Why | Revisit |
+| --- | --- | --- | --- |
+| `.config/dotnet-ef.json` | Done | | |
+| `FullJoin`, `LeftJoin`, `RightJoin`, `MaxBy`, `MinBy` translation | Skip | No `GroupJoin` in `src/Neba.Api`; the remaining sort-then-first sites checked gain nothing. | When writing a new query that needs one: use it then, with a query test. |
+| Foreign keys without a database constraint (`ExcludeForeignKeyFromMigrations()`) | Skip | No sync has failed on ordering, and we do not weaken constraints for convenience. | When a Software sync fails because a row arrives before its parent. |
+| Indexes on complex properties | Skip | Found no raw SQL index to move into the model. | When a query filters on a complex property column. Check Npgsql 11 support first. |
+| JSON indexes, JSON complex types with inheritance | Skip | No JSON columns need them. | When a feature needs JSON columns. |
+| Temporal property mapping, vector search, full-text and JSON functions, Cosmos, SQLite `half` | Skip | SQL Server, Cosmos or SQLite only, or out of scope. | Only if we change database. |
 
 ## Docs to update when Phase 2 lands
 

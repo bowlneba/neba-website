@@ -11,7 +11,7 @@ Sources: Daniel Roth's ASP.NET Core 11 / Blazor session notes (issue #132 commen
 - No `QuickGrid`. Tables are hand-built with `neba-data-table`.
 - One `Virtualize` use: `Stats/SeasonStats.razor` (modals, #240).
 - `Program.cs` already calls `AddOutputCache()` and `UseOutputCache()`. No `CacheView`, no session state, no `TempData` use.
-- No `PersistentState` or `PersistentComponentState` use. Circuits keep no state across a restart.
+- No `PersistentState` or `PersistentComponentState` use. Circuits keep no state across a restart. 36 routable pages set `prerender: false`.
 - Every data-entry page uses `DirtyFormGuard` (see `docs/learnings/blazor-ui.md`).
 - Deploys go through Azure Container Apps revisions (ADR-0001). A revision swap drops live circuits.
 
@@ -25,7 +25,7 @@ The upgrade PR changes only what it needs. These checks catch Blazor breakage fr
 - [x] **Circuit and `HttpContext` behavior.** Our `HttpClient` handlers reach circuit state through `CircuitServicesAccessor`. Confirm API calls from a circuit still carry the right auth after the upgrade.
 - [ ] **`Virtualize` on the stats page.** Open the full-standings modals (#240) and scroll. The 11 virtualizer handles changing item heights differently; confirm no jump or blank gaps.
 - [x] **Output cache.** Confirm cached pages still vary correctly (no logged-in content served to another user). Check each `[OutputCache]` use and any policy.
-- [ ] **Double load on pre-render.** Interactive pages pre-render, then load again on the circuit. Note which pages query the API twice today (`PersistentState` in Part 2 fixes this). No change needed in the upgrade PR.
+- [x] **Double load on pre-render.** Measured 2026-12-10 against the e2e mock API. Data pages set `prerender: false` (`docs/learnings/blazor-ui.md`), so `/tournaments`, `/tournaments/{id}` and `/stats` call the API once per resource. Two pages still pre-render and load twice: `/tournaments/new` (3 resources, 6 calls) and `/tournaments/{id}/team-eligibility` (1 resource, 2 calls).
 - [x] **`DirtyFormGuard`.** Navigate away from a dirty form on each data-entry page. Confirm the guard still prompts.
 - [x] **`.razor.js` modules.** Per-keystroke modules (auto-advance, key filtering) still load and run.
 - [x] **bUnit suite** (`Neba.Website.Tests`) passes with no new warnings.
@@ -36,11 +36,24 @@ Exit: bUnit and Playwright green on net11.0, manual click-through done, no new c
 
 ## Part 2: Adopt after the upgrade (separate PRs)
 
+Decisions 2026-12-10:
+
+| Item | Decision | Why | Revisit |
+| --- | --- | --- | --- |
+| 1, step A: state across pre-render | Skip | Fixed the two double loads with `prerender: false` instead (3 requests and 1 request per view, from 6 and 2). Using `[PersistentState]` elsewhere means turning pre-rendering back on. | When search ranking or first content time on public pages becomes a problem. Needs an ADR. |
+| 1, steps B to D: keep form work across drops and deploys | Defer, own branch | Highest risk here, and unproven on Container Apps revisions. | When a user loses form work, or before a release that deploys during tournament data entry. |
+| 1, step E: auto-pause hidden tabs | Skip | Low value; causes reconnects users did not ask for. | When circuit memory drives up replica count or cost. |
+| 2: `Virtualize` additions | Skip | No request for them. `SeasonStats.razor` has ten `Virtualize` components, and 11 raises their default `OverscanCount` from 3 to 15: check in the pre-release click-through. | When a user needs to jump to a bowler in standings, or scrolling misbehaves. |
+| 3: list state in the URL | Skip | Not a .NET 11 feature for us: we have no QuickGrid. | When users ask to share a sorted or filtered view. |
+| 4: form validation, `Label`, `DisplayName`, `TempData` | Skip | No current need. `FormLabel` adds our "(required)" marker. | When we add a public static SSR form. |
+| 5: static SSR and `CacheView` | Skip on this branch | Changes the "every routable page is InteractiveServer" rule and needs its own trial. | When circuit count or first content time on public pages becomes a problem. |
+| 6: sign-in refresh on circuits | Skip | Trialed. Risk of losing a half-filled form for little protection. Results under item 6. | If staff on shared computers need other tabs to clear after sign-out. |
+
 One small PR per item. Order is by value to us.
 
 ### 1. Persist state across pre-render, drops, and deploys (highest value)
 
-**Why:** each deploy swaps the Container Apps revision and drops live circuits. A user mid-way through a data-entry form loses the work. Pre-render also loads each interactive page's data twice.
+**Why:** each deploy swaps the Container Apps revision and drops live circuits. A user mid-way through a data-entry form loses the work. (The talk's second reason, loading data twice, mostly does not apply: see Part 1.)
 
 The Blazor Server session shows one mechanism with four uses. Mark serializable properties `[PersistentState]` and set them only when no value was restored:
 
@@ -105,8 +118,20 @@ For us this matters because public pages (stats, tournaments, Hall of Fame, docu
 
 SignalR can now reauthenticate an existing connection on a timer, and Blazor Server wires this up. The demo removed a permission from a user and the page dropped the refund button within one refresh interval, with the form still intact. The check is timed, not instant.
 
-- [ ] Find out how our cookie or session-token flow (`Account/Session`, `MapSessionTokenEndpoints`) interacts with it. Today a circuit keeps the principal from the cookie that opened the connection (see `CLAUDE.md`).
-- [ ] If a role change in the admin pages should take effect on a live circuit, trial the refresh. Document the interval and what happens when the refresh fails.
+Trial results, 2026-12-10 (`/tournaments/new`, test sign-in, cookie rewritten from the same browser):
+
+| Setting | Server's token lifetime | Result |
+| --- | --- | --- |
+| Stock .NET 11 | 604,798 s (the 7-day cookie) | No refresh. Permission removed from the cookie; form still shown 120 s later. |
+| `MaximumAuthenticationExpiration` = 120 s | 119 s | `POST /_blazor/refresh` at 60 s; the whole form removed, typed text lost. |
+| Same, nothing changed | 119 s | Two refreshes; typed text kept. |
+| Same, cookie cleared (signed out elsewhere) | 119 s | Refresh at 60 s; form removed. |
+
+To adopt: set `MaximumAuthenticationExpiration` in `AddInteractiveServerRenderMode(o => o.ConfigureConnection = ...)`. The browser refreshes at half the lifetime up to 10 minutes, and 5 minutes before the end above that, so a 15-minute cap refreshes every 10 minutes.
+
+- The refresh only reads the cookie. The cookie gets new permissions when the website renews the 15-minute access token, which takes an API call from the circuit. An idle page stays stale.
+- The API enforces permissions from the access token, so a removed permission stops working there within 15 minutes with or without this.
+- Not tested: `/_blazor/refresh` is an authenticated request, so it would likely extend the sliding cookie while a tab stays open. Check before adopting.
 
 ### 7. Results and unions (C# 15, not Blazor)
 

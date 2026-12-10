@@ -15,7 +15,7 @@
 @using Neba.Website.Server.Time
 @using Refit
 @implements IAsyncDisposable
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 
 @inject ApiExecutor ApiExecutor
 @inject ITournamentsApi TournamentsApi
