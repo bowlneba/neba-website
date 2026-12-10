@@ -1,0 +1,10 @@
+﻿{
+  Year: 2026,
+  ThresholdAmount: 2000.0,
+  IsCurrent: true,
+  EarnerCount: 150,
+  AtOrOverCount: 23,
+  AtOrOverWithoutSsnCount: 21,
+  LeftOutCount: 5,
+  TotalEarnings: 3247.76
+}

@@ -1,0 +1,7 @@
+﻿{
+  Year: 2026,
+  EarnerCount: 168,
+  AtOrOverCount: 93,
+  AtOrOverWithoutSsnCount: 31,
+  LeftOutCount: 2
+}

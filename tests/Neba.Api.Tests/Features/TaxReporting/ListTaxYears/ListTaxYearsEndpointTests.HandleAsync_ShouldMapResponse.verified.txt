@@ -1,0 +1,18 @@
+﻿{
+  Items: [
+    {
+      Year: 2028,
+      IsCurrent: true
+    },
+    {
+      Year: 2027,
+      IsCurrent: false
+    },
+    {
+      Year: 2026,
+      ThresholdAmount: 2000.0,
+      IsCurrent: false
+    }
+  ],
+  TotalItems: 3
+}

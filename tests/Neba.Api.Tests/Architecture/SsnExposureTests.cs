@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using FastEndpoints;
 
 using Neba.Api.Contracts;
+using Neba.Api.Contracts.TaxReporting.GetTaxYear;
+using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Database;
 using Neba.Api.Encryption;
 using Neba.Api.Features.Bowlers.Domain;
@@ -22,8 +24,12 @@ public sealed partial class SsnExposureTests
 
     private static readonly Type[] SecretTypeDefinitions = [typeof(Encrypted<>), typeof(Hashed<>), typeof(EncryptedValue<>)];
 
-    // (declaring type, property) pairs allowed to match. Empty; the future "SSN on file" flag will need an entry.
-    private static readonly (Type Type, string Property)[] Allowed = [];
+    // (declaring type, property) pairs allowed to match. Each is a count or a yes/no "SSN on file" answer, never a value.
+    private static readonly (Type Type, string Property)[] Allowed =
+    [
+        (typeof(TaxYearDetailResponse), nameof(TaxYearDetailResponse.AtOrOverWithoutSsnCount)),
+        (typeof(YearlyEarningsCountsResponse), nameof(YearlyEarningsCountsResponse.AtOrOverWithoutSsnCount)),
+    ];
 
     private static bool IsSecretType(Type type)
         => type == typeof(BowlerSsn)

@@ -95,7 +95,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 7. Add the Tax.ViewReadiness permission
 - [x] 8. Add the yearly earnings reader
 - [x] 9. Add the tax year readiness reader
-- [ ] 10. Add tax year and earnings count endpoints
+- [x] 10. Add tax year and earnings count endpoints
 - [ ] 11. Add yearly earnings list and bowler sources endpoints
 - [ ] 12. Add the tax year readiness endpoint
 - [ ] 13. Document tax reporting terms
@@ -12093,6 +12093,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
     - Contracts: their responses, and `ITaxReportingApi.cs` with these three methods.
     - Factories: the DTO, query and request factories for these use cases (`TaxYearDtoFactory`, `TaxYearDetailDtoFactory`, `YearlyEarningsCountsDtoFactory`, `GetTaxYear*Factory`, `GetYearlyEarningsCounts*Factory`).
     - Tests: each use case's endpoint, validator, summary and handler tests; `TaxYearsAuthorizationTests` (rows for these routes); `SsnExposureTests` (allow `TaxYearDetailResponse` and `YearlyEarningsCountsResponse` pairs).
+    - Drift: `TaxYearsAuthorizationTests` holds rows for these three routes only (commits 11 and 12 add the rest, with their mocks); `ListTaxYearsEndpointTests` expects the route `/tax-years/` (as `ListSeriesEndpointTests` does for `/series/`); `TaxReportingErrors.BowlerNotFound` lands here and gets its first user in commit 11; the SSN guard also needed `AtOrOverWithoutSsnCount` allowed on both responses.
     - Why: the routes the page and Home load first.
 
 11. **Add yearly earnings list and bowler sources endpoints**
