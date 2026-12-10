@@ -262,10 +262,12 @@ internal sealed class BowlerMembershipWeeklySyncJob(
     private async Task<UpsertCounts> UpsertAsync(List<LegacyBowlerMembershipRow> rows, CancellationToken ct)
     {
         var counts = new UpsertCounts();
-        var createdLegacyBowlerIds = new HashSet<int>();
+        var createdAny = false;
 
         foreach (var chunk in rows.Chunk(SaveBatchSize))
         {
+            var createdLegacyBowlerIds = new HashSet<int>();
+
             foreach (var (row, outcome, created) in await SaveChunkAsync(chunk, ct))
             {
                 if (created)
@@ -289,16 +291,19 @@ internal sealed class BowlerMembershipWeeklySyncJob(
                         break;
                 }
             }
+
+            // Queued as each chunk saves: a later chunk can fail, and the retry finds these bowlers already there.
+            foreach (var legacyBowlerId in createdLegacyBowlerIds)
+            {
+                jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(legacyBowlerId, CancellationToken.None));
+            }
+
+            createdAny |= createdLegacyBowlerIds.Count > 0;
         }
 
-        if (createdLegacyBowlerIds.Count > 0)
+        if (createdAny)
         {
             await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
-        }
-
-        foreach (var legacyBowlerId in createdLegacyBowlerIds)
-        {
-            jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(legacyBowlerId, CancellationToken.None));
         }
 
         return counts;

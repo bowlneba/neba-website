@@ -7,6 +7,7 @@ using Hangfire.States;
 
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -250,6 +251,41 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
         queued.ShouldAllBe(job => job.Type == typeof(BowlerSsnSyncJob));
         queued.Select(job => (int)job.Args[0]!).ShouldBe([1, 2], ignoreOrder: true);
         savedAtQueueTime.ShouldBe([true, true]);
+    }
+
+    [Fact(DisplayName = "SyncAsync should have queued the SSN job for saved bowlers when a later chunk fails")]
+    public async Task SyncAsync_ShouldQueueSavedBowlers_WhenLaterChunkFails()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+
+        // One more than a chunk holds.
+        foreach (var id in Enumerable.Range(1, 51))
+        {
+            await InsertLegacyBowlerAsync(id);
+            await InsertLegacyMembershipAsync(id, Since.AddDays(1), bowlerId: id);
+        }
+
+        var queued = new List<Job>();
+        await using var context = fixture.CreateDbContext(new FailingSecondSaveInterceptor());
+        var job = CreateJob(dbContext: context, jobs: LegacyJobClientMocks.Accepting(queued));
+
+        // Act
+        await Should.ThrowAsync<InvalidOperationException>(() => job.SyncAsync(Since, ct));
+
+        // Assert
+        queued.Select(queuedJob => (int)queuedJob.Args[0]!).ShouldBe(Enumerable.Range(1, 50), ignoreOrder: true);
+    }
+
+    private sealed class FailingSecondSaveInterceptor : SaveChangesInterceptor
+    {
+        private int _saves;
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            => ++_saves == 2
+                ? throw new InvalidOperationException("The second chunk fails.")
+                : base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
     [Fact(DisplayName = "SyncAsync should not queue the SSN job for a bowler that already exists")]

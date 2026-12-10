@@ -37,6 +37,14 @@ internal sealed class BowlerSsnStore(AppDbContext db, IBowlerSsnAuditLog auditLo
             candidate => Match(stored.GetValueOrDefault(candidate.Key), candidate.Value));
     }
 
+    /// <summary>The legacy ids of the bowlers that have no stored SSN. One query; website-only bowlers are left out.</summary>
+    public async Task<IReadOnlySet<int>> FindLegacyIdsWithoutSsnAsync(CancellationToken ct)
+        => await db.Set<Bowler>()
+            .Where(bowler => bowler.LegacyId != null
+                && !db.Set<BowlerSsn>().Any(ssn => ssn.BowlerId == bowler.Id))
+            .Select(bowler => bowler.LegacyId!.Value)
+            .ToHashSetAsync(ct);
+
     private static BowlerSsnMatch Match(string? stored, Hashed<BowlerPii> candidate)
         => stored switch
         {

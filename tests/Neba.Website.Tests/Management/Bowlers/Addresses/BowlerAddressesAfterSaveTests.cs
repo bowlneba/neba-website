@@ -62,6 +62,32 @@ public sealed class BowlerAddressesAfterSaveTests : IDisposable
         _host.Navigation.Uri.ShouldEndWith(Elsewhere);
     }
 
+    [Fact(DisplayName = "A save that answers after the person left the bowler and came back should keep the new typing")]
+    public async Task Save_ShouldKeepNewTyping_WhenPersonCameBackDuringSave()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse>();
+        _host.SetupSave(_first.BowlerId, () => pending.Task);
+        var cut = await OpenWithPickedMatchAsync();
+        var save = ClickAsync(cut, "Save");
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo(BowlerAddressesModule.Href(bowlerId: _second.BowlerId)));
+        await ClickAsync(cut, "Leave");
+        await cut.WaitForAssertionAsync(() => cut.Find("h2").TextContent.ShouldBe(_second.BowlerName));
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo(BowlerAddressesModule.Href(bowlerId: _first.BowlerId)));
+        await cut.WaitForAssertionAsync(() => cut.Find("h2").TextContent.ShouldBe(_first.BowlerName));
+        await cut.Find("input[id$=-street]").ChangeAsync(new ChangeEventArgs { Value = "12 New Street" });
+        var uri = _host.Navigation.Uri;
+
+        // Act
+        await cut.InvokeAsync(() => pending.SetResult(_host.Responses.Accepted()));
+        await save;
+
+        // Assert
+        _host.Navigation.Uri.ShouldBe(uri);
+        cut.Find("input[id$=-street]").GetAttribute("value").ShouldBe("12 New Street");
+        _host.Toasts.Current!.Title.ShouldBe("Address saved");
+    }
+
     [Fact(DisplayName = "Changing the filter while a save finishes should load the new list and open its first bowler")]
     public async Task Save_ShouldOpenFirstOfNewList_WhenFilterChangedDuringSave()
     {
