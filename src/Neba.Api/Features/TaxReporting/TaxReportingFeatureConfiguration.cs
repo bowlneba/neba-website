@@ -1,0 +1,16 @@
+namespace Neba.Api.Features.TaxReporting;
+
+internal static class TaxReportingFeatureConfiguration
+{
+    extension(IServiceCollection services)
+    {
+        public IServiceCollection AddTaxReporting()
+        {
+            services.AddScoped<SsnOnFile>();
+            services.AddScoped<YearlyEarningsReader>();
+            services.AddScoped<TaxYearReadinessReader>();
+
+            return services;
+        }
+    }
+}

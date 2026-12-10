@@ -1,0 +1,13 @@
+.src-head { margin: 0.5rem 0 0.25rem; font-size: 0.84375rem; font-weight: 700; }
+.src-list { max-width: 640px; margin: 0; padding: 0; list-style: none; }
+
+.src-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px dashed var(--neba-border);
+    font-size: 0.875rem;
+}
+
+.src-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -6,8 +6,10 @@ import { MOCK_ADDRESS_PORTAL_BOWLER_ID, MOCK_ADDRESS_VIEW_BOWLER_ID, MOCK_CENTER
 const ADDRESSES = 'Bowlers.ViewAddresses';
 const VERIFY = 'Bowlers.VerifyAddresses';
 const CENTERS = 'BowlingCenters.ViewCenters';
+const TAX = 'Tax.ViewReadiness';
 const ADDRESSES_PAGE = '/management/bowlers/addresses';
 const CENTERS_PAGE = '/management/bowling-centers';
+const TAX_PAGE = '/management/tax/earnings';
 
 async function signIn(page: Page, ...permissions: string[]): Promise<void> {
   await page.request.post(`/__test/login?permissions=${permissions.join(',')}`);
@@ -142,7 +144,29 @@ test.describe('Management Portal access', () => {
     await expect(menu(page).locator('hr')).toHaveCount(1);
   });
 
-  for (const address of ['/management', ADDRESSES_PAGE, `${CENTERS_PAGE}/${MOCK_CENTER_OPEN}`, '/management/nothing-here']) {
+  test('someone with 1099 Earnings sees it under Tax Reporting and can open it', async ({ page }) => {
+    await signIn(page, TAX);
+    await gotoInteractive(page, '/management');
+
+    await showMenu(page);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /1099 Earnings/]);
+    await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Tax Reporting']);
+    await menu(page).getByRole('link', { name: '1099 Earnings' }).click();
+
+    await expect(page).toHaveURL(TAX_PAGE);
+    await expect(page.getByRole('heading', { name: '1099 Earnings', level: 1 })).toBeVisible();
+  });
+
+  test('Tax Reporting comes after Bowling Centers', async ({ page }) => {
+    await signIn(page, ADDRESSES, CENTERS, TAX);
+    await gotoInteractive(page, '/management');
+
+    await showMenu(page);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Addresses/, /Bowling Centers/, /1099 Earnings/]);
+    await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Bowlers', 'Tax Reporting']);
+  });
+
+  for (const address of ['/management', ADDRESSES_PAGE, `${CENTERS_PAGE}/${MOCK_CENTER_OPEN}`, TAX_PAGE, '/management/nothing-here']) {
     test(`someone with no module is refused at ${address}`, async ({ page }) => {
       await signIn(page, 'News.CreateArticle');
 
@@ -173,7 +197,7 @@ test.describe('Management Portal access', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   });
 
-  for (const address of [CENTERS_PAGE, '/management/bowlers', '/management/nothing-here']) {
+  for (const address of [CENTERS_PAGE, TAX_PAGE, '/management/bowlers', '/management/nothing-here']) {
     test(`someone with another module is refused at ${address} and keeps their menu`, async ({ page }) => {
       await signIn(page, ADDRESSES);
 

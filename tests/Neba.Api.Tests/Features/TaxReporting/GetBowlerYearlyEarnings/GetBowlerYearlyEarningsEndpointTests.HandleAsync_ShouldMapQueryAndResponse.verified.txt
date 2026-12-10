@@ -1,0 +1,23 @@
+﻿{
+  BowlerId: 01F3GDPPWZJA3VF68WFB0SEJ7W,
+  BowlerName: Schmidt, Augusta,
+  Year: 2026,
+  TournamentEarnings: [
+    {
+      TournamentId: 01HK9ZG2GBHPWP2AB2CYRB8K3D,
+      TournamentName: Producer Books,
+      EndDate: Date_1,
+      Place: 20,
+      Amount: 244.34
+    }
+  ],
+  SeriesPayoutEarnings: [
+    {
+      SeriesId: 01GSJ7RE79M2AF4M47EWKKATEC,
+      SeriesName: Ridges Avon index,
+      PayoutDate: Date_2,
+      Position: 9,
+      Amount: 1460.78
+    }
+  ]
+}

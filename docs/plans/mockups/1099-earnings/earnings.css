@@ -1,0 +1,43 @@
+/* Mockup styles shared by the three 1099 Earnings options (#297). Built on portal.css. */
+.figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fig { display: grid; gap: 2px; padding: 12px 16px; border-left: 1px solid var(--line); align-content: start; }
+.fig:first-child { border-left: 0; }
+.fig b { font: 700 19px/1.2 var(--neba-font-display); }
+.figs.stack { grid-template-columns: 1fr; }
+.figs.stack .fig { border-left: 0; border-top: 1px solid var(--line); grid-template-columns: 1fr auto; align-items: baseline; padding: 10px 16px; }
+.figs.stack .fig:first-child { border-top: 0; }
+.figs.stack .fig b { order: 2; font-size: 16px; }
+.figs.stack .fig span { order: 1; font-size: 14px; color: var(--ink); }
+@media (max-width: 900px) { .figs:not(.stack) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fig { border-left: 0; border-top: 1px solid var(--line); } }
+
+.ready-box { padding: 14px 18px; }
+.ready-box.bad { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.ready-title { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.checks > li { padding: 8px 12px; border-left: 3px solid var(--bad); background: #fdf5f5; border-radius: 0 var(--neba-radius) var(--neba-radius) 0; font-size: 14px; }
+.checks > li.wrn { border-left-color: var(--warn); background: #fffaf1; }
+.det { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+.note-line { margin-top: 10px; }
+
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.pager .btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+.earn .who-btn { border: 0; background: none; padding: 2px 0; display: inline-flex; gap: 6px; align-items: flex-start; text-align: left; cursor: pointer; font-weight: 600; color: var(--blue); }
+.earn .who-btn > span:last-child { display: grid; }
+.earn .out { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.earn tr.left td { background: #fafbfc; }
+.earn .no-ssn { color: var(--bad); font-weight: 600; }
+.earn tr.is-open td { background: var(--wash); border-bottom-color: transparent; }
+.earn tr.detail td { background: #f7f8fe; padding: 4px 12px 14px 38px; }
+.srcs h3 { font-size: 13.5px; margin: 8px 0 4px; }
+.src { list-style: none; margin: 0; padding: 0; max-width: 640px; }
+.src li { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+
+/* Phone: neba-data-table keeps columns 1-3 (Bowler, Total, SSN on file); the rest expand on tap. */
+@media (max-width: 640px) {
+  .earn th:nth-child(n+4), .earn tr:not(.detail):not(.foul) td:nth-child(n+4) { display: none; }
+}
+
+.addr { font-size: 12.5px; color: #a9b4dc; }
+.figs.stack .fig span::first-letter { text-transform: uppercase; }

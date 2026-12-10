@@ -30,8 +30,8 @@ public sealed class ManagementPortalPolicyTests
             permissions.Select(permission => new Claim(Permissions.ClaimType, permission.Value)),
             signedIn ? "Test" : null));
 
-    [Fact(DisplayName = "The portal should register the Addresses source for Home, one per request")]
-    public void AddManagementPortal_ShouldRegisterAddressSource_WhenCalled()
+    [Fact(DisplayName = "The portal should register each Home waiting work source, one per request")]
+    public void AddManagementPortal_ShouldRegisterWaitingWorkSources_WhenCalled()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -44,6 +44,7 @@ public sealed class ManagementPortalPolicyTests
         sources.Select(source => source.ImplementationType).ShouldBe(
         [
             typeof(Neba.Website.Server.Management.Bowlers.Addresses.BowlerAddressWaitingWork),
+            typeof(Neba.Website.Server.Management.TaxReporting.Earnings.TaxEarningsWaitingWork),
             typeof(Neba.Website.Server.Management.Users.UserWaitingWork),
         ]);
         sources.ShouldAllBe(source => source.Lifetime == ServiceLifetime.Scoped);
@@ -52,6 +53,7 @@ public sealed class ManagementPortalPolicyTests
     [Theory(DisplayName = "A person with one module's or tool's permission should pass")]
     [InlineData("Bowlers.ViewAddresses", TestDisplayName = "Addresses")]
     [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "Bowling Centers")]
+    [InlineData("Tax.ViewReadiness", TestDisplayName = "1099 Earnings")]
     [InlineData("System.GetUsers", TestDisplayName = "Users")]
     [InlineData("BackgroundJobs.ViewDashboard", TestDisplayName = "Background Jobs")]
     [InlineData("Cache.Clear", TestDisplayName = "Clear Cache")]

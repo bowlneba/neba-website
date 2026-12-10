@@ -39,7 +39,9 @@ public static class TournamentFactory
         TournamentStatus? status = null,
         int? entryCountForTitleEligibility = null,
         PreviousTournamentFacts? previousTournament = null,
-        IReadOnlyCollection<TournamentResult>? results = null)
+        IReadOnlyCollection<TournamentResult>? results = null,
+        DateTimeOffset? resultsRecordedAt = null,
+        IReadOnlyCollection<SkippedResultDefinition>? skippedResults = null)
     {
         var result = Tournament.Create(
             name: name ?? ValidName,
@@ -115,6 +117,27 @@ public static class TournamentFactory
             if (addResult.IsError)
             {
                 throw new InvalidOperationException($"Failed to add result for bowler {tournamentResult.BowlerId} to tournament: {addResult.Errors[0].Description}");
+            }
+        }
+
+        if (skippedResults is not null)
+        {
+            var replaceResult = tournament.ReplaceSkippedResults(skippedResults);
+
+            if (replaceResult.IsError)
+            {
+                throw new InvalidOperationException($"Failed to replace skipped results: {replaceResult.Errors[0].Description}");
+            }
+        }
+
+        // Leaves TournamentResultsRecorded pending; event tests call ClearDomainEvents() first.
+        if (resultsRecordedAt is { } recordedAt)
+        {
+            var recordResult = tournament.MarkResultsRecorded(recordedAt);
+
+            if (recordResult.IsError)
+            {
+                throw new InvalidOperationException($"Failed to mark results recorded: {recordResult.Errors[0].Description}");
             }
         }
 

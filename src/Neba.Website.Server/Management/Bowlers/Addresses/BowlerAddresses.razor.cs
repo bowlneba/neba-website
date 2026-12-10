@@ -69,6 +69,8 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
     private DateTimeOffset? _sendStatusLocal;
     private PanelStatus _panelStatus;
     private int _panelKey;
+    // Counts the times the address changed who is open. The page's own reloads do not count.
+    private int _visit;
     private bool _focusPanel;
     private AddressLookupState _lookup = AddressLookupState.NotRun;
     private AddressEditState _editState;
@@ -142,6 +144,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             // The person has already left the open bowler, so nothing of theirs is left to guard.
             var isAutoOpen = Bowler is not null && Bowler == _autoOpenedId;
             _autoOpenedId = null;
+            _visit++;
             ClosePanel();
 
             if (Bowler is not null)
@@ -170,9 +173,10 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         => string.Equals(
             Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath, BowlerAddressesModule.Route, StringComparison.OrdinalIgnoreCase);
 
-    // False once the person has left the page or opened someone else. Check after an await, before acting on that bowler.
-    private bool IsStillOpen(string bowlerId)
-        => !_isDisposed && IsAtThisPage() && _openBowlerId == bowlerId;
+    // False once the person has left the page or the bowler, even if they have since come back: the form is then a new
+    // one, maybe with new typing. Take _visit before an await, and check it after, before acting on that bowler.
+    private bool IsStillOpen(int visit)
+        => !_isDisposed && IsAtThisPage() && _visit == visit;
 
     private string PageHref(int page) => BowlerAddressesModule.Href(_filter, page, _openBowlerId);
 
@@ -381,14 +385,15 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
     private async Task ReloadWithNoticeAsync(AddressNotice notice)
     {
-        if (_openBowlerId is not { } bowlerId)
+        if (_openBowlerId is null)
         {
             return;
         }
 
+        var visit = _visit;
         await ReloadAsync();
 
-        if (IsStillOpen(bowlerId))
+        if (IsStillOpen(visit))
         {
             _notice = notice;
         }
@@ -424,6 +429,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
         _isSaving = true;
         _notice = null;
+        var visit = _visit;
         var index = IndexOf(bowler.BowlerId);
         var listAtSave = _listWork;
         var request = new SaveBowlerAddressRequest { BowlerId = bowler.BowlerId, Address = input };
@@ -438,9 +444,10 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             return;
         }
 
-        if (_openBowlerId != bowler.BowlerId)
+        if (_visit != visit)
         {
             await ReportLeftBowlerAsync(
+                bowler.BowlerId,
                 result.IsError ? "Address not saved" : "Address saved",
                 result.IsError ? bowler.BowlerName + "'s address may not have saved." : bowler.BowlerName + "'s address was saved.",
                 result.IsError ? NotifySeverity.Error : NotifySeverity.Success);
@@ -467,23 +474,28 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         // Only the header and the filter need the counts, so the next bowler does not wait for them.
         var counts = LoadCountsAsync();
 
-        if (IsStillOpen(bowler.BowlerId))
+        if (IsStillOpen(visit))
         {
-            await AdvanceAfterSaveAsync(bowler.BowlerId, index, listAtSave);
+            await AdvanceAfterSaveAsync(bowler.BowlerId, visit, index, listAtSave);
         }
 
         await counts;
     }
 
-    // The answer for a bowler no longer open: say how it went, and bring the list and counts up to date.
-    private async Task ReportLeftBowlerAsync(string title, string message, NotifySeverity severity)
+    // The answer for a bowler the person has left: say how it went, and bring the list and counts up to date.
+    private async Task ReportLeftBowlerAsync(string bowlerId, string title, string message, NotifySeverity severity)
     {
         Toasts.Show(title, message, severity);
+
+        // Back on that bowler, the form may show what was there before the action. Typing is left alone.
+        var reload = _openBowlerId == bowlerId && _editState == AddressEditState.Clean && IsAtThisPage()
+            ? ReloadAsync()
+            : Task.CompletedTask;
         var counts = LoadCountsAsync();
         await LoadListAsync();
         // This load may have replaced a new filter's, which would have opened its first row.
         OpenFirstWhenNoneChosen();
-        await counts;
+        await Task.WhenAll(counts, reload);
     }
 
     private async Task HandleSaveErrorAsync(Error error)
@@ -513,12 +525,12 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         return RefreshAsync();
     }
 
-    private async Task AdvanceAfterSaveAsync(string savedId, int index, CancellationTokenSource? listAtSave)
+    private async Task AdvanceAfterSaveAsync(string savedId, int visit, int index, CancellationTokenSource? listAtSave)
     {
         // A list the person has since changed no longer says who comes next.
         if (index < 0 || !ReferenceEquals(listAtSave, _listWork))
         {
-            await StayOnSavedAsync(savedId, reloadList: index < 0);
+            await StayOnSavedAsync(visit, reloadList: index < 0);
             return;
         }
 
@@ -533,7 +545,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             index = int.MaxValue;
         }
 
-        if (await WasOvertakenAsync(savedId, token))
+        if (await WasOvertakenAsync(visit, token))
         {
             return;
         }
@@ -557,7 +569,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         {
             var following = await FetchPageAsync(page + 1, token);
 
-            if (await WasOvertakenAsync(savedId, token))
+            if (await WasOvertakenAsync(visit, token))
             {
                 return;
             }
@@ -573,23 +585,23 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         await ShowAdvancedAsync(shown, page, savedId, target);
     }
 
-    private async Task StayOnSavedAsync(string savedId, bool reloadList)
+    private async Task StayOnSavedAsync(int visit, bool reloadList)
     {
         if (reloadList)
         {
             await LoadListAsync();
         }
 
-        if (IsStillOpen(savedId))
+        if (IsStillOpen(visit))
         {
             await ReloadAsync();
         }
     }
 
     // True when the person moved on, or a newer load took the list, while a page was being fetched.
-    private async Task<bool> WasOvertakenAsync(string savedId, CancellationToken token)
+    private async Task<bool> WasOvertakenAsync(int visit, CancellationToken token)
     {
-        if (!IsStillOpen(savedId))
+        if (!IsStillOpen(visit))
         {
             await ReplaceAbandonedListAsync(token);
             return true;
@@ -668,6 +680,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
     private async Task<(string? BowlerId, int Page)?> FindSkipTargetAsync(
         string bowlerId, PaginationResponse<BowlerAddressListItemResponse> list)
     {
+        var visit = _visit;
         var items = list.Items.ToList();
         var index = IndexOf(bowlerId);
 
@@ -688,7 +701,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         var token = Restart(ref _skipWork);
         var result = await FetchPageAsync(page, token);
 
-        if (token.IsCancellationRequested || !IsStillOpen(bowlerId))
+        if (token.IsCancellationRequested || !IsStillOpen(visit))
         {
             return null;
         }
@@ -711,6 +724,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
         _isResending = true;
         _notice = null;
+        var visit = _visit;
 
         var result = await Executor.ExecuteAsync(
             ApiName, "ResendBowlerAddress", ct => BowlersApi.ResendBowlerAddressAsync(bowler.BowlerId, ct),
@@ -721,16 +735,16 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
             return;
         }
 
-        if (!IsStillOpen(bowler.BowlerId))
+        if (!IsStillOpen(visit))
         {
-            await ReportLeftResendAsync(bowler.BowlerName, result.IsError);
+            await ReportLeftResendAsync(bowler.BowlerId, bowler.BowlerName, result.IsError);
             return;
         }
 
         if (result.IsError)
         {
             _isResending = false;
-            await HandleResendErrorAsync(bowler.BowlerId, result.FirstError);
+            await HandleResendErrorAsync(visit, result.FirstError);
             return;
         }
 
@@ -738,7 +752,7 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
         Toasts.Show("Send queued", QueuedMessage(bowler.BowlerName), NotifySeverity.Success);
         await RefreshAsync();
 
-        if (IsStillOpen(bowler.BowlerId))
+        if (IsStillOpen(visit))
         {
             await ReloadAsync();
         }
@@ -746,19 +760,19 @@ public sealed partial class BowlerAddresses : ComponentBase, IDisposable
 
     private static string QueuedMessage(string bowlerName) => bowlerName + "'s address will be sent to the software.";
 
-    private Task ReportLeftResendAsync(string bowlerName, bool failed)
+    private Task ReportLeftResendAsync(string bowlerId, string bowlerName, bool failed)
         => failed
-            ? ReportLeftBowlerAsync("Send not queued", bowlerName + "'s address may not have been queued.", NotifySeverity.Error)
-            : ReportLeftBowlerAsync("Send queued", QueuedMessage(bowlerName), NotifySeverity.Success);
+            ? ReportLeftBowlerAsync(bowlerId, "Send not queued", bowlerName + "'s address may not have been queued.", NotifySeverity.Error)
+            : ReportLeftBowlerAsync(bowlerId, "Send queued", QueuedMessage(bowlerName), NotifySeverity.Success);
 
-    private async Task HandleResendErrorAsync(string bowlerId, Error error)
+    private async Task HandleResendErrorAsync(int visit, Error error)
     {
         switch (error.Type)
         {
             case ErrorType.Conflict:
                 await RefreshAsync();
 
-                if (IsStillOpen(bowlerId))
+                if (IsStillOpen(visit))
                 {
                     await ReloadWithNoticeAsync(new(null, error.Description));
                 }

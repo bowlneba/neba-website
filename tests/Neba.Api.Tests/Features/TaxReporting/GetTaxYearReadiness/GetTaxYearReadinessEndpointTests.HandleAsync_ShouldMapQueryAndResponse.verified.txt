@@ -1,0 +1,18 @@
+﻿{
+  Year: 2026,
+  IsReady: false,
+  Checks: [
+    {
+      Kind: noThreshold,
+      Severity: blocking,
+      Message: No threshold is set for this year.
+    },
+    {
+      Kind: tournamentNotFinished,
+      Severity: blocking,
+      Message: This tournament is not finished.,
+      SubjectId: 01FXHQCM9TFGZ7N3BYP2AYHMR5,
+      SubjectName: Generic bypassing
+    }
+  ]
+}

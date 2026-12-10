@@ -21,6 +21,7 @@ using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Series;
 using Neba.Api.Contracts.Sponsors;
 using Neba.Api.Contracts.Stats;
+using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Website.Server.Account.Session;
 
@@ -61,8 +62,8 @@ internal static class ApiServicesConfiguration
         }
     };
 
-    // Responses from these paths can hold addresses, tokens or recovery codes. The public /bowling-centers list is
-    // not one of them.
+    // Responses from these paths can hold addresses, tokens, recovery codes, or names beside earnings. The public
+    // /bowling-centers list is not one of them.
     private static bool CarriesPrivateData(Uri? uri)
     {
         if (uri is null)
@@ -78,7 +79,9 @@ internal static class ApiServicesConfiguration
             || path.StartsWith("/address-lookups", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/bowling-centers/records", StringComparison.OrdinalIgnoreCase)
             || (path.StartsWith("/bowling-centers/", StringComparison.OrdinalIgnoreCase)
-                && path.EndsWith("/address", StringComparison.OrdinalIgnoreCase));
+                && path.EndsWith("/address", StringComparison.OrdinalIgnoreCase))
+            || path.Equals("/tax-years", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/tax-years/", StringComparison.OrdinalIgnoreCase);
     }
 
     // ApiExecutor reads these for the reason of a 422 or 409, and the API's messages never repeat the private value.
@@ -162,6 +165,7 @@ internal static class ApiServicesConfiguration
                 DisableUnsafeRetries(options);
             });
             services.RegisterApiEndpoint<ISeriesApi>();
+            services.RegisterApiEndpoint<ITaxReportingApi>();
             services.RegisterApiEndpoint<ISecurityApi>(resilience: options =>
             {
                 // Turning two-factor sign-in on or off and making new codes call Key Vault and send email before they

@@ -54,7 +54,9 @@ internal static class SecurityRoleSeeder
             Permissions.ViewBowlerAddresses,
             Permissions.VerifyBowlerAddresses,
             Permissions.ViewBowlingCenters,
-            Permissions.VerifyBowlingCenterAddress
+            Permissions.VerifyBowlingCenterAddress,
+
+            Permissions.ViewTaxReadiness
         ],
 
         [Roles.Manager] =
@@ -86,6 +88,8 @@ internal static class SecurityRoleSeeder
             Permissions.VerifyBowlerAddresses,
             Permissions.ViewBowlingCenters,
             Permissions.VerifyBowlingCenterAddress,
+
+            Permissions.ViewTaxReadiness,
 
             Permissions.ViewBackgroundJobsDashboard
         ],

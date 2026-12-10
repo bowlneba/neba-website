@@ -38,6 +38,12 @@ Home lists the work waiting for you, such as "12 bowler addresses are not verifi
 
   ![The Clear Cache confirmation](images/management-portal/clear-cache.png)
 
+## Tax Reporting
+
+**Tax Reporting** holds the tax year tools. Staff with the **Tax.ViewReadiness** permission see it.
+
+- **1099 Earnings**: [see what each bowler won in a tax year and whether the year is ready to file](1099-earnings.md).
+
 ## Buttons that are grayed out
 
 A grayed-out button shows why beside it, and works once that is fixed. If you may look at something but not change it, the button is not there at all.

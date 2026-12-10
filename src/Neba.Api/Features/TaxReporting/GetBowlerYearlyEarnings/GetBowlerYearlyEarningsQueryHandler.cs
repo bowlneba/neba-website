@@ -1,0 +1,40 @@
+using ErrorOr;
+
+using Neba.Api.Messaging;
+
+namespace Neba.Api.Features.TaxReporting.GetBowlerYearlyEarnings;
+
+internal sealed class GetBowlerYearlyEarningsQueryHandler(YearlyEarningsReader reader)
+    : IQueryHandler<GetBowlerYearlyEarningsQuery, ErrorOr<BowlerYearlyEarningsDto>>
+{
+    public async Task<ErrorOr<BowlerYearlyEarningsDto>> HandleAsync(
+        GetBowlerYearlyEarningsQuery query, CancellationToken cancellationToken)
+    {
+        var earnings = await reader.ReadBowlerAsync(query.Year, query.BowlerId, cancellationToken);
+
+        return earnings is null
+            ? TaxReportingErrors.BowlerNotFound(query.BowlerId)
+            : new BowlerYearlyEarningsDto
+            {
+                BowlerId = earnings.BowlerId,
+                Name = earnings.Name,
+                Year = query.Year,
+                Tournaments = [.. earnings.Tournaments.Select(tournament => new TournamentEarningDto
+                {
+                    TournamentId = tournament.TournamentId,
+                    TournamentName = tournament.TournamentName,
+                    EndDate = tournament.EndDate,
+                    Place = tournament.Place,
+                    Amount = tournament.Amount
+                })],
+                SeriesPayouts = [.. earnings.SeriesPayouts.Select(payout => new SeriesPayoutEarningDto
+                {
+                    SeriesId = payout.SeriesId,
+                    SeriesName = payout.SeriesName,
+                    PayoutDate = payout.PayoutDate,
+                    Position = payout.Position,
+                    Amount = payout.Amount
+                })]
+            };
+    }
+}

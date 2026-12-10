@@ -31,4 +31,9 @@ internal static partial class SyncTournamentResultsJobLogMessages
         Level = LogLevel.Warning,
         Message = "Results synced for legacy tournament {LegacyTournamentId} but the tournament cannot signal them: {Reason}")]
     public static partial void LogLegacyResultsNotMarkedRecorded(this ILogger<SyncTournamentResultsJob> logger, int legacyTournamentId, string reason);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Skipped result rows for legacy tournament {LegacyTournamentId} could not be recorded: {ErrorCode}")]
+    public static partial void LogLegacySkippedResultsNotRecorded(this ILogger<SyncTournamentResultsJob> logger, int legacyTournamentId, string errorCode);
 }

@@ -216,6 +216,22 @@ public sealed class PermissionsTests
         Permissions.List.ShouldContain(permission);
     }
 
+    [Theory(DisplayName = "Each tax permission should have its value and name and be listed")]
+    [InlineData("Tax.ViewReadiness", "View Tax Readiness", TestDisplayName = "View tax readiness")]
+    public void FromValue_ShouldReturnTaxPermissions(string value, string name)
+    {
+        // Arrange
+
+        // Act
+        var permission = Permissions.FromValue(value);
+
+        // Assert
+        permission.Name.ShouldBe(name);
+        permission.PolicyName.ShouldBe($"Permission:{value}");
+        Permissions.List.ShouldContain(permission);
+        permission.ShouldBe(Permissions.ViewTaxReadiness);
+    }
+
     [Fact(DisplayName = "AddressLookupPermissions should hold only the two verify permissions")]
     public void AddressLookupPermissions_ShouldHoldTheVerifyPermissions()
     {

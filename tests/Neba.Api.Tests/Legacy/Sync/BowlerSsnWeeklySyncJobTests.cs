@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
+using Dapper;
+
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Testing;
@@ -63,6 +65,7 @@ public sealed class BowlerSsnWeeklySyncJobTests(AppDbContextFixture fixture, Leg
                 TestBowlerPii.CreateHasher(),
                 TestBowlerPii.CreateEncryptor(_keyWrapper),
                 new FakeLogger<LegacyBowlerSsnImport>()),
+            new BowlerSsnStore(_dbContext, _auditLog),
             _notifier.Object);
 
     private async Task<BowlerId> SeedAsync(int legacyId, string? ssn, DateTime? updatedAt = null)
@@ -78,6 +81,14 @@ public sealed class BowlerSsnWeeklySyncJobTests(AppDbContextFixture fixture, Leg
         return bowler.Id;
     }
 
+    // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
+#pragma warning disable DAP005
+    private Task SetSoftwareSsnAsync(int legacyId, string ssn, DateTime? updatedAt = null)
+        => _legacyConnection.ExecuteAsync(
+            "UPDATE Bowlers SET SSN = @Ssn, Audit_UpdatedTimestamp = COALESCE(@UpdatedAt, Audit_UpdatedTimestamp) WHERE Id = @Id",
+            new { Id = legacyId, Ssn = ssn, UpdatedAt = updatedAt });
+#pragma warning restore DAP005
+
     private async Task<List<BowlerId>> SavedAsync()
     {
         await using var db = fixture.CreateDbContext();
@@ -87,19 +98,63 @@ public sealed class BowlerSsnWeeklySyncJobTests(AppDbContextFixture fixture, Leg
             .ToListAsync(TestContext.Current.CancellationToken);
     }
 
-    [Fact(DisplayName = "SyncAsync should read only rows updated at or after the since value")]
-    public async Task SyncAsync_ShouldReadWindowOnly()
+    [Fact(DisplayName = "SyncAsync should leave a stored SSN alone when the row was not updated since the since value")]
+    public async Task SyncAsync_ShouldReadStoredBowlersInWindowOnly()
     {
         // Arrange
+        var ct = TestContext.Current.CancellationToken;
         await SeedAsync(100_001, LegacySsnSamples.Encrypt("911111111"), Since.AddSeconds(-1));
-        var atSince = await SeedAsync(100_002, LegacySsnSamples.Encrypt("922222222"), Since);
-        var after = await SeedAsync(100_003, LegacySsnSamples.Encrypt("933333333"), Since.AddDays(1));
+        await SeedAsync(100_002, LegacySsnSamples.Encrypt("922222222"), Since);
+        await CreateJob().SyncAsync(Since.AddDays(-1), ct);
+        _dbContext.ChangeTracker.Clear();
+        await SetSoftwareSsnAsync(100_001, LegacySsnSamples.Encrypt("933333333"));
+        await SetSoftwareSsnAsync(100_002, LegacySsnSamples.Encrypt("944444444"));
+        var records = _auditLog.Records.Count;
+
+        // Act
+        await CreateJob().SyncAsync(Since, ct);
+
+        // Assert
+        _auditLog.Records.Count.ShouldBe(records + 1);
+    }
+
+    [Fact(DisplayName = "SyncAsync should import an older row for a bowler the website has no SSN for")]
+    public async Task SyncAsync_ShouldImportOlderRow_WhenWebsiteHasNoSsn()
+    {
+        // Arrange
+        var older = await SeedAsync(100_001, LegacySsnSamples.Encrypt("911111111"), Since.AddDays(-30));
 
         // Act
         await CreateJob().SyncAsync(Since, TestContext.Current.CancellationToken);
 
         // Assert
-        (await SavedAsync()).ShouldBe([atSince, after], ignoreOrder: true);
+        (await SavedAsync()).ShouldBe([older]);
+    }
+
+    [Fact(DisplayName = "SyncAsync should import a bowler rejected as a duplicate once the other bowler's SSN is corrected")]
+    public async Task SyncAsync_ShouldImportRejectedDuplicate_WhenHolderIsCorrected()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var shared = LegacySsnSamples.Encrypt("911111111");
+        var holder = await SeedAsync(100_001, shared, Since.AddDays(-30));
+        await CreateJob().SyncAsync(Since.AddDays(-60), ct);
+        _dbContext.ChangeTracker.Clear();
+        var rejected = await SeedAsync(100_002, shared, Since.AddDays(-30));
+        _notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        await CreateJob().SyncAsync(Since, ct);
+        _dbContext.ChangeTracker.Clear();
+        await SetSoftwareSsnAsync(100_001, LegacySsnSamples.Encrypt("922222222"), Since.AddDays(1));
+        await CreateJob().SyncAsync(Since, ct);
+        _dbContext.ChangeTracker.Clear();
+
+        // Act
+        await CreateJob().SyncAsync(Since.AddDays(7), ct);
+
+        // Assert
+        (await SavedAsync()).ShouldBe([holder, rejected], ignoreOrder: true);
     }
 
     [Fact(DisplayName = "SyncAsync should skip rows with no SSN")]

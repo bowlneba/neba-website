@@ -822,14 +822,14 @@ Suffix is not free-text. If a value outside this set is required in the future, 
 - **At most one per Bowler**, and no two Bowlers share one
 - **Nine digits**: dashes and spaces are dropped before it is stored
 - **Source**: imported from the organization management software. A blank value there never removes the website's
-- **Never shown**: no page or endpoint returns it, its ciphertext or its hash, or says whether one is on file
+- **Never shown**: no page or endpoint returns it, its last four digits, its ciphertext or its hash. The only answer given is a yes/no [SSN on File](#ssn-on-file), to staff with `Tax.ViewReadiness`
 - **Audited**: each write records who made it and whether it added or replaced, never the value
 
 **In Code**:
 
 - Namespace: `Neba.Api.Features.Bowlers.Domain`
 - Type: `BowlerSsn` (table `bowler_ssns`, keyed by `BowlerId`, no navigation from `Bowler`)
-- Read and written only through `BowlerSsnStore`
+- Read and written only through `BowlerSsnStore`, with one exception: `SsnOnFile` reads which bowlers have a row (ids only)
 
 ---
 
@@ -2882,6 +2882,133 @@ Not the Vincent Hall Memorial Series (formerly the Paul Forry Memorial Cup). Cup
 
 - Namespace: `Neba.Api.Security.TwoFactor.ResetTwoFactor`
 - Type: `ResetTwoFactorCommand`
+
+---
+
+## Tax Reporting
+
+The 1099 earnings view for staff: what each bowler was paid in a calendar year, who is over the reporting threshold, and whether the year is ready to file. Read-only. It reads the website's own tables, never the management software.
+
+### Tax Year
+
+**Definition**: A calendar year of earnings, January 1 to December 31 in Eastern time. A tournament counts in the year of its end date.
+
+**Rules**:
+
+- The range is half open: January 1 of the year is in, January 1 of the next year is out
+- The year picker lists 2026 onward that have a tournament or a Finale, plus the current Eastern year, newest first. The API accepts any year from 2000 to 2100, so 2025 stays reachable by address
+
+**In Code**: `TaxYear` (`Neba.Api.Features.TaxReporting.Domain`), `TaxYear.Containing`, `TaxYear.Window`, `TaxYear.ListedYears`; `GET /tax-years`
+
+---
+
+### Reporting Threshold
+
+**Definition**: The yearly amount at or over which a bowler's earnings are reported to the IRS. One amount per [Tax Year](#tax-year).
+
+**Rules**:
+
+- Seeded by migration: 2025 is $600, 2026 is $2,000. No screen or endpoint edits it; a later year gets a row in a new migration once the IRS sets it
+- A year with no row shows "No threshold set for this year", counts every bowler as under it, and is not ready
+
+**In Code**: `ReportingThreshold` (table `reporting_thresholds`, keyed by the year), `ReportingThreshold.IsMetBy`
+
+---
+
+### Yearly Earnings
+
+**Definition**: What a [Bowler](#bowler) was paid in a [Tax Year](#tax-year): the sum of two **Earnings Parts**.
+
+**Rules**:
+
+- **Tournament prize money**: the prize money of the bowler's [Tournament Results](#tournament-result) in tournaments that ended in the year and are Completed or Truncated. Scheduled and Cancelled tournaments pay nothing
+- **Series payouts**: each [Series Payout](#series-payout) dated in the year by its [Series Payout Date](#series-payout-date)
+- Results and payouts of zero are left out of the totals and the bowler's sources
+- The total includes [Left Out](#left-out) bowlers; the at-or-over counts do not
+- Highest total first, then by bowler id
+
+**In Code**: `YearlyEarningsTotal` (`TournamentPrizeMoney`, `SeriesPayouts`, `Total`), `TournamentEarningsRules.Counts`, `YearlyEarningsReader`
+
+---
+
+### At or Over the Threshold
+
+**Definition**: A bowler whose [Yearly Earnings](#yearly-earnings) total equals or exceeds the year's [Reporting Threshold](#reporting-threshold). Exactly the threshold counts.
+
+**Rules**: [Left Out](#left-out) bowlers are never counted. "At or over, no SSN" narrows to those with no [SSN on File](#ssn-on-file).
+
+**In Code**: `ReportingThreshold.IsMetBy`; filters `atOrOver` and `atOrOverNoSsn` (`YearlyEarningsFilter`)
+
+---
+
+### Left Out
+
+**Definition**: A bowler with earnings who is not reported in the year, for one or both reasons: they are **deceased**, or their address is **outside the United States**. The list shows them with the reason and their earnings.
+
+**Rules**:
+
+- A bowler with no address on file is not left out. They stay in the normal list
+- This is the one place the deceased mark leaves the API: `LeftOutReasons` (`deceased`, `outsideUnitedStates`), served only behind `Tax.ViewReadiness`
+
+**In Code**: `LeftOutReason`, `LeftOutRules.ReasonsFor`, filter `leftOut`
+
+---
+
+### SSN on File
+
+**Definition**: A yes/no answer to "does the website hold an SSN for this bowler". The [Bowler SSN](#bowler-ssn) itself, its last four digits, its ciphertext and its hash are never shown.
+
+**In Code**: `SsnOnFile.BowlerIds` (ids of bowlers with a `bowler_ssns` row); `YearlyEarningsListItemResponse.HasSsnOnFile`
+
+---
+
+### Tax Year Readiness
+
+**Definition**: Whether a [Tax Year](#tax-year) is ready to file, with every [Readiness Check](#readiness-check) that says why not. Ready means no blocking check fails; warnings leave it ready.
+
+**Rules**: Readiness never gates viewing earnings. It only blocks filing, which a later feature adds. The answer is always 200: a year that is not ready is a list of failing checks, not an error.
+
+**In Code**: `TaxYearReadiness.Evaluate`, `TaxYearReadinessReader`; `GET /tax-years/{year}/readiness`
+
+---
+
+### Readiness Check
+
+**Definition**: One reason a year is not ready, or one thing to review. Checks come in seven kinds: no threshold; a tournament not finished; a finished tournament whose results are not recorded; a Series with no usable Placement Round; a Series payout not settled; a Placement Round that is Official but [Stale](#stale) (the only warning); and skipped result rows.
+
+**Rules**: The message is fixed for each kind and holds no name or amount. The subject (a tournament or a Series) and the details carry the names. Checks are sorted by kind.
+
+**In Code**: `ReadinessCheck`, `ReadinessCheckKind`, `ReadinessDetail`
+
+---
+
+### Skipped Result
+
+**Definition**: A result row from the management software that the website could not record when it synced a tournament's results: the bowler could not be matched, the bowler has duplicate rows, the row could not be placed, or the website rejected it. The row is kept by the software's bowler id, with the reason, the row count and the software's prize money, never by name.
+
+**Rules**: A sync replaces the tournament's skipped rows. A skipped bowler keeps no result, so earnings never count money the software no longer backs. Each tournament with skipped rows is one [Readiness Check](#readiness-check).
+
+**In Code**: `SkippedTournamentResult` (table `skipped_tournament_results`), `SkippedResultReason`, `Tournament.ReplaceSkippedResults`
+
+---
+
+### Results Recorded At
+
+**Definition**: When a tournament's results were last written by the results sync. A finished tournament with none is a [Readiness Check](#readiness-check).
+
+**Rules**: The migration set it to the migration time for every Completed or Truncated tournament that already had results.
+
+**In Code**: `Tournament.ResultsRecordedAt`, `Tournament.MarkResultsRecorded`
+
+---
+
+### Series Payout Date
+
+**Definition**: The date a [Series Payout](#series-payout) counts in for a [Tax Year](#tax-year): the end date of the Placement Round's tournament for a position the Placement Round settles, the Finale date for a position the Finale settles.
+
+**Rules**: A Series with no Placement Round, or whose Placement tournament was Cancelled, has no known payout date. It is placed in the year of its Finale date, else its latest stage's end date, and fails a [Readiness Check](#readiness-check) there, whether or not it has payouts.
+
+**In Code**: `SeriesPayoutDating`, `SeriesPayoutSettlement.PayoutDate`
 
 ---
 

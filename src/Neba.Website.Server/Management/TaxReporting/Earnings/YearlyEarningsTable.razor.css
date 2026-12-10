@@ -1,0 +1,73 @@
+.earn-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--neba-border);
+}
+
+.earn-filter { width: auto; }
+.earn-sorted { margin: 0 0 0 auto; font-size: 0.84375rem; }
+.earn-scroll { overflow-x: auto; }
+.earn-table { font-size: 0.875rem; }
+.earn-num { text-align: right; font-variant-numeric: tabular-nums; }
+.earn-pager { padding: 0.625rem 1rem; border-top: 1px solid var(--neba-border); }
+
+.earn-who {
+    display: inline-flex;
+    gap: 0.375rem;
+    align-items: flex-start;
+    padding: 0.125rem 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--neba-blue-700);
+    text-align: left;
+    cursor: pointer;
+}
+
+.earn-who:focus-visible { outline: 2px solid var(--neba-blue-500); outline-offset: 2px; }
+.earn-who-text { display: grid; }
+.earn-out { font-weight: 400; font-size: 0.78125rem; color: var(--neba-text-muted); }
+.earn-no-ssn { color: #b00608; font-weight: 600; }
+.earn-over { background: #e6e9fb; color: #2f3fbf; }
+
+.earn-left > td { background: #fafbfc; }
+.earn-open > td { background: rgba(62, 79, 217, 0.08); border-bottom-color: transparent; }
+.earn-detail > td { background: #f7f8fe; padding: 0.25rem 0.75rem 0.875rem 2.375rem; }
+.earn-detail:hover, .earn-line:hover { background: none; }
+
+.earn-line > td { padding: 0; border-bottom: 0; background: none; }
+
+.earn-line span {
+    display: block;
+    margin: 0.375rem 0;
+    padding: 0.375rem 0.75rem 0.125rem;
+    border-top: 2px dashed #b00608;
+    font-size: 0.78125rem;
+    font-weight: 600;
+    color: #b00608;
+}
+
+/* neba-data-table's phone width. Bowler takes the room its short first column usually leaves (as centers-table). */
+@media (max-width: 767px) {
+    .earn-table {
+        --neba-data-table-first-col: minmax(0, 2.4fr);
+        --neba-data-table-detail-left: 1 / 3;
+        --neba-data-table-detail-inset: 1rem;
+    }
+
+    .earn-table td:nth-child(4) .mgmt-pill { width: fit-content; }
+}
+
+/* The script sets tbody to block on phones; the colspan rows it skips must follow. */
+.earn-table[data-compact="expandable"] tr.earn-line,
+.earn-table[data-compact="expandable"] tr.earn-detail,
+.earn-table[data-compact="expandable"] tr.earn-line > td,
+.earn-table[data-compact="expandable"] tr.earn-detail > td {
+    display: block;
+}
+
+.earn-table[data-compact="expandable"] tr.earn-detail > td { padding: 0.25rem 1rem 0.875rem; }

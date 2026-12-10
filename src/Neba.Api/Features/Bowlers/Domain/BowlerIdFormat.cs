@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Neba.Api.Features.Bowlers;
+namespace Neba.Api.Features.Bowlers.Domain;
 
 internal static partial class BowlerIdFormat
 {

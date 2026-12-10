@@ -1,0 +1,124 @@
+@using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness
+
+<section class="mgmt-sheet ready-panel" id="@Id" aria-label="Readiness" hidden="@(!IsOpen)">
+    @* The live region stays in the page while the skeleton comes and goes, so screen readers hear the answer. *@
+    <div role="status" aria-live="polite">
+    <DelayedSkeleton IsLoading="@(State == EarningsLoadState.Loading)" Label="Loading readiness">
+        <Skeleton><div class="ready-box"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="2" /></div></Skeleton>
+        <ChildContent>
+            <div class="ready-box">
+                @if (State == EarningsLoadState.Failed || Readiness is null)
+                {
+                    <div class="ready-failed">
+                        <b>Could not load readiness.</b>
+                        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnRetry">Try again</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="ready-title">
+                        @if (_blockingCount > 0)
+                        {
+                            <span class="mgmt-pill mgmt-pill-bad">Not ready</span>
+                            <b>@BlockingTitle</b>
+                        }
+                        else if (_warningCount > 0)
+                        {
+                            <span class="mgmt-pill mgmt-pill-warn">@WarningTitle</span>
+                        }
+                        else
+                        {
+                            <span class="mgmt-pill mgmt-pill-good">Ready</span>
+                            <b>@(TaxEarningsDisplay.YearText(Readiness.Year) + " is ready to file")</b>
+                        }
+                    </div>
+
+                    @if (_ordered.Count > 0)
+                    {
+                        <ul class="ready-checks">
+                            @foreach (var check in _ordered)
+                            {
+                                var details = DetailLines(check);
+                                <li class="@(TaxEarningsDisplay.IsWarning(check) ? "ready-check ready-check-warn" : "ready-check")">
+                                    <div>
+                                        @if (TaxEarningsDisplay.IsWarning(check))
+                                        {
+                                            <span class="sr-only">Warning: </span>
+                                        }
+                                        @if (string.IsNullOrWhiteSpace(check.SubjectName))
+                                        {
+                                            @check.Message
+                                        }
+                                        else
+                                        {
+                                            <b>@check.SubjectName</b>@(" " + check.Message)
+                                        }
+                                    </div>
+                                    @if (details.Count > 0)
+                                    {
+                                        <ul class="ready-details">
+                                            @foreach (var line in details)
+                                            {
+                                                <li>@line</li>
+                                            }
+                                        </ul>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <p class="ready-note mgmt-muted mgmt-small">Readiness only matters when you file. You can view earnings at any time.</p>
+                }
+            </div>
+        </ChildContent>
+    </DelayedSkeleton>
+    </div>
+</section>
+
+@code {
+    private IReadOnlyList<ReadinessCheckResponse> _ordered = [];
+    private int _blockingCount;
+    private int _warningCount;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>The panel starts hidden; the header pill opens it.</summary>
+    [Parameter, EditorRequired]
+    public bool IsOpen { get; set; }
+
+    [Parameter, EditorRequired]
+    public EarningsLoadState State { get; set; }
+
+    [Parameter, EditorRequired]
+    public TaxYearReadinessResponse? Readiness { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRetry { get; set; }
+
+    private string BlockingTitle
+        => "thing".ToQuantity(_blockingCount, "N0", DisplayCulture.English)
+            + (_blockingCount == 1 ? " keeps " : " keep ")
+            + TaxEarningsDisplay.YearText(Readiness!.Year) + " from being ready to file";
+
+    private string WarningTitle
+        => _warningCount == 1
+            ? "Ready, with a warning"
+            : "Ready, with " + "warning".ToQuantity(_warningCount, "N0", DisplayCulture.English);
+
+    protected override void OnParametersSet()
+    {
+        var checks = Readiness?.Checks ?? Array.Empty<ReadinessCheckResponse>();
+        var blocking = checks.Where(check => !TaxEarningsDisplay.IsWarning(check)).ToList();
+        var warnings = checks.Where(TaxEarningsDisplay.IsWarning).ToList();
+        _blockingCount = blocking.Count;
+        _warningCount = warnings.Count;
+        _ordered = [.. blocking, .. warnings];
+    }
+
+    private static List<string> DetailLines(ReadinessCheckResponse check)
+        => [.. check.Details
+            .Select(detail => TaxEarningsDisplay.DetailText(check.Kind, detail))
+            .OfType<string>()];
+}

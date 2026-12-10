@@ -56,6 +56,7 @@ src/
 │   │   ├── News/
 │   │   ├── Documents/
 │   │   ├── Memberships/
+│   │   ├── TaxReporting/
 │   │   └── AddressLookups/
 │   ├── Database/                # AppDbContext, EF Core entity configurations, migrations
 │   ├── Messaging/                # IQueryHandler<,> / ICommandHandler<,> + handler scanning
@@ -216,6 +217,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] Layout, navigation and access
   - [x] Bowler and bowling center address verification
   - [x] User management, background jobs and clear cache
+  - [x] 1099 earnings by calendar year
 
 ### Platform & Operational
 

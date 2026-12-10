@@ -133,6 +133,11 @@ public sealed class Tournament
     /// </summary>
     public TournamentId? PreviousTournamentId { get; private set; }
 
+    /// <summary>
+    /// When a sync last wrote this tournament's results; null until the first sync. Every sync overwrites it.
+    /// </summary>
+    public DateTimeOffset? ResultsRecordedAt { get; private set; }
+
     private readonly List<TournamentSponsor> _sponsors = [];
 
     /// <summary>
@@ -656,6 +661,70 @@ public sealed class Tournament
     public IReadOnlyCollection<TournamentResult> Results
         => _results;
 
+    private readonly List<SkippedTournamentResult> _skippedResults = [];
+
+    /// <summary>Software result rows the last sync could not record, one per legacy bowler. Replaced by every sync.</summary>
+    public IReadOnlyCollection<SkippedTournamentResult> SkippedResults
+        => _skippedResults;
+
+    /// <summary>
+    /// Replaces the skipped rows with what this sync skipped, in place by legacy bowler id, and removes the stored result
+    /// of each skipped bowler that maps to a website bowler, so earnings never count money the Software no longer backs.
+    /// Nothing changes unless every row is valid.
+    /// </summary>
+    public ErrorOr<Success> ReplaceSkippedResults(IReadOnlyCollection<SkippedResultDefinition> skipped)
+    {
+        ArgumentNullException.ThrowIfNull(skipped);
+
+        if (Status == TournamentStatus.Scheduled || Status == TournamentStatus.Cancelled)
+        {
+            return TournamentErrors.TournamentNotFinalized;
+        }
+
+        var duplicate = skipped.GroupBy(row => row.LegacyBowlerId).FirstOrDefault(group => group.Count() > 1);
+        if (duplicate is not null)
+        {
+            return TournamentErrors.SkippedResultDuplicated(duplicate.Key);
+        }
+
+        var candidates = skipped
+            .Select(row => (Definition: row, Created: SkippedTournamentResult.Create(
+                row.LegacyBowlerId, row.Reason, row.RowCount, row.SoftwarePrizeMoney, row.ErrorCode)))
+            .ToList();
+
+        var errors = candidates.Where(c => c.Created.IsError).SelectMany(c => c.Created.Errors).ToList();
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        _skippedResults.RemoveAll(existing => !skipped.Any(row => row.LegacyBowlerId == existing.LegacyBowlerId));
+
+        foreach (var (definition, created) in candidates)
+        {
+            var existing = _skippedResults.Find(row => row.LegacyBowlerId == definition.LegacyBowlerId);
+            if (existing is null)
+            {
+                _skippedResults.Add(created.Value);
+                continue;
+            }
+
+            var updated = existing.Update(definition.Reason, definition.RowCount, definition.SoftwarePrizeMoney, definition.ErrorCode);
+            if (updated.IsError)
+            {
+                return updated.Errors; // Create passed the same rules, so this does not happen.
+            }
+        }
+
+        var skippedBowlerIds = skipped
+            .Where(row => row.BowlerId is not null)
+            .Select(row => row.BowlerId!.Value)
+            .ToHashSet();
+        _results.RemoveAll(result => skippedBowlerIds.Contains(result.BowlerId));
+
+        return Result.Success;
+    }
+
     /// <summary>
     /// Records a bowler's result; returns an error if the tournament isn't finalized (Completed or
     /// Truncated) or the bowler already has a result recorded.
@@ -713,16 +782,21 @@ public sealed class Tournament
     }
 
     /// <summary>
-    /// Signals that a sync finished writing this tournament's results. Call it after the <see cref="AddResult"/> loop on
-    /// every sync, including one that adds nothing, so a re-sync redelivers the event. Calls before one save raise one event. Complete and Truncate raise
-    /// nothing: in the legacy chain the results arrive after the status flips.
+    /// Signals that a sync finished writing this tournament's results and stamps <see cref="ResultsRecordedAt"/>. Call it
+    /// after the <see cref="UpsertResult"/> loop on every sync, including one that adds nothing, so a re-sync redelivers the
+    /// event. Calls before one save raise one event. Complete and Truncate raise nothing: in the legacy chain the results
+    /// arrive after the status flips.
     /// </summary>
-    public ErrorOr<Success> MarkResultsRecorded()
+    public ErrorOr<Success> MarkResultsRecorded(DateTimeOffset now)
     {
         if (Status == TournamentStatus.Scheduled || Status == TournamentStatus.Cancelled)
         {
             return TournamentErrors.TournamentNotFinalized;
         }
+
+        // Every sync overwrites it, so it says when the Software's results last reached the website.
+        // Cut to microseconds (Tournament's existing helper) so the in-memory value equals the stored one.
+        ResultsRecordedAt = TruncateToMicroseconds(now);
 
         // One pending event per save, so a second call before the save makes no second job.
         if (!DomainEvents.OfType<TournamentResultsRecorded>().Any())

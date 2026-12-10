@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
@@ -269,17 +270,35 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         Mock<IManualInterventionNotifier>? manualInterventionNotifier = null,
         FakeLogger<SyncTournamentResultsJob>? logger = null,
         IDomainEventPublisher? publisher = null,
-        AppDbContext? db = null) =>
+        AppDbContext? db = null,
+        TimeProvider? timeProvider = null) =>
         new(
             db ?? _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             publisher ?? CreatePublisher(),
             (manualInterventionNotifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
+            timeProvider ?? new FakeTimeProvider(SyncNow),
             logger ?? new FakeLogger<SyncTournamentResultsJob>());
 
+    private static readonly DateTimeOffset SyncNow = new(2026, 11, 2, 15, 0, 0, TimeSpan.Zero);
+
     private Task<Tournament> ReloadTournamentAsync(int legacyTournamentId, CancellationToken ct) =>
-        _dbContext.Tournaments.Include(t => t.Results).SingleAsync(t => t.LegacyId == legacyTournamentId, ct);
+        _dbContext.Tournaments
+            .Include(t => t.Results)
+            .Include(t => t.SkippedResults)
+            .SingleAsync(t => t.LegacyId == legacyTournamentId, ct);
+
+    // For syncs that post an unmapped or duplicate-row alert; the alert content has its own tests.
+    private static Mock<IManualInterventionNotifier> AcceptingNotifier()
+    {
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        return notifier;
+    }
 
     [Fact(DisplayName = "SyncAsync should log a warning and make no changes when the legacy tournament is not synced")]
     public async Task SyncAsync_ShouldLogWarningAndMakeNoChanges_WhenTournamentNotSynced()
@@ -394,6 +413,42 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         // Assert
         (await cache.GetOrSetAsync(winnerTitles.Key, _ => Task.FromResult("fresh-value"), token: ct)).ShouldBe("fresh-value");
         (await cache.GetOrSetAsync(runnerUpTitles.Key, _ => Task.FromResult("fresh-value"), token: ct)).ShouldBe("stale-cached-value");
+    }
+
+    [Theory(DisplayName = "SyncAsync should evict the cached titles of a former winner")]
+    [InlineData(false, TestDisplayName = "when a re-sync moves them to second place")]
+    [InlineData(true, TestDisplayName = "when a re-sync skips them")]
+    public async Task SyncAsync_ShouldEvictFormerWinnersTitlesCache(bool skipped)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        var formerWinner = await CreateBowlerAsync(100, ct);
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+        await CreateJob().SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+
+        if (skipped)
+        {
+            // A second row makes the bowler a duplicate, which removes the stored result.
+            var secondStatsId = await InsertStatsAsync(100, 42);
+            await InsertResultsStatsAsync(secondStatsId, place: 2, payout: 300m, points: 90);
+        }
+        else
+        {
+            await UpdateResultsStatsAsync(statsId, place: 2, payout: 300m, points: 90);
+        }
+
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        var titles = CacheDescriptors.Bowlers.Titles(formerWinner.Id);
+        await cache.GetOrSetAsync(titles.Key, _ => Task.FromResult("stale-cached-value"), tags: titles.Tags, token: ct);
+
+        // Act
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier()).SyncAsync(42, ct);
+
+        // Assert
+        (await cache.GetOrSetAsync(titles.Key, _ => Task.FromResult("fresh-value"), token: ct)).ShouldBe("fresh-value");
     }
 
     [Fact(DisplayName = "SyncAsync should evict the cached reads of the next tournament, which show these winners as defenders")]
@@ -887,24 +942,30 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         await job.SyncAsync(42, ct);
 
         // Assert
-        var record = fakeLogger.Collector.GetSnapshot().ShouldHaveSingleItem();
-        record.Level.ShouldBe(LogLevel.Warning);
+        // The skipped-rows replace is refused for the same reason, so it logs its error code too.
+        var records = fakeLogger.Collector.GetSnapshot();
+        var record = records.Single(r => r.Level == LogLevel.Warning);
         record.Message.ShouldBe(
             "Results synced for legacy tournament 42 but the tournament cannot signal them: "
             + TournamentErrors.TournamentNotFinalized.Description);
-        record.Message.ShouldNotContain(TournamentFactory.ValidName);
+        records.ShouldAllBe(r => !r.Message.Contains(TournamentFactory.ValidName, StringComparison.Ordinal));
+        records.Single(r => r.Level == LogLevel.Error).Message.ShouldBe(
+            "Skipped result rows for legacy tournament 42 could not be recorded: Tournament.NotFinalized");
         calls.ShouldHaveSingleItem().Events.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "SyncAsync should publish nothing when SaveChangesAsync throws")]
+    [Fact(DisplayName = "SyncAsync should publish nothing, and save neither skipped rows nor ResultsRecordedAt, when SaveChangesAsync throws")]
     public async Task SyncAsync_ShouldPublishNothing_WhenSaveChangesThrows()
     {
-        // Arrange
+        // Arrange - the unmapped row gives the save a skipped row to write; alerts go out after the save, so the
+        // strict notifier needs no setup.
         var ct = TestContext.Current.CancellationToken;
         await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
         await CreateBowlerAsync(100, ct);
         var statsId = await InsertStatsAsync(100, 42);
         await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+        var unmappedStatsId = await InsertStatsAsync(999, 42);
+        await InsertResultsStatsAsync(unmappedStatsId, place: 2, payout: 300m, points: 90);
 
         var saveInterceptor = new FailOnNthSaveInterceptor();
         saveInterceptor.FailOnCall(1, new InvalidOperationException("boom"));
@@ -915,8 +976,199 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         // Act
         await Should.ThrowAsync<InvalidOperationException>(() => job.SyncAsync(42, ct));
 
-        // Assert
+        // Assert - one save: neither the skipped row nor the timestamp reached the database.
         publisher.VerifyNoOtherCalls();
+        var saved = await ReloadTournamentAsync(42, ct);
+        saved.SkippedResults.ShouldBeEmpty();
+        saved.ResultsRecordedAt.ShouldBeNull();
+        saved.Results.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "SyncAsync should set ResultsRecordedAt to the clock's time and overwrite it on a later sync")]
+    public async Task SyncAsync_ShouldSetAndOverwriteResultsRecordedAt()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        await CreateBowlerAsync(100, ct);
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+        var clock = new FakeTimeProvider(SyncNow);
+        var job = CreateJob(timeProvider: clock);
+
+        // Act
+        await job.SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+        var first = (await ReloadTournamentAsync(42, ct)).ResultsRecordedAt;
+        _dbContext.ChangeTracker.Clear();
+        clock.Advance(TimeSpan.FromDays(3));
+        await job.SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+        var second = (await ReloadTournamentAsync(42, ct)).ResultsRecordedAt;
+
+        // Assert
+        first.ShouldBe(SyncNow);
+        second.ShouldBe(SyncNow.AddDays(3));
+    }
+
+    [Fact(DisplayName = "SyncAsync should store an unmapped bowler as a skipped row with the Software's prize money")]
+    public async Task SyncAsync_ShouldStoreSkippedRow_WhenBowlerUnmapped()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        var statsId = await InsertStatsAsync(999, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+
+        // Act
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier()).SyncAsync(42, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var skipped = (await ReloadTournamentAsync(42, ct)).SkippedResults.ShouldHaveSingleItem();
+        skipped.LegacyBowlerId.ShouldBe(999);
+        skipped.Reason.ShouldBe(SkippedResultReason.UnmappedBowler);
+        skipped.RowCount.ShouldBe(1);
+        skipped.SoftwarePrizeMoney.ShouldBe(500m);
+        skipped.ErrorCode.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SyncAsync should store a bowler with more than one result row as one skipped row with the summed money and the row count")]
+    public async Task SyncAsync_ShouldStoreSummedSkippedRow_WhenBowlerHasDuplicateRows()
+    {
+        // Arrange - the test schema's Payout is numeric(18,0), so whole dollars only.
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        await CreateBowlerAsync(100, ct);
+        var firstStatsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(firstStatsId, place: 1, payout: 500m, points: 100);
+        var secondStatsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(secondStatsId, place: 2, payout: 300m, points: 90);
+
+        // Act
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier()).SyncAsync(42, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var skipped = (await ReloadTournamentAsync(42, ct)).SkippedResults.ShouldHaveSingleItem();
+        skipped.LegacyBowlerId.ShouldBe(100);
+        skipped.Reason.ShouldBe(SkippedResultReason.DuplicateRows);
+        skipped.RowCount.ShouldBe(2);
+        skipped.SoftwarePrizeMoney.ShouldBe(800m);
+    }
+
+    [Fact(DisplayName = "SyncAsync should store a bowler who cannot be placed as a skipped row")]
+    public async Task SyncAsync_ShouldStoreSkippedRow_WhenBowlerCannotBePlaced()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        await CreateBowlerAsync(100, ct);
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: null, payout: 0m, points: 50); // no qualifying row
+
+        // Act
+        await CreateJob().SyncAsync(42, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var skipped = (await ReloadTournamentAsync(42, ct)).SkippedResults.ShouldHaveSingleItem();
+        skipped.LegacyBowlerId.ShouldBe(100);
+        skipped.Reason.ShouldBe(SkippedResultReason.CannotBePlaced);
+        skipped.RowCount.ShouldBe(1);
+        skipped.SoftwarePrizeMoney.ShouldBe(0m);
+    }
+
+    [Fact(DisplayName = "SyncAsync should store a rejected row with the error code and never the description")]
+    public async Task SyncAsync_ShouldStoreErrorCode_WhenResultRejected()
+    {
+        // Arrange - negative points fail TournamentResult validation.
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        await CreateBowlerAsync(100, ct);
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 200m, points: -5);
+
+        // Act
+        await CreateJob().SyncAsync(42, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var tournament = await ReloadTournamentAsync(42, ct);
+        tournament.Results.ShouldBeEmpty();
+        var skipped = tournament.SkippedResults.ShouldHaveSingleItem();
+        skipped.Reason.ShouldBe(SkippedResultReason.Rejected);
+        skipped.ErrorCode.ShouldBe("TournamentResult.Points.Invalid");
+        skipped.SoftwarePrizeMoney.ShouldBe(200m);
+    }
+
+    [Fact(DisplayName = "SyncAsync should drop a skipped row on a re-sync once the bowler is linked, and record the result")]
+    public async Task SyncAsync_ShouldDropSkippedRow_WhenBowlerLinkedBeforeReSync()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        var statsId = await InsertStatsAsync(999, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier()).SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+        var bowler = await CreateBowlerAsync(999, ct);
+
+        // Act - strict notifier with no setup: nothing is unmapped now, so no alert.
+        await CreateJob().SyncAsync(42, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var tournament = await ReloadTournamentAsync(42, ct);
+        tournament.SkippedResults.ShouldBeEmpty();
+        tournament.Results.ShouldHaveSingleItem().BowlerId.ShouldBe(bowler.Id);
+    }
+
+    [Fact(DisplayName = "SyncAsync should remove a stored result when a re-sync skips that bowler")]
+    public async Task SyncAsync_ShouldRemoveOldResult_WhenBowlerNowSkipped()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        await CreateBowlerAsync(100, ct);
+        var firstStatsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(firstStatsId, place: 1, payout: 500m, points: 100);
+        await CreateJob().SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+        var secondStatsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(secondStatsId, place: 2, payout: 300m, points: 90);
+
+        // Act
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier()).SyncAsync(42, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var tournament = await ReloadTournamentAsync(42, ct);
+        tournament.Results.ShouldBeEmpty();
+        tournament.SkippedResults.ShouldHaveSingleItem().Reason.ShouldBe(SkippedResultReason.DuplicateRows);
+    }
+
+    [Fact(DisplayName = "SyncAsync should log the error code and still record the results when the skipped rows are refused")]
+    public async Task SyncAsync_ShouldLogCodeAndStillRecord_WhenSkippedRowsRefused()
+    {
+        // Arrange - a negative Software payout fails SkippedTournamentResult's "software_prize_money >= 0" rule.
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        var statsId = await InsertStatsAsync(999, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: -100m, points: 100);
+        var fakeLogger = new FakeLogger<SyncTournamentResultsJob>();
+
+        // Act
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier(), logger: fakeLogger).SyncAsync(42, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var tournament = await ReloadTournamentAsync(42, ct);
+        tournament.SkippedResults.ShouldBeEmpty();
+        tournament.ResultsRecordedAt.ShouldBe(SyncNow);
+        fakeLogger.Collector.GetSnapshot().ShouldContain(r =>
+            r.Level == LogLevel.Error
+            && r.Message == "Skipped result rows for legacy tournament 42 could not be recorded: SkippedTournamentResult.SoftwarePrizeMoney.Invalid");
     }
 
     [Fact(DisplayName = "SyncAsync with the real interceptor and publisher should enqueue exactly one TournamentResultsRecorded job on the first sync")]

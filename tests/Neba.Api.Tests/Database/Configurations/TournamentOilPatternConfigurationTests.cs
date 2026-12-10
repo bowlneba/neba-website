@@ -98,6 +98,7 @@ public sealed class TournamentOilPatternConfigurationTests
                 tournament.Ignore(x => x.Squads);
                 tournament.Ignore(x => x.Articles);
                 tournament.Ignore(x => x.Results);
+                tournament.Ignore(x => x.SkippedResults);
                 tournament.Ignore(x => x.Logo);
                 tournament.Ignore(x => x.PatternLengthCategory);
                 tournament.Ignore(x => x.PatternRatioCategory);

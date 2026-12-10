@@ -12,6 +12,12 @@ internal static class TournamentErrors
 {
     private const string DateFormat = "yyyy-MM-dd";
 
+    public static Error SkippedResultDuplicated(int legacyBowlerId)
+        => Error.Validation(
+            code: "Tournament.SkippedResult.Duplicated",
+            description: "A tournament keeps one skipped result row per Software bowler.",
+            metadata: new Dictionary<string, object> { { "LegacyBowlerId", legacyBowlerId } });
+
     public static Error TournamentNotFound(TournamentId id)
         => Error.NotFound(
             code: "Tournament.NotFound",

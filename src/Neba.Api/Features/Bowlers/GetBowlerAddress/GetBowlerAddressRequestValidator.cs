@@ -2,6 +2,8 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Features.Bowlers.Domain;
+
 namespace Neba.Api.Features.Bowlers.GetBowlerAddress;
 
 internal sealed class GetBowlerAddressRequestValidator

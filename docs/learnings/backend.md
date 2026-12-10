@@ -136,7 +136,7 @@ Confirmed and fixed for `Sponsor.PhoneNumbers`, `Sponsor.TournamentsSponsored`, 
 
 ### Deceased bowlers
 
-`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it, and applies it even when it rejects the row's name (`ApplyLegacyDeceasedMark`). The website returns no email or deceased mark from any endpoint, and no bowler address except from the address endpoints behind `Bowlers.ViewAddresses` (`BowlerContactExposureTests` lists the allowed type and property pairs). A staff-only read may say that a bowler cannot be chosen, without the reason.
+`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it, and applies it even when it rejects the row's name (`ApplyLegacyDeceasedMark`). The website returns no email or deceased mark from any endpoint, and no bowler address except from the address endpoints behind `Bowlers.ViewAddresses` (`BowlerContactExposureTests` lists the allowed type and property pairs). One named exception: the 1099 earnings list's `LeftOutReasons` (`deceased`, `outsideUnitedStates`), served only by endpoints behind `Tax.ViewReadiness`; a test pins that no other endpoint reaches the property. A staff-only read may say that a bowler cannot be chosen, without the reason.
 
 Every new bowler search or picker must decide whether deceased bowlers come back. Filter by name in the query (`.Where(bowler => !bowler.IsDeceased)`). Do not add a global EF query filter: it would drop deceased bowlers from results, titles and the Hall of Fame. Do not add an `includeDeceased` option to a public endpoint: it would let anyone learn who has died. A future admin search that must show them gets its own protected route.
 
@@ -157,7 +157,7 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | `SaveBowlerAddress`, `ResendBowlerAddress` (behind `Bowlers.VerifyAddresses`) | No | 404, the same as an unknown bowler; the domain methods refuse too |
 | `SendBowlerAddressToSoftware` job | No | Stops; also refuses a row the Software marks deceased |
 | Future: #304 not renewed | No | A region-only address can never be renewed |
-| Future: #297 1099 | Left out | List them with the reason |
+| 1099 earnings (`YearlyEarningsReader`) | Left out | List them with the reason |
 
 Date of birth stays on a deceased bowler: the Senior, Super Senior and Youth Bowler of the Year races compute age from it for every past season.
 
@@ -254,3 +254,9 @@ Sign-in, sign-out, a failed password and any token write give a user a new `Conc
 ## Failed sign-in count and two-factor users
 
 - Never call `ResetAccessFailedCountAsync` after a password check alone. Identity clears the count itself for a user without two-factor sign-in. For a two-factor user only a correct code may clear it, or whoever knows the password can reset the count and keep guessing codes.
+
+## SSN on file (1099 earnings)
+
+- `BowlerSsn` is read only through `BowlerSsnStore`, with one exception: `Features/TaxReporting/SsnOnFile`. It selects bowler ids from `bowler_ssns` and nothing else, so a query never names `ssn_encrypted` or `ssn_hash`. The list answers yes/no (`HasSsnOnFile`); never return the value, its last four digits, its ciphertext or its hash.
+- `BowlerSsnAccessTests` allows `SsnOnFile`, `BowlerSsnQueryIsolationTests` checks the SQL of every TaxReporting reader, and `SsnExposureTests` lists the response properties whose names contain "Ssn" (a count or the yes/no flag). A new response property with that name needs an entry there on purpose.
+- Tax reporting never caches (no `ICachedQuery`): names beside amounts are private financial data, and every response is `no-store`. #298 (full TIN status) needs the same exception and replaces the yes/no.
