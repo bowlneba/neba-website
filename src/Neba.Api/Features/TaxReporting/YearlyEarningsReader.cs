@@ -247,7 +247,9 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                 .Where(payout => payout.Amount > 0)
                 .Select(payout => new { SeriesId = series.Id, payout.BowlerId, payout.Position, payout.Amount }));
 
-        var dating = SeriesPayoutDating.Rows(appDbContext.Series.AsNoTracking(), appDbContext.Tournaments.AsNoTracking());
+        var tournaments = appDbContext.Tournaments.AsNoTracking();
+        var dating = SeriesPayoutDating.Rows(
+            SeriesPayoutDating.InWindow(appDbContext.Series.AsNoTracking(), tournaments, window), tournaments);
 
         return payouts
             .Join(dating, payout => payout.SeriesId, series => series.SeriesId, (payout, series) => new PayoutSource

@@ -22,6 +22,23 @@ internal sealed record SeriesDatingRow
 
 internal static class SeriesPayoutDating
 {
+    /// <summary>
+    /// The Series that can pay in the window: a Finale date or a stage tournament end date inside it. A superset, since
+    /// every payout date is one of those; callers still date each payout. Keeps other years out of the dating subqueries.
+    /// </summary>
+    public static IQueryable<Series.Domain.Series> InWindow(
+        IQueryable<Series.Domain.Series> series, IQueryable<Tournament> tournaments, TaxYearWindow window)
+    {
+        var start = window.Start;
+        var end = window.End;
+        // Copies TaxYearWindow.Contains.
+        var tournamentsInWindow = tournaments.Where(t => t.EndDate >= start && t.EndDate < end);
+
+        return series.Where(s =>
+            (s.Finale != null && s.Finale.Date >= start && s.Finale.Date < end)
+            || s.Stages.Any(stage => tournamentsInWindow.Any(t => t.Id == stage.TournamentId)));
+    }
+
     public static IQueryable<SeriesDatingRow> Rows(IQueryable<Series.Domain.Series> series, IQueryable<Tournament> tournaments)
         => series.Select(s => new SeriesDatingRow
         {

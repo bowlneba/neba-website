@@ -30,11 +30,8 @@ internal sealed class TaxYearReadinessReader(AppDbContext appDbContext)
             .Select(t => new ReadinessTournamentFacts(t.Id, t.Name, t.EndDate, t.Status, t.ResultsRecordedAt != null))
             .ToListAsync(cancellationToken);
 
-        // A superset: any Series with a Finale date or a stage tournament end date in the year. SeriesPayoutSettlement.Check dates each step.
-        var seriesInYear = appDbContext.Series.AsNoTracking()
-            .Where(series =>
-                (series.Finale != null && series.Finale.Date >= start && series.Finale.Date < end)
-                || series.Stages.Any(stage => tournamentsInYear.Any(t => t.Id == stage.TournamentId)));
+        // A superset; SeriesPayoutSettlement.Check dates each step.
+        var seriesInYear = SeriesPayoutDating.InWindow(appDbContext.Series.AsNoTracking(), tournaments, window);
 
         var datingRows = await SeriesPayoutDating.Rows(seriesInYear, tournaments).ToListAsync(cancellationToken);
 
