@@ -131,11 +131,11 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - `NavigationLock` misses link clicks and browser Back (the router is static); `DirtyFormGuard`'s scripts catch them. Prove guard changes in Playwright.
 - A page with query parameters hears the next page's address before it is removed: check the path is still its own before navigating on its own.
 - Mark required fields with `FormLabel` ("(required)"), not optional ones. Login forms are exempt.
-- Pickers over ~20 items use `NebaAutocomplete`, not `InputSelect`.
+- Pickers over ~20 items use `NebaAutocomplete`, not `InputSelect`. U.S. state and Canadian province lists stay `InputSelect`.
 - Admin list pages on the public site add items through `FabCreateButton`. Lists under `/management` put Create in the page header (`ManagementPageHeader`), never floating.
 - `<base href="/">` sends `href="#id"` to `/#id`: an in-page link must call `event.preventDefault()` and move focus or scroll itself.
 - Every routable page has `<PageTitle>` (`{Page} - BowlNEBA`) and `@rendermode InteractiveServer` (not `Login`/`Logout`).
-- Ordinals and plurals in the UI use Humanizer (`Ordinalize`, `ToQuantity`), not hand-written ternaries or "th" suffixes (ADR-0010). UI project only; the API returns raw numbers.
+- Ordinals and plurals in the UI use Humanizer (`Ordinalize`, `ToQuantity`), not hand-written ternaries or "th" suffixes (ADR-0010). A ternary is fine when the verb changes with the count ("is"/"are"), which Humanizer cannot do. UI project only; the API returns raw numbers.
 - Tables with more than three columns get `class="neba-data-table"` for the phone layout (columns 1-3 primary, the rest expand on tap); no per-cell markup.
 - Razor `@code`: no `< N =>` patterns, no `$"{x}"` interpolation, `@` on component attribute values, `[Parameter, EditorRequired]` instead of `required`.
 - `HttpClient` handlers never inject scoped services; reach circuit state through `CircuitServicesAccessor`. In a circuit, `HttpContext` holds the cookie from when the connection opened.
