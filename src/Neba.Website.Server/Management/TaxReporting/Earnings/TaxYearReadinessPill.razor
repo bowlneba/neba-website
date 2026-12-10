@@ -1,0 +1,48 @@
+@using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness
+
+<button type="button" class="ready-toggle" aria-expanded="@(IsOpen ? "true" : "false")" aria-controls="@PanelId"
+        @onclick="OnToggle">
+    @if (State == EarningsLoadState.Loading)
+    {
+        <span class="neba-skeleton ready-pill-skeleton" aria-hidden="true"></span>
+        <span class="sr-only">Readiness is loading</span>
+    }
+    else if (State == EarningsLoadState.Failed || Readiness is null)
+    {
+        <span class="mgmt-pill mgmt-pill-bad">Readiness did not load</span>
+    }
+    else if (_blocking > 0)
+    {
+        <span class="sr-only">Readiness: </span>
+        <span class="mgmt-pill mgmt-pill-bad">@("Not ready: " + "check".ToQuantity(_blocking, "N0", DisplayCulture.English))</span>
+    }
+    else
+    {
+        <span class="sr-only">Readiness: </span>
+        <span class="mgmt-pill mgmt-pill-good">Ready</span>
+    }
+    <span class="material-symbols-outlined" aria-hidden="true">@(IsOpen ? "expand_less" : "expand_more")</span>
+</button>
+
+@code {
+    private int _blocking;
+
+    [Parameter, EditorRequired]
+    public EarningsLoadState State { get; set; }
+
+    [Parameter, EditorRequired]
+    public TaxYearReadinessResponse? Readiness { get; set; }
+
+    [Parameter, EditorRequired]
+    public bool IsOpen { get; set; }
+
+    /// <summary>The id of the panel this button shows and hides.</summary>
+    [Parameter, EditorRequired]
+    public string PanelId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnToggle { get; set; }
+
+    protected override void OnParametersSet()
+        => _blocking = Readiness is null ? 0 : TaxEarningsDisplay.BlockingCount(Readiness);
+}

@@ -1,0 +1,213 @@
+@using Neba.Api.Contracts
+@using Neba.Api.Contracts.TaxReporting
+@using Neba.Api.Contracts.TaxReporting.GetTaxYear
+@using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings
+
+<section class="mgmt-sheet" aria-label="Earnings">
+    <div class="earn-toolbar">
+        <select class="neba-select earn-filter" aria-label="Show" @bind:get="Filter" @bind:set="ChangeFilterAsync">
+            <option value="@YearlyEarningsFilterValues.All">@TaxEarningsDisplay.FilterLabel(YearlyEarningsFilterValues.All, Summary)</option>
+            <option value="@YearlyEarningsFilterValues.AtOrOver">@TaxEarningsDisplay.FilterLabel(YearlyEarningsFilterValues.AtOrOver, Summary)</option>
+            <option value="@YearlyEarningsFilterValues.AtOrOverNoSsn">@TaxEarningsDisplay.FilterLabel(YearlyEarningsFilterValues.AtOrOverNoSsn, Summary)</option>
+            <option value="@YearlyEarningsFilterValues.LeftOut">@TaxEarningsDisplay.FilterLabel(YearlyEarningsFilterValues.LeftOut, Summary)</option>
+        </select>
+        <p class="earn-sorted mgmt-muted">@SortedText</p>
+    </div>
+
+    <div aria-busy="@(IsLoading ? "true" : "false")">
+        <DelayedSkeleton IsLoading="@(IsLoading && Result is null)" Label="Loading earnings">
+            <Skeleton><div class="mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="8" /></div></Skeleton>
+            <ChildContent>
+                @if (LoadFailed)
+                {
+                    <div class="earn-empty" role="alert">
+                        <p>The earnings could not be loaded.</p>
+                        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnRetry">Try again</button>
+                    </div>
+                }
+                else if (Result is { Items.Count: 0 })
+                {
+                    <div class="earn-empty"><p><b>@TaxEarningsDisplay.EmptyText(Filter, Year, HasNoThreshold)</b></p></div>
+                }
+                else if (Result is not null)
+                {
+                    <div class="earn-scroll">
+                        <table class="neba-table neba-data-table earn-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Bowler</th>
+                                    <th scope="col" class="earn-num">Total</th>
+                                    <th scope="col">SSN on file</th>
+                                    <th scope="col">Threshold</th>
+                                    <th scope="col" class="earn-num">Tournament prize money</th>
+                                    <th scope="col" class="earn-num">Series payouts</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in _rows)
+                                {
+                                    var item = row.Item;
+                                    var sources = Open.TryGetValue(item.BowlerId, out var found) ? found : null;
+                                    var detailId = DetailId(item.BowlerId);
+
+                                    if (row.LineBefore)
+                                    {
+                                        <tr @key="LineKey" class="earn-line"><td colspan="6"><span>@LineText</span></td></tr>
+                                    }
+
+                                    <tr @key="item.BowlerId" class="@RowClass(item, sources is not null)">
+                                        <td>
+                                            <button type="button" class="earn-who" aria-expanded="@(sources is not null ? "true" : "false")"
+                                                    aria-controls="@detailId" @onclick="() => OnToggle.InvokeAsync(item.BowlerId)">
+                                                <span class="material-symbols-outlined" aria-hidden="true">@(sources is not null ? "expand_less" : "expand_more")</span>
+                                                <span class="earn-who-text">
+                                                    @item.BowlerName
+                                                    @foreach (var reason in item.LeftOutReasons)
+                                                    {
+                                                        <span class="earn-out">@TaxEarningsDisplay.LeftOutLabel(reason)</span>
+                                                    }
+                                                </span>
+                                            </button>
+                                        </td>
+                                        <td class="earn-num"><b>@TaxEarningsDisplay.Money(item.Total)</b></td>
+                                        <td>
+                                            @if (item.HasSsnOnFile)
+                                            {
+                                                <text>Yes</text>
+                                            }
+                                            else
+                                            {
+                                                <span class="earn-no-ssn">No</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (item.LeftOutReasons.Count > 0)
+                                            {
+                                                <span class="mgmt-muted">Left out</span>
+                                            }
+                                            else if (item.IsAtOrOverThreshold)
+                                            {
+                                                <span class="mgmt-pill earn-over">At or over</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="mgmt-muted">Under</span>
+                                            }
+                                        </td>
+                                        <td class="earn-num">@TaxEarningsDisplay.Money(item.TournamentPrizeMoney)</td>
+                                        <td class="earn-num">
+                                            @if (item.SeriesPayouts == 0m)
+                                            {
+                                                <span class="mgmt-muted">@TaxEarningsDisplay.Money(0m)</span>
+                                            }
+                                            else
+                                            {
+                                                @TaxEarningsDisplay.Money(item.SeriesPayouts)
+                                            }
+                                        </td>
+                                    </tr>
+
+                                    if (sources is not null)
+                                    {
+                                        @* One colspan cell: neba-data-table skips rows whose cell count differs from the header. *@
+                                        <tr @key="detailId" id="@detailId" class="earn-detail">
+                                            <td colspan="6">
+                                                <BowlerEarningsSources Sources="@sources"
+                                                                       OnRetry="@(() => OnRetrySources.InvokeAsync(item.BowlerId))" />
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="earn-pager">
+                        <ManagementPager PageNumber="@Result.PageNumber" PageSize="@Result.PageSize" TotalItems="@Result.TotalItems"
+                                         PageHref="@PageHref" AriaLabel="Earnings pages" />
+                    </div>
+                }
+            </ChildContent>
+        </DelayedSkeleton>
+    </div>
+</section>
+
+@code {
+    private const string LineKey = "earn-threshold-line";
+
+    private IReadOnlyList<EarningsRow> _rows = [];
+    private int? _lineIndex;
+
+    [Parameter, EditorRequired]
+    public int Year { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Filter { get; set; } = YearlyEarningsFilterValues.All;
+
+    /// <summary>The year's counts for the filter labels; null while they load.</summary>
+    [Parameter, EditorRequired]
+    public TaxYearDetailResponse? Summary { get; set; }
+
+    [Parameter, EditorRequired]
+    public decimal? ThresholdAmount { get; set; }
+
+    /// <summary>True only once the page knows the year has no threshold.</summary>
+    [Parameter, EditorRequired]
+    public bool HasNoThreshold { get; set; }
+
+    [Parameter, EditorRequired]
+    public PaginationResponse<YearlyEarningsListItemResponse>? Result { get; set; }
+
+    [Parameter, EditorRequired]
+    public bool IsLoading { get; set; }
+
+    [Parameter, EditorRequired]
+    public bool LoadFailed { get; set; }
+
+    /// <summary>The expanded rows by bowler id.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<string, OpenBowlerSources> Open { get; set; } = new Dictionary<string, OpenBowlerSources>();
+
+    [Parameter, EditorRequired]
+    public Func<int, string> PageHref { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnFilterChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRetry { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnToggle { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnRetrySources { get; set; }
+
+    // The sentence names the line only when this page draws one.
+    private bool ShowsLine => _lineIndex is not null;
+
+    private string SortedText
+        => ShowsLine ? "Sorted by total. The red line marks the threshold." : "Sorted by total.";
+
+    private string LineText
+        => TaxEarningsDisplay.Money(ThresholdAmount ?? 0m) + " threshold. Bowlers above this line are at or over it.";
+
+    protected override void OnParametersSet()
+    {
+        List<YearlyEarningsListItemResponse> items = Result is null ? [] : [.. Result.Items];
+        _lineIndex = TaxEarningsDisplay.ThresholdLineBefore(items, Filter, ThresholdAmount);
+        _rows = [.. items.Select((item, index) => new EarningsRow(item, index == _lineIndex))];
+    }
+
+    private static string DetailId(string bowlerId) => "earn-src-" + bowlerId;
+
+    private static string? RowClass(YearlyEarningsListItemResponse item, bool isOpen)
+    {
+        var classes = (isOpen ? "earn-open " : string.Empty) + (item.LeftOutReasons.Count > 0 ? "earn-left" : string.Empty);
+        return classes.Length == 0 ? null : classes.Trim();
+    }
+
+    private Task ChangeFilterAsync(string filter) => OnFilterChanged.InvokeAsync(filter);
+
+    private sealed record EarningsRow(YearlyEarningsListItemResponse Item, bool LineBefore);
+}

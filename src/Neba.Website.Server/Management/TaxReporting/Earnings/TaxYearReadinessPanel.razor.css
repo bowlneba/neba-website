@@ -1,0 +1,18 @@
+.ready-panel { margin-bottom: 1rem; }
+.ready-box { padding: 0.875rem 1.125rem; }
+.ready-failed { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.ready-title { display: flex; flex-wrap: wrap; gap: 0.625rem; align-items: center; }
+
+.ready-checks { display: grid; gap: 0.375rem; margin: 0.625rem 0 0; padding: 0; list-style: none; }
+
+.ready-check {
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid #b00608;
+    border-radius: 0 var(--neba-radius) var(--neba-radius) 0;
+    background: #fdf5f5;
+    font-size: 0.875rem;
+}
+
+.ready-check-warn { border-left-color: #b45309; background: #fffaf1; }
+.ready-details { margin: 0.25rem 0 0; padding-left: 1.125rem; color: var(--neba-text-muted); font-size: 0.8125rem; }
+.ready-note { margin: 0.625rem 0 0; }

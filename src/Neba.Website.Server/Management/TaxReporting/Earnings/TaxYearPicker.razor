@@ -1,0 +1,48 @@
+@using System.Globalization
+@using Neba.Api.Contracts.TaxReporting.ListTaxYears
+
+<select class="neba-select year-picker" aria-label="Tax year" disabled="@(Years is null)"
+        @bind:get="SelectedText" @bind:set="ChangeAsync">
+    @foreach (var option in _options)
+    {
+        <option value="@TaxEarningsDisplay.YearText(option.Year)">@Label(option)</option>
+    }
+</select>
+
+@code {
+    private List<(int Year, bool IsCurrent)> _options = [];
+
+    /// <summary>The years with tournaments, newest first; null while they load or after they fail.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<TaxYearResponse>? Years { get; set; }
+
+    [Parameter, EditorRequired]
+    public int Selected { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<int> OnChange { get; set; }
+
+    private string SelectedText => TaxEarningsDisplay.YearText(Selected);
+
+    protected override void OnParametersSet()
+    {
+        var years = Years ?? Array.Empty<TaxYearResponse>();
+        _options = [.. years.Select(entry => (entry.Year, entry.IsCurrent))];
+
+        // A year reached by address (?year=2025) that the API does not list.
+        if (!_options.Any(option => option.Year == Selected))
+        {
+            _options.Add((Selected, false));
+        }
+
+        _options.Sort((left, right) => right.Year.CompareTo(left.Year));
+    }
+
+    private static string Label((int Year, bool IsCurrent) option)
+        => option.IsCurrent ? TaxEarningsDisplay.YearText(option.Year) + " (current)" : TaxEarningsDisplay.YearText(option.Year);
+
+    private Task ChangeAsync(string value)
+        => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var year) && year != Selected
+            ? OnChange.InvokeAsync(year)
+            : Task.CompletedTask;
+}

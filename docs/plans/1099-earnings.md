@@ -101,7 +101,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 13. Document tax reporting terms
 - [x] 14. Add tax reporting response factories and the e2e mock
 - [x] 15. Register the tax reporting API client
-- [ ] 16. Add 1099 Earnings display helpers and components
+- [x] 16. Add 1099 Earnings display helpers and components
 - [ ] 17. Add the 1099 Earnings page
 - [ ] 18. Show the 1099 line on portal Home
 
@@ -12131,6 +12131,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
 16. **Add 1099 Earnings display helpers and components**
     - `Management/TaxReporting/Earnings/`: `EarningsLoadState.cs`, `TaxEarningsDisplay.cs`, `TaxYearPicker.razor(.css)`, `TaxYearReadinessPill.razor(.css)`, `TaxYearReadinessPanel.razor(.css)`, `YearlyEarningsTable.razor(.css)`, `BowlerEarningsSources.razor(.css)`; `wwwroot/neba_theme.css` (`.mgmt-pill-bad`).
     - Tests: `TaxEarningsDisplayTests`, `TaxYearPickerTests`, `TaxYearReadinessPillTests`, `TaxYearReadinessPanelTests`, `YearlyEarningsTableTests`.
+    - Drift: `EarningsLoadState.cs` needed XML comments on every member (CS1591); the panel keeps `role="status" aria-live="polite"` on a wrapper that stays in the page across load states (a live region must exist before its text changes), so `TaxYearReadinessPanelTests` finds `[role=status]`, not `.ready-box[role=status]`; the whole `Neba.Website.Tests` project passes (3803).
     - Why: components render from parameters alone, so they are reviewable before the page wires them up; nothing links to them yet.
 
 17. **Add the 1099 Earnings page**

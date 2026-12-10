@@ -1773,6 +1773,7 @@ a:focus-visible {
 .mgmt-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .mgmt-pill-good { background: #e3f4e8; color: #15803d; }
 .mgmt-pill-warn { background: #fdf0dd; color: #b45309; }
+.mgmt-pill-bad { background: #fbe6e6; color: #b00608; }
 
 .mgmt-usbc { color: var(--neba-text-muted); font-size: 0.8125rem; font-style: italic; font-weight: 400; font-variant-numeric: tabular-nums; }
 

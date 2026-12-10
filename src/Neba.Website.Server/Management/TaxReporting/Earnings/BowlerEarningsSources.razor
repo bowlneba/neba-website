@@ -1,0 +1,68 @@
+@using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings
+
+<div class="srcs">
+    <DelayedSkeleton IsLoading="@(Sources.State == EarningsLoadState.Loading)" Label="Loading this bowler's earnings">
+        <Skeleton><NebaSkeletonLoader Type="SkeletonType.Text" Rows="3" /></Skeleton>
+        <ChildContent>
+            @if (Sources.State == EarningsLoadState.NotFound)
+            {
+                <p role="status">This bowler is no longer here.</p>
+            }
+            else if (Sources.State == EarningsLoadState.Failed || Sources.Earnings is null)
+            {
+                <div class="mgmt-note mgmt-note-bad" role="alert">
+                    <span>This bowler's earnings could not be loaded.</span>
+                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnRetry">Try again</button>
+                </div>
+            }
+            else if (Sources.Earnings.TournamentEarnings.Count == 0 && Sources.Earnings.SeriesPayoutEarnings.Count == 0)
+            {
+                <p class="mgmt-muted">No earnings this year.</p>
+            }
+            else
+            {
+                if (Sources.Earnings.TournamentEarnings.Count > 0)
+                {
+                    <h2 class="src-head">Tournaments</h2>
+                    <ul class="src-list">
+                        @foreach (var tournament in Sources.Earnings.TournamentEarnings)
+                        {
+                            <li @key="tournament.TournamentId">
+                                <span>@tournament.TournamentName<span class="mgmt-muted mgmt-small">@TournamentNote(tournament)</span></span>
+                                <b class="src-amount">@TaxEarningsDisplay.Money(tournament.Amount)</b>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                if (Sources.Earnings.SeriesPayoutEarnings.Count > 0)
+                {
+                    <h2 class="src-head">Series payouts</h2>
+                    <ul class="src-list">
+                        @foreach (var payout in Sources.Earnings.SeriesPayoutEarnings)
+                        {
+                            <li @key="payout.SeriesId">
+                                <span>@payout.SeriesName<span class="mgmt-muted mgmt-small">@PayoutNote(payout)</span></span>
+                                <b class="src-amount">@TaxEarningsDisplay.Money(payout.Amount)</b>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+        </ChildContent>
+    </DelayedSkeleton>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public OpenBowlerSources Sources { get; set; } = OpenBowlerSources.Loading;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRetry { get; set; }
+
+    private static string TournamentNote(TournamentEarningResponse tournament)
+        => " ended " + TaxEarningsDisplay.Date(tournament.EndDate) + ", " + tournament.Place.ToOrdinal() + " place";
+
+    private static string PayoutNote(SeriesPayoutEarningResponse payout)
+        => " paid " + TaxEarningsDisplay.Date(payout.PayoutDate) + ", " + payout.Position.ToOrdinal() + " position";
+}
