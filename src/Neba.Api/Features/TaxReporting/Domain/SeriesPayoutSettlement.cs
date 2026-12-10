@@ -21,16 +21,12 @@ internal static class SeriesPayoutSettlement
     /// Finale date for one the Finale settles. The earnings reader's SQL copies this; a pin test holds them together.
     /// </summary>
     public static DateOnly? PayoutDate(SeriesPayoutFacts series, int position)
-    {
-        if (HasUnknownPayoutDate(series))
-        {
-            return FallbackDate(series);
-        }
+        => HasUnknownPayoutDate(series) ? FallbackDate(series) : StepDate(series, position);
 
-        return StepFor(series, position) == PayoutStep.Finale
+    private static DateOnly? StepDate(SeriesPayoutFacts series, int position)
+        => StepFor(series, position) == PayoutStep.Finale
             ? series.FinaleDate
             : series.PlacementTournamentEndDate;
-    }
 
     public static IReadOnlyList<ReadinessCheck> Check(SeriesPayoutFacts series, int year)
     {

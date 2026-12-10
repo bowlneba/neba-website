@@ -40,9 +40,9 @@ public sealed class LeftOutRulesPinTests(AppDbContextFixture fixture)
         ];
         var season = SeasonFactory.Create();
         var tournament = TournamentFactory.Create(
-            seasonId: season.Id,
             startDate: new DateOnly(2026, 6, 6),
             endDate: new DateOnly(2026, 6, 7),
+            seasonId: season.Id,
             status: TournamentStatus.Completed,
             results: [.. bowlers.Select((b, i) => TournamentResultFactory.Create(bowlerId: b.Id, place: i + 1, prizeMoney: 100m * (i + 1)))]);
         await using (var seed = fixture.CreateDbContext())

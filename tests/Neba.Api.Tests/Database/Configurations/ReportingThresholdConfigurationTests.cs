@@ -26,7 +26,7 @@ public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fix
         await connection.OpenAsync(ct);
         await using var command = new NpgsqlCommand("INSERT INTO app.reporting_thresholds (tax_year, amount) VALUES (@year, @amount)", connection);
         command.Parameters.AddWithValue("year", taxYear);
-        command.Parameters.AddWithValue("amount", amount);
+        command.Parameters.AddWithValue(nameof(amount), amount);
         await command.ExecuteNonQueryAsync(ct);
     }
 

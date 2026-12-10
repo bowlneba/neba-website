@@ -28,9 +28,9 @@ public sealed class GetBowlerYearlyEarningsQueryHandlerTests(AppDbContextFixture
         var under = BowlerFactory.Create(address: us);
         var season = TaxReportingSeed.WideSeason();
         var tournament = TournamentFactory.Create(
-            seasonId: season.Id,
             startDate: new DateOnly(2026, 6, 6),
             endDate: new DateOnly(2026, 6, 7),
+            seasonId: season.Id,
             status: TournamentStatus.Completed,
             results:
             [

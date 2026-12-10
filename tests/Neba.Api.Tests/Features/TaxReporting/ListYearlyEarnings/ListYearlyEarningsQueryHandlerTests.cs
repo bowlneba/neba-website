@@ -27,9 +27,9 @@ public sealed class ListYearlyEarningsQueryHandlerTests(AppDbContextFixture fixt
         var under = BowlerFactory.Create(address: us);
         var season = TaxReportingSeed.WideSeason();
         var tournament = TournamentFactory.Create(
-            seasonId: season.Id,
             startDate: new DateOnly(2026, 6, 6),
             endDate: new DateOnly(2026, 6, 7),
+            seasonId: season.Id,
             status: TournamentStatus.Completed,
             results:
             [
@@ -84,9 +84,9 @@ public sealed class ListYearlyEarningsQueryHandlerTests(AppDbContextFixture fixt
         db.Seasons.Add(season);
         db.Bowlers.Add(deceased);
         db.Tournaments.Add(TournamentFactory.Create(
-            seasonId: season.Id,
             startDate: new DateOnly(2026, 7, 4),
             endDate: new DateOnly(2026, 7, 4),
+            seasonId: season.Id,
             status: TournamentStatus.Completed,
             results: [TournamentResultFactory.Create(bowlerId: deceased.Id, place: 1, prizeMoney: 50m)]));
         await db.SaveChangesAsync(ct);

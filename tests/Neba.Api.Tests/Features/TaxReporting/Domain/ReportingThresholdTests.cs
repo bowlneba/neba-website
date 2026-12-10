@@ -32,10 +32,10 @@ public sealed class ReportingThresholdTests
     public void Create_ShouldThrow_WhenOutOfRange(int taxYear, int amount)
     {
         // Arrange
-        Action create = () => ReportingThreshold.Create(taxYear, amount);
+        void Create() => ReportingThreshold.Create(taxYear, amount);
 
         // Act
-        var exception = Record.Exception(create);
+        var exception = Record.Exception(Create);
 
         // Assert
         exception.ShouldBeOfType<ArgumentOutOfRangeException>();

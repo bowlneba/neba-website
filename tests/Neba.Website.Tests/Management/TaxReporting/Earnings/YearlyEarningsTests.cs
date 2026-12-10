@@ -50,10 +50,10 @@ public sealed class YearlyEarningsTests : IDisposable
 
         // Assert
         cut.WaitForAssertion(() => _host.ListCalls.ShouldNotBeEmpty());
-        var call = _host.ListCalls[0];
-        call.Year.ShouldBe(year);
-        call.Filter.ShouldBe(filter);
-        call.Page.ShouldBe(page);
+        var (askedYear, askedFilter, askedPage, _) = _host.ListCalls[0];
+        askedYear.ShouldBe(year);
+        askedFilter.ShouldBe(filter);
+        askedPage.ShouldBe(page);
     }
 
     [Theory(DisplayName = "A year outside 2000 to 2100 should say there is no such year, link to the current one and call nothing")]

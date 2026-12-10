@@ -31,26 +31,15 @@ internal static class TaxEarningsDisplay
 
     /// <summary>The header line under the title, or null while the figures load.</summary>
     public static string? HeaderText(int year, TaxYearDetailResponse? summary, EarningsLoadState state)
-    {
-        if (state == EarningsLoadState.Failed)
+        => summary switch
         {
-            return "The figures for " + YearText(year) + " did not load.";
-        }
-
-        if (summary is null)
-        {
-            return null;
-        }
-
-        if (summary.ThresholdAmount is not { } threshold)
-        {
-            return "No threshold set for " + YearText(year);
-        }
-
-        return "bowler".ToQuantity(summary.AtOrOverCount, "N0", DisplayCulture.English)
-            + " at or over the " + Money(threshold) + " threshold, "
-            + Number(summary.AtOrOverWithoutSsnCount) + " with no SSN on file";
-    }
+            _ when state == EarningsLoadState.Failed => "The figures for " + YearText(year) + " did not load.",
+            null => null,
+            { ThresholdAmount: { } threshold } => "bowler".ToQuantity(summary.AtOrOverCount, "N0", DisplayCulture.English)
+                + " at or over the " + Money(threshold) + " threshold, "
+                + Number(summary.AtOrOverWithoutSsnCount) + " with no SSN on file",
+            _ => "No threshold set for " + YearText(year),
+        };
 
     public static string FilterLabel(string filter, TaxYearDetailResponse? summary)
     {

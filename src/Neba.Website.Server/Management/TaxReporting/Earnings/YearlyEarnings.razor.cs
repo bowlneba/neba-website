@@ -100,27 +100,11 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         }
 
         _outOfRangeYear = null;
-        var year = Year ?? CurrentYear();
+        var year = Year ?? CurrentYear() ?? await LoadCurrentYearAsync();
 
         if (year is null)
         {
-            ClearYear();
-            var address = Navigation.Uri;
-            await LoadYearsAsync();
-
-            // A newer address has its own call to this method.
-            if (!IsStill(address))
-            {
-                return;
-            }
-
-            year = CurrentYear();
-            _noCurrentYear = year is null && _yearsState == EarningsLoadState.Loaded;
-
-            if (year is null)
-            {
-                return;
-            }
+            return;
         }
 
         if (year != _year)
@@ -157,6 +141,24 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
         // Each load renders when it answers, so a slow readiness never holds up the list.
         await Task.WhenAll(work);
+    }
+
+    // Null when there is no current year, the years did not load, or the address has moved on.
+    private async Task<int?> LoadCurrentYearAsync()
+    {
+        ClearYear();
+        var address = Navigation.Uri;
+        await LoadYearsAsync();
+
+        // A newer address has its own call to LoadForAddressAsync.
+        if (!IsStill(address))
+        {
+            return null;
+        }
+
+        var year = CurrentYear();
+        _noCurrentYear = year is null && _yearsState == EarningsLoadState.Loaded;
+        return year;
     }
 
     private bool IsAtThisPage()

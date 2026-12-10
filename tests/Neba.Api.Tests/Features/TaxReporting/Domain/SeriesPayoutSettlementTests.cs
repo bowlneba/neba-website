@@ -115,7 +115,7 @@ public sealed class SeriesPayoutSettlementTests
     public void Check_ShouldReturnNothing_WhenSeriesPaysNothingInYear()
     {
         // Arrange
-        var series = SeriesPayoutFactsFactory.Create(placementOfficial: false, placementTournamentEndDate: new DateOnly(2026, 10, 4));
+        var series = SeriesPayoutFactsFactory.Create(placementTournamentEndDate: new DateOnly(2026, 10, 4), placementOfficial: false);
 
         // Act
         var checks = SeriesPayoutSettlement.Check(series, 2025);

@@ -27,6 +27,7 @@ test.describe('1099-earnings help screenshots', () => {
 
   test('earnings list', async ({ page }) => {
     await open(page);
+    await expect(page.getByRole('region', { name: 'Earnings' }).getByRole('button', { name: MOCK_TAX_TOP_EARNER })).toBeVisible();
     await page.screenshot({ path: path.join(outDir, 'list.png') });
   });
 

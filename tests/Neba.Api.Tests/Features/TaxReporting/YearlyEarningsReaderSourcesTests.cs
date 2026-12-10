@@ -96,7 +96,7 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         var page = await ListAllAsync(Year, threshold: null);
 
         // Assert
-        var tied = new[] { bowlers[0].Id, bowlers[2].Id }.OrderBy(id => id).ToList();
+        var tied = new[] { bowlers[0].Id, bowlers[2].Id }.Order().ToList();
         page.Items.Select(row => row.BowlerId).ShouldBe([bowlers[1].Id, .. tied]);
     }
 

@@ -34,9 +34,9 @@ public sealed class GetYearlyEarningsCountsQueryHandlerTests(AppDbContextFixture
         decimal[] prizes = [2_500m, 2_400m, 2_300m, 100m, 50m];
         var season = TaxReportingSeed.WideSeason();
         var tournament = TournamentFactory.Create(
-            seasonId: season.Id,
             startDate: new DateOnly(2026, 6, 6),
             endDate: new DateOnly(2026, 6, 7),
+            seasonId: season.Id,
             status: TournamentStatus.Completed,
             results: [.. bowlers.Select((bowler, i) => TournamentResultFactory.Create(bowlerId: bowler.Id, place: i + 1, prizeMoney: prizes[i]))]);
 

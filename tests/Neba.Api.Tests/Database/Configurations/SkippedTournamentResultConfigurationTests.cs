@@ -60,8 +60,8 @@ public sealed class SkippedTournamentResultConfigurationTests(AppDbContextFixtur
         return await command.ExecuteNonQueryAsync(ct);
     }
 
-    private async Task<int> InsertSkippedAsync(int rowCount, decimal prizeMoney, string? errorCode, CancellationToken ct)
-        => await ExecuteAsync(
+    private Task<int> InsertSkippedAsync(int rowCount, decimal prizeMoney, string? errorCode, CancellationToken ct)
+        => ExecuteAsync(
             """
             INSERT INTO app.skipped_tournament_results (tournament_id, legacy_bowler_id, reason, row_count, software_prize_money, error_code)
             SELECT id, 900001, 3, @rowCount, @prizeMoney, @errorCode FROM app.tournaments LIMIT 1

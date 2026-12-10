@@ -53,8 +53,8 @@ public sealed class BowlerSsnAccessTests
         // Arrange
         var publicMembers = typeof(SsnOnFile)
             .GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
-            .Where(member => member.MemberType is System.Reflection.MemberTypes.Property or System.Reflection.MemberTypes.Method)
-            .Where(member => !(member is System.Reflection.MethodInfo { IsSpecialName: true }))
+            .Where(member => member.MemberType is System.Reflection.MemberTypes.Property or System.Reflection.MemberTypes.Method
+                && !(member is System.Reflection.MethodInfo { IsSpecialName: true }))
             .ToList();
 
         // Act

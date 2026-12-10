@@ -38,7 +38,7 @@ internal sealed class TaxYearReadinessReader(AppDbContext appDbContext)
         List<SeriesPayoutFacts> seriesFacts = [];
         if (datingRows.Count > 0)
         {
-            var seriesIds = datingRows.Select(row => row.SeriesId).ToList();
+            var seriesIds = datingRows.ConvertAll(row => row.SeriesId);
 
             var prizeFund = await appDbContext.Series.AsNoTracking()
                 .Where(series => seriesIds.Contains(series.Id))
