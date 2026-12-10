@@ -24,7 +24,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     private CancellationTokenSource? _summaryWork;
     private CancellationTokenSource? _listWork;
     private CancellationTokenSource? _readinessWork;
-    private readonly Dictionary<string, CancellationTokenSource> _sourcesWork = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CancellationTokenSource> _sourcesWork = [with(StringComparer.Ordinal)];
     private bool _isDisposed;
 
     private int? _year;
@@ -49,7 +49,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     private EarningsLoadState _readinessState = EarningsLoadState.Loading;
     private bool _readinessOpen;
 
-    private readonly Dictionary<string, OpenBowlerSources> _open = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, OpenBowlerSources> _open = [with(StringComparer.Ordinal)];
 
     [Inject] private ApiExecutor Executor { get; set; } = default!;
     [Inject] private ITaxReportingApi TaxReportingApi { get; set; } = default!;
