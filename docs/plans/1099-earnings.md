@@ -99,7 +99,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 11. Add yearly earnings list and bowler sources endpoints
 - [x] 12. Add the tax year readiness endpoint
 - [x] 13. Document tax reporting terms
-- [ ] 14. Add tax reporting response factories and the e2e mock
+- [x] 14. Add tax reporting response factories and the e2e mock
 - [ ] 15. Register the tax reporting API client
 - [ ] 16. Add 1099 Earnings display helpers and components
 - [ ] 17. Add the 1099 Earnings page
@@ -12120,6 +12120,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
     - `tests/Neba.TestFactory/TaxReporting/` response factories (`TaxYearResponseFactory`, `TaxYearDetailResponseFactory`, `YearlyEarningsCountsResponseFactory`, `YearlyEarningsListItemResponseFactory`, `TournamentEarningResponseFactory`, `SeriesPayoutEarningResponseFactory`, `BowlerYearlyEarningsResponseFactory`, `ReadinessDetailResponseFactory`, `ReadinessCheckResponseFactory`, `TaxYearReadinessResponseFactory`).
     - `tests/e2e/mock-api/mock-tax-reporting.ts`; `tests/e2e/mock-api/mock-api-server.ts` (resolver, handler, `Tax.ViewReadiness` in `ALL_PERMISSION_VALUES` and the Manager and Webmaster roles).
     - Tests: build `Neba.TestFactory`; run the existing e2e suite to show the mock change breaks nothing.
+    - Drift: `ReadinessCheckResponseFactory` dates use `faker.Date.BetweenDateOnly` (S6562). Done: the mock loads under `tsx`, its figures match the plan (30 earners, 11 at or over, 3 without SSN, 2 left out, rows 12 and 13 at $2,000.00 and $1,995.00), and `ManagementPortal` and `ManagementPortalHome` pass (96 tests).
     - Why: shared test infrastructure lands before the code that needs it.
 
 15. **Register the tax reporting API client**

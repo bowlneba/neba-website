@@ -10,10 +10,12 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 
 import { handleAddressRequest, resolveAddressGetRoute } from './mock-addresses';
 import { E2E_PROJECT_NAMES } from './mock-projects';
+import { handleTaxReportingRequest, resolveTaxReportingGetRoute } from './mock-tax-reporting';
 import { handleTwoFactorRequest, mockStaffTwoFactorEnabled } from './mock-two-factor';
 
 export { E2E_PROJECT_NAMES };
 export * from './mock-addresses';
+export * from './mock-tax-reporting';
 export * from './mock-two-factor';
 
 const MOCK_TOURNAMENT_RULES_HTML = `
@@ -2861,6 +2863,7 @@ const ALL_PERMISSION_VALUES = [
   'System.EditUser',
   'System.GetUsers',
   'System.ResetUserPassword',
+  'Tax.ViewReadiness',
   'Tournaments.CreateTournament',
   'Tournaments.DeleteTournament',
   'Tournaments.EditTournament',
@@ -2889,6 +2892,7 @@ const MOCK_ROLES = {
         'News.EditArticle',
         'Sponsors.CreateSponsor',
         'Sponsors.EditSponsor',
+        'Tax.ViewReadiness',
         'Tournaments.CreateTournament',
         'Tournaments.EditTournament',
         'Tournaments.EditTournamentLogo',
@@ -2929,6 +2933,7 @@ const MOCK_ROLES = {
         'System.EditUser',
         'System.GetUsers',
         'System.ResetUserPassword',
+        'Tax.ViewReadiness',
         'Tournaments.CreateTournament',
         'Tournaments.DeleteTournament',
         'Tournaments.EditTournament',
@@ -3058,6 +3063,7 @@ function resolveUserListRoute(pathname: string, searchParams: URLSearchParams): 
 function resolveGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
   return (
     resolveAddressGetRoute(pathname, searchParams) ??
+    resolveTaxReportingGetRoute(pathname, searchParams) ??
     resolveStatsRoute(pathname, searchParams) ??
     resolveSeasonTournamentsRoute(pathname) ??
     resolveTeamEligibilityRoute(pathname, searchParams) ??
@@ -3189,6 +3195,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     jwt: mockJwt,
   });
   if (handledTwoFactor) return;
+
+  const handledTax = await handleTaxReportingRequest(req, res, requestUrl, {
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+  });
+  if (handledTax) return;
 
   if (req.method === 'POST' && pathname === '/news') {
     if (sendMockOverrideErrorIfSet(res, pathname)) return;
