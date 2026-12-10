@@ -1,0 +1,129 @@
+using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.Contact;
+using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Seasons;
+using Neba.TestFactory.TaxReporting;
+using Neba.TestFactory.Tournaments;
+
+namespace Neba.Api.Tests.Features.TaxReporting;
+
+[IntegrationTest]
+[Component("TaxReporting")]
+public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
+    : IClassFixture<AppDbContextFixture>, IAsyncLifetime
+{
+    private const int Year = 2026;
+
+    public async ValueTask InitializeAsync() => await fixture.ResetAsync();
+
+    public async ValueTask DisposeAsync() => await fixture.ResetAsync();
+
+    // A, B, C living US bowlers; D deceased. A and D have an SSN on file.
+    private async Task<Dictionary<string, BowlerId>> SeedFourBowlersAsync(CancellationToken ct)
+    {
+        var us = AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates);
+        var bowlers = new Dictionary<string, Bowler>
+        {
+            ["A"] = BowlerFactory.Create(address: us),
+            ["B"] = BowlerFactory.Create(address: us),
+            ["C"] = BowlerFactory.Create(address: us),
+            ["D"] = BowlerFactory.Create(address: us, isDeceased: true)
+        };
+        var season = SeasonFactory.Create();
+        var tournament = TournamentFactory.Create(
+            seasonId: season.Id,
+            startDate: new DateOnly(2026, 6, 6),
+            endDate: new DateOnly(2026, 6, 7),
+            status: TournamentStatus.Completed,
+            results:
+            [
+                TournamentResultFactory.Create(bowlerId: bowlers["D"].Id, place: 1, prizeMoney: 3_000m),
+                TournamentResultFactory.Create(bowlerId: bowlers["A"].Id, place: 2, prizeMoney: 2_500m),
+                TournamentResultFactory.Create(bowlerId: bowlers["B"].Id, place: 3, prizeMoney: 2_000m),
+                TournamentResultFactory.Create(bowlerId: bowlers["C"].Id, place: 4, prizeMoney: 1_999.99m)
+            ]);
+
+        await using var db = fixture.CreateDbContext();
+        db.Seasons.Add(season);
+        db.Bowlers.AddRange(bowlers.Values);
+        db.Set<BowlerSsn>().AddRange(
+            BowlerSsnFactory.Create(bowlers["A"].Id, "923456781"),
+            BowlerSsnFactory.Create(bowlers["D"].Id, "923456782"));
+        db.Tournaments.Add(tournament);
+        await db.SaveChangesAsync(ct);
+
+        return bowlers.ToDictionary(pair => pair.Key, pair => pair.Value.Id);
+    }
+
+    [Theory(DisplayName = "ListAsync should return the bowlers each filter selects, highest total first")]
+    [InlineData("all", "D,A,B,C", TestDisplayName = "All with earnings includes the left-out bowler")]
+    [InlineData("atOrOver", "A,B", TestDisplayName = "At or over: exactly the threshold counts; left out excluded")]
+    [InlineData("atOrOverNoSsn", "B", TestDisplayName = "At or over with no SSN")]
+    [InlineData("leftOut", "D", TestDisplayName = "Left out")]
+    public async Task ListAsync_ShouldApplyFilter(string filterName, string expectedLabels)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(expectedLabels);
+        var ct = TestContext.Current.CancellationToken;
+        var ids = await SeedFourBowlersAsync(ct);
+        var threshold = ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
+        var filter = YearlyEarningsFilter.FromName(filterName);
+        await using var db = fixture.CreateDbContext();
+        var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
+
+        // Act
+        var page = await reader.ListAsync(
+            Year, threshold, filter, new PageQuery { Page = 1, PageSize = 25 }, ct);
+
+        // Assert
+        var expected = expectedLabels.Split(',').Select(label => ids[label]).ToList();
+        page.Items.Select(row => row.BowlerId).ShouldBe(expected);
+        page.TotalItems.ShouldBe(expected.Count);
+    }
+
+    [Fact(DisplayName = "ListAsync should send a COUNT and then one page command that totals in SQL with UNION ALL, GROUP BY and LIMIT")]
+    public async Task ListAsync_ShouldTotalInSql()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedFourBowlersAsync(ct);
+        var threshold = ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
+        var capture = new SqlCaptureInterceptor();
+        await using var db = fixture.CreateDbContext(capture);
+        var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
+
+        // Act
+        var page = await reader.ListAsync(
+            Year, threshold, YearlyEarningsFilter.All, new PageQuery { Page = 1, PageSize = 2 }, ct);
+
+        // Assert
+        page.Items.Count.ShouldBe(2);
+        page.TotalItems.ShouldBe(4);
+        capture.Commands.Count.ShouldBe(2);
+        var pageCommand = capture.Commands.Where(sql => sql.Contains("LIMIT", StringComparison.OrdinalIgnoreCase)).ShouldHaveSingleItem();
+        pageCommand.ShouldContain("UNION ALL", Case.Insensitive);
+        pageCommand.ShouldContain("GROUP BY", Case.Insensitive);
+    }
+
+    [Fact(DisplayName = "SummarizeAsync should send one grouped command")]
+    public async Task SummarizeAsync_ShouldSendOneGroupedCommand()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedFourBowlersAsync(ct);
+        var capture = new SqlCaptureInterceptor();
+        await using var db = fixture.CreateDbContext(capture);
+        var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
+
+        // Act
+        var summary = await reader.SummarizeAsync(Year, ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m), ct);
+
+        // Assert
+        summary.EarnerCount.ShouldBe(4);
+        capture.Commands.ShouldHaveSingleItem().ShouldContain("GROUP BY", Case.Insensitive);
+    }
+}

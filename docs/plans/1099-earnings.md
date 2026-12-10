@@ -93,7 +93,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 5. Add tax year readiness rules
 - [x] 6. Record skipped rows in the results sync
 - [x] 7. Add the Tax.ViewReadiness permission
-- [ ] 8. Add the yearly earnings reader
+- [x] 8. Add the yearly earnings reader
 - [ ] 9. Add the tax year readiness reader
 - [ ] 10. Add tax year and earnings count endpoints
 - [ ] 11. Add yearly earnings list and bowler sources endpoints
@@ -12079,7 +12079,8 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
    - `Features/TaxReporting/`: `SsnOnFile.cs`, `SeriesPayoutDating.cs`, `YearlyEarningsFilter.cs`, the reader rows (`TaxYearListing`, `YearlyEarningsOverview`, `YearlyEarningsRow`, `BowlerYearlyEarnings`, `TournamentEarningRow`, `SeriesPayoutEarningRow`), `YearlyEarningsReader.cs`, `TaxReportingFeatureConfiguration.cs` (register `SsnOnFile` and `YearlyEarningsReader` only), `InfrastructureConfiguration.cs` (`AddTaxReporting()`); `BowlerSsn.cs` XML comment.
    - Factories: `TaxYearListingFactory`, `YearlyEarningsOverviewFactory`, `YearlyEarningsRowFactory`, `TournamentEarningRowFactory`, `SeriesPayoutEarningRowFactory`, `BowlerYearlyEarningsFactory`.
    - Tests: `YearlyEarningsReaderTests`, `LeftOutRulesPinTests`, `SsnOnFileTests`, `BowlerSsnQueryIsolationTests` (edit), `BowlerSsnAccessTests` (allow `SsnOnFile`), `TaxReportingFeatureConfigurationTests` (the two registrations).
-   - Run the `dotnet-data:optimizing-ef-core-queries` skill on the reader before committing; if EF rejects the `Concat` query, use the fallback in "Not verified (Phase 1)".
+   - Done: the skill found nothing to change; EF translated the `Concat`, `GroupBy(_ => 1)` and `SeriesDatingRow` queries as drafted, so the fallback is not needed; `Series.Domain.Series` needed no alias.
+   - Drift: the reader tests page with a test-local `PageQuery` (`tests/Neba.Api.Tests/Features/TaxReporting/PageQuery.cs`) because `ListYearlyEarningsQueryFactory` arrives with commit 11; `TaxReportingSeed.cs` seeds Series for the reader tests; `YearlyEarningsReaderSourcesTests` holds the reader tests beyond the draft (incl. the payout-date pin); `ContractValuesTests` gained the filter test; an `SsnOnFile`-exposes-only-`BowlerIds` test sits in `BowlerSsnAccessTests`; `InfrastructureConfiguration` calls `AddTaxReporting()`.
    - Why: the SQL that copies the domain rules gets its own review, with the pin tests that hold it to them.
 
 9. **Add the tax year readiness reader**

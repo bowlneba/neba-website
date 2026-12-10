@@ -12,12 +12,15 @@ using Neba.Api.Features.Bowlers.ListBowlerAddresses;
 using Neba.Api.Features.Bowlers.ResendBowlerAddress;
 using Neba.Api.Features.Bowlers.SaveBowlerAddress;
 using Neba.Api.Features.Bowlers.SearchBowlers;
+using Neba.Api.Features.TaxReporting;
 using Neba.Api.Geography;
 using Neba.Api.Tests.Features.Bowlers;
+using Neba.Api.Tests.Features.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Architecture;
 
@@ -199,6 +202,26 @@ public sealed class BowlerSsnQueryIsolationTests(AppDbContextFixture fixture)
         // Assert
         result.IsError.ShouldBeFalse();
         ShouldNotNameSsnTable(capture);
+    }
+
+    [Fact(DisplayName = "No TaxReporting reader query should name ssn_encrypted or ssn_hash in its SQL")]
+    public async Task TaxReportingReader_ShouldNotNameSsnColumns()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var capture = new SqlCaptureInterceptor();
+        await using var db = fixture.CreateDbContext(capture);
+        var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
+        var threshold = ReportingThresholdFactory.Create(taxYear: 2026, amount: 2_000m);
+
+        // Act
+        await reader.ListAsync(2026, threshold, YearlyEarningsFilter.AtOrOverNoSsn, new PageQuery { Page = 1, PageSize = 10 }, ct);
+        await reader.SummarizeAsync(2026, threshold, ct);
+
+        // Assert
+        capture.Commands.ShouldNotBeEmpty();
+        capture.Commands.ShouldAllBe(sql => !sql.Contains("ssn_encrypted", StringComparison.OrdinalIgnoreCase)
+            && !sql.Contains("ssn_hash", StringComparison.OrdinalIgnoreCase));
     }
 
     private static FakeTimeProvider Clock() => new(BowlerAddressSeed.Now);

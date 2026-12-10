@@ -1,4 +1,5 @@
 using Neba.Api.Contracts.TaxReporting;
+using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.TestFactory.Attributes;
 
@@ -8,6 +9,23 @@ namespace Neba.Api.Tests.Features.TaxReporting.Domain;
 [Component("TaxReporting")]
 public sealed class ContractValuesTests
 {
+    [Fact(DisplayName = "YearlyEarningsFilterValues should match YearlyEarningsFilter's names")]
+    public void YearlyEarningsFilterValues_ShouldMatchYearlyEarningsFilterNames()
+    {
+        // Arrange
+        string[] values =
+        [
+            YearlyEarningsFilterValues.All, YearlyEarningsFilterValues.AtOrOver,
+            YearlyEarningsFilterValues.AtOrOverNoSsn, YearlyEarningsFilterValues.LeftOut
+        ];
+
+        // Act
+        var names = YearlyEarningsFilter.List.Select(filter => filter.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
     [Fact(DisplayName = "LeftOutReasonValues should match LeftOutReason's names")]
     public void LeftOutReasonValues_ShouldMatchLeftOutReasonNames()
     {
