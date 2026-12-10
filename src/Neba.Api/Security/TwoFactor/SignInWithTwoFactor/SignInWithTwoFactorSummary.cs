@@ -43,6 +43,6 @@ internal sealed class SignInWithTwoFactorSummary : Summary<SignInWithTwoFactorEn
         Response(401, "The challenge is invalid, expired or already used. Start again with email and password.");
         Response(409, "Too many incorrect attempts; the account is temporarily locked.");
         Response(422, "The code is incorrect or already used.");
-        Response(429, "Too many requests from this address.");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(429, "Too many requests from this address.", "application/problem+json");
     }
 }

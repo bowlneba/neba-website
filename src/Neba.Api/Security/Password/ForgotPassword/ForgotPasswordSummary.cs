@@ -13,6 +13,6 @@ internal sealed class ForgotPasswordSummary : Summary<ForgotPasswordEndpoint>
 
         Response(204, "Request accepted. If an account exists, a reset link was queued.");
         Response(400, "Validation failed (missing, malformed, or too long email).");
-        Response(429, "Too many requests from this client.");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(429, "Too many requests from this client.", "application/problem+json");
     }
 }
