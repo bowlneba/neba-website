@@ -98,7 +98,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 10. Add tax year and earnings count endpoints
 - [x] 11. Add yearly earnings list and bowler sources endpoints
 - [x] 12. Add the tax year readiness endpoint
-- [ ] 13. Document tax reporting terms
+- [x] 13. Document tax reporting terms
 - [ ] 14. Add tax reporting response factories and the e2e mock
 - [ ] 15. Register the tax reporting API client
 - [ ] 16. Add 1099 Earnings display helpers and components
@@ -6285,9 +6285,9 @@ public sealed class AddTaxReportingEarningsMigrationTests(AppDbContextFixture fi
 
 ### Docs
 
-- [ ] `docs/policies/README.md` row and `docs/architecture/permission-based-security.md` catalog row for `Tax.ViewReadiness`.
-- [ ] `docs/ubiquitous-language.md`: Tax Year, Reporting Threshold, Yearly Earnings and Earnings Part, At or Over the Threshold, Left Out, SSN on File, Tax Year Readiness and Readiness Check, Skipped Result, Results Recorded At, Series Payout Date.
-- [ ] `docs/learnings/backend.md`: the deceased-mark exception and the `SsnOnFile` exception.
+- [x] `docs/policies/README.md` row and `docs/architecture/permission-based-security.md` catalog row for `Tax.ViewReadiness`.
+- [x] `docs/ubiquitous-language.md`: Tax Year, Reporting Threshold, Yearly Earnings and Earnings Part, At or Over the Threshold, Left Out, SSN on File, Tax Year Readiness and Readiness Check, Skipped Result, Results Recorded At, Series Payout Date.
+- [x] `docs/learnings/backend.md`: the deceased-mark exception and the `SsnOnFile` exception.
 - [ ] Help page `docs/help/1099-earnings.md` comes with Phase 2.
 
 ### Deferred and out of scope
