@@ -138,10 +138,10 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
     }
 
     [Theory(DisplayName = "ListAsync should count only Completed and Truncated tournaments")]
-    [InlineData("Completed", true)]
-    [InlineData("Truncated", true)]
-    [InlineData("Scheduled", false)]
-    [InlineData("Cancelled", false)]
+    [InlineData("Completed", true, TestDisplayName = "Completed")]
+    [InlineData("Truncated", true, TestDisplayName = "Truncated")]
+    [InlineData("Scheduled", false, TestDisplayName = "Scheduled")]
+    [InlineData("Cancelled", false, TestDisplayName = "Cancelled")]
     public async Task ListAsync_ShouldCountOnlyCompletedAndTruncated(string statusName, bool counts)
     {
         // Arrange
@@ -164,6 +164,23 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         Bowler[] bowlers = [UsBowler(), UsBowler()];
         await SaveBowlersAsync(bowlers);
         await SaveTournamentAsync("Zero Open", new DateOnly(2026, 5, 3), TournamentStatus.Completed, (bowlers[0], 100m), (bowlers[1], 0m));
+
+        // Act
+        var page = await ListAllAsync(Year, null);
+
+        // Assert
+        page.Items.ShouldHaveSingleItem().BowlerId.ShouldBe(bowlers[0].Id);
+    }
+
+    [Fact(DisplayName = "ListAsync should leave a bowler with only a zero Series payout out")]
+    public async Task ListAsync_ShouldDropZeroSeriesPayouts()
+    {
+        // Arrange
+        Bowler[] bowlers = [UsBowler(), UsBowler()];
+        await SaveBowlersAsync(bowlers);
+        await TaxReportingSeed.SeedSeriesAsync(
+            fixture, _season, "Zero Series", new DateOnly(2026, 9, 5), null, 4, cancelPlacement: false,
+            [(1, bowlers[0].Id, 100m), (2, bowlers[1].Id, 0m)], TestContext.Current.CancellationToken);
 
         // Act
         var page = await ListAllAsync(Year, null);
@@ -234,14 +251,20 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
     [Theory(DisplayName = "ListAsync should place a Series with no Placement Round in its Finale year, else its latest stage's year")]
     [InlineData(true, "2027-01-09", 2027, TestDisplayName = "Cancelled Placement with a Finale: the Finale's year")]
     [InlineData(true, null, 2026, TestDisplayName = "Cancelled Placement, no Finale: the latest stage's year")]
+    [InlineData(false, "2027-01-09", 2027, TestDisplayName = "No Placement Round with a Finale: the Finale's year")]
+    [InlineData(false, null, 2026, TestDisplayName = "No Placement Round, no Finale: the latest stage's year")]
     public async Task ListAsync_ShouldPlaceSeriesWithoutUsablePlacement(bool cancel, string? finale, int expectedYear)
     {
         // Arrange
         var bowler = UsBowler();
         await SaveBowlersAsync(bowler);
-        await TaxReportingSeed.SeedSeriesAsync(
-            fixture, _season, "Cancelled Series", new DateOnly(2026, 11, 8), finale is null ? null : DateOnly.Parse(finale, System.Globalization.CultureInfo.InvariantCulture),
+        var seeded = await TaxReportingSeed.SeedSeriesAsync(
+            fixture, _season, "Unusable Series", new DateOnly(2026, 11, 8), finale is null ? null : DateOnly.Parse(finale, System.Globalization.CultureInfo.InvariantCulture),
             4, cancelPlacement: cancel, [(1, bowler.Id, 300m)], TestContext.Current.CancellationToken);
+        if (!cancel)
+        {
+            await TaxReportingSeed.RemovePlacementRoundAsync(fixture, seeded, TestContext.Current.CancellationToken);
+        }
 
         // Act
         var inExpected = await ListAllAsync(expectedYear, null);
@@ -252,22 +275,22 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         inOther.Items.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "The SQL payout date should equal SeriesPayoutSettlement.PayoutDate on every date path")]
+    [Fact(DisplayName = "The SQL payout year should equal the year of SeriesPayoutSettlement.PayoutDate on every date path")]
     public async Task PayoutSql_ShouldMatchSeriesPayoutSettlement()
     {
-        // Arrange - one Series for each path: a Finale finalist, a Placement payout, a Cancelled Placement, no Finale.
+        // Arrange - one Series for each path: a Finale finalist, a Placement payout, a Cancelled Placement, no Finale, no Placement Round.
         var ct = TestContext.Current.CancellationToken;
-        Bowler[] bowlers = [UsBowler(), UsBowler(), UsBowler(), UsBowler()];
+        Bowler[] bowlers = [UsBowler(), UsBowler(), UsBowler(), UsBowler(), UsBowler()];
         await SaveBowlersAsync(bowlers);
-        (int Position, decimal Amount)[] positions = [(1, 100m), (6, 100m)];
-        var seeded = new List<SeriesAggregate>();
         var finale = await TaxReportingSeed.SeedSeriesAsync(fixture, _season, "A Finale Series", new DateOnly(2026, 12, 13), new DateOnly(2027, 1, 9), 4, false,
             [(1, bowlers[0].Id, 100m), (6, bowlers[1].Id, 100m)], ct);
         var noFinale = await TaxReportingSeed.SeedSeriesAsync(fixture, _season, "B No Finale Series", new DateOnly(2026, 9, 5), null, 4, false,
             [(1, bowlers[2].Id, 100m)], ct);
         var cancelled = await TaxReportingSeed.SeedSeriesAsync(fixture, _season, "C Cancelled Series", new DateOnly(2026, 11, 8), new DateOnly(2027, 2, 6), 4, true,
             [(2, bowlers[3].Id, 100m)], ct);
-        seeded.AddRange([finale.Series, noFinale.Series, cancelled.Series]);
+        var noPlacement = await TaxReportingSeed.SeedSeriesAsync(fixture, _season, "D No Placement Series", new DateOnly(2026, 10, 3), new DateOnly(2027, 3, 6), 4, false,
+            [(1, bowlers[4].Id, 100m)], ct);
+        await TaxReportingSeed.RemovePlacementRoundAsync(fixture, noPlacement, ct);
 
         await using var db = fixture.CreateDbContext();
         var rows = await SeriesPayoutDating
@@ -290,7 +313,8 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         var payouts = new (SeriesAggregate Series, int Position, BowlerId Bowler)[]
         {
             (finale.Series, 1, bowlers[0].Id), (finale.Series, 6, bowlers[1].Id),
-            (noFinale.Series, 1, bowlers[2].Id), (cancelled.Series, 2, bowlers[3].Id)
+            (noFinale.Series, 1, bowlers[2].Id), (cancelled.Series, 2, bowlers[3].Id),
+            (noPlacement.Series, 1, bowlers[4].Id)
         };
         foreach (var (series, position, bowler) in payouts)
         {
@@ -298,9 +322,6 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
             var facts = SeriesPayoutDating.ToFacts(row, [1, 2, 3, 4, 5, 6, 7, 8]);
             SeriesPayoutSettlement.PayoutDate(facts, position)!.Value.Year.ShouldBe(sqlYearByBowler[bowler]);
         }
-
-        positions.Length.ShouldBe(2);
-        seeded.Count.ShouldBe(3);
     }
 
     [Fact(DisplayName = "SummarizeAsync should return the earner, at-or-over, without-SSN and left-out counts and the total")]

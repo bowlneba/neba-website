@@ -72,4 +72,44 @@ internal static class TaxReportingSeed
 
         return new SeededSeries(series, placement);
     }
+
+    /// <summary>Turns the seeded Placement stage into a Qualifying one, leaving the Series with no Placement Round.</summary>
+    internal static async Task RemovePlacementRoundAsync(AppDbContextFixture fixture, SeededSeries seeded, CancellationToken ct)
+    {
+        await using var db = fixture.CreateDbContext();
+        await db.Database.ExecuteSqlRawAsync(
+            "UPDATE app.series_stages SET kind = {0}, advancing_count = 8 WHERE series_id = (SELECT id FROM app.series WHERE domain_id = {1})",
+            [StageKind.Qualifying.Value, seeded.Series.Id.ToString()],
+            ct);
+    }
+
+    internal static async Task SetPrizeFundAsync(
+        AppDbContextFixture fixture, SeededSeries seeded, IReadOnlyCollection<int> positions, CancellationToken ct)
+    {
+        await using var db = fixture.CreateDbContext();
+        foreach (var position in positions)
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "INSERT INTO app.series_prizes (series_id, position, amount) SELECT s.id, {0}, 100 FROM app.series s WHERE s.domain_id = {1}",
+                [position, seeded.Series.Id.ToString()],
+                ct);
+        }
+    }
+
+    internal static async Task MakePlacementOfficialAsync(
+        AppDbContextFixture fixture, SeededSeries seeded, bool isStale, CancellationToken ct)
+    {
+        await using var db = fixture.CreateDbContext();
+        await db.Database.ExecuteSqlRawAsync(
+            "UPDATE app.series_stages SET status = {0}, computed_at_utc = now(), official_at_utc = now(), is_stale = {1} WHERE series_id = (SELECT id FROM app.series WHERE domain_id = {2})",
+            [StageStatus.Official.Value, isStale, seeded.Series.Id.ToString()],
+            ct);
+    }
+
+    internal static async Task MakeFinaleOfficialAsync(AppDbContextFixture fixture, SeededSeries seeded, CancellationToken ct)
+    {
+        await using var db = fixture.CreateDbContext();
+        await db.Database.ExecuteSqlRawAsync(
+            "UPDATE app.series SET finale_official_at_utc = now() WHERE domain_id = {0}", [seeded.Series.Id.ToString()], ct);
+    }
 }

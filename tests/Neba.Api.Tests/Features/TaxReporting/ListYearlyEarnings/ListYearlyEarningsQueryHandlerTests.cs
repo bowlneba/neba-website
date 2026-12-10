@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
@@ -68,5 +69,37 @@ public sealed class ListYearlyEarningsQueryHandlerTests(AppDbContextFixture fixt
         page.Items.First().HasSsnOnFile.ShouldBeFalse();
         page.Items.First().LeftOutReasons.ShouldBeEmpty();
         page.Items.Last().IsAtOrOverThreshold.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "HandleAsync should apply the filter and map the name and left-out reasons")]
+    public async Task HandleAsync_ShouldApplyFilterAndMapReasons()
+    {
+        // Arrange
+        await SeedTwoEarnersAsync();
+        var ct = TestContext.Current.CancellationToken;
+        var deceased = BowlerFactory.Create(
+            address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates), isDeceased: true);
+        var season = TaxReportingSeed.WideSeason();
+        await using var db = fixture.CreateDbContext();
+        db.Seasons.Add(season);
+        db.Bowlers.Add(deceased);
+        db.Tournaments.Add(TournamentFactory.Create(
+            seasonId: season.Id,
+            startDate: new DateOnly(2026, 7, 4),
+            endDate: new DateOnly(2026, 7, 4),
+            status: TournamentStatus.Completed,
+            results: [TournamentResultFactory.Create(bowlerId: deceased.Id, place: 1, prizeMoney: 50m)]));
+        await db.SaveChangesAsync(ct);
+        var handler = new ListYearlyEarningsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)));
+
+        // Act
+        var page = await handler.HandleAsync(
+            new ListYearlyEarningsQuery { Year = 2026, Filter = YearlyEarningsFilter.LeftOut, Page = 1, PageSize = 10 }, ct);
+
+        // Assert
+        var item = page.Items.ShouldHaveSingleItem();
+        item.BowlerId.ShouldBe(deceased.Id);
+        item.Name.ShouldBe(deceased.Name);
+        item.LeftOutReasons.ShouldBe([LeftOutReasonValues.Deceased]);
     }
 }

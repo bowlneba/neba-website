@@ -9,9 +9,9 @@ namespace Neba.Api.Tests.Features.TaxReporting.Domain;
 public sealed class ReportingThresholdTests
 {
     [Theory(DisplayName = "IsMetBy should be true at or over the amount and false under it")]
-    [InlineData(599.99, false)]
-    [InlineData(600, true)]
-    [InlineData(600.01, true)]
+    [InlineData(599.99, false, TestDisplayName = "A cent under")]
+    [InlineData(600, true, TestDisplayName = "At the amount")]
+    [InlineData(600.01, true, TestDisplayName = "A cent over")]
     public void IsMetBy_ShouldBeTrueAtOrOver(double total, bool expected)
     {
         // Arrange
@@ -22,5 +22,37 @@ public sealed class ReportingThresholdTests
 
         // Assert
         met.ShouldBe(expected);
+    }
+
+    [Theory(DisplayName = "Create should refuse a year or amount out of range")]
+    [InlineData(1999, 600, TestDisplayName = "Year before 2000")]
+    [InlineData(2101, 600, TestDisplayName = "Year after 2100")]
+    [InlineData(2026, 0, TestDisplayName = "Zero amount")]
+    [InlineData(2026, -1, TestDisplayName = "Negative amount")]
+    public void Create_ShouldThrow_WhenOutOfRange(int taxYear, int amount)
+    {
+        // Arrange
+        Action create = () => ReportingThreshold.Create(taxYear, amount);
+
+        // Act
+        var exception = Record.Exception(create);
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentOutOfRangeException>();
+    }
+
+    [Theory(DisplayName = "Create should accept the first and last tax years")]
+    [InlineData(2000, TestDisplayName = "2000")]
+    [InlineData(2100, TestDisplayName = "2100")]
+    public void Create_ShouldAcceptBoundaryYears(int taxYear)
+    {
+        // Arrange
+        const decimal amount = 600m;
+
+        // Act
+        var threshold = ReportingThreshold.Create(taxYear, amount);
+
+        // Assert
+        threshold.TaxYear.ShouldBe(taxYear);
     }
 }

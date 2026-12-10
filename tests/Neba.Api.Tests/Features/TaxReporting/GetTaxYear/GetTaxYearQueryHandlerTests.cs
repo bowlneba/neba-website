@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.GetTaxYear;
 using Neba.Api.Features.Tournaments.Domain;
@@ -20,27 +21,34 @@ public sealed class GetTaxYearQueryHandlerTests(AppDbContextFixture fixture)
 
     public async ValueTask DisposeAsync() => await fixture.ResetAsync();
 
-    private async Task SeedTwoEarnersAsync()
+    // Five earners: three at or over (one with no SSN) and two deceased, so every count differs.
+    private async Task SeedEarnersAsync()
     {
         var us = AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates);
-        var over = BowlerFactory.Create(address: us);
-        var under = BowlerFactory.Create(address: us);
+        Bowler[] bowlers =
+        [
+            BowlerFactory.Create(address: us),
+            BowlerFactory.Create(address: us),
+            BowlerFactory.Create(address: us),
+            BowlerFactory.Create(address: us, isDeceased: true),
+            BowlerFactory.Create(address: us, isDeceased: true)
+        ];
+        decimal[] prizes = [2_500m, 2_400m, 2_300m, 100m, 50m];
         var season = TaxReportingSeed.WideSeason();
         var tournament = TournamentFactory.Create(
             seasonId: season.Id,
             startDate: new DateOnly(2026, 6, 6),
             endDate: new DateOnly(2026, 6, 7),
             status: TournamentStatus.Completed,
-            results:
-            [
-                TournamentResultFactory.Create(bowlerId: over.Id, place: 1, prizeMoney: 2_500m),
-                TournamentResultFactory.Create(bowlerId: under.Id, place: 2, prizeMoney: 100m)
-            ]);
+            results: [.. bowlers.Select((bowler, i) => TournamentResultFactory.Create(bowlerId: bowler.Id, place: i + 1, prizeMoney: prizes[i]))]);
 
         await using var db = fixture.CreateDbContext();
         db.Seasons.Add(season);
-        db.Bowlers.AddRange(over, under);
+        db.Bowlers.AddRange(bowlers);
         db.Tournaments.Add(tournament);
+        db.Set<BowlerSsn>().AddRange(
+            BowlerSsnFactory.Create(bowlers[0].Id, "923456781"),
+            BowlerSsnFactory.Create(bowlers[1].Id, "923456782"));
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
@@ -50,7 +58,7 @@ public sealed class GetTaxYearQueryHandlerTests(AppDbContextFixture fixture)
     public async Task HandleAsync_ShouldReturnThresholdCountsAndTotal()
     {
         // Arrange
-        await SeedTwoEarnersAsync();
+        await SeedEarnersAsync();
         await using var db = fixture.CreateDbContext();
         var handler = new GetTaxYearQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)), Now);
 
@@ -61,11 +69,11 @@ public sealed class GetTaxYearQueryHandlerTests(AppDbContextFixture fixture)
         dto.Year.ShouldBe(2026);
         dto.ThresholdAmount.ShouldBe(2_000m);
         dto.IsCurrent.ShouldBeTrue();
-        dto.EarnerCount.ShouldBe(2);
-        dto.AtOrOverCount.ShouldBe(1);
+        dto.EarnerCount.ShouldBe(5);
+        dto.AtOrOverCount.ShouldBe(3);
         dto.AtOrOverWithoutSsnCount.ShouldBe(1);
-        dto.LeftOutCount.ShouldBe(0);
-        dto.TotalEarnings.ShouldBe(2_600m);
+        dto.LeftOutCount.ShouldBe(2);
+        dto.TotalEarnings.ShouldBe(7_350m);
     }
 
     [Fact(DisplayName = "HandleAsync should return zeros and a null threshold for an unseeded year")]

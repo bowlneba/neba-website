@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.GetBowlerYearlyEarnings;
@@ -83,11 +85,21 @@ public sealed class GetBowlerYearlyEarningsQueryHandlerTests(AppDbContextFixture
         result.Value.SeriesPayouts.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "HandleAsync should map each tournament prize")]
-    public async Task HandleAsync_ShouldMapEachTournamentPrize()
+    [Fact(DisplayName = "HandleAsync should map each tournament prize and Series payout")]
+    public async Task HandleAsync_ShouldMapEachTournamentPrizeAndSeriesPayout()
     {
         // Arrange
         var (over, _) = await SeedTwoEarnersAsync();
+        var season = TaxReportingSeed.WideSeason();
+        await using (var seed = fixture.CreateDbContext())
+        {
+            seed.Seasons.Add(season);
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var series = await TaxReportingSeed.SeedSeriesAsync(
+            fixture, season, "Paying Series", new DateOnly(2026, 9, 5), null, 4, cancelPlacement: false,
+            [(3, over.Id, 400m)], TestContext.Current.CancellationToken);
         await using var db = fixture.CreateDbContext();
         var handler = new GetBowlerYearlyEarningsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)));
 
@@ -100,6 +112,15 @@ public sealed class GetBowlerYearlyEarningsQueryHandlerTests(AppDbContextFixture
         prize.Amount.ShouldBe(2_500m);
         prize.Place.ShouldBe(1);
         prize.EndDate.ShouldBe(new DateOnly(2026, 6, 7));
-        result.Value.SeriesPayouts.ShouldBeEmpty();
+        await using var check = fixture.CreateDbContext();
+        var tournament = await check.Tournaments.SingleAsync(t => t.Id == prize.TournamentId, TestContext.Current.CancellationToken);
+        prize.TournamentName.ShouldBe(tournament.Name);
+        result.Value.Name.ShouldBe(over.Name);
+        var payout = result.Value.SeriesPayouts.ShouldHaveSingleItem();
+        payout.SeriesId.ShouldBe(series.Series.Id);
+        payout.SeriesName.ShouldBe("Paying Series");
+        payout.PayoutDate.ShouldBe(new DateOnly(2026, 9, 5));
+        payout.Position.ShouldBe(3);
+        payout.Amount.ShouldBe(400m);
     }
 }

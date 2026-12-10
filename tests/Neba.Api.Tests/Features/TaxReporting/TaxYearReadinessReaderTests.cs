@@ -1,5 +1,6 @@
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
+using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.Tournaments.Domain;
@@ -148,5 +149,82 @@ public sealed class TaxYearReadinessReaderTests(AppDbContextFixture fixture)
         details[0].BowlerName.ShouldBe(bowler.Name.ToListName());
         details[1].BowlerId.ShouldBeNull();
         details[1].BowlerName.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "ReadAsync should report NoThreshold for a year with no threshold row")]
+    public async Task ReadAsync_ShouldReportNoThreshold_ForUnseededYear()
+    {
+        // Arrange - the migration seeds 2025 and 2026 only.
+        const int unseededYear = 2024;
+
+        // Act
+        var readiness = await ReadAsync(unseededYear);
+
+        // Assert
+        readiness.Checks.ShouldHaveSingleItem().Kind.ShouldBe(ReadinessCheckKind.NoThreshold);
+    }
+
+    private Task<TaxReportingSeed.SeededSeries> SeedFinaleSeriesAsync()
+        => TaxReportingSeed.SeedSeriesAsync(
+            fixture, _season, "Finale Series",
+            placementEnd: new DateOnly(2026, 3, 1), finaleDate: new DateOnly(2026, 9, 1), finalistCount: 4,
+            cancelPlacement: false, payouts: [], TestContext.Current.CancellationToken);
+
+    private async Task<List<(ReadinessCheckKind Kind, PayoutStep? Step)>> ReadSeriesChecksAsync()
+    {
+        var readiness = await ReadAsync(Year);
+
+        // The seeded Placement tournament adds its own check; only the Series' checks matter here.
+        return [.. readiness.Checks
+            .Where(check => check.SubjectName == "Finale Series")
+            .Select(check => (check.Kind, check.Details.Single().Step))];
+    }
+
+    [Theory(DisplayName = "ReadAsync should report the steps the prize fund pays that are not Official")]
+    [InlineData(new[] { 1, 5 }, true, true, TestDisplayName = "Both steps pay")]
+    [InlineData(new[] { 1, 2 }, false, true, TestDisplayName = "Only finalists are paid")]
+    [InlineData(new[] { 5 }, true, false, TestDisplayName = "Only the Placement Round pays")]
+    public async Task ReadAsync_ShouldReportUnsettledPayingSteps(int[] positions, bool placement, bool finale)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(positions);
+        var seeded = await SeedFinaleSeriesAsync();
+        await TaxReportingSeed.SetPrizeFundAsync(fixture, seeded, positions, TestContext.Current.CancellationToken);
+
+        // Act
+        var checks = await ReadSeriesChecksAsync();
+
+        // Assert
+        List<(ReadinessCheckKind Kind, PayoutStep? Step)> expected = [];
+        if (placement)
+        {
+            expected.Add((ReadinessCheckKind.SeriesPayoutNotSettled, PayoutStep.Placement));
+        }
+
+        if (finale)
+        {
+            expected.Add((ReadinessCheckKind.SeriesPayoutNotSettled, PayoutStep.Finale));
+        }
+
+        checks.ShouldBe(expected, ignoreOrder: true);
+    }
+
+    [Theory(DisplayName = "ReadAsync should report nothing for settled steps, and a warning for a stale Official Placement Round")]
+    [InlineData(false, TestDisplayName = "Settled")]
+    [InlineData(true, TestDisplayName = "Settled but stale")]
+    public async Task ReadAsync_ShouldReadOfficialAndStaleColumns(bool isStale)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var seeded = await SeedFinaleSeriesAsync();
+        await TaxReportingSeed.SetPrizeFundAsync(fixture, seeded, [1, 5], ct);
+        await TaxReportingSeed.MakePlacementOfficialAsync(fixture, seeded, isStale, ct);
+        await TaxReportingSeed.MakeFinaleOfficialAsync(fixture, seeded, ct);
+
+        // Act
+        var checks = await ReadSeriesChecksAsync();
+
+        // Assert
+        checks.ShouldBe(isStale ? [(ReadinessCheckKind.SeriesPlacementStale, PayoutStep.Placement)] : []);
     }
 }
