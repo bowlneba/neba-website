@@ -119,7 +119,7 @@ src/
 
 | Layer | Technology |
 | ------- | ---------- |
-| **Runtime** | .NET 10 |
+| **Runtime** | .NET 11 |
 | **Backend** | ASP.NET Core Web API, Fast Endpoints |
 | **Frontend** | Blazor Web App (Interactive Server today; WebAssembly project scaffolded for Interactive Auto), Tailwind CSS |
 | **Database** | PostgreSQL |

@@ -36,7 +36,7 @@ Copy from a real file, not from memory:
   ```
 
   `migrations list --no-connect` for `AppDbContext` was run and works. `migrations add` has not been run yet; the output folder is inferred from the existing layout, so check where the files land and fix this section if it is wrong.
-- **Tool version mismatch:** the global `dotnet ef` tool is 11.0.0 but the EF packages are 10.0.x, and `.config/dotnet-tools.json` lists only husky. If `migrations add` warns about a version mismatch or generates different output than the existing migrations, stop and report it. The fix is a pinned local tool, which is the caller's call.
+- **Tool version mismatch:** the global `dotnet ef` tool can differ from the EF packages (11.0.1), because `.config/dotnet-tools.json` lists only husky. If `migrations add` warns about a version mismatch or generates different output than the existing migrations, stop and report it. The fix is a pinned local tool, which is the caller's call.
 
 ## Rules
 

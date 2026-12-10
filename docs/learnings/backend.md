@@ -260,3 +260,11 @@ Sign-in, sign-out, a failed password and any token write give a user a new `Conc
 - `BowlerSsn` is read only through `BowlerSsnStore`, with one exception: `Features/TaxReporting/SsnOnFile`. It selects bowler ids from `bowler_ssns` and nothing else, so a query never names `ssn_encrypted` or `ssn_hash`. The list answers yes/no (`HasSsnOnFile`); never return the value, its last four digits, its ciphertext or its hash.
 - `BowlerSsnAccessTests` allows `SsnOnFile`, `BowlerSsnQueryIsolationTests` checks the SQL of every TaxReporting reader, and `SsnExposureTests` lists the response properties whose names contain "Ssn" (a count or the yes/no flag). A new response property with that name needs an entry there on purpose.
 - Tax reporting never caches (no `ICachedQuery`): names beside amounts are private financial data, and every response is `no-store`. #298 (full TIN status) needs the same exception and replaces the yes/no.
+
+## .NET 11: `double` to `decimal` conversion keeps full precision
+
+.NET 10 rounded a `double` to 15 significant digits when converting it to `decimal`. .NET 11 keeps the exact binary value, so `(decimal)(2.0 / 3 * 3.3)` is `2.1999999999999997335464740900` rather than `2.2`. A value on a rounding boundary can then store differently: an average finish of 23/20 became `1.1499999999999999...`, which a `numeric(5,1)` column stores as `1.1` instead of `1.2`. Compute in `decimal` from integers, or round explicitly. The same change alters `Bogus` decimal values, which is why seeded snapshots changed with the upgrade.
+
+## .NET 11: typed responses in FastEndpoints summaries
+
+A description-only `Response(429, "...")` registers response metadata with no body type. On .NET 11 it can win over the typed `Produces` declaration and remove the schema from the OpenAPI document. Declare the type: `Response<ProblemDetails>(429, "...", "application/problem+json")`.
