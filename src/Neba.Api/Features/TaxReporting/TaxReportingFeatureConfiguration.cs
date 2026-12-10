@@ -8,6 +8,7 @@ internal static class TaxReportingFeatureConfiguration
         {
             services.AddScoped<SsnOnFile>();
             services.AddScoped<YearlyEarningsReader>();
+            services.AddScoped<TaxYearReadinessReader>();
 
             return services;
         }

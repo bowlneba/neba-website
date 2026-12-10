@@ -9,7 +9,7 @@ namespace Neba.Api.Tests.Features.TaxReporting;
 [Component("TaxReporting")]
 public sealed class TaxReportingFeatureConfigurationTests
 {
-    [Fact(DisplayName = "AddTaxReporting should register YearlyEarningsReader and SsnOnFile as scoped")]
+    [Fact(DisplayName = "AddTaxReporting should register YearlyEarningsReader, TaxYearReadinessReader and SsnOnFile as scoped")]
     public void AddTaxReporting_ShouldRegisterReadersAsScoped()
     {
         // Arrange
@@ -20,6 +20,7 @@ public sealed class TaxReportingFeatureConfigurationTests
 
         // Assert
         services.Single(d => d.ServiceType == typeof(YearlyEarningsReader)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
+        services.Single(d => d.ServiceType == typeof(TaxYearReadinessReader)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
         services.Single(d => d.ServiceType == typeof(SsnOnFile)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
     }
 }

@@ -94,7 +94,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 6. Record skipped rows in the results sync
 - [x] 7. Add the Tax.ViewReadiness permission
 - [x] 8. Add the yearly earnings reader
-- [ ] 9. Add the tax year readiness reader
+- [x] 9. Add the tax year readiness reader
 - [ ] 10. Add tax year and earnings count endpoints
 - [ ] 11. Add yearly earnings list and bowler sources endpoints
 - [ ] 12. Add the tax year readiness endpoint
