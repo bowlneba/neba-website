@@ -40,7 +40,7 @@ Decisions 2026-12-10:
 
 | Item | Decision | Why | Revisit |
 | --- | --- | --- | --- |
-| 1, step A: state across pre-render | On hold | Only two pages load twice (Part 1). Using it elsewhere means turning pre-rendering back on. | Needs a decision. |
+| 1, step A: state across pre-render | Skip | Fixed the two double loads with `prerender: false` instead (3 requests and 1 request per view, from 6 and 2). Using `[PersistentState]` elsewhere means turning pre-rendering back on. | When search ranking or first content time on public pages becomes a problem. Needs an ADR. |
 | 1, steps B to D: keep form work across drops and deploys | Defer, own branch | Highest risk here, and unproven on Container Apps revisions. | When a user loses form work, or before a release that deploys during tournament data entry. |
 | 1, step E: auto-pause hidden tabs | Skip | Low value; causes reconnects users did not ask for. | When circuit memory drives up replica count or cost. |
 | 2: `Virtualize` additions | Skip | No request for them. `SeasonStats.razor` has ten `Virtualize` components, and 11 raises their default `OverscanCount` from 3 to 15: check in the pre-release click-through. | When a user needs to jump to a bowler in standings, or scrolling misbehaves. |
