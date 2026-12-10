@@ -97,7 +97,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 9. Add the tax year readiness reader
 - [x] 10. Add tax year and earnings count endpoints
 - [x] 11. Add yearly earnings list and bowler sources endpoints
-- [ ] 12. Add the tax year readiness endpoint
+- [x] 12. Add the tax year readiness endpoint
 - [ ] 13. Document tax reporting terms
 - [ ] 14. Add tax reporting response factories and the e2e mock
 - [ ] 15. Register the tax reporting API client
@@ -12107,6 +12107,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
     - Use case `GetTaxYearReadiness/`; its responses; the last `ITaxReportingApi` method.
     - Factories: `ReadinessDetailDtoFactory`, `ReadinessCheckDtoFactory`, `TaxYearReadinessDtoFactory`, `GetTaxYearReadiness*Factory`.
     - Tests: its endpoint, validator, summary and handler tests; `TaxYearsAuthorizationTests` rows.
+    - Drift: the `ReadinessDetailDtoFactory` date uses `faker.Date.BetweenDateOnly` (S6562); `ReadinessCheckDto.Kind` holds the SmartEnum name, which is the contract constant (`resultsNotRecorded`, camelCase), so the handler test compares against `ReadinessCheckKindValues`; `Reason` holds the PascalCase `SkippedResultReason` name.
     - Why: completes the API the page calls.
 
 13. **Document tax reporting terms**

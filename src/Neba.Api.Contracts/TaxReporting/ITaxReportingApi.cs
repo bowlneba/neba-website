@@ -1,5 +1,6 @@
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
+using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
 using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
@@ -36,4 +37,8 @@ public interface ITaxReportingApi
     [Get("/tax-years/{year}/earnings/{bowlerId}")]
     Task<IApiResponse<BowlerYearlyEarningsResponse>> GetBowlerYearlyEarningsAsync(
         int year, string bowlerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Checks whether a year is ready to file.</summary>
+    [Get("/tax-years/{year}/readiness")]
+    Task<IApiResponse<TaxYearReadinessResponse>> GetTaxYearReadinessAsync(int year, CancellationToken cancellationToken = default);
 }
