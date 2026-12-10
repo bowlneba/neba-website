@@ -88,7 +88,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 
 - [x] 1. Add the 1099 earnings plan
 - [x] 2. Move BowlerIdFormat into the Bowlers domain
-- [ ] 3. Add tax year and yearly earnings rules
+- [x] 3. Add tax year and yearly earnings rules
 - [ ] 4. Store skipped results, results-recorded time and reporting thresholds
 - [ ] 5. Add tax year readiness rules
 - [ ] 6. Record skipped rows in the results sync
@@ -12040,6 +12040,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
 
 3. **Add tax year and yearly earnings rules**
    - `Features/TaxReporting/Domain/`: `TaxYear.cs`, `TournamentEarningsRules.cs`, `LeftOutReason.cs`, `LeftOutRules.cs`, `YearlyEarningsTotal.cs`.
+   - Contracts constants: `src/Neba.Api.Contracts/TaxReporting/LeftOutReasonValues.cs` (`LeftOutReason` builds from it, so it lands here, not in commit 5).
    - Factories: `YearlyEarningsTotalFactory`.
    - Tests: `TaxYearTests`, `TournamentEarningsRulesTests`, `LeftOutRulesTests`, `LeftOutReasonTests`, `YearlyEarningsTotalTests`.
    - Why: pure rules with no database, so they can be reviewed on their own.
@@ -12053,7 +12054,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
 
 5. **Add tax year readiness rules**
    - `Features/TaxReporting/Domain/`: `SeriesPayoutFacts.cs`, `SeriesPayoutSettlement.cs`, `ReadinessCheckKind.cs`, `ReadinessCheck.cs`, `TaxYearReadinessFacts.cs`, `TaxYearReadiness.cs`.
-   - Contracts constants: `src/Neba.Api.Contracts/TaxReporting/` `YearlyEarningsFilterValues.cs`, `LeftOutReasonValues.cs`, `ReadinessSeverityValues.cs`, `ReadinessCheckKindValues.cs`.
+   - Contracts constants: `src/Neba.Api.Contracts/TaxReporting/` `YearlyEarningsFilterValues.cs`, `ReadinessSeverityValues.cs`, `ReadinessCheckKindValues.cs`.
    - Factories: `SeriesPayoutFactsFactory`, `ReadinessTournamentFactsFactory`, `LinkedBowlerFactory`, `SkippedResultFactsFactory`, `TaxYearReadinessFactsFactory`, `ReadinessDetailFactory`, `ReadinessCheckFactory`.
    - Tests: `SeriesPayoutSettlementTests`, `ReadinessCheckKindTests`, `TaxYearReadinessTests`, `ContractValuesTests`.
    - Why: the readiness facts use `SkippedResultReason` from commit 4; the rules stay pure and testable without a database.
