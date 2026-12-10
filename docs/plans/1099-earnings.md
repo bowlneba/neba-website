@@ -87,7 +87,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 ### Progress
 
 - [x] 1. Add the 1099 earnings plan
-- [ ] 2. Move BowlerIdFormat into the Bowlers domain
+- [x] 2. Move BowlerIdFormat into the Bowlers domain
 - [ ] 3. Add tax year and yearly earnings rules
 - [ ] 4. Store skipped results, results-recorded time and reporting thresholds
 - [ ] 5. Add tax year readiness rules

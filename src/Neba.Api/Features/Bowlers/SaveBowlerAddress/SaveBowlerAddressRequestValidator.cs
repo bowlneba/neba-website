@@ -4,6 +4,7 @@ using FluentValidation;
 
 using Neba.Api.Contacts;
 using Neba.Api.Contracts.Bowlers.SaveBowlerAddress;
+using Neba.Api.Features.Bowlers.Domain;
 
 namespace Neba.Api.Features.Bowlers.SaveBowlerAddress;
 
