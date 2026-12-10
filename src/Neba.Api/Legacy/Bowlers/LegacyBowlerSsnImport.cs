@@ -92,7 +92,7 @@ internal sealed class LegacyBowlerSsnImport(
             .Select(bowler => new { bowler.LegacyId, bowler.Id })
             .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, bowler => bowler.Id, ct);
 
-        var hashed = new List<HashedRow>(rows.Count);
+        List<HashedRow> hashed = [with(rows.Count)];
 
         foreach (var row in rows)
         {

@@ -31,7 +31,7 @@ internal static class AuditColumnClassification
 
     private static FrozenDictionary<string, AuditSensitivity> Build(IEntityType entityType)
     {
-        var columns = new Dictionary<string, AuditSensitivity>(StringComparer.Ordinal);
+        Dictionary<string, AuditSensitivity> columns = [with(StringComparer.Ordinal)];
 
         Add(columns, entityType, StoreObjectIdentifier.Create(entityType, StoreObjectType.Table), OfOwnership(entityType));
 

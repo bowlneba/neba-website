@@ -25,7 +25,7 @@ internal static class UsersModule
     /// <summary>The list's address. The search term is never part of it, because it can be an email address.</summary>
     public static string Href(string? status = null, int page = 1)
     {
-        var query = new List<string>(2);
+        List<string> query = [with(2)];
 
         if (status is not null)
         {

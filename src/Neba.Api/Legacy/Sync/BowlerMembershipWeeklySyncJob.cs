@@ -222,7 +222,7 @@ internal sealed class BowlerMembershipWeeklySyncJob(
 
     private async Task<UpsertCounts> UpsertMissingAsync(List<int> missing, CancellationToken ct)
     {
-        var rows = new List<LegacyBowlerMembershipRow>(missing.Count);
+        List<LegacyBowlerMembershipRow> rows = [with(missing.Count)];
 
         foreach (var chunk in missing.Chunk(QueryBatchSize))
         {
@@ -330,7 +330,7 @@ internal sealed class BowlerMembershipWeeklySyncJob(
             db.ChangeTracker.Clear();
         }
 
-        var results = new List<(LegacyBowlerMembershipRow, LegacyMembershipOutcome, bool)>(chunk.Length);
+        List<(LegacyBowlerMembershipRow, LegacyMembershipOutcome, bool)> results = [with(chunk.Length)];
 
         foreach (var row in chunk)
         {
@@ -401,7 +401,7 @@ internal sealed class BowlerMembershipWeeklySyncJob(
             }
         }
 
-        var results = new List<(LegacyBowlerMembershipRow, LegacyMembershipOutcome, bool)>(chunk.Length);
+        List<(LegacyBowlerMembershipRow, LegacyMembershipOutcome, bool)> results = [with(chunk.Length)];
 
         foreach (var row in chunk)
         {

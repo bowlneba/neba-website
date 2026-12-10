@@ -30,7 +30,7 @@ internal static class AuditPayloadScrubber
         var properties = PropertyCache.GetOrAdd(type, static t
             => t.GetProperties(BindingFlags.Public | BindingFlags.Instance));
 
-        var result = new Dictionary<string, object?>(properties.Length);
+        Dictionary<string, object?> result = [with(properties.Length)];
 
         // Guards against infinite recursion on circular object graphs - a repeated reference is
         // omitted rather than re-scrubbed, since it would already appear elsewhere in the payload.

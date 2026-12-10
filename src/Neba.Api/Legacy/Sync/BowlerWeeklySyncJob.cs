@@ -165,7 +165,7 @@ internal sealed class BowlerWeeklySyncJob(
             db.ChangeTracker.Clear();
         }
 
-        var results = new List<Applied>(chunk.Length);
+        List<Applied> results = [with(chunk.Length)];
 
         foreach (var pending in chunk)
         {
@@ -228,7 +228,7 @@ internal sealed class BowlerWeeklySyncJob(
             .Where(bowler => legacyIds.Contains(bowler.LegacyId))
             .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, ct);
 
-        var applied = new List<Applied>(chunk.Length);
+        List<Applied> applied = [with(chunk.Length)];
 
         foreach (var pending in chunk)
         {

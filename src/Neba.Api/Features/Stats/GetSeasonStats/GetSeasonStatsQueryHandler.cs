@@ -52,7 +52,7 @@ internal sealed class GetSeasonStatsQueryHandler(
 
         var season = query.SeasonYear.HasValue
             ? seasonsWithStats.FirstOrDefault(s => s.EndDate.Year == query.SeasonYear.Value || s.StartDate.Year == query.SeasonYear.Value)
-            : seasonsWithStats.OrderByDescending(s => s.EndDate).FirstOrDefault();
+            : seasonsWithStats.MaxBy(s => s.EndDate);
 
         if (season is null)
         {
