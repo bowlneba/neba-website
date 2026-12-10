@@ -8,6 +8,8 @@ namespace Neba.Api.Tests.Features.Tournaments.Domain;
 [Component("Tournaments")]
 public sealed class TournamentDomainEventTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 11, 2, 15, 0, 0, TimeSpan.Zero);
+
     private static readonly DateTimeOffset FirstSquadTime = SquadFactory.ValidBowlingDateTime;
 
     private static Tournament CreateTournamentWithOneSquad()
@@ -21,6 +23,50 @@ public sealed class TournamentDomainEventTests
 
     // ── MarkResultsRecorded ───────────────────────────────────────────────────
 
+    [Fact(DisplayName = "MarkResultsRecorded should set ResultsRecordedAt to the given time")]
+    public void MarkResultsRecorded_ShouldSetResultsRecordedAt()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(status: TournamentStatus.Completed);
+
+        // Act
+        var result = tournament.MarkResultsRecorded(Now);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        tournament.ResultsRecordedAt.ShouldBe(Now);
+    }
+
+    [Fact(DisplayName = "MarkResultsRecorded should overwrite ResultsRecordedAt on a later call")]
+    public void MarkResultsRecorded_ShouldOverwriteResultsRecordedAt_WhenCalledAgain()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(status: TournamentStatus.Completed, resultsRecordedAt: Now);
+        var later = Now.AddDays(3);
+
+        // Act
+        tournament.MarkResultsRecorded(later);
+
+        // Assert
+        tournament.ResultsRecordedAt.ShouldBe(later);
+    }
+
+    [Theory(DisplayName = "MarkResultsRecorded should leave ResultsRecordedAt null when it returns Tournament.NotFinalized")]
+    [InlineData("Scheduled")]
+    [InlineData("Cancelled")]
+    public void MarkResultsRecorded_ShouldLeaveResultsRecordedAtNull_WhenNotFinalized(string statusName)
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(status: TournamentStatus.FromName(statusName));
+
+        // Act
+        var result = tournament.MarkResultsRecorded(Now);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Tournament.NotFinalized");
+        tournament.ResultsRecordedAt.ShouldBeNull();
+    }
+
     [Theory(DisplayName = "MarkResultsRecorded raises one TournamentResultsRecorded carrying the tournament id when the tournament is Completed or Truncated")]
     [InlineData("Completed")]
     [InlineData("Truncated")]
@@ -30,7 +76,7 @@ public sealed class TournamentDomainEventTests
         var tournament = TournamentFactory.Create(status: TournamentStatus.FromName(statusName));
 
         // Act
-        var result = tournament.MarkResultsRecorded();
+        var result = tournament.MarkResultsRecorded(Now);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -48,7 +94,7 @@ public sealed class TournamentDomainEventTests
         tournament.ClearDomainEvents();
 
         // Act
-        var result = tournament.MarkResultsRecorded();
+        var result = tournament.MarkResultsRecorded(Now);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -61,10 +107,10 @@ public sealed class TournamentDomainEventTests
     {
         // Arrange
         var tournament = TournamentFactory.Create(status: TournamentStatus.Completed);
-        tournament.MarkResultsRecorded();
+        tournament.MarkResultsRecorded(Now);
 
         // Act
-        var result = tournament.MarkResultsRecorded();
+        var result = tournament.MarkResultsRecorded(Now);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -76,11 +122,11 @@ public sealed class TournamentDomainEventTests
     {
         // Arrange
         var tournament = TournamentFactory.Create(status: TournamentStatus.Completed);
-        tournament.MarkResultsRecorded();
+        tournament.MarkResultsRecorded(Now);
         tournament.ClearDomainEvents();
 
         // Act
-        var result = tournament.MarkResultsRecorded();
+        var result = tournament.MarkResultsRecorded(Now);
 
         // Assert
         result.IsError.ShouldBeFalse();

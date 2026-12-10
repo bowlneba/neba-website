@@ -113,6 +113,8 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new SquadConfiguration());
         modelBuilder.ApplyConfiguration(new SquadScoreConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentResultConfiguration());
+        modelBuilder.ApplyConfiguration(new SkippedTournamentResultConfiguration());
+        modelBuilder.ApplyConfiguration(new ReportingThresholdConfiguration());
 
         modelBuilder.ApplyConfiguration(new HistoricalTournamentChampionConfiguration());
         modelBuilder.ApplyConfiguration(new HistoricalTournamentEntryConfiguration());

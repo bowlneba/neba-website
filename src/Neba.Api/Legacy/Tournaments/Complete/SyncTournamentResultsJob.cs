@@ -26,6 +26,7 @@ internal sealed class SyncTournamentResultsJob(
     IFusionCache cache,
     IDomainEventPublisher domainEventPublisher,
     IManualInterventionNotifier manualInterventionNotifier,
+    TimeProvider timeProvider,
     ILogger<SyncTournamentResultsJob> logger)
 {
     public async Task SyncAsync(int legacyTournamentId, CancellationToken ct)
@@ -66,7 +67,7 @@ internal sealed class SyncTournamentResultsJob(
             tournament, singleResultRows, bowlerIdsByLegacyId, placeByLegacyBowlerId, legacyTournamentId);
 
         // Raised on every sync, even one that adds nothing: the re-sync is the Series' redelivery path.
-        var recorded = tournament.MarkResultsRecorded();
+        var recorded = tournament.MarkResultsRecorded(timeProvider.GetUtcNow());
         if (recorded.IsError)
         {
             logger.LogLegacyResultsNotMarkedRecorded(legacyTournamentId, recorded.FirstError.Description);

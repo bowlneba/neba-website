@@ -121,5 +121,18 @@ internal sealed class TournamentConfiguration
             .WithOne(tournamentOilPattern => tournamentOilPattern.Tournament)
             .HasForeignKey(ForeignKeyName)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Set by every results sync; null until results are recorded. Backfilled by AddTaxReportingEarnings.
+        builder.Property(tournament => tournament.ResultsRecordedAt)
+            .HasColumnName("results_recorded_at_utc");
+
+        builder.HasMany(tournament => tournament.SkippedResults)
+            .WithOne()
+            .HasForeignKey(ForeignKeyName)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(tournament => tournament.SkippedResults)
+            .HasField("_skippedResults")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

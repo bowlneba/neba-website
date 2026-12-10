@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
@@ -269,14 +270,18 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         Mock<IManualInterventionNotifier>? manualInterventionNotifier = null,
         FakeLogger<SyncTournamentResultsJob>? logger = null,
         IDomainEventPublisher? publisher = null,
-        AppDbContext? db = null) =>
+        AppDbContext? db = null,
+        TimeProvider? timeProvider = null) =>
         new(
             db ?? _dbContext,
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             publisher ?? CreatePublisher(),
             (manualInterventionNotifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
+            timeProvider ?? new FakeTimeProvider(SyncNow),
             logger ?? new FakeLogger<SyncTournamentResultsJob>());
+
+    private static readonly DateTimeOffset SyncNow = new(2026, 11, 2, 15, 0, 0, TimeSpan.Zero);
 
     private Task<Tournament> ReloadTournamentAsync(int legacyTournamentId, CancellationToken ct) =>
         _dbContext.Tournaments.Include(t => t.Results).SingleAsync(t => t.LegacyId == legacyTournamentId, ct);

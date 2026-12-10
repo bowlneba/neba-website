@@ -18,7 +18,7 @@ namespace Neba.Api.Database.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1753,6 +1753,40 @@ namespace Neba.Api.Database.Migrations
                     b.ToTable("bowler_season_stats", "app");
                 });
 
+            modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.ReportingThreshold", b =>
+                {
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("tax_year");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("amount");
+
+                    b.HasKey("TaxYear")
+                        .HasName("pk_reporting_thresholds");
+
+                    b.ToTable("reporting_thresholds", "app", t =>
+                        {
+                            t.HasCheckConstraint("ck_reporting_thresholds_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("ck_reporting_thresholds_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            TaxYear = 2025,
+                            Amount = 600m
+                        },
+                        new
+                        {
+                            TaxYear = 2026,
+                            Amount = 2000m
+                        });
+                });
+
             modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.OilPattern", b =>
                 {
                     b.Property<int>("db_id")
@@ -1936,6 +1970,45 @@ namespace Neba.Api.Database.Migrations
                     b.ToTable("side_cut_criteria_groups", "app");
                 });
 
+            modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.SkippedTournamentResult", b =>
+                {
+                    b.Property<int>("tournament_id")
+                        .HasColumnType("integer")
+                        .HasColumnName("tournament_id");
+
+                    b.Property<int>("LegacyBowlerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("legacy_bowler_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("error_code");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("RowCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_count");
+
+                    b.Property<decimal>("SoftwarePrizeMoney")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("software_prize_money");
+
+                    b.HasKey("tournament_id", "LegacyBowlerId")
+                        .HasName("pk_skipped_tournament_results");
+
+                    b.ToTable("skipped_tournament_results", "app", t =>
+                        {
+                            t.HasCheckConstraint("ck_skipped_tournament_results_prize_money_not_negative", "software_prize_money >= 0");
+
+                            t.HasCheckConstraint("ck_skipped_tournament_results_row_count_positive", "row_count > 0");
+                        });
+                });
+
             modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Squad", b =>
                 {
                     b.Property<int>("db_id")
@@ -2110,6 +2183,10 @@ namespace Neba.Api.Database.Migrations
                         .HasColumnType("character(26)")
                         .HasColumnName("previous_tournament_id")
                         .IsFixedLength();
+
+                    b.Property<DateTimeOffset?>("ResultsRecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("results_recorded_at_utc");
 
                     b.Property<string>("SeasonId")
                         .IsRequired()
@@ -3153,6 +3230,16 @@ namespace Neba.Api.Database.Migrations
                     b.Navigation("SideCut");
                 });
 
+            modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.SkippedTournamentResult", b =>
+                {
+                    b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", null)
+                        .WithMany("SkippedResults")
+                        .HasForeignKey("tournament_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_skipped_tournament_results_tournaments_tournament_id");
+                });
+
             modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Squad", b =>
                 {
                     b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", null)
@@ -3348,6 +3435,8 @@ namespace Neba.Api.Database.Migrations
                     b.Navigation("OilPatterns");
 
                     b.Navigation("Results");
+
+                    b.Navigation("SkippedResults");
 
                     b.Navigation("Sponsors");
 

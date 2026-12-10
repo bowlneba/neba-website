@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Database;
+using Neba.Api.Database.Configurations;
 using Neba.Api.Database.Interceptors;
 using Neba.Api.Database.Options;
 
@@ -32,7 +33,12 @@ public sealed class AppDbContextFixture : IAsyncLifetime
         {
             DbAdapter = DbAdapter.Postgres,
             SchemasToInclude = [AppDbContext.DefaultSchema, AppDbContext.StagingSchema],
-            TablesToIgnore = [new Table(AppDbContext.DefaultSchema, AppDbContext.MigrationsHistoryTableName)]
+            TablesToIgnore =
+            [
+                new Table(AppDbContext.DefaultSchema, AppDbContext.MigrationsHistoryTableName),
+                // Seeded by AddTaxReportingEarnings (HasData). Tests read 2025/2026 and never write it; "no threshold" uses 2024.
+                new Table(AppDbContext.DefaultSchema, ReportingThresholdConfiguration.TableName)
+            ]
         });
     }
 

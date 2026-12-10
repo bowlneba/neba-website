@@ -89,7 +89,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 1. Add the 1099 earnings plan
 - [x] 2. Move BowlerIdFormat into the Bowlers domain
 - [x] 3. Add tax year and yearly earnings rules
-- [ ] 4. Store skipped results, results-recorded time and reporting thresholds
+- [x] 4. Store skipped results, results-recorded time and reporting thresholds
 - [ ] 5. Add tax year readiness rules
 - [ ] 6. Record skipped rows in the results sync
 - [ ] 7. Add the Tax.ViewReadiness permission
@@ -12049,6 +12049,9 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
    - Domain: `SkippedResultReason.cs`, `SkippedTournamentResult.cs`, `SkippedTournamentResultErrors.cs`, `SkippedResultDefinition.cs`, `TournamentErrors.cs` (add), `Tournament.cs` (`ResultsRecordedAt`, `MarkResultsRecorded`, `ReplaceSkippedResults`, the `List<T>` backing field); `Features/TaxReporting/Domain/ReportingThreshold.cs`.
    - Database: `SkippedTournamentResultConfiguration.cs`, `ReportingThresholdConfiguration.cs`, `TournamentConfiguration.cs` (edit), `AppDbContext.cs` (`ApplyConfiguration` lines), migration `AddTaxReportingEarnings` (generate it with `dotnet ef migrations add`, then reorder columns by hand and check the `HasData` seed rows against the draft), `AppDbContextFixture.cs` (`reporting_thresholds` in `TablesToIgnore`).
    - Factories: `TournamentFactory` (edit), `SkippedResultDefinitionFactory`, `SkippedTournamentResultFactory`, `ReportingThresholdFactory`.
+   - Job (minimal, so the build stays green): `SyncTournamentResultsJob.cs` takes `TimeProvider` and calls `MarkResultsRecorded(timeProvider.GetUtcNow())`; `SyncTournamentResultsJobTests.CreateJob` passes a `FakeTimeProvider`. Commit 6 keeps the rest of the job diff.
+   - Existing tests that the new navigation and tables touched: `TournamentOilPatternConfigurationTests` (its hand-built model ignores `SkippedResults`), and the `AuditClassificationInventoryTests` verified file (adds `ReportingThreshold` and `SkippedTournamentResult` as not audited, `results_recorded_at_utc` as Public).
+   - Migration generated as `20261210001241_AddTaxReportingEarnings`.
    - Tests: `SkippedTournamentResultTests`, `SkippedResultReasonTests`, `SkippedTournamentResultErrorsTests`, `TournamentSkippedResultsTests`, `TournamentDomainEventTests` (edits), `ReportingThresholdTests`, `SkippedTournamentResultConfigurationTests`, `ReportingThresholdConfigurationTests`, `TournamentResultsRecordedAtPersistenceTests`, `AddTaxReportingEarningsMigrationTests` (set `PreviousMigration` to the real latest migration).
    - Why: a new navigation on `Tournament` breaks EF model building until its configuration and migration exist, so the entity, schema and migration land together.
 
@@ -12060,7 +12063,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
    - Why: the readiness facts use `SkippedResultReason` from commit 4; the rules stay pure and testable without a database.
 
 6. **Record skipped rows in the results sync**
-   - `src/Neba.Api/Legacy/Tournaments/Complete/SyncTournamentResultsJob.cs` (diff in section 3).
+   - `src/Neba.Api/Legacy/Tournaments/Complete/SyncTournamentResultsJob.cs` (diff in section 3; commit 4 already added the `TimeProvider` parameter and the `MarkResultsRecorded(now)` call).
    - Tests: `SyncTournamentResultsJobTests` (edits).
    - Why: from here on, every sync writes the rows readiness reports; it needs commit 4's table.
 
