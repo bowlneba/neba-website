@@ -47,7 +47,7 @@ Decisions 2026-12-10:
 | 3: list state in the URL | Skip | Not a .NET 11 feature for us: we have no QuickGrid. | When users ask to share a sorted or filtered view. |
 | 4: form validation, `Label`, `DisplayName`, `TempData` | Skip | No current need. `FormLabel` adds our "(required)" marker. | When we add a public static SSR form. |
 | 5: static SSR and `CacheView` | Skip on this branch | Changes the "every routable page is InteractiveServer" rule and needs its own trial. | When circuit count or first content time on public pages becomes a problem. |
-| 6: sign-in refresh on circuits | Trial now | Blazor turns it on by itself; find out whether it does anything with our cookie sign-in. | n/a |
+| 6: sign-in refresh on circuits | Trialed; awaiting a decision | See the results under item 6. | n/a |
 
 One small PR per item. Order is by value to us.
 
@@ -118,8 +118,20 @@ For us this matters because public pages (stats, tournaments, Hall of Fame, docu
 
 SignalR can now reauthenticate an existing connection on a timer, and Blazor Server wires this up. The demo removed a permission from a user and the page dropped the refund button within one refresh interval, with the form still intact. The check is timed, not instant.
 
-- [ ] Find out how our cookie or session-token flow (`Account/Session`, `MapSessionTokenEndpoints`) interacts with it. Today a circuit keeps the principal from the cookie that opened the connection (see `CLAUDE.md`).
-- [ ] If a role change in the admin pages should take effect on a live circuit, trial the refresh. Document the interval and what happens when the refresh fails.
+Trial results, 2026-12-10 (`/tournaments/new`, test sign-in, cookie rewritten from the same browser):
+
+| Setting | Server's token lifetime | Result |
+| --- | --- | --- |
+| Stock .NET 11 | 604,798 s (the 7-day cookie) | No refresh. Permission removed from the cookie; form still shown 120 s later. |
+| `MaximumAuthenticationExpiration` = 120 s | 119 s | `POST /_blazor/refresh` at 60 s; the whole form removed, typed text lost. |
+| Same, nothing changed | 119 s | Two refreshes; typed text kept. |
+| Same, cookie cleared (signed out elsewhere) | 119 s | Refresh at 60 s; form removed. |
+
+To adopt: set `MaximumAuthenticationExpiration` in `AddInteractiveServerRenderMode(o => o.ConfigureConnection = ...)`. The browser refreshes at half the lifetime up to 10 minutes, and 5 minutes before the end above that, so a 15-minute cap refreshes every 10 minutes.
+
+- The refresh only reads the cookie. The cookie gets new permissions when the website renews the 15-minute access token, which takes an API call from the circuit. An idle page stays stale.
+- The API enforces permissions from the access token, so a removed permission stops working there within 15 minutes with or without this.
+- Not tested: `/_blazor/refresh` is an authenticated request, so it would likely extend the sliding cookie while a tab stays open. Check before adopting.
 
 ### 7. Results and unions (C# 15, not Blazor)
 

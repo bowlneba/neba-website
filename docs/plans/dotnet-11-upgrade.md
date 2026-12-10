@@ -29,7 +29,7 @@ Picked 2026-12-10. One item per commit, in this order.
 
 - [x] **.NET skills repo** (`github.com/dotnet/skills`): compared. We have no Blazor skill of our own: `dotnet-blazor` is that repo's plugin, already enabled. Upstream has no match for our `dotnet-aspnet-core` skill, so it stays; updated it for .NET 11. Upstream added `add-aspire-to-blazor` and small edits since our copy: `/marketplace-refresh` picks them up.
 - [x] **Double load on pre-render**: fixed by turning pre-rendering off on the two pages that still loaded twice, as `docs/learnings/blazor-ui.md` already requires. `[PersistentState]` not adopted.
-- [ ] **Sign-in refresh on live circuits** (trial): measure how long an open page keeps a removed permission. See [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2, item 6.
+- [ ] **Sign-in refresh on live circuits** (trial done, awaiting a decision): it never fires with our settings. Results in [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2, item 6.
 - [ ] **Zstandard response compression** (trial): the API compresses nothing today. Measure size and time of the largest endpoints. Responses that carry tokens must stay uncompressed.
 
 ### Skipped (checked 2026-12-10)
