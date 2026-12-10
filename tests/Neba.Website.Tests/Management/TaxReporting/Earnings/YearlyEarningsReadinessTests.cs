@@ -32,13 +32,13 @@ public sealed class YearlyEarningsReadinessTests : IDisposable
     {
         // Arrange
         var never = new TaskCompletionSource<IApiResponse<TaxYearReadinessResponse>>();
-        #pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
         _host.SetupReadiness(_ => never.Task);
-        #pragma warning restore VSTHRD003
+#pragma warning restore VSTHRD003
         var list = new TaskCompletionSource<IApiResponse<PaginationResponse<YearlyEarningsListItemResponse>>>();
-        #pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
         _host.SetupLists((_, _, _) => list.Task);
-        #pragma warning restore VSTHRD003
+#pragma warning restore VSTHRD003
         var cut = _host.Render("?year=2026");
         await cut.WaitForAssertionAsync(() => _host.ListCalls.ShouldHaveSingleItem());
 

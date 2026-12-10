@@ -315,9 +315,9 @@ public sealed class BowlerEarningsSourcesTests : IDisposable
         var row = Row("Adams, Amy");
         _host.SetupRows(row);
         var pending = new TaskCompletionSource<IApiResponse<BowlerYearlyEarningsResponse>>();
-        #pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
         _host.SetupSources(row.BowlerId, () => pending.Task);
-        #pragma warning restore VSTHRD003
+#pragma warning restore VSTHRD003
         var cut = _host.Render("?year=2026");
         await cut.WaitForAssertionAsync(() => cut.Find(RowButton));
         var opening = cut.Find(RowButton).ClickAsync(new MouseEventArgs()); // finishes only when the sources answer
