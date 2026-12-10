@@ -83,7 +83,7 @@ public sealed class SkippedTournamentResult
             problems.Add(SkippedTournamentResultErrors.RowCountInvalid(rowCount));
         }
 
-        // A negative Software Payout fails here (see "Code draft decisions", negative payout); the table's check matches.
+        // A negative Software Payout is bad data to fix in the Software, so it is refused here; the table's check matches.
         if (softwarePrizeMoney is < 0 or > MaxSoftwarePrizeMoney)
         {
             problems.Add(SkippedTournamentResultErrors.SoftwarePrizeMoneyInvalid);

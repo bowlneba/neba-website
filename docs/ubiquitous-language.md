@@ -3006,7 +3006,7 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 
 **Definition**: The date a [Series Payout](#series-payout) counts in for a [Tax Year](#tax-year): the end date of the Placement Round's tournament for a position the Placement Round settles, the Finale date for a position the Finale settles.
 
-**Rules**: A Series with payouts but no Placement Round, or whose Placement tournament was Cancelled, has no known payout date. It is placed in the year of its Finale date, else its latest stage's end date, and fails a [Readiness Check](#readiness-check) there.
+**Rules**: A Series with no Placement Round, or whose Placement tournament was Cancelled, has no known payout date. It is placed in the year of its Finale date, else its latest stage's end date, and fails a [Readiness Check](#readiness-check) there, whether or not it has payouts.
 
 **In Code**: `SeriesPayoutDating`, `SeriesPayoutSettlement.PayoutDate`
 

@@ -31,6 +31,8 @@ tournament belongs in the Tournament Portal.
 
 Home shows waiting work from one endpoint per module.
 
+One exception: 1099 Earnings first lists the tax years, because the API owns which year is current, then reads that year's counts.
+
 - A resource the module owns, on a standard REST route. It is not shaped for Home, and never combines two modules.
 - Guarded by the module's view permission.
 - Returns numbers only: no names, amounts or lists. It may return several counts.
