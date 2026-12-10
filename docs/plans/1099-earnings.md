@@ -90,7 +90,7 @@ Three static pages in `docs/plans/mockups/1099-earnings/`; **option 3 (`option-3
 - [x] 2. Move BowlerIdFormat into the Bowlers domain
 - [x] 3. Add tax year and yearly earnings rules
 - [x] 4. Store skipped results, results-recorded time and reporting thresholds
-- [ ] 5. Add tax year readiness rules
+- [x] 5. Add tax year readiness rules
 - [ ] 6. Record skipped rows in the results sync
 - [ ] 7. Add the Tax.ViewReadiness permission
 - [ ] 8. Add the yearly earnings reader
@@ -12060,6 +12060,7 @@ Test commands use the MTP syntax: `dotnet test --filter-trait "Component=TaxRepo
    - Contracts constants: `src/Neba.Api.Contracts/TaxReporting/` `YearlyEarningsFilterValues.cs`, `ReadinessSeverityValues.cs`, `ReadinessCheckKindValues.cs`.
    - Factories: `SeriesPayoutFactsFactory`, `ReadinessTournamentFactsFactory`, `LinkedBowlerFactory`, `SkippedResultFactsFactory`, `TaxYearReadinessFactsFactory`, `ReadinessDetailFactory`, `ReadinessCheckFactory`.
    - Tests: `SeriesPayoutSettlementTests`, `ReadinessCheckKindTests`, `TaxYearReadinessTests`, `ContractValuesTests`.
+   - `ContractValuesTests` holds only the `LeftOutReasonValues` and `ReadinessCheckKindValues` tests here; the `YearlyEarningsFilterValues` test arrives in commit 8 with `YearlyEarningsFilter`. Factory dates use `faker.Date.BetweenDateOnly` (the S6562 analyzer refuses `new DateTime(...)`).
    - Why: the readiness facts use `SkippedResultReason` from commit 4; the rules stay pure and testable without a database.
 
 6. **Record skipped rows in the results sync**
