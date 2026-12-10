@@ -76,7 +76,7 @@ internal sealed class UploadStagingService(
     private static string SanitizeFileName(string fileName)
     {
         var normalized = fileName.Replace('\\', '/');
-        var lastSeparator = normalized.LastIndexOf('/');
+        var lastSeparator = normalized.LastIndexOf('/', StringComparison.Ordinal);
 
         return lastSeparator >= 0 ? normalized[(lastSeparator + 1)..] : normalized;
     }

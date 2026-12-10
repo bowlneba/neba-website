@@ -128,7 +128,7 @@ internal static class SeriesInputMapping
             return false;
         }
 
-        var close = name.IndexOf(']', prefix.Length);
+        var close = name.IndexOf(']', prefix.Length, StringComparison.Ordinal);
         return close > prefix.Length
             && int.TryParse(name.AsSpan(prefix.Length, close - prefix.Length), out index);
     }

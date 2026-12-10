@@ -126,7 +126,7 @@ public sealed class LegacyConfigurationTests
     [InlineData("Staging", " ", true, TestDisplayName = "Staging with a blank one")]
     [InlineData("Production", "a-passphrase", false, TestDisplayName = "Production with it")]
     [InlineData("Development", "", false, TestDisplayName = "Development without it")]
-    public void AddLegacy_ShouldRequireSsnPassphrase_OutsideDevelopment(string environment, string passphrase, bool fails)
+    public async Task AddLegacy_ShouldRequireSsnPassphrase_OutsideDevelopment(string environment, string passphrase, bool fails)
     {
         // Arrange
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
@@ -142,7 +142,8 @@ public sealed class LegacyConfigurationTests
         using var serviceProvider = builder.Services.BuildServiceProvider();
 
         // Act: the check the host runs at startup.
-        var exception = Record.Exception(() => serviceProvider.GetRequiredService<IStartupValidator>().Validate());
+        var exception = await Record.ExceptionAsync(
+            () => serviceProvider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         if (fails)
@@ -161,7 +162,7 @@ public sealed class LegacyConfigurationTests
     [InlineData("Staging", "", "", true, TestDisplayName = "Staging without either")]
     [InlineData("Production", "writer", "write-password", false, TestDisplayName = "Production with both")]
     [InlineData("Development", "", "", false, TestDisplayName = "Development without either")]
-    public void AddLegacy_ShouldRequireWriteLogin_OutsideDevelopment(string environment, string username, string password, bool fails)
+    public async Task AddLegacy_ShouldRequireWriteLogin_OutsideDevelopment(string environment, string username, string password, bool fails)
     {
         // Arrange
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
@@ -176,7 +177,8 @@ public sealed class LegacyConfigurationTests
         using var serviceProvider = builder.Services.BuildServiceProvider();
 
         // Act: the check the host runs at startup.
-        var exception = Record.Exception(() => serviceProvider.GetRequiredService<IStartupValidator>().Validate());
+        var exception = await Record.ExceptionAsync(
+            () => serviceProvider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         if (fails)
@@ -196,7 +198,7 @@ public sealed class LegacyConfigurationTests
     [InlineData("data source=test;user id=reader;password=x", " reader@server ", true, TestDisplayName = "Server suffix on the write login")]
     [InlineData("data source=test;user id=reader;password=x", "writer", false, TestDisplayName = "Another login")]
     [InlineData("data source=test;integrated security=true", "writer", false, TestDisplayName = "No read login named")]
-    public void AddLegacy_ShouldRequireSeparateWriteLogin(string connectionString, string writeUsername, bool fails)
+    public async Task AddLegacy_ShouldRequireSeparateWriteLogin(string connectionString, string writeUsername, bool fails)
     {
         // Arrange: Development, so only the comparison can fail.
         var builder = WebApplication.CreateSlimBuilder(
@@ -212,7 +214,8 @@ public sealed class LegacyConfigurationTests
         using var serviceProvider = builder.Services.BuildServiceProvider();
 
         // Act
-        var exception = Record.Exception(() => serviceProvider.GetRequiredService<IStartupValidator>().Validate());
+        var exception = await Record.ExceptionAsync(
+            () => serviceProvider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         if (fails)

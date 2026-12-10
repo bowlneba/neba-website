@@ -41,7 +41,7 @@ public static class InfrastructureConfiguration
         {
             ArgumentNullException.ThrowIfNull(builder);
 
-            builder.Services.AddTracing();
+            builder.Services.AddQueryHandlerTracing();
             builder.Services.AddRateLimiting(builder.Configuration);
 
             builder.Services.DecorateCachedQueryHandlers();

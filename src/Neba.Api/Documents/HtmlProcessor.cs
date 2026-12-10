@@ -179,7 +179,7 @@ internal sealed partial class HtmlProcessor(GoogleSettings googleDriveSettings)
                 continue; // Skip links without href
             }
 
-            if (href.StartsWith('#'))
+            if (href.StartsWith('#', StringComparison.Ordinal))
             {
                 HandleAnchorLink(link, href, anchorLookup);
             }
@@ -255,7 +255,7 @@ internal sealed partial class HtmlProcessor(GoogleSettings googleDriveSettings)
         }
 
         // Replace with internal route
-        var webRoute = document.WebRoute.StartsWith('/')
+        var webRoute = document.WebRoute.StartsWith('/', StringComparison.Ordinal)
             ? document.WebRoute
             : "/" + document.WebRoute;
         link.SetAttributeValue("href", webRoute + anchor);

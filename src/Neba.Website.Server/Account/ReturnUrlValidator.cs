@@ -11,7 +11,7 @@ internal static class ReturnUrlValidator
     public static string GetSafeReturnUrl(string? returnUrl)
     {
         return !string.IsNullOrWhiteSpace(returnUrl)
-            && returnUrl.StartsWith('/')
+            && returnUrl.StartsWith('/', StringComparison.Ordinal)
             && !returnUrl.StartsWith("//", StringComparison.Ordinal)
             && !returnUrl.Contains('\\', StringComparison.Ordinal)
             && !returnUrl.Any(char.IsControl)

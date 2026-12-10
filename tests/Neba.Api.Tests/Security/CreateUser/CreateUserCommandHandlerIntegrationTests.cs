@@ -353,7 +353,7 @@ public sealed class CreateUserCommandHandlerIntegrationTests(SecurityDbContextFi
         sentMessage.ShouldNotBeNull();
         const string marker = "&amp;token=";
         var start = sentMessage.HtmlBody.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
-        var end = sentMessage.HtmlBody.IndexOf('&', start);
+        var end = sentMessage.HtmlBody.IndexOf('&', start, StringComparison.Ordinal);
         var token = System.Net.WebUtility.UrlDecode(sentMessage.HtmlBody[start..end]);
         var user = await userManager.FindByEmailAsync(command.Email);
 

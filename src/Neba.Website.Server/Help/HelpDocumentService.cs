@@ -80,7 +80,7 @@ internal sealed class HelpDocumentService
         foreach (var image in images)
         {
             var src = image.GetAttributeValue("src", string.Empty);
-            if (src.Length == 0 || src.StartsWith('/') || Uri.IsWellFormedUriString(src, UriKind.Absolute))
+            if (src.Length == 0 || src.StartsWith('/', StringComparison.Ordinal) || Uri.IsWellFormedUriString(src, UriKind.Absolute))
             {
                 continue;
             }

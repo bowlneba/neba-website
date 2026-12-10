@@ -56,7 +56,7 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
 
     // A number starting with x is an internal placeholder.
     private string CertificationText
-        => _center!.CertificationNumber.StartsWith('x') || _center.CertificationNumber.StartsWith('X')
+        => _center!.CertificationNumber.StartsWith('x', StringComparison.Ordinal) || _center.CertificationNumber.StartsWith('X', StringComparison.Ordinal)
             ? string.Empty
             : _center.CertificationNumber;
 

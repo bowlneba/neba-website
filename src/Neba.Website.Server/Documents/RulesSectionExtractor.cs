@@ -85,7 +85,7 @@ internal static partial class RulesSectionExtractor
             section.AppendChild(node.CloneNode(true));
         }
 
-        foreach (var link in section.Descendants("a").Where(a => a.GetAttributeValue("href", string.Empty).StartsWith('#')))
+        foreach (var link in section.Descendants("a").Where(a => a.GetAttributeValue("href", string.Empty).StartsWith('#', StringComparison.Ordinal)))
         {
             link.SetAttributeValue("href", rulesPath + link.GetAttributeValue("href", string.Empty));
         }

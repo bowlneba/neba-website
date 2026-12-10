@@ -62,7 +62,7 @@ public sealed class SendPasswordResetEmailJobIntegrationTests(SecurityDbContextF
 
         const string marker = "&amp;token=";
         var start = sent.HtmlBody.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
-        var end = sent.HtmlBody.IndexOf('&', start);
+        var end = sent.HtmlBody.IndexOf('&', start, StringComparison.Ordinal);
         var token = WebUtility.UrlDecode(sent.HtmlBody[start..end]);
         var freshUser = await userManager.FindByIdAsync(user.Id.ToString());
         (await userManager.VerifyUserTokenAsync(
