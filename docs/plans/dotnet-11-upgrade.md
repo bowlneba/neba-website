@@ -28,7 +28,7 @@ Tracks issue [#132](https://github.com/bowlneba/neba-website/issues/132). Update
 Picked 2026-12-10. One item per commit, in this order.
 
 - [x] **.NET skills repo** (`github.com/dotnet/skills`): compared. We have no Blazor skill of our own: `dotnet-blazor` is that repo's plugin, already enabled. Upstream has no match for our `dotnet-aspnet-core` skill, so it stays; updated it for .NET 11. Upstream added `add-aspire-to-blazor` and small edits since our copy: `/marketplace-refresh` picks them up.
-- [ ] **Keep state from pre-render** on the heaviest interactive pages, so each loads its data once. ADR first. See [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2, item 1, step A.
+- [ ] **Keep state from pre-render** (on hold, needs a decision): data pages already turn pre-rendering off, so the double load this was meant to fix happens on two pages only. Measurements in [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 1.
 - [ ] **Sign-in refresh on live circuits** (trial): measure how long an open page keeps a removed permission. See [dotnet-11-blazor.md](dotnet-11-blazor.md), Part 2, item 6.
 - [ ] **Zstandard response compression** (trial): the API compresses nothing today. Measure size and time of the largest endpoints. Responses that carry tokens must stay uncompressed.
 
