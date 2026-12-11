@@ -278,7 +278,7 @@ h1:focus {
 .dark .kind-placement { color: var(--neba-blue-300); }
 .kind-finale { --kind-finale: var(--neba-accent-red); color: var(--kind-finale); }
 
-/* .NET 11's ValidationMessage renders an empty, hidden element while the field is valid. A class that sets
+/* On a static page, .NET 11's ValidationMessage renders an empty, hidden element while the field is valid. A class that sets
    display (Tailwind's .block among them) beats the hidden attribute, so the element would take up space. */
 [data-valmsg-for][hidden] {
     display: none !important;

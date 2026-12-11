@@ -45,7 +45,7 @@ Decisions 2026-12-10:
 | 1, step E: auto-pause hidden tabs | Skip | Low value; causes reconnects users did not ask for. | When circuit memory drives up replica count or cost. |
 | 2: `Virtualize` additions | Skip | No request for them. `SeasonStats.razor` has ten `Virtualize` components, and 11 raises their default `OverscanCount` from 3 to 15: check in the pre-release click-through. | When a user needs to jump to a bowler in standings, or scrolling misbehaves. |
 | 3: list state in the URL | Skip | Not a .NET 11 feature for us: we have no QuickGrid. | When users ask to share a sorted or filtered view. |
-| 4: form validation, `Label`, `DisplayName`, `TempData` | Skip | No current need. `FormLabel` adds our "(required)" marker. | When we add a public static SSR form. |
+| 4: form validation, `Label`, `DisplayName`, `TempData` | Client validation on for `Login`; skip the rest | The framework turns it on by default. No current need for the rest; `FormLabel` adds our "(required)" marker. | When we add a public static SSR form. |
 | 5: static SSR and `CacheView` | Skip on this branch | Changes the "every routable page is InteractiveServer" rule and needs its own trial. | When circuit count or first content time on public pages becomes a problem. |
 | 6: sign-in refresh on circuits | Skip | Trialed. Risk of losing a half-filled form for little protection. Results under item 6. | If staff on shared computers need other tabs to clear after sign-out. |
 
@@ -95,7 +95,7 @@ QuickGrid in 11 keeps its page and sort order in the URL, so a link carries the 
 
 ### 4. Form validation and form components
 
-- [ ] **Client-side validation for static SSR forms.** Only `Login` is static SSR, and login forms are exempt from our form rules. Low value now. Revisit if we add a public static form (contact, sign-up).
+- [x] **Client-side validation for static SSR forms.** On by default in .NET 11 for forms with `DataAnnotationsValidator`. Only `Login` is static SSR, and we keep it on there (covered by `tests/e2e/LoginValidation.spec.ts`).
 - [ ] **`Label<T>` and `DisplayName<T>` components.** They read the model's display name and write the `<label>` or the text. Compare to our `FormLabel` (which adds "(required)"). Adopt only if they replace code without losing the required marker; they work in static and interactive modes.
 - [ ] **`SupplyParameterFromTempData`.** Review for post-redirect messages such as "Saved" after a form post.
 - [ ] **Async validation (`AsyncValidationAttribute`): do not adopt.** Our rule is that validators handle structure only, with no database lookups. Uniqueness and other state checks belong in the command handler as `Error.Conflict`. If the video's username-availability example shows up as a UX request, solve it with a handler-backed check on blur, not a validator.
@@ -154,7 +154,7 @@ Use this table for anything new from the What's new pages, release notes, or con
 | --- | --- | --- | --- |
 | `[PersistentState]` and circuit pause | Blazor Server session | High: deploys drop work | Part 2, item 1 |
 | `CacheView` and output caching | Blazor Server session | Medium: public pages | Part 2, item 5 |
-| Static SSR client validation, `TempData` | Blazor Server session | Low now | Part 2, item 4 |
+| Static SSR client validation, `TempData` | Blazor Server session | Low now | Part 2, item 4 (client validation on for `Login`) |
 | Auth refresh on circuits | Both sessions | Medium | Part 2, item 6 |
 | `Label` and `DisplayName` components | Blazor Server session | Low | Part 2, item 4 |
 | Async validation | Both sessions | None (our rule) | Do not adopt |

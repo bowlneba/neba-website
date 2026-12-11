@@ -133,7 +133,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 
 - Per-keystroke input behavior (auto-advance, key filtering) lives in a colocated `.razor.js` module, never in C# `@onkeydown` handlers (SignalR round-trips race).
 - Every data-entry page uses `DirtyFormGuard`; the page owns dirty tracking and calls `MarkDirty()` for anything not bound through an `InputBase`.
-- `ValidationMessage` renders a hidden, empty element while the field is valid; `app.css` keeps `hidden` winning over `display` classes. Assert on the text, not on the element being absent.
+- On a static page (`Login`), `ValidationMessage` renders a hidden, empty element while the field is valid; interactive pages render nothing. bUnit renders static unless a test sets the render mode (`docs/learnings/blazor-ui.md`).
 - `NavigationLock` misses link clicks and browser Back (the router is static); `DirtyFormGuard`'s scripts catch them. Prove guard changes in Playwright.
 - A page with query parameters hears the next page's address before it is removed: check the path is still its own before navigating on its own.
 - Mark required fields with `FormLabel` ("(required)"), not optional ones. Login forms are exempt.
