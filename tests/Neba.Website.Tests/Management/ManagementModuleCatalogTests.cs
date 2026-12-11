@@ -131,6 +131,7 @@ public sealed class ManagementModuleCatalogTests
         modules.Select(module => (module.Name, module.Group, module.Route, module.Icon, module.Permission)).ShouldBe(
         [
             ("Addresses", "Bowlers", "/management/bowlers/addresses", "home_pin", Permissions.ViewBowlerAddresses),
+            ("Membership", "Bowlers", "/management/membership", "badge", Permissions.ViewMemberships),
             ("Bowling Centers", null, "/management/bowling-centers", "domain", Permissions.ViewBowlingCenters),
             ("1099 Earnings", "Tax Reporting", "/management/tax/earnings", "receipt_long", Permissions.ViewTaxReadiness),
             ("Users", "System", "/management/users", "group", Permissions.GetUsers),

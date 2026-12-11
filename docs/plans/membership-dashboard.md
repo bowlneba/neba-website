@@ -80,7 +80,7 @@ options and styles are the least certain part. Commits 5 to 12 depend on commits
 - [x] 7. List members who have not renewed
 - [x] 8. Count first season members
 - [x] 9. Add membership routes to the e2e mock
-- [ ] 10. Add the Membership dashboard with total, graph and states
+- [x] 10. Add the Membership dashboard with total, graph and states
 - [ ] 11. Show who has not renewed and the first season counts
 - [ ] 12. Document the Membership dashboard
 
@@ -1546,7 +1546,11 @@ E2E:
   type changes the address and total; "All N" reaches the list and page 2 works; no sideways scroll at phone width.
 - `tests/e2e/ManagementPortal.spec.ts`: menu link order.
 
-### Notes: not yet verified
+### Notes: checked in commit 10
+
+The chart option types, `::deep` selectors, the gap for a null `YValue` and the `string[]` query binding work. Changes from
+the drafts: the phone column is `minmax(0, 1fr)`, the CSS also colors the legend and tooltip dots and the dark tooltip,
+and `ExcludeType` suppresses CA1819. The notes below are the originals.
 
 - No code here has been compiled. Commit 10 surfaces most of the following.
 - Chart: the option property types (`Width`, `DashArray`, `Size` from lists), the `::deep` selectors and that a null

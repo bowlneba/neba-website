@@ -1,0 +1,36 @@
+.filtered {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+    gap: 1.5rem;
+}
+
+.states {
+    padding-left: 1.375rem;
+    border-left: 1px solid var(--neba-border);
+}
+
+.figure {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: baseline;
+    margin: 0 0 0.5rem;
+}
+
+.figure b {
+    font: 800 2.125rem/1.1 var(--neba-font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+    /* minmax(0, ...) lets the column shrink under a chart drawn for a wider window. */
+    .filtered {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .states {
+        padding: 0.875rem 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--neba-border);
+    }
+}

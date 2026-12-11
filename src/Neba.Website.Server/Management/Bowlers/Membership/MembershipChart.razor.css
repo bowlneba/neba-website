@@ -1,0 +1,68 @@
+.member-chart {
+    --member-this: var(--neba-blue-700);
+    --member-prior: #b98c2d;
+}
+
+.dark .member-chart {
+    --member-this: #8fa2ff;
+    --member-prior: #e0b458;
+}
+
+.member-chart ::deep .apexcharts-series[rel='1'] path {
+    stroke: var(--member-this);
+}
+
+.member-chart ::deep .apexcharts-series[rel='2'] path {
+    stroke: var(--member-prior);
+}
+
+.member-chart ::deep .apexcharts-series[rel='1'] .apexcharts-marker,
+.member-chart ::deep .apexcharts-legend-marker[rel='1'] path {
+    fill: var(--member-this);
+}
+
+.member-chart ::deep .apexcharts-legend-marker[rel='2'] path {
+    fill: var(--member-prior);
+}
+
+/* ApexCharts sets these inline or in its light theme. */
+.member-chart ::deep .apexcharts-tooltip-series-group-0 .apexcharts-tooltip-marker {
+    color: var(--member-this) !important;
+}
+
+.member-chart ::deep .apexcharts-tooltip-series-group-1 .apexcharts-tooltip-marker {
+    color: var(--member-prior) !important;
+}
+
+.dark .member-chart ::deep .apexcharts-tooltip,
+.dark .member-chart ::deep .apexcharts-tooltip-title,
+.dark .member-chart ::deep .apexcharts-xaxistooltip {
+    background: var(--neba-surface) !important;
+    border-color: var(--neba-border) !important;
+    color: var(--neba-text);
+}
+
+.member-chart ::deep .apexcharts-text,
+.member-chart ::deep .apexcharts-legend-text {
+    fill: var(--neba-text-muted);
+    color: var(--neba-text-muted) !important;
+}
+
+.member-chart ::deep .apexcharts-gridline {
+    stroke: var(--neba-border);
+}
+
+.member-chart summary {
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--neba-blue-700);
+}
+
+.dark .member-chart summary {
+    color: var(--member-this);
+}
+
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
