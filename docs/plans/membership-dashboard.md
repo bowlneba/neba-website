@@ -75,7 +75,7 @@ options and styles are the least certain part. Commits 5 to 12 depend on commits
 - [x] 2. Rename create-pr to create-pull-request and check the issue link
 - [x] 3. Add the Memberships.View permission
 - [x] 4. Add the membership year and season rules
-- [ ] 5. List the membership years
+- [x] 5. List the membership years
 - [ ] 6. Count members by month and state
 - [ ] 7. List members who have not renewed
 - [ ] 8. Count first season members

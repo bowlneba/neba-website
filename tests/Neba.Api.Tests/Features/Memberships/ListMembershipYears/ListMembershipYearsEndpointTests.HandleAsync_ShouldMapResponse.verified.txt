@@ -1,0 +1,20 @@
+﻿{
+  Items: [
+    {
+      Year: 2026,
+      IsCurrent: true,
+      HasSeasonStatistics: true
+    },
+    {
+      Year: 2025,
+      IsCurrent: false,
+      HasSeasonStatistics: true
+    },
+    {
+      Year: 2024,
+      IsCurrent: false,
+      HasSeasonStatistics: true
+    }
+  ],
+  TotalItems: 3
+}

@@ -10,6 +10,7 @@ using Neba.Api.Discord;
 using Neba.Api.Documents;
 using Neba.Api.Email;
 using Neba.Api.Encryption;
+using Neba.Api.Features.Memberships;
 using Neba.Api.Features.News;
 using Neba.Api.Features.Seasons;
 using Neba.Api.Features.Series;
@@ -63,6 +64,7 @@ public static class InfrastructureConfiguration
             builder.Services.AddTournaments(builder.Configuration);
             builder.Services.AddSeries();
             builder.Services.AddTaxReporting();
+            builder.Services.AddMemberships();
             builder.AddAzureMaps();
 
             builder.Services.AddSingleton(TimeProvider.System);
