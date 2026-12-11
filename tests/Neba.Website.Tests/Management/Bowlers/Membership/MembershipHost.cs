@@ -8,8 +8,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Memberships;
+using Neba.Api.Contracts.Memberships.GetFirstSeasonCounts;
 using Neba.Api.Contracts.Memberships.GetMemberCounts;
 using Neba.Api.Contracts.Memberships.ListMembershipYears;
+using Neba.Api.Contracts.Memberships.ListNonRenewals;
+using Neba.TestFactory;
 using Neba.TestFactory.Memberships;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
@@ -49,6 +52,8 @@ internal sealed class MembershipHost : IDisposable
 
         SetupYears(Years());
         SetupCounts((_, _) => Responses.Ok(MemberCountsResponseFactory.Create()));
+        SetupNonRenewals(1, NonRenewalResponseFactory.Create());
+        SetupFirstSeason(_ => Responses.Ok(FirstSeasonCountsResponseFactory.Create()));
     }
 
     public BunitContext Ctx { get; } = new();
@@ -60,6 +65,10 @@ internal sealed class MembershipHost : IDisposable
     public NavigationManager Navigation => Ctx.Services.GetRequiredService<NavigationManager>();
 
     public List<(int Year, string[] Excluded)> CountCalls { get; } = [];
+
+    public List<(int Year, int Page, int PageSize)> ListCalls { get; } = [];
+
+    public List<int> FirstSeasonCalls { get; } = [];
 
     public static MembershipYearResponse[] Years()
         =>
@@ -88,6 +97,36 @@ internal sealed class MembershipHost : IDisposable
                 CountCalls.Add((year, codes));
                 return Task.FromResult(respond(year, codes));
             });
+
+    public void SetupLists(Func<int, int, int, IApiResponse<PaginationResponse<NonRenewalResponse>>> respond)
+        => Api.Setup(x => x.ListNonRenewalsAsync(
+                It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Returns((int year, int page, int pageSize, CancellationToken _) =>
+            {
+                ListCalls.Add((year, page, pageSize));
+                return Task.FromResult(respond(year, page, pageSize));
+            });
+
+    /// <summary>Every list call returns these rows on the page it asked for, out of <paramref name="totalItems"/>.</summary>
+    public void SetupNonRenewals(int totalItems, params NonRenewalResponse[] rows)
+        => SetupLists((_, page, pageSize) => Responses.Ok(PaginationResponseFactory.Create<NonRenewalResponse>(
+            rows, totalItems: totalItems, pageNumber: page, pageSize: pageSize)));
+
+    public void SetupFirstSeason(Func<int, IApiResponse<FirstSeasonCountsResponse>> respond)
+        => Api.Setup(x => x.GetFirstSeasonCountsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Returns((int year, CancellationToken _) =>
+            {
+                FirstSeasonCalls.Add(year);
+                return Task.FromResult(respond(year));
+            });
+
+    /// <summary>Renders the not renewed list at its address with <paramref name="query"/>.</summary>
+    public IRenderedComponent<NotRenewedList> RenderList(string query = "")
+    {
+        Navigation.NavigateTo(MembershipModule.NotRenewedRoute + query);
+
+        return Ctx.Render<NotRenewedList>();
+    }
 
     /// <summary>Renders the dashboard at its address with <paramref name="query"/>, such as "?year=2025".</summary>
     public IRenderedComponent<MembershipDashboard> Render(string query = "")

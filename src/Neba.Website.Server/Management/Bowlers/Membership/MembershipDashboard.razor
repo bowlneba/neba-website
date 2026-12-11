@@ -76,4 +76,73 @@ else
             </div>
         }
     </section>
+
+    <div class="panels">
+        <section class="mgmt-sheet mgmt-pad" aria-labelledby="not-renewed-heading">
+            <h2 id="not-renewed-heading">Not renewed yet</h2>
+            <p class="mgmt-muted mgmt-small">Members in @MembershipDisplay.Year(year - 1) who bowled 3 or more tournaments</p>
+
+            @if (_lapsedState == MembershipLoadState.Failed)
+            {
+                <div class="mgmt-state" role="alert">
+                    <p>This list could not be loaded.</p>
+                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadLapsedAsync">Try again</button>
+                </div>
+            }
+            else if (_lapsed is null)
+            {
+                <p class="mgmt-muted">Loading…</p>
+            }
+            else if (_lapsed.TotalItems == 0)
+            {
+                <p>@MembershipDisplay.NobodyToList(year, PriorYear)</p>
+            }
+            else
+            {
+                <ul class="lapsed">
+                    @foreach (var bowler in _lapsed.Items)
+                    {
+                        <li @key="bowler.BowlerId">
+                            <span>@bowler.BowlerName</span>
+                            <span class="mgmt-muted">@("tournament".ToQuantity(bowler.Tournaments))</span>
+                        </li>
+                    }
+                </ul>
+                <a class="neba-text-link" href="@MembershipModule.NotRenewedHref(year)">All @MembershipDisplay.Number(_lapsed.TotalItems) not renewed</a>
+            }
+        </section>
+
+        <section class="mgmt-sheet mgmt-pad" aria-labelledby="first-season-heading">
+            <h2 id="first-season-heading">First season</h2>
+
+            @if (_firstState == MembershipLoadState.Failed)
+            {
+                <div class="mgmt-state" role="alert">
+                    <p>These counts could not be loaded.</p>
+                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadFirstSeasonAsync">Try again</button>
+                </div>
+            }
+            else if (_first is null)
+            {
+                <p class="mgmt-muted">Loading…</p>
+            }
+            else if (_first.NewMembers == 0)
+            {
+                <p>No new members in @MembershipDisplay.Year(year) yet.</p>
+            }
+            else
+            {
+                <p class="big">@MembershipDisplay.Number(_first.NewMembers)</p>
+                <p class="mgmt-muted">new @(_first.NewMembers == 1 ? "member" : "members") in @MembershipDisplay.Year(year).</p>
+                @if (_first.BowledTwoOrMore is { } returned)
+                {
+                    <p>@MembershipDisplay.Number(returned) @(returned == 1 ? "has" : "have") bowled 2 or more tournaments.</p>
+                }
+                else
+                {
+                    <p>No @MembershipDisplay.Year(year) tournament statistics yet.</p>
+                }
+            }
+        </section>
+    </div>
 }

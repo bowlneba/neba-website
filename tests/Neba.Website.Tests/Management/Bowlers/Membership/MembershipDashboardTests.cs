@@ -6,8 +6,10 @@ using Microsoft.AspNetCore.Components;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Memberships;
+using Neba.Api.Contracts.Memberships.GetFirstSeasonCounts;
 using Neba.Api.Contracts.Memberships.GetMemberCounts;
 using Neba.Api.Contracts.Memberships.ListMembershipYears;
+using Neba.Api.Contracts.Memberships.ListNonRenewals;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Memberships;
 
@@ -142,5 +144,129 @@ public sealed class MembershipDashboardTests : IDisposable
 
         // Assert
         cut.Find(MembershipHost.Figure).TextContent.ShouldContain("987");
+    }
+
+    [Fact(DisplayName = "Should show the top five not renewed with a link to all of them")]
+    public void Render_ShouldShowTopNotRenewed()
+    {
+        // Arrange
+        _host.SetupNonRenewals(1047,
+            NonRenewalResponseFactory.Create(bowlerId: "a", bowlerName: "Pell, Marcus", tournaments: 7),
+            NonRenewalResponseFactory.Create(bowlerId: "b", bowlerName: "Ames, Jo", tournaments: 1));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        _host.ListCalls.ShouldHaveSingleItem().ShouldBe((2026, 1, 5));
+        cut.FindAll(".lapsed li").Select(row => row.Children.Select(cell => cell.TextContent).ToArray())
+            .ShouldBe([["Pell, Marcus", "7 tournaments"], ["Ames, Jo", "1 tournament"]]);
+        var link = cut.Find("a.neba-text-link");
+        link.TextContent.ShouldBe("All 1,047 not renewed");
+        link.GetAttribute("href").ShouldBe("/management/membership/not-renewed?year=2026");
+    }
+
+    [Fact(DisplayName = "Should say why nobody is on the not renewed panel")]
+    public void Render_ShouldSayNobodyToList()
+    {
+        // Arrange
+        _host.SetupNonRenewals(0);
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        cut.Find("[aria-labelledby=not-renewed-heading]").TextContent
+            .ShouldContain("Everyone who bowled 3 or more tournaments in 2025 has renewed.");
+    }
+
+    [Theory(DisplayName = "The first season panel should word its counts")]
+    [InlineData(84, 51, "51 have bowled 2 or more tournaments.", TestDisplayName = "Several")]
+    [InlineData(1, 1, "1 has bowled 2 or more tournaments.", TestDisplayName = "One")]
+    [InlineData(84, null, "No 2026 tournament statistics yet.", TestDisplayName = "No statistics")]
+    [InlineData(0, null, "No new members in 2026 yet.", TestDisplayName = "None new")]
+    public void Render_ShouldWordFirstSeason(int newMembers, int? returned, string expected)
+    {
+        // Arrange
+        _host.SetupFirstSeason(_ => _host.Responses.Ok(new FirstSeasonCountsResponse
+        {
+            NewMembers = newMembers,
+            BowledTwoOrMore = returned
+        }));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        cut.Find("[aria-labelledby=first-season-heading] p:last-child").TextContent.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "A type change should reload the counts only")]
+    public void TypeInAddress_ShouldReloadCountsOnly()
+    {
+        // Arrange
+        var cut = _host.Render();
+
+        // Act
+        _host.Navigation.NavigateTo("/management/membership?year=2026&excludeType=NEW");
+
+        // Assert
+        cut.WaitForAssertion(() => _host.CountCalls.Count.ShouldBe(2));
+        _host.ListCalls.Count.ShouldBe(1);
+        _host.FirstSeasonCalls.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A year change should reload every panel")]
+    public void YearInAddress_ShouldReloadEverything()
+    {
+        // Arrange
+        var cut = _host.Render();
+
+        // Act
+        _host.Navigation.NavigateTo("/management/membership?year=2025");
+
+        // Assert
+        cut.WaitForAssertion(() => _host.CountCalls.Count.ShouldBe(2));
+        cut.WaitForAssertion(() => _host.ListCalls.Select(call => call.Year).ShouldBe([2026, 2025]));
+        cut.WaitForAssertion(() => _host.FirstSeasonCalls.ShouldBe([2026, 2025]));
+    }
+
+    [Fact(DisplayName = "A failed not renewed panel should offer a retry")]
+    public void Retry_ShouldLoadNotRenewedAgain()
+    {
+        // Arrange
+        var fail = true;
+        _host.SetupLists((_, _, _) => fail
+            ? _host.Responses.Failed<PaginationResponse<NonRenewalResponse>>(HttpStatusCode.BadRequest)
+            : _host.Responses.Ok(Neba.TestFactory.PaginationResponseFactory.Create<NonRenewalResponse>(
+                [NonRenewalResponseFactory.Create()], totalItems: 1)));
+        var cut = _host.Render();
+        cut.Find("[role=alert] p").TextContent.ShouldBe("This list could not be loaded.");
+        fail = false;
+
+        // Act
+        cut.Find("[role=alert] button").Click();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".lapsed li").Count.ShouldBe(1));
+    }
+
+    [Fact(DisplayName = "A failed first season panel should offer a retry")]
+    public void Retry_ShouldLoadFirstSeasonAgain()
+    {
+        // Arrange
+        var fail = true;
+        _host.SetupFirstSeason(_ => fail
+            ? _host.Responses.Failed<FirstSeasonCountsResponse>(HttpStatusCode.BadRequest)
+            : _host.Responses.Ok(FirstSeasonCountsResponseFactory.Create()));
+        var cut = _host.Render();
+        cut.Find("[role=alert] p").TextContent.ShouldBe("These counts could not be loaded.");
+        fail = false;
+
+        // Act
+        cut.Find("[role=alert] button").Click();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".big").TextContent.ShouldBe("84"));
     }
 }

@@ -2,31 +2,42 @@ using System.Diagnostics.CodeAnalysis;
 
 using Microsoft.AspNetCore.Components;
 
+using Neba.Api.Contracts;
 using Neba.Api.Contracts.Memberships;
+using Neba.Api.Contracts.Memberships.GetFirstSeasonCounts;
 using Neba.Api.Contracts.Memberships.GetMemberCounts;
 using Neba.Api.Contracts.Memberships.ListMembershipYears;
+using Neba.Api.Contracts.Memberships.ListNonRenewals;
 using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Management.Bowlers.Membership;
 
-/// <summary>Bowlers &gt; Membership: a year's members against the year before, by month and state.</summary>
+/// <summary>Bowlers &gt; Membership: a year's members against the year before, who has not renewed and who is new.</summary>
 public sealed partial class MembershipDashboard : ComponentBase, IDisposable
 {
     private const string ApiName = "Memberships";
+    private const int TopNotRenewed = 5;
 
     private CancellationTokenSource? _yearsWork;
     private CancellationTokenSource? _countsWork;
+    private CancellationTokenSource? _lapsedWork;
+    private CancellationTokenSource? _firstWork;
     private bool _isDisposed;
 
     private int? _year;
     private int? _unknownYear;
     private IReadOnlyCollection<string> _excluded = [];
     private (int Year, string Excluded)? _countsLoadedFor;
+    private int? _panelsLoadedFor;
 
     private IReadOnlyCollection<MembershipYearResponse>? _years;
     private MembershipLoadState _yearsState = MembershipLoadState.Loading;
     private MemberCountsResponse? _counts;
     private MembershipLoadState _countsState = MembershipLoadState.Loading;
+    private PaginationResponse<NonRenewalResponse>? _lapsed;
+    private MembershipLoadState _lapsedState = MembershipLoadState.Loading;
+    private FirstSeasonCountsResponse? _first;
+    private MembershipLoadState _firstState = MembershipLoadState.Loading;
 
     [Inject] private ApiExecutor Executor { get; set; } = default!;
     [Inject] private IMembershipsApi MembershipsApi { get; set; } = default!;
@@ -42,6 +53,8 @@ public sealed partial class MembershipDashboard : ComponentBase, IDisposable
     public string[]? ExcludeType { get; set; }
 
     private bool AllTypesOff => _excluded.Count == MembershipDisplay.YearlyTypes.Count;
+
+    private MembershipYearResponse? PriorYear => _years?.FirstOrDefault(entry => entry.Year == _year - 1);
 
     /// <inheritdoc />
     protected override Task OnParametersSetAsync()
@@ -78,21 +91,33 @@ public sealed partial class MembershipDashboard : ComponentBase, IDisposable
 
         if (year is null || _unknownYear is not null)
         {
-            Cancel(ref _countsWork);
+            CancelPanels();
             _year = null;
             _countsLoadedFor = null;
+            _panelsLoadedFor = null;
             ShowChanges();
             return;
         }
 
         _year = year;
+        List<Task> work = [];
         var countsKey = (year.Value, string.Join(',', _excluded));
 
         if (_countsLoadedFor != countsKey)
         {
             _countsLoadedFor = countsKey;
-            await LoadCountsAsync();
+            work.Add(LoadCountsAsync());
         }
+
+        // The type checkboxes do not change these two.
+        if (_panelsLoadedFor != year)
+        {
+            _panelsLoadedFor = year;
+            work.Add(LoadLapsedAsync());
+            work.Add(LoadFirstSeasonAsync());
+        }
+
+        await Task.WhenAll(work);
     }
 
     private void ChangeYear(int year) => Navigation.NavigateTo(MembershipModule.Href(year, _excluded));
@@ -144,6 +169,64 @@ public sealed partial class MembershipDashboard : ComponentBase, IDisposable
         ShowChanges();
     }
 
+    private async Task LoadLapsedAsync()
+    {
+        if (_year is not { } year)
+        {
+            return;
+        }
+
+        var token = Restart(ref _lapsedWork);
+        _lapsed = null;
+        _lapsedState = MembershipLoadState.Loading;
+        ShowChanges();
+
+        var result = await Executor.ExecuteAsync(
+            ApiName, "ListNonRenewals",
+            ct => MembershipsApi.ListNonRenewalsAsync(year, 1, TopNotRenewed, ct), token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _lapsed = result.IsError ? null : result.Value;
+        _lapsedState = result.IsError ? MembershipLoadState.Failed : MembershipLoadState.Loaded;
+        ShowChanges();
+    }
+
+    private async Task LoadFirstSeasonAsync()
+    {
+        if (_year is not { } year)
+        {
+            return;
+        }
+
+        var token = Restart(ref _firstWork);
+        _first = null;
+        _firstState = MembershipLoadState.Loading;
+        ShowChanges();
+
+        var result = await Executor.ExecuteAsync(
+            ApiName, "GetFirstSeasonCounts", ct => MembershipsApi.GetFirstSeasonCountsAsync(year, ct), token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _first = result.IsError ? null : result.Value;
+        _firstState = result.IsError ? MembershipLoadState.Failed : MembershipLoadState.Loaded;
+        ShowChanges();
+    }
+
+    private void CancelPanels()
+    {
+        Cancel(ref _countsWork);
+        Cancel(ref _lapsedWork);
+        Cancel(ref _firstWork);
+    }
+
     private void ShowChanges()
     {
         if (!_isDisposed)
@@ -171,6 +254,6 @@ public sealed partial class MembershipDashboard : ComponentBase, IDisposable
     {
         _isDisposed = true;
         Cancel(ref _yearsWork);
-        Cancel(ref _countsWork);
+        CancelPanels();
     }
 }

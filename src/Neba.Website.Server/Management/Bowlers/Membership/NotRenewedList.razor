@@ -1,0 +1,60 @@
+@page "/management/membership/not-renewed"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management.Bowlers.Membership
+@attribute [Authorize(Policy = MembershipModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Not Renewed - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="@Heading" Description="@Subheading" HelpDocName="membership-dashboard" />
+
+<p><a class="neba-text-link" href="@MembershipModule.Href(_year)">Back to Membership</a></p>
+
+<section class="mgmt-sheet" aria-label="Not renewed">
+    @if (_state == MembershipLoadState.Failed)
+    {
+        <div class="mgmt-state" role="alert">
+            <p>This list could not be loaded.</p>
+            <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadForAddressAsync">Try again</button>
+        </div>
+    }
+    else if (_unknownYear is { } missing)
+    {
+        <div class="mgmt-state" role="status"><p>There is no membership year @MembershipDisplay.Year(missing).</p></div>
+    }
+    else if (_list is null || _year is not { } year)
+    {
+        <DelayedSkeleton IsLoading="@true" Label="Loading the list">
+            <Skeleton><div class="mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="8" /></div></Skeleton>
+            <ChildContent></ChildContent>
+        </DelayedSkeleton>
+    }
+    else if (_list.TotalItems == 0)
+    {
+        <div class="mgmt-state"><p>@MembershipDisplay.NobodyToList(year, PriorYear)</p></div>
+    }
+    else
+    {
+        <table class="neba-table">
+            <thead>
+                <tr>
+                    <th scope="col">Bowler</th>
+                    <th scope="col" class="num">Tournaments in @MembershipDisplay.Year(year - 1)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var bowler in _list.Items)
+                {
+                    <tr @key="bowler.BowlerId">
+                        <td>@bowler.BowlerName</td>
+                        <td class="num">@MembershipDisplay.Number(bowler.Tournaments)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="mgmt-pad">
+            <ManagementPager PageNumber="@_list.PageNumber" PageSize="@_list.PageSize" TotalItems="@_list.TotalItems"
+                             PageHref="@PageHref" AriaLabel="Not renewed pages" />
+        </div>
+    }
+</section>

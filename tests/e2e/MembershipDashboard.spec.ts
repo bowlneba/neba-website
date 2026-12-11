@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
 import {
-  MOCK_MEMBERSHIP_CURRENT_YEAR, MOCK_MEMBERSHIP_PRIOR_YEAR, MOCK_MEMBERSHIP_PRIOR_YEAR_TOTAL, MOCK_MEMBERSHIP_TOTAL,
-  MOCK_MEMBERSHIP_TOTAL_WITHOUT_RENEWAL,
+  MOCK_MEMBERSHIP_CURRENT_YEAR, MOCK_MEMBERSHIP_NEW_MEMBERS, MOCK_MEMBERSHIP_NOT_RENEWED, MOCK_MEMBERSHIP_PRIOR_YEAR,
+  MOCK_MEMBERSHIP_PRIOR_YEAR_TOTAL, MOCK_MEMBERSHIP_TOTAL, MOCK_MEMBERSHIP_TOTAL_WITHOUT_RENEWAL, mockNonRenewalName,
 } from './mock-api/mock-api-server';
 
 // Wording, plurals and empty states are checked in bUnit. Nothing here changes mock state: every year's data is fixed.
@@ -55,6 +55,23 @@ test.describe('Membership dashboard', () => {
     await expect(page).toHaveURL(`${DASHBOARD}?year=${MOCK_MEMBERSHIP_PRIOR_YEAR}`);
     await members(page).getByText('Show as table').click();
     await expect(members(page).getByRole('table').getByRole('row')).toHaveCount(15);
+  });
+
+  test('shows who has not renewed and the first season, and All N reaches the paged list', async ({ page }) => {
+    await gotoInteractive(page, DASHBOARD);
+    const notRenewed = page.getByRole('region', { name: 'Not renewed yet' });
+    await expect(notRenewed.getByRole('listitem')).toHaveCount(5);
+    await expect(page.getByRole('region', { name: 'First season' })).toContainText(String(MOCK_MEMBERSHIP_NEW_MEMBERS));
+
+    await notRenewed.getByRole('link', { name: `All ${MOCK_MEMBERSHIP_NOT_RENEWED} not renewed` }).click();
+
+    await expect(page).toHaveURL(`${DASHBOARD}/not-renewed?year=${MOCK_MEMBERSHIP_CURRENT_YEAR}`);
+    const rows = page.getByRole('region', { name: 'Not renewed' }).locator('tbody tr');
+    await expect(rows).toHaveCount(25);
+    await page.getByRole('navigation', { name: 'Not renewed pages' }).getByRole('link', { name: 'Next' }).click();
+    await expect(page).toHaveURL(`${DASHBOARD}/not-renewed?year=${MOCK_MEMBERSHIP_CURRENT_YEAR}&page=2`);
+    await expect(rows).toHaveCount(MOCK_MEMBERSHIP_NOT_RENEWED - 25);
+    await expect(rows.first()).toContainText(mockNonRenewalName(25));
   });
 
   test('has no sideways scroll at phone width, even after the window narrows', async ({ page }) => {
