@@ -11,7 +11,9 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.Contracts.Memberships;
 using Neba.Api.Contracts.Security;
+using Neba.Api.Features.Memberships.GetMemberCounts;
 using Neba.Api.Features.Memberships.ListMembershipYears;
 using Neba.Api.Messaging;
 using Neba.Api.Security;
@@ -33,6 +35,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
 {
     private WebApplication _app = null!;
     private HttpClient _client = null!;
+    private GetMemberCountsQuery? _countsQuery;
 
     public async ValueTask InitializeAsync()
     {
@@ -55,9 +58,15 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
         years.Setup(h => h.HandleAsync(It.IsAny<ListMembershipYearsQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([MembershipYearDtoFactory.Create()]);
 
-        builder.Services.AddSingleton(years.Object);
+        var counts = new Mock<IQueryHandler<GetMemberCountsQuery, MemberCountsDto>>(MockBehavior.Strict);
+        counts.Setup(h => h.HandleAsync(It.IsAny<GetMemberCountsQuery>(), It.IsAny<CancellationToken>()))
+            .Callback<GetMemberCountsQuery, CancellationToken>((query, _) => _countsQuery = query)
+            .ReturnsAsync(MemberCountsDtoFactory.Create());
 
-        Type[] endpoints = [typeof(ListMembershipYearsEndpoint)];
+        builder.Services.AddSingleton(years.Object);
+        builder.Services.AddSingleton(counts.Object);
+
+        Type[] endpoints = [typeof(ListMembershipYearsEndpoint), typeof(GetMemberCountsEndpoint)];
 
         builder.Services
             .AddFastEndpoints(options =>
@@ -109,6 +118,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
 
     [Theory(DisplayName = "A membership read should need a token")]
     [InlineData("/membership-years", TestDisplayName = "Years")]
+    [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
     public async Task Get_ShouldReturn401_WithoutAToken(string path)
     {
         // Arrange
@@ -122,6 +132,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
 
     [Theory(DisplayName = "A membership read should refuse another module's view permission")]
     [InlineData("/membership-years", TestDisplayName = "Years")]
+    [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
     public async Task Get_ShouldReturn403_WithoutTheViewPermission(string path)
     {
         // Arrange
@@ -136,6 +147,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
 
     [Theory(DisplayName = "A membership read should succeed with Memberships.View and not be stored")]
     [InlineData("/membership-years", TestDisplayName = "Years")]
+    [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
     public async Task Get_ShouldReturn200AndNoStore_WithTheViewPermission(string path)
     {
         // Arrange
@@ -147,5 +159,21 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "Member counts should bind every repeated excludeType")]
+    public async Task Get_ShouldBindEveryExcludedType()
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(permissions: [Permissions.ViewMemberships]);
+        string[] excluded = [MembershipType.New.Value, MembershipType.Renewal.Value];
+
+        // Act
+        using var response = await GetAsync(
+            $"/membership-years/2026/member-counts?excludeType={excluded[0]}&excludeType={excluded[1]}", token);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        _countsQuery.ShouldNotBeNull().ExcludedTypes.ShouldBe(excluded);
     }
 }

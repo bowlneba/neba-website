@@ -76,7 +76,7 @@ options and styles are the least certain part. Commits 5 to 12 depend on commits
 - [x] 3. Add the Memberships.View permission
 - [x] 4. Add the membership year and season rules
 - [x] 5. List the membership years
-- [ ] 6. Count members by month and state
+- [x] 6. Count members by month and state
 - [ ] 7. List members who have not renewed
 - [ ] 8. Count first season members
 - [ ] 9. Add membership routes to the e2e mock
@@ -441,9 +441,10 @@ internal static class MembershipsFeatureConfiguration
 
 internal static class MembershipYearRequestRules
 {
-    extension<T>(IRuleBuilder<T, int> rule)
+    // TRequest, not T: see docs/learnings/backend.md (FeatureBoundaryTests).
+    extension<TRequest>(IRuleBuilder<TRequest, int> rule)
     {
-        public IRuleBuilderOptions<T, int> IsMembershipYear(string codePrefix)
+        public IRuleBuilderOptions<TRequest, int> IsMembershipYear(string codePrefix)
             => rule.InclusiveBetween(MembershipYearBounds.MinYear, MembershipYearBounds.MaxYear)
                 .WithErrorCode($"{codePrefix}.YearInvalid")
                 .WithMessage($"Year must be between {MembershipYearBounds.MinYear} and {MembershipYearBounds.MaxYear}.");
