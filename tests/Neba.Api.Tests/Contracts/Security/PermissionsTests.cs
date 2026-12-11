@@ -232,6 +232,21 @@ public sealed class PermissionsTests
         permission.ShouldBe(Permissions.ViewTaxReadiness);
     }
 
+    [Fact(DisplayName = "ViewMemberships should have its value and name and be listed")]
+    public void FromValue_ShouldReturnViewMemberships()
+    {
+        // Arrange
+
+        // Act
+        var permission = Permissions.FromValue("Memberships.View");
+
+        // Assert
+        permission.Name.ShouldBe("View Memberships");
+        permission.PolicyName.ShouldBe("Permission:Memberships.View");
+        Permissions.List.ShouldContain(permission);
+        permission.ShouldBe(Permissions.ViewMemberships);
+    }
+
     [Fact(DisplayName = "AddressLookupPermissions should hold only the two verify permissions")]
     public void AddressLookupPermissions_ShouldHoldTheVerifyPermissions()
     {

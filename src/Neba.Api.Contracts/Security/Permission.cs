@@ -294,6 +294,15 @@ public sealed class Permissions
 
     #endregion
 
+    #region Memberships
+
+    /// <summary>
+    /// Permission to view the membership dashboard. Held by Admin, Webmaster and Manager.
+    /// </summary>
+    public static readonly Permissions ViewMemberships = new("Memberships.View", "View Memberships");
+
+    #endregion
+
     #region Cache
 
     /// <summary>
