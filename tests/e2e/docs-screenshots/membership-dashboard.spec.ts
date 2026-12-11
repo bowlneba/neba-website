@@ -18,7 +18,16 @@ async function openDashboard(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: 'Members' }).locator('.apexcharts-canvas')).toBeVisible();
   await expect(page.getByRole('link', { name: `All ${MOCK_MEMBERSHIP_NOT_RENEWED} not renewed` })).toBeVisible();
   // The lines draw themselves in; wait so the picture shows them whole.
-  await page.waitForTimeout(1500);
+  const line = page.getByRole('region', { name: 'Members' }).locator('.apexcharts-line-series path').first();
+  let previous = '';
+  await expect
+    .poll(async () => {
+      const current = (await line.getAttribute('d')) ?? '';
+      const settled = current !== '' && current === previous;
+      previous = current;
+      return settled;
+    })
+    .toBe(true);
 }
 
 test.describe('membership-dashboard help screenshots', () => {
