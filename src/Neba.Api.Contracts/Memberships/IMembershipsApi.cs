@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.Memberships.GetFirstSeasonCounts;
 using Neba.Api.Contracts.Memberships.GetMemberCounts;
 using Neba.Api.Contracts.Memberships.ListMembershipYears;
 using Neba.Api.Contracts.Memberships.ListNonRenewals;
@@ -27,5 +28,11 @@ public interface IMembershipsApi
         int year,
         int page = 1,
         int pageSize = 25,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Counts a year's new members, and how many of them bowled 2 or more tournaments.</summary>
+    [Get("/membership-years/{year}/first-season-counts")]
+    Task<IApiResponse<FirstSeasonCountsResponse>> GetFirstSeasonCountsAsync(
+        int year,
         CancellationToken cancellationToken = default);
 }

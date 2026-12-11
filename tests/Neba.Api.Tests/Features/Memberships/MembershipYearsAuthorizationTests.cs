@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Contracts.Security;
+using Neba.Api.Features.Memberships.GetFirstSeasonCounts;
 using Neba.Api.Features.Memberships.GetMemberCounts;
 using Neba.Api.Features.Memberships.ListMembershipYears;
 using Neba.Api.Features.Memberships.ListNonRenewals;
@@ -68,13 +69,19 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
         nonRenewals.Setup(h => h.HandleAsync(It.IsAny<ListNonRenewalsQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PagedResult<NonRenewalDto>([], 0));
 
+        var firstSeason = new Mock<IQueryHandler<GetFirstSeasonCountsQuery, FirstSeasonCountsDto>>(MockBehavior.Strict);
+        firstSeason.Setup(h => h.HandleAsync(It.IsAny<GetFirstSeasonCountsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(FirstSeasonCountsDtoFactory.Create());
+
         builder.Services.AddSingleton(years.Object);
+        builder.Services.AddSingleton(firstSeason.Object);
         builder.Services.AddSingleton(nonRenewals.Object);
         builder.Services.AddSingleton(counts.Object);
 
         Type[] endpoints =
         [
-            typeof(ListMembershipYearsEndpoint), typeof(GetMemberCountsEndpoint), typeof(ListNonRenewalsEndpoint)
+            typeof(ListMembershipYearsEndpoint), typeof(GetMemberCountsEndpoint), typeof(ListNonRenewalsEndpoint),
+            typeof(GetFirstSeasonCountsEndpoint)
         ];
 
         builder.Services
@@ -129,6 +136,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
     [InlineData("/membership-years", TestDisplayName = "Years")]
     [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
     [InlineData("/membership-years/2026/non-renewals", TestDisplayName = "Not renewed")]
+    [InlineData("/membership-years/2026/first-season-counts", TestDisplayName = "First season")]
     public async Task Get_ShouldReturn401_WithoutAToken(string path)
     {
         // Arrange
@@ -144,6 +152,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
     [InlineData("/membership-years", TestDisplayName = "Years")]
     [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
     [InlineData("/membership-years/2026/non-renewals", TestDisplayName = "Not renewed")]
+    [InlineData("/membership-years/2026/first-season-counts", TestDisplayName = "First season")]
     public async Task Get_ShouldReturn403_WithoutTheViewPermission(string path)
     {
         // Arrange
@@ -160,6 +169,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
     [InlineData("/membership-years", TestDisplayName = "Years")]
     [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
     [InlineData("/membership-years/2026/non-renewals", TestDisplayName = "Not renewed")]
+    [InlineData("/membership-years/2026/first-season-counts", TestDisplayName = "First season")]
     public async Task Get_ShouldReturn200AndNoStore_WithTheViewPermission(string path)
     {
         // Arrange
