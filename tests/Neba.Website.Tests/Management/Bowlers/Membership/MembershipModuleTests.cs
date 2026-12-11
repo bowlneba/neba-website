@@ -14,7 +14,7 @@ public sealed class MembershipModuleTests
         // Arrange
 
         // Act
-        var policy = MembershipModule.Policy;
+        const string policy = MembershipModule.Policy;
 
         // Assert
         policy.ShouldBe(Permissions.ViewMemberships.PolicyName);

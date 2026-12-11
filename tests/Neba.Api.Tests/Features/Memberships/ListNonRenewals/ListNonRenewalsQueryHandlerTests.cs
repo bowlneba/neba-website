@@ -38,7 +38,7 @@ public sealed class ListNonRenewalsQueryHandlerTests(AppDbContextFixture fixture
         {
             db.Bowlers.Add(bowler);
             db.BowlerSeasonStats.Add(BowlerSeasonStatsFactory.Create(
-                seasonId: _season.Id, bowlerId: bowler.Id, totalTournaments: tournaments, eligibleTournaments: 1));
+                seasonId: _season.Id, bowlerId: bowler.Id, eligibleTournaments: 1, totalTournaments: tournaments));
         }
 
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);

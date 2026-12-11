@@ -113,9 +113,9 @@ public sealed class MembershipYearPickerTests : IDisposable
             .Add(x => x.Selected, 2026));
 
         // Act
-        var act = () => cut.Find("select").Change("2025");
+        void Act() => cut.Find("select").Change("2025");
 
         // Assert
-        Should.NotThrow(act);
+        Should.NotThrow(Act);
     }
 }

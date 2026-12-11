@@ -43,7 +43,7 @@ public sealed class MembershipDisplayTests
         // Arrange
 
         // Act
-        var text = MembershipDisplay.AllTypesOffMessage;
+        const string text = MembershipDisplay.AllTypesOffMessage;
 
         // Assert
         text.ShouldBe("No members to show. Turn on a membership type.");

@@ -37,7 +37,7 @@ public sealed class GetFirstSeasonCountsQueryHandlerTests(AppDbContextFixture fi
             if (tournaments is { } count)
             {
                 db.BowlerSeasonStats.Add(BowlerSeasonStatsFactory.Create(
-                    seasonId: _season.Id, bowlerId: bowler.Id, totalTournaments: count, eligibleTournaments: 1));
+                    seasonId: _season.Id, bowlerId: bowler.Id, eligibleTournaments: 1, totalTournaments: count));
             }
         }
 
