@@ -14,4 +14,6 @@ internal sealed record ReplaceRecoveryCodesCommand
     public required bool IsRecoveryCode { get; init; }
 
     public required IReadOnlyCollection<string> CallerAuthenticationMethods { get; init; }
+
+    public DateTimeOffset? CallerCodeAcceptedAt { get; init; }
 }

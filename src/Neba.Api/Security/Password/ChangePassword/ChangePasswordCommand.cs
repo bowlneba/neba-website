@@ -12,4 +12,6 @@ internal sealed record ChangePasswordCommand
     public required string NewPassword { get; init; }
 
     public required IReadOnlyCollection<string> CallerAuthenticationMethods { get; init; }
+
+    public DateTimeOffset? CallerCodeAcceptedAt { get; init; }
 }

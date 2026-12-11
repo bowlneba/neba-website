@@ -145,4 +145,30 @@ public sealed class CallerClaimsExtensionsTests
         // Assert
         result.ShouldNotBeNull().ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "CallerCodeAcceptedAt reads the two_factor_at claim")]
+    public void CallerCodeAcceptedAt_ShouldReadTheClaim()
+    {
+        // Arrange
+        var principal = CreatePrincipal(new Claim(AuthenticationMethods.CodeAcceptedAtClaimType, "1765454400"));
+
+        // Act
+        var result = principal.CallerCodeAcceptedAt();
+
+        // Assert
+        result.ShouldBe(DateTimeOffset.FromUnixTimeSeconds(1765454400));
+    }
+
+    [Fact(DisplayName = "CallerCodeAcceptedAt returns null when the caller has no two_factor_at claim")]
+    public void CallerCodeAcceptedAt_ShouldReturnNull_WhenNoClaim()
+    {
+        // Arrange
+        var principal = CreatePrincipal();
+
+        // Act
+        var result = principal.CallerCodeAcceptedAt();
+
+        // Assert
+        result.ShouldBeNull();
+    }
 }

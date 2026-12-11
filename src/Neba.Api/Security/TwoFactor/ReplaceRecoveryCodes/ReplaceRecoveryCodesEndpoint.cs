@@ -49,7 +49,8 @@ internal sealed class ReplaceRecoveryCodesEndpoint(Messaging.ICommandHandler<Rep
             Password = req.Proof.Password,
             Code = req.Proof.Code,
             IsRecoveryCode = req.Proof.IsRecoveryCode,
-            CallerAuthenticationMethods = User.CallerAuthenticationMethods()
+            CallerAuthenticationMethods = User.CallerAuthenticationMethods(),
+            CallerCodeAcceptedAt = User.CallerCodeAcceptedAt()
         };
 
         var result = await commandHandler.HandleAsync(command, ct);

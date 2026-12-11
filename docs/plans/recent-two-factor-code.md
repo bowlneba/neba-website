@@ -74,7 +74,7 @@ Issue #328. An action behind the two-factor gate needs a code entered in the las
 - [x] 4. Write the time of the last code into the access token
 - [x] 5. Copy the time of the last code on refresh
 - [x] 6. Record the time at two-factor sign-in
-- [ ] 7. Keep the time on password change and new recovery codes
+- [x] 7. Keep the time on password change and new recovery codes
 - [ ] 8. Require a code from the last 15 minutes at the two-factor gate
 - [ ] 9. Answer a stale code with its own problem code
 - [ ] 10. Add an endpoint that takes a two-factor code and starts a recent session
