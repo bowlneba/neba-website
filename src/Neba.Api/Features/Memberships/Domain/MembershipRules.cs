@@ -11,7 +11,7 @@ namespace Neba.Api.Features.Memberships.Domain;
 /// </summary>
 internal static class MembershipRules
 {
-    private const int YearlyRolloverMonth = 11;
+    internal const int YearlyRolloverMonth = 11;
 
     extension(MembershipType type)
     {

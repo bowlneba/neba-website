@@ -2743,6 +2743,26 @@ Not the Vincent Hall Memorial Series (formerly the Paul Forry Memorial Cup). Cup
 
 ---
 
+### Membership Year
+
+**Definition**: The calendar year a yearly membership ends in. A yearly membership bought on or after Nov 1 belongs to the next year. The tournaments that count for a membership year are those of the Season that ends in it or, if none does, the Season that covers it. Dates are Eastern.
+
+**In Code**: `MembershipYear`, `MembershipSeason`
+
+---
+
+### Not Renewed
+
+**Definition**: A bowler who held a yearly membership last Membership Year, holds none this year, and bowled 3 or more tournaments in last year's Season. Deceased bowlers are left out.
+
+---
+
+### First Season
+
+**Definition**: A bowler who holds a New Member membership for the Membership Year.
+
+---
+
 ## Security
 
 ### Application User
