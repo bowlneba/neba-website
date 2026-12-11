@@ -13,42 +13,51 @@ internal sealed class ListNonRenewalsQueryHandler(MembershipYearReader reader, A
     public async Task<PagedResult<NonRenewalDto>> HandleAsync(
         ListNonRenewalsQuery query, CancellationToken cancellationToken)
     {
-        var tournaments = await reader.ReadTournamentCountsAsync(query.Year - 1, cancellationToken);
-        if (tournaments is null)
+        if (await reader.ReadSeasonIdAsync(query.Year - 1, cancellationToken) is not { } seasonId)
         {
             return new PagedResult<NonRenewalDto>([], 0);
         }
 
-        var rows = await reader.ReadAsync(
-            MembershipYearReader.YearlyTypes, query.Year - 1, query.Year, cancellationToken);
-        var renewed = rows.Where(row => row.Year == query.Year).Select(row => row.BowlerId).ToHashSet();
+        var types = MembershipYearReader.YearlyTypes;
+        var priorFrom = new DateOnly(query.Year - 1, 1, 1);
+        var priorThrough = new DateOnly(query.Year - 1, 12, 31);
+        var yearStart = new DateOnly(query.Year, 1, 1);
+        var yearEnd = new DateOnly(query.Year, 12, 31);
 
-        var candidates = rows
-            .Where(row => row.Year == query.Year - 1)
-            .Select(row => row.BowlerId)
-            .Distinct()
-            .Where(id => !renewed.Contains(id) && tournaments.GetValueOrDefault(id) >= MinimumTournaments)
-            .ToArray();
+        // Filtered, sorted and paged in the database.
+        var candidates =
+            from bowler in appDbContext.Bowlers.AsNoTracking()
+            join stats in appDbContext.BowlerSeasonStats.AsNoTracking() on bowler.Id equals stats.BowlerId
+            where stats.SeasonId == seasonId
+                && stats.TotalTournaments >= MinimumTournaments
+                && !bowler.IsDeceased
+                && bowler.Memberships.Any(membership =>
+                    types.Contains(membership.Type) && membership.EndDate >= priorFrom && membership.EndDate <= priorThrough)
+                && !bowler.Memberships.Any(membership =>
+                    types.Contains(membership.Type) && membership.EndDate >= yearStart && membership.EndDate <= yearEnd)
+            select new { bowler.Id, bowler.Name, stats.TotalTournaments };
 
-        var bowlers = await appDbContext.Bowlers.AsNoTracking()
-            .Where(bowler => candidates.Contains(bowler.Id) && !bowler.IsDeceased)
-            .Select(bowler => new { bowler.Id, bowler.Name })
-            .ToListAsync(cancellationToken);
+        var total = await candidates.CountAsync(cancellationToken);
 
-        var items = bowlers
-            .OrderByDescending(bowler => tournaments[bowler.Id])
-            .ThenBy(bowler => bowler.Name.LastName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(bowler => bowler.Name.FirstName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(bowler => bowler.Id.Value.ToString(), StringComparer.Ordinal)
+        // EF translates only ToLower() to SQL lower(); the database, not the app culture, folds the case.
+#pragma warning disable CA1304, CA1311, CA1862
+        var page = await candidates
+            .OrderByDescending(row => row.TotalTournaments)
+            .ThenBy(row => row.Name.LastName.ToLower())
+            .ThenBy(row => row.Name.FirstName.ToLower())
+            .ThenBy(row => row.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(bowler => new NonRenewalDto
-            {
-                BowlerId = bowler.Id,
-                Name = bowler.Name,
-                Tournaments = tournaments[bowler.Id]
-            });
+            .ToListAsync(cancellationToken);
+#pragma warning restore CA1304, CA1311, CA1862
 
-        return new PagedResult<NonRenewalDto>([.. items], bowlers.Count);
+        return new PagedResult<NonRenewalDto>(
+            [.. page.Select(row => new NonRenewalDto
+            {
+                BowlerId = row.Id,
+                Name = row.Name,
+                Tournaments = row.TotalTournaments
+            })],
+            total);
     }
 }

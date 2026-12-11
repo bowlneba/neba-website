@@ -72,8 +72,7 @@ internal sealed class MembershipYearReader(AppDbContext appDbContext)
     public async Task<IReadOnlyDictionary<BowlerId, int>?> ReadTournamentCountsAsync(
         int year, CancellationToken cancellationToken)
     {
-        var seasons = await ReadSeasonsAsync(cancellationToken);
-        if (MembershipSeason.For(seasons, year) is not { } seasonId)
+        if (await ReadSeasonIdAsync(year, cancellationToken) is not { } seasonId)
         {
             return null;
         }
@@ -85,6 +84,10 @@ internal sealed class MembershipYearReader(AppDbContext appDbContext)
 
         return counts.Count == 0 ? null : counts;
     }
+
+    /// <summary>The season a membership year maps to, or null when the year has none.</summary>
+    public async Task<SeasonId?> ReadSeasonIdAsync(int year, CancellationToken cancellationToken)
+        => MembershipSeason.For(await ReadSeasonsAsync(cancellationToken), year);
 
     private async Task<IReadOnlyCollection<(SeasonId Id, DateOnly StartDate, DateOnly EndDate)>> ReadSeasonsAsync(
         CancellationToken cancellationToken)
