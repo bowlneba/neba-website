@@ -109,9 +109,6 @@ These stay in the skill because they are not layer work: `npm audit` (step 2), t
 **Test quality (when the diff changes tests)**
 - If the `dotnet-test` plugin is installed, apply its `test-anti-patterns` and `assertion-quality` skills to the changed test files. Report findings under **⚠️ Should Fix** or **💡 Suggestions**. Ignore any MSTest-specific advice (this repo uses xUnit v3 and Shouldly) and any advice that conflicts with the Testing Requirements in CLAUDE.md. If the plugin is not installed, skip this check.
 
-**Test quality (when the diff changes tests)**
-- If the `dotnet-test` plugin is installed, apply its `test-anti-patterns` and `assertion-quality` skills to the changed test files. Report findings under **⚠️ Should Fix** or **💡 Suggestions**. Ignore any MSTest-specific advice (this repo uses xUnit v3 and Shouldly) and any advice that conflicts with the Testing Requirements in CLAUDE.md. If the plugin is not installed, skip this check.
-
 **README**
 - [ ] `README.md`'s Project Structure reflects any new/removed top-level `Features/{Feature}` folders, projects, or render-mode changes
 - [ ] `README.md`'s Technology Stack reflects any new/removed package that changes what's user-visible (new datastore, new client library, new background job engine, etc.) — not every `Directory.Packages.props` bump, just ones that change the stack story
