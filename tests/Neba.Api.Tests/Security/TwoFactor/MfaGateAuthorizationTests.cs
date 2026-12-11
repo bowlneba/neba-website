@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using System.Security.Claims;
 
 using Microsoft.Extensions.Time.Testing;
@@ -28,6 +29,10 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
         => await _host.StopAsync();
 
     private async Task<HttpStatusCode> GetStatusAsync(string? token)
+        => (await GetAsync(token)).Status;
+
+    // The problem code a 403 carries, or null when the body has none.
+    private async Task<(HttpStatusCode Status, string? ProblemCode)> GetAsync(string? token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, GatedUri);
 
@@ -37,8 +42,16 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
         }
 
         using var response = await _host.Client.SendAsync(request, TestContext.Current.CancellationToken);
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        string? code = null;
 
-        return response.StatusCode;
+        if (content.Length > 0 && response.Content.Headers.ContentType?.MediaType?.Contains("json", StringComparison.Ordinal) == true)
+        {
+            using var document = JsonDocument.Parse(content);
+            code = document.RootElement.TryGetProperty("code", out var property) ? property.GetString() : null;
+        }
+
+        return (response.StatusCode, code);
     }
 
     [Fact(DisplayName = "The gate should answer 401 without a token")]
@@ -96,6 +109,71 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
 
         // Assert
         status.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact(DisplayName = "The gate should answer a stale code with 403 and the recent-code problem code")]
+    public async Task Gate_ShouldReturnTheProblemCode_WhenTheCodeIsStale()
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddMinutes(-16));
+
+        // Act
+        var (status, code) = await GetAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Forbidden);
+        code.ShouldBe(AuthenticationMethods.RecentCodeRequiredProblemCode);
+    }
+
+    [Fact(DisplayName = "The gate should answer a missing code time with 403 and the recent-code problem code")]
+    public async Task Gate_ShouldReturnTheProblemCode_WhenThereIsNoCodeTime()
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.TwoFactor);
+
+        // Act
+        var (status, code) = await GetAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Forbidden);
+        code.ShouldBe(AuthenticationMethods.RecentCodeRequiredProblemCode);
+    }
+
+    [Fact(DisplayName = "The gate should answer a password-only session that holds the permission with the problem code")]
+    public async Task Gate_ShouldReturnTheProblemCode_WhenTheSessionIsPasswordOnly()
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.PasswordOnly);
+
+        // Act
+        var (status, code) = await GetAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Forbidden);
+        code.ShouldBe(AuthenticationMethods.RecentCodeRequiredProblemCode);
+    }
+
+    [Fact(DisplayName = "The gate should give a caller without the permission a plain 403 with no problem code, even with a stale code")]
+    public async Task Gate_ShouldGiveNoProblemCode_WhenThePermissionIsMissing()
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddMinutes(-16));
+
+        // Act
+        var (status, code) = await GetAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Forbidden);
+        code.ShouldBeNull();
     }
 
     [Theory(DisplayName = "The gate should accept a code from 14 or 15 minutes ago and refuse one from 16")]

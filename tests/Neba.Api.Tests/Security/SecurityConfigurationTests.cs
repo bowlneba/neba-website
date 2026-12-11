@@ -98,6 +98,8 @@ public sealed class SecurityConfigurationTests(SecurityDbContextFixture fixture)
             && sd.ImplementationType == typeof(RecentTwoFactorCodeAuthorizationHandler));
         builder.Services.ShouldNotContain(sd => sd.ServiceType == typeof(IAuthorizationHandler)
             && sd.ImplementationType == typeof(MfaAuthorizationHandler));
+        builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IAuthorizationMiddlewareResultHandler)
+            && sd.ImplementationType == typeof(RecentTwoFactorCodeAuthorizationResultHandler));
     }
 
     [Fact(DisplayName = "AddSecurity should register JwtSettings and IJwtTokenService")]
