@@ -93,7 +93,8 @@ Dated 2026-12-11. The ticket's business rules apply as written; these add to the
 - **Sidebar group:** `Bowlers` (answers the ticket's open question Q1). If more membership work arrives, a Membership
   group may follow and `Bowlers` may be renamed. Do not do that now.
 - **Season for a membership year:** the season that ends in that year; if none does, the season that covers it. Only 2020
-  (inside the combined 2020-2021 season) needs the second rule. Season dates in the real database were **not checked**.
+  (inside the combined 2020-2021 season) needs the second rule. The season dates were checked on 2026-12-11 and match: one season per year
+  (1 January to 31 December) from 1963 to 2027, plus the combined 2020-2021 season.
 - **Screens:** the dashboard at `/management/membership` and a paged list at `/management/membership/not-renewed`. The
   dashboard shows the top **5** not renewed and an "All N" link.
 - **Chart:** reuse Blazor-ApexCharts (`Stats/PointsRaceChart.razor` uses it). Do not port the mockup's SVG.
