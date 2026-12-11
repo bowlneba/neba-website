@@ -16,6 +16,7 @@ using Neba.Api.Contracts.Security.SetPasswordFromToken;
 using Neba.Api.Contracts.Security.SignInWithTwoFactor;
 using Neba.Api.Contracts.Security.StartTwoFactorSetup;
 using Neba.Api.Contracts.Security.TurnOffTwoFactor;
+using Neba.Api.Contracts.Security.VerifyTwoFactorCode;
 using Neba.Api.Contracts.Security.UpdateUser;
 
 using Refit;
@@ -44,6 +45,10 @@ public interface ISecurityApi
     /// <summary>Turns two-factor sign-in on and returns recovery codes and a new token pair.</summary>
     [Put("/security/me/two-factor")]
     Task<IApiResponse<ConfirmTwoFactorSetupResponse>> ConfirmTwoFactorSetupAsync([Body] ConfirmTwoFactorSetupRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes a two-factor code and returns a new token pair that counts as a recent code.</summary>
+    [Post("/security/me/two-factor/verifications")]
+    Task<IApiResponse<VerifyTwoFactorCodeResponse>> VerifyTwoFactorCodeAsync([Body] VerifyTwoFactorCodeRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Replaces the current user's recovery codes and returns a new token pair.</summary>
     [Post("/security/me/two-factor/recovery-codes")]

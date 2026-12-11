@@ -25,6 +25,7 @@ internal static class SecurityMetrics
     internal const string TurnedOffAction = "turned_off";
     internal const string CodesReplacedAction = "codes_replaced";
     internal const string ResetAction = "reset";
+    internal const string CodeVerifiedAction = "code_verified";
 
     private static readonly Meter Meter = new(MeterName);
 

@@ -16,6 +16,7 @@ internal static class RateLimitingConfiguration
     internal const string PasswordRecoveryPolicy = "password-recovery";
     internal const string BowlerSearchPolicy = "bowler-search";
     internal const string TwoFactorSignInPolicy = "two-factor-sign-in";
+    internal const string RecentTwoFactorCodePolicy = "recent-two-factor-code";
 
     private const string UnknownIp = "unknown";
 
@@ -46,6 +47,8 @@ internal static class RateLimitingConfiguration
             // A code is six digits, so the second sign-in step gets its own tight limit on top of account lockout.
             var twoFactorSignInPermitLimit = config.GetPositiveInt("TwoFactorSignInPermitLimit", 10);
             var twoFactorSignInWindowSeconds = config.GetPositiveInt("TwoFactorSignInWindowSeconds", 300);
+            var recentTwoFactorCodePermitLimit = config.GetPositiveInt("RecentTwoFactorCodePermitLimit", 10);
+            var recentTwoFactorCodeWindowSeconds = config.GetPositiveInt("RecentTwoFactorCodeWindowSeconds", 300);
 
             // Trust X-Forwarded-For only from RFC 1918 private networks (Azure load balancers
             // and Container Apps infrastructure). RemoteIpAddress is rewritten by
@@ -115,6 +118,24 @@ internal static class RateLimitingConfiguration
                             Window = TimeSpan.FromSeconds(twoFactorSignInWindowSeconds),
                             QueueLimit = 0,
                         });
+                });
+
+                options.AddPolicy(RecentTwoFactorCodePolicy, context =>
+                {
+                    // The caller is signed in, so one office address does not share a bucket.
+                    var userId = context.User.Identity?.IsAuthenticated == true
+                        ? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                        : null;
+                    var key = userId is not null
+                        ? $"recent-two-factor-code:user:{userId}"
+                        : $"recent-two-factor-code:{context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp}";
+
+                    return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = recentTwoFactorCodePermitLimit,
+                        Window = TimeSpan.FromSeconds(recentTwoFactorCodeWindowSeconds),
+                        QueueLimit = 0,
+                    });
                 });
 
                 options.AddPolicy(BowlerSearchPolicy, context =>

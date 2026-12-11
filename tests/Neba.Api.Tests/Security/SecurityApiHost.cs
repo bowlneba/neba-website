@@ -35,6 +35,7 @@ using Neba.Api.Security.TwoFactor.ResetTwoFactor;
 using Neba.Api.Security.TwoFactor.SignInWithTwoFactor;
 using Neba.Api.Security.TwoFactor.StartTwoFactorSetup;
 using Neba.Api.Security.TwoFactor.TurnOffTwoFactor;
+using Neba.Api.Security.TwoFactor.VerifyTwoFactorCode;
 using Neba.Api.Security.UpdateUser;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Infrastructure;
@@ -75,6 +76,8 @@ internal sealed class SecurityApiHost
         typeof(ConfirmTwoFactorSetupRequestValidator),
         typeof(ReplaceRecoveryCodesEndpoint),
         typeof(ReplaceRecoveryCodesRequestValidator),
+        typeof(VerifyTwoFactorCodeEndpoint),
+        typeof(VerifyTwoFactorCodeRequestValidator),
         typeof(TurnOffTwoFactorEndpoint),
         typeof(TurnOffTwoFactorRequestValidator),
         typeof(ResetTwoFactorEndpoint),
@@ -137,6 +140,7 @@ internal sealed class SecurityApiHost
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<StartTwoFactorSetupCommand, TwoFactorSetupDto>, StartTwoFactorSetupCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<ConfirmTwoFactorSetupCommand, ConfirmTwoFactorSetupDto>, ConfirmTwoFactorSetupCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<ReplaceRecoveryCodesCommand, ReplaceRecoveryCodesDto>, ReplaceRecoveryCodesCommandHandler>();
+        builder.Services.AddScoped<NebaMessaging.ICommandHandler<VerifyTwoFactorCodeCommand, VerifyTwoFactorCodeDto>, VerifyTwoFactorCodeCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<TurnOffTwoFactorCommand, TurnOffTwoFactorDto>, TurnOffTwoFactorCommandHandler>();
         builder.Services.AddScoped<NebaMessaging.ICommandHandler<ResetTwoFactorCommand, Deleted>, ResetTwoFactorCommandHandler>();
 
