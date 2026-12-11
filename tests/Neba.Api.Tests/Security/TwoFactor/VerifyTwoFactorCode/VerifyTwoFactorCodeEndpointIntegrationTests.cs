@@ -155,6 +155,26 @@ public sealed class VerifyTwoFactorCodeEndpointIntegrationTests(SecurityDbContex
         other.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
     }
 
+    [Fact(DisplayName = "POST me/two-factor/verifications should answer 429 per address for a signed-in caller with no user claim once the limit is used up")]
+    public async Task Verify_ShouldReturn429_PerAddress_WhenTheTokenHasNoUser()
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(omitUserId: true);
+        var request = VerifyTwoFactorCodeRequestFactory.Create();
+        var statuses = new List<HttpStatusCode>();
+
+        // Act
+        for (var attempt = 0; attempt <= PermitLimit; attempt++)
+        {
+            using var response = await PostAsync(token, request);
+            statuses.Add(response.StatusCode);
+        }
+
+        // Assert
+        statuses.Take(PermitLimit).ShouldAllBe(s => s != HttpStatusCode.TooManyRequests);
+        statuses[^1].ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
     [Fact(DisplayName = "POST me/two-factor/verifications should answer 400 naming a missing code")]
     public async Task Verify_ShouldReturn400_WhenTheCodeIsMissing()
     {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Mime;
 using System.Security.Claims;
@@ -124,7 +125,8 @@ internal static class RateLimitingConfiguration
                 {
                     // The caller is signed in, so one office address does not share a bucket.
                     var userId = context.User.Identity?.IsAuthenticated == true
-                        ? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                        ? context.User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                            ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
                         : null;
                     var key = userId is not null
                         ? $"recent-two-factor-code:user:{userId}"
