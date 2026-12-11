@@ -78,7 +78,7 @@ Issue #328. An action behind the two-factor gate needs a code entered in the las
 - [x] 8. Require a code from the last 15 minutes at the two-factor gate
 - [x] 9. Answer a stale code with its own problem code
 - [x] 10. Add an endpoint that takes a two-factor code and starts a recent session
-- [ ] 11. Document the 15-minute rule in the two-factor policy doc
+- [x] 11. Document the 15-minute rule in the two-factor policy doc
 - [ ] 12. Read the recent-code refusal and the 429 in the API client
 - [ ] 13. Share the two-factor code field between the proof form and a prompt
 - [ ] 14. Stop the two-factor notice reading claims
