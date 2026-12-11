@@ -71,10 +71,11 @@ function mockJwt({
   amr,
   roles,
   exp = 4102444800,
-}: { sub?: string; amr?: string[]; roles?: string[]; exp?: number } = {}): string {
+  two_factor_at,
+}: { sub?: string; amr?: string[]; roles?: string[]; exp?: number; two_factor_at?: number } = {}): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   // JSON.stringify leaves out the claims that are not given. The role claim has the long name the API writes.
-  const claims = { sub, exp, amr, 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': roles };
+  const claims = { sub, exp, amr, two_factor_at, 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': roles };
   return `${encode({ alg: 'none', typ: 'JWT' })}.${encode(claims)}.mock`;
 }
 
