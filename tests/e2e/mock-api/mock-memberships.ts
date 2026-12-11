@@ -75,9 +75,10 @@ function memberCounts(year: number, excluded: string[]) {
       : null,
     months: GROWTH.map((share, offset) => {
       const started = !isCurrent || offset < MONTHS_STARTED_IN_CURRENT_YEAR;
+      const growth = isCurrent ? share : PAST_GROWTH[offset];
       return {
         monthEnd: monthEnd(year, offset),
-        count: hasData && started ? Math.round(total * (isCurrent ? share : PAST_GROWTH[offset])) : null,
+        count: hasData && started ? Math.round(total * growth) : null,
         priorCount: hasPrior ? Math.round(priorFinal * PAST_GROWTH[offset]) : null,
       };
     }),
