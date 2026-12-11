@@ -1,6 +1,6 @@
 ---
-name: create-pr
-description: Create the GitHub pull request for the current branch with gh. Does what write-pr does (title, pr-description.md, labels), then creates the PR as ready for review, assigned to the signed-in gh user. Asks for the base branch and an optional milestone if not given. Not for reviewing code (pull-request-prep) or a hotfix (hotfix). Usage: /create-pr [base-branch] [milestone]
+name: create-pull-request
+description: Create the GitHub pull request for the current branch with gh. Does what write-pr does (title, pr-description.md, labels), then creates the PR as ready for review, assigned to the signed-in gh user, then checks the branch's issue is linked. Asks for the base branch and an optional milestone if not given. Not for reviewing code (pull-request-prep) or a hotfix (hotfix). Usage: /create-pull-request [base-branch] [milestone]
 ---
 
 Write the PR title and description as `/write-pr` does, then create the PR with `gh`.
@@ -9,7 +9,7 @@ Write the PR title and description as `/write-pr` does, then create the PR with 
 
 ### 1. Get the base branch
 
-Take the base from the argument (`/create-pr <base>`). If none, ask which branch to merge into. Never default to `main`. Use the base wherever `/write-pr` says `main`.
+Take the base from the argument (`/create-pull-request <base>`). If none, ask which branch to merge into. Never default to `main`. Use the base wherever `/write-pr` says `main`.
 
 ### 2. Check the state
 
@@ -45,7 +45,7 @@ On a no, drop those labels from the PR. Existing labels need no confirmation her
 
 ### 5. Pick a milestone
 
-Take the milestone from the argument or the owner's message if given (`/create-pr <base> <milestone>`). If none, list the open ones and ask which to use, and say none is fine:
+Take the milestone from the argument or the owner's message if given (`/create-pull-request <base> <milestone>`). If none, list the open ones and ask which to use, and say none is fine:
 
 ```
 gh api repos/{owner}/{repo}/milestones --jq '.[].title'
@@ -77,8 +77,21 @@ gh pr create --base <base> --title "<title>" --body-file pr-description.md --ass
 - Pass `--milestone` only if the owner chose one.
 - Use `--body-file`, so the body is exactly `pr-description.md`.
 
-### 8. Clean up and reply
+### 8. Check the issue link
+
+If the branch name starts with digits and a hyphen (`304-feature-...`), those digits are the issue number. Skip this
+step otherwise. After the PR exists, run:
+
+```
+gh pr view <number> --json closingIssuesReferences --jq '.closingIssuesReferences[].number'
+```
+
+If the output has the issue number, GitHub has linked it (it does this for a branch created from the issue). If not,
+warn the owner that the PR is not linked to issue #<n> and ask them to link it under the PR's Development section.
+Do not comment on the issue, edit the PR body or add `Closes #<n>`.
+
+### 9. Clean up and reply
 
 Once `gh` prints the PR link, delete `pr-description.md`. If creation failed, keep the file and show the error.
 
-Reply with the PR link, the title, the base, the labels applied, and the milestone.
+Reply with the PR link, the title, the base, the labels applied, the milestone, and whether the issue is linked.
