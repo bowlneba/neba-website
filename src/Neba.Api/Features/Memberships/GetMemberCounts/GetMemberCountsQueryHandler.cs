@@ -35,7 +35,7 @@ internal sealed class GetMemberCountsQueryHandler(
             {
                 MonthEnd = month.AddMonths(1).AddDays(-1),
                 Count = current.Count == 0 ? null : MembershipYear.CountByMonth(current.Values, month, today),
-                PriorCount = prior.Count == 0 ? null : MembershipYear.CountByMonth(prior.Values, month.AddYears(-1), today)
+                PriorCount = prior.Count == 0 ? null : MembershipYear.CountByMonth(prior.Values, month.AddYears(-1), today.AddYears(-1))
             })],
             States = current.Count == 0 ? [] : await CountStatesAsync(types, query.Year, asOf, cancellationToken)
         };
