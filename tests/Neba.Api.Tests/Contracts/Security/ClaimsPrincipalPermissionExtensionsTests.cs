@@ -120,4 +120,38 @@ public sealed class ClaimsPrincipalPermissionExtensionsTests
         // Assert
         result.ShouldBe(expected);
     }
+
+    [Fact(DisplayName = "TwoFactorCodeAcceptedAt should read the claim as Unix seconds")]
+    public void TwoFactorCodeAcceptedAt_ShouldReadUnixSeconds()
+    {
+        // Arrange
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(AuthenticationMethods.CodeAcceptedAtClaimType, "1765454400")]));
+
+        // Act
+        var result = user.TwoFactorCodeAcceptedAt;
+
+        // Assert
+        result.ShouldBe(DateTimeOffset.FromUnixTimeSeconds(1765454400));
+    }
+
+    [Theory(DisplayName = "TwoFactorCodeAcceptedAt should be null when the claim is missing or unreadable")]
+    [InlineData(null, TestDisplayName = "Missing")]
+    [InlineData("", TestDisplayName = "Empty")]
+    [InlineData("soon", TestDisplayName = "Not a number")]
+    [InlineData("-1", TestDisplayName = "Negative")]
+    [InlineData("253402300800", TestDisplayName = "Past year 9999")]
+    [InlineData("99999999999999999999", TestDisplayName = "Overflow")]
+    public void TwoFactorCodeAcceptedAt_ShouldBeNull_WhenClaimIsNotAUsableTime(string? value)
+    {
+        // Arrange
+        var claims = value is null ? [] : new[] { new Claim(AuthenticationMethods.CodeAcceptedAtClaimType, value) };
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims));
+
+        // Act
+        var result = user.TwoFactorCodeAcceptedAt;
+
+        // Assert
+        result.ShouldBeNull();
+    }
 }

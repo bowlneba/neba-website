@@ -22,6 +22,15 @@ public static class AuthenticationMethods
     /// <summary>The user signed in with two factors.</summary>
     public const string MultiFactor = "mfa";
 
+    /// <summary>The claim type holding when the session last accepted a code, in Unix seconds.</summary>
+    public const string CodeAcceptedAtClaimType = "two_factor_at";
+
+    /// <summary>
+    /// The problem code of a 403 that a fresh two-factor code would fix. The caller holds the permission and the
+    /// session has no code, or one that is too old.
+    /// </summary>
+    public const string RecentCodeRequiredProblemCode = "Security.RecentTwoFactorCodeRequired";
+
     /// <summary>The methods of a session that signed in with a password only.</summary>
     public static IReadOnlyList<string> PasswordOnly { get; } = [Password];
 
