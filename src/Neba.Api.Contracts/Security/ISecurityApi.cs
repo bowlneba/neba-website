@@ -16,8 +16,8 @@ using Neba.Api.Contracts.Security.SetPasswordFromToken;
 using Neba.Api.Contracts.Security.SignInWithTwoFactor;
 using Neba.Api.Contracts.Security.StartTwoFactorSetup;
 using Neba.Api.Contracts.Security.TurnOffTwoFactor;
-using Neba.Api.Contracts.Security.VerifyTwoFactorCode;
 using Neba.Api.Contracts.Security.UpdateUser;
+using Neba.Api.Contracts.Security.VerifyTwoFactorCode;
 
 using Refit;
 
