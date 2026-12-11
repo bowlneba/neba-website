@@ -305,13 +305,7 @@ internal sealed class ApiExecutor(
         return Error.Failure($"{apiName}.{operationName}.Exception", detail ?? ex.Message);
     }
 
-    /// <summary>
-    /// Pulls a human-readable message, and the named errors, out of the API's RFC 9457 <c>ProblemDetails</c> body
-    /// (<c>{ "detail": ..., "errors": [{ "name": ..., "reason": "..." }] }</c> - FastEndpoints'
-    /// <c>ErrOpts.UseProblemDetails()</c>). The message prefers the flattened validation/conflict reasons over the
-    /// generic "detail" text. Returns a null message on anything that doesn't parse, so callers can fall back to a
-    /// generic message instead of showing raw JSON.
-    /// </summary>
+    /// <summary>Reads the machine-readable problem code from an API error body, or null when there is none.</summary>
     private string? ReadProblemCode(string? content)
     {
         if (string.IsNullOrWhiteSpace(content))
@@ -330,6 +324,13 @@ internal sealed class ApiExecutor(
         }
     }
 
+    /// <summary>
+    /// Pulls a human-readable message, and the named errors, out of the API's RFC 9457 <c>ProblemDetails</c> body
+    /// (<c>{ "detail": ..., "errors": [{ "name": ..., "reason": "..." }] }</c> - FastEndpoints'
+    /// <c>ErrOpts.UseProblemDetails()</c>). The message prefers the flattened validation/conflict reasons over the
+    /// generic "detail" text. Returns a null message on anything that doesn't parse, so callers can fall back to a
+    /// generic message instead of showing raw JSON.
+    /// </summary>
     private (string? Detail, IReadOnlyList<ApiFieldError> FieldErrors) TryExtractErrorDetail(string? content)
     {
         if (string.IsNullOrWhiteSpace(content))
