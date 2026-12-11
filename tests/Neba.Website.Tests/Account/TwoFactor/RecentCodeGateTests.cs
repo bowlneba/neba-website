@@ -544,4 +544,31 @@ public sealed class RecentCodeGateTests : IDisposable
         result.Value.ShouldBe(Filed);
         _host.TokenCache.AccessToken.ShouldBe("new-access");
     }
+
+    [Fact(DisplayName = "RunAsync should close the prompt and return the first refusal when the second run throws")]
+    public async Task RunAsync_ShouldReturnTheFirstRefusal_WhenTheSecondRunThrows()
+    {
+        // Arrange
+        SetUpStatus(GetTwoFactorStatusResponseFactory.Create());
+        SetUpVerify(Accepted());
+        SetUpCookie();
+        var cut = Render();
+        var calls = 0;
+        Task<ErrorOr<string>> ThrowsOnSecondRun(CancellationToken _)
+            => ++calls == 1
+                ? Task.FromResult<ErrorOr<string>>(Refusal)
+                : throw new InvalidOperationException("The action failed.");
+
+        // Act
+        var run = StartAsync(cut, ThrowsOnSecondRun);
+        await WaitForCodeFormAsync(cut);
+        Type(cut, "123456");
+        await Should.ThrowAsync<InvalidOperationException>(() => SubmitAsync(cut));
+        var result = await run;
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.FirstError.IsRecentCodeRequired.ShouldBeTrue();
+        cut.FindAll("#two-factor-code").ShouldBeEmpty();
+    }
 }

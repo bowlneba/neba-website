@@ -220,18 +220,32 @@
 
         var response = result.Value;
 
-        // The API revoked the old refresh token, so this circuit and its cookie switch to the new pair now. An
-        // unsaved cookie is not fatal: the circuit works, and the cookie is rewritten on the next refresh.
-        var saved = await SessionReplacement.ReplaceAsync(
-            new SessionTokens(response.UserId, response.Email, response.AccessToken, response.RefreshToken));
+        bool answered;
 
-        if (!saved)
+        try
         {
-            Logger.LogSessionNotSaved();
-        }
+            // The API revoked the old refresh token, so this circuit and its cookie switch to the new pair now. An
+            // unsaved cookie is not fatal: the circuit works, and the cookie is rewritten on the next refresh.
+            var saved = await SessionReplacement.ReplaceAsync(
+                new SessionTokens(response.UserId, response.Email, response.AccessToken, response.RefreshToken));
 
-        // Not cancellable: the old pair is already dead, and the action is the reason the person typed a code.
-        var answered = await _runAgain!(CancellationToken.None);
+            if (!saved)
+            {
+                Logger.LogSessionNotSaved();
+            }
+
+            // Not cancellable: the old pair is already dead, and the action is the reason the person typed a code.
+            answered = await _runAgain!(CancellationToken.None);
+        }
+        catch
+        {
+            // Close the prompt and hand the caller its first refusal, so neither the modal nor RunAsync hangs.
+            _isBusy = false;
+            var giveUp = _giveUp;
+            Close();
+            giveUp?.Invoke();
+            throw;
+        }
 
         _isBusy = false;
 
