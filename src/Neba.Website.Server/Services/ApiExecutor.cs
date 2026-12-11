@@ -8,6 +8,7 @@ using ErrorOr;
 
 using Microsoft.AspNetCore.Components;
 
+using Neba.Api.Contracts.Security;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Telemetry.Metrics;
 
@@ -224,6 +225,23 @@ internal sealed class ApiExecutor(
                 "Your session has expired. Please log in again.");
         }
 
+        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            return Error.Failure(
+                $"{apiName}.{operationName}.TooManyRequests",
+                "Too many tries. Wait a few minutes and try again.");
+        }
+
+        // A 403 a fresh two-factor code would fix. Every other 403 falls through to the generic handling below.
+        if (response.StatusCode == HttpStatusCode.Forbidden
+            && response.HasResponseError(out var forbidden)
+            && ReadProblemCode(forbidden.Content) == AuthenticationMethods.RecentCodeRequiredProblemCode)
+        {
+            return Error.Forbidden(
+                AuthenticationMethods.RecentCodeRequiredProblemCode,
+                TryExtractErrorDetail(forbidden.Content).Detail ?? "This action needs a recent two-factor code.");
+        }
+
         // 4xx: the server has already produced a human-readable reason (validation failure,
         // conflict, etc.) - surface it instead of a bare status code. 5xx stays generic so we
         // never leak internal details to the user.
@@ -294,6 +312,24 @@ internal sealed class ApiExecutor(
     /// generic "detail" text. Returns a null message on anything that doesn't parse, so callers can fall back to a
     /// generic message instead of showing raw JSON.
     /// </summary>
+    private string? ReadProblemCode(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<ProblemDetailsPayload>(content, JsonSerializerOptions.Web)?.Code;
+        }
+        catch (JsonException ex)
+        {
+            logger.LogErrorDetailUnparseable(ex);
+            return null;
+        }
+    }
+
     private (string? Detail, IReadOnlyList<ApiFieldError> FieldErrors) TryExtractErrorDetail(string? content)
     {
         if (string.IsNullOrWhiteSpace(content))
@@ -330,6 +366,8 @@ internal sealed class ApiExecutor(
     private sealed class ProblemDetailsPayload
     {
         public string Detail { get; init; } = string.Empty;
+
+        public string? Code { get; init; }
 
         public List<ProblemDetailsError> Errors { get; init; } = [];
     }

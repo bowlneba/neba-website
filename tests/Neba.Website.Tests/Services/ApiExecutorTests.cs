@@ -744,6 +744,68 @@ public sealed class ApiExecutorTests
         return result.FirstError;
     }
 
+    [Fact(DisplayName = "Should return the coded Forbidden error for a 403 carrying the recent-code problem code, and keep its detail")]
+    public async Task ExecuteAsync_ShouldReturnCodedForbidden_ForTheRecentCodeProblem()
+    {
+        // Arrange
+        const string body = "{\"status\":403,\"title\":\"Forbidden\",\"detail\":\"This action needs a recent two-factor code.\",\"code\":\"Security.RecentTwoFactorCodeRequired\"}";
+
+        // Act
+        var error = await ExecuteWithErrorBodyAsync(System.Net.HttpStatusCode.Forbidden, body);
+
+        // Assert
+        error.Type.ShouldBe(ErrorOr.ErrorType.Forbidden);
+        error.Code.ShouldBe("Security.RecentTwoFactorCodeRequired");
+        error.Description.ShouldBe("This action needs a recent two-factor code.");
+        error.IsRecentCodeRequired.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "Should give the coded Forbidden error a default message when the body has no detail")]
+    public async Task ExecuteAsync_ShouldDefaultTheDetail_ForTheRecentCodeProblem()
+    {
+        // Arrange
+        const string body = "{\"status\":403,\"code\":\"Security.RecentTwoFactorCodeRequired\"}";
+
+        // Act
+        var error = await ExecuteWithErrorBodyAsync(System.Net.HttpStatusCode.Forbidden, body);
+
+        // Assert
+        error.IsRecentCodeRequired.ShouldBeTrue();
+        error.Description.ShouldBe("This action needs a recent two-factor code.");
+    }
+
+    [Theory(DisplayName = "Should treat a 403 without the recent-code problem code as any other refusal")]
+    [InlineData("{\"status\":403,\"title\":\"Forbidden\"}", TestDisplayName = "No code")]
+    [InlineData("{\"status\":403,\"code\":\"Something.Else\"}", TestDisplayName = "Another code")]
+    [InlineData("not json", TestDisplayName = "Not JSON")]
+    [InlineData("", TestDisplayName = "Empty body")]
+    public async Task ExecuteAsync_ShouldNotOpenThePrompt_ForAnotherForbidden(string body)
+    {
+        // Arrange & Act
+        var error = await ExecuteWithErrorBodyAsync(System.Net.HttpStatusCode.Forbidden, body);
+
+        // Assert
+        error.IsRecentCodeRequired.ShouldBeFalse();
+        error.Type.ShouldNotBe(ErrorOr.ErrorType.Forbidden);
+        error.Code.ShouldBe("TestApi.Save.HttpError");
+    }
+
+    [Fact(DisplayName = "Should return a TooManyRequests failure for a 429 response")]
+    public async Task ExecuteAsync_ShouldReturnTooManyRequests_For429()
+    {
+        // Arrange
+        const string body = "{\"status\":429,\"title\":\"Too Many Requests\"}";
+
+        // Act
+        var error = await ExecuteWithErrorBodyAsync(System.Net.HttpStatusCode.TooManyRequests, body);
+
+        // Assert
+        error.Type.ShouldBe(ErrorOr.ErrorType.Failure);
+        error.Code.ShouldBe("TestApi.Save.TooManyRequests");
+        error.Description.ShouldBe("Too many tries. Wait a few minutes and try again.");
+        error.IsTooManyRequests.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "Should keep the named errors of a 422 response in the error metadata and still flatten the description")]
     public async Task ExecuteAsync_ShouldKeepNamedErrors_For422Response()
     {
