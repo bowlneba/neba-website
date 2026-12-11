@@ -131,7 +131,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, null, TimeProvider.System);
 
         // Act
         var result = await CreateHandler(scope).HandleAsync(CreateCommand(user.Id), ct);
@@ -151,7 +151,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, null, TimeProvider.System);
 
         // Act
         var result = await CreateHandler(scope).HandleAsync(CreateCommand(user.Id, "WrongPassword1"), ct);

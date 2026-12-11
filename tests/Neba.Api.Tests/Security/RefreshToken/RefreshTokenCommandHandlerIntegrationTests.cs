@@ -646,7 +646,7 @@ public sealed class RefreshTokenCommandHandlerIntegrationTests(SecurityDbContext
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         var user = await SeedUserAsync(userManager);
         await RefreshTokenStore.StoreAsync(
-            userManager, user, "two-factor-refresh-token", AuthenticationMethods.TwoFactor, timeProvider);
+            userManager, user, "two-factor-refresh-token", AuthenticationMethods.TwoFactor, null, timeProvider);
         var command = new RefreshTokenCommand { UserId = user.Id, RefreshToken = "two-factor-refresh-token" };
 
         // Act

@@ -75,7 +75,7 @@ public sealed class ResetTwoFactorCommandHandlerIntegrationTests(SecurityDbConte
         {
             await TwoFactorUserSeeder.EnableAsync(userManager, user);
             await RefreshTokenStore.StoreAsync(
-                userManager, user, "refresh-token", AuthenticationMethods.TwoFactor, TimeProvider.System);
+                userManager, user, "refresh-token", AuthenticationMethods.TwoFactor, null, TimeProvider.System);
         }
 
         return user;

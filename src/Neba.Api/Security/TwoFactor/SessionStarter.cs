@@ -22,7 +22,7 @@ internal sealed class SessionStarter(
         var permissions = await PermissionResolver.ResolveAsync(securityDbContext, user, roles, cancellationToken);
         var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions, authenticationMethods);
 
-        await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, authenticationMethods, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, authenticationMethods, null, timeProvider);
 
         return tokenPair;
     }

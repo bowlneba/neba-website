@@ -26,6 +26,12 @@ public sealed record StoredRefreshToken
         get;
         init => field = value ?? Methods.PasswordOnly;
     } = Methods.PasswordOnly;
+
+    /// <summary>
+    /// Gets when the session last accepted a two-factor code. Set by a correct code, copied on every refresh, never
+    /// moved forward by anything else. A record stored without it reads as null, which is not recent.
+    /// </summary>
+    public DateTimeOffset? TwoFactorCodeAcceptedAt { get; init; }
 }
 
 /// <summary>

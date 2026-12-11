@@ -49,7 +49,7 @@ internal sealed class LoginCommandHandler(
             user, roles.AsReadOnly(), permissions, AuthenticationMethods.PasswordOnly);
 
         await RefreshTokenStore.StoreAsync(
-            userManager, user, tokenPair.RefreshToken, AuthenticationMethods.PasswordOnly, timeProvider);
+            userManager, user, tokenPair.RefreshToken, AuthenticationMethods.PasswordOnly, null, timeProvider);
 
         return new LoginDto
         {

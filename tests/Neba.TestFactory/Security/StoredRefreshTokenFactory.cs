@@ -15,22 +15,31 @@ public static class StoredRefreshTokenFactory
         string? hash = null,
         DateTimeOffset? issuedAt = null,
         IReadOnlyList<TokenSlot>? extraSlots = null,
-        IReadOnlyList<string>? authenticationMethods = null)
+        IReadOnlyList<string>? authenticationMethods = null,
+        DateTimeOffset? twoFactorCodeAcceptedAt = null)
         => new()
         {
             Slots = [.. new[] { new TokenSlot { Hash = hash ?? ValidHash, GracedUntil = null } }, .. extraSlots ?? []],
             IssuedAt = issuedAt ?? ValidIssuedAt,
             AuthenticationMethods = authenticationMethods ?? ValidAuthenticationMethods,
+            TwoFactorCodeAcceptedAt = twoFactorCodeAcceptedAt,
         };
 
     internal static IReadOnlyCollection<StoredRefreshToken> Bogus(int count, Faker faker)
     {
         ArgumentNullException.ThrowIfNull(faker);
-        return [.. Enumerable.Range(0, count).Select(_ => new StoredRefreshToken
+        return [.. Enumerable.Range(0, count).Select(_ =>
         {
-            Slots = [new TokenSlot { Hash = faker.Random.Hash(), GracedUntil = null }],
-            IssuedAt = faker.Date.PastOffset(2),
-            AuthenticationMethods = faker.Random.Bool() ? AuthenticationMethods.PasswordOnly : AuthenticationMethods.TwoFactor,
+            var issuedAt = faker.Date.PastOffset(2);
+            var twoFactor = faker.Random.Bool();
+
+            return new StoredRefreshToken
+            {
+                Slots = [new TokenSlot { Hash = faker.Random.Hash(), GracedUntil = null }],
+                IssuedAt = issuedAt,
+                AuthenticationMethods = twoFactor ? AuthenticationMethods.TwoFactor : AuthenticationMethods.PasswordOnly,
+                TwoFactorCodeAcceptedAt = twoFactor ? issuedAt : null,
+            };
         })];
     }
 

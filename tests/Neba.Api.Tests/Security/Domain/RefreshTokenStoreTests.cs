@@ -35,7 +35,7 @@ public sealed class RefreshTokenStoreTests(SecurityDbContextFixture fixture)
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
 
         // Act
-        await RefreshTokenStore.StoreAsync(userManager, user, "raw-refresh-token", AuthenticationMethods.PasswordOnly, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, "raw-refresh-token", AuthenticationMethods.PasswordOnly, null, timeProvider);
 
         // Assert
         var storedJson = await RefreshTokenStore.GetStoredJsonAsync(userManager, user);
@@ -56,10 +56,10 @@ public sealed class RefreshTokenStoreTests(SecurityDbContextFixture fixture)
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        await RefreshTokenStore.StoreAsync(userManager, user, "first-token", AuthenticationMethods.PasswordOnly, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, "first-token", AuthenticationMethods.PasswordOnly, null, timeProvider);
 
         // Act
-        await RefreshTokenStore.StoreAsync(userManager, user, "second-token", AuthenticationMethods.PasswordOnly, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, "second-token", AuthenticationMethods.PasswordOnly, null, timeProvider);
 
         // Assert
         var storedJson = await RefreshTokenStore.GetStoredJsonAsync(userManager, user);
@@ -76,7 +76,7 @@ public sealed class RefreshTokenStoreTests(SecurityDbContextFixture fixture)
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "raw-refresh-token", AuthenticationMethods.PasswordOnly, new FakeTimeProvider(DateTimeOffset.UtcNow));
+        await RefreshTokenStore.StoreAsync(userManager, user, "raw-refresh-token", AuthenticationMethods.PasswordOnly, null, new FakeTimeProvider(DateTimeOffset.UtcNow));
 
         // Act
         await RefreshTokenStore.RemoveAsync(userManager, user);
@@ -95,7 +95,7 @@ public sealed class RefreshTokenStoreTests(SecurityDbContextFixture fixture)
         var securityDbContext = scope.ServiceProvider.GetRequiredService<SecurityDbContext>();
         var user = await SeedUserAsync(userManager);
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        await RefreshTokenStore.StoreAsync(userManager, user, "original-token", AuthenticationMethods.PasswordOnly, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, "original-token", AuthenticationMethods.PasswordOnly, null, timeProvider);
         var expectedJson = await RefreshTokenStore.GetStoredJsonAsync(userManager, user);
         expectedJson.ShouldNotBeNullOrEmpty();
         var newValue = new StoredRefreshToken
@@ -124,12 +124,12 @@ public sealed class RefreshTokenStoreTests(SecurityDbContextFixture fixture)
         var securityDbContext = scope.ServiceProvider.GetRequiredService<SecurityDbContext>();
         var user = await SeedUserAsync(userManager);
         var timeProvider = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        await RefreshTokenStore.StoreAsync(userManager, user, "original-token", AuthenticationMethods.PasswordOnly, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, "original-token", AuthenticationMethods.PasswordOnly, null, timeProvider);
         var staleExpectedJson = await RefreshTokenStore.GetStoredJsonAsync(userManager, user);
         staleExpectedJson.ShouldNotBeNullOrEmpty();
 
         // Someone else already rotated the token in between - the caller's "expected" snapshot is stale.
-        await RefreshTokenStore.StoreAsync(userManager, user, "someone-else-already-rotated-to-this-token", AuthenticationMethods.PasswordOnly, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, "someone-else-already-rotated-to-this-token", AuthenticationMethods.PasswordOnly, null, timeProvider);
         var winningJson = await RefreshTokenStore.GetStoredJsonAsync(userManager, user);
         var loserValue = new StoredRefreshToken
         {
@@ -164,7 +164,7 @@ public sealed class RefreshTokenStoreTests(SecurityDbContextFixture fixture)
 
         // Act
         await RefreshTokenStore.StoreAsync(
-            userManager, user, "raw-refresh-token", AuthenticationMethods.TwoFactor, TimeProvider.System);
+            userManager, user, "raw-refresh-token", AuthenticationMethods.TwoFactor, null, TimeProvider.System);
 
         // Assert
         var storedJson = await RefreshTokenStore.GetStoredJsonAsync(userManager, user);
@@ -182,5 +182,36 @@ public sealed class RefreshTokenStoreTests(SecurityDbContextFixture fixture)
 
         // Assert
         stored.ShouldNotBeNull().AuthenticationMethods.ShouldBe(AuthenticationMethods.PasswordOnly);
+    }
+
+    [Fact(DisplayName = "StoreAsync round-trips the time of the last code")]
+    public async Task StoreAsync_ShouldRoundTripTwoFactorCodeAcceptedAt()
+    {
+        // Arrange
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await SeedUserAsync(userManager);
+        var acceptedAt = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
+
+        // Act
+        await RefreshTokenStore.StoreAsync(
+            userManager, user, "raw-refresh-token", AuthenticationMethods.TwoFactor, acceptedAt, TimeProvider.System);
+
+        // Assert
+        var storedJson = await RefreshTokenStore.GetStoredJsonAsync(userManager, user);
+        JsonSerializer.Deserialize<StoredRefreshToken>(storedJson!)
+            .ShouldNotBeNull().TwoFactorCodeAcceptedAt.ShouldBe(acceptedAt);
+    }
+
+    [Theory(DisplayName = "A stored record without a time of the last code reads as null")]
+    [InlineData("""{"Slots":[],"IssuedAt":"2026-01-01T00:00:00+00:00"}""", TestDisplayName = "Missing")]
+    [InlineData("""{"Slots":[],"IssuedAt":"2026-01-01T00:00:00+00:00","TwoFactorCodeAcceptedAt":null}""", TestDisplayName = "Null")]
+    public void Deserialize_ShouldReadNull_WhenCodeTimeIsAbsent(string json)
+    {
+        // Arrange & Act
+        var stored = JsonSerializer.Deserialize<StoredRefreshToken>(json);
+
+        // Assert
+        stored.ShouldNotBeNull().TwoFactorCodeAcceptedAt.ShouldBeNull();
     }
 }
