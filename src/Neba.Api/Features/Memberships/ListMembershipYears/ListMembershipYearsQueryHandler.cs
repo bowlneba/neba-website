@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.Memberships;
 using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Messaging;
 
@@ -10,8 +11,9 @@ internal sealed class ListMembershipYearsQueryHandler(MembershipYearReader reade
         ListMembershipYearsQuery query, CancellationToken cancellationToken)
     {
         var today = MembershipYear.Today(timeProvider.GetUtcNow());
-        var latest = MembershipYear.LatestSelectable(today);
-        var earliest = Math.Min(await reader.ReadEarliestYearAsync(cancellationToken) ?? today.Year, today.Year);
+        var latest = Math.Min(MembershipYear.LatestSelectable(today), MembershipYearBounds.MaxYear);
+        var earliest = Math.Clamp(
+            await reader.ReadEarliestYearAsync(cancellationToken) ?? today.Year, MembershipYearBounds.MinYear, today.Year);
         int[] years = [.. Enumerable.Range(earliest, latest - earliest + 1).Reverse()];
         var withStatistics = await reader.ReadYearsWithStatisticsAsync(years, cancellationToken);
 
