@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Primitives;
 
+using Neba.Api.Security;
+
 namespace Neba.Api.Compression;
 
 internal static class ResponseCompressionConfiguration
@@ -25,7 +27,8 @@ internal static class ResponseCompressionConfiguration
         /// </summary>
         /// <remarks>
         /// The size of a compressed response over HTTPS can leak what is in it (BREACH). Sign-in and token
-        /// responses are POSTs, and signed-in callers send credentials, so neither is ever compressed.
+        /// responses are POSTs, and signed-in callers send credentials (a header, a cookie, or the background jobs
+        /// dashboard's query string token), so neither is ever compressed.
         /// </remarks>
         public IApplicationBuilder UsePublicResponseCompression()
             => app.UseWhen(
@@ -36,5 +39,6 @@ internal static class ResponseCompressionConfiguration
     private static bool IsAnonymousRead(HttpRequest request)
         => HttpMethods.IsGet(request.Method)
             && StringValues.IsNullOrEmpty(request.Headers.Authorization)
-            && StringValues.IsNullOrEmpty(request.Headers.Cookie);
+            && StringValues.IsNullOrEmpty(request.Headers.Cookie)
+            && !request.Query.ContainsKey(SecurityConfiguration.AccessTokenQueryParameterName);
 }

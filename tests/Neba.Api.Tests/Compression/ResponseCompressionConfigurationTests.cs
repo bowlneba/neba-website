@@ -49,6 +49,20 @@ public sealed class ResponseCompressionConfigurationTests
         encoding.ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "A GET that signs in with a token in the query string should not be compressed")]
+    public async Task QueryStringToken_ShouldNotBeCompressed_WhenPresent()
+    {
+        // Arrange
+        using var request = Request(HttpMethod.Get, "gzip, br, zstd");
+        request.RequestUri = new Uri("https://localhost/data?access_token=made-up-token");
+
+        // Act
+        var encoding = await SendAsync(request);
+
+        // Assert
+        encoding.ShouldBeEmpty();
+    }
+
     private static HttpRequestMessage Request(HttpMethod method, string accepted)
     {
         var request = new HttpRequestMessage(method, new Uri("https://localhost/data"));
