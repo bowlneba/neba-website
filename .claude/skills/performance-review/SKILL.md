@@ -36,7 +36,7 @@ Only evaluate categories relevant to what actually changed (don't force a Blazor
 - A new query handler that re-derives from CLAUDE.md's caching convention it should be an `ICachedQuery` behind `IFusionCache`, but isn't.
 - A cache key built from mutable or non-deterministic input (would silently fragment the cache).
 - A command that mutates data covered by an existing cached query but doesn't evict/invalidate that cache entry.
-- Any use of Microsoft's `HybridCache` — flag as a hard violation; this app standardizes on `IFusionCache` for all query caching/eviction/expiration, and the two cache stacks are not bridged.
+- Any use of Microsoft's `HybridCache` — flag as a hard violation; this app standardizes on `IFusionCache` for all query caching/eviction/expiration, and a second cache stack would not be cleared with it.
 
 **Background / async**
 - Blocking calls (`.Result`, `.Wait()`, `.GetAwaiter().GetResult()`) on async work.

@@ -105,7 +105,7 @@ QuickGrid in 11 keeps its page and sort order in the URL, so a link carries the 
 .NET 11 makes more pages possible without a circuit: client-side validation, `TempData` and session parameters, `QuickGrid` sort and page via URL links, and enhanced navigation. Two caches help public content:
 
 - `[OutputCache]` on a page caches the whole response (we already run the middleware).
-- The new `CacheView` component caches one region (the demo set vary-by query parameters and a two-minute expiry). It uses `HybridCache` if configured, otherwise memory. Our API has `HybridCache`; the website does not. Per our memory note, query caching in the API uses FusionCache; do not add a second cache stack to the website without a decision.
+- The new `CacheView` component caches one region (the demo set vary-by query parameters and a two-minute expiry). It uses `HybridCache` if configured, otherwise memory. Neither our API nor the website has `HybridCache`. Per our memory note, query caching in the API uses FusionCache; do not add a second cache stack to the website without a decision.
 
 For us this matters because public pages (stats, tournaments, Hall of Fame, documents) read mostly static data, yet each visit opens a circuit if the page is interactive.
 
