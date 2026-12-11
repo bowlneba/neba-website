@@ -84,7 +84,7 @@ Issue #328. An action behind the two-factor gate needs a code entered in the las
 - [x] 14. Stop the two-factor notice reading claims
 - [x] 15. Ask for a two-factor code over the page that needs one
 - [x] 16. Add the code verification route to the e2e mock API
-- [ ] 17. Document the recent-code prompt for staff and for the next page
+- [x] 17. Document the recent-code prompt for staff and for the next page
 
 ## Decisions locked in during scoping
 

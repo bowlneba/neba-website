@@ -180,6 +180,14 @@ A photo shown in a shape (round avatar, later news headers) is framed by three w
 
 - Refit 17 no longer falls back to reflection JSON. `AddApiServices` calls `ReflectionSupport.EnsureRegistered()` (package `Refit.Reflection`) once at startup because `RefitSettings` uses serializer options with no source-generated context. Remove either and every Refit call in the Website fails at run time; the bUnit Series tests catch it. No unit test targets the call itself.
 
+### Gated actions: ask for a recent two-factor code with `RecentCodeGate`
+
+- A page that runs an action behind `MfaPermission:{value}` holds a `RecentCodeGate` (`@ref`) and wraps the call: `await _gate.RunAsync(ct => Api.DoItAsync(...))`. When the API refuses with `Security.RecentTwoFactorCodeRequired`, the gate opens a prompt over the page, takes a code, swaps the session with `SessionReplacement`, runs the call again and returns that answer. The person never leaves the page. A cancel returns the first refusal.
+- The API decides what is recent. A page must not read the `two_factor_at` claim or use `MfaPolicyName` to judge recency: the website's cookie claims do not change after a code, so they lie. Show the action to anyone who holds the permission and let the API refuse it.
+- A plain 403 (no permission) never opens the prompt. `ApiExecutor` returns the coded `Error.Forbidden` only for the problem code; `error.IsRecentCodeRequired` (in `RecentCodeErrorExtensions`) tests for it.
+- The code field is `TwoFactorCodeField`, shared with `TwoFactorProofForm`. A first page that adopts the gate adds a Playwright spec; the e2e mock already has `POST /security/me/two-factor/verifications`.
+- Never log, store or echo the code: the gate clears it after each call and on close.
+
 ### Free-text boxes that count keystrokes
 
 - A textarea whose Save button and character count follow every keystroke may use `@oninput` with a `value=` binding, as long as the C# handler only stores the text and updates display state (no filtering, no auto-advance; those belong in a `.razor.js` module). `StageOverrideModal` is the reference. A blur-bound `InputTextArea` cannot show a live count.
