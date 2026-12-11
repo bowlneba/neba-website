@@ -9,12 +9,14 @@
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 
 import { handleAddressRequest, resolveAddressGetRoute } from './mock-addresses';
+import { resolveMembershipGetRoute } from './mock-memberships';
 import { E2E_PROJECT_NAMES } from './mock-projects';
 import { handleTaxReportingRequest, resolveTaxReportingGetRoute } from './mock-tax-reporting';
 import { handleTwoFactorRequest, mockStaffTwoFactorEnabled } from './mock-two-factor';
 
 export { E2E_PROJECT_NAMES };
 export * from './mock-addresses';
+export * from './mock-memberships';
 export * from './mock-tax-reporting';
 export * from './mock-two-factor';
 
@@ -2854,6 +2856,7 @@ const ALL_PERMISSION_VALUES = [
   'BowlingCenters.ViewCenters',
   'Cache.Clear',
   'Documents.RefreshDocument',
+  'Memberships.View',
   'News.CreateArticle',
   'News.DeleteArticle',
   'News.EditArticle',
@@ -2887,6 +2890,7 @@ const MOCK_ROLES = {
         'Bowlers.ViewAddresses',
         'BowlingCenters.VerifyAddress',
         'BowlingCenters.ViewCenters',
+        'Memberships.View',
         'News.CreateArticle',
         'News.DeleteArticle',
         'News.EditArticle',
@@ -2924,6 +2928,7 @@ const MOCK_ROLES = {
         'BowlingCenters.VerifyAddress',
         'BowlingCenters.ViewCenters',
         'Documents.RefreshDocument',
+        'Memberships.View',
         'News.CreateArticle',
         'News.DeleteArticle',
         'News.EditArticle',
@@ -3064,6 +3069,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
   return (
     resolveAddressGetRoute(pathname, searchParams) ??
     resolveTaxReportingGetRoute(pathname, searchParams) ??
+    resolveMembershipGetRoute(pathname, searchParams) ??
     resolveStatsRoute(pathname, searchParams) ??
     resolveSeasonTournamentsRoute(pathname) ??
     resolveTeamEligibilityRoute(pathname, searchParams) ??

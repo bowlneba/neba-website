@@ -1,0 +1,29 @@
+@using System.Globalization
+@using Neba.Api.Contracts.Memberships.ListMembershipYears
+
+<select class="neba-select year-picker" aria-label="Membership year" disabled="@(Years is null)"
+        @bind:get="MembershipDisplay.Year(Selected)" @bind:set="ChangeAsync">
+    @foreach (var option in Years ?? [])
+    {
+        <option value="@MembershipDisplay.Year(option.Year)" selected="@(option.Year == Selected)">@Label(option)</option>
+    }
+</select>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<MembershipYearResponse>? Years { get; set; }
+
+    [Parameter, EditorRequired]
+    public int Selected { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<int> OnChange { get; set; }
+
+    private static string Label(MembershipYearResponse option)
+        => option.IsCurrent ? MembershipDisplay.Year(option.Year) + " (current)" : MembershipDisplay.Year(option.Year);
+
+    private Task ChangeAsync(string value)
+        => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var year) && year != Selected
+            ? OnChange.InvokeAsync(year)
+            : Task.CompletedTask;
+}

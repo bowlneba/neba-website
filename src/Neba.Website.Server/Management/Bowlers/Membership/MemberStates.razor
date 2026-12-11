@@ -1,0 +1,36 @@
+@using System.Globalization
+@using Neba.Api.Contracts.Memberships.GetMemberCounts
+
+<h2>Where members live</h2>
+@if (States.Count == 0)
+{
+    <p class="mgmt-muted">No members to show.</p>
+}
+else
+{
+    <ul>
+        @foreach (var row in States)
+        {
+            <li>
+                <span>@row.State</span>
+                <span aria-hidden="true"><i style="width: @Width(row.Count)"></i></span>
+                <b>@MembershipDisplay.Number(row.Count)</b>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<MemberStateResponse> States { get; set; } = [];
+
+    private int _top = 1;
+
+    protected override void OnParametersSet()
+        => _top = Math.Max(States.Count == 0 ? 0 : States.Max(row => row.Count), 1);
+
+    private string Width(int count)
+    {
+        return (count * 100d / _top).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    }
+}

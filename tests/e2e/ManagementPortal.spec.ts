@@ -7,6 +7,7 @@ const ADDRESSES = 'Bowlers.ViewAddresses';
 const VERIFY = 'Bowlers.VerifyAddresses';
 const CENTERS = 'BowlingCenters.ViewCenters';
 const TAX = 'Tax.ViewReadiness';
+const MEMBERSHIPS = 'Memberships.View';
 const ADDRESSES_PAGE = '/management/bowlers/addresses';
 const CENTERS_PAGE = '/management/bowling-centers';
 const TAX_PAGE = '/management/tax/earnings';
@@ -155,6 +156,15 @@ test.describe('Management Portal access', () => {
 
     await expect(page).toHaveURL(TAX_PAGE);
     await expect(page.getByRole('heading', { name: '1099 Earnings', level: 1 })).toBeVisible();
+  });
+
+  test('Membership comes under Bowlers, after Addresses and before Bowling Centers', async ({ page }) => {
+    await signIn(page, ADDRESSES, MEMBERSHIPS, CENTERS);
+    await gotoInteractive(page, '/management');
+
+    await showMenu(page);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Addresses/, /Membership/, /Bowling Centers/]);
+    await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Bowlers']);
   });
 
   test('Tax Reporting comes after Bowling Centers', async ({ page }) => {

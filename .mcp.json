@@ -7,10 +7,6 @@
         "@playwright/mcp@latest"
       ]
     },
-    "rider": {
-      "url": "http://127.0.0.1:64482/stream",
-      "type": "http"
-    },
     "postgres": {
       "command": "npx",
       "args": [

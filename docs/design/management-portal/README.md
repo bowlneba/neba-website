@@ -28,7 +28,6 @@ Nothing here is planned until a ticket says so. "Needs" is what the website does
 | **Tax season** | `dash-tax-season.html` | The release after v1.5.0, or late in it as a page in the tax module | The results of #297, #298 and #299 |
 | **System health** | `dash-system.html` | With or after #303, which brings background jobs and clear cache in | Reading job history and failed emails through the API |
 | **Tournament day** | `dash-tournament-day.html` | Check-in and scoring, when they leave the management software | Registration, check-in, lane assignments. First settle whether tournament work lives in this portal |
-| **Membership** | `dash-members.html` | Online membership and renewals | New and renewed counts by date. Memberships themselves are on the website |
 | **Work queue by due date** | `dash-work-queue.html` | A second version of Home, once there are enough modules to need sorting | Due dates and owners on waiting work |
 | **One home, four roles** | `dash-roles.html` | When Tournament Directors or Journalists get a module | Modules for those roles |
 | **Calendar home** | `dash-calendar.html` | With the season overview | Deadlines kept as data |

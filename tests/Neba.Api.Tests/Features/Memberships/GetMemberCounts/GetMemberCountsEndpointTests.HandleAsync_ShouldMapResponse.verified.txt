@@ -1,0 +1,111 @@
+﻿{
+  AsOf: Date_1,
+  Total: 1417,
+  PriorTotalAtSameDate: 595,
+  Months: [
+    {
+      MonthEnd: Date_2,
+      Count: 8,
+      PriorCount: 72
+    },
+    {
+      MonthEnd: Date_3,
+      Count: 146,
+      PriorCount: 166
+    },
+    {
+      MonthEnd: Date_4,
+      Count: 260,
+      PriorCount: 218
+    },
+    {
+      MonthEnd: Date_5,
+      Count: 299,
+      PriorCount: 256
+    },
+    {
+      MonthEnd: Date_6,
+      Count: 398,
+      PriorCount: 374
+    },
+    {
+      MonthEnd: Date_7,
+      Count: 527,
+      PriorCount: 432
+    },
+    {
+      MonthEnd: Date_8,
+      Count: 566,
+      PriorCount: 579
+    },
+    {
+      MonthEnd: Date_9,
+      Count: 683,
+      PriorCount: 597
+    },
+    {
+      MonthEnd: Date_10,
+      Count: 722,
+      PriorCount: 696
+    },
+    {
+      MonthEnd: Date_11,
+      Count: 810,
+      PriorCount: 778
+    },
+    {
+      MonthEnd: Date_12,
+      Count: 909,
+      PriorCount: 913
+    },
+    {
+      MonthEnd: Date_13,
+      Count: 1064,
+      PriorCount: 942
+    },
+    {
+      MonthEnd: Date_14,
+      Count: 1110,
+      PriorCount: 1065
+    },
+    {
+      MonthEnd: Date_15,
+      Count: 1240,
+      PriorCount: 1188
+    }
+  ],
+  States: [
+    {
+      State: CT,
+      Count: 90
+    },
+    {
+      State: ME,
+      Count: 295
+    },
+    {
+      State: MA,
+      Count: 223
+    },
+    {
+      State: NH,
+      Count: 101
+    },
+    {
+      State: RI,
+      Count: 338
+    },
+    {
+      State: VT,
+      Count: 239
+    },
+    {
+      State: Other,
+      Count: 348
+    },
+    {
+      State: Unknown,
+      Count: 200
+    }
+  ]
+}

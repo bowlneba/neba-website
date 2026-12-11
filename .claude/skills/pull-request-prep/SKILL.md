@@ -1,6 +1,6 @@
 ---
 name: pull-request-prep
-description: Review pending changes against main (or a specified branch), flag issues, and generate a copy-paste PR description. Not for opening the PR (create-pr), a hotfix branch (hotfix) or a correctness-only review (code-review). Usage: /pull-request-prep [base-branch]
+description: Review pending changes against main (or a specified branch), flag issues, and generate a copy-paste PR description. Not for opening the PR (create-pull-request), a hotfix branch (hotfix) or a correctness-only review (code-review). Usage: /pull-request-prep [base-branch]
 ---
 
 Prepare a pull request by reviewing all changes, flagging issues against project standards, and producing a markdown PR description ready to paste into GitHub.

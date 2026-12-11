@@ -1,0 +1,25 @@
+<fieldset class="types">
+    <legend class="sr-only">Membership types counted</legend>
+    @foreach (var type in MembershipDisplay.YearlyTypes)
+    {
+        <label>
+            <input type="checkbox" checked="@(!Excluded.Contains(type.Value))"
+                   @onchange="args => ToggleAsync(type.Value, args.Value is true)" />
+            @type.Name
+        </label>
+    }
+</fieldset>
+
+@code {
+    /// <summary>The codes of the types turned off.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<string> Excluded { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public EventCallback<IReadOnlyCollection<string>> OnChange { get; set; }
+
+    private Task ToggleAsync(string code, bool isOn)
+        => OnChange.InvokeAsync([.. MembershipDisplay.YearlyTypes
+            .Select(type => type.Value)
+            .Where(value => value == code ? !isOn : Excluded.Contains(value))]);
+}

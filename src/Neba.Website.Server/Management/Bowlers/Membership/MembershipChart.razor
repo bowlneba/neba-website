@@ -1,0 +1,78 @@
+@using ApexCharts
+@using Neba.Api.Contracts.Memberships.GetMemberCounts
+
+<div class="member-chart">
+    <ApexChart @key="Months" TItem="MemberMonthResponse" Options="@_options">
+        <ApexPointSeries TItem="MemberMonthResponse" Items="@_items" Name="@MembershipDisplay.Year(Year)"
+                         SeriesType="SeriesType.Line" XValue="@(month => AxisLabel(month.MonthEnd))"
+                         YValue="@(month => (decimal?)month.Count)" Color="#3E4FD9" />
+        <ApexPointSeries TItem="MemberMonthResponse" Items="@_items" Name="@MembershipDisplay.Year(Year - 1)"
+                         SeriesType="SeriesType.Line" XValue="@(month => AxisLabel(month.MonthEnd))"
+                         YValue="@(month => (decimal?)month.PriorCount)" Color="#B98C2D" />
+    </ApexChart>
+
+    <details>
+        <summary>Show as table</summary>
+        <table class="neba-table">
+            <thead>
+                <tr>
+                    <th scope="col">End of month</th>
+                    <th scope="col" class="num">@MembershipDisplay.Year(Year)</th>
+                    <th scope="col" class="num">@MembershipDisplay.Year(Year - 1)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var month in _items)
+                {
+                    <tr>
+                        <td>@month.MonthEnd.ToString("MMMM yyyy", DisplayCulture.English)</td>
+                        <td class="num">@Cell(month.Count, month.MonthEnd)</td>
+                        <td class="num">@Cell(month.PriorCount, month.MonthEnd.AddYears(-1))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </details>
+</div>
+
+@code {
+    private List<MemberMonthResponse> _items = [];
+    private ApexChartOptions<MemberMonthResponse> _options = new();
+
+    [Parameter, EditorRequired]
+    public int Year { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<MemberMonthResponse> Months { get; set; } = [];
+
+    /// <summary>Today, or 31 December of a past year.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly AsOf { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        _items = [.. Months];
+        _options = new ApexChartOptions<MemberMonthResponse>
+        {
+            Chart = new Chart { Height = 270, Toolbar = new Toolbar { Show = false }, Zoom = new Zoom { Enabled = false } },
+            // Prior year dashed and without markers, so the lines differ without color.
+            Stroke = new Stroke { Curve = Curve.Straight, Width = new List<double> { 3, 2.5 }, DashArray = new List<double> { 0, 7 } },
+            Markers = new Markers { Size = new List<double> { 4, 0 } },
+            Legend = new Legend { Show = true, Position = LegendPosition.Bottom, HorizontalAlign = Align.Left },
+        };
+    }
+
+    // A month not started has no count; a past month with none has no memberships to compare.
+    private string Cell(int? count, DateOnly monthEnd)
+    {
+        if (count is { } value)
+        {
+            return MembershipDisplay.Number(value);
+        }
+
+        return new DateOnly(monthEnd.Year, monthEnd.Month, 1) > AsOf ? "Not yet" : "No data";
+    }
+
+    private static string AxisLabel(DateOnly monthEnd)
+        => monthEnd.ToString("MMM ’yy", DisplayCulture.English);
+}

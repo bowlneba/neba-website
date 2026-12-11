@@ -14,6 +14,7 @@ using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.Cache;
 using Neba.Api.Contracts.Documents;
 using Neba.Api.Contracts.HallOfFame;
+using Neba.Api.Contracts.Memberships;
 using Neba.Api.Contracts.News;
 using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.ReferenceData;
@@ -165,6 +166,7 @@ internal static class ApiServicesConfiguration
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(40);
                 DisableUnsafeRetries(options);
             });
+            services.RegisterApiEndpoint<IMembershipsApi>();
             services.RegisterApiEndpoint<ISeriesApi>();
             services.RegisterApiEndpoint<ITaxReportingApi>();
             services.RegisterApiEndpoint<ISecurityApi>(resilience: options =>
