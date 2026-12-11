@@ -1,0 +1,89 @@
+<div>
+    <FormLabel TValue="string" TargetId="two-factor-code" Required="true">@(IsRecoveryCode ? "Recovery code" : "Code from your app")</FormLabel>
+    @if (IsRecoveryCode)
+    {
+        <input @key="@("recovery")" @ref="_input" id="two-factor-code" class="neba-input neba-input-code w-full" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32"
+               value="@Code" disabled="@IsBusy" @oninput="@(e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
+               aria-invalid="@(CodeError is null ? null : "true")"
+               aria-describedby="@DescribedBy" />
+    }
+    else
+    {
+        <input @key="@("app")" @ref="_input" id="two-factor-code" class="neba-input neba-input-code w-full" inputmode="numeric" autocomplete="one-time-code" maxlength="32"
+               value="@Code" disabled="@IsBusy" @oninput="@(e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
+               aria-invalid="@(CodeError is null ? null : "true")"
+               aria-describedby="@DescribedBy" />
+    }
+    @if (CodeError is not null)
+    {
+        <p id="two-factor-code-error" role="alert" class="block text-sm text-red-600 mt-1">@CodeError</p>
+    }
+    @ChildContent
+    <button type="button" class="neba-text-link mt-2 two-factor-switch" disabled="@IsBusy" @onclick="SwitchAsync">
+        @(IsRecoveryCode ? "Use your app instead" : "Use a recovery code instead")
+    </button>
+</div>
+
+@code {
+    private ElementReference _input;
+    private bool _focusAfterRender;
+
+    [Parameter, EditorRequired]
+    public string Code { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> CodeChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public bool IsRecoveryCode { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> IsRecoveryCodeChanged { get; set; }
+
+    [Parameter]
+    public string? CodeError { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Whether switching the kind of code moves focus to the new input. Off keeps focus where it was.</summary>
+    [Parameter]
+    public bool FocusAfterSwitch { get; set; }
+
+    /// <summary>Help text shown under the field, such as why an app code may not work yet.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The id of that help text, so the input names it.</summary>
+    [Parameter]
+    public string? HelpId { get; set; }
+
+    private string? DescribedBy
+        => (CodeError, HelpId) switch
+        {
+            (null, null) => null,
+            (null, var help) => help,
+            (_, null) => "two-factor-code-error",
+            (_, var help) => "two-factor-code-error " + help
+        };
+
+    /// <summary>Moves focus to the code input.</summary>
+    public ValueTask FocusAsync() => _input.FocusAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAfterRender)
+        {
+            _focusAfterRender = false;
+            await _input.FocusAsync();
+        }
+    }
+
+    // What was typed for one kind of code is never right for the other.
+    private async Task SwitchAsync()
+    {
+        _focusAfterRender = FocusAfterSwitch;
+        await CodeChanged.InvokeAsync(string.Empty);
+        await IsRecoveryCodeChanged.InvokeAsync(!IsRecoveryCode);
+    }
+}

@@ -14,7 +14,7 @@ Issue #328. An action behind the two-factor gate needs a code entered in the las
 
 1. Read its entry in "## Commit plan" and the sections the map names.
 2. Make the changes yourself in this session. Spawn no subagents.
-3. Build and run only that commit's tests. From the repo root: `dotnet build`, then `dotnet test --filter-trait "Component=<trait>"` for each trait the commit's tests carry (`Api.Contracts` for commit 2; `Security` for commits 3 to 10; `Website.Services` for 12; `Website.Account.TwoFactorCodeField`, `Website.Account.TwoFactorProofForm` and the existing two-factor traits for 13; `Website.Account.TwoFactorRequiredNotice` for 14; `Website.Account.RecentCodeGate` for 15). Read the trait of an existing test file before you copy it (the `[Component(...)]` line). A project with zero matching tests exits with code 8: look at each project's summary line, not only the overall exit code. For commits 13 and 16 also run the two-factor e2e specs: `npm run test:e2e -- TwoFactor.spec.ts LoginTwoFactor.spec.ts`.
+3. Build and run only that commit's tests. From the repo root: `dotnet build`, then `dotnet test --filter-trait "Component=<trait>"` for each trait the commit's tests carry (`Api.Contracts` for commit 2; `Security` for commits 3 to 10; `Website.Services` for 12; `Website.Account.TwoFactorCodeField`, `Website.Account.TwoFactor.TwoFactorProofForm` and the existing two-factor traits for 13; `Website.Account.TwoFactorRequiredNotice` for 14; `Website.Account.RecentCodeGate` for 15). Read the trait of an existing test file before you copy it (the `[Component(...)]` line). A project with zero matching tests exits with code 8: look at each project's summary line, not only the overall exit code. For commits 13 and 16 also run the two-factor e2e specs: `npm run test:e2e -- TwoFactor.spec.ts LoginTwoFactor.spec.ts`.
 4. Show failures, not whole logs. Fix them. If the code drifted from the plan, update the plan's section and the commit entry in the same commit.
 5. Stage the commit's files by name (never `git add -A`). Commit with the entry's subject, a short body that says why, and the trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 6. Tick the box in "Progress" below (in the next commit if it would otherwise need its own).
@@ -80,7 +80,7 @@ Issue #328. An action behind the two-factor gate needs a code entered in the las
 - [x] 10. Add an endpoint that takes a two-factor code and starts a recent session
 - [x] 11. Document the 15-minute rule in the two-factor policy doc
 - [x] 12. Read the recent-code refusal and the 429 in the API client
-- [ ] 13. Share the two-factor code field between the proof form and a prompt
+- [x] 13. Share the two-factor code field between the proof form and a prompt
 - [ ] 14. Stop the two-factor notice reading claims
 - [ ] 15. Ask for a two-factor code over the page that needs one
 - [ ] 16. Add the code verification route to the e2e mock API
@@ -818,6 +818,9 @@ internal static class RecentCodeErrorExtensions
     [Parameter] public string? CodeError { get; set; }
     [Parameter] public bool IsBusy { get; set; }
 
+    /// <summary>Whether switching the kind of code moves focus to the new input. Off by default: the proof form never did.</summary>
+    [Parameter] public bool FocusAfterSwitch { get; set; }
+
     /// <summary>Help text shown under the field, such as why an app code may not work yet.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -848,7 +851,7 @@ internal static class RecentCodeErrorExtensions
     // What was typed for one kind of code is never right for the other.
     private async Task SwitchAsync()
     {
-        _focusAfterRender = true;
+        _focusAfterRender = FocusAfterSwitch;
         await CodeChanged.InvokeAsync(string.Empty);
         await IsRecoveryCodeChanged.InvokeAsync(!IsRecoveryCode);
     }
@@ -914,7 +917,7 @@ and `SwitchAsync` is deleted from its `@code`. (The proof form never disables it
                         }
                         <TwoFactorCodeField @ref="_field" Code="@_code" CodeChanged="OnCodeChanged"
                                             IsRecoveryCode="@_isRecoveryCode" IsRecoveryCodeChanged="OnKindChanged"
-                                            CodeError="@_fieldError" IsBusy="@_isBusy" HelpId="recent-code-help">
+                                            CodeError="@_fieldError" IsBusy="@_isBusy" FocusAfterSwitch="true" HelpId="recent-code-help">
                             <p id="recent-code-help" class="text-sm text-[var(--neba-text-muted)] mt-1">@HelpText</p>
                         </TwoFactorCodeField>
                         <div class="recent-code-actions">
@@ -1252,7 +1255,7 @@ async function handleVerifyCode(exchange: Exchange, user: TwoFactorUser): Promis
 
 `TwoFactorRequiredNoticeTests.cs`: delete the "session that used a code should see nothing" and "sign in again" tests; keep Off, Loading and Unknown (the Unknown test no longer expects a sign-in link); add `Render_ShouldShowNothing_WhenTwoFactorIsOn` and `Render_ShouldNotReadClaims_WhenSessionHasMfa` (a host built with `signedInWithCode: true` still renders the Off view).
 
-`TwoFactorProofFormTests.cs`: unchanged and must pass. New `TwoFactorCodeFieldTests.cs` (`[Component("Website.Account.TwoFactorCodeField")]`): label and input kind follow `IsRecoveryCode`; the switch link clears the code and flips the kind and focuses the input; `IsBusy` disables the input and the link; `aria-describedby` names the error and the help id.
+`TwoFactorProofFormTests.cs`: unchanged and must pass. New `TwoFactorCodeFieldTests.cs` (`[Component("Website.Account.TwoFactorCodeField")]`): label and input kind follow `IsRecoveryCode`; the switch link clears the code and flips the kind, and focuses the input only when `FocusAfterSwitch` is set (the gate in commit 15 sets it; the proof form does not, so its behavior is unchanged); `IsBusy` disables the input and the link; `aria-describedby` names the error and the help id.
 
 `ApiExecutorTests`: a 403 whose body has the problem code returns the coded `Forbidden` (and keeps its detail); a 403 with another or no `code` returns what it returns today; a 429 returns the `TooManyRequests` failure and `IsTooManyRequests` is true. New `RecentCodeErrorExtensionsTests`.
 
