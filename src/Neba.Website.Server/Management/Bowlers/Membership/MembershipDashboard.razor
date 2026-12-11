@@ -60,7 +60,7 @@ else
         }
         else if (_counts.Total is not { } total)
         {
-            <div class="mgmt-state"><p>@MembershipDisplay.NoMembers(year, AllTypesOff)</p></div>
+            <div class="mgmt-state"><p>@(AllTypesOff ? MembershipDisplay.AllTypesOffMessage : MembershipDisplay.NoMembers(year))</p></div>
         }
         else
         {
@@ -133,7 +133,7 @@ else
             else
             {
                 <p class="big">@MembershipDisplay.Number(_first.NewMembers)</p>
-                <p class="mgmt-muted">new @(_first.NewMembers == 1 ? "member" : "members") in @MembershipDisplay.Year(year).</p>
+                <p class="mgmt-muted">new @("member".ToQuantity(_first.NewMembers, ShowQuantityAs.None)) in @MembershipDisplay.Year(year).</p>
                 @if (_first.BowledTwoOrMore is { } returned)
                 {
                     <p>@MembershipDisplay.Number(returned) @(returned == 1 ? "has" : "have") bowled 2 or more tournaments.</p>

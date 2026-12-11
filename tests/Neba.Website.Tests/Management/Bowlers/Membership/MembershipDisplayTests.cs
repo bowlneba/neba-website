@@ -25,18 +25,28 @@ public sealed class MembershipDisplayTests
         text.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "NoMembers should say why there is no total")]
-    [InlineData(true, "No members to show. Turn on a membership type.", TestDisplayName = "Every type off")]
-    [InlineData(false, "No 2026 memberships yet.", TestDisplayName = "None sold")]
-    public void NoMembers_ShouldSayWhy(bool allTypesOff, string expected)
+    [Fact(DisplayName = "NoMembers should say no memberships for the year")]
+    public void NoMembers_ShouldNameTheYear()
     {
         // Arrange
 
         // Act
-        var text = MembershipDisplay.NoMembers(2026, allTypesOff);
+        var text = MembershipDisplay.NoMembers(2026);
 
         // Assert
-        text.ShouldBe(expected);
+        text.ShouldBe("No 2026 memberships yet.");
+    }
+
+    [Fact(DisplayName = "AllTypesOffMessage should tell the user to turn a type on")]
+    public void AllTypesOffMessage_ShouldTellUserToTurnTypeOn()
+    {
+        // Arrange
+
+        // Act
+        var text = MembershipDisplay.AllTypesOffMessage;
+
+        // Assert
+        text.ShouldBe("No members to show. Turn on a membership type.");
     }
 
     [Fact(DisplayName = "NobodyToList should say there is no year before")]

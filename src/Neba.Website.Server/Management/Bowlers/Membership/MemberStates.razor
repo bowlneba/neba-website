@@ -24,10 +24,13 @@ else
     [Parameter, EditorRequired]
     public IReadOnlyCollection<MemberStateResponse> States { get; set; } = [];
 
+    private int _top = 1;
+
+    protected override void OnParametersSet()
+        => _top = Math.Max(States.Count == 0 ? 0 : States.Max(row => row.Count), 1);
+
     private string Width(int count)
     {
-        var top = Math.Max(States.Max(row => row.Count), 1);
-
-        return (count * 100d / top).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+        return (count * 100d / _top).ToString("0.##", CultureInfo.InvariantCulture) + "%";
     }
 }

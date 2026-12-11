@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using Humanizer;
+
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Contracts.Memberships.ListMembershipYears;
 
@@ -22,7 +24,7 @@ internal static class MembershipDisplay
     /// <summary>The words beside the total.</summary>
     public static string Standing(int year, int total, int? priorTotal)
     {
-        var members = (total == 1 ? "member" : "members") + " in " + Year(year);
+        var members = "member".ToQuantity(total, ShowQuantityAs.None) + " in " + Year(year);
 
         return priorTotal switch
         {
@@ -33,8 +35,10 @@ internal static class MembershipDisplay
         };
     }
 
-    public static string NoMembers(int year, bool allTypesOff)
-        => allTypesOff ? "No members to show. Turn on a membership type." : "No " + Year(year) + " memberships yet.";
+    public static string NoMembers(int year) => "No " + Year(year) + " memberships yet.";
+
+    /// <summary>The words when the filter hides every type.</summary>
+    public const string AllTypesOffMessage = "No members to show. Turn on a membership type.";
 
     /// <summary>Why nobody is on the not renewed list.</summary>
     public static string NobodyToList(int year, MembershipYearResponse? priorYear)

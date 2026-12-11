@@ -156,7 +156,8 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | `GetBowlerAddress` | No | 404, the same as an unknown bowler |
 | `SaveBowlerAddress`, `ResendBowlerAddress` (behind `Bowlers.VerifyAddresses`) | No | 404, the same as an unknown bowler; the domain methods refuse too |
 | `SendBowlerAddressToSoftware` job | No | Stops; also refuses a row the Software marks deceased |
-| Future: #304 not renewed | No | A region-only address can never be renewed |
+| `ListNonRenewals` (#304) | No | Filtered by `!bowler.IsDeceased` in the handler |
+| `GetMemberCounts`, `GetFirstSeasonCounts` (#304) | Yes | None: counts of who held a membership that year, so a bowler who has since died stays in the history |
 | 1099 earnings (`YearlyEarningsReader`) | Left out | List them with the reason |
 
 Date of birth stays on a deceased bowler: the Senior, Super Senior and Youth Bowler of the Year races compute age from it for every past season.
@@ -239,6 +240,7 @@ Found in the v1.2.0 performance review. Each is fine at today's and the near-ter
 
 - **Bowler search scans the table.** `SearchBowlersQueryHandler` runs two `ILike` matches joined by `OR`: `FirstName + " " + LastName`, and `Nickname + " " + LastName` for bowlers with a nickname. Both start with a leading `%`, so the `(LastName, FirstName)` index cannot serve either. Results stop at 20, the picker waits for 3 characters and debounces 300 ms, and the `bowler-search` rate limit applies. If the `bowlers` table reaches tens of thousands of rows, add a `pg_trgm` GIN index on **each** concatenated expression. An index on only one leaves the other branch of the `OR` scanning the whole table.
 - **Hall of Fame points caches evict on every bowler change.** `ListPoints` and each `PointsDetail(bowlerId)` carry the shared `neba:bowlers` tag, so any bowler or membership job evicts all of them. A list miss runs about 6 queries (every title win, award and induction). If sync windows cause repeated cold loads, evict only on name or membership-type changes instead of the shared tag.
+- **Membership dashboard (#304).** Unmeasured; fine at about 1k members a year. `MembershipYearReader` filters and groups `bowler_memberships` on `EndDate`, which has no index (only bowler and `StartDate` do); add one in a later migration if the table grows. `ListNonRenewalsQueryHandler` reads the tournament counts and candidates, sorts in memory and pages afterward, with a large `Contains`; rank and page in SQL if the candidate list grows. Neither reader is cached; add an `ICachedQuery` if load shows up.
 
 ## Identity `ConcurrencyStamp` is not a page version
 

@@ -52,11 +52,11 @@ internal sealed class GetMemberCountsQueryHandler(
     {
         var addresses = await appDbContext.Bowlers.AsNoTracking()
             .Where(bowler => members.Contains(bowler.Id))
-            .Select(bowler => new { bowler.Address })
+            .Select(bowler => bowler.Address == null ? null : new AddressRegion(bowler.Address.Country, bowler.Address.Region))
             .ToListAsync(cancellationToken);
 
         var counts = addresses
-            .Select(row => StateOf(row.Address))
+            .Select(StateOf)
             .CountBy(state => state)
             .ToDictionary();
 
@@ -68,12 +68,17 @@ internal sealed class GetMemberCountsQueryHandler(
             .Select(state => new MemberStateDto { State = state, Count = counts.GetValueOrDefault(state) })];
     }
 
-    private static string StateOf(Address? address)
-        => address switch
+    private static string StateOf(AddressRegion? row)
+    {
+        if (row is null)
         {
-            null => MemberStateValues.Unknown,
-            _ when address.Country == Country.UnitedStates && MemberStateValues.NewEngland.Contains(address.Region)
-                => address.Region,
-            _ => MemberStateValues.Other
-        };
+            return MemberStateValues.Unknown;
+        }
+
+        var inNewEngland = row.Country == Country.UnitedStates && MemberStateValues.NewEngland.Contains(row.Region);
+
+        return inNewEngland ? row.Region : MemberStateValues.Other;
+    }
+
+    private sealed record AddressRegion(Country Country, string Region);
 }
