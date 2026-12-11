@@ -1,0 +1,25 @@
+﻿{
+  Items: [
+    {
+      BowlerId: 01KCNK5MG2ZM3QSRD4BFMX8Q2P,
+      BowlerName: Schaefer, Kerry,
+      Tournaments: 5
+    },
+    {
+      BowlerId: 01FFWJN9VKHB97038WD5N2FGT8,
+      BowlerName: Schaefer, Kerry, IV,
+      Tournaments: 4
+    },
+    {
+      BowlerId: 01H3RK98W3KVMVJHX8QGGTYGE0,
+      BowlerName: Schaefer, Kerry, III,
+      Tournaments: 3
+    }
+  ],
+  TotalItems: 6,
+  PageNumber: 2,
+  PageSize: 3,
+  TotalPages: 2,
+  HasPreviousPage: true,
+  HasNextPage: false
+}

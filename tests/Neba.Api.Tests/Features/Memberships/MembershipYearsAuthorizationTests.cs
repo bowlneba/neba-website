@@ -15,6 +15,7 @@ using Neba.Api.Contracts.Memberships;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Memberships.GetMemberCounts;
 using Neba.Api.Features.Memberships.ListMembershipYears;
+using Neba.Api.Features.Memberships.ListNonRenewals;
 using Neba.Api.Messaging;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
@@ -63,10 +64,18 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
             .Callback<GetMemberCountsQuery, CancellationToken>((query, _) => _countsQuery = query)
             .ReturnsAsync(MemberCountsDtoFactory.Create());
 
+        var nonRenewals = new Mock<IQueryHandler<ListNonRenewalsQuery, PagedResult<NonRenewalDto>>>(MockBehavior.Strict);
+        nonRenewals.Setup(h => h.HandleAsync(It.IsAny<ListNonRenewalsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PagedResult<NonRenewalDto>([], 0));
+
         builder.Services.AddSingleton(years.Object);
+        builder.Services.AddSingleton(nonRenewals.Object);
         builder.Services.AddSingleton(counts.Object);
 
-        Type[] endpoints = [typeof(ListMembershipYearsEndpoint), typeof(GetMemberCountsEndpoint)];
+        Type[] endpoints =
+        [
+            typeof(ListMembershipYearsEndpoint), typeof(GetMemberCountsEndpoint), typeof(ListNonRenewalsEndpoint)
+        ];
 
         builder.Services
             .AddFastEndpoints(options =>
@@ -119,6 +128,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
     [Theory(DisplayName = "A membership read should need a token")]
     [InlineData("/membership-years", TestDisplayName = "Years")]
     [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
+    [InlineData("/membership-years/2026/non-renewals", TestDisplayName = "Not renewed")]
     public async Task Get_ShouldReturn401_WithoutAToken(string path)
     {
         // Arrange
@@ -133,6 +143,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
     [Theory(DisplayName = "A membership read should refuse another module's view permission")]
     [InlineData("/membership-years", TestDisplayName = "Years")]
     [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
+    [InlineData("/membership-years/2026/non-renewals", TestDisplayName = "Not renewed")]
     public async Task Get_ShouldReturn403_WithoutTheViewPermission(string path)
     {
         // Arrange
@@ -148,6 +159,7 @@ public sealed class MembershipYearsAuthorizationTests(SecurityDbContextFixture f
     [Theory(DisplayName = "A membership read should succeed with Memberships.View and not be stored")]
     [InlineData("/membership-years", TestDisplayName = "Years")]
     [InlineData("/membership-years/2026/member-counts", TestDisplayName = "Member counts")]
+    [InlineData("/membership-years/2026/non-renewals", TestDisplayName = "Not renewed")]
     public async Task Get_ShouldReturn200AndNoStore_WithTheViewPermission(string path)
     {
         // Arrange

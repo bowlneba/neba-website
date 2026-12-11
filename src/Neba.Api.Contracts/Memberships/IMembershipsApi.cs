@@ -1,5 +1,6 @@
 using Neba.Api.Contracts.Memberships.GetMemberCounts;
 using Neba.Api.Contracts.Memberships.ListMembershipYears;
+using Neba.Api.Contracts.Memberships.ListNonRenewals;
 
 using Refit;
 
@@ -18,5 +19,13 @@ public interface IMembershipsApi
     Task<IApiResponse<MemberCountsResponse>> GetMemberCountsAsync(
         int year,
         [Query(CollectionFormat.Multi)] IEnumerable<string>? excludeType = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Lists one page of the members of the year before who have not renewed, most tournaments first.</summary>
+    [Get("/membership-years/{year}/non-renewals")]
+    Task<IApiResponse<PaginationResponse<NonRenewalResponse>>> ListNonRenewalsAsync(
+        int year,
+        int page = 1,
+        int pageSize = 25,
         CancellationToken cancellationToken = default);
 }
