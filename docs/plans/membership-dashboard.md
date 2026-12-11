@@ -79,7 +79,7 @@ options and styles are the least certain part. Commits 5 to 12 depend on commits
 - [x] 6. Count members by month and state
 - [x] 7. List members who have not renewed
 - [x] 8. Count first season members
-- [ ] 9. Add membership routes to the e2e mock
+- [x] 9. Add membership routes to the e2e mock
 - [ ] 10. Add the Membership dashboard with total, graph and states
 - [ ] 11. Show who has not renewed and the first season counts
 - [ ] 12. Document the Membership dashboard
