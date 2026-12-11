@@ -101,7 +101,7 @@ internal sealed class ForgotPasswordCommandHandler(
 
     private static string EmailDomain(string email)
     {
-        var at = email.LastIndexOf('@');
+        var at = email.LastIndexOf('@', StringComparison.Ordinal);
         return at >= 0 ? email[(at + 1)..].ToUpperInvariant() : "unknown";
     }
 

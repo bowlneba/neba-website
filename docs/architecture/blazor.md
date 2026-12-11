@@ -39,7 +39,7 @@
 
 | Layer | Technology |
 | ----- | ---------- |
-| Framework | .NET 10, Blazor Web App |
+| Framework | .NET 11, Blazor Web App |
 | Render Mode | Interactive Auto (start Server, move to WASM only when necessary) |
 | Styling | Tailwind CSS, custom components |
 | API Communication | Refit (interfaces defined in `Neba.Api.Contracts`) |

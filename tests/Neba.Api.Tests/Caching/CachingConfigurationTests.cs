@@ -35,7 +35,7 @@ public sealed class CachingConfigurationTests
         var services = new ServiceCollection();
         services.AddCaching();
         using var provider = services.BuildServiceProvider();
-        var options = provider.GetRequiredKeyedService<JsonSerializerOptions>(HybridCacheSerializerOptionsKey.Key);
+        var options = provider.GetRequiredKeyedService<JsonSerializerOptions>(CacheSerializerOptionsKey.Key);
 
         // Act
         var json = JsonSerializer.Serialize((Position: 1, Name: "a"), options);

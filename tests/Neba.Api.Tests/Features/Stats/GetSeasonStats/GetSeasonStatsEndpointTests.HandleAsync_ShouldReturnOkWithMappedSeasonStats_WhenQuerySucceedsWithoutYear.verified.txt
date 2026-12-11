@@ -32,8 +32,8 @@
       Tournaments: 8,
       Entries: 3,
       Finals: 10,
-      AverageFinish: 6.906980611340596,
-      Winnings: 1442.463473157240000
+      AverageFinish: 6.9069806113405989300702003676,
+      Winnings: 1442.4634731572416601608210840
     },
     {
       BowlerId: 01HE42V258CB7KSH3RY5R0P8V3,
@@ -42,7 +42,7 @@
       Tournaments: 14,
       Entries: 18,
       Finals: 9,
-      Winnings: 207.1985510211430000
+      Winnings: 207.19855102114312361827330750
     },
     {
       BowlerId: 01GHSX1ADK052PVNC77D7KWDZX,
@@ -51,7 +51,7 @@
       Tournaments: 11,
       Entries: 12,
       Finals: 8,
-      Winnings: 1064.565622277820000
+      Winnings: 1064.5656222778211719148799830
     },
     {
       BowlerId: 01FHKAZXSGHC2S1X73EKYVP2ZH,
@@ -60,7 +60,7 @@
       Tournaments: 1,
       Entries: 4,
       Finals: 9,
-      Winnings: 485.9298306917445000
+      Winnings: 485.92983069174450205807147550
     },
     {
       BowlerId: 01HWMPAG0416TV4J6TJFPRAG7M,
@@ -69,8 +69,8 @@
       Tournaments: 7,
       Entries: 4,
       Finals: 10,
-      AverageFinish: 6.91818166706626,
-      Winnings: 155.4526529067440000
+      AverageFinish: 6.9181816670662642509981310471,
+      Winnings: 155.45265290674410707527641750
     },
     {
       BowlerId: 01H6PANP6XWKNGA7EHDWCQRJJ9,
@@ -79,7 +79,7 @@
       Tournaments: 12,
       Entries: 19,
       Finals: 2,
-      Winnings: 1256.026831109090000
+      Winnings: 1256.0268311090891368841937490
     },
     {
       BowlerId: 01JDD8JTVJRC56XC3HMDQT6ZTZ,
@@ -88,8 +88,8 @@
       Tournaments: 2,
       Entries: 14,
       Finals: 4,
-      AverageFinish: 2.503438792425874,
-      Winnings: 1832.960926384180000
+      AverageFinish: 2.5034387924258777735619929668,
+      Winnings: 1832.9609263841811772621781530
     }
   ],
   SeniorOfTheYear: [
@@ -100,7 +100,7 @@
       Tournaments: 1,
       Entries: 20,
       Finals: 6,
-      Winnings: 2018.995635220315000
+      Winnings: 2018.9956352203133893574715785
     }
   ],
   SuperSeniorOfTheYear: [
@@ -111,7 +111,7 @@
       Tournaments: 8,
       Entries: 5,
       Finals: 5,
-      Winnings: 1925.960347021910000
+      Winnings: 1925.9603470219113785510955950
     }
   ],
   WomanOfTheYear: [
@@ -122,57 +122,57 @@
       Tournaments: 1,
       Entries: 8,
       Finals: 3,
-      Winnings: 1713.677824807205000
+      Winnings: 1713.6778248072032093674010865
     }
   ],
   HighAverage: [
     {
       BowlerId: 01FK8X0R90X3ATXF312DGM6H5K,
       BowlerName: Hazel Kuphal,
-      Average: 225.761729961150240,
+      Average: 225.76172996115020374929827085,
       Games: 86,
       Tournaments: 1,
-      FieldAverage: 9.804391285779150
+      FieldAverage: 9.804391285779138209832694882
     },
     {
       BowlerId: 01FCP8F4RB6QFXQG9CYWKAT07M,
       BowlerName: Hazel Kuphal, II,
-      Average: 150.26096083235971680,
+      Average: 150.26096083235971668373709420,
       Games: 61,
       Tournaments: 2,
-      FieldAverage: 7.308494724476950
+      FieldAverage: 7.308494724476941595270318430
     },
     {
       BowlerId: 01KDQRRKWJ0GVAYRCJ8QFVTY9G,
       BowlerName: Nettie Kuphal,
-      Average: 165.000497407745760,
+      Average: 165.00049740774580087077083590,
       Games: 27,
       Tournaments: 5,
-      FieldAverage: 13.945985722330400
+      FieldAverage: 13.945985722330392908574481225
     },
     {
       BowlerId: 01K0G7SCFER0DTDJG4XJK6CXGW,
       BowlerName: Hazel Kuphal,
-      Average: 156.1614871426306160,
+      Average: 156.16148714263061392237830205,
       Games: 182,
       Tournaments: 3,
-      FieldAverage: -0.532154492350375
+      FieldAverage: -0.532154492350366825625940238
     },
     {
       BowlerId: 01J731DFV9QK52SMXEYTR7TVYH,
       BowlerName: Hazel Kuphal, Jr.,
-      Average: 229.218209609025280,
+      Average: 229.21820960902525854407940642,
       Games: 48,
       Tournaments: 9,
-      FieldAverage: 2.784059549581300
+      FieldAverage: 2.784059549581286430175453005
     },
     {
       BowlerId: 01FYT7H1Y033V2WDHMKTRCR4W4,
       BowlerName: Hazel Kuphal, V,
-      Average: 194.03461808526640,
+      Average: 194.03461808526637710770046397,
       Games: 48,
       Tournaments: 1,
-      FieldAverage: -0.856634774644225
+      FieldAverage: -0.856634774644223773165663260
     }
   ],
   HighBlock: [
@@ -301,88 +301,88 @@
     {
       BowlerId: 01JCGF9SJP4MEEMBFE0HYXK5EZ,
       BowlerName: Hazel Kuphal, Sr.,
-      MatchPlayAverage: 170.797570431976400,
+      MatchPlayAverage: 170.79757043197637766951402227,
       Games: 18,
       Wins: 2,
       Losses: 1,
-      WinPercentage: 70.173249007283400,
-      Winnings: 1175.405895884805000
+      WinPercentage: 70.173249007283355904718291640,
+      Winnings: 1175.4058958848034865951603935
     },
     {
       BowlerId: 01FB0XYCWM0RK3VPCXVMZRC74J,
       BowlerName: Dion Kuphal, V,
-      MatchPlayAverage: 208.192704868592640,
+      MatchPlayAverage: 208.19270486859265290036091756,
       Games: 2,
       Wins: 7,
       Losses: 8,
-      WinPercentage: 89.987159981386400,
-      Winnings: 1678.899585585530000
+      WinPercentage: 89.98715998138634430958404664,
+      Winnings: 1678.8995855855287642199868970
     },
     {
       BowlerId: 01K9KSFAAZ9RF3WWEFHDMDXM8X,
       BowlerName: Cole Kuphal, V,
-      MatchPlayAverage: 160.528805111781120,
+      MatchPlayAverage: 160.52880511178113653869559130,
       Games: 8,
       Wins: 8,
       Losses: 1,
-      WinPercentage: 32.813133547461200,
-      Winnings: 1856.626536164725000
+      WinPercentage: 32.813133547461187378146973970,
+      Winnings: 1856.6265361647243947729180035
     },
     {
       BowlerId: 01JB8PSBKWECP3T4477TNAFMKJ,
       BowlerName: Hazel Kuphal, Jr.,
-      MatchPlayAverage: 215.833674625416160,
+      MatchPlayAverage: 215.83367462541613868154399825,
       Games: 4,
       Wins: 7,
-      WinPercentage: 36.009803058584100,
-      Winnings: 2597.773716597715000
+      WinPercentage: 36.009803058584127777308481200,
+      Winnings: 2597.7737165977127231641929940
     },
     {
       BowlerId: 01JP6ENWV85EMSXZ1QKBAZNK60,
       BowlerName: Hazel Kuphal,
-      MatchPlayAverage: 214.713735722337760,
+      MatchPlayAverage: 214.71373572233773074913187884,
       Games: 15,
       Wins: 3,
       Losses: 3,
-      WinPercentage: 39.927747538279600,
-      Winnings: 3382.296768660795000
+      WinPercentage: 39.927747538279623196189049850,
+      Winnings: 3382.2967686607952053634562615
     },
     {
       BowlerId: 01HASKQV1F3ZPXRMP6VY9WNZ0S,
       BowlerName: Hazel Kuphal, II,
-      MatchPlayAverage: 170.274660932028080,
+      MatchPlayAverage: 170.27466093202804131578886882,
       Games: 13,
       Losses: 10,
-      WinPercentage: 77.151203331142300,
-      Winnings: 4128.031469475495000
+      WinPercentage: 77.151203331142292896061007920,
+      Winnings: 4128.0314694754927096198571235
     },
     {
       BowlerId: 01GEXBK2KQW1YD721WJ5KHDEVY,
       BowlerName: Hazel Kuphal,
-      MatchPlayAverage: 202.475229749677360,
+      MatchPlayAverage: 202.47522974967734121776175016,
       Games: 10,
       Wins: 8,
       Losses: 10,
-      WinPercentage: 42.364345743490500,
-      Winnings: 2352.625556454355000
+      WinPercentage: 42.364345743490544604625824830,
+      Winnings: 2352.6255564543538389976617965
     },
     {
       BowlerId: 01J7HW36FB5H53F135S4532EM1,
       BowlerName: Hazel Kuphal,
-      MatchPlayAverage: 168.478637197277840,
+      MatchPlayAverage: 168.47863719727780518198301252,
       Games: 19,
-      WinPercentage: 3.7409663217798600,
-      Winnings: 4475.31242597630000
+      WinPercentage: 3.7409663217798649892387175000,
+      Winnings: 4475.3124259762988579325337925
     },
     {
       BowlerId: 01GA133XK1MTYRBGF3BDT3P2K0,
       BowlerName: Hazel Kuphal,
-      MatchPlayAverage: 154.9641697504390800,
+      MatchPlayAverage: 154.96416975043908192954944525,
       Games: 20,
       Wins: 1,
       Losses: 3,
-      WinPercentage: 82.978980421544500,
-      Winnings: 771.482049381120000
+      WinPercentage: 82.97898042154451259122538431,
+      Winnings: 771.48204938111919481968925550
     }
   ],
   MatchPlayRecord: [
@@ -391,177 +391,177 @@
       BowlerName: Waldo Kuphal, Jr.,
       Wins: 9,
       Losses: 4,
-      WinPercentage: 40.642898828090600,
+      WinPercentage: 40.642898828090584517624961340,
       Finals: 14,
-      MatchPlayAverage: 163.070502548045680,
-      Winnings: 148.2295408603875000
+      MatchPlayAverage: 163.07050254804571265410118030,
+      Winnings: 148.22954086038727522511848650
     },
     {
       BowlerId: 01JX031NRJHZ61TWW7YRJPRP6K,
       BowlerName: Kathryn Kuphal, IV,
       Wins: 6,
       Losses: 9,
-      WinPercentage: 68.429941855571200,
+      WinPercentage: 68.429941855571208009223482800,
       Finals: 7,
-      MatchPlayAverage: 202.278740989174080,
-      Winnings: 172.9665837124765000
+      MatchPlayAverage: 202.27874098917411060938320588,
+      Winnings: 172.96658371247657093316973950
     },
     {
       BowlerId: 01K45JE0HMEHEY24R41XF68451,
       BowlerName: Hazel Kuphal, Jr.,
       Wins: 2,
       Losses: 8,
-      WinPercentage: 79.673916185122900,
+      WinPercentage: 79.67391618512287276843153450,
       Finals: 7,
-      MatchPlayAverage: 201.093826951037120,
-      Winnings: 3995.073399969875000
+      MatchPlayAverage: 201.09382695103708016404198134,
+      Winnings: 3995.0733999698762044516797685
     },
     {
       BowlerId: 01HJ87NHB0KTGCZDPGYHCFFJSQ,
       BowlerName: Hazel Kuphal,
       Wins: 2,
       Losses: 8,
-      WinPercentage: 50.459547876594400,
+      WinPercentage: 50.459547876594379456349770410,
       Finals: 7,
-      MatchPlayAverage: 165.443317860105680,
-      Winnings: 1963.105277141140000
+      MatchPlayAverage: 165.44331786010568752232074985,
+      Winnings: 1963.1052771411394708422903930
     },
     {
       BowlerId: 01HVTAFX8ASMMGA2MBQJZ0YXTN,
       BowlerName: Yasmin Kuphal,
       Wins: 2,
       Losses: 1,
-      WinPercentage: 20.372770270506300,
+      WinPercentage: 20.372770270506279643996094820,
       Finals: 3,
-      MatchPlayAverage: 223.157583471926640,
-      Winnings: 425.0364869018255000
+      MatchPlayAverage: 223.15758347192666377623027074,
+      Winnings: 425.03648690182554981120688350
     },
     {
       BowlerId: 01J4X5FYKK9YQZDYD4D64HPE6R,
       BowlerName: Hazel Kuphal,
       Wins: 2,
       Losses: 3,
-      WinPercentage: 67.557148853110700,
+      WinPercentage: 67.557148853110682296119193780,
       Finals: 11,
-      MatchPlayAverage: 154.1648467649542000,
-      Winnings: 1728.039463855345000
+      MatchPlayAverage: 154.16484676495420147457338090,
+      Winnings: 1728.0394638553445152417964435
     },
     {
       BowlerId: 01HATD7QZX7QMEMW0JWC8AEP4Z,
       BowlerName: Shanie Kuphal, III,
       Losses: 2,
-      WinPercentage: 68.999015804845400,
+      WinPercentage: 68.999015804845376109710741730,
       Finals: 7,
-      MatchPlayAverage: 173.180345829194560,
-      Winnings: 3453.921281478330000
+      MatchPlayAverage: 173.18034582919457076144453822,
+      Winnings: 3453.9212814783309957178403240
     },
     {
       BowlerId: 01JCN5GTPYH67JKK19R1XYWMZ4,
       BowlerName: Else Kuphal, III,
       Wins: 6,
       Losses: 10,
-      WinPercentage: 84.202111644764500,
+      WinPercentage: 84.20211164476448795213059384,
       Finals: 8,
-      MatchPlayAverage: 160.989935179702000,
-      Winnings: 4019.996542027220000
+      MatchPlayAverage: 160.98993517970197508759611082,
+      Winnings: 4019.9965420272187888173220925
     },
     {
       BowlerId: 01G00QX5G6HJVZNA1WSFJN4JY9,
       BowlerName: Hazel Kuphal,
       Wins: 4,
       Losses: 4,
-      WinPercentage: 54.808524369638700,
+      WinPercentage: 54.808524369638655926451065170,
       Finals: 10,
-      MatchPlayAverage: 227.579649760192080,
-      Winnings: 3071.395050767530000
+      MatchPlayAverage: 227.57964976019209757396311034,
+      Winnings: 3071.3950507675275014562998875
     },
     {
       BowlerId: 01HBS8TJG87X3FHVGK4XQ83FQY,
       BowlerName: Hazel Kuphal, II,
       Wins: 2,
       Losses: 2,
-      WinPercentage: 4.7823580935515300,
+      WinPercentage: 4.7823580935515266898683250900,
       Finals: 13,
-      MatchPlayAverage: 223.371582549704080,
-      Winnings: 2073.761088342295000
+      MatchPlayAverage: 223.37158254970404414052609354,
+      Winnings: 2073.7610883422946672638431665
     },
     {
       BowlerId: 01F3C38ZAJWAV5STACRD27NQFP,
       BowlerName: Amanda Kuphal, V,
       Wins: 4,
-      WinPercentage: 8.135140737581600,
+      WinPercentage: 8.135140737581597614180850540,
       Finals: 1,
-      MatchPlayAverage: 196.566005221831600,
-      Winnings: 1501.332571032145000
+      MatchPlayAverage: 196.56600522183161672273854492,
+      Winnings: 1501.3325710321462347351939570
     },
     {
       BowlerId: 01HM6HWCKD9QSGYAVRHY5JEZED,
       BowlerName: Conner Kuphal,
       Wins: 3,
       Losses: 2,
-      WinPercentage: 24.326634651202100,
+      WinPercentage: 24.326634651202072578968227390,
       Finals: 15,
-      MatchPlayAverage: 191.581394207468880,
-      Winnings: 33.97973488735955000
+      MatchPlayAverage: 191.58139420746890912994331302,
+      Winnings: 33.979734887359539299844790500
     },
     {
       BowlerId: 01GMVYKE8YGWNQBTFJGASQ8DHH,
       BowlerName: Hazel Kuphal,
       Wins: 3,
       Losses: 8,
-      WinPercentage: 69.344385605931500,
+      WinPercentage: 69.344385605931457838835285660,
       Finals: 13,
-      MatchPlayAverage: 204.783726546347040,
-      Winnings: 4837.734501267660000
+      MatchPlayAverage: 204.78372654634701355291781510,
+      Winnings: 4837.7345012676598035028519005
     },
     {
       BowlerId: 01GDHM821VRMDBBBKA4V8C5KQP,
       BowlerName: Allan Kuphal, IV,
       Losses: 10,
-      WinPercentage: 62.20891292309800,
+      WinPercentage: 62.208912923098036440450187000,
       Finals: 8,
-      MatchPlayAverage: 217.692013041904160,
-      Winnings: 187.0257198750160000
+      MatchPlayAverage: 217.69201304190420209749845526,
+      Winnings: 187.02571987501612899018610400
     },
     {
       BowlerId: 01H7YK0A2DYDGSYNTTE5DVEGJY,
       BowlerName: Hazel Kuphal, Sr.,
       Wins: 5,
       Losses: 3,
-      WinPercentage: 27.724466485774400,
+      WinPercentage: 27.724466485774362789484825950,
       Finals: 4,
-      MatchPlayAverage: 200.737582953058880,
-      Winnings: 1231.067122999145000
+      MatchPlayAverage: 200.73758295305892396243052645,
+      Winnings: 1231.0671229991443365037184775
     },
     {
       BowlerId: 01GQFM060JY4CX7E0W0JJJE94B,
       BowlerName: Cassandra Kuphal, V,
       Wins: 9,
       Losses: 6,
-      WinPercentage: 44.386438906372700,
+      WinPercentage: 44.386438906372727153382129470,
       Finals: 15,
-      MatchPlayAverage: 189.18849160856960,
-      Winnings: 3761.1215066915000
+      MatchPlayAverage: 189.18849160856962665633318466,
+      Winnings: 3761.1215066915010263315366500
     },
     {
       BowlerId: 01JDVT9XTEJ2T0QBKBN1DFEA68,
       BowlerName: Mathilde Kuphal, Sr.,
       Wins: 7,
       Losses: 8,
-      WinPercentage: 29.379117409409500,
+      WinPercentage: 29.379117409409544192655516780,
       Finals: 10,
-      MatchPlayAverage: 185.913322696421920,
-      Winnings: 3675.242068094780000
+      MatchPlayAverage: 185.91332269642191210579085237,
+      Winnings: 3675.2420680947794906501258085
     },
     {
       BowlerId: 01K8T95ZEG9VPM7W6PBKX30DF6,
       BowlerName: Hazel Kuphal,
       Wins: 6,
       Losses: 8,
-      WinPercentage: 62.099097884306300,
+      WinPercentage: 62.099097884306264649723061670,
       Finals: 4,
-      MatchPlayAverage: 154.1973797251458160,
-      Winnings: 3017.033027958605000
+      MatchPlayAverage: 154.19737972514581836325220366,
+      Winnings: 3017.0330279586060617802445450
     }
   ],
   MatchPlayAppearances: [
@@ -605,98 +605,98 @@
     {
       BowlerId: 01FVFW1X4H6TZ22P9ST17AAEP4,
       BowlerName: Mary Kuphal,
-      PointsPerEntry: 80.606285948588680,
+      PointsPerEntry: 80.60628594858864182093327599,
       Points: 599,
       Entries: 14
     },
     {
       BowlerId: 01H89ZVVNADGAHS3SJ8FZXQNV7,
       BowlerName: Lucie Kuphal, V,
-      PointsPerEntry: 52.128163563147280,
+      PointsPerEntry: 52.128163563147261183594594061,
       Points: 755,
       Entries: 10
     },
     {
       BowlerId: 01J6BTTBJR3C756XT8B6D1RB40,
       BowlerName: Hazel Kuphal,
-      PointsPerEntry: 32.905731607650280,
+      PointsPerEntry: 32.905731607650282044552625397,
       Points: 159,
       Entries: 18
     },
     {
       BowlerId: 01HCCDQXB97HZWR07TXJR7A4ZJ,
       BowlerName: Kraig Kuphal, Sr.,
-      PointsPerEntry: 44.433812859670180,
+      PointsPerEntry: 44.433812859670172024095791133,
       Points: 440,
       Entries: 18
     },
     {
       BowlerId: 01K0CE0GFGWYXEF303XA4JRW2Y,
       BowlerName: Hazel Kuphal,
-      PointsPerEntry: 77.901235701470290,
+      PointsPerEntry: 77.901235701470280536895529624,
       Points: 958,
       Entries: 20
     },
     {
       BowlerId: 01JN32KJBZX2EA539ENYFNH6VH,
       BowlerName: Allie Kuphal, V,
-      PointsPerEntry: 62.161666486487560,
+      PointsPerEntry: 62.161666486487570093544263728,
       Points: 257,
       Entries: 3
     },
     {
       BowlerId: 01EW7BCW60ZDGQR2B480T75630,
       BowlerName: Madalyn Kuphal, Jr.,
-      PointsPerEntry: 50.769358487226730,
+      PointsPerEntry: 50.769358487226703413597306277,
       Points: 968,
       Entries: 18
     },
     {
       BowlerId: 01KCMRBV9Q1XPHYNJ9BY67CKVC,
       BowlerName: Retha Kuphal, II,
-      PointsPerEntry: 14.3537623874627860,
+      PointsPerEntry: 14.353762387462781283109514161,
       Points: 404,
       Entries: 6
     },
     {
       BowlerId: 01HRAGT2583SVDM8SQWCR0XREQ,
       BowlerName: Brenna Kuphal,
-      PointsPerEntry: 16.3267436233939330,
+      PointsPerEntry: 16.326743623393934062848487087,
       Points: 622,
       Entries: 11
     },
     {
       BowlerId: 01HTKBC4MT0H1ER178HX4JTMAW,
       BowlerName: Jalyn Kuphal,
-      PointsPerEntry: 96.19700945271040,
+      PointsPerEntry: 96.19700945271040026796072198,
       Points: 230,
       Entries: 1
     },
     {
       BowlerId: 01FAYC13RT288FG7W6MN9J31KY,
       BowlerName: Hazel Kuphal, Jr.,
-      PointsPerEntry: 28.841316122022130,
+      PointsPerEntry: 28.841316122022139234459814365,
       Points: 289,
       Entries: 4
     },
     {
       BowlerId: 01HB4VC9J5HH41FSJ42SRGV00C,
       BowlerName: Mollie Kuphal, V,
-      PointsPerEntry: 77.10851938794760,
+      PointsPerEntry: 77.108519387947640488789602385,
       Points: 527,
       Entries: 8
     },
     {
       BowlerId: 01H82FD2E44HYRSS6ANFYD3QGZ,
       BowlerName: Roslyn Kuphal,
-      PointsPerEntry: 55.376355352521070,
+      PointsPerEntry: 55.376355352521103858620676873,
       Points: 287,
       Entries: 18
     },
     {
       BowlerId: 01FGG2R114QDQ141DG92GGJHDG,
       BowlerName: Hazel Kuphal, II,
-      PointsPerEntry: 78.547875307755490,
+      PointsPerEntry: 78.547875307755491425254490423,
       Points: 421,
       Entries: 2
     }
@@ -707,133 +707,133 @@
       BowlerName: Hazel Kuphal,
       Points: 249,
       Tournaments: 2,
-      PointsPerTournament: 10.94376351728279320
+      PointsPerTournament: 10.943763517282793073376323534
     },
     {
       BowlerId: 01FWDENB9YCZ69SRSQDMNB4749,
       BowlerName: Hazel Kuphal, II,
       Points: 774,
       Tournaments: 1,
-      PointsPerTournament: 69.556421180980500
+      PointsPerTournament: 69.556421180980475549304742340
     },
     {
       BowlerId: 01HHA9P0AMZC0EB9X7CZJXZ8MP,
       BowlerName: Hazel Kuphal,
       Points: 641,
       Tournaments: 8,
-      PointsPerTournament: 57.383789851974660
+      PointsPerTournament: 57.383789851974600360051681490
     },
     {
       BowlerId: 01FCVB2YF7N7N010X5QGQ2KKGS,
       BowlerName: Hazel Kuphal,
       Points: 683,
       Tournaments: 5,
-      PointsPerTournament: 19.441593144760280
+      PointsPerTournament: 19.441593144760277167559792130
     },
     {
       BowlerId: 01EWKF8T1G345XTE9FVM3F1E8E,
       BowlerName: Delbert Kuphal, III,
       Points: 183,
       Tournaments: 12,
-      PointsPerTournament: 73.250162435346320
+      PointsPerTournament: 73.250162435346358735799299218
     },
     {
       BowlerId: 01KBXYZ9KC582NTVXSPR4K52AR,
       BowlerName: Hazel Kuphal, V,
       Points: 964,
       Tournaments: 7,
-      PointsPerTournament: 143.140692847380680
+      PointsPerTournament: 143.14069284738073939422520198
     },
     {
       BowlerId: 01JXTFH5K16B5JDARQNQ39FEAB,
       BowlerName: Shanny Kuphal, IV,
       Points: 769,
       Tournaments: 2,
-      PointsPerTournament: 35.937716926419060
+      PointsPerTournament: 35.937716926419044916052314424
     },
     {
       BowlerId: 01G1YMX3JM63S7R25YMVZWKF0J,
       BowlerName: Hilma Kuphal,
       Points: 171,
       Tournaments: 6,
-      PointsPerTournament: 81.872559241891240
+      PointsPerTournament: 81.87255924189117406442051106
     },
     {
       BowlerId: 01J1V7GFW7GA2G7NS46JZEXT2V,
       BowlerName: Kristy Kuphal,
       Points: 657,
       Tournaments: 2,
-      PointsPerTournament: 131.218057396457560
+      PointsPerTournament: 131.21805739645755917166525251
     },
     {
       BowlerId: 01F0510R099G8XDRJ9A019DPSD,
       BowlerName: Ford Kuphal,
       Points: 873,
       Tournaments: 8,
-      PointsPerTournament: 148.068510935673640
+      PointsPerTournament: 148.06851093567372945614124546
     },
     {
       BowlerId: 01JFHCHM491W9PGZBYVWA36J61,
       BowlerName: Hazel Kuphal, Sr.,
       Points: 867,
       Tournaments: 10,
-      PointsPerTournament: 64.329530826923240
+      PointsPerTournament: 64.329530826923219111179719224
     },
     {
       BowlerId: 01FB229ADS14GR4VQ4DHYAMF31,
       BowlerName: Hazel Kuphal,
       Points: 859,
       Tournaments: 12,
-      PointsPerTournament: 84.983172945204720
+      PointsPerTournament: 84.98317294520473019758810552
     },
     {
       BowlerId: 01H8530V4VNBB3T4B1AQFD9WG7,
       BowlerName: Hazel Kuphal,
       Points: 336,
       Tournaments: 1,
-      PointsPerTournament: 42.043999318053940
+      PointsPerTournament: 42.043999318053945635220713934
     },
     {
       BowlerId: 01FG1NM6PPS4AJY42PR26VNASB,
       BowlerName: Rachael Kuphal, V,
       Points: 925,
       Tournaments: 13,
-      PointsPerTournament: 50.873080399293940
+      PointsPerTournament: 50.873080399293956199713306882
     },
     {
       BowlerId: 01JHPEANK6TW3JV8FW564750X1,
       BowlerName: Hazel Kuphal, IV,
       Points: 54,
       Tournaments: 4,
-      PointsPerTournament: 71.11116819135440
+      PointsPerTournament: 71.111168191354331424847146086
     },
     {
       BowlerId: 01KCAMN3CE5SX9T0QDCKGJEC9Y,
       BowlerName: Hazel Kuphal,
       Points: 449,
       Tournaments: 10,
-      PointsPerTournament: 59.475521039904820
+      PointsPerTournament: 59.475521039904800657538430646
     },
     {
       BowlerId: 01JGGTDMBP5C9E7YK8F7YYQP9G,
       BowlerName: Hazel Kuphal,
       Points: 721,
       Tournaments: 15,
-      PointsPerTournament: 140.326573695208240
+      PointsPerTournament: 140.32657369520821655228814961
     },
     {
       BowlerId: 01JKQT1ZYWJ673KCAXB25K13HB,
       BowlerName: Scottie Kuphal,
       Points: 904,
       Tournaments: 4,
-      PointsPerTournament: 142.501656074310460
+      PointsPerTournament: 142.50165607431049652475962829
     },
     {
       BowlerId: 01H7P721H0TQQ1KPEAK13Q3FEW,
       BowlerName: Kole Kuphal,
       Points: 430,
       Tournaments: 3,
-      PointsPerTournament: 115.180765448687880
+      PointsPerTournament: 115.18076544868796062814908509
     }
   ],
   FinalsPerEntry: [
@@ -842,238 +842,238 @@
       BowlerName: Hazel Kuphal, Sr.,
       Finals: 3,
       Entries: 19,
-      FinalsPerEntry: 0.81536371801763920
+      FinalsPerEntry: 0.8153637180176394272379525319
     },
     {
       BowlerId: 01GAWHTQNA8BGW5QGSW25NNE1F,
       BowlerName: Floy Kuphal,
       Finals: 7,
       Entries: 15,
-      FinalsPerEntry: 0.84865736011353180
+      FinalsPerEntry: 0.8486573601135320221722224687
     },
     {
       BowlerId: 01EYJM70GPG8CMJ6NP8M3A8J6K,
       BowlerName: Hazel Kuphal,
       Finals: 8,
       Entries: 4,
-      FinalsPerEntry: 0.092487286563258305
+      FinalsPerEntry: 0.0924872865632582887712720421
     },
     {
       BowlerId: 01JQ4VAT9KNK85AYWEGPZF2DF6,
       BowlerName: Ferne Kuphal,
       Finals: 8,
       Entries: 1,
-      FinalsPerEntry: 0.37780106229605210
+      FinalsPerEntry: 0.3778010622960520453750277170
     },
     {
       BowlerId: 01JA5F0GX19BMR8Z6K4H4E91XX,
       BowlerName: Hazel Kuphal, V,
       Finals: 12,
       Entries: 5,
-      FinalsPerEntry: 0.69525583092833645
+      FinalsPerEntry: 0.6952558309283367321551594387
     },
     {
       BowlerId: 01GT68GJD5K7Q2W6JEYJQEFPBX,
       BowlerName: Paige Kuphal, Sr.,
       Finals: 4,
       Entries: 8,
-      FinalsPerEntry: 0.63997665824833135
+      FinalsPerEntry: 0.6399766582483316534890604998
     },
     {
       BowlerId: 01J0JZFHT1WHH71MX0JNCNYKHK,
       BowlerName: Hazel Kuphal, Sr.,
       Finals: 15,
       Entries: 13,
-      FinalsPerEntry: 0.90922849688643110
+      FinalsPerEntry: 0.9092284968864305760849475746
     },
     {
       BowlerId: 01FXVY8WMF96CB2C1D3XC4DE4F,
       BowlerName: Hazel Kuphal, IV,
       Finals: 4,
       Entries: 15,
-      FinalsPerEntry: 0.74878497393745220
+      FinalsPerEntry: 0.7487849739374522528567723612
     },
     {
       BowlerId: 01HS8SQJ111W3N43SDPR028K7P,
       BowlerName: Hazel Kuphal, IV,
       Finals: 15,
       Entries: 19,
-      FinalsPerEntry: 0.44126656741894115
+      FinalsPerEntry: 0.4412665674189415465633601344
     },
     {
       BowlerId: 01F17FAT6ZM3XEXRD5WTF43K7T,
       BowlerName: Virgie Kuphal, III,
       Finals: 9,
       Entries: 17,
-      FinalsPerEntry: 0.71264642004978185
+      FinalsPerEntry: 0.7126464200497821477320314898
     },
     {
       BowlerId: 01G095Y90PNBGKXVYKYN7MFR8W,
       BowlerName: Hazel Kuphal,
       Finals: 12,
       Entries: 20,
-      FinalsPerEntry: 0.28152111642133465
+      FinalsPerEntry: 0.2815211164213349770424343887
     },
     {
       BowlerId: 01G16TXPYB9EXQ4TYT3TJVV8DK,
       BowlerName: Tristian Kuphal,
       Finals: 1,
       Entries: 20,
-      FinalsPerEntry: 0.24474763653462165
+      FinalsPerEntry: 0.2447476365346217819229934776
     },
     {
       BowlerId: 01K893TEZ479C7MNKYC9X6QDYE,
       BowlerName: Emerald Kuphal,
       Finals: 14,
       Entries: 13,
-      FinalsPerEntry: 0.61160725600161030
+      FinalsPerEntry: 0.6116072560016099668445122007
     },
     {
       BowlerId: 01FJ5Y388K379A238ZF7TH31S9,
       BowlerName: Oswald Kuphal,
       Finals: 7,
       Entries: 1,
-      FinalsPerEntry: 0.82405243153872510
+      FinalsPerEntry: 0.8240524315387254217224466401
     },
     {
       BowlerId: 01G5DDJA9P7Y5Y9XSGG468K8F8,
       BowlerName: Hazel Kuphal,
       Finals: 11,
       Entries: 10,
-      FinalsPerEntry: 0.6887258271401405
+      FinalsPerEntry: 0.6887258271401402842659678072
     },
     {
       BowlerId: 01FRW0YBD40EHQS2HM9PJCY4FX,
       BowlerName: Annamae Kuphal,
       Finals: 8,
       Entries: 16,
-      FinalsPerEntry: 0.3684851232536530
+      FinalsPerEntry: 0.3684851232536533571781944829
     },
     {
       BowlerId: 01F2138E5JT185MS3AHMNJSTFQ,
       BowlerName: Hazel Kuphal,
       Finals: 1,
       Entries: 6,
-      FinalsPerEntry: 0.34868327774977495
+      FinalsPerEntry: 0.3486832777497746255201960252
     },
     {
       BowlerId: 01K5T4WZ3062WF9EYE2G6Y7B3H,
       BowlerName: Rashad Kuphal, II,
       Finals: 15,
       Entries: 15,
-      FinalsPerEntry: 0.92433758579396540
+      FinalsPerEntry: 0.9243375857939652884276426903
     }
   ],
   AverageFinishes: [
     {
       BowlerId: 01G26J2YZA6459EFDZ5V53ZJV4,
       BowlerName: Eden Kuphal,
-      AverageFinish: 13.587709495140108,
+      AverageFinish: 13.587709495140103621579896753,
       Finals: 13,
-      Winnings: 1738.448432524895000
+      Winnings: 1738.4484325248972247379697365
     },
     {
       BowlerId: 01FFZK4P7QCCB15T4H4J2D5PN3,
       BowlerName: Darius Kuphal,
-      AverageFinish: 2.607264836135910,
+      AverageFinish: 2.6072648361359093138744924542,
       Finals: 1,
-      Winnings: 4091.02291990585000
+      Winnings: 4091.0229199058484317319539515
     },
     {
       BowlerId: 01JD5BAH1JH3CP84BJBZA104QP,
       BowlerName: Cristina Kuphal, Jr.,
-      AverageFinish: 13.709167835632884,
+      AverageFinish: 13.709167835632883658547598315,
       Finals: 15,
-      Winnings: 1947.320744836385000
+      Winnings: 1947.3207448363866189922077865
     },
     {
       BowlerId: 01JSQ6AVNRKJ0Y021GRBA25H8J,
       BowlerName: Hazel Kuphal,
-      AverageFinish: 2.906439793252596,
+      AverageFinish: 2.9064397932525908863077290792,
       Finals: 12,
-      Winnings: 2304.466523837515000
+      Winnings: 2304.4665238375153237804227045
     },
     {
       BowlerId: 01K40F9HB65ZSK13DAREVZ5ZYM,
       BowlerName: Joseph Kuphal, II,
-      AverageFinish: 4.511489437665552,
+      AverageFinish: 4.5114894376655523267061198562,
       Finals: 8,
-      Winnings: 2128.044996470235000
+      Winnings: 2128.0449964702338738753439885
     },
     {
       BowlerId: 01HNPV52RJ0CEDD7RHHCV5KGR3,
       BowlerName: Hazel Kuphal,
-      AverageFinish: 4.217214830786558,
+      AverageFinish: 4.2172148307865554572870792072,
       Finals: 4,
-      Winnings: 4798.774837888205000
+      Winnings: 4798.7748378882066901951475300
     },
     {
       BowlerId: 01JAXTGEMW2D97SQRWEQG1ZHC4,
       BowlerName: Earl Kuphal, IV,
-      AverageFinish: 13.870797387729764,
+      AverageFinish: 13.870797387729770777653470759,
       Finals: 14,
-      Winnings: 2163.468155620370000
+      Winnings: 2163.4681556203719243747229940
     },
     {
       BowlerId: 01K6Z5YDC1G45VG55MG4FTJEZM,
       BowlerName: Hazel Kuphal, Sr.,
-      AverageFinish: 9.91551197642252,
+      AverageFinish: 9.915511976422514361928506333,
       Finals: 5,
-      Winnings: 3662.896847195410000
+      Winnings: 3662.8968471954098662379806230
     },
     {
       BowlerId: 01GNH9BS2160PRSSWGABFATNVG,
       BowlerName: Hazel Kuphal, III,
-      AverageFinish: 1.694413423861570,
+      AverageFinish: 1.6944134238615694565410763056,
       Finals: 1,
-      Winnings: 2751.742269728215000
+      Winnings: 2751.7422697282128973839121500
     },
     {
       BowlerId: 01K6G1D06QAS95FGA9HKBVEJQC,
       BowlerName: Etha Kuphal,
-      AverageFinish: 1.3209470232580542,
+      AverageFinish: 1.3209470232580541801392648442,
       Finals: 2,
-      Winnings: 3028.415007529975000
+      Winnings: 3028.4150075299737236989017220
     },
     {
       BowlerId: 01HMCY6QXF2Y3NWS2C1BQ9FXV0,
       BowlerName: Cora Kuphal,
-      AverageFinish: 6.922970589214462,
+      AverageFinish: 6.9229705892144567380697139918,
       Finals: 15,
-      Winnings: 4412.181256065230000
+      Winnings: 4412.1812560652295953644852490
     },
     {
       BowlerId: 01HP5ZTNC2PD4186RG7D9EH7E0,
       BowlerName: Hazel Kuphal,
-      AverageFinish: 9.737014776438956,
+      AverageFinish: 9.737014776438947638581566934,
       Finals: 7,
-      Winnings: 819.388626059230000
+      Winnings: 819.3886260592325720963913225
     },
     {
       BowlerId: 01JXB6G103WAFXKQRCEEBCY4MV,
       BowlerName: Federico Kuphal,
-      AverageFinish: 7.020897648306982,
+      AverageFinish: 7.0208976483069812646320428944,
       Finals: 5,
-      Winnings: 1467.464541302745000
+      Winnings: 1467.4645413027445628451062020
     },
     {
       BowlerId: 01JGB223CABFVG2PP00C1G5P7J,
       BowlerName: Velva Kuphal, Jr.,
-      AverageFinish: 11.483965968007210,
+      AverageFinish: 11.483965968007205482592780755,
       Finals: 1,
-      Winnings: 3723.164852114005000
+      Winnings: 3723.1648521140053853528684160
     },
     {
       BowlerId: 01F4Z1AJVAXAEZBC0BEPTNH1PZ,
       BowlerName: Hazel Kuphal,
-      AverageFinish: 2.471685691490630,
+      AverageFinish: 2.4716856914906231157402771714,
       Finals: 2,
-      Winnings: 865.981723585160000
+      Winnings: 865.9817235851574590554946555
     }
   ],
   SeasonAtAGlance: {
     TotalEntries: 379,
-    TotalPrizeMoney: 38324.576589895686000
+    TotalPrizeMoney: 38324.576589895682832143108954
   },
   SeasonsBests: {
     HighGame: 273,
@@ -1084,13 +1084,13 @@
     HighBlockBowlers: {
       01G8VJ96TJ09RSQN84KPX749T8: Hazel Kuphal
     },
-    HighAverage: 217.696605309702750,
+    HighAverage: 217.69660530970273815132287609,
     HighAverageBowlers: {
       01JSTNS1H1RM3SKYMJCPSF65KC: Adelia Kuphal, III
     }
   },
   FieldMatchPlaySummary: {
-    HighestWinPercentage: 85.392714098744450,
+    HighestWinPercentage: 85.39271409874442664289517780,
     HighestWinPercentageBowlers: {
       01JDRNGYEJKV86DF5X9WCXK486: Justice Kuphal, III
     },
@@ -1148,399 +1148,399 @@
       BowlerId: 01KCZXB2PBVJPS6MVYCXTX8WJ7,
       BowlerName: Arlo Kuphal, III,
       Points: 58,
-      Average: 157.6914706116968160,
+      Average: 157.69147061169681678372000988,
       Games: 55,
       Finals: 13,
       Wins: 5,
       Losses: 1,
-      WinPercentage: 0.82332938947869900,
-      MatchPlayAverage: 191.61705499590240,
-      Winnings: 2020.882087303735000,
-      FieldAverage: 2.859513372117425,
+      WinPercentage: 0.8233293894786990196887899200,
+      MatchPlayAverage: 191.61705499590237167240047711,
+      Winnings: 2020.8820873037364185265118975,
+      FieldAverage: 2.859513372117425955565295225,
       Tournaments: 13
     },
     {
       BowlerId: 01FY7TVM6K02N2CH2RHSVBPM8B,
       BowlerName: Serenity Kuphal,
       Points: 430,
-      Average: 162.80958526432960,
+      Average: 162.80958526432960598029353605,
       Games: 139,
       Wins: 8,
       Losses: 9,
-      WinPercentage: 34.382576418287400,
-      MatchPlayAverage: 202.668733695833360,
-      Winnings: 4576.450907428030000,
-      FieldAverage: 4.181910298849400,
+      WinPercentage: 34.382576418287391639694305920,
+      MatchPlayAverage: 202.66873369583335851018546237,
+      Winnings: 4576.4509074280274036894411440,
+      FieldAverage: 4.181910298849415008604069045,
       Tournaments: 12
     },
     {
       BowlerId: 01G0XPM7CQDVV0HFVCDRK5CJFG,
       BowlerName: Jamey Kuphal,
       Points: 151,
-      Average: 224.572736841893120,
+      Average: 224.57273684189316576009787241,
       Games: 41,
       Finals: 6,
       Wins: 10,
       Losses: 1,
-      WinPercentage: 81.949842666252400,
-      MatchPlayAverage: 153.5611715556872880,
-      Winnings: 4385.621170227240000,
-      FieldAverage: 12.356670243831650,
+      WinPercentage: 81.94984266625244817561224409,
+      MatchPlayAverage: 153.56117155568728749326368188,
+      Winnings: 4385.6211702272396291135692080,
+      FieldAverage: 12.356670243831663902334128125,
       Tournaments: 15
     },
     {
       BowlerId: 01HD1J7V7PCYDG0Y7W0ZSR88A3,
       BowlerName: Eino Kuphal, V,
       Points: 989,
-      Average: 195.295287987820480,
+      Average: 195.29528798782047616100498999,
       Games: 89,
       Finals: 13,
       Wins: 8,
       Losses: 2,
-      WinPercentage: 77.11128153703700,
-      MatchPlayAverage: 153.7455371039665920,
-      Winnings: 3785.998571564445000,
-      FieldAverage: -4.203162248806650,
+      WinPercentage: 77.111281537037013045221556240,
+      MatchPlayAverage: 153.74553710396659411685504892,
+      Winnings: 3785.9985715644428605486382365,
+      FieldAverage: -4.2031622488066378018345403700,
       Tournaments: 1
     },
     {
       BowlerId: 01EWQM3QCYT88VDQXBAKST451A,
       BowlerName: Dina Kuphal,
       Points: 795,
-      Average: 184.415269100300640,
+      Average: 184.41526910030062946788120826,
       Games: 120,
       Finals: 10,
       Wins: 5,
       Losses: 3,
-      WinPercentage: 35.085766871965400,
-      MatchPlayAverage: 204.439555394667920,
-      Winnings: 2901.681893459375000,
-      FieldAverage: 10.417668726489725,
+      WinPercentage: 35.085766871965379243292204590,
+      MatchPlayAverage: 204.43955539466792892255853076,
+      Winnings: 2901.6818934593729961690655730,
+      FieldAverage: 10.417668726489723862727032610,
       Tournaments: 13
     },
     {
       BowlerId: 01FEWMC92SE1YAXZFYEQ2NA8QT,
       BowlerName: Hazel Kuphal,
       Points: 386,
-      Average: 204.288869860716560,
+      Average: 204.28886986071656650665318011,
       Games: 25,
       Finals: 7,
       Wins: 5,
-      WinPercentage: 32.14009233384400,
-      MatchPlayAverage: 229.119049273021120,
-      Winnings: 4534.782508637190000,
-      FieldAverage: 8.207870408989425,
+      WinPercentage: 32.140092333843972571827407590,
+      MatchPlayAverage: 229.11904927302107815023646254,
+      Winnings: 4534.7825086371890135339413065,
+      FieldAverage: 8.207870408989429433788131972,
       Tournaments: 9
     },
     {
       BowlerId: 01JXHDDMNCATTT3KPS5PAQB5ZX,
       BowlerName: Hazel Kuphal,
       Points: 144,
-      Average: 161.575618130888640,
+      Average: 161.57561813088861191189948841,
       Games: 161,
       Finals: 6,
       Wins: 4,
       Losses: 7,
-      WinPercentage: 76.263574779156400,
-      MatchPlayAverage: 168.49981778231440,
-      Winnings: 2986.868539818970000,
-      FieldAverage: 11.496178941566575,
+      WinPercentage: 76.263574779156395599954976210,
+      MatchPlayAverage: 168.49981778231440943116581366,
+      Winnings: 2986.8685398189670499036196815,
+      FieldAverage: 11.496178941566579378985579752,
       Tournaments: 12
     },
     {
       BowlerId: 01K23RGKZ7BVTA9M1JAQ2C8CTG,
       BowlerName: Tod Kuphal, Sr.,
       Points: 267,
-      Average: 216.635855094825760,
+      Average: 216.63585509482578217443915491,
       Games: 161,
       Wins: 9,
       Losses: 3,
-      WinPercentage: 85.229451761222200,
-      MatchPlayAverage: 213.730169229083760,
-      Winnings: 671.717375829685000,
-      FieldAverage: -8.4909544109790375,
+      WinPercentage: 85.22945176122218580161415957,
+      MatchPlayAverage: 213.73016922908377068779373076,
+      Winnings: 671.71737582968432667129832250,
+      FieldAverage: -8.490954410979037435269756172,
       Tournaments: 1
     },
     {
       BowlerId: 01JR25RQX1K8ZMV1ZBNH4H58BF,
       BowlerName: Alice Kuphal,
       Points: 371,
-      Average: 205.328259158566720,
+      Average: 205.32825915856671272763378510,
       Games: 184,
       Finals: 6,
       Wins: 4,
       Losses: 8,
-      WinPercentage: 68.562733879574900,
-      MatchPlayAverage: 178.974497331760160,
-      Winnings: 3588.05876392315000,
-      FieldAverage: -8.4952782855812825,
+      WinPercentage: 68.562733879574910833554213240,
+      MatchPlayAverage: 178.97449733176012287572120840,
+      Winnings: 3588.0587639231509289317045840,
+      FieldAverage: -8.495278285581282402827429932,
       Tournaments: 5
     },
     {
       BowlerId: 01K9FJ9VG2DV4H8EAJ4QH4BZJV,
       BowlerName: Hazel Kuphal, III,
       Points: 16,
-      Average: 221.645261790438240,
+      Average: 221.64526179043821052516705094,
       Games: 81,
       Finals: 11,
       Wins: 3,
       Losses: 7,
-      WinPercentage: 69.005673084876400,
-      MatchPlayAverage: 208.601571013499760,
-      Winnings: 1824.979473289560000,
-      FieldAverage: -4.148963302908925,
+      WinPercentage: 69.005673084876351097705082790,
+      MatchPlayAverage: 208.60157101349978248094885202,
+      Winnings: 1824.9794732895582849430127225,
+      FieldAverage: -4.1489633029089140192624540750,
       Tournaments: 15
     },
     {
       BowlerId: 01H00K4R988PQA1BR6JEEQZZ4G,
       BowlerName: Hazel Kuphal,
       Points: 820,
-      Average: 190.345553588283040,
+      Average: 190.34555358828304072460468887,
       Games: 21,
       Finals: 11,
       Wins: 5,
       Losses: 3,
-      WinPercentage: 82.164375196287600,
-      MatchPlayAverage: 215.373298071964320,
-      Winnings: 1483.7778739090000,
-      FieldAverage: -1.745137105111550,
+      WinPercentage: 82.16437519628758678891244926,
+      MatchPlayAverage: 215.37329807196432085447668214,
+      Winnings: 1483.7778739089974022746787340,
+      FieldAverage: -1.745137105111562725312523980,
       Tournaments: 1
     },
     {
       BowlerId: 01G89K2MRBZCJ55H459ZB9GNX8,
       BowlerName: Grover Kuphal, IV,
       Points: 45,
-      Average: 177.834632558671120,
+      Average: 177.83463255867112184915868056,
       Games: 108,
       Finals: 8,
       Wins: 1,
       Losses: 3,
-      WinPercentage: 49.479390610698300,
-      MatchPlayAverage: 174.40098104272080,
-      Winnings: 3448.734080162240000,
-      FieldAverage: 13.833535599444775,
+      WinPercentage: 49.479390610698326113947587150,
+      MatchPlayAverage: 174.40098104272083290311456949,
+      Winnings: 3448.7340801622412556071139990,
+      FieldAverage: 13.833535599444777286493035718,
       Tournaments: 6
     },
     {
       BowlerId: 01KBVKFA4JTDQ97ZSSPYYNFW2K,
       BowlerName: Anthony Kuphal, III,
       Points: 518,
-      Average: 211.666870704696960,
+      Average: 211.66687070469691889229579829,
       Games: 95,
       Finals: 2,
       Wins: 4,
       Losses: 2,
-      WinPercentage: 57.567573225855600,
-      MatchPlayAverage: 157.7167253977231360,
-      Winnings: 500.188863603485000,
-      FieldAverage: -1.058551108491875,
+      WinPercentage: 57.567573225855628304969968670,
+      MatchPlayAverage: 157.71672539772313315076246454,
+      Winnings: 500.18886360348617514670621650,
+      FieldAverage: -1.058551108491864178873242962,
       Tournaments: 5
     },
     {
       BowlerId: 01G371M1CCXC6FY30SPR2Y1CQJ,
       BowlerName: Hazel Kuphal, V,
       Points: 354,
-      Average: 202.911148654721280,
+      Average: 202.91114865472128059309397941,
       Games: 190,
       Finals: 3,
       Wins: 10,
       Losses: 10,
-      WinPercentage: 86.342872207212700,
-      MatchPlayAverage: 174.547187064097840,
-      Winnings: 371.0811470500570000,
-      FieldAverage: -6.315917370988025,
+      WinPercentage: 86.34287220721267308576329924,
+      MatchPlayAverage: 174.54718706409781514565793259,
+      Winnings: 371.08114705005711131402534850,
+      FieldAverage: -6.3159173709880175873188079550,
       Tournaments: 3
     },
     {
       BowlerId: 01HM79AW4KH9TB87A5VH0NNNFV,
       BowlerName: Colleen Kuphal, V,
       Points: 706,
-      Average: 177.984133748330240,
+      Average: 177.98413374833023770094087013,
       Games: 88,
       Finals: 1,
       Wins: 3,
       Losses: 1,
-      WinPercentage: 21.586020207771100,
-      MatchPlayAverage: 181.92600277807840,
-      Winnings: 1127.286744828935000,
-      FieldAverage: 13.638564533851375,
+      WinPercentage: 21.586020207771108858629816040,
+      MatchPlayAverage: 181.92600277807843056621095457,
+      Winnings: 1127.2867448289351777201972025,
+      FieldAverage: 13.638564533851372240214061548,
       Tournaments: 1
     },
     {
       BowlerId: 01HAABJM7M76H2PYGHGWW8K21R,
       BowlerName: Hazel Kuphal, V,
       Points: 569,
-      Average: 155.2973103175392880,
+      Average: 155.29731031753928882643833731,
       Games: 169,
       Finals: 8,
       Wins: 10,
       Losses: 1,
-      WinPercentage: 64.209871769049100,
-      MatchPlayAverage: 154.1418186221932160,
-      Winnings: 1312.033904861675000,
-      FieldAverage: -8.8210012199454950,
+      WinPercentage: 64.209871769049142731233814630,
+      MatchPlayAverage: 154.14181862219321461626719838,
+      Winnings: 1312.0339048616747046338559810,
+      FieldAverage: -8.821001219945494610519265422,
       Tournaments: 4
     },
     {
       BowlerId: 01HPRV421XBCV5ZAC5X20X7BD7,
       BowlerName: Dedrick Kuphal,
       Points: 379,
-      Average: 179.622938758518080,
+      Average: 179.62293875851805147192408186,
       Games: 74,
       Finals: 5,
       Wins: 9,
       Losses: 7,
-      WinPercentage: 99.344787513532100,
-      MatchPlayAverage: 159.514958639403360,
-      Winnings: 1801.287015807485000,
-      FieldAverage: -8.4973570790595175,
+      WinPercentage: 99.34478751353210679297944807,
+      MatchPlayAverage: 159.51495863940332031738478236,
+      Winnings: 1801.2870158074828497163366590,
+      FieldAverage: -8.497357079059517578900617708,
       Tournaments: 11
     },
     {
       BowlerId: 01GXR205AY3120AXENMAB2JW28,
       BowlerName: Natalia Kuphal,
       Points: 254,
-      Average: 153.3409249425590640,
+      Average: 153.34092494255906202749173417,
       Games: 164,
       Finals: 9,
       Wins: 4,
       Losses: 4,
-      WinPercentage: 91.876649945916900,
-      MatchPlayAverage: 190.750754457316720,
-      Winnings: 3511.091490979815000,
-      FieldAverage: 5.207513289157075,
+      WinPercentage: 91.87664994591691058900551070,
+      MatchPlayAverage: 190.75075445731671130999984598,
+      Winnings: 3511.0914909798146554820164055,
+      FieldAverage: 5.207513289157073566038036460,
       Tournaments: 4
     },
     {
       BowlerId: 01HSB32EZV6CZ4YHGAMHFEADEG,
       BowlerName: Monty Kuphal,
       Points: 679,
-      Average: 182.840279356036480,
+      Average: 182.84027935603646586315562672,
       Games: 166,
       Finals: 8,
       Wins: 6,
       Losses: 10,
-      WinPercentage: 50.302494480415500,
-      MatchPlayAverage: 228.205403051434720,
-      Winnings: 4590.824388242710000,
-      FieldAverage: 8.70553350015800,
+      WinPercentage: 50.302494480415482769330992600,
+      MatchPlayAverage: 228.20540305143473425175670854,
+      Winnings: 4590.8243882427107740440419550,
+      FieldAverage: 8.705533500158011417369152695,
       Tournaments: 8
     },
     {
       BowlerId: 01HH5VAMN533ECNZDHCEWD4GXZ,
       BowlerName: Shayne Kuphal,
       Points: 306,
-      Average: 183.889892042563280,
+      Average: 183.88989204256324772046582438,
       Games: 132,
       Finals: 12,
       Wins: 5,
       Losses: 7,
-      WinPercentage: 86.924118915071800,
-      MatchPlayAverage: 211.107329791927360,
-      Winnings: 576.798792731390000,
-      FieldAverage: 3.491650060048175,
+      WinPercentage: 86.92411891507176857629701772,
+      MatchPlayAverage: 211.10732979192739833251835080,
+      Winnings: 576.79879273138882911364788700,
+      FieldAverage: 3.491650060048163140002941418,
       Tournaments: 5
     },
     {
       BowlerId: 01JXRBZY5GZ1KDDZP2Y4Y2JXR5,
       BowlerName: Dorothea Kuphal,
       Points: 829,
-      Average: 171.941923546577760,
+      Average: 171.94192354657776622417486578,
       Games: 81,
       Finals: 15,
       Losses: 10,
-      WinPercentage: 72.261499786871200,
-      MatchPlayAverage: 188.429612907781120,
-      Winnings: 4716.496572232105000,
-      FieldAverage: 10.900739389891150,
+      WinPercentage: 72.261499786871252748454708130,
+      MatchPlayAverage: 188.42961290778108551791092395,
+      Winnings: 4716.4965722321050556331556435,
+      FieldAverage: 10.900739389891148656275277062,
       Tournaments: 12
     },
     {
       BowlerId: 01GPYRYVR7XXFGNQF9GH3MQEDA,
       BowlerName: Hazel Kuphal, III,
       Points: 133,
-      Average: 150.49696672730937920,
+      Average: 150.49696672730937911655058059,
       Games: 182,
       Finals: 2,
       Wins: 5,
       Losses: 4,
-      WinPercentage: 76.659591531688200,
-      MatchPlayAverage: 169.345777267285520,
-      Winnings: 4222.567432663670000,
-      FieldAverage: 5.830916464715700,
+      WinPercentage: 76.659591531688153764889648300,
+      MatchPlayAverage: 169.34577726728551994028748595,
+      Winnings: 4222.5674326636675193213932290,
+      FieldAverage: 5.830916464715691360787275242,
       Tournaments: 6
     },
     {
       BowlerId: 01FNXTAZ58KAFT1CRJHBZD0QNG,
       BowlerName: Jeanne Kuphal, II,
       Points: 322,
-      Average: 211.710045962459440,
+      Average: 211.71004596245943218946194974,
       Games: 71,
       Finals: 6,
       Wins: 10,
-      WinPercentage: 48.699963488010700,
-      MatchPlayAverage: 161.34978022954880,
-      Winnings: 3081.622055304060000,
-      FieldAverage: 3.395309966707275,
+      WinPercentage: 48.699963488010672429950886910,
+      MatchPlayAverage: 161.34978022954882037609536382,
+      Winnings: 3081.6220553040607477157664105,
+      FieldAverage: 3.395309966707280580067163100,
       Tournaments: 13
     },
     {
       BowlerId: 01FJBMQ4XKR9MRY5Z685CPDJVK,
       BowlerName: Myrna Kuphal, III,
       Points: 194,
-      Average: 173.017883423258480,
+      Average: 173.01788342325849612279853318,
       Games: 163,
       Finals: 8,
       Wins: 3,
       Losses: 10,
-      WinPercentage: 27.035217837912600,
-      MatchPlayAverage: 167.904603340618560,
-      Winnings: 565.48315359535000,
-      FieldAverage: 14.946799606525700,
+      WinPercentage: 27.035217837912595140181792890,
+      MatchPlayAverage: 167.90460334061859226650881282,
+      Winnings: 565.48315359534841173516639400,
+      FieldAverage: 14.946799606525710268911666390,
       Tournaments: 6
     },
     {
       BowlerId: 01G8C2FMW1XT9YSBXYQEYXYDRT,
       BowlerName: Hazel Kuphal,
       Points: 959,
-      Average: 210.32357341624960,
+      Average: 210.32357341624963176229812234,
       Games: 57,
       Finals: 1,
       Wins: 4,
       Losses: 7,
-      WinPercentage: 36.928315664142500,
-      MatchPlayAverage: 209.367062924135040,
-      Winnings: 4606.076755843160000,
-      FieldAverage: 12.372239733753850,
+      WinPercentage: 36.928315664142519203494430260,
+      MatchPlayAverage: 209.36706292413504115756950341,
+      Winnings: 4606.0767558431608970082038470,
+      FieldAverage: 12.372239733753837565011224342,
       Tournaments: 7
     },
     {
       BowlerId: 01JN2SHPH8Y1SV5257T922DQV2,
       BowlerName: Tiara Kuphal,
       Points: 448,
-      Average: 185.986211428412320,
+      Average: 185.98621142841233577769344265,
       Games: 137,
       Finals: 15,
       Losses: 4,
-      WinPercentage: 81.497985255670700,
-      MatchPlayAverage: 226.348291559307040,
-      Winnings: 4733.27258822195000,
-      FieldAverage: -2.778128615011525,
+      WinPercentage: 81.49798525567072404740542879,
+      MatchPlayAverage: 226.34829155930703770138734398,
+      Winnings: 4733.2725882219489621505204015,
+      FieldAverage: -2.7781286150115208632982444225,
       Tournaments: 3
     },
     {
       BowlerId: 01HX0YWBC0CEHRW1GHEWBS0WJM,
       BowlerName: Francisco Kuphal, Jr.,
       Points: 239,
-      Average: 191.215139162361200,
+      Average: 191.21513916236121843894579797,
       Games: 118,
       Finals: 13,
       Wins: 4,
       Losses: 1,
-      WinPercentage: 9.8295459569569400,
-      MatchPlayAverage: 168.698052586381360,
-      Winnings: 4155.605795865695000,
-      FieldAverage: 5.609884455618400,
+      WinPercentage: 9.829545956956942109883357260,
+      MatchPlayAverage: 168.69805258638134848325762505,
+      Winnings: 4155.6057958656950068743185510,
+      FieldAverage: 5.609884455618394660803005535,
       Tournaments: 7
     }
   ]

@@ -1,7 +1,5 @@
 using ErrorOr;
 
-using Microsoft.Extensions.Caching.Hybrid;
-
 using Neba.Api.Documents;
 using Neba.Api.Messaging;
 using Neba.Api.Storage;
@@ -12,7 +10,6 @@ namespace Neba.Api.Features.Cache.ClearCache;
 
 internal sealed class ClearCacheCommandHandler(
     IFusionCache fusionCache,
-    HybridCache hybridCache,
     IFileStorageService storageService,
     GoogleSettings googleSettings)
     : ICommandHandler<ClearCacheCommand>
@@ -22,7 +19,6 @@ internal sealed class ClearCacheCommandHandler(
     public async Task<ErrorOr<Success>> HandleAsync(ClearCacheCommand command, CancellationToken cancellationToken)
     {
         await fusionCache.RemoveByTagAsync(CacheTag, token: cancellationToken);
-        await hybridCache.RemoveByTagAsync(CacheTag, cancellationToken);
 
         var deleteTasks = googleSettings.Documents
             .Select(doc => storageService.DeleteAsync(DocumentStorage.Container, DocumentStorage.BlobName(doc.Name), cancellationToken));

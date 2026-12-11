@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -194,6 +195,9 @@ internal static class ApiServicesConfiguration
                 })
                 .AddHttpMessageHandler<ClientIpForwardingHandler>()
                 .AddHttpMessageHandler<BearerTokenHandler>();
+
+            // The API compresses anonymous reads. Without this the client does not ask for it.
+            builder.UseSocketsHttpHandler((handler, _) => handler.AutomaticDecompression = DecompressionMethods.All);
 
             if (resilience is not null)
             {

@@ -8,11 +8,11 @@
   Status: Cancelled,
   TitleEligible: true,
   TournamentType: Senior / Women,
-  EntryFee: 172.427292457980650,
+  EntryFee: 172.42729245798070203399277034,
   RegistrationUrl: https://alva.net,
-  AddedMoney: 931.892281366460000,
-  SponsorMoney: 124.5298991559678000,
-  NebaAddedMoney: 616.399325717426000,
+  AddedMoney: 931.8922813664620719009690220,
+  SponsorMoney: 124.52989915596782838358436160,
+  NebaAddedMoney: 616.39932571742650502244487140,
   Reservations: 58,
   EntryCount: 63,
   PatternLengthCategory: Short,
@@ -43,9 +43,9 @@
       OilPatternId: 01GE6GGC0H91XGFQTPTFJ5DN3A,
       Name: vero Pattern,
       Length: 44,
-      Volume: 31.898384483949460,
-      LeftRatio: 7.649248236626966,
-      RightRatio: 6.867291657657962,
+      Volume: 31.898384483949460133089814918,
+      LeftRatio: 7.6492482366269680671422293016,
+      RightRatio: 6.8672916576579636771526793384,
       Rounds: [
         Step Ladder
       ]

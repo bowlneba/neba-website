@@ -11,7 +11,7 @@ internal static class TracingConfiguration
         /// Adds tracing decorators to the service collection.
         /// This method should be called before any caching decorators are added.
         /// </summary>
-        public void AddTracing()
+        public void AddQueryHandlerTracing()
         {
             services.Decorate(typeof(IQueryHandler<,>), typeof(TracedQueryHandlerDecorator<,>));
 

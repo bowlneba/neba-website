@@ -2,7 +2,7 @@
 
 The website for the New England Bowlers Association (NEBA). It runs tournaments, applies NEBA and USBC rules, and manages members. It has a public site, an admin area, a REST API, and a temporary bridge (`/legacy`) that mirrors actions from the old desktop "Software" into this database. The bridge goes away when Software sunsets.
 
-Stack: .NET 10, ASP.NET Core with Fast Endpoints, EF Core on PostgreSQL, Blazor Server, Hangfire, Aspire, xUnit v3 with Shouldly, Playwright.
+Stack: .NET 11, ASP.NET Core with Fast Endpoints, EF Core on PostgreSQL, Blazor Server, Hangfire, Aspire, xUnit v3 with Shouldly, Playwright.
 
 Read `CLAUDE.md` first. It holds the rules. This file says where things are.
 

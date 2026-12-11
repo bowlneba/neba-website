@@ -82,7 +82,7 @@ internal sealed class SmartEnumSchemaProcessor : ISchemaProcessor
     {
         // Stryker disable all : Static Lazy<> is initialized once per process; mutations in these methods
         // are never triggered in subsequent test runs because the cached dictionary is already populated.
-        var smartEnumNamesByTypeName = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal);
+        Dictionary<string, IReadOnlyCollection<string>> smartEnumNamesByTypeName = [with(StringComparer.Ordinal)];
 
         foreach ((Type type, IReadOnlyCollection<string>? names) in GetSmartEnumTypes()
                      .Select(type =>
@@ -125,7 +125,7 @@ internal sealed class SmartEnumSchemaProcessor : ISchemaProcessor
     private static void EnsureNebaAssembliesLoaded()
     {
         // Stryker disable all : see BuildEnumNamesByTypeName
-        var visited = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> visited = [with(StringComparer.Ordinal)];
         var pending = new Queue<Assembly>(AppDomain.CurrentDomain.GetAssemblies().Where(a => visited.Add(a.FullName!)));
 
         while (pending.TryDequeue(out Assembly? current))

@@ -115,6 +115,11 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - **No version in path** — API versioning is handled via request headers, not URL segments (no `/v1/`, `/api/v1/`, etc.)
 - **Standard REST outside `/legacy`** — a resource path with the id in the URL, and the HTTP verb names the action (POST create, PUT/PATCH update, DELETE remove). The `/legacy` backdoor's action-in-path POST routes (`/bowlers/new`, `/bowler-memberships/delete`) exist only because the whole folder is deleted at Software sunset; never copy that shape into a permanent route.
 
+### .NET 11 — `docs/learnings/backend.md`
+
+- `(decimal)someDouble` keeps every binary digit (`2.2` becomes `2.19999999999999973...`). Do the math in `decimal` (`Average(x => (decimal)x.Value)`), or round explicitly.
+- In a Summary, give a response with a body its type (`Response<T>(code, ...)`): a description-only `Response(code, ...)` can drop the schema from the OpenAPI document.
+
 ### Migrations
 
 - Order a new migration's columns by meaning (address parts together, in reading order), not as EF lists them. Reorder by hand before it ships (`.claude/skills/add-ef-migration`).
@@ -128,6 +133,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 
 - Per-keystroke input behavior (auto-advance, key filtering) lives in a colocated `.razor.js` module, never in C# `@onkeydown` handlers (SignalR round-trips race).
 - Every data-entry page uses `DirtyFormGuard`; the page owns dirty tracking and calls `MarkDirty()` for anything not bound through an `InputBase`.
+- On a static page (`Login`), `ValidationMessage` renders a hidden, empty element while the field is valid; interactive pages render nothing. bUnit renders static unless a test sets the render mode (`docs/learnings/blazor-ui.md`).
 - `NavigationLock` misses link clicks and browser Back (the router is static); `DirtyFormGuard`'s scripts catch them. Prove guard changes in Playwright.
 - A page with query parameters hears the next page's address before it is removed: check the path is still its own before navigating on its own.
 - Mark required fields with `FormLabel` ("(required)"), not optional ones. Login forms are exempt.

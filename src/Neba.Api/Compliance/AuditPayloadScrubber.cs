@@ -21,7 +21,7 @@ internal static class AuditPayloadScrubber
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        return (IReadOnlyDictionary<string, object?>)ScrubObject(source, new HashSet<object>(ReferenceEqualityComparer.Instance))!;
+        return (IReadOnlyDictionary<string, object?>)ScrubObject(source, [with(ReferenceEqualityComparer.Instance)])!;
     }
 
     private static Dictionary<string, object?> ScrubObject(object source, HashSet<object> visiting)
@@ -30,7 +30,7 @@ internal static class AuditPayloadScrubber
         var properties = PropertyCache.GetOrAdd(type, static t
             => t.GetProperties(BindingFlags.Public | BindingFlags.Instance));
 
-        var result = new Dictionary<string, object?>(properties.Length);
+        Dictionary<string, object?> result = [with(properties.Length)];
 
         // Guards against infinite recursion on circular object graphs - a repeated reference is
         // omitted rather than re-scrubbed, since it would already appear elsewhere in the payload.

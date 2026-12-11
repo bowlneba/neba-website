@@ -39,15 +39,23 @@ test.describe('Unsaved changes on a public page', () => {
     await page.locator('#title').fill('Half written');
     await page.locator('#title').press('Tab');
 
-    // The second press follows as soon as the first has moved the address, before the server can answer.
-    await page.evaluate(async () => {
-      const form = window.location.pathname;
-      window.history.back();
-      while (window.location.pathname === form) {
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      }
-      window.history.back();
-    });
+    // The second press follows as soon as the guard has heard the first, before the server can answer. Waiting for the
+    // address to change instead can miss it, because the guard soon puts it back.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const hold = (window as unknown as { nebaNavigationHold: { popState: (event: PopStateEvent) => void } })
+            .nebaNavigationHold;
+          const popState = hold.popState;
+          hold.popState = (event) => {
+            hold.popState = popState;
+            popState(event);
+            window.history.back();
+            resolve();
+          };
+          window.history.back();
+        }),
+    );
 
     await page.locator('.confirm-action-modal-confirm').click();
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Reflection;
 
 using AngleSharp.Dom;
 
@@ -8,6 +9,7 @@ using Bunit;
 using ErrorOr;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -101,6 +103,19 @@ public sealed class CreateTournamentTests : IDisposable
     }
 
     // ── Cancel / dirty guard ─────────────────────────────────────────────────
+
+    [Fact(DisplayName = "The page should not prerender, so it loads its data once")]
+    public void Page_ShouldSkipPrerendering_WhenRouted()
+    {
+        // Arrange
+        var page = typeof(CreateTournamentPage);
+
+        // Act
+        var renderMode = page.GetCustomAttribute<RenderModeAttribute>();
+
+        // Assert
+        renderMode.ShouldNotBeNull().Mode.ShouldBeOfType<InteractiveServerRenderMode>().Prerender.ShouldBeFalse();
+    }
 
     [Fact(DisplayName = "Should navigate straight to the tournaments list when Cancel is clicked and the form is untouched")]
     public void Click_ShouldNavigateToTournamentsList_WhenCancelClickedAndFormIsUntouched()

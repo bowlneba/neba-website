@@ -347,7 +347,7 @@ public sealed class DirtyFormGuardTests : IDisposable
         ArgumentNullException.ThrowIfNull(target);
         var cut = _ctx.Render<DirtyFormGuard>(p => p.Add(x => x.IsDirty, isDirty));
         var nav = _ctx.Services.GetRequiredService<NavigationManager>();
-        var absolute = target.StartsWith('#') ? nav.Uri + target : target;
+        var absolute = target.StartsWith('#', StringComparison.Ordinal) ? nav.Uri + target : target;
 
         // Act
         var stayAt = await cut.InvokeAsync(() => cut.Instance.MayFollow(absolute));

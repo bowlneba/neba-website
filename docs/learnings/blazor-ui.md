@@ -193,3 +193,11 @@ A photo shown in a shape (round avatar, later news headers) is framed by three w
 - **The phone layout hides the banner and the account menu with it.** A link that staff need on a phone goes in `NavMenu` too.
 - **A drawer must be visible before the script moves focus into it.** Transition `visibility` only on the way out.
 - **A component parameter cannot use an internal type** (CS0053), since Razor components are public.
+
+## Validation messages and client validation (.NET 11)
+
+On a page with no render mode (`Login`), `ValidationMessage` renders a hidden, empty element while the field is valid, so client validation has somewhere to write. `app.css` keeps `hidden` winning over `display` classes. Interactive pages still render nothing.
+
+bUnit renders as a static page unless the test calls `SetRendererInfo` and `SetAssignedRenderMode`.
+
+A static form with `DataAnnotationsValidator` also validates in the browser. We keep that on for `Login`: an empty or badly formed email or password is caught without a post. The server still validates. Opt out per form with `DisableClientValidation="true"`.

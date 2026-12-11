@@ -16,7 +16,7 @@ internal static class LegacyNameParsing
                 return (firstName.Trim(), null);
             }
 
-            var secondQuote = firstName.IndexOf('"', firstQuote + 1);
+            var secondQuote = firstName.IndexOf('"', firstQuote + 1, StringComparison.Ordinal);
             if (secondQuote < 0)
             {
                 // Unbalanced quote - treat the whole field as the first name rather than guessing.

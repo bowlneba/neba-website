@@ -3,21 +3,21 @@
     {
       Season: Soft archive,
       BowlerName: Christina Cruickshank,
-      Average: 231.405355258102230,
+      Average: 231.40535525810222883258404636,
       TotalGames: 96,
       TournamentsParticipated: 20
     },
     {
       Season: Algeria ability,
       BowlerName: Christina Cruickshank,
-      Average: 225.2707649209866140,
+      Average: 225.27076492098661367885492624,
       TotalGames: 70,
       TournamentsParticipated: 12
     },
     {
       Season: hacking program,
       BowlerName: Christina Cruickshank,
-      Average: 231.423375209059280,
+      Average: 231.42337520905927550352032540,
       TotalGames: 93,
       TournamentsParticipated: 15
     }

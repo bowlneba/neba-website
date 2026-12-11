@@ -2,8 +2,6 @@ using Ardalis.SmartEnum.SystemTextJson;
 
 using Community.Microsoft.Extensions.Caching.PostgreSql;
 
-using Microsoft.Extensions.Caching.Hybrid;
-
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Messaging;
 
@@ -13,11 +11,9 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace Neba.Api.Caching;
 
-internal static class HybridCacheSerializerOptionsKey
+internal static class CacheSerializerOptionsKey
 {
-    // Key used by DefaultJsonSerializerFactory to resolve JsonSerializerOptions via keyed DI.
-    // Must match typeof(IHybridCacheSerializer<>) as used internally by Microsoft.Extensions.Caching.Hybrid.
-    internal static readonly Type Key = typeof(IHybridCacheSerializer<>);
+    internal const string Key = "cache";
 }
 
 internal static class CachingConfiguration
@@ -61,12 +57,9 @@ internal static class CachingConfiguration
                 Converters = { new SmartEnumNameConverter<NameSuffix, string>() }
             };
 
-            // Keyed registration: consumed by DefaultJsonSerializerFactory in Microsoft.Extensions.Caching.Hybrid.
+            // CachedQueryHandlerDecorator reads cached ErrorOr values back with the same options that wrote them.
             services.AddKeyedSingleton<System.Text.Json.JsonSerializerOptions>(
-                HybridCacheSerializerOptionsKey.Key, cacheJsonOptions);
-
-            services.AddHybridCache(options => options
-                .MaximumPayloadBytes = 10 * 1024 * 1024);
+                CacheSerializerOptionsKey.Key, cacheJsonOptions);
 
             // Reuses the NpgsqlDataSource registered by AddDatabase() (via AddAzureNpgsqlDataSource)
             // instead of a raw ConnectionStrings:bowlneba value, so this connection gets the same

@@ -29,7 +29,7 @@ internal sealed class CachedQueryHandlerDecorator<TQuery, TResponse>
         _innerHandler = innerHandler;
         _cache = cache;
         _logger = logger;
-        _jsonOptions = serviceProvider.GetKeyedService<JsonSerializerOptions>(HybridCacheSerializerOptionsKey.Key)
+        _jsonOptions = serviceProvider.GetKeyedService<JsonSerializerOptions>(CacheSerializerOptionsKey.Key)
             ?? JsonSerializerOptions.Default;
 
         _isErrorOrResponse = ErrorOrCacheHelper.IsErrorOrType(typeof(TResponse));

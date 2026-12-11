@@ -58,7 +58,7 @@ internal sealed class RulesSectionService(
                 $"The rules document could not be loaded: {result.FirstError.Description}");
         }
 
-        var pieces = new List<string>(anchor.SubRules.Count);
+        List<string> pieces = [with(anchor.SubRules.Count)];
 
         for (var i = 0; i < anchor.SubRules.Count; i++)
         {

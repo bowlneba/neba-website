@@ -75,7 +75,7 @@ internal static class SponsorFieldBuilder
     public static ErrorOr<IReadOnlyCollection<PhoneNumber>> BuildPhoneNumbers(
         IReadOnlyCollection<PhoneNumberInput> phoneNumbers)
     {
-        var built = new List<PhoneNumber>(phoneNumbers.Count);
+        List<PhoneNumber> built = [with(phoneNumbers.Count)];
 
         foreach (var phoneNumber in phoneNumbers)
         {

@@ -174,7 +174,7 @@ internal static class LegacySeasonStatsCalculator
             // (which should never carry one) or a past season being regenerated.
             var placedResults = eligibleBowlerResults.Where(r => r.Place > 0).ToList();
             int? highFinish = placedResults.Count > 0 ? placedResults.Min(r => r.Place) : null;
-            decimal? averageFinish = placedResults.Count > 0 ? (decimal)placedResults.Average(r => r.Place) : null;
+            decimal? averageFinish = placedResults.Count > 0 ? placedResults.Average(r => (decimal)r.Place) : null;
 
             var awardPoints = ComputeAwardPoints(
                 bowlerResults,
@@ -241,9 +241,7 @@ internal static class LegacySeasonStatsCalculator
     {
         var isMember = bowlerMemberships.Any(m => m.EndDate == seasonEndDate);
         var isRookie = isMember
-            && bowlerMemberships
-                .OrderByDescending(m => m.EndDate)
-                .First().Type == MembershipType.New;
+            && bowlerMemberships.MaxBy(m => m.EndDate)!.Type == MembershipType.New;
 
         return (isMember, isRookie);
     }

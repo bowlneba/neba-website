@@ -120,7 +120,7 @@ internal sealed class HallOfFamePointsCalculator
 
                     var years = counting
                         .GroupBy(membership => membership.EndDate.Year)
-                        .Select(year => new MembershipYear(year.Key, year.OrderBy(membership => membership.EndDate).First().Type))
+                        .Select(year => new MembershipYear(year.Key, year.MinBy(membership => membership.EndDate)!.Type))
                         .OrderBy(year => year.Year)
                         .ToList();
 

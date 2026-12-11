@@ -33,7 +33,7 @@ public sealed class GlobalExceptionHandlerTests
     // debounce behavior ShouldAlertAsync relies on, without depending on real cache expiry timing.
     private static Mock<IFusionCache> CreateStatefulCache()
     {
-        var seenKeys = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> seenKeys = [with(StringComparer.Ordinal)];
         var cache = new Mock<IFusionCache>(MockBehavior.Strict);
 
         cache

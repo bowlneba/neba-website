@@ -2,7 +2,7 @@
 
 Platform for managing the New England Bowlers Association (NEBA). Handles tournament operations, enforces NEBA and USBC rules, and simplifies governance and member management.
 
-![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
+![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet)
 
 ## Code Status
 
@@ -119,7 +119,7 @@ src/
 
 | Layer | Technology |
 | ------- | ---------- |
-| **Runtime** | .NET 10 |
+| **Runtime** | .NET 11 |
 | **Backend** | ASP.NET Core Web API, Fast Endpoints |
 | **Frontend** | Blazor Web App (Interactive Server today; WebAssembly project scaffolded for Interactive Auto), Tailwind CSS |
 | **Database** | PostgreSQL |

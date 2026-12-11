@@ -88,7 +88,7 @@
 
     private static string Subtitle(TeamEligibilityMemberViewModel member)
     {
-        var parts = new List<string>(2);
+        List<string> parts = [with(2)];
 
         if (!string.IsNullOrWhiteSpace(member.UsbcId))
         {

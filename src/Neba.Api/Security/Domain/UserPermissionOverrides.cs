@@ -69,8 +69,7 @@ internal sealed class UserPermissionOverrides
     /// <summary>Returns the effective permission values: <c>(role ∪ added) − removed</c>.</summary>
     internal IReadOnlySet<string> ApplyTo(IReadOnlySet<string> rolePermissions)
     {
-        var effective = new HashSet<string>(rolePermissions, StringComparer.Ordinal);
-        effective.UnionWith(Added);
+        HashSet<string> effective = [with(StringComparer.Ordinal), .. rolePermissions, .. Added];
         effective.ExceptWith(Removed);
         return effective;
     }
@@ -81,7 +80,7 @@ internal sealed class UserPermissionOverrides
     /// </summary>
     internal IReadOnlySet<string> GainsOver(UserPermissionOverrides previous)
     {
-        var gains = new HashSet<string>(Added, StringComparer.Ordinal);
+        HashSet<string> gains = [with(StringComparer.Ordinal), .. Added];
         gains.ExceptWith(previous.Added);
         gains.UnionWith(previous.Removed.Where(value => !Removed.Contains(value)));
         return gains;

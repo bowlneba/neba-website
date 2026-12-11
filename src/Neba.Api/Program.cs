@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using FastEndpoints;
 
 using Neba.Api;
+using Neba.Api.Compression;
 using Neba.Api.ErrorHandling;
 using Neba.Api.FeatureManagement;
 using Neba.Api.Legacy;
@@ -18,6 +19,7 @@ builder.AddServiceDefaults();
 
 // Add services to the container.
 builder.Services.AddErrorHandling();
+builder.Services.AddPublicResponseCompression();
 
 builder.Services
     .AddFastEndpoints(options => options.Assemblies = [typeof(Program).Assembly])
@@ -43,6 +45,8 @@ var app = builder.Build();
 app.UseExceptionHandler();
 
 app.UseForwardedHeaders();
+
+app.UsePublicResponseCompression();
 
 // Must run after authentication - the "public" rate-limiting policy partitions authenticated
 // callers by user id (see RateLimitingConfiguration), which requires context.User to already be

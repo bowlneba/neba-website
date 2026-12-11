@@ -101,7 +101,7 @@ internal sealed class BowlerSsnStore(AppDbContext db, IBowlerSsnAuditLog auditLo
             .Where(ssn => ids.Contains(ssn.BowlerId))
             .ToDictionaryAsync(ssn => ssn.BowlerId, ct);
 
-        var changes = new List<(BowlerId BowlerId, BowlerSsnChange Change)>(writes.Count);
+        List<(BowlerId BowlerId, BowlerSsnChange Change)> changes = [with(writes.Count)];
 
         foreach (var (bowlerId, ssn) in writes)
         {

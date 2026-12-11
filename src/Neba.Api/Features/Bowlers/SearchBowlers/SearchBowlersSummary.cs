@@ -40,6 +40,6 @@ internal sealed class SearchBowlersSummary
             });
 
         Response(400, "The name is missing, shorter than 3 characters, or longer than 100.");
-        Response(429, "Too many searches from this address; retry after the time in the Retry-After header.");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(429, "Too many searches from this address; retry after the time in the Retry-After header.", "application/problem+json");
     }
 }

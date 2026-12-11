@@ -1,0 +1,13 @@
+# Blazor analyzers new in .NET 11. A .globalconfig, because .editorconfig sections do not reach the
+# diagnostics raised in generated Razor code.
+is_global = true
+
+# BL0012 (unnecessary StateHasChanged), BL0013 (auth state read without subscribing) and BL0016 (unguarded
+# JS interop): each fix changes runtime behavior, so they are advisory until reviewed outside the upgrade.
+dotnet_diagnostic.BL0012.severity = suggestion
+dotnet_diagnostic.BL0013.severity = suggestion
+dotnet_diagnostic.BL0016.severity = suggestion
+
+# BL0014's analyzer throws NullReferenceException (AD0001) on Neba.Website.Server with SDK 11.0.101.
+# Turn it back on when a later SDK fixes the crash.
+dotnet_diagnostic.BL0014.severity = none

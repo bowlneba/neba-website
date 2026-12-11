@@ -179,7 +179,7 @@ internal sealed partial class HtmlProcessor(GoogleSettings googleDriveSettings)
                 continue; // Skip links without href
             }
 
-            if (href.StartsWith('#'))
+            if (href.StartsWith('#', StringComparison.Ordinal))
             {
                 HandleAnchorLink(link, href, anchorLookup);
             }
@@ -255,7 +255,7 @@ internal sealed partial class HtmlProcessor(GoogleSettings googleDriveSettings)
         }
 
         // Replace with internal route
-        var webRoute = document.WebRoute.StartsWith('/')
+        var webRoute = document.WebRoute.StartsWith('/', StringComparison.Ordinal)
             ? document.WebRoute
             : "/" + document.WebRoute;
         link.SetAttributeValue("href", webRoute + anchor);
@@ -272,7 +272,7 @@ internal sealed partial class HtmlProcessor(GoogleSettings googleDriveSettings)
     /// </returns>
     private static Dictionary<string, string> BuildAnchorLookup(HtmlNode node)
     {
-        var lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> lookup = [with(StringComparer.OrdinalIgnoreCase)];
         var headings = node.SelectNodes("//h1[@data-original-id] | //h2[@data-original-id] | //h3[@data-original-id] | //h4[@data-original-id] | //h5[@data-original-id] | //h6[@data-original-id]");
 
         if (headings is null)

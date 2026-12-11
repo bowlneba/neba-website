@@ -1,4 +1,5 @@
 using Neba.Api.Features.Bowlers.SearchBowlers;
+using Neba.Api.Tests.TestSupport;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Features.Bowlers.SearchBowlers;
@@ -30,5 +31,17 @@ public sealed class SearchBowlersSummaryTests
 
         // Assert
         summary.Responses.ShouldContainKey(statusCode);
+    }
+
+    [Fact(DisplayName = "Constructor should declare the 429 response as problem details")]
+    public void Constructor_ShouldDeclareProblemDetails_WhenRateLimited()
+    {
+        // Arrange & Act
+        var summary = new SearchBowlersSummary();
+
+        // Assert
+        var response = summary.ResponseType(429);
+        response.Type.ShouldBe(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails));
+        response.ContentTypes.ShouldBe(["application/problem+json"]);
     }
 }

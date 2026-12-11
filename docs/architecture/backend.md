@@ -40,7 +40,7 @@ NEBA Website is a centralized platform for the New England Bowlers Association. 
 
 ### Technology Stack
 
-- **Runtime**: .NET 10
+- **Runtime**: .NET 11
 - **Backend**: ASP.NET Core Web API with Fast Endpoints
 - **Frontend**: Blazor (single application with public/admin areas)
 - **Database**: PostgreSQL (with consideration for document store as appropriate)
@@ -147,7 +147,7 @@ Feature domain types live in `Neba.Api.Features.{Feature}.Domain`. Features must
 ```xml
 <Project>
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

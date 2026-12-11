@@ -1,8 +1,11 @@
+using System.Reflection;
+
 using Bunit;
 
 using ErrorOr;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -105,6 +108,19 @@ public sealed class CheckTeamEligibilityTests : IDisposable
             .Setup(x => x.CheckAsync(TournamentId, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Callback<string, IReadOnlyCollection<string>, int, CancellationToken>((_, ids, unknown, _) => capture?.Invoke(ids, unknown))
             .ReturnsAsync(result);
+
+    [Fact(DisplayName = "The page should not prerender, so it loads its data once")]
+    public void Page_ShouldSkipPrerendering_WhenRouted()
+    {
+        // Arrange
+        var page = typeof(CheckTeamEligibility);
+
+        // Act
+        var renderMode = page.GetCustomAttribute<RenderModeAttribute>();
+
+        // Assert
+        renderMode.ShouldNotBeNull().Mode.ShouldBeOfType<InteractiveServerRenderMode>().Prerender.ShouldBeFalse();
+    }
 
     [Fact(DisplayName = "Should show the loading state until the tournament loads")]
     public void Render_ShouldShowLoading_WhileTournamentLoads()

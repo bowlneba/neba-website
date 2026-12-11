@@ -145,7 +145,7 @@ public sealed partial class SsnExposureTests
 
         // Assert
         // "Ssn" twice: Inner.Ssn, and BowlerSsn.Ssn reached through Row.
-        offenders.Select(o => o[(o.LastIndexOf('.') + 1)..]).ShouldBe(
+        offenders.Select(o => o[(o.LastIndexOf('.', StringComparison.Ordinal) + 1)..]).ShouldBe(
             ["Fingerprint", "Sealed", "Cipher", "Row", "Ssn", "Ssn", "SsnHash", "HashOfSsn", "TaxId", "HasSsnOnFile"],
             ignoreOrder: true);
     }

@@ -16,7 +16,7 @@ public sealed record CertificationNumber
     /// Indicates whether the certification number is a placeholder (starts with 'x') or a valid certification number.
     /// </summary>
     public bool IsPlaceholder
-        => Value.StartsWith('x');
+        => Value.StartsWith('x', StringComparison.Ordinal);
 
     /// <summary>
     /// Creates a new placeholder <see cref="CertificationNumber"/> with the specified sequence, which must be non-empty and will be prefixed with 'x' to indicate it is a placeholder rather than a valid certification number.

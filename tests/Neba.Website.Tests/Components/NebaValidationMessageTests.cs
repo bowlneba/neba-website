@@ -2,7 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 using Bunit;
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Web;
 
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Components;
@@ -26,11 +28,30 @@ public sealed class NebaValidationMessageTests : IDisposable
 
     public void Dispose() => _ctx.Dispose();
 
-    [Fact(DisplayName = "Should render nothing when the field has no validation errors")]
-    public void Render_ShouldRenderNothing_WhenFieldIsValid()
+    [Fact(DisplayName = "Should render only a hidden, empty placeholder on a static page when the field is valid")]
+    public void Render_ShouldRenderHiddenEmptyPlaceholder_WhenStaticAndFieldIsValid()
     {
         // Arrange & Act
         var cut = Render();
+
+        // Assert
+        var placeholder = cut.Find("#name-error");
+        placeholder.HasAttribute("hidden").ShouldBeTrue();
+        placeholder.TextContent.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Should render nothing on an interactive page when the field is valid")]
+    public void Render_ShouldRenderNothing_WhenInteractiveAndFieldIsValid()
+    {
+        // Arrange
+        _ctx.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+
+        // Act
+        var cut = _ctx.Render<NebaValidationMessage<string>>(parameters => parameters
+            .SetAssignedRenderMode(RenderMode.InteractiveServer)
+            .AddCascadingValue(_editContext)
+            .Add(x => x.For, () => _model.Name)
+            .Add(x => x.Id, "name-error"));
 
         // Assert
         cut.Markup.ShouldBeEmpty();

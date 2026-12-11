@@ -32,7 +32,7 @@ internal static class SecurityConfiguration
     // fallbacks wired below (query-string token, cookie scheme) that exist only to make it usable
     // in a browser.
     private const string BackgroundJobsDashboardPath = "/background-jobs";
-    private const string AccessTokenQueryParameterName = "access_token";
+    internal const string AccessTokenQueryParameterName = "access_token";
 
     private static readonly TimeSpan ResetTokenLifespan = TimeSpan.FromHours(1);
     private static readonly TimeSpan InviteTokenLifespan = TimeSpan.FromDays(1);

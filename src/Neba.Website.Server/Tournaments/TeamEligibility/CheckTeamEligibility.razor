@@ -1,5 +1,5 @@
 @page "/tournaments/{Id}/team-eligibility"
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using ErrorOr
 @using Neba.Api.Contracts.Tournaments
 @using Neba.Website.Server.Services

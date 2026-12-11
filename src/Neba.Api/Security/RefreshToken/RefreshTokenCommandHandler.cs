@@ -184,7 +184,7 @@ internal sealed class RefreshTokenCommandHandler(
         string newRawToken,
         DateTimeOffset now)
     {
-        var next = new List<TokenSlot>(currentSlots.Count + 1);
+        List<TokenSlot> next = [with(currentSlots.Count + 1)];
 
         foreach (var slot in currentSlots)
         {

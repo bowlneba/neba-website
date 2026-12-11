@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Documents;
@@ -21,7 +20,6 @@ public sealed class ClearCacheCommandHandlerTests : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddFusionCache()
             .WithDefaultEntryOptions(options => options.Duration = TimeSpan.FromHours(1));
-        services.AddHybridCache();
         _serviceProvider = services.BuildServiceProvider();
         return ValueTask.CompletedTask;
     }
@@ -49,13 +47,12 @@ public sealed class ClearCacheCommandHandlerTests : IAsyncLifetime
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var fusionCache = _serviceProvider.GetRequiredService<IFusionCache>();
-        var hybridCache = _serviceProvider.GetRequiredService<HybridCache>();
         var storageServiceMock = new Mock<IFileStorageService>(MockBehavior.Strict);
         var googleSettings = CreateGoogleSettings();
 
         await fusionCache.SetAsync("probe:fusion", "value", tags: ["neba"], token: ct);
 
-        var handler = new ClearCacheCommandHandler(fusionCache, hybridCache, storageServiceMock.Object, googleSettings);
+        var handler = new ClearCacheCommandHandler(fusionCache, storageServiceMock.Object, googleSettings);
 
         // Act
         await handler.HandleAsync(new ClearCacheCommand(), ct);
@@ -64,38 +61,12 @@ public sealed class ClearCacheCommandHandlerTests : IAsyncLifetime
         (await fusionCache.TryGetAsync<string>("probe:fusion", token: ct)).HasValue.ShouldBeFalse();
     }
 
-    [Fact(DisplayName = "HandleAsync evicts the neba-tagged HybridCache entries")]
-    public async Task HandleAsync_ShouldEvictNebaTaggedHybridCacheEntries()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var fusionCache = _serviceProvider.GetRequiredService<IFusionCache>();
-        var hybridCache = _serviceProvider.GetRequiredService<HybridCache>();
-        var storageServiceMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var googleSettings = CreateGoogleSettings();
-
-        await hybridCache.SetAsync("probe:hybrid", "value", tags: ["neba"], cancellationToken: ct);
-
-        var handler = new ClearCacheCommandHandler(fusionCache, hybridCache, storageServiceMock.Object, googleSettings);
-
-        // Act
-        await handler.HandleAsync(new ClearCacheCommand(), ct);
-
-        // Assert — a stale cached value would be returned instead of invoking the factory
-        var afterClear = await hybridCache.GetOrCreateAsync(
-            "probe:hybrid",
-            _ => ValueTask.FromResult("fresh-value"),
-            cancellationToken: ct);
-        afterClear.ShouldBe("fresh-value");
-    }
-
     [Fact(DisplayName = "HandleAsync deletes every configured Google document from blob storage")]
     public async Task HandleAsync_ShouldDeleteEveryConfiguredGoogleDocument_FromBlobStorage()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var fusionCache = _serviceProvider.GetRequiredService<IFusionCache>();
-        var hybridCache = _serviceProvider.GetRequiredService<HybridCache>();
         var googleSettings = CreateGoogleSettings("bylaws", "membership-handbook");
 
         var storageServiceMock = new Mock<IFileStorageService>(MockBehavior.Strict);
@@ -106,7 +77,7 @@ public sealed class ClearCacheCommandHandlerTests : IAsyncLifetime
             .Setup(s => s.DeleteAsync("bowlneba-private", "documents/membership-handbook", ct))
             .ReturnsAsync(true);
 
-        var handler = new ClearCacheCommandHandler(fusionCache, hybridCache, storageServiceMock.Object, googleSettings);
+        var handler = new ClearCacheCommandHandler(fusionCache, storageServiceMock.Object, googleSettings);
 
         // Act
         var result = await handler.HandleAsync(new ClearCacheCommand(), ct);
@@ -121,11 +92,10 @@ public sealed class ClearCacheCommandHandlerTests : IAsyncLifetime
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var fusionCache = _serviceProvider.GetRequiredService<IFusionCache>();
-        var hybridCache = _serviceProvider.GetRequiredService<HybridCache>();
         var storageServiceMock = new Mock<IFileStorageService>(MockBehavior.Strict);
         var googleSettings = CreateGoogleSettings();
 
-        var handler = new ClearCacheCommandHandler(fusionCache, hybridCache, storageServiceMock.Object, googleSettings);
+        var handler = new ClearCacheCommandHandler(fusionCache, storageServiceMock.Object, googleSettings);
 
         // Act
         var result = await handler.HandleAsync(new ClearCacheCommand(), ct);

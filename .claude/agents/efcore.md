@@ -28,7 +28,7 @@ Copy from a real file, not from memory:
 - PostgreSQL through Npgsql with the snake-case naming convention. Tables sit in `AppDbContext.DefaultSchema`.
 - Entities use the shadow-id helper `ConfigureShadowId()` plus `IsUlid()` on the typed ID and an alternate key. Follow the copied configuration exactly.
 - `Neba.MigrationService` applies migrations; it takes `app` or `security` as its one argument.
-- Migrations live in `Neba.Api`. The design-time factories are `AppDbContextDesignTimeFactory` and `SecurityDbContextDesignTimeFactory`. Run `dotnet ef` from `src/Neba.Api`. The factory reads `ConnectionStrings:bowlneba` and throws without it; supply it through user secrets or the `ConnectionStrings__bowlneba` environment variable. `migrations add` and `migrations list --no-connect` need no live database, so a dummy value is enough.
+- Migrations live in `Neba.Api`. The design-time factories are `AppDbContextDesignTimeFactory` and `SecurityDbContextDesignTimeFactory`. `.config/dotnet-ef.json` names the project, so `dotnet ef` runs from anywhere in the repo; `--output-dir` stays relative to `src/Neba.Api`. The factory reads `ConnectionStrings:bowlneba` and throws without it; supply it through user secrets or the `ConnectionStrings__bowlneba` environment variable. `migrations add` and `migrations list --no-connect` need no live database, so a dummy value is enough.
 
   ```
   dotnet ef migrations add <Name> --context AppDbContext --output-dir Database/Migrations
@@ -36,7 +36,7 @@ Copy from a real file, not from memory:
   ```
 
   `migrations list --no-connect` for `AppDbContext` was run and works. `migrations add` has not been run yet; the output folder is inferred from the existing layout, so check where the files land and fix this section if it is wrong.
-- **Tool version mismatch:** the global `dotnet ef` tool is 11.0.0 but the EF packages are 10.0.x, and `.config/dotnet-tools.json` lists only husky. If `migrations add` warns about a version mismatch or generates different output than the existing migrations, stop and report it. The fix is a pinned local tool, which is the caller's call.
+- **Tool version mismatch:** the global `dotnet ef` tool can differ from the EF packages (11.0.1), because `.config/dotnet-tools.json` lists only husky. If `migrations add` warns about a version mismatch or generates different output than the existing migrations, stop and report it. The fix is a pinned local tool, which is the caller's call.
 
 ## Rules
 
