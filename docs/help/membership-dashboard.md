@@ -10,6 +10,8 @@ You need the `Memberships.View` permission. Admin, Webmaster and Manager hold it
 
 A membership year is the calendar year a yearly membership ends in. A yearly membership bought on or after 1 November runs through the end of the next year, so it counts for the next year. Temporary memberships (such as Guest or Non-Member) are never counted.
 
+![The Membership page](images/membership-dashboard/dashboard.png)
+
 ## Steps
 
 1. Open **Management**, then **Bowlers**, then **Membership**. The page opens on the current year.
@@ -23,6 +25,8 @@ A membership year is the calendar year a yearly membership ends in. A yearly mem
 These are the members of the year before who hold no yearly membership for the year you picked, and who bowled 3 or more tournaments in the year before. Every tournament counts, not only the ones that count for statistics. Bowlers who have died are left out.
 
 The page shows the five with the most tournaments. Click **All N not renewed** for the full list, 25 to a page.
+
+![The full not renewed list](images/membership-dashboard/not-renewed.png)
 
 ## First season
 

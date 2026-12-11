@@ -82,7 +82,7 @@ options and styles are the least certain part. Commits 5 to 12 depend on commits
 - [x] 9. Add membership routes to the e2e mock
 - [x] 10. Add the Membership dashboard with total, graph and states
 - [x] 11. Show who has not renewed and the first season counts
-- [ ] 12. Document the Membership dashboard
+- [x] 12. Document the Membership dashboard
 
 ## Decisions locked in during scoping
 
