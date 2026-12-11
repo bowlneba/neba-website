@@ -71,7 +71,7 @@ internal sealed class ChangePasswordCommandHandler(
         var roles = await userManager.GetRolesAsync(user);
         var permissions = await PermissionResolver.ResolveAsync(securityDbContext, user, roles, cancellationToken);
         var methods = SessionAuthenticationMethods.Continue(command.CallerAuthenticationMethods, user.TwoFactorEnabled);
-        var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions, methods);
+        var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions, methods, null);
 
         await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, methods, null, timeProvider);
 

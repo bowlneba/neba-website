@@ -46,7 +46,7 @@ internal sealed class LoginCommandHandler(
         var roles = await userManager.GetRolesAsync(user);
         var permissions = await PermissionResolver.ResolveAsync(securityDbContext, user, roles, cancellationToken);
         var tokenPair = jwtTokenService.CreateTokenPair(
-            user, roles.AsReadOnly(), permissions, AuthenticationMethods.PasswordOnly);
+            user, roles.AsReadOnly(), permissions, AuthenticationMethods.PasswordOnly, null);
 
         await RefreshTokenStore.StoreAsync(
             userManager, user, tokenPair.RefreshToken, AuthenticationMethods.PasswordOnly, null, timeProvider);

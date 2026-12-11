@@ -16,13 +16,14 @@ internal sealed class SessionStarter(
     public async Task<TokenPair> StartAsync(
         ApplicationUser user,
         IReadOnlyList<string> authenticationMethods,
+        DateTimeOffset? twoFactorCodeAcceptedAt,
         CancellationToken cancellationToken)
     {
         var roles = await userManager.GetRolesAsync(user);
         var permissions = await PermissionResolver.ResolveAsync(securityDbContext, user, roles, cancellationToken);
-        var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions, authenticationMethods);
+        var tokenPair = jwtTokenService.CreateTokenPair(user, roles.AsReadOnly(), permissions, authenticationMethods, twoFactorCodeAcceptedAt);
 
-        await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, authenticationMethods, null, timeProvider);
+        await RefreshTokenStore.StoreAsync(userManager, user, tokenPair.RefreshToken, authenticationMethods, twoFactorCodeAcceptedAt, timeProvider);
 
         return tokenPair;
     }

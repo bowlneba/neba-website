@@ -9,5 +9,6 @@ internal interface IJwtTokenService
         ApplicationUser user,
         IReadOnlyCollection<string> roles,
         IReadOnlyCollection<Permissions> permissions,
-        IReadOnlyCollection<string> authenticationMethods);
+        IReadOnlyCollection<string> authenticationMethods,
+        DateTimeOffset? twoFactorCodeAcceptedAt);
 }

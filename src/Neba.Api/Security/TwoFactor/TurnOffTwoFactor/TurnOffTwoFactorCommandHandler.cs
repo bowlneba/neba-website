@@ -86,7 +86,7 @@ internal sealed class TurnOffTwoFactorCommandHandler(
         await remover.RemoveAsync(user);
         (await userManager.ResetAccessFailedCountAsync(user)).EnsureSucceeded("reset the failed count");
 
-        var tokens = await sessionStarter.StartAsync(user, AuthenticationMethods.PasswordOnly, cancellationToken);
+        var tokens = await sessionStarter.StartAsync(user, AuthenticationMethods.PasswordOnly, null, cancellationToken);
 
         return new TurnedOff(user, tokens);
     }

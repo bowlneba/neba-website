@@ -81,7 +81,7 @@ internal sealed class ReplaceRecoveryCodesCommandHandler(
         (await userManager.ResetAccessFailedCountAsync(user)).EnsureSucceeded("reset the failed count");
 
         var methods = SessionAuthenticationMethods.Continue(command.CallerAuthenticationMethods, user.TwoFactorEnabled);
-        var tokens = await sessionStarter.StartAsync(user, methods, cancellationToken);
+        var tokens = await sessionStarter.StartAsync(user, methods, null, cancellationToken);
 
         return new Replaced(user, [.. recoveryCodes], tokens);
     }

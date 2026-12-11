@@ -75,7 +75,7 @@ internal sealed class SignInWithTwoFactorCommandHandler(
         (await userManager.UpdateSecurityStampAsync(user)).EnsureSucceeded("spend the sign-in challenge");
         (await userManager.ResetAccessFailedCountAsync(user)).EnsureSucceeded("reset the failed count");
 
-        var tokens = await sessionStarter.StartAsync(user, AuthenticationMethods.TwoFactor, cancellationToken);
+        var tokens = await sessionStarter.StartAsync(user, AuthenticationMethods.TwoFactor, null, cancellationToken);
         var codesLeft = command.IsRecoveryCode ? await userManager.CountRecoveryCodesAsync(user) : 0;
 
         return new SignedIn(user, tokens, codesLeft);

@@ -79,7 +79,7 @@ internal sealed class ConfirmTwoFactorSetupCommandHandler(
         (await userManager.ResetAccessFailedCountAsync(user)).EnsureSucceeded("reset the failed count");
 
         // Password only: this session has not signed in with a code. Replacing the refresh record ends the others.
-        var tokens = await sessionStarter.StartAsync(user, AuthenticationMethods.PasswordOnly, cancellationToken);
+        var tokens = await sessionStarter.StartAsync(user, AuthenticationMethods.PasswordOnly, null, cancellationToken);
 
         return new TurnedOn(user, [.. recoveryCodes], tokens);
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -32,7 +33,8 @@ public static class TestAccessTokenFactory
         IReadOnlyCollection<Permissions>? permissions = null,
         Ulid? userId = null,
         bool omitUserId = false,
-        IReadOnlyCollection<string>? authenticationMethods = null)
+        IReadOnlyCollection<string>? authenticationMethods = null,
+        DateTimeOffset? twoFactorCodeAcceptedAt = null)
     {
         List<Claim> claims = omitUserId ? [] : [new Claim(JwtRegisteredClaimNames.Sub, (userId ?? Ulid.NewUlid()).ToString())];
 
@@ -50,6 +52,14 @@ public static class TestAccessTokenFactory
         foreach (var method in authenticationMethods ?? [])
         {
             claims.Add(new Claim(AuthenticationMethods.ClaimType, method));
+        }
+
+        if (twoFactorCodeAcceptedAt is { } acceptedAt)
+        {
+            claims.Add(new Claim(
+                AuthenticationMethods.CodeAcceptedAtClaimType,
+                acceptedAt.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
+                ClaimValueTypes.Integer64));
         }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Settings.SigningKey));
