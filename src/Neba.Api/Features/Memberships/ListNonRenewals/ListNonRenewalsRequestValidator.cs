@@ -12,9 +12,9 @@ internal sealed class ListNonRenewalsRequestValidator
         RuleFor(r => r.Year).IsMembershipYear("ListNonRenewalsRequest");
 
         RuleFor(r => r.Page)
-            .GreaterThanOrEqualTo(1)
+            .InclusiveBetween(1, int.MaxValue / 100)
             .WithErrorCode("ListNonRenewalsRequest.PageInvalid")
-            .WithMessage("Page must be greater than or equal to 1.");
+            .WithMessage("Page must be between 1 and 21474836.");
 
         RuleFor(r => r.PageSize)
             .InclusiveBetween(1, 100)
