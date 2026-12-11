@@ -223,7 +223,7 @@ internal static class SecurityConfiguration
             builder.Services
                 .AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>()
                 .AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>()
-                .AddSingleton<IAuthorizationHandler, MfaAuthorizationHandler>();
+                .AddSingleton<IAuthorizationHandler, RecentTwoFactorCodeAuthorizationHandler>();
 
             return builder;
         }

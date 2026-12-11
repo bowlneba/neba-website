@@ -14,6 +14,7 @@ using Neba.Api.Database;
 using Neba.Api.Security;
 using Neba.Api.Security.Domain;
 using Neba.Api.Security.Infrastructure;
+using Neba.Api.Security.Infrastructure.Authorization;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 
@@ -94,6 +95,8 @@ public sealed class SecurityConfigurationTests(SecurityDbContextFixture fixture)
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IAuthorizationHandler)
             && sd.ImplementationType == typeof(PermissionAuthorizationHandler));
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IAuthorizationHandler)
+            && sd.ImplementationType == typeof(RecentTwoFactorCodeAuthorizationHandler));
+        builder.Services.ShouldNotContain(sd => sd.ServiceType == typeof(IAuthorizationHandler)
             && sd.ImplementationType == typeof(MfaAuthorizationHandler));
     }
 

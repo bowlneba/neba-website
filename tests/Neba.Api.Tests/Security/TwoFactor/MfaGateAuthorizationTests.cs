@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 
+using Microsoft.Extensions.Time.Testing;
+
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
@@ -14,10 +16,13 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
 {
     private static readonly Uri GatedUri = new(MfaGatedEndpoint.Route, UriKind.Relative);
 
+    // Whole seconds, as the token's claim holds them, so "exactly 15 minutes" is exact.
+    private readonly FakeTimeProvider _timeProvider = new(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+
     private MfaGateApiHost _host = null!;
 
     public async ValueTask InitializeAsync()
-        => _host = await MfaGateApiHost.StartAsync();
+        => _host = await MfaGateApiHost.StartAsync(_timeProvider);
 
     public async ValueTask DisposeAsync()
         => await _host.StopAsync();
@@ -83,13 +88,64 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
         // Arrange
         var token = TestAccessTokenFactory.Create(
             permissions: [MfaGatedEndpoint.Permission],
-            authenticationMethods: AuthenticationMethods.TwoFactor);
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow());
 
         // Act
         var status = await GetStatusAsync(token);
 
         // Assert
         status.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Theory(DisplayName = "The gate should accept a code from 14 or 15 minutes ago and refuse one from 16")]
+    [InlineData(14, HttpStatusCode.NoContent, TestDisplayName = "14 minutes")]
+    [InlineData(15, HttpStatusCode.NoContent, TestDisplayName = "15 minutes")]
+    [InlineData(16, HttpStatusCode.Forbidden, TestDisplayName = "16 minutes")]
+    public async Task Gate_ShouldJudgeTheAgeOfTheCode(int minutesOld, HttpStatusCode expected)
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddMinutes(-minutesOld));
+
+        // Act
+        var status = await GetStatusAsync(token);
+
+        // Assert
+        status.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "The gate should answer 403 for a two-factor session with the permission but no time of the last code")]
+    public async Task Gate_ShouldReturn403_WhenThereIsNoCodeTime()
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.TwoFactor);
+
+        // Act
+        var status = await GetStatusAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact(DisplayName = "The gate should answer 403 for a code time in the future")]
+    public async Task Gate_ShouldReturn403_WhenTheCodeTimeIsInTheFuture()
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddMinutes(5));
+
+        // Act
+        var status = await GetStatusAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<HttpStatusCode> GetStatusWithCookieAsync(Uri uri)

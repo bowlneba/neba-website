@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -43,7 +44,7 @@ internal sealed class MfaGateApiHost
 
     public HttpClient Client { get; }
 
-    public static async Task<MfaGateApiHost> StartAsync()
+    public static async Task<MfaGateApiHost> StartAsync(TimeProvider? timeProvider = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -67,6 +68,10 @@ internal sealed class MfaGateApiHost
             options.Assemblies = [typeof(MfaGatedEndpoint).Assembly];
             options.Filter = type => type == typeof(MfaGatedEndpoint);
         });
+
+        // The gate asks the clock how old a code is, so a test sets it.
+        builder.Services.RemoveAll<TimeProvider>();
+        builder.Services.AddSingleton(timeProvider ?? TimeProvider.System);
 
         builder.AddSecurity();
 
