@@ -1,0 +1,294 @@
+@using ErrorOr
+@using Neba.Api.Contracts.Security
+@using Neba.Api.Contracts.Security.GetTwoFactorStatus
+@using Neba.Api.Contracts.Security.VerifyTwoFactorCode
+@using Neba.Website.Server.Account.Session
+@using Neba.Website.Server.Services
+@implements IDisposable
+@inject ApiExecutor ApiExecutor
+@inject ISecurityApi SecurityApi
+@inject SessionReplacement SessionReplacement
+@inject ILogger<RecentCodeGate> Logger
+
+@* Asks for a two-factor code over the page that needs one, then runs the refused action again. The API is the
+   gate and decides what is recent; this reads no claims. A page holds it with @ref and wraps a call in RunAsync. *@
+<NebaModal IsOpen="@_isOpen" OnClose="CancelAsync" Title="@PromptTitle" CloseOnBackdropClick="false" CompactSize="true">
+    <DelayedSkeleton IsLoading="@(_view == View.Loading)" Label="Checking two-factor sign-in">
+        <Skeleton>
+            <NebaSkeletonLoader Type="SkeletonType.Text" Rows="2" />
+        </Skeleton>
+        <ChildContent>
+            @switch (_view)
+            {
+                case View.Off:
+                    <TwoFactorRequiredNotice Activity="@Activity" Verb="@Verb" IsLoading="false" Status="@_status" />
+                    <div class="recent-code-actions">
+                        <button type="button" class="neba-btn neba-btn-secondary" @onclick="CancelAsync">Cancel</button>
+                    </div>
+                    break;
+
+                case View.Unknown:
+                    <NebaAlert Severity="NotifySeverity.Warning" Message="We couldn't check your setting. Check your connection and try again." Dismissible="false" />
+                    <div class="recent-code-actions">
+                        <button type="button" class="neba-btn neba-btn-secondary" @onclick="CancelAsync">Cancel</button>
+                        <button type="button" class="neba-btn neba-btn-primary" @onclick="LoadStatusAsync">Try again</button>
+                    </div>
+                    break;
+
+                case View.Code:
+                    <form class="neba-space-y-4" @onsubmit="SubmitAsync" novalidate>
+                        <p class="text-sm text-[var(--neba-text-muted)]">@Activity needs a recent code from your authenticator app.</p>
+                        @if (_alert is not null)
+                        {
+                            <NebaAlert Severity="NotifySeverity.Error" Message="@_alert" Dismissible="false" />
+                        }
+                        <TwoFactorCodeField @ref="_field" Code="@_code" CodeChanged="OnCodeChanged"
+                                            IsRecoveryCode="@_isRecoveryCode" IsRecoveryCodeChanged="OnKindChanged"
+                                            CodeError="@_fieldError" IsBusy="@_isBusy" FocusAfterSwitch="true" HelpId="recent-code-help">
+                            <p id="recent-code-help" class="text-sm text-[var(--neba-text-muted)] mt-1">@HelpText</p>
+                        </TwoFactorCodeField>
+                        <div class="recent-code-actions">
+                            <button type="button" class="neba-btn neba-btn-secondary" disabled="@_isBusy" @onclick="CancelAsync">Cancel</button>
+                            <button type="submit" class="neba-btn neba-btn-primary" disabled="@_isBusy">Confirm code</button>
+                        </div>
+                    </form>
+                    break;
+            }
+        </ChildContent>
+    </DelayedSkeleton>
+</NebaModal>
+
+@code {
+    private const string GenericMessage = "Something went wrong. Please try again.";
+    private const string RefusedAgainMessage = "We couldn't confirm your code. Try again.";
+
+    private enum View { Closed, Loading, Off, Unknown, Code }
+
+    private View _view = View.Closed;
+    private bool _isOpen;
+    private bool _isBusy;
+    private bool _focusCode;
+    private GetTwoFactorStatusResponse? _status;
+    private TwoFactorCodeField? _field;
+    private string? _alert;
+    private string? _fieldError;
+
+    // Secrets. Held only while the prompt is open: see Close.
+    private string _code = string.Empty;
+    private bool _isRecoveryCode;
+
+    // Set while a refused action waits. _runAgain runs it once more and returns true when it gave any answer other
+    // than "needs a code". _giveUp ends the wait with the original refusal.
+    private Func<CancellationToken, Task<bool>>? _runAgain;
+    private Action? _giveUp;
+
+    /// <summary>The action as the subject of a sentence, such as "Filing".</summary>
+    [Parameter, EditorRequired]
+    public string Activity { get; set; } = string.Empty;
+
+    /// <summary>The action after "to", such as "file".</summary>
+    [Parameter, EditorRequired]
+    public string Verb { get; set; } = string.Empty;
+
+    private string PromptTitle => "Enter a code to " + Verb;
+
+    private string HelpText => _isRecoveryCode
+        ? "A recovery code works once. We email you when you use one."
+        : "An app code works once. If you just turned two-factor on, wait for the next code.";
+
+    /// <summary>
+    /// Runs <paramref name="action"/>. When the API refuses it for want of a recent code, asks for one over the
+    /// page, then runs it again with the new session and returns that answer. Returns the first refusal untouched
+    /// when the person cancels, and any other result untouched.
+    /// </summary>
+    public async Task<ErrorOr<T>> RunAsync<T>(
+        Func<CancellationToken, Task<ErrorOr<T>>> action, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        var first = await action(cancellationToken);
+
+        if (!first.IsError || !first.FirstError.IsRecentCodeRequired || _isOpen)
+        {
+            return first;
+        }
+
+        var completion = new TaskCompletionSource<ErrorOr<T>>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        _runAgain = async ct =>
+        {
+            var again = await action(ct);
+
+            if (again.IsError && again.FirstError.IsRecentCodeRequired)
+            {
+                return false;
+            }
+
+            completion.TrySetResult(again);
+            return true;
+        };
+        _giveUp = () => completion.TrySetResult(first);
+
+        using var registration = cancellationToken.Register(() => _ = InvokeAsync(CancelAsync));
+
+        _isOpen = true;
+        await LoadStatusAsync();
+
+        return await completion.Task;
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        _view = View.Loading;
+        await InvokeAsync(StateHasChanged);
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "Security", "GetTwoFactorStatus", ct => SecurityApi.GetTwoFactorStatusAsync(ct));
+
+        if (!_isOpen)
+        {
+            return;
+        }
+
+        _status = result.IsError ? null : result.Value;
+        _view = result switch
+        {
+            { IsError: true } => View.Unknown,
+            { Value.IsEnabled: true } => View.Code,
+            _ => View.Off
+        };
+        _focusCode = _view == View.Code;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusCode && _field is not null)
+        {
+            _focusCode = false;
+            await _field.FocusAsync();
+        }
+    }
+
+    private void OnCodeChanged(string code)
+    {
+        _code = code;
+        _fieldError = null;
+    }
+
+    private void OnKindChanged(bool isRecoveryCode)
+    {
+        _isRecoveryCode = isRecoveryCode;
+        _fieldError = null;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _alert = null;
+        _fieldError = null;
+
+        if (string.IsNullOrWhiteSpace(_code))
+        {
+            _fieldError = _isRecoveryCode ? "Enter a recovery code." : "Enter the code your app shows now.";
+            return;
+        }
+
+        _isBusy = true;
+
+        var request = new VerifyTwoFactorCodeRequest
+        {
+            Verification = new VerifyTwoFactorCodeInput { Code = _code, IsRecoveryCode = _isRecoveryCode }
+        };
+        var result = await ApiExecutor.ExecuteAsync(
+            "Security", "VerifyTwoFactorCode", ct => SecurityApi.VerifyTwoFactorCodeAsync(request, ct));
+
+        // Never kept past the call, right or wrong.
+        _code = string.Empty;
+
+        if (result.IsError)
+        {
+            ShowRefusal(result.FirstError);
+            _isBusy = false;
+            _focusCode = true;
+            return;
+        }
+
+        var response = result.Value;
+
+        // The API revoked the old refresh token, so this circuit and its cookie switch to the new pair now. An
+        // unsaved cookie is not fatal: the circuit works, and the cookie is rewritten on the next refresh.
+        var saved = await SessionReplacement.ReplaceAsync(
+            new SessionTokens(response.UserId, response.Email, response.AccessToken, response.RefreshToken));
+
+        if (!saved)
+        {
+            Logger.LogSessionNotSaved();
+        }
+
+        // Not cancellable: the old pair is already dead, and the action is the reason the person typed a code.
+        var answered = await _runAgain!(CancellationToken.None);
+
+        _isBusy = false;
+
+        if (answered)
+        {
+            Close();
+            return;
+        }
+
+        _alert = RefusedAgainMessage;
+        _focusCode = true;
+    }
+
+    private void ShowRefusal(Error error)
+    {
+        if (error.Type == ErrorType.Validation)
+        {
+            _fieldError = error.Description;
+        }
+        else
+        {
+            _alert = error.Type == ErrorType.Conflict || error.IsTooManyRequests ? error.Description : GenericMessage;
+        }
+    }
+
+    private Task CancelAsync()
+    {
+        if (_isBusy)
+        {
+            return Task.CompletedTask;
+        }
+
+        var giveUp = _giveUp;
+        Close();
+        giveUp?.Invoke();
+
+        return Task.CompletedTask;
+    }
+
+    // Leaves the prompt, dropping every secret and what was said about it.
+    private void Close()
+    {
+        _isOpen = false;
+        _view = View.Closed;
+        _status = null;
+        _code = string.Empty;
+        _isRecoveryCode = false;
+        _alert = null;
+        _fieldError = null;
+        _runAgain = null;
+        _giveUp = null;
+    }
+
+    public void Dispose()
+    {
+        var giveUp = _giveUp;
+        _giveUp = null;
+        giveUp?.Invoke();
+    }
+}

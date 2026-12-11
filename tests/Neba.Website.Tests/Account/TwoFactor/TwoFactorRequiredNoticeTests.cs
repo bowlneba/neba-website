@@ -29,6 +29,7 @@ public sealed class TwoFactorRequiredNoticeTests : IDisposable
 
         // Assert
         cut.Find("strong").TextContent.ShouldBe("Filing needs two-factor sign-in");
+        cut.Find("p").TextContent.ShouldBe("Turn it on, then enter a code to file.");
         var link = cut.Find("a.neba-btn");
         link.GetAttribute("href").ShouldBe("/account/two-factor");
         link.GetAttribute("data-enhance-nav").ShouldBe("false");
