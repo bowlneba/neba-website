@@ -81,7 +81,7 @@ Issue #328. An action behind the two-factor gate needs a code entered in the las
 - [x] 11. Document the 15-minute rule in the two-factor policy doc
 - [x] 12. Read the recent-code refusal and the 429 in the API client
 - [x] 13. Share the two-factor code field between the proof form and a prompt
-- [ ] 14. Stop the two-factor notice reading claims
+- [x] 14. Stop the two-factor notice reading claims
 - [ ] 15. Ask for a two-factor code over the page that needs one
 - [ ] 16. Add the code verification route to the e2e mock API
 - [ ] 17. Document the recent-code prompt for staff and for the next page

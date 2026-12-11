@@ -14,25 +14,9 @@ namespace Neba.Website.Tests.Account.TwoFactor;
 [Component("Website.Account.TwoFactorRequiredNotice")]
 public sealed class TwoFactorRequiredNoticeTests : IDisposable
 {
-    private const string SignInHref = "/account/login?ReturnUrl=%2Ffilings%3Fyear%3D2026";
-
     private TwoFactorPageHost _host = new();
 
     public void Dispose() => _host.Dispose();
-
-    [Fact(DisplayName = "A session that used a code should see nothing")]
-    public void Render_ShouldShowNothing_WhenSignedInWithCode()
-    {
-        // Arrange
-        _host.Dispose();
-        _host = new TwoFactorPageHost(signedInWithCode: true);
-
-        // Act
-        var cut = Render(GetTwoFactorStatusResponseFactory.Create());
-
-        // Assert
-        cut.Markup.Trim().ShouldBeEmpty();
-    }
 
     [Fact(DisplayName = "Two-factor off should explain why and link to setting it up")]
     public void Render_ShouldOfferSetup_WhenOff()
@@ -50,8 +34,8 @@ public sealed class TwoFactorRequiredNoticeTests : IDisposable
         link.GetAttribute("data-enhance-nav").ShouldBe("false");
     }
 
-    [Fact(DisplayName = "Two-factor on should offer to sign in again and come back here")]
-    public void Render_ShouldOfferSignInAgain_WhenOn()
+    [Fact(DisplayName = "Two-factor on should show nothing, because the gate asks for a code instead")]
+    public void Render_ShouldShowNothing_WhenTwoFactorIsOn()
     {
         // Arrange
         var status = GetTwoFactorStatusResponseFactory.Create();
@@ -60,19 +44,33 @@ public sealed class TwoFactorRequiredNoticeTests : IDisposable
         var cut = Render(status);
 
         // Assert
-        cut.Find("strong").TextContent.ShouldBe("Sign in again to file");
-        cut.Find("a.neba-btn").GetAttribute("href").ShouldBe(SignInHref);
+        cut.Markup.Trim().ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "A status that could not be read should say so and give both links")]
-    public void Render_ShouldGiveBothLinks_WhenStatusIsUnknown()
+    [Fact(DisplayName = "A session that signed in with a code should still see the set-up notice when two-factor is off")]
+    public void Render_ShouldNotReadClaims_WhenSessionHasMfa()
+    {
+        // Arrange
+        _host.Dispose();
+        _host = new TwoFactorPageHost(signedInWithCode: true);
+        var status = GetTwoFactorStatusResponseFactory.CreateOff();
+
+        // Act
+        var cut = Render(status);
+
+        // Assert
+        cut.Find("strong").TextContent.ShouldBe("Filing needs two-factor sign-in");
+    }
+
+    [Fact(DisplayName = "A status that could not be read should say so and link to the settings only")]
+    public void Render_ShouldLinkToSettings_WhenStatusIsUnknown()
     {
         // Arrange & Act
         var cut = Render(status: null);
 
         // Assert
         cut.Find("strong").TextContent.ShouldBe("Filing needs a two-factor session");
-        cut.FindAll("a").Select(link => link.GetAttribute("href")).ShouldBe(["/account/two-factor", SignInHref]);
+        cut.FindAll("a").Select(link => link.GetAttribute("href")).ShouldBe(["/account/two-factor"]);
     }
 
     [Fact(DisplayName = "Should show a skeleton while the status loads")]
