@@ -50,10 +50,10 @@ Blazor and EF Core skips are in their own files.
 ### Before the PR into `release/v1.5.0`
 
 - [ ] CI green on the PR (not yet run on this work).
-- [ ] Click through the signed-in data-entry pages. Check that field errors show and leave no gap when valid.
-- [ ] Open the full-standings modals on the stats page and scroll (`Virtualize`).
-- [ ] Compare the SQL of the heaviest queries (tournaments, stats, bowler search) with net10.
-- [ ] Check that a retried `MigrateAsync` leaves no partial state (EF 11 now retries migrations).
+- [ ] Click through the signed-in data-entry pages by hand. Checked 2026-12-11 without a hand pass: Playwright (mock API) passes, and a valid field renders nothing on interactive pages, so no gap can appear there.
+- [x] Full-standings modals scroll (`Virtualize`): `Stats.spec.ts` scrolls to the last bowler in all three browsers (2026-12-11).
+- [x] SQL compared with net10 (2026-12-11, 273 query tests on both): only the tournament list and detail queries changed. EF 11 drops redundant ID columns and `ORDER BY` keys. Not timed on real data.
+- [x] A retried `MigrateAsync` leaves no partial state (2026-12-11): an injected transient error at each of 487 points, both contexts, always ended with the same schema and row counts as a clean run. Not tried against a restarted server.
 
 ### Later, when something else allows it
 
@@ -68,7 +68,7 @@ Blazor and EF Core skips are in their own files.
 
 - Keep the last net10 release tag. A hotfix for production in the meantime cuts from that tag and deploys on net10 (see `docs/learnings/hotfix.md`).
 - Hotfixes never run migrations. A phase 2 release with a model change ships by the normal release path only.
-- Rollback = activate the previous Container Apps revision (revision mode per ADR-0001) or redeploy the previous release tag's image. The upgrade has no schema change.
+- Rollback = revert on a `hotfix/*` branch cut from the production tag and deploy it with `hotfix.yml` (see `docs/learnings/hotfix.md`). Container Apps run in single-revision mode, so there is no instant switch. The upgrade has no schema change.
 - Watch after deploy: container start time and memory (runtime changes can shift both; check the Container Apps scale and cost settings in ADR-0001), health checks, and App Insights for new exceptions.
 
 ## Reference links
