@@ -80,10 +80,9 @@ internal sealed class ReplaceRecoveryCodesCommandHandler(
 
         (await userManager.ResetAccessFailedCountAsync(user)).EnsureSucceeded("reset the failed count");
 
-        var methods = SessionAuthenticationMethods.Continue(command.CallerAuthenticationMethods, user.TwoFactorEnabled);
-        var codeTime = SessionAuthenticationMethods.ContinueCodeTime(
-            command.CallerAuthenticationMethods, command.CallerCodeAcceptedAt, user.TwoFactorEnabled);
-        var tokens = await sessionStarter.StartAsync(user, methods, codeTime, cancellationToken);
+        // The caller just gave a correct code with two-factor on, so this session has a recent code. A single-use
+        // code cannot be typed again, so the next gated action must not ask for one.
+        var tokens = await sessionStarter.StartWithCodeAsync(user, cancellationToken);
 
         return new Replaced(user, [.. recoveryCodes], tokens);
     }

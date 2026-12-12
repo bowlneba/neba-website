@@ -56,9 +56,7 @@ public sealed class ReplaceRecoveryCodesCommandHandlerIntegrationTests(SecurityD
         Ulid userId,
         string code,
         bool isRecoveryCode = false,
-        string password = LoginRequestFactory.ValidPassword,
-        IReadOnlyCollection<string>? callerMethods = null,
-        DateTimeOffset? callerCodeAcceptedAt = null)
+        string password = LoginRequestFactory.ValidPassword)
     {
         using var scope = fixture.CreateScope();
         var users = Users(scope);
@@ -83,9 +81,7 @@ public sealed class ReplaceRecoveryCodesCommandHandlerIntegrationTests(SecurityD
                 UserId = userId,
                 Password = password,
                 Code = code,
-                IsRecoveryCode = isRecoveryCode,
-                CallerAuthenticationMethods = callerMethods ?? AuthenticationMethods.PasswordOnly,
-                CallerCodeAcceptedAt = callerCodeAcceptedAt
+                IsRecoveryCode = isRecoveryCode
             },
             TestContext.Current.CancellationToken);
     }
@@ -127,46 +123,23 @@ public sealed class ReplaceRecoveryCodesCommandHandlerIntegrationTests(SecurityD
         _subjects.ShouldBe(["You have new BowlNEBA recovery codes"]);
     }
 
-    [Theory(DisplayName = "HandleAsync keeps the caller's sign-in methods and never adds any")]
-    [InlineData(false, TestDisplayName = "Password session")]
-    [InlineData(true, TestDisplayName = "Two-factor session")]
-    public async Task HandleAsync_ShouldKeepTheCallersMethods(bool twoFactorSession)
+    [Fact(DisplayName = "HandleAsync starts a two-factor session whose code was accepted now")]
+    public async Task HandleAsync_ShouldStartATwoFactorSessionWithTheCodeTimeNow()
     {
         // Arrange
         var (user, enrollment) = await SeedAsync();
-        var methods = twoFactorSession ? AuthenticationMethods.TwoFactor : AuthenticationMethods.PasswordOnly;
+        var before = DateTimeOffset.UtcNow.AddSeconds(-1);
 
         // Act
-        var result = await ReplaceAsync(
-            user.Id, AuthenticatorCodeFactory.Create(enrollment.SharedKey), callerMethods: methods);
+        var result = await ReplaceAsync(user.Id, AuthenticatorCodeFactory.Create(enrollment.SharedKey));
 
         // Assert
-        new JwtSecurityTokenHandler().ReadJwtToken(result.Value.Tokens.AccessToken).Claims
-            .Where(c => c.Type == AuthenticationMethods.ClaimType)
-            .Select(c => c.Value)
-            .ShouldBe(methods);
-    }
-
-    [Theory(DisplayName = "HandleAsync keeps the caller's time of the last code only for a two-factor session that has one")]
-    [InlineData(true, true, true, TestDisplayName = "Two-factor session with a time: kept")]
-    [InlineData(true, false, false, TestDisplayName = "Two-factor session with no time: none is made")]
-    [InlineData(false, true, false, TestDisplayName = "Password session: dropped")]
-    public async Task HandleAsync_ShouldKeepTheCallersCodeTime_OnlyForATwoFactorSessionWithOne(
-        bool twoFactorSession, bool hasTime, bool expectTime)
-    {
-        // Arrange
-        var (user, enrollment) = await SeedAsync();
-        var methods = twoFactorSession ? AuthenticationMethods.TwoFactor : AuthenticationMethods.PasswordOnly;
-        var callerTime = hasTime ? new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero) : (DateTimeOffset?)null;
-
-        // Act
-        var result = await ReplaceAsync(
-            user.Id, AuthenticatorCodeFactory.Create(enrollment.SharedKey), callerMethods: methods, callerCodeAcceptedAt: callerTime);
-
-        // Assert
-        var claim = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.Tokens.AccessToken).Claims
-            .SingleOrDefault(c => c.Type == AuthenticationMethods.CodeAcceptedAtClaimType)?.Value;
-        claim.ShouldBe(expectTime ? callerTime!.Value.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture) : null);
+        var claims = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.Tokens.AccessToken).Claims.ToList();
+        claims.Where(c => c.Type == AuthenticationMethods.ClaimType).Select(c => c.Value).ShouldBe(AuthenticationMethods.TwoFactor);
+        var codeTime = DateTimeOffset.FromUnixTimeSeconds(long.Parse(
+            claims.Single(c => c.Type == AuthenticationMethods.CodeAcceptedAtClaimType).Value,
+            System.Globalization.CultureInfo.InvariantCulture));
+        codeTime.ShouldBeGreaterThanOrEqualTo(before);
     }
 
     [Fact(DisplayName = "HandleAsync emails both notices when a recovery code confirmed the change")]

@@ -25,11 +25,12 @@ A code sets the time in two places: a two-factor sign-in, and `POST me/two-facto
 What happens to the time later:
 
 - A refresh copies it and cannot move it forward.
-- A password change or new recovery codes keep the old time, only if the caller had `mfa` and two-factor sign-in is still on. They never make one.
+- A password change keeps the old time, only if the caller had `mfa` and two-factor sign-in is still on. It never makes one.
+- New recovery codes take a correct code with the password, so they set the time to now.
 - Turning two-factor sign-in off, or a staff reset, gives a password-only session with no time.
 - Turning two-factor sign-in on does not upgrade the current session.
 
-An access token issued before a turn off or a staff reset keeps its claims until it expires.
+A code replaces the user's one stored session, so it signs out the user's sessions on other devices, as a new sign-in does. Tabs in the same browser share the cookie and recover on their next refresh.
 
 ## Who gets asked for a code
 

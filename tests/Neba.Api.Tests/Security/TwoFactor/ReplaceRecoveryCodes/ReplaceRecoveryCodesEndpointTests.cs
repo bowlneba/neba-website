@@ -25,7 +25,6 @@ public sealed class ReplaceRecoveryCodesEndpointTests
 
     private readonly Mock<NebaMessaging.ICommandHandler<ReplaceRecoveryCodesCommand, ReplaceRecoveryCodesDto>> _handler = new(MockBehavior.Strict);
 
-    private static readonly DateTimeOffset CodeTime = DateTimeOffset.FromUnixTimeSeconds(1765454400);
 
     private ReplaceRecoveryCodesEndpoint CreateEndpoint(bool signedIn = true)
     {
@@ -36,7 +35,6 @@ public sealed class ReplaceRecoveryCodesEndpointTests
             endpoint.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
                 [
                     new Claim(JwtRegisteredClaimNames.Sub, CallerId.ToString()),
-                    new Claim(AuthenticationMethods.CodeAcceptedAtClaimType, CodeTime.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)),
                 ]));
         }
 
@@ -55,9 +53,7 @@ public sealed class ReplaceRecoveryCodesEndpointTests
                     c.UserId == CallerId
                     && c.Password == request.Proof.Password
                     && c.Code == request.Proof.Code
-                    && c.IsRecoveryCode == request.Proof.IsRecoveryCode
-                    && c.CallerAuthenticationMethods.Count == 0
-                    && c.CallerCodeAcceptedAt == CodeTime),
+                    && c.IsRecoveryCode == request.Proof.IsRecoveryCode),
                 ct))
             .ReturnsAsync(ReplaceRecoveryCodesDtoFactory.Create(userId: CallerId));
         var endpoint = CreateEndpoint();
