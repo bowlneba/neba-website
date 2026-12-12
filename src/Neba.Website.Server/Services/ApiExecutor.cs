@@ -233,16 +233,13 @@ internal sealed class ApiExecutor(
         }
 
         // A 403 a fresh two-factor code would fix. Every other 403 falls through to the generic handling below.
-        if (response.StatusCode == HttpStatusCode.Forbidden
+        return response.StatusCode == HttpStatusCode.Forbidden
             && response.HasResponseError(out var forbidden)
-            && ReadProblemCode(forbidden.Content) == AuthenticationMethods.RecentCodeRequiredProblemCode)
-        {
-            return Error.Forbidden(
+            && ReadProblemCode(forbidden.Content) == AuthenticationMethods.RecentCodeRequiredProblemCode
+            ? Error.Forbidden(
                 AuthenticationMethods.RecentCodeRequiredProblemCode,
-                TryExtractErrorDetail(forbidden.Content).Detail ?? "This action needs a recent two-factor code.");
-        }
-
-        return ReasonedError(apiName, operationName, response);
+                TryExtractErrorDetail(forbidden.Content).Detail ?? "This action needs a recent two-factor code.")
+            : ReasonedError(apiName, operationName, response);
     }
 
     private static Error TooManyRequestsError<TResponse>(
