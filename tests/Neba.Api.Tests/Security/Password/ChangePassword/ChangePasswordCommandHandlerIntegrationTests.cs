@@ -269,12 +269,12 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
     [InlineData(true, true, true, TestDisplayName = "Had it, still on: kept")]
     [InlineData(true, false, false, TestDisplayName = "Had it, now off: dropped")]
     [InlineData(false, true, false, TestDisplayName = "Never had it: not added")]
-    public async Task HandleAsync_ShouldCarryTheCallersMethods(bool callerHadTwoFactor, bool twoFactorEnabled, bool expected)
-        => await AssertCarriesMethodsAndCodeTimeAsync(callerHadTwoFactor, twoFactorEnabled, expected, callerHadCodeTime: true);
+    public Task HandleAsync_ShouldCarryTheCallersMethods(bool callerHadTwoFactor, bool twoFactorEnabled, bool expected)
+        => AssertCarriesMethodsAndCodeTimeAsync(callerHadTwoFactor, twoFactorEnabled, expected, callerHadCodeTime: true);
 
     [Fact(DisplayName = "HandleAsync never creates a time of the last code for a two-factor session that had none")]
-    public async Task HandleAsync_ShouldNotCreateACodeTime_WhenTheCallerHadNone()
-        => await AssertCarriesMethodsAndCodeTimeAsync(callerHadTwoFactor: true, twoFactorEnabled: true, expected: true, callerHadCodeTime: false);
+    public Task HandleAsync_ShouldNotCreateACodeTime_WhenTheCallerHadNone()
+        => AssertCarriesMethodsAndCodeTimeAsync(callerHadTwoFactor: true, twoFactorEnabled: true, expected: true, callerHadCodeTime: false);
 
     private async Task AssertCarriesMethodsAndCodeTimeAsync(
         bool callerHadTwoFactor, bool twoFactorEnabled, bool expected, bool callerHadCodeTime)

@@ -23,14 +23,14 @@ public sealed class RecentTwoFactorCodeAuthorizationHandlerTests
     private static readonly Ulid UserId = Ulid.Parse("01000000000000000000000001", CultureInfo.InvariantCulture);
 
     // The stored record agrees with the token unless a test says otherwise.
-    private static async Task<AuthorizationHandlerContext> HandleAsync(params Claim[] claims)
+    private static Task<AuthorizationHandlerContext> HandleAsync(params Claim[] claims)
     {
         var codeClaim = claims.SingleOrDefault(c => c.Type == AuthenticationMethods.CodeAcceptedAtClaimType);
         DateTimeOffset? time = long.TryParse(codeClaim?.Value, CultureInfo.InvariantCulture, out var seconds) ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
         var stored = StoredRefreshTokenFactory.Create(
             authenticationMethods: AuthenticationMethods.TwoFactor, twoFactorCodeAcceptedAt: time);
 
-        return await HandleWithStoredAsync(stored, claims);
+        return HandleWithStoredAsync(stored, claims);
     }
 
     private static async Task<AuthorizationHandlerContext> HandleWithStoredAsync(StoredRefreshToken? stored, params Claim[] claims)
