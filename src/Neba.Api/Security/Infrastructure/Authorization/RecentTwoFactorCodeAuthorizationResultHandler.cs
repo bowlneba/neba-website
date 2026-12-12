@@ -31,9 +31,9 @@ internal sealed class RecentTwoFactorCodeAuthorizationResultHandler : IAuthoriza
             context.Response.Headers.CacheControl = "no-store";
 
             return Results.Problem(
+                detail: "This action needs a recent two-factor code.",
                 statusCode: StatusCodes.Status403Forbidden,
                 title: ErrorHandlingConfiguration.TitleFor(StatusCodes.Status403Forbidden),
-                detail: "This action needs a recent two-factor code.",
                 extensions: new Dictionary<string, object?> { ["code"] = AuthenticationMethods.RecentCodeRequiredProblemCode })
                 .ExecuteAsync(context);
         }

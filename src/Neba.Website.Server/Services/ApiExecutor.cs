@@ -229,14 +229,7 @@ internal sealed class ApiExecutor(
 
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
-            // The API's own wait time, when it sends one: its limits run from seconds to minutes.
-            var retryAfter = response.HasResponseError(out var limited) ? limited.Headers?.RetryAfter?.Delta : null;
-
-            return Error.Failure(
-                $"{apiName}.{operationName}.TooManyRequests",
-                retryAfter is { } wait && wait > TimeSpan.Zero
-                    ? $"Too many tries. Try again in {wait.Humanize()}."
-                    : "Too many tries. Wait a moment and try again.");
+            return TooManyRequestsError(apiName, operationName, response);
         }
 
         // A 403 a fresh two-factor code would fix. Every other 403 falls through to the generic handling below.
@@ -248,6 +241,31 @@ internal sealed class ApiExecutor(
                 AuthenticationMethods.RecentCodeRequiredProblemCode,
                 TryExtractErrorDetail(forbidden.Content).Detail ?? "This action needs a recent two-factor code.");
         }
+
+        return ReasonedError(apiName, operationName, response);
+    }
+
+    private static Error TooManyRequestsError<TResponse>(
+        string apiName,
+        string operationName,
+        IApiResponse<TResponse> response)
+    {
+        // The API's own wait time, when it sends one: its limits run from seconds to minutes.
+        var retryAfter = response.HasResponseError(out var limited) ? limited.Headers?.RetryAfter?.Delta : null;
+
+        return Error.Failure(
+            $"{apiName}.{operationName}.TooManyRequests",
+            retryAfter is { } wait && wait > TimeSpan.Zero
+                ? $"Too many tries. Try again in {wait.Humanize()}."
+                : "Too many tries. Wait a moment and try again.");
+    }
+
+    private Error ReasonedError<TResponse>(
+        string apiName,
+        string operationName,
+        IApiResponse<TResponse> response)
+    {
+        var statusCode = (int)response.StatusCode.GetValueOrDefault();
 
         // 4xx: the server has already produced a human-readable reason (validation failure,
         // conflict, etc.) - surface it instead of a bare status code. 5xx stays generic so we
@@ -349,7 +367,7 @@ internal sealed class ApiExecutor(
         {
             var payload = JsonSerializer.Deserialize<ProblemDetailsPayload>(content, JsonSerializerOptions.Web);
 
-            var errors = payload?.Errors
+            var errors = payload?.Errors?
                 .Where(error => !string.IsNullOrWhiteSpace(error.Reason))
                 .ToList() ?? [];
 
@@ -371,14 +389,7 @@ internal sealed class ApiExecutor(
         }
     }
 
-    private sealed class ProblemDetailsPayload
-    {
-        public string Detail { get; init; } = string.Empty;
-
-        public string? Code { get; init; }
-
-        public List<ProblemDetailsError> Errors { get; init; } = [];
-    }
+    private sealed record ProblemDetailsPayload(string? Detail, string? Code, List<ProblemDetailsError>? Errors);
 
     private sealed class ProblemDetailsError
     {
