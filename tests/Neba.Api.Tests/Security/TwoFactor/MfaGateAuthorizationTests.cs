@@ -8,6 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Security;
 
 namespace Neba.Api.Tests.Security.TwoFactor;
 
@@ -27,6 +28,22 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
         => await _host.StopAsync();
+
+    // A token, and a stored session record that agrees with it.
+    private string CreateToken(
+        IReadOnlyCollection<Permissions>? permissions = null,
+        IReadOnlyCollection<string>? authenticationMethods = null,
+        DateTimeOffset? twoFactorCodeAcceptedAt = null)
+    {
+        _host.Sessions.Record = StoredRefreshTokenFactory.Create(
+            authenticationMethods: [.. authenticationMethods ?? []],
+            twoFactorCodeAcceptedAt: twoFactorCodeAcceptedAt);
+
+        return TestAccessTokenFactory.Create(
+            permissions: permissions,
+            authenticationMethods: authenticationMethods,
+            twoFactorCodeAcceptedAt: twoFactorCodeAcceptedAt);
+    }
 
     private async Task<HttpStatusCode> GetStatusAsync(string? token)
         => (await GetAsync(token)).Status;
@@ -71,7 +88,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldReturn403_WhenSessionUsedAPasswordOnly()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             permissions: [MfaGatedEndpoint.Permission],
             authenticationMethods: AuthenticationMethods.PasswordOnly);
 
@@ -86,7 +103,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldReturn403_WhenPermissionIsMissing()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(authenticationMethods: AuthenticationMethods.TwoFactor);
+        var token = CreateToken(authenticationMethods: AuthenticationMethods.TwoFactor);
 
         // Act
         var status = await GetStatusAsync(token);
@@ -95,11 +112,11 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
         status.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Fact(DisplayName = "The gate should let through the permission with a two-factor session, without reading the database")]
+    [Fact(DisplayName = "The gate should let through the permission with a two-factor session and a matching stored session")]
     public async Task Gate_ShouldAllow_WhenPermissionAndTwoFactorsArePresent()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             permissions: [MfaGatedEndpoint.Permission],
             authenticationMethods: AuthenticationMethods.TwoFactor,
             twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow());
@@ -115,7 +132,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldReturnTheProblemCode_WhenTheCodeIsStale()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             permissions: [MfaGatedEndpoint.Permission],
             authenticationMethods: AuthenticationMethods.TwoFactor,
             twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddMinutes(-16));
@@ -132,7 +149,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldReturnTheProblemCode_WhenThereIsNoCodeTime()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             permissions: [MfaGatedEndpoint.Permission],
             authenticationMethods: AuthenticationMethods.TwoFactor);
 
@@ -148,7 +165,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldReturnTheProblemCode_WhenTheSessionIsPasswordOnly()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             permissions: [MfaGatedEndpoint.Permission],
             authenticationMethods: AuthenticationMethods.PasswordOnly);
 
@@ -164,7 +181,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldGiveNoProblemCode_WhenThePermissionIsMissing()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             authenticationMethods: AuthenticationMethods.TwoFactor,
             twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddMinutes(-16));
 
@@ -183,7 +200,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldJudgeTheAgeOfTheCode(int minutesOld, HttpStatusCode expected)
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             permissions: [MfaGatedEndpoint.Permission],
             authenticationMethods: AuthenticationMethods.TwoFactor,
             twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddMinutes(-minutesOld));
@@ -199,9 +216,60 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldReturn403_WhenThereIsNoCodeTime()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             permissions: [MfaGatedEndpoint.Permission],
             authenticationMethods: AuthenticationMethods.TwoFactor);
+
+        // Act
+        var status = await GetStatusAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact(DisplayName = "The gate should accept a code time a few seconds ahead of the API's clock")]
+    public async Task Gate_ShouldAllow_WhenTheCodeTimeIsWithinTheClockSkew()
+    {
+        // Arrange
+        var token = CreateToken(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddSeconds(10));
+
+        // Act
+        var status = await GetStatusAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact(DisplayName = "The gate should refuse a token whose session was reset to password only after it was issued")]
+    public async Task Gate_ShouldReturnTheProblemCode_WhenTheStoredSessionLostTwoFactor()
+    {
+        // Arrange
+        var token = CreateToken(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow());
+        _host.Sessions.Record = StoredRefreshTokenFactory.Create(authenticationMethods: AuthenticationMethods.PasswordOnly);
+
+        // Act
+        var (status, code) = await GetAsync(token);
+
+        // Assert
+        status.ShouldBe(HttpStatusCode.Forbidden);
+        code.ShouldBe(AuthenticationMethods.RecentCodeRequiredProblemCode);
+    }
+
+    [Fact(DisplayName = "The gate should refuse a token whose session was removed after it was issued")]
+    public async Task Gate_ShouldReturn403_WhenTheStoredSessionIsGone()
+    {
+        // Arrange
+        var token = CreateToken(
+            permissions: [MfaGatedEndpoint.Permission],
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow());
+        _host.Sessions.Record = null;
 
         // Act
         var status = await GetStatusAsync(token);
@@ -214,7 +282,7 @@ public sealed class MfaGateAuthorizationTests : IAsyncLifetime
     public async Task Gate_ShouldReturn403_WhenTheCodeTimeIsInTheFuture()
     {
         // Arrange
-        var token = TestAccessTokenFactory.Create(
+        var token = CreateToken(
             permissions: [MfaGatedEndpoint.Permission],
             authenticationMethods: AuthenticationMethods.TwoFactor,
             twoFactorCodeAcceptedAt: _timeProvider.GetUtcNow().AddMinutes(5));

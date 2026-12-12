@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
 using Microsoft.AspNetCore.Authorization;
@@ -6,8 +7,10 @@ using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Security.Authorization;
+using Neba.Api.Security.Domain;
 using Neba.Api.Security.Infrastructure.Authorization;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Security;
 
 namespace Neba.Api.Tests.Security.Infrastructure.Authorization;
 
@@ -17,12 +20,30 @@ public sealed class RecentTwoFactorCodeAuthorizationHandlerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
 
+    private static readonly Ulid UserId = Ulid.Parse("01000000000000000000000001", CultureInfo.InvariantCulture);
+
+    // The stored record agrees with the token unless a test says otherwise.
     private static async Task<AuthorizationHandlerContext> HandleAsync(params Claim[] claims)
     {
-        var context = new AuthorizationHandlerContext(
-            [new MfaRequirement()], new ClaimsPrincipal(new ClaimsIdentity(claims, "test")), resource: null);
+        var codeClaim = claims.SingleOrDefault(c => c.Type == AuthenticationMethods.CodeAcceptedAtClaimType);
+        DateTimeOffset? time = long.TryParse(codeClaim?.Value, CultureInfo.InvariantCulture, out var seconds) ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
+        var stored = StoredRefreshTokenFactory.Create(
+            authenticationMethods: AuthenticationMethods.TwoFactor, twoFactorCodeAcceptedAt: time);
 
-        await new RecentTwoFactorCodeAuthorizationHandler(new FakeTimeProvider(Now)).HandleAsync(context);
+        return await HandleWithStoredAsync(stored, claims);
+    }
+
+    private static async Task<AuthorizationHandlerContext> HandleWithStoredAsync(StoredRefreshToken? stored, params Claim[] claims)
+    {
+        var reader = new Mock<IStoredSessionReader>(MockBehavior.Strict);
+        reader.Setup(r => r.ReadAsync(UserId, It.IsAny<CancellationToken>())).ReturnsAsync(stored);
+
+        var context = new AuthorizationHandlerContext(
+            [new MfaRequirement()],
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, UserId.ToString()), .. claims], "test")),
+            resource: null);
+
+        await new RecentTwoFactorCodeAuthorizationHandler(reader.Object, new FakeTimeProvider(Now)).HandleAsync(context);
 
         return context;
     }
@@ -82,6 +103,69 @@ public sealed class RecentTwoFactorCodeAuthorizationHandlerTests
 
         // Assert
         context.HasSucceeded.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "The requirement should succeed for a code time a little ahead of the clock")]
+    public async Task HandleAsync_ShouldSucceed_WhenTheCodeTimeIsWithinTheClockSkew()
+    {
+        // Arrange
+        var codeTime = CodeTime(Now.AddSeconds(30));
+
+        // Act
+        var context = await HandleAsync(MultiFactor, codeTime);
+
+        // Assert
+        context.HasSucceeded.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "The requirement should not succeed when the stored session lost two-factor after the token was issued")]
+    public async Task HandleAsync_ShouldNotSucceed_WhenTheStoredSessionIsPasswordOnly()
+    {
+        // Arrange
+        var stored = StoredRefreshTokenFactory.Create(authenticationMethods: AuthenticationMethods.PasswordOnly);
+
+        // Act
+        var context = await HandleWithStoredAsync(stored, MultiFactor, CodeTime(Now));
+
+        // Assert
+        context.HasSucceeded.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "The requirement should not succeed when the stored session has no code time")]
+    public async Task HandleAsync_ShouldNotSucceed_WhenTheStoredSessionHasNoCodeTime()
+    {
+        // Arrange
+        var stored = StoredRefreshTokenFactory.Create(authenticationMethods: AuthenticationMethods.TwoFactor);
+
+        // Act
+        var context = await HandleWithStoredAsync(stored, MultiFactor, CodeTime(Now));
+
+        // Assert
+        context.HasSucceeded.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "The requirement should not succeed when the user has no stored session")]
+    public async Task HandleAsync_ShouldNotSucceed_WhenThereIsNoStoredSession()
+    {
+        // Arrange & Act
+        var context = await HandleWithStoredAsync(null, MultiFactor, CodeTime(Now));
+
+        // Assert
+        context.HasSucceeded.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "The requirement should judge the stored code time, not the token's, once a later code moved it")]
+    public async Task HandleAsync_ShouldUseTheStoredCodeTime()
+    {
+        // Arrange
+        var stored = StoredRefreshTokenFactory.Create(
+            authenticationMethods: AuthenticationMethods.TwoFactor, twoFactorCodeAcceptedAt: Now);
+
+        // Act
+        var context = await HandleWithStoredAsync(stored, MultiFactor, CodeTime(Now.AddMinutes(-30)));
+
+        // Assert
+        context.HasSucceeded.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "The requirement should not succeed for a code time in the future")]

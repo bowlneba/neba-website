@@ -16,9 +16,9 @@ A caller who meets all three:
 
 - holds the permission claim for `{value}`;
 - has an `amr` claim of `mfa`;
-- has a `two_factor_at` claim (Unix seconds) no more than 15 minutes old. A time exactly 15 minutes old passes. A time in the future, a missing time or an unreadable one fails.
+- has a `two_factor_at` claim (Unix seconds), and the user's stored session record agrees: it has `mfa` and a code time no more than 15 minutes old. A time exactly 15 minutes old passes. A time more than 30 seconds ahead of the API's clock (skew between instances), a missing time or an unreadable one fails.
 
-The API decides, with a clock it owns. The 15 minutes is a constant in the API, not a setting. The website does not judge it: the website keeps a handler that checks `amr` only, and its cookie claims do not change after a code.
+The API decides, with a clock it owns, and reads the stored record on each gated request. The stored record is the truth, so a token issued before a turn off, a staff reset or a sign-out stops passing at once. The 15 minutes is a constant in the API, not a setting. The website does not judge it: the website keeps a handler that checks `amr` only, and its cookie claims do not change after a code.
 
 A code sets the time in two places: a two-factor sign-in, and `POST me/two-factor/verifications` (any signed-in user with two-factor on). A wrong code counts toward the same lockout as a wrong password. A recovery code works once and emails the account.
 
