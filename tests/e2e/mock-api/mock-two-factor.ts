@@ -83,7 +83,7 @@ export interface MockTwoFactorDeps {
   sendJson: (res: ServerResponse, data: unknown, statusCode?: number) => void;
   sendOverride: (res: ServerResponse, pathname: string) => boolean;
   record: (key: string, body: string) => void;
-  jwt: (claims: { sub?: string; amr?: string[]; exp?: number }) => string;
+  jwt: (claims: { sub?: string; amr?: string[]; exp?: number; two_factor_at?: number }) => string;
 }
 
 interface Exchange {
@@ -98,11 +98,16 @@ interface Proof {
   isRecoveryCode?: boolean;
 }
 
-function session(exchange: Exchange, user: TwoFactorUser, amr: string[]) {
+function session(exchange: Exchange, user: TwoFactorUser, amr: string[], codeAcceptedAt?: number) {
   issued += 1;
 
   return {
-    accessToken: exchange.deps.jwt({ sub: user.userId, amr, exp: 4102444800 + issued }),
+    accessToken: exchange.deps.jwt({
+      sub: user.userId,
+      amr,
+      exp: 4102444800 + issued,
+      ...(codeAcceptedAt === undefined ? {} : { two_factor_at: codeAcceptedAt }),
+    }),
     refreshToken: `mock-refresh-token-${user.userId}-${issued}`,
     expiresAt: '2099-01-01T00:00:00+00:00',
     userId: user.userId,
@@ -243,6 +248,25 @@ async function handleReplaceCodes(exchange: Exchange, user: TwoFactorUser): Prom
   });
 }
 
+// A signed-in user proves their second factor now. Like the API, it needs two-factor on, counts wrong codes, and
+// answers with a session whose code time is now.
+async function handleVerifyCode(exchange: Exchange, user: TwoFactorUser): Promise<void> {
+  const body = JSON.parse(await exchange.deps.readBody(exchange.req)) as { verification?: Proof };
+  const proof = body.verification ?? {};
+
+  if (!user.enabled) {
+    sendProblem(exchange, 409, 'generalErrors', 'Two-factor sign-in is not on.');
+  } else if (proof.code === MOCK_TWO_FACTOR_LOCKED_CODE) {
+    sendProblem(exchange, 409, 'generalErrors', 'Too many incorrect attempts. Try again in a few minutes.');
+  } else if (proof.code === MOCK_TWO_FACTOR_THROTTLED_CODE) {
+    sendEmpty(exchange.res, 429);
+  } else if (!isValidCode(proof)) {
+    sendProblem(exchange, 422, 'code', WRONG_CODE);
+  } else {
+    exchange.deps.sendJson(exchange.res, session(exchange, user, WITH_CODE, Math.floor(Date.now() / 1000)));
+  }
+}
+
 async function handleTurnOff(exchange: Exchange, user: TwoFactorUser): Promise<void> {
   const { proof } = JSON.parse(await exchange.deps.readBody(exchange.req)) as { proof: Proof };
 
@@ -267,6 +291,7 @@ const OWN_ROUTES: Record<string, (exchange: Exchange, user: TwoFactorUser) => Pr
   'POST /security/me/two-factor/authenticator-key': handleStartSetup,
   'PUT /security/me/two-factor': handleConfirm,
   'POST /security/me/two-factor/recovery-codes': handleReplaceCodes,
+  'POST /security/me/two-factor/verifications': handleVerifyCode,
   'DELETE /security/me/two-factor': handleTurnOff,
 };
 

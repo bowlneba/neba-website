@@ -15,30 +15,9 @@
                 <p id="two-factor-password-error" role="alert" class="block text-sm text-red-600 mt-1">@PasswordError</p>
             }
         </div>
-        <div>
-            <FormLabel TValue="string" TargetId="two-factor-code" Required="true">@(IsRecoveryCode ? "Recovery code" : "Code from your app")</FormLabel>
-            @if (IsRecoveryCode)
-            {
-                <input @key="@("recovery")" id="two-factor-code" class="neba-input neba-input-code w-full" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32"
-                       value="@Code" @oninput="@(e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
-                       aria-invalid="@(CodeError is null ? null : "true")"
-                       aria-describedby="@(CodeError is null ? null : "two-factor-code-error")" />
-            }
-            else
-            {
-                <input @key="@("app")" id="two-factor-code" class="neba-input neba-input-code w-full" inputmode="numeric" autocomplete="one-time-code" maxlength="32"
-                       value="@Code" @oninput="@(e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty))"
-                       aria-invalid="@(CodeError is null ? null : "true")"
-                       aria-describedby="@(CodeError is null ? null : "two-factor-code-error")" />
-            }
-            @if (CodeError is not null)
-            {
-                <p id="two-factor-code-error" role="alert" class="block text-sm text-red-600 mt-1">@CodeError</p>
-            }
-            <button type="button" class="neba-text-link mt-2 two-factor-switch" @onclick="SwitchAsync">
-                @(IsRecoveryCode ? "Use your app instead" : "Use a recovery code instead")
-            </button>
-        </div>
+        <TwoFactorCodeField Code="@Code" CodeChanged="CodeChanged"
+                            IsRecoveryCode="@IsRecoveryCode" IsRecoveryCodeChanged="IsRecoveryCodeChanged"
+                            CodeError="@CodeError" />
         <button type="submit" class="neba-btn @SubmitClass w-full justify-center two-factor-submit" disabled="@IsBusy">@SubmitLabel</button>
         <button type="button" class="neba-btn neba-btn-secondary w-full justify-center two-factor-cancel" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
     </form>
@@ -98,12 +77,5 @@
         {
             await _heading.FocusAsync();
         }
-    }
-
-    // What was typed for one kind of code is never right for the other.
-    private async Task SwitchAsync()
-    {
-        await CodeChanged.InvokeAsync(string.Empty);
-        await IsRecoveryCodeChanged.InvokeAsync(!IsRecoveryCode);
     }
 }

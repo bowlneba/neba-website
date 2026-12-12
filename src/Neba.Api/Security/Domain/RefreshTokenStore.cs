@@ -30,13 +30,15 @@ internal static class RefreshTokenStore
         ApplicationUser user,
         string rawToken,
         IReadOnlyList<string> authenticationMethods,
+        DateTimeOffset? twoFactorCodeAcceptedAt,
         TimeProvider timeProvider)
     {
         var stored = new StoredRefreshToken
         {
             Slots = [new TokenSlot { Hash = ComputeHash(rawToken), GracedUntil = null }],
             IssuedAt = timeProvider.GetUtcNow(),
-            AuthenticationMethods = authenticationMethods
+            AuthenticationMethods = authenticationMethods,
+            TwoFactorCodeAcceptedAt = twoFactorCodeAcceptedAt
         };
 
         var result = await userManager.SetAuthenticationTokenAsync(user, Provider, Name, JsonSerializer.Serialize(stored));

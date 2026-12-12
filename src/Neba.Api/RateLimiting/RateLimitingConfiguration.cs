@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Mime;
 using System.Security.Claims;
@@ -16,6 +17,7 @@ internal static class RateLimitingConfiguration
     internal const string PasswordRecoveryPolicy = "password-recovery";
     internal const string BowlerSearchPolicy = "bowler-search";
     internal const string TwoFactorSignInPolicy = "two-factor-sign-in";
+    internal const string RecentTwoFactorCodePolicy = "recent-two-factor-code";
 
     private const string UnknownIp = "unknown";
 
@@ -23,8 +25,7 @@ internal static class RateLimitingConfiguration
     {
         internal void AddRateLimiting(IConfiguration config)
         {
-            var permitLimit = config.GetPositiveInt("PermitLimit", 100);
-            var windowSeconds = config.GetPositiveInt("WindowSeconds", 60);
+            var publicLimit = config.GetLimit(string.Empty, 100, 60);
 
             // Authenticated callers aren't meaningfully limited by this policy - they get a high
             // ceiling that only exists to blunt a compromised/malicious authenticated client, not
@@ -32,20 +33,17 @@ internal static class RateLimitingConfiguration
             // since every request from Neba.Website.Server arrives here as one server-to-server
             // connection - partitioning authenticated traffic by IP would still lump every signed-in
             // user behind that one connection into a single shared bucket.
-            var authenticatedPermitLimit = config.GetPositiveInt("AuthenticatedPermitLimit", 1000);
-            var authenticatedWindowSeconds = config.GetPositiveInt("AuthenticatedWindowSeconds", 60);
+            var authenticatedLimit = config.GetLimit("Authenticated", 1000, 60);
 
             // The forgot-password form sends email, so it gets a much tighter limit than the public default.
-            var passwordRecoveryPermitLimit = config.GetPositiveInt("PasswordRecoveryPermitLimit", 5);
-            var passwordRecoveryWindowSeconds = config.GetPositiveInt("PasswordRecoveryWindowSeconds", 900);
+            var passwordRecoveryLimit = config.GetLimit("PasswordRecovery", 5, 900);
 
             // The public bowler search runs on every pause in typing, so it gets a tighter limit than the public default.
-            var bowlerSearchPermitLimit = config.GetPositiveInt("BowlerSearchPermitLimit", 60);
-            var bowlerSearchWindowSeconds = config.GetPositiveInt("BowlerSearchWindowSeconds", 60);
+            var bowlerSearchLimit = config.GetLimit("BowlerSearch", 60, 60);
 
             // A code is six digits, so the second sign-in step gets its own tight limit on top of account lockout.
-            var twoFactorSignInPermitLimit = config.GetPositiveInt("TwoFactorSignInPermitLimit", 10);
-            var twoFactorSignInWindowSeconds = config.GetPositiveInt("TwoFactorSignInWindowSeconds", 300);
+            var twoFactorSignInLimit = config.GetLimit("TwoFactorSignIn", 10, 300);
+            var recentTwoFactorCodeLimit = config.GetLimit("RecentTwoFactorCode", 10, 300);
 
             // Trust X-Forwarded-For only from RFC 1918 private networks (Azure load balancers
             // and Container Apps infrastructure). RemoteIpAddress is rewritten by
@@ -89,96 +87,22 @@ internal static class RateLimitingConfiguration
                         cancellationToken);
                 };
 
-                options.AddPolicy(PasswordRecoveryPolicy, context =>
-                {
-                    // RemoteIpAddress is the visitor's address once the website forwards X-Forwarded-For
-                    // (UseForwardedHeaders rewrites it).
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
+                // RemoteIpAddress is the visitor's address once the website forwards X-Forwarded-For
+                // (UseForwardedHeaders rewrites it).
+                options.AddPolicy(PasswordRecoveryPolicy,
+                    context => FixedWindow($"password-recovery:{ClientIp(context)}", passwordRecoveryLimit));
 
-                    return RateLimitPartition.GetFixedWindowLimiter($"password-recovery:{ip}",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = passwordRecoveryPermitLimit,
-                            Window = TimeSpan.FromSeconds(passwordRecoveryWindowSeconds),
-                            QueueLimit = 0,
-                        });
-                });
+                options.AddPolicy(TwoFactorSignInPolicy,
+                    context => FixedWindow($"two-factor-sign-in:{ClientIp(context)}", twoFactorSignInLimit));
 
-                options.AddPolicy(TwoFactorSignInPolicy, context =>
-                {
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
+                options.AddPolicy(RecentTwoFactorCodePolicy,
+                    context => RecentTwoFactorCodePartition(context, recentTwoFactorCodeLimit));
 
-                    return RateLimitPartition.GetFixedWindowLimiter($"two-factor-sign-in:{ip}",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = twoFactorSignInPermitLimit,
-                            Window = TimeSpan.FromSeconds(twoFactorSignInWindowSeconds),
-                            QueueLimit = 0,
-                        });
-                });
+                options.AddPolicy(BowlerSearchPolicy,
+                    context => BowlerSearchPartition(context, bowlerSearchLimit, authenticatedLimit));
 
-                options.AddPolicy(BowlerSearchPolicy, context =>
-                {
-                    // Staff pickers search too, and staff at one venue share an address, so a signed-in caller
-                    // gets their own bucket at the authenticated ceiling.
-                    var userId = context.User.Identity?.IsAuthenticated == true
-                        ? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                        : null;
-
-                    if (userId is not null)
-                    {
-                        return RateLimitPartition.GetFixedWindowLimiter($"bowler-search:user:{userId}",
-                            _ => new FixedWindowRateLimiterOptions
-                            {
-                                PermitLimit = authenticatedPermitLimit,
-                                Window = TimeSpan.FromSeconds(authenticatedWindowSeconds),
-                                QueueLimit = 0,
-                            });
-                    }
-
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
-
-                    return RateLimitPartition.GetFixedWindowLimiter($"bowler-search:{ip}",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = bowlerSearchPermitLimit,
-                            Window = TimeSpan.FromSeconds(bowlerSearchWindowSeconds),
-                            QueueLimit = 0,
-                        });
-                });
-
-                options.AddPolicy(PublicPolicy, context =>
-                {
-                    var userId = context.User.Identity?.IsAuthenticated == true
-                        ? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                        : null;
-
-                    // A missing NameIdentifier claim on an authenticated principal shouldn't happen
-                    // in practice (every issued token carries it), but falling back to "unknown"
-                    // would pool every such caller into one shared bucket instead of limiting them
-                    // individually. Fall through to the anonymous per-IP partition instead, which
-                    // still isolates callers from each other even without a user id to key on.
-                    if (userId is not null)
-                    {
-                        return RateLimitPartition.GetFixedWindowLimiter($"user:{userId}",
-                            _ => new FixedWindowRateLimiterOptions
-                            {
-                                PermitLimit = authenticatedPermitLimit,
-                                Window = TimeSpan.FromSeconds(authenticatedWindowSeconds),
-                                QueueLimit = 0,
-                            });
-                    }
-
-                    var ip = context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
-
-                    return RateLimitPartition.GetFixedWindowLimiter($"ip:{ip}",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = permitLimit,
-                            Window = TimeSpan.FromSeconds(windowSeconds),
-                            QueueLimit = 0,
-                        });
-                });
+                options.AddPolicy(PublicPolicy,
+                    context => PublicPartition(context, publicLimit, authenticatedLimit));
             });
         }
     }
@@ -195,6 +119,66 @@ internal static class RateLimitingConfiguration
         }
     }
 
+    private static RateLimitPartition<string> RecentTwoFactorCodePartition(HttpContext context, Limit limit)
+    {
+        // The caller is signed in, so one office address does not share a bucket.
+        var userId = SignedInClaim(context, JwtRegisteredClaimNames.Sub)
+            ?? SignedInClaim(context, ClaimTypes.NameIdentifier);
+        var key = userId is not null
+            ? $"recent-two-factor-code:user:{userId}"
+            : $"recent-two-factor-code:{ClientIp(context)}";
+
+        return FixedWindow(key, limit);
+    }
+
+    private static RateLimitPartition<string> BowlerSearchPartition(
+        HttpContext context, Limit anonymousLimit, Limit authenticatedLimit)
+    {
+        // Staff pickers search too, and staff at one venue share an address, so a signed-in caller
+        // gets their own bucket at the authenticated ceiling.
+        var userId = SignedInClaim(context, ClaimTypes.NameIdentifier);
+
+        return userId is not null
+            ? FixedWindow($"bowler-search:user:{userId}", authenticatedLimit)
+            : FixedWindow($"bowler-search:{ClientIp(context)}", anonymousLimit);
+    }
+
+    private static RateLimitPartition<string> PublicPartition(
+        HttpContext context, Limit anonymousLimit, Limit authenticatedLimit)
+    {
+        // A missing NameIdentifier claim on an authenticated principal shouldn't happen
+        // in practice (every issued token carries it), but falling back to "unknown"
+        // would pool every such caller into one shared bucket instead of limiting them
+        // individually. Fall through to the anonymous per-IP partition instead, which
+        // still isolates callers from each other even without a user id to key on.
+        var userId = SignedInClaim(context, ClaimTypes.NameIdentifier);
+
+        return userId is not null
+            ? FixedWindow($"user:{userId}", authenticatedLimit)
+            : FixedWindow($"ip:{ClientIp(context)}", anonymousLimit);
+    }
+
+    private static string? SignedInClaim(HttpContext context, string claimType)
+        => context.User.Identity?.IsAuthenticated == true
+            ? context.User.FindFirstValue(claimType)
+            : null;
+
+    private static string ClientIp(HttpContext context)
+        => context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
+
+    private static RateLimitPartition<string> FixedWindow(string key, Limit limit)
+        => RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limit.Permits,
+            Window = TimeSpan.FromSeconds(limit.WindowSeconds),
+            QueueLimit = 0,
+        });
+
+    private static Limit GetLimit(this IConfiguration config, string prefix, int defaultPermits, int defaultWindowSeconds)
+        => new(
+            config.GetPositiveInt($"{prefix}PermitLimit", defaultPermits),
+            config.GetPositiveInt($"{prefix}WindowSeconds", defaultWindowSeconds));
+
     private static int GetPositiveInt(this IConfiguration config, string name, int defaultValue)
     {
         var value = config.GetValue($"RateLimiting:{name}", defaultValue);
@@ -204,4 +188,6 @@ internal static class RateLimitingConfiguration
             : throw new InvalidOperationException(
                 $"RateLimiting:{name} must be greater than zero (configured value: {value}).");
     }
+
+    private readonly record struct Limit(int Permits, int WindowSeconds);
 }

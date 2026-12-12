@@ -18,7 +18,8 @@ internal sealed class JwtTokenService(JwtSettings settings, TimeProvider timePro
         ApplicationUser user,
         IReadOnlyCollection<string> roles,
         IReadOnlyCollection<Permissions> permissions,
-        IReadOnlyCollection<string> authenticationMethods)
+        IReadOnlyCollection<string> authenticationMethods,
+        DateTimeOffset? twoFactorCodeAcceptedAt)
     {
         var now = timeProvider.GetUtcNow();
         var expiresAt = now.AddMinutes(settings.AccessTokenExpiryMinutes);
@@ -43,6 +44,14 @@ internal sealed class JwtTokenService(JwtSettings settings, TimeProvider timePro
         foreach (var method in authenticationMethods)
         {
             claims.Add(new Claim(AuthenticationMethods.ClaimType, method));
+        }
+
+        if (twoFactorCodeAcceptedAt is { } acceptedAt)
+        {
+            claims.Add(new Claim(
+                AuthenticationMethods.CodeAcceptedAtClaimType,
+                acceptedAt.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
+                ClaimValueTypes.Integer64));
         }
 
         if (user.UsbcId is not null)

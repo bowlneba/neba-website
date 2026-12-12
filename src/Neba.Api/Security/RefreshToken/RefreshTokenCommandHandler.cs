@@ -108,7 +108,7 @@ internal sealed class RefreshTokenCommandHandler(
             // sessions with no reuse/theft signal.
             logger.RefreshTokenGracedSlotReplayed(userId);
             var bridgeTokenPair = jwtTokenService.CreateTokenPair(
-                user, roleContext.Roles, roleContext.Permissions, stored.AuthenticationMethods);
+                user, roleContext.Roles, roleContext.Permissions, stored.AuthenticationMethods, stored.TwoFactorCodeAcceptedAt);
             return ToDto(bridgeTokenPair, user);
         }
 
@@ -125,7 +125,7 @@ internal sealed class RefreshTokenCommandHandler(
     {
         // Methods come from the stored record, never the request: a refresh keeps them and cannot add one.
         var tokenPair = jwtTokenService.CreateTokenPair(
-            user, roleContext.Roles!, roleContext.Permissions!, stored.AuthenticationMethods);
+            user, roleContext.Roles!, roleContext.Permissions!, stored.AuthenticationMethods, stored.TwoFactorCodeAcceptedAt);
         var newSlots = BuildNextSlots(stored.Slots, matchedSlot, tokenPair.RefreshToken, now);
         var newValue = stored with { Slots = newSlots, IssuedAt = now };
 

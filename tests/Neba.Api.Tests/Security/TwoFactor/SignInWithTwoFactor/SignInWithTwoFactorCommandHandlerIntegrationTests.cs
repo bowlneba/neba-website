@@ -142,6 +142,32 @@ public sealed class SignInWithTwoFactorCommandHandlerIntegrationTests(SecurityDb
         _emailCount.ShouldBe(isRecoveryCode ? 1 : 0);
     }
 
+    [Fact(DisplayName = "HandleAsync records the time of the code in the session and the access token")]
+    public async Task HandleAsync_ShouldRecordTheCodeTime_ForACorrectCode()
+    {
+        // Arrange
+        var before = DateTimeOffset.UtcNow.AddSeconds(-2);
+        var (user, enrollment) = await SeedAsync();
+        var challenge = await ChallengeAsync(user.Id);
+        var code = AuthenticatorCodeFactory.Create(enrollment.SharedKey);
+
+        // Act
+        var result = await SignInAsync(Command(user.Id, challenge, code));
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var after = DateTimeOffset.UtcNow.AddSeconds(2);
+        var claim = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.Tokens.AccessToken).Claims
+            .Single(c => c.Type == AuthenticationMethods.CodeAcceptedAtClaimType).Value;
+        var claimTime = DateTimeOffset.FromUnixTimeSeconds(long.Parse(claim, System.Globalization.CultureInfo.InvariantCulture));
+        claimTime.ShouldBeInRange(before, after);
+
+        using var scope = fixture.CreateScope();
+        var stored = await Users(scope).GetAuthenticationTokenAsync(await ReloadAsync(user.Id), "RefreshToken", "RefreshToken");
+        JsonSerializer.Deserialize<StoredRefreshToken>(stored!)
+            .ShouldNotBeNull().TwoFactorCodeAcceptedAt.ShouldNotBeNull().ShouldBeInRange(before, after);
+    }
+
     [Theory(DisplayName = "HandleAsync refuses a bad challenge without saying whether the account is locked")]
     [InlineData("Garbage", TestDisplayName = "Not a challenge")]
     [InlineData("OtherUser", TestDisplayName = "Another user's challenge")]

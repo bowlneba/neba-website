@@ -255,7 +255,7 @@ public sealed class SetPasswordFromTokenCommandHandlerIntegrationTests(SecurityD
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "raw-refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, user, "raw-refresh-token", AuthenticationMethods.PasswordOnly, null, TimeProvider.System);
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
         var command = new SetPasswordFromTokenCommand { UserId = user.Id, Token = token, NewPassword = NewPassword };
 
@@ -275,7 +275,7 @@ public sealed class SetPasswordFromTokenCommandHandlerIntegrationTests(SecurityD
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "raw-refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, user, "raw-refresh-token", AuthenticationMethods.PasswordOnly, null, TimeProvider.System);
         var command = new SetPasswordFromTokenCommand { UserId = user.Id, Token = "not-a-real-token", NewPassword = NewPassword };
 
         // Act

@@ -17,6 +17,9 @@
 
     <AnalysisLevel>latest</AnalysisLevel>
     <AnalysisMode>All</AnalysisMode>
+    <!-- Code style (IDE) severity comes from .editorconfig alone. Without this, the editor takes AnalysisMode=All
+         for style too and shows every IDE rule as an error, while the build does not. -->
+    <AnalysisModeStyle>Default</AnalysisModeStyle>
     <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 

@@ -131,7 +131,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, null, TimeProvider.System);
 
         // Act
         var result = await CreateHandler(scope).HandleAsync(CreateCommand(user.Id), ct);
@@ -151,7 +151,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         using var scope = fixture.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = await SeedUserAsync(userManager);
-        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, TimeProvider.System);
+        await RefreshTokenStore.StoreAsync(userManager, user, "old-refresh-token", AuthenticationMethods.PasswordOnly, null, TimeProvider.System);
 
         // Act
         var result = await CreateHandler(scope).HandleAsync(CreateCommand(user.Id, "WrongPassword1"), ct);
@@ -269,7 +269,15 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
     [InlineData(true, true, true, TestDisplayName = "Had it, still on: kept")]
     [InlineData(true, false, false, TestDisplayName = "Had it, now off: dropped")]
     [InlineData(false, true, false, TestDisplayName = "Never had it: not added")]
-    public async Task HandleAsync_ShouldCarryTheCallersMethods(bool callerHadTwoFactor, bool twoFactorEnabled, bool expected)
+    public Task HandleAsync_ShouldCarryTheCallersMethods(bool callerHadTwoFactor, bool twoFactorEnabled, bool expected)
+        => AssertCarriesMethodsAndCodeTimeAsync(callerHadTwoFactor, twoFactorEnabled, expected, callerHadCodeTime: true);
+
+    [Fact(DisplayName = "HandleAsync never creates a time of the last code for a two-factor session that had none")]
+    public Task HandleAsync_ShouldNotCreateACodeTime_WhenTheCallerHadNone()
+        => AssertCarriesMethodsAndCodeTimeAsync(callerHadTwoFactor: true, twoFactorEnabled: true, expected: true, callerHadCodeTime: false);
+
+    private async Task AssertCarriesMethodsAndCodeTimeAsync(
+        bool callerHadTwoFactor, bool twoFactorEnabled, bool expected, bool callerHadCodeTime)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -284,6 +292,7 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
         // For a two-factor user the password check reads the request, to look for a remembered device.
         scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>().Context =
             new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var callerCodeTime = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
         var command = new ChangePasswordCommand
         {
             UserId = user.Id,
@@ -291,13 +300,15 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
             NewPassword = NewPassword,
             CallerAuthenticationMethods = callerHadTwoFactor
                 ? AuthenticationMethods.TwoFactor
-                : AuthenticationMethods.PasswordOnly
+                : AuthenticationMethods.PasswordOnly,
+            CallerCodeAcceptedAt = callerHadCodeTime ? callerCodeTime : null
         };
 
         // Act
         var result = await CreateHandler(scope).HandleAsync(command, ct);
 
         // Assert
+        var expectedCodeTime = expected && callerHadCodeTime ? callerCodeTime : (DateTimeOffset?)null;
         var methods = expected ? AuthenticationMethods.TwoFactor : AuthenticationMethods.PasswordOnly;
         new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken).Claims
             .Where(c => c.Type == AuthenticationMethods.ClaimType)
@@ -305,6 +316,10 @@ public sealed class ChangePasswordCommandHandlerIntegrationTests(SecurityDbConte
             .ShouldBe(methods);
         var stored = await RefreshTokenStore.GetStoredJsonAsync(userManager, (await userManager.FindByIdAsync(user.Id.ToString()))!);
         JsonSerializer.Deserialize<StoredRefreshToken>(stored!).ShouldNotBeNull().AuthenticationMethods.ShouldBe(methods);
+        JsonSerializer.Deserialize<StoredRefreshToken>(stored!).ShouldNotBeNull().TwoFactorCodeAcceptedAt.ShouldBe(expectedCodeTime);
+        var codeClaim = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken).Claims
+            .SingleOrDefault(c => c.Type == AuthenticationMethods.CodeAcceptedAtClaimType)?.Value;
+        codeClaim.ShouldBe(expectedCodeTime?.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Theory(DisplayName = "HandleAsync clears the failed sign-in count only for a user without two-factor sign-in")]

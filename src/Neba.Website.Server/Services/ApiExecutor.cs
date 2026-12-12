@@ -6,8 +6,11 @@ using System.Text.Json;
 
 using ErrorOr;
 
+using Humanizer;
+
 using Microsoft.AspNetCore.Components;
 
+using Neba.Api.Contracts.Security;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Telemetry.Metrics;
 
@@ -224,6 +227,43 @@ internal sealed class ApiExecutor(
                 "Your session has expired. Please log in again.");
         }
 
+        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            return TooManyRequestsError(apiName, operationName, response);
+        }
+
+        // A 403 a fresh two-factor code would fix. Every other 403 falls through to the generic handling below.
+        return response.StatusCode == HttpStatusCode.Forbidden
+            && response.HasResponseError(out var forbidden)
+            && ReadProblemCode(forbidden.Content) == AuthenticationMethods.RecentCodeRequiredProblemCode
+            ? Error.Forbidden(
+                AuthenticationMethods.RecentCodeRequiredProblemCode,
+                TryExtractErrorDetail(forbidden.Content).Detail ?? "This action needs a recent two-factor code.")
+            : ReasonedError(apiName, operationName, response);
+    }
+
+    private static Error TooManyRequestsError<TResponse>(
+        string apiName,
+        string operationName,
+        IApiResponse<TResponse> response)
+    {
+        // The API's own wait time, when it sends one: its limits run from seconds to minutes.
+        var retryAfter = response.HasResponseError(out var limited) ? limited.Headers?.RetryAfter?.Delta : null;
+
+        return Error.Failure(
+            $"{apiName}.{operationName}.TooManyRequests",
+            retryAfter is { } wait && wait > TimeSpan.Zero
+                ? $"Too many tries. Try again in {wait.Humanize()}."
+                : "Too many tries. Wait a moment and try again.");
+    }
+
+    private Error ReasonedError<TResponse>(
+        string apiName,
+        string operationName,
+        IApiResponse<TResponse> response)
+    {
+        var statusCode = (int)response.StatusCode.GetValueOrDefault();
+
         // 4xx: the server has already produced a human-readable reason (validation failure,
         // conflict, etc.) - surface it instead of a bare status code. 5xx stays generic so we
         // never leak internal details to the user.
@@ -287,6 +327,25 @@ internal sealed class ApiExecutor(
         return Error.Failure($"{apiName}.{operationName}.Exception", detail ?? ex.Message);
     }
 
+    /// <summary>Reads the machine-readable problem code from an API error body, or null when there is none.</summary>
+    private string? ReadProblemCode(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<ProblemDetailsPayload>(content, JsonSerializerOptions.Web)?.Code;
+        }
+        catch (JsonException ex)
+        {
+            logger.LogErrorDetailUnparseable(ex);
+            return null;
+        }
+    }
+
     /// <summary>
     /// Pulls a human-readable message, and the named errors, out of the API's RFC 9457 <c>ProblemDetails</c> body
     /// (<c>{ "detail": ..., "errors": [{ "name": ..., "reason": "..." }] }</c> - FastEndpoints'
@@ -305,7 +364,7 @@ internal sealed class ApiExecutor(
         {
             var payload = JsonSerializer.Deserialize<ProblemDetailsPayload>(content, JsonSerializerOptions.Web);
 
-            var errors = payload?.Errors
+            var errors = payload?.Errors?
                 .Where(error => !string.IsNullOrWhiteSpace(error.Reason))
                 .ToList() ?? [];
 
@@ -327,12 +386,7 @@ internal sealed class ApiExecutor(
         }
     }
 
-    private sealed class ProblemDetailsPayload
-    {
-        public string Detail { get; init; } = string.Empty;
-
-        public List<ProblemDetailsError> Errors { get; init; } = [];
-    }
+    private sealed record ProblemDetailsPayload(string? Detail, string? Code, List<ProblemDetailsError>? Errors);
 
     private sealed class ProblemDetailsError
     {

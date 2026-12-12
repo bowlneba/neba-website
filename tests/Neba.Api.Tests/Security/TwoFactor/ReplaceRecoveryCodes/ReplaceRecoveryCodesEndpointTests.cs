@@ -6,6 +6,7 @@ using ErrorOr;
 
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Security;
 using Neba.Api.Security.TwoFactor;
 using Neba.Api.Security.TwoFactor.ReplaceRecoveryCodes;
@@ -24,6 +25,7 @@ public sealed class ReplaceRecoveryCodesEndpointTests
 
     private readonly Mock<NebaMessaging.ICommandHandler<ReplaceRecoveryCodesCommand, ReplaceRecoveryCodesDto>> _handler = new(MockBehavior.Strict);
 
+
     private ReplaceRecoveryCodesEndpoint CreateEndpoint(bool signedIn = true)
     {
         var endpoint = Factory.Create<ReplaceRecoveryCodesEndpoint>(_handler.Object);
@@ -31,7 +33,9 @@ public sealed class ReplaceRecoveryCodesEndpointTests
         if (signedIn)
         {
             endpoint.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(JwtRegisteredClaimNames.Sub, CallerId.ToString())]));
+                [
+                    new Claim(JwtRegisteredClaimNames.Sub, CallerId.ToString()),
+                ]));
         }
 
         return endpoint;
@@ -49,8 +53,7 @@ public sealed class ReplaceRecoveryCodesEndpointTests
                     c.UserId == CallerId
                     && c.Password == request.Proof.Password
                     && c.Code == request.Proof.Code
-                    && c.IsRecoveryCode == request.Proof.IsRecoveryCode
-                    && c.CallerAuthenticationMethods.Count == 0),
+                    && c.IsRecoveryCode == request.Proof.IsRecoveryCode),
                 ct))
             .ReturnsAsync(ReplaceRecoveryCodesDtoFactory.Create(userId: CallerId));
         var endpoint = CreateEndpoint();

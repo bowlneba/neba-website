@@ -12,4 +12,14 @@ internal static class SessionAuthenticationMethods
         => twoFactorEnabled && callerMethods.Contains(AuthenticationMethods.MultiFactor, StringComparer.Ordinal)
             ? AuthenticationMethods.TwoFactor
             : AuthenticationMethods.PasswordOnly;
+
+    /// <summary>
+    /// Keeps the caller's time of the last code only when the caller's session had two-factor and two-factor sign-in
+    /// is still on. Never creates one: only a correct code does.
+    /// </summary>
+    public static DateTimeOffset? ContinueCodeTime(
+        IReadOnlyCollection<string> callerMethods, DateTimeOffset? callerCodeAcceptedAt, bool twoFactorEnabled)
+        => twoFactorEnabled && callerMethods.Contains(AuthenticationMethods.MultiFactor, StringComparer.Ordinal)
+            ? callerCodeAcceptedAt
+            : null;
 }

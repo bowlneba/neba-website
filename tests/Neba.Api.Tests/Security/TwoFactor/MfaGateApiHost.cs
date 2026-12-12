@@ -12,10 +12,13 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 using Neba.Api.Security;
+using Neba.Api.Security.Domain;
+using Neba.Api.Security.Infrastructure.Authorization;
 using Neba.TestFactory.Infrastructure;
 
 using Npgsql;
@@ -25,7 +28,7 @@ namespace Neba.Api.Tests.Security.TwoFactor;
 /// <summary>
 /// A real host (the production <c>AddSecurity()</c> authentication and policies) serving
 /// <see cref="MfaGatedEndpoint"/> and a stand-in for the dashboard path. Its connection string leads nowhere,
-/// so a request that read the database would fail.
+/// so a request that read the database would fail: the stored session comes from <see cref="Sessions"/>.
 /// </summary>
 internal sealed class MfaGateApiHost
 {
@@ -33,17 +36,21 @@ internal sealed class MfaGateApiHost
 
     private const string DeadConnectionString = "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1";
 
-    private MfaGateApiHost(WebApplication app, HttpClient client)
+    private MfaGateApiHost(WebApplication app, HttpClient client, StubStoredSessionReader sessions)
     {
         App = app;
         Client = client;
+        Sessions = sessions;
     }
+
+    /// <summary>The stored session record the gate reads in place of the database.</summary>
+    public StubStoredSessionReader Sessions { get; }
 
     public WebApplication App { get; }
 
     public HttpClient Client { get; }
 
-    public static async Task<MfaGateApiHost> StartAsync()
+    public static async Task<MfaGateApiHost> StartAsync(TimeProvider? timeProvider = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -68,7 +75,15 @@ internal sealed class MfaGateApiHost
             options.Filter = type => type == typeof(MfaGatedEndpoint);
         });
 
+        // The gate asks the clock how old a code is, so a test sets it.
+        builder.Services.RemoveAll<TimeProvider>();
+        builder.Services.AddSingleton(timeProvider ?? TimeProvider.System);
+
         builder.AddSecurity();
+
+        var sessions = new StubStoredSessionReader();
+        builder.Services.RemoveAll<IStoredSessionReader>();
+        builder.Services.AddSingleton<IStoredSessionReader>(sessions);
 
         // Cookies made here are read here, and no key ring is written to disk.
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
@@ -96,7 +111,7 @@ internal sealed class MfaGateApiHost
         var client = new HttpClient(new HttpClientHandler { UseCookies = false, CheckCertificateRevocationList = true }) { BaseAddress = new Uri(address) };
 #pragma warning restore CA2000
 
-        return new MfaGateApiHost(app, client);
+        return new MfaGateApiHost(app, client, sessions);
     }
 
     /// <summary>A <c>Cookie</c> header value holding a website sign-in this host accepts.</summary>
@@ -117,4 +132,13 @@ internal sealed class MfaGateApiHost
         Client.Dispose();
         return App.StopAsync();
     }
+}
+
+/// <summary>Answers the gate with one record for every user, or none.</summary>
+internal sealed class StubStoredSessionReader : IStoredSessionReader
+{
+    public StoredRefreshToken? Record { get; set; }
+
+    public Task<StoredRefreshToken?> ReadAsync(Ulid userId, CancellationToken cancellationToken)
+        => Task.FromResult(Record);
 }

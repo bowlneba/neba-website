@@ -1,9 +1,7 @@
-@* Says why an action that needs a two-factor session is unavailable, and what to do about it. The API is the gate;
-   this reads the website's cookie, which can lag a reset made elsewhere by up to 15 minutes. The page reads the
+@* Says why an action that needs two-factor sign-in is unavailable to someone who has it off, and links to turning it
+   on. The API is the gate and decides what counts as a recent code; this reads no claims. The page reads the
    two-factor status and passes it in. *@
-@using Neba.Api.Contracts.Security
 @using Neba.Api.Contracts.Security.GetTwoFactorStatus
-@inject NavigationManager NavigationManager
 
 @if (View != NoticeView.Hidden)
 {
@@ -18,17 +16,9 @@
                     case NoticeView.Off:
                         <div>
                             <strong>@Activity needs two-factor sign-in</strong>
-                            <p>Turn it on, then sign in again with a code.</p>
+                            <p>Turn it on, then enter a code to @Verb.</p>
                         </div>
                         <a class="neba-btn neba-btn-primary" href="@SettingsHref" data-enhance-nav="false">Set up two-factor</a>
-                        break;
-
-                    case NoticeView.SignInAgain:
-                        <div>
-                            <strong>Sign in again to @Verb</strong>
-                            <p>Two-factor is on, but this session signed in without a code.</p>
-                        </div>
-                        <a class="neba-btn neba-btn-primary" href="@SignInHref" data-enhance-nav="false">Sign in again</a>
                         break;
 
                     case NoticeView.Unknown:
@@ -38,7 +28,6 @@
                         </div>
                         <div class="two-factor-notice-links">
                             <a class="neba-text-link" href="@SettingsHref" data-enhance-nav="false">Two-factor settings</a>
-                            <a class="neba-text-link" href="@SignInHref" data-enhance-nav="false">Sign in again</a>
                         </div>
                         break;
                 }
@@ -48,14 +37,9 @@
 }
 
 @code {
-    private enum NoticeView { Hidden, Loading, Off, SignInAgain, Unknown }
+    private enum NoticeView { Hidden, Loading, Off, Unknown }
 
     private const string SettingsHref = "/account/two-factor";
-
-    private bool _signedInWithCode;
-
-    [CascadingParameter]
-    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     /// <summary>The action as the subject of a sentence, such as "Filing".</summary>
     [Parameter, EditorRequired]
@@ -73,19 +57,13 @@
     [Parameter, EditorRequired]
     public GetTwoFactorStatusResponse? Status { get; set; }
 
-    // Claims cannot say whether two-factor sign-in is on, only whether this session used it.
+    // Claims cannot say whether two-factor sign-in is on, so the page passes the status in. When it is on, the
+    // gate shows the code form instead and this notice has nothing to say.
     private NoticeView View => this switch
     {
-        { _signedInWithCode: true } => NoticeView.Hidden,
         { IsLoading: true } => NoticeView.Loading,
         { Status: null } => NoticeView.Unknown,
-        { Status.IsEnabled: true } => NoticeView.SignInAgain,
+        { Status.IsEnabled: true } => NoticeView.Hidden,
         _ => NoticeView.Off
     };
-
-    private string SignInHref
-        => "/account/login?ReturnUrl=" + Uri.EscapeDataString("/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
-
-    protected override async Task OnInitializedAsync()
-        => _signedInWithCode = (await AuthenticationState).User.SignedInWithTwoFactor;
 }

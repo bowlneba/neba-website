@@ -646,7 +646,7 @@ public sealed class RefreshTokenCommandHandlerIntegrationTests(SecurityDbContext
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         var user = await SeedUserAsync(userManager);
         await RefreshTokenStore.StoreAsync(
-            userManager, user, "two-factor-refresh-token", AuthenticationMethods.TwoFactor, timeProvider);
+            userManager, user, "two-factor-refresh-token", AuthenticationMethods.TwoFactor, null, timeProvider);
         var command = new RefreshTokenCommand { UserId = user.Id, RefreshToken = "two-factor-refresh-token" };
 
         // Act
@@ -683,5 +683,64 @@ public sealed class RefreshTokenCommandHandlerIntegrationTests(SecurityDbContext
 
         // Assert
         AccessTokenMethods(result.Value.AccessToken).ShouldBe(AuthenticationMethods.PasswordOnly);
+    }
+
+    private static string? AccessTokenCodeTime(string accessToken)
+        => new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Claims
+            .SingleOrDefault(c => c.Type == AuthenticationMethods.CodeAcceptedAtClaimType)?.Value;
+
+    [Fact(DisplayName = "HandleAsync copies the time of the last code through a rotation and never moves it forward")]
+    public async Task HandleAsync_ShouldCopyCodeTime_ThroughRotationAndBridge()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var securityDbContext = scope.ServiceProvider.GetRequiredService<SecurityDbContext>();
+        var codeTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var timeProvider = new FakeTimeProvider(codeTime.AddMinutes(10));
+        var user = await SeedUserAsync(userManager);
+        await RefreshTokenStore.StoreAsync(
+            userManager, user, "two-factor-refresh-token", AuthenticationMethods.TwoFactor, codeTime, timeProvider);
+        var command = new RefreshTokenCommand { UserId = user.Id, RefreshToken = "two-factor-refresh-token" };
+        var expectedClaim = codeTime.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        // Act
+        var rotated = await CreateHandler(userManager, securityDbContext, timeProvider).HandleAsync(command, ct);
+        var bridged = await CreateHandler(userManager, securityDbContext, timeProvider).HandleAsync(command, ct);
+
+        // Assert
+        AccessTokenCodeTime(rotated.Value.AccessToken).ShouldBe(expectedClaim);
+        AccessTokenCodeTime(bridged.Value.AccessToken).ShouldBe(expectedClaim);
+        var storedJson = await userManager.GetAuthenticationTokenAsync(user, RefreshTokenProvider, RefreshTokenName);
+        var stored = JsonSerializer.Deserialize<StoredRefreshToken>(storedJson!).ShouldNotBeNull();
+        stored.TwoFactorCodeAcceptedAt.ShouldBe(codeTime);
+        stored.IssuedAt.ShouldBe(codeTime.AddMinutes(10));
+    }
+
+    [Fact(DisplayName = "HandleAsync keeps a missing time of the last code missing")]
+    public async Task HandleAsync_ShouldKeepCodeTimeNull_WhenTheStoredRecordHasNone()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = fixture.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var securityDbContext = scope.ServiceProvider.GetRequiredService<SecurityDbContext>();
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var user = await SeedUserAsync(userManager);
+        await RefreshTokenStore.StoreAsync(
+            userManager, user, "two-factor-refresh-token", AuthenticationMethods.TwoFactor, null, timeProvider);
+        var command = new RefreshTokenCommand { UserId = user.Id, RefreshToken = "two-factor-refresh-token" };
+
+        // Act
+        var rotated = await CreateHandler(userManager, securityDbContext, timeProvider).HandleAsync(command, ct);
+        var bridged = await CreateHandler(userManager, securityDbContext, timeProvider).HandleAsync(command, ct);
+
+        // Assert
+        AccessTokenCodeTime(rotated.Value.AccessToken).ShouldBeNull();
+        AccessTokenCodeTime(bridged.Value.AccessToken).ShouldBeNull();
+        var storedJson = await userManager.GetAuthenticationTokenAsync(user, RefreshTokenProvider, RefreshTokenName);
+        JsonSerializer.Deserialize<StoredRefreshToken>(storedJson!)
+            .ShouldNotBeNull().TwoFactorCodeAcceptedAt.ShouldBeNull();
     }
 }

@@ -22,6 +22,8 @@ public sealed class ChangePasswordEndpointTests
 {
     private static readonly Ulid CallerId = Ulid.Parse("01000000000000000000000001", CultureInfo.InvariantCulture);
 
+    private static readonly DateTimeOffset CodeTime = DateTimeOffset.FromUnixTimeSeconds(1765454400);
+
     private static ChangePasswordEndpoint CreateEndpoint(
         Mock<NebaMessaging.ICommandHandler<ChangePasswordCommand, ChangePasswordDto>> handler,
         Ulid? callerId = null)
@@ -34,6 +36,7 @@ public sealed class ChangePasswordEndpointTests
             [
                 new Claim(JwtRegisteredClaimNames.Sub, callerId.Value.ToString()),
                 new Claim(AuthenticationMethods.MappedClaimType, AuthenticationMethods.MultiFactor),
+                new Claim(AuthenticationMethods.CodeAcceptedAtClaimType, CodeTime.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)),
             ]));
         }
 
@@ -55,7 +58,8 @@ public sealed class ChangePasswordEndpointTests
                     c.UserId == CallerId
                     && c.CurrentPassword == request.CurrentPassword
                     && c.NewPassword == request.NewPassword
-                    && c.CallerAuthenticationMethods.SequenceEqual(new[] { AuthenticationMethods.MultiFactor })),
+                    && c.CallerAuthenticationMethods.SequenceEqual(new[] { AuthenticationMethods.MultiFactor })
+                    && c.CallerCodeAcceptedAt == CodeTime),
                 ct))
             .ReturnsAsync(dto);
 

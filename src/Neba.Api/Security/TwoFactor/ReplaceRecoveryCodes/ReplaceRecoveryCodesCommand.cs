@@ -12,6 +12,4 @@ internal sealed record ReplaceRecoveryCodesCommand
     public required string Code { get; init; }
 
     public required bool IsRecoveryCode { get; init; }
-
-    public required IReadOnlyCollection<string> CallerAuthenticationMethods { get; init; }
 }

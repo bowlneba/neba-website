@@ -110,10 +110,12 @@ public sealed class RateLimitingConfigurationValidationTests
             .Message.ShouldContain("AuthenticatedWindowSeconds");
     }
 
-    [Theory(DisplayName = "AddRateLimiting throws when a password recovery setting is zero or negative")]
+    [Theory(DisplayName = "AddRateLimiting throws when a password recovery or recent two-factor code setting is zero or negative")]
     [InlineData("RateLimiting:PasswordRecoveryPermitLimit", "PasswordRecoveryPermitLimit")]
     [InlineData("RateLimiting:PasswordRecoveryWindowSeconds", "PasswordRecoveryWindowSeconds")]
-    public void AddRateLimiting_ShouldThrow_WhenPasswordRecoverySettingIsNotPositive(string key, string expectedInMessage)
+    [InlineData("RateLimiting:RecentTwoFactorCodePermitLimit", "RecentTwoFactorCodePermitLimit")]
+    [InlineData("RateLimiting:RecentTwoFactorCodeWindowSeconds", "RecentTwoFactorCodeWindowSeconds")]
+    public void AddRateLimiting_ShouldThrow_WhenPasswordRecoveryOrRecentCodeSettingIsNotPositive(string key, string expectedInMessage)
     {
         // Arrange
         var config = new ConfigurationBuilder()

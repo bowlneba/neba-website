@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup: Recent code prompt</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../two-factor-sign-in/mockup.css">
+<style>
+.host .field{max-width:16rem}
+.modal .neba-card{width:100%}
+.help{color:var(--neba-text-muted);font-size:.85rem}
+.skel{height:.9rem;border-radius:var(--neba-radius);background:var(--neba-border);margin-top:.5rem}
+.busy{opacity:.6;pointer-events:none}
+.result{display:none}.result.on{display:block}
+</style></head><body>
+<nav class="review" aria-label="Mockup states"><strong>Recent code prompt</strong>
+<button type="button" data-go="app">App code</button>
+<button type="button" data-go="recovery">Recovery code</button>
+<button type="button" data-go="wrong">Wrong code</button>
+<button type="button" data-go="locked">Locked out</button>
+<button type="button" data-go="throttled">Too many tries</button>
+<button type="button" data-go="busy">Checking</button>
+<button type="button" data-go="again">Refused again</button>
+<button type="button" data-go="off">Two-factor off</button>
+<button type="button" data-go="unknown">Status unreadable</button>
+<button type="button" data-go="done">After success</button>
+<button type="button" class="sp" id="theme">Dark mode</button></nav>
+<main>
+<section class="wide stack host" aria-label="Host page behind the prompt">
+<h1>File 1099s <span class="muted">(example host page, built in #299)</span></h1>
+<div class="neba-card stack">
+<div class="field"><label for="year">Tax year</label><input id="year" class="neba-input" value="2026" readonly></div>
+<div class="alert ok result" id="okmsg" role="status">Filed 14 forms. You are still on this page and your session is the new one.</div>
+<div class="row"><button class="neba-btn neba-btn-primary" data-go="app">File 14 forms</button></div>
+</div></section>
+
+<div class="modal" id="m" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="neba-card stack" style="max-width:26rem">
+<h2 id="mt" tabindex="-1">Enter a code to file</h2>
+<p class="muted" data-s="app recovery wrong locked throttled busy again">Filing needs a recent code from your authenticator app.</p>
+
+<div data-s="loading" hidden><div class="skel"></div><div class="skel" style="width:60%"></div></div>
+
+<div data-s="off" hidden class="alert info notice"><div><strong>Filing needs two-factor sign-in</strong><p>Turn it on, then enter a code to file.</p></div><div class="row"><a class="neba-btn neba-btn-primary" href="#off">Set up two-factor</a></div></div>
+
+<div data-s="unknown" hidden class="alert warn"><strong>We couldn't check your setting.</strong><p>Check your connection and try again.</p><div class="row" style="margin-top:.6rem"><button class="neba-btn neba-btn-secondary" data-go="app">Try again</button><a class="link" href="#unknown">Two-factor settings</a></div></div>
+
+<div data-s="locked" hidden class="alert err" role="alert">Too many incorrect attempts. Try again in a few minutes.</div>
+<div data-s="throttled" hidden class="alert err" role="alert">Too many tries. Wait a few minutes and try again.</div>
+<div data-s="again" hidden class="alert err" role="alert">We couldn't confirm your code. Try again.</div>
+
+<form data-s="app recovery wrong locked throttled busy again" class="stack" id="f" novalidate>
+<div><label for="code" id="lbl"><span data-s="app wrong locked throttled busy again">Code from your app</span><span data-s="recovery" hidden>Recovery code</span> <span class="muted">(required)</span></label>
+<input id="code" class="neba-input code" autocomplete="one-time-code" inputmode="numeric" maxlength="32" value="" aria-describedby="err help">
+<p class="fielderr" id="err" role="alert" data-s="wrong" hidden>That code is incorrect or has already been used.</p>
+<p class="help" id="help" data-s="app wrong locked throttled busy again">An app code works once. If you just turned two-factor on, wait for the next code.</p>
+<p class="help" data-s="recovery" hidden>A recovery code works once. We email you when you use one.</p>
+<button type="button" class="link" data-go="recovery" data-s="app wrong locked throttled busy again">Use a recovery code instead</button>
+<button type="button" class="link" data-go="app" data-s="recovery" hidden>Use your app instead</button></div>
+<div class="row" style="justify-content:flex-end"><button type="button" class="neba-btn neba-btn-secondary" data-go="cancel">Cancel</button><button type="button" class="neba-btn neba-btn-primary" id="ok" data-go="done">Confirm code</button></div>
+</form>
+
+<div class="row" style="justify-content:flex-end" data-s="off unknown loading" hidden><button class="neba-btn neba-btn-secondary" data-go="cancel">Cancel</button></div>
+</div></div>
+</main>
+<script>
+const first='app';
+const modal=document.getElementById('m');
+function go(s){
+  const closed=(s==='done'||s==='cancel');
+  modal.hidden=closed;
+  document.getElementById('okmsg').classList.toggle('on',s==='done');
+  if(!closed){
+    document.querySelectorAll('#m [data-s]').forEach(e=>e.hidden=!e.dataset.s.split(' ').includes(s));
+    document.getElementById('f').classList.toggle('busy',s==='busy');
+    const c=document.getElementById('code');
+    c.setAttribute('aria-invalid',s==='wrong'?'true':'false');
+    c.value=(s==='wrong')?'':'';
+    c.placeholder=(s==='recovery')?'xxxxx-xxxxx':'123456';
+    c.disabled=(s==='busy');
+    document.getElementById('ok').disabled=(s==='busy');
+  }
+  document.querySelectorAll('.review [data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===s));
+  location.hash=s;
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t){e.preventDefault();go(t.dataset.go);}});
+document.getElementById('theme').onclick=()=>document.documentElement.classList.toggle('dark');
+go(location.hash.slice(1)||first);
+</script></body></html>
