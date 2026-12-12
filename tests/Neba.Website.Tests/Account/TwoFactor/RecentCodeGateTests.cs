@@ -545,7 +545,7 @@ public sealed class RecentCodeGateTests : IDisposable
         _host.TokenCache.AccessToken.ShouldBe("new-access");
     }
 
-    [Fact(DisplayName = "RunAsync should close the prompt and return the first refusal when the second run throws")]
+    [Fact(DisplayName = "RunAsync should close the prompt and return the first refusal, without ending the circuit, when the second run throws")]
     public async Task RunAsync_ShouldReturnTheFirstRefusal_WhenTheSecondRunThrows()
     {
         // Arrange
@@ -563,7 +563,7 @@ public sealed class RecentCodeGateTests : IDisposable
         var run = StartAsync(cut, ThrowsOnSecondRun);
         await WaitForCodeFormAsync(cut);
         Type(cut, "123456");
-        await Should.ThrowAsync<InvalidOperationException>(() => SubmitAsync(cut));
+        await SubmitAsync(cut);
         var result = await run;
 
         // Assert

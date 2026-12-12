@@ -237,14 +237,16 @@
             // Not cancellable: the old pair is already dead, and the action is the reason the person typed a code.
             answered = await _runAgain!(CancellationToken.None);
         }
-        catch
+        catch (Exception ex)
         {
             // Close the prompt and hand the caller its first refusal, so neither the modal nor RunAsync hangs.
+            // Not rethrown: an exception out of an event handler ends the whole circuit.
+            Logger.LogActionFailedAfterCode(ex);
             _isBusy = false;
             var giveUp = _giveUp;
             Close();
             giveUp?.Invoke();
-            throw;
+            return;
         }
 
         _isBusy = false;
