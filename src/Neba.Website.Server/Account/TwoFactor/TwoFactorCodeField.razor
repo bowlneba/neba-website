@@ -64,7 +64,7 @@
             (null, null) => null,
             (null, var help) => help,
             (_, null) => "two-factor-code-error",
-            (_, var help) => "two-factor-code-error " + help
+            _ => "two-factor-code-error " + HelpId
         };
 
     /// <summary>Moves focus to the code input.</summary>
