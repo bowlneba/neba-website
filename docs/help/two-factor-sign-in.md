@@ -115,7 +115,7 @@ A gated endpoint answers **403** with `"code": "Security.RecentTwoFactorCodeRequ
 | "Password is incorrect." | The password was mistyped. After 5 wrong tries the account locks for 5 minutes. |
 | "That code is incorrect or has already been used." | Each code works once. Wait for the next one, and check that your phone sets its time automatically. Wrong codes also count toward the lock. |
 | "Too many incorrect attempts. Try again in a few minutes." | The account is locked. Wait 5 minutes. |
-| "Too many tries. Wait a few minutes and try again." | You entered too many codes in a short time. Wait, then try again. |
+| "Too many tries. Try again in 1 minute." | You entered too many codes in a short time. Wait for the time shown, then try again. |
 | "Two-factor is on but your codes were not received." | The answer was lost on the way. Sign in again, then make new recovery codes. |
 | "Your new codes may not have been received." | Make new recovery codes again. |
 | "We couldn't refresh your session." | The change was made. Click **Log in again**. |

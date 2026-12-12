@@ -283,7 +283,7 @@ public sealed class RecentCodeGateTests : IDisposable
         await SubmitAsync(cut);
 
         // Assert
-        cut.Markup.ShouldContain("Too many tries. Wait a few minutes and try again.");
+        cut.Markup.ShouldContain("Too many tries. Wait a moment and try again.");
         _runs.ShouldBe(1);
         run.IsCompleted.ShouldBeFalse();
         await cut.InvokeAsync(() => cut.Find(".recent-code-actions .neba-btn-secondary").Click());

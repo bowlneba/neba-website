@@ -715,13 +715,15 @@ public sealed class ApiExecutorTests
         result.FirstError.Description.ShouldBe(expectedMessage);
     }
 
-    private async Task<ErrorOr.Error> ExecuteWithErrorBodyAsync(System.Net.HttpStatusCode status, string body)
+    private async Task<ErrorOr.Error> ExecuteWithErrorBodyAsync(
+        System.Net.HttpStatusCode status, string body, TimeSpan? retryAfter = null)
     {
         const long startTimestamp = 1000;
         var cancellationToken = TestContext.Current.CancellationToken;
 
         using var requestMessage = new HttpRequestMessage(HttpMethod.Put, "https://api.example.com/data");
         using var responseMessage = new HttpResponseMessage(status) { Content = new StringContent(body) };
+        responseMessage.Headers.RetryAfter = retryAfter is { } delta ? new System.Net.Http.Headers.RetryConditionHeaderValue(delta) : null;
         var apiException = await ApiException.Create(requestMessage, HttpMethod.Put, responseMessage, new RefitSettings());
 
         var apiResponse = new StubApiResponse<string>
@@ -802,7 +804,24 @@ public sealed class ApiExecutorTests
         // Assert
         error.Type.ShouldBe(ErrorOr.ErrorType.Failure);
         error.Code.ShouldBe("TestApi.Save.TooManyRequests");
-        error.Description.ShouldBe("Too many tries. Wait a few minutes and try again.");
+        error.Description.ShouldBe("Too many tries. Wait a moment and try again.");
+        error.IsTooManyRequests.ShouldBeTrue();
+    }
+
+    [Theory(DisplayName = "Should tell a 429 response's caller the wait the API names")]
+    [InlineData(60, "Too many tries. Try again in 1 minute.", TestDisplayName = "One minute")]
+    [InlineData(45, "Too many tries. Try again in 45 seconds.", TestDisplayName = "45 seconds")]
+    public async Task ExecuteAsync_ShouldNameTheRetryAfterWait_For429(int seconds, string expected)
+    {
+        // Arrange
+        const string body = "{\"status\":429,\"title\":\"Too Many Requests\"}";
+
+        // Act
+        var error = await ExecuteWithErrorBodyAsync(
+            System.Net.HttpStatusCode.TooManyRequests, body, TimeSpan.FromSeconds(seconds));
+
+        // Assert
+        error.Description.ShouldBe(expected);
         error.IsTooManyRequests.ShouldBeTrue();
     }
 

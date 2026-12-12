@@ -6,6 +6,8 @@ using System.Text.Json;
 
 using ErrorOr;
 
+using Humanizer;
+
 using Microsoft.AspNetCore.Components;
 
 using Neba.Api.Contracts.Security;
@@ -227,9 +229,14 @@ internal sealed class ApiExecutor(
 
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
+            // The API's own wait time, when it sends one: its limits run from seconds to minutes.
+            var retryAfter = response.HasResponseError(out var limited) ? limited.Headers?.RetryAfter?.Delta : null;
+
             return Error.Failure(
                 $"{apiName}.{operationName}.TooManyRequests",
-                "Too many tries. Wait a few minutes and try again.");
+                retryAfter is { } wait && wait > TimeSpan.Zero
+                    ? $"Too many tries. Try again in {wait.Humanize()}."
+                    : "Too many tries. Wait a moment and try again.");
         }
 
         // A 403 a fresh two-factor code would fix. Every other 403 falls through to the generic handling below.
