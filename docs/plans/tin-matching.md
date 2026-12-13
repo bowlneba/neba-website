@@ -281,7 +281,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 4. Add the TIN matching tables
 - [x] 5. Add the TaxBandits adapter
 - [x] 6. Add the TaxBandits sandbox checkout
-- [ ] 7. Test the TaxBandits adapter against WireMock
+- [x] 7. Test the TaxBandits adapter against WireMock
 - [ ] 8. Check the TaxBandits connection after each start
 - [ ] 9. Read and lock tax profiles
 - [ ] 10. Keep website-owned names through the Software sync
@@ -3277,7 +3277,7 @@ Add a separate manual-reason row (verified fields set, reason null) if you want 
 
 #### Adapter (`TaxBandits/`, integration: real DI and `HttpClient`, WireMock as TaxBandits)
 
-Add `WireMock.Net` with `dotnet add tests/Neba.Api.Tests package WireMock.Net`, so central package management records the version. **Write these after the sandbox checkout.** `TaxBanditsReplies` then returns the recorded sandbox replies, kept in `tests/Neba.Api.Tests/TaxBandits/Replies/*.json` with the access token and reference ID replaced by fake values. The WireMock calls below follow the library's documentation and have not been compiled.
+The package is `WireMock.Net.Minimal` (the full `WireMock.Net` pulls in an old Humanizer that fails restore). The test project also references `Humanizer` at our `Humanizer.Core` version, which the minimal package still needs. **Write these after the sandbox checkout.** `TaxBanditsReplies` then returns the recorded sandbox replies, kept in `tests/Neba.Api.Tests/TaxBandits/Replies/*.json` with the access token and reference ID replaced by fake values. The WireMock calls below follow the library's documentation and have not been compiled.
 
 `TaxBanditsTokenProviderTests`
 - signed JWT in `Authentication` (iss, sub, aud, iat, HS256) and `Referer`
