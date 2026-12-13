@@ -1,0 +1,6 @@
+<span class="mgmt-pill @TinMatchingDisplay.PillClass(Status)">@TinMatchingDisplay.StatusLabel(Status)</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Status { get; set; } = string.Empty;
+}

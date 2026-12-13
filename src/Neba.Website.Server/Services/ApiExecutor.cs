@@ -25,6 +25,9 @@ internal sealed class ApiExecutor(
     NavigationManager navigationManager,
     ILogger<ApiExecutor> logger)
 {
+    /// <summary>Marks the generic error of a plain 403.</summary>
+    public const string PermissionRefusalKey = "PermissionRefusal";
+
     private static readonly ActivitySource ActivitySource = new("Neba.Website.Server");
 
     public async Task<ErrorOr<TResponse>> ExecuteAsync<TResponse>(
@@ -286,7 +289,10 @@ internal sealed class ApiExecutor(
 
         return Error.Failure(
             $"{apiName}.{operationName}.HttpError",
-            "An unexpected error occurred. Please try again."
+            "An unexpected error occurred. Please try again.",
+            response.StatusCode == HttpStatusCode.Forbidden
+                ? new Dictionary<string, object> { [PermissionRefusalKey] = true }
+                : null
         );
     }
 

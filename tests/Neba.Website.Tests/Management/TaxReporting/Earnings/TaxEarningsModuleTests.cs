@@ -69,4 +69,17 @@ public sealed class TaxEarningsModuleTests
         // Assert
         href.ShouldBe("/management/tax/earnings?year=2026");
     }
+
+    [Fact(DisplayName = "A bowler's tax record should sit under the module's route")]
+    public void TaxRecordHref_ShouldSitUnderTheRoute()
+    {
+        // Arrange
+        const string bowlerId = "01JSTX1234567890ABCDEFGHJK";
+
+        // Act
+        var href = TaxEarningsModule.TaxRecordHref(bowlerId);
+
+        // Assert
+        href.ShouldBe("/management/tax/earnings/tax-record/" + bowlerId);
+    }
 }

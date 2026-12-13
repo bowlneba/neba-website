@@ -1,6 +1,6 @@
 # MfaPermission:{value}
 
-**Status: in use by three API endpoints. No page calls them yet.**
+**Status: in use by three API endpoints, called from the bowler tax record page (`/management/tax/earnings/tax-record/{BowlerId}`).**
 
 ## What it means
 

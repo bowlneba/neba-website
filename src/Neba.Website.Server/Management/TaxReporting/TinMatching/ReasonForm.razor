@@ -1,0 +1,41 @@
+<section class="mgmt-sheet mgmt-pad">
+    <h2>@Title</h2>
+    <p class="mgmt-muted mgmt-small">@Line</p>
+
+    <EditForm EditContext="EditContext" OnValidSubmit="OnSubmit" class="neba-space-y-4">
+        <DataAnnotationsValidator />
+        <div>
+            <FormLabel TargetId="tax-reason" For="@(() => Model.Reason)">Reason</FormLabel>
+            <InputTextArea id="tax-reason" class="neba-textarea" rows="3" maxlength="500" @bind-Value="Model.Reason"
+                           aria-describedby="tax-reason-error" />
+            <NebaValidationMessage For="@(() => Model.Reason)" Id="tax-reason-error" />
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="neba-btn neba-btn-primary" disabled="@IsBusy">@Title</button>
+            <button type="button" class="neba-btn neba-btn-secondary" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+        </div>
+    </EditForm>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Line { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public EditContext EditContext { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public ReasonFormModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public bool IsBusy { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnSubmit { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnCancel { get; set; }
+}

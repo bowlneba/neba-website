@@ -792,6 +792,18 @@ public sealed class ApiExecutorTests
         error.Code.ShouldBe("TestApi.Save.HttpError");
     }
 
+    [Theory(DisplayName = "Should mark a plain 403, and only a 403, as a permission refusal")]
+    [InlineData(System.Net.HttpStatusCode.Forbidden, true, TestDisplayName = "403")]
+    [InlineData(System.Net.HttpStatusCode.InternalServerError, false, TestDisplayName = "500")]
+    public async Task ExecuteAsync_ShouldMarkPermissionRefusal(System.Net.HttpStatusCode status, bool expected)
+    {
+        // Arrange & Act
+        var error = await ExecuteWithErrorBodyAsync(status, "{}");
+
+        // Assert
+        error.IsPermissionRefusal.ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "Should return a TooManyRequests failure for a 429 response")]
     public async Task ExecuteAsync_ShouldReturnTooManyRequests_For429()
     {

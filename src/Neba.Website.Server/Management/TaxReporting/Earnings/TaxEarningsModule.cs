@@ -42,4 +42,7 @@ internal static class TaxEarningsModule
 
         return query.Count == 0 ? Route : Route + "?" + string.Join('&', query);
     }
+
+    /// <summary>One bowler's tax record. Under <see cref="Route"/>, so this module owns it.</summary>
+    public static string TaxRecordHref(string bowlerId) => Route + "/tax-record/" + Uri.EscapeDataString(bowlerId);
 }

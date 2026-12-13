@@ -1,0 +1,5 @@
+.tax-name-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+
+@media (max-width: 767px) {
+    .tax-name-grid { grid-template-columns: minmax(0, 1fr); }
+}

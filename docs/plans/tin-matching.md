@@ -292,7 +292,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 15. Add the TIN check endpoints
 - [x] 16. Verify, rename and return bowlers
 - [x] 17. Warn about unverified TINs before filing
-- [ ] 18. Add the bowler tax record page
+- [x] 18. Add the bowler tax record page
 - [ ] 19. Show TIN status on 1099 Earnings
 - [ ] 20. Add Check all and the differences tab
 - [ ] 21. Document TIN matching
@@ -7113,6 +7113,8 @@ Existing files
 - The threshold shows as $2,000.00.
 
 **Names assumed, to check against Phase 1 when it is built:** the value classes and their members (`TinStatusValues.*` and `.All`, `NameOwnerValues`, `TaxProfileActionValues`, `OwnedFieldValues`, `TinCheckCodeValues`, `NameSuffixValues.All`); `tinStatus` sits before the cancellation token in `ListYearlyEarningsAsync`; one namespace folder per use case; `Permissions.VerifyTin.PolicyName` resolves on the website as other permissions do.
+
+**Changed 2026-12-13 (commit 18):** the Back spec reaches the record with `Blazor.navigateTo`; after a full load, Back leaves the document and the guard cannot hold it.
 
 **Not verified:** `PeriodicTimer` with `FakeTimeProvider` under bUnit, and awaiting a form submit while the code prompt is open; the `neba-data-table` phone layout with the arrow and the name link in one cell; the Playwright selectors and code sign-in steps, and whether the permission claims survive the session swap; whether existing specs count the readiness checks or search entries that change.
 

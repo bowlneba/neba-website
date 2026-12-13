@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { mockTinRow } from './mock-tin-matching';
 
 // 1099 Earnings (#297). Fixed data: nothing here reads the clock, and no spec writes to it. 2026 is the current year.
 // 2026: 30 earners (two pages of 25), the threshold falls inside page 1, not ready. 2025: $600 threshold, ready.
@@ -102,6 +103,8 @@ function check(
 // Messages are the API's fixed ReadinessCheckKind.Message text.
 const NO_THRESHOLD = () => check('noThreshold', 'No threshold is set for this year.');
 
+export const mockTaxEarnerName = (index: number): string | undefined => NAMES[index];
+
 function readiness2026(): object[] {
   const series = { id: seriesId(2026), name: mockTaxSeriesName(2026) };
   return [
@@ -116,6 +119,8 @@ function readiness2026(): object[] {
         detail({ legacyBowlerId: 48213, reason: 'UnmappedBowler', rowCount: 1, amount: 150 }),
         detail({ bowlerId: bowlerId(14), bowlerName: NAMES[14], reason: 'DuplicateRows', rowCount: 2, amount: 320 }),
       ]),
+    check('tinNotVerified', 'These bowlers need a 1099, and their name and SSN are not verified.', null,
+      [detail({ bowlerId: bowlerId(2), bowlerName: NAMES[2] })], 'warning'),
   ];
 }
 
@@ -145,6 +150,7 @@ function summarize(year: number) {
     atOrOverCount: atOrOver.length,
     atOrOverWithoutSsnCount: atOrOver.filter((e) => !e.hasSsnOnFile).length,
     leftOutCount: earners.length - inList.length,
+    tinCheckableCount: atOrOver.filter((e) => mockTinRow(e.index, e.hasSsnOnFile).tinStatus === 'unverified').length,
   };
 }
 
@@ -165,7 +171,11 @@ const FILTERS: Record<string, (e: Earner, threshold: number | null) => boolean> 
 function earningsPage(year: number, params: URLSearchParams): object {
   const { thresholdAmount, earners } = yearData(year);
   const filter = FILTERS[params.get('filter') ?? 'all'] ?? FILTERS.all;
-  const rows = sorted(earners).filter((e) => filter(e, thresholdAmount)).map((e) => ({
+  const tinStatus = params.get('tinStatus');
+  const matching = sorted(earners)
+    .filter((e) => filter(e, thresholdAmount))
+    .filter((e) => !tinStatus || mockTinRow(e.index, e.hasSsnOnFile).tinStatus === tinStatus);
+  const rows = matching.map((e) => ({
     bowlerId: bowlerId(e.index),
     bowlerName: NAMES[e.index],
     total: total(e),
@@ -173,7 +183,7 @@ function earningsPage(year: number, params: URLSearchParams): object {
     seriesPayouts: e.seriesPayouts,
     isAtOrOverThreshold: isAtOrOver(e, thresholdAmount),
     hasSsnOnFile: e.hasSsnOnFile,
-    tinStatus: e.hasSsnOnFile ? 'unverified' : 'noSsn',
+    ...mockTinRow(e.index, e.hasSsnOnFile),
     leftOutReasons: e.leftOutReasons,
   }));
   const pageNumber = Number(params.get('page') ?? '1');
