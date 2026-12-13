@@ -8,6 +8,7 @@ using Neba.Api.Features.TaxReporting.CheckAllUnverifiedTins;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Features.TaxReporting.CheckAllUnverifiedTins;
 
@@ -35,7 +36,7 @@ public sealed class CheckAllUnverifiedTinsCommandHandlerTests(AppDbContextFixtur
 
         var source = new Mock<ITaxFormAmountSource>(MockBehavior.Strict);
         source.Setup(s => s.ListReportableAsync(2026, ct))
-            .ReturnsAsync(candidates == 0 ? [] : [new TaxFormAmount(bowler.Id, bowler.Name, 2_500m, HasSsnOnFile: true)]);
+            .ReturnsAsync(candidates == 0 ? [] : [TaxFormAmountFactory.Create(bowler.Id, bowler.Name)]);
         var scheduler = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
         scheduler.Setup(s => s.Enqueue(new CheckAllUnverifiedTinsJob(2026))).Returns("job-id");
         var handler = new CheckAllUnverifiedTinsCommandHandler(

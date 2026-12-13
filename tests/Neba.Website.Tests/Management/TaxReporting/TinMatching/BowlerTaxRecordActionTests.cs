@@ -66,9 +66,9 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     }
 
     [Theory(DisplayName = "Typing should mark the page dirty, and confirmed cancel should clear it")]
-    [InlineData("Mark as verified", "#tax-reason")]
-    [InlineData("Change legal name", "#tax-last")]
-    [InlineData("Use the Software's record", "#tax-reason")]
+    [InlineData("Mark as verified", "#tax-reason", TestDisplayName = "Mark as verified")]
+    [InlineData("Change legal name", "#tax-last", TestDisplayName = "Change legal name")]
+    [InlineData("Use the Software's record", "#tax-reason", TestDisplayName = "Use the Software's record")]
     public async Task Typing_ShouldMarkDirty_WhenFieldChanges(string button, string field)
     {
         // Arrange
@@ -101,9 +101,9 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     }
 
     [Theory(DisplayName = "After a good code the same request should run once more and the form should close clean")]
-    [InlineData("Mark as verified")]
-    [InlineData("Change legal name")]
-    [InlineData("Use the Software's record")]
+    [InlineData("Mark as verified", TestDisplayName = "Mark as verified")]
+    [InlineData("Change legal name", TestDisplayName = "Change legal name")]
+    [InlineData("Use the Software's record", TestDisplayName = "Use the Software's record")]
     public async Task Save_ShouldSendSameRequestAgain_WhenCodeIsAccepted(string button)
     {
         // Arrange
@@ -125,9 +125,9 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     }
 
     [Theory(DisplayName = "Cancelling the code prompt should keep the input and show the refusal without a toast")]
-    [InlineData("Mark as verified")]
-    [InlineData("Change legal name")]
-    [InlineData("Use the Software's record")]
+    [InlineData("Mark as verified", TestDisplayName = "Mark as verified")]
+    [InlineData("Change legal name", TestDisplayName = "Change legal name")]
+    [InlineData("Use the Software's record", TestDisplayName = "Use the Software's record")]
     public async Task Cancel_ShouldKeepInput_WhenPromptIsClosed(string button)
     {
         // Arrange
@@ -149,6 +149,85 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
         IsDirty(cut).ShouldBeTrue();
         _host.Toasts.Current.ShouldBeNull();
         _sent.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A rename should send the names, the reason and the version, with blank parts as null")]
+    public async Task Rename_ShouldSendWhatWasTyped()
+    {
+        // Arrange
+        SetupWrites(_host.Responses.Accepted());
+        var cut = await OpenAsync("Change legal name");
+        await cut.Find("#tax-first").ChangeAsync(new() { Value = "Dave" });
+        await cut.Find("#tax-middle").ChangeAsync(new() { Value = "  " });
+        await cut.Find("#tax-last").ChangeAsync(new() { Value = "Jones" });
+        await cut.Find("#tax-suffix").ChangeAsync(new() { Value = "" });
+        await cut.Find("#tax-reason").ChangeAsync(new() { Value = "Married" });
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        var sent = _sent.ShouldHaveSingleItem().ShouldBeOfType<ChangeLegalNameRequest>().LegalName;
+        sent.FirstName.ShouldBe("Dave");
+        sent.MiddleName.ShouldBeNull();
+        sent.LastName.ShouldBe("Jones");
+        sent.Suffix.ShouldBeNull();
+        sent.Reason.ShouldBe("Married");
+        sent.Version.ShouldBe(3u);
+    }
+
+    [Fact(DisplayName = "A return should name the Software, the reason and the version")]
+    public async Task Return_ShouldSendOwnerReasonAndVersion()
+    {
+        // Arrange
+        SetupWrites(_host.Responses.Accepted());
+        var cut = await OpenAsync("Use the Software's record");
+        await cut.Find("#tax-reason").ChangeAsync(new() { Value = "Wrong bowler" });
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        var sent = _sent.ShouldHaveSingleItem().ShouldBeOfType<ReturnToSoftwareRequest>().NameOwner;
+        sent.Owner.ShouldBe(NameOwnerValues.Software);
+        sent.Reason.ShouldBe("Wrong bowler");
+        sent.Version.ShouldBe(3u);
+    }
+
+    [Fact(DisplayName = "A save that finds no bowler should close the form and say not found")]
+    public async Task Save_ShouldShowNotFound_WhenBowlerIsGone()
+    {
+        // Arrange
+        SetupWrites(_host.Responses.FailedWrite(System.Net.HttpStatusCode.NotFound));
+        var cut = await OpenAsync("Mark as verified");
+        await cut.Find("#tax-reason").ChangeAsync(new() { Value = "Checked." });
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.FindAll("form").ShouldBeEmpty();
+        cut.Markup.ShouldContain("Bowler not found.");
+    }
+
+    [Fact(DisplayName = "Moving to another bowler should close the open form and load that record")]
+    public async Task Form_ShouldClose_WhenBowlerChanges()
+    {
+        // Arrange
+        const string other = "01JSTX9999999999999999999Z";
+        var cut = await OpenAsync("Mark as verified");
+        await cut.Find("#tax-reason").ChangeAsync(new() { Value = "Checked." });
+        _host.Api.Setup(x => x.GetTaxProfileAsync(other, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Ok(Profile(TinStatusValues.Unverified) with { BowlerId = other }));
+
+        // Act
+        await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(Microsoft.AspNetCore.Components.ParameterView.FromDictionary(
+            new Dictionary<string, object?> { [nameof(BowlerTaxRecord.BowlerId)] = other })));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => Button(cut, "Check with the IRS"));
+        cut.FindAll("form").ShouldBeEmpty();
+        IsDirty(cut).ShouldBeFalse();
     }
 
     [Fact(DisplayName = "A version conflict should reload, keep the input and send the new version next time")]
@@ -177,12 +256,12 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     }
 
     [Theory(DisplayName = "An empty or over-long reason should send nothing")]
-    [InlineData("Mark as verified", 0)]
-    [InlineData("Mark as verified", 501)]
-    [InlineData("Change legal name", 0)]
-    [InlineData("Change legal name", 501)]
-    [InlineData("Use the Software's record", 0)]
-    [InlineData("Use the Software's record", 501)]
+    [InlineData("Mark as verified", 0, TestDisplayName = "Mark as verified, empty")]
+    [InlineData("Mark as verified", 501, TestDisplayName = "Mark as verified, too long")]
+    [InlineData("Change legal name", 0, TestDisplayName = "Change legal name, empty")]
+    [InlineData("Change legal name", 501, TestDisplayName = "Change legal name, too long")]
+    [InlineData("Use the Software's record", 0, TestDisplayName = "Use the Software's record, empty")]
+    [InlineData("Use the Software's record", 501, TestDisplayName = "Use the Software's record, too long")]
     public async Task Save_ShouldSendNothing_WhenReasonIsBad(string button, int length)
     {
         // Arrange
@@ -220,9 +299,9 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     }
 
     [Theory(DisplayName = "A saved action should say what happened")]
-    [InlineData("Mark as verified", "Marked as verified.")]
-    [InlineData("Change legal name", "Name changed. Check the new name.")]
-    [InlineData("Use the Software's record", "The website is fetching the Software's record. Reload in a moment.")]
+    [InlineData("Mark as verified", "Marked as verified.", TestDisplayName = "Mark as verified")]
+    [InlineData("Change legal name", "Name changed. Check the new name.", TestDisplayName = "Change legal name")]
+    [InlineData("Use the Software's record", "The website is fetching the Software's record. Reload in a moment.", TestDisplayName = "Use the Software's record")]
     public async Task Save_ShouldToast_WhenSaved(string button, string message)
     {
         // Arrange
@@ -238,8 +317,8 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     }
 
     [Theory(DisplayName = "A refusal the action survives should keep the form and show the reason")]
-    [InlineData(System.Net.HttpStatusCode.UnprocessableEntity, "The legal name is unchanged.")]
-    [InlineData(System.Net.HttpStatusCode.Conflict, "This bowler has no record in the Software.")]
+    [InlineData(System.Net.HttpStatusCode.UnprocessableEntity, "The legal name is unchanged.", TestDisplayName = "Unprocessable")]
+    [InlineData(System.Net.HttpStatusCode.Conflict, "This bowler has no record in the Software.", TestDisplayName = "Conflict")]
     public async Task Save_ShouldKeepForm_WhenRefused(System.Net.HttpStatusCode status, string reason)
     {
         // Arrange

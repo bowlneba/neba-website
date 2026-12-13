@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Mime;
+using System.Text;
 
 using ErrorOr;
 
@@ -12,6 +14,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Features.TaxReporting.ChangeLegalName;
@@ -30,9 +33,12 @@ using Neba.Api.Features.TaxReporting.ReturnToSoftware;
 using Neba.Api.Features.TaxReporting.VerifyTinManually;
 using Neba.Api.Messaging;
 using Neba.Api.Security;
+using Neba.Api.Security.Infrastructure.Authorization;
+using Neba.Api.Tests.Security.TwoFactor;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Security;
 using Neba.TestFactory.TaxReporting;
 
 using Npgsql;
@@ -104,10 +110,18 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         checkAll.Setup(h => h.HandleAsync(It.IsAny<CheckAllUnverifiedTinsCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ErrorOr<int>)1);
 
-        // Never called: every request in these tests is refused before the handler.
-        builder.Services.AddSingleton(new Mock<Neba.Api.Messaging.ICommandHandler<VerifyTinManuallyCommand, Updated>>(MockBehavior.Strict).Object);
-        builder.Services.AddSingleton(new Mock<Neba.Api.Messaging.ICommandHandler<ChangeLegalNameCommand, Updated>>(MockBehavior.Strict).Object);
-        builder.Services.AddSingleton(new Mock<Neba.Api.Messaging.ICommandHandler<ReturnToSoftwareCommand, Updated>>(MockBehavior.Strict).Object);
+        var verify = new Mock<Neba.Api.Messaging.ICommandHandler<VerifyTinManuallyCommand, Updated>>(MockBehavior.Strict);
+        verify.Setup(h => h.HandleAsync(It.IsAny<VerifyTinManuallyCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ErrorOr<Updated>)Result.Updated);
+        var rename = new Mock<Neba.Api.Messaging.ICommandHandler<ChangeLegalNameCommand, Updated>>(MockBehavior.Strict);
+        rename.Setup(h => h.HandleAsync(It.IsAny<ChangeLegalNameCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ErrorOr<Updated>)Result.Updated);
+        var returnToSoftware = new Mock<Neba.Api.Messaging.ICommandHandler<ReturnToSoftwareCommand, Updated>>(MockBehavior.Strict);
+        returnToSoftware.Setup(h => h.HandleAsync(It.IsAny<ReturnToSoftwareCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ErrorOr<Updated>)Result.Updated);
+        builder.Services.AddSingleton(verify.Object);
+        builder.Services.AddSingleton(rename.Object);
+        builder.Services.AddSingleton(returnToSoftware.Object);
         builder.Services.AddSingleton(check.Object);
         builder.Services.AddSingleton(checkAll.Object);
         builder.Services.AddSingleton(profile.Object);
@@ -139,6 +153,15 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
 
         builder.Services.AddFusionCache();
         builder.AddSecurity();
+
+        // The recent-code gate also reads the stored session, which these tokens have no row for.
+        builder.Services.RemoveAll<IStoredSessionReader>();
+        builder.Services.AddSingleton<IStoredSessionReader>(new StubStoredSessionReader
+        {
+            Record = StoredRefreshTokenFactory.Create(
+                authenticationMethods: AuthenticationMethods.TwoFactor,
+                twoFactorCodeAcceptedAt: DateTimeOffset.UtcNow)
+        });
 
         _app = builder.Build();
         await _app.UseSecurityInfrastructureAsync();
@@ -295,5 +318,34 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         // Assert
         anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Theory(DisplayName = "A staff change with Tax.VerifyTin and a recent two-factor code should succeed")]
+    [InlineData($"/tax-profiles/{BowlerId}/manual-verification",
+        """{"bowlerId":"01JSTX1234567890ABCDEFGHJK","verification":{"reason":"Checked against a signed W-9.","version":1}}""",
+        TestDisplayName = "Verify")]
+    [InlineData($"/tax-profiles/{BowlerId}/legal-name",
+        """{"bowlerId":"01JSTX1234567890ABCDEFGHJK","legalName":{"firstName":"Morgan","lastName":"Okafor","reason":"Matches the card.","version":1}}""",
+        TestDisplayName = "Rename")]
+    [InlineData($"/tax-profiles/{BowlerId}/name-owner",
+        """{"bowlerId":"01JSTX1234567890ABCDEFGHJK","nameOwner":{"owner":"Software","reason":"Fixed in the Software.","version":1}}""",
+        TestDisplayName = "Return")]
+    public async Task Put_ShouldSucceed_WithARecentCode(string path, string body)
+    {
+        // Arrange
+        var token = TestAccessTokenFactory.Create(
+            permissions: [Permissions.VerifyTin],
+            authenticationMethods: AuthenticationMethods.TwoFactor,
+            twoFactorCodeAcceptedAt: DateTimeOffset.UtcNow);
+        using var request = new HttpRequestMessage(HttpMethod.Put, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Content = new StringContent(body, Encoding.UTF8, MediaTypeNames.Application.Json);
+
+        // Act
+        using var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
     }
 }

@@ -1,6 +1,7 @@
 using Bunit;
 
 using Neba.Api.Contracts.TaxReporting;
+using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
 using Neba.TestFactory.Attributes;
 
 using static Neba.Website.Tests.Management.TaxReporting.TinMatching.BowlerTaxRecordHost;
@@ -34,6 +35,26 @@ public sealed class BowlerTaxRecordPollingTests : IDisposable
         // Assert
         toasts.ShouldBe(1);
         _host.ProfileCalls.ShouldBe(2);
+    }
+
+    [Fact(DisplayName = "A re-read that finds no bowler should say not found and stop")]
+    public async Task Poll_ShouldShowNotFound_WhenBowlerIsGone()
+    {
+        // Arrange
+        _host.Api.SetupSequence(x => x.GetTaxProfileAsync(BowlerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Ok(Profile(TinStatusValues.Pending)))
+            .ReturnsAsync(_host.Responses.Failed<TaxProfileResponse>(System.Net.HttpStatusCode.NotFound));
+        var cut = _host.Render();
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Waiting for TaxBandits."));
+
+        // Act
+        _host.Time.Advance(TimeSpan.FromSeconds(5));
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Bowler not found."));
+        _host.Time.Advance(TimeSpan.FromMinutes(5));
+
+        // Assert
+        _host.Api.Verify(x => x.GetTaxProfileAsync(BowlerId, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        _host.Toasts.Current.ShouldBeNull();
     }
 
     [Fact(DisplayName = "After two minutes the re-read should slow to once a minute")]

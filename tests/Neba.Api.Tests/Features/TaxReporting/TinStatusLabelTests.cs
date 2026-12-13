@@ -10,8 +10,8 @@ namespace Neba.Api.Tests.Features.TaxReporting;
 public sealed class TinStatusLabelTests
 {
     [Theory(DisplayName = "A bowler with no profile should be No SSN or Unverified")]
-    [InlineData(false, TinStatusValues.NoSsn)]
-    [InlineData(true, TinStatusValues.Unverified)]
+    [InlineData(false, TinStatusValues.NoSsn, TestDisplayName = "No SSN on file")]
+    [InlineData(true, TinStatusValues.Unverified, TestDisplayName = "SSN on file")]
     public void For_ShouldLabel_WhenNoProfile(bool hasSsn, string expected)
     {
         // Arrange & Act
@@ -35,8 +35,8 @@ public sealed class TinStatusLabelTests
     }
 
     [Theory(DisplayName = "Otherwise the profile's status should show")]
-    [InlineData(true, false, TinStatusValues.Verified)]
-    [InlineData(false, true, TinStatusValues.Failed)]
+    [InlineData(true, false, TinStatusValues.Verified, TestDisplayName = "Verified without an SSN")]
+    [InlineData(false, true, TinStatusValues.Failed, TestDisplayName = "Failed with an SSN")]
     public void For_ShouldShowStatus(bool websiteOwned, bool hasSsn, string expected)
     {
         // Arrange

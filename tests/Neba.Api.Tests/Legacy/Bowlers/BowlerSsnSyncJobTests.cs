@@ -21,6 +21,7 @@ using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Encryption;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Legacy;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Legacy.Bowlers;
 
@@ -95,7 +96,7 @@ public sealed class BowlerSsnSyncJobTests(AppDbContextFixture fixture, LegacySql
                 TimeProvider.System),
             _notifier.Object,
             _logger,
-            TinTestServices.Alerts(_dbContext));
+            TinTestServices.Alerts(_dbContext, _notifier.Object));
 
     private async Task<BowlerId> SeedBowlerAsync()
     {
@@ -127,6 +128,32 @@ public sealed class BowlerSsnSyncJobTests(AppDbContextFixture fixture, LegacySql
 
         // Assert
         (await ReadSsnAsync(bowlerId)).ShouldNotBeNull().Ssn.Hash.ShouldBe(TestBowlerPii.Hash(Digits).Value);
+    }
+
+    [Fact(DisplayName = "SyncAsync should alert that the Software's SSN differs from one the website owns")]
+    public async Task SyncAsync_ShouldSendOwedDifferenceAlert()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await LegacySoftwareBowlersTable.InsertAsync(_legacyConnection, LegacyId, ssn: LegacySsnSamples.Encrypt(Digits));
+        var bowlerId = await SeedBowlerAsync();
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.Set<BowlerSsn>().Add(BowlerSsnFactory.Create(bowlerId, "934567892"));
+            db.BowlerTaxProfiles.Add(BowlerTaxProfileFactory.CreateWebsiteOwned(bowlerId));
+            await db.SaveChangesAsync(ct);
+        }
+
+        _notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Callback<DiscordAlert, CancellationToken>((alert, _) => _alerts.Add(alert))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await CreateJob().SyncAsync(LegacyId, ct);
+
+        // Assert
+        _alerts.ShouldHaveSingleItem().Metadata.ShouldNotBeNull()["Bowlers"].ShouldContain(bowlerId.ToString());
     }
 
     [Fact(DisplayName = "SyncAsync should write nothing and send no alert when the Software holds no SSN")]

@@ -12,18 +12,55 @@ namespace Neba.Website.Tests.Management.TaxReporting.TinMatching;
 [Component("Website.Management.TinMatching")]
 public sealed class TinMatchingDisplayTests
 {
-    [Fact(DisplayName = "Every TIN status should have a label, and an unknown one should stay as sent")]
-    public void StatusLabel_ShouldNameEveryStatus()
+    [Theory(DisplayName = "Every TIN status should have its own label and pill, and an unknown one stay as sent")]
+    [InlineData(TinStatusValues.NoSsn, "No SSN", "mgmt-pill-bad", TestDisplayName = "No SSN")]
+    [InlineData(TinStatusValues.Unverified, "Unverified", null, TestDisplayName = "Unverified")]
+    [InlineData(TinStatusValues.Pending, "Pending", "mgmt-pill-warn", TestDisplayName = "Pending")]
+    [InlineData(TinStatusValues.Verified, "Verified", "mgmt-pill-good", TestDisplayName = "Verified")]
+    [InlineData(TinStatusValues.ManuallyVerified, "Manually verified", "mgmt-pill-good", TestDisplayName = "Manually verified")]
+    [InlineData(TinStatusValues.Failed, "Failed", "mgmt-pill-bad", TestDisplayName = "Failed")]
+    [InlineData("somethingNew", "somethingNew", null, TestDisplayName = "Unknown")]
+    public void StatusLabel_ShouldNameStatus(string status, string label, string? pill)
     {
-        // Arrange
-        var statuses = TinStatusValues.All;
-
-        // Act
-        var labels = statuses.Select(TinMatchingDisplay.StatusLabel).ToList();
+        // Arrange & Act
+        var actual = (TinMatchingDisplay.StatusLabel(status), TinMatchingDisplay.PillClass(status));
 
         // Assert
-        labels.ShouldBe(["No SSN", "Unverified", "Pending", "Verified", "Manually verified", "Failed"], ignoreOrder: true);
-        TinMatchingDisplay.StatusLabel("somethingNew").ShouldBe("somethingNew");
+        actual.ShouldBe((label, pill));
+    }
+
+    [Theory(DisplayName = "A check's result should say what happened, with its severity")]
+    [InlineData(TinStatusValues.Verified, "TaxBandits matched the name and SSN. Verified.", "Success", TestDisplayName = "Verified")]
+    [InlineData(TinStatusValues.Failed, "The check failed. See the record.", "Warning", TestDisplayName = "Failed")]
+    [InlineData(TinStatusValues.Pending, "Sent to TaxBandits. No answer yet.", "Info", TestDisplayName = "Pending")]
+    [InlineData(TinStatusValues.Unverified, "The check did not finish. See the record.", "Warning", TestDisplayName = "Anything else")]
+    public void Result_ShouldDescribeOutcome(string status, string message, string severity)
+    {
+        // Arrange & Act
+        var result = TinMatchingDisplay.Result(status);
+
+        // Assert
+        result.Message.ShouldBe(message);
+        result.Severity.ToString().ShouldBe(severity);
+    }
+
+    [Theory(DisplayName = "Each check code should have the text that belongs to it")]
+    [InlineData(TinCheckCodeValues.NoCredit, "lack of credit", TestDisplayName = "No credit")]
+    [InlineData(TinCheckCodeValues.RateLimited, "limiting requests", TestDisplayName = "Rate limited")]
+    [InlineData(TinCheckCodeValues.ServiceUnavailable, "could not be reached", TestDisplayName = "Unavailable")]
+    [InlineData(TinCheckCodeValues.SubmissionRejected, "refused the request", TestDisplayName = "Rejected")]
+    [InlineData(TinCheckCodeValues.NameNotSendable, "cannot take this name", TestDisplayName = "Name not sendable")]
+    [InlineData(TinCheckCodeValues.Canceled, "canceled the check", TestDisplayName = "Canceled")]
+    [InlineData(TinCheckCodeValues.NotReceived, "never received", TestDisplayName = "Not received")]
+    [InlineData(TinCheckCodeValues.UnknownStatus, "does not know", TestDisplayName = "Unknown status")]
+    [InlineData(TinCheckCodeValues.Overdue, "after 24 hours", TestDisplayName = "Overdue")]
+    public void CheckCodeText_ShouldMatchItsCode(string code, string phrase)
+    {
+        // Arrange & Act
+        var text = TinMatchingDisplay.CheckCodeText(code);
+
+        // Assert
+        text.ShouldContain(phrase);
     }
 
     [Fact(DisplayName = "Every check code should have its own plain text, and an unknown one the fallback")]

@@ -51,7 +51,7 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
 
         _amounts
             .Setup(source => source.ListReportableAsync(2026, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([.. bowlers.Select(bowler => new TaxFormAmount(bowler.Id, bowler.Name, 2_500m, HasSsnOnFile: true))]);
+            .ReturnsAsync([.. bowlers.Select(bowler => TaxFormAmountFactory.Create(bowler.Id, bowler.Name))]);
 
         return [.. bowlers.Select(bowler => bowler.Id).OrderBy(id => id.Value)];
     }
@@ -97,16 +97,26 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
             NullLogger<CheckAllUnverifiedTinsJobHandler>.Instance);
     }
 
+    // Ends a wait loop whose condition never comes true, so the test fails instead of hanging.
+    private static CancellationTokenSource WaitLimit()
+    {
+        var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(30));
+
+        return limit;
+    }
+
     // The handler waits a second between sends on the fake clock, so the clock has to be moved for it.
     private async Task FinishAsync(Func<Task> start, Func<Task> meanwhile)
     {
         var run = start();
         await meanwhile();
+        using var limit = WaitLimit();
 
         while (!run.IsCompleted)
         {
             _clock.Advance(TimeSpan.FromSeconds(1));
-            await Task.Delay(10, TestContext.Current.CancellationToken);
+            await Task.Delay(10, limit.Token);
         }
 
         await run;
@@ -139,9 +149,11 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
             () => handler.ExecuteAsync(new CheckAllUnverifiedTinsJob(2026), ct),
             async () =>
             {
+                using var limit = WaitLimit();
+
                 while (Volatile.Read(ref _sends) == 0)
                 {
-                    await Task.Delay(10, ct);
+                    await Task.Delay(10, limit.Token);
                 }
 
                 // Real time passes, the fake clock does not.

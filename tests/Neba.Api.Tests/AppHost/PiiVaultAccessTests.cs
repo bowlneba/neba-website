@@ -17,9 +17,9 @@ public sealed class PiiVaultAccessTests
     private const string PiiVault = "piivault";
 
     // Builds the model a deploy would, without starting or provisioning anything.
-    private static Task<IDistributedApplicationTestingBuilder> BuildPublishModelAsync()
+    private static Task<IDistributedApplicationTestingBuilder> BuildPublishModelAsync(string environment = "Production")
         => DistributedApplicationTestingBuilder.CreateAsync<Projects.Neba_AppHost>(
-            ["--operation", "publish", "--publisher", "manifest", "--CustomDomains:AllowNone=true"],
+            ["--operation", "publish", "--publisher", "manifest", "--CustomDomains:AllowNone=true", "--environment", environment],
             TestContext.Current.CancellationToken);
 
     private static bool ReferencesPiiVault(IResource resource)
@@ -110,11 +110,13 @@ public sealed class PiiVaultAccessTests
             .Parameters["keyName"].ShouldBe(keyName);
     }
 
-    [Fact(DisplayName = "The api should be told which TaxBandits host to call when publishing")]
-    public async Task AppModel_ShouldSetTheTaxBanditsEnvironment_WhenPublishing()
+    [Theory(DisplayName = "Only production should be told to call the live TaxBandits host when publishing")]
+    [InlineData("Production", "Live", TestDisplayName = "Production")]
+    [InlineData("Staging", "Sandbox", TestDisplayName = "Staging")]
+    public async Task AppModel_ShouldSetTheTaxBanditsEnvironment_WhenPublishing(string environment, string expected)
     {
         // Arrange
-        await using var builder = await BuildPublishModelAsync();
+        await using var builder = await BuildPublishModelAsync(environment);
         var api = builder.Resources.Single(r => r.Name == "api");
         var variables = new Dictionary<string, object>();
         var context = new EnvironmentCallbackContext(
@@ -127,6 +129,6 @@ public sealed class PiiVaultAccessTests
         }
 
         // Assert
-        variables["TaxBandits__Environment"].ShouldBeOneOf("Live", "Sandbox");
+        variables["TaxBandits__Environment"].ShouldBe(expected);
     }
 }

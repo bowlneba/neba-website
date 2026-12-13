@@ -63,6 +63,20 @@ public sealed class BowlerTaxRecordTests : IDisposable
         cut.Markup.ShouldContain("Married");
     }
 
+    [Fact(DisplayName = "A bowler with no SSN and no history should say both")]
+    public async Task Record_ShouldSayNoSsnAndNoHistory()
+    {
+        // Arrange
+        var profile = Profile(TinStatusValues.NoSsn);
+
+        // Act
+        var cut = await RenderAsync(profile);
+
+        // Assert
+        cut.Markup.ShouldContain("No SSN is on file. Add it in the Software.");
+        cut.Markup.ShouldContain("No one has verified, renamed or returned this bowler.");
+    }
+
     [Theory(DisplayName = "The actions should follow the status and who owns the name")]
     [InlineData(TinStatusValues.NoSsn, NameOwnerValues.Software, "", TestDisplayName = "No SSN")]
     [InlineData(TinStatusValues.Pending, NameOwnerValues.Website, "", TestDisplayName = "Pending")]

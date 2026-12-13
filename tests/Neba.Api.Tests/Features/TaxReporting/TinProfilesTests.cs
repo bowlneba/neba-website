@@ -51,8 +51,8 @@ public sealed class TinProfilesTests(AppDbContextFixture fixture)
         => TinPairHash.Compute(TestBowlerPii.CreateHasher(), name, TestBowlerPii.Hash(digits));
 
     [Theory(DisplayName = "The lock should be keyed by bowler and wait ten seconds unless told otherwise")]
-    [InlineData(false, 10)]
-    [InlineData(true, 60)]
+    [InlineData(false, 10, TestDisplayName = "Request wait")]
+    [InlineData(true, 60, TestDisplayName = "Job wait")]
     public async Task LockAsync_ShouldKeyByBowler(bool forJob, int seconds)
     {
         // Arrange

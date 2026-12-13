@@ -24,7 +24,7 @@ public sealed class ChangeLegalNameEndpointTests
         => new()
         {
             BowlerId = "01JSTX1234567890ABCDEFGHJK",
-            LegalName = new ChangeLegalNameInput { FirstName = "Pat", LastName = "Sample", Suffix = "Jr.", Reason = reason, Version = 7 }
+            LegalName = new ChangeLegalNameInput { FirstName = "Pat", MiddleName = "Q", LastName = "Sample", Suffix = "Jr.", Reason = reason, Version = 7 }
         };
 
     [Fact(DisplayName = "Configure should register a PUT route that needs a recent two-factor code")]
@@ -64,10 +64,31 @@ public sealed class ChangeLegalNameEndpointTests
         var command = captured.ShouldNotBeNull();
         command.BowlerId.Value.ToString().ShouldBe("01JSTX1234567890ABCDEFGHJK");
         command.FirstName.ShouldBe("Pat");
+        command.MiddleName.ShouldBe("Q");
+        command.LastName.ShouldBe("Sample");
         command.Suffix.ShouldBe(Neba.Api.Features.Bowlers.Domain.NameSuffix.Jr);
         command.Reason.ShouldBe("Because");
         command.Version.ShouldBe(7u);
         command.PerformedByName.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "An input refusal should answer 422 with its message")]
+    public async Task HandleAsync_ShouldSendUnprocessable()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<ChangeLegalNameCommand>(), ct))
+            .ReturnsAsync((ErrorOr<Updated>)TinProfileErrors.LegalNameUnchanged);
+        var endpoint = Factory.Create<ChangeLegalNameEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(Request(), ct);
+
+        // Assert
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status422UnprocessableEntity);
+        endpoint.ValidationFailures.ShouldHaveSingleItem().ErrorMessage
+            .ShouldBe(TinProfileErrors.LegalNameUnchanged.Description);
     }
 
     [Fact(DisplayName = "A refusal should answer 409 with its message")]

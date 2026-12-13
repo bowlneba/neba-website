@@ -10,6 +10,7 @@ using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
+using Neba.Api.Features.TaxReporting.RefreshPendingTinChecks;
 using Neba.Api.Tests.Encryption;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
@@ -25,10 +26,16 @@ public sealed class TinCheckSubmitterTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {
     private readonly Mock<ITinMatcher> _matcher = new(MockBehavior.Strict);
-    private readonly Mock<IBackgroundJobScheduler> _scheduler = new(MockBehavior.Loose);
+    private readonly Mock<IBackgroundJobScheduler> _scheduler = new(MockBehavior.Strict);
     private readonly FakeLogger<TinCheckSubmitter> _logger = new();
 
-    public async ValueTask InitializeAsync() => await fixture.ResetAsync();
+    public async ValueTask InitializeAsync()
+    {
+        // The submitter watches before each send; a match or a failure schedules nothing else.
+        _scheduler.Setup(s => s.AddOrUpdateRecurring(
+            "tin-refresh-pending", It.IsAny<RefreshPendingTinChecksJob>(), "0 */4 * * *"));
+        await fixture.ResetAsync();
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 

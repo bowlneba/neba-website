@@ -116,6 +116,36 @@ public sealed class HangfireConsoleLoggerProviderTests
         }
     }
 
+    [Fact(DisplayName = "Log should write nothing inside a transaction")]
+    public void Log_ShouldWriteNothing_InsideATransaction()
+    {
+        // Arrange
+        using var scope = new TestPerformContextScope();
+        AmbientJobConsole.Set(scope.Context);
+        using var provider = new HangfireConsoleLoggerProvider();
+        var logger = provider.CreateLogger("Npgsql.Command");
+        var formatted = false;
+
+        try
+        {
+            using var transaction = new TransactionScope();
+
+            // Act: the line is formatted only on its way to the console.
+            logger.Log(LogLevel.Information, new EventId(0), "message", null, (s, _) =>
+            {
+                formatted = true;
+                return s;
+            });
+
+            // Assert
+            formatted.ShouldBeFalse();
+        }
+        finally
+        {
+            AmbientJobConsole.Clear();
+        }
+    }
+
     [Fact(DisplayName = "Log should write the exception details when an exception is present")]
     public void Log_ShouldWriteExceptionDetails_WhenExceptionIsPresent()
     {

@@ -101,6 +101,37 @@ public sealed class TaxProfileQueryHandlerTests(AppDbContextFixture fixture)
         without.ShouldNotBeNull().Status.ShouldBe(TinStatusValues.NoSsn);
     }
 
+    [Fact(DisplayName = "An out-of-tries record should say when to try again and why, and that the Software lacks it")]
+    public async Task GetTaxProfile_ShouldReturnTriesAndRetryTime()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowler = BowlerFactory.Create(id: BowlerId.New(), legacyId: null, name: NameFactory.Create("Pat", "Spent"));
+        var profile = BowlerTaxProfileFactory.Create(bowler.Id);
+        profile.BeginCheck(
+            BowlerTaxProfileFactory.ValidFingerprint, BowlerTaxProfileFactory.ValidRequestId, BowlerTaxProfileFactory.ValidAt);
+        profile.CapTriesLeft(0);
+        profile.FailWithoutSending(BowlerTaxProfileFactory.ValidRequestId, TinCheckCodes.SubmissionRejected);
+        profile.CapTriesLeft(0);
+
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.Bowlers.Add(bowler);
+            db.BowlerTaxProfiles.Add(profile);
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Act
+        var dto = await ReadAsync(bowler.Id);
+
+        // Assert
+        dto.ShouldNotBeNull();
+        dto.TriesLeft.ShouldBe(0);
+        dto.CanTryAgainAtUtc.ShouldBe(BowlerTaxProfileFactory.ValidAt + BowlerTaxProfile.RetryWait);
+        dto.LastErrorCode.ShouldBe(TinCheckCodes.SubmissionRejected);
+        dto.HasSoftwareRecord.ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "A record should carry its verification, differences in field order and newest history first")]
     public async Task GetTaxProfile_ShouldReturnHistoryNewestFirst()
     {
