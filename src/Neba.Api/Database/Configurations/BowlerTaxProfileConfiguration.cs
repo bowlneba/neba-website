@@ -41,6 +41,9 @@ internal sealed class BowlerTaxProfileConfiguration : IEntityTypeConfiguration<B
         builder.Property(profile => profile.PairHash)
             .HasMaxLength(EncryptedValueConfiguration.HashLength)
             .IsFixedLength();
+        builder.Property(profile => profile.SsnHash)
+            .HasMaxLength(EncryptedValueConfiguration.HashLength)
+            .IsFixedLength();
         builder.Property(profile => profile.AttemptsUsed).IsRequired();
         builder.Property(profile => profile.LastAttemptAtUtc);
         builder.Property(profile => profile.RequestId);

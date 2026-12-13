@@ -126,9 +126,9 @@ public sealed class BowlerTaxProfileConfigurationTests(AppDbContextFixture fixtu
         await using var second = fixture.CreateDbContext();
         var firstRead = await LoadAsync(first, bowlerId);
         var secondRead = await LoadAsync(second, bowlerId);
-        firstRead.BeginCheck(ValidPairHash, Guid.NewGuid(), ValidAt);
+        firstRead.BeginCheck(ValidFingerprint, Guid.NewGuid(), ValidAt);
         await first.SaveChangesAsync(ct);
-        secondRead.BeginCheck(ValidPairHash, Guid.NewGuid(), ValidAt);
+        secondRead.BeginCheck(ValidFingerprint, Guid.NewGuid(), ValidAt);
 
         // Act
         var exception = await Record.ExceptionAsync(() => second.SaveChangesAsync(ct));

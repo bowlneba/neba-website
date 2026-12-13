@@ -8,6 +8,9 @@ internal enum TinSubmitOutcome
     Accepted,
     Rejected,
     NoCredit,
+
+    /// <summary>TaxBandits has locked the SSN after too many failed checks.</summary>
+    NoTriesLeft,
     RateLimited,
     NameNotSendable,
     NotSent,

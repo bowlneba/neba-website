@@ -13,6 +13,12 @@ internal static class BowlerTaxProfileFactory
 
     public static readonly string ValidPairHash = new string('A', 43) + "=";
     public static readonly string OtherPairHash = new string('B', 43) + "=";
+    public static readonly string ValidSsnHash = new string('C', 43) + "=";
+    public static readonly string OtherSsnHash = new string('D', 43) + "=";
+
+    public static readonly TinFingerprint ValidFingerprint = new(ValidPairHash, ValidSsnHash);
+    public static readonly TinFingerprint NewNameFingerprint = new(OtherPairHash, ValidSsnHash);
+    public static readonly TinFingerprint NewSsnFingerprint = new(OtherPairHash, OtherSsnHash);
     public static readonly Guid ValidRequestId = new("7b0d3f6e-1c52-4c1d-9a55-3a1c7f0e2b11");
     public static readonly DateTimeOffset ValidAt = new(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
 
@@ -21,14 +27,14 @@ internal static class BowlerTaxProfileFactory
 
     public static BowlerTaxProfile CreatePending(
         BowlerId? bowlerId = null,
-        string? pairHash = null,
+        TinFingerprint? fingerprint = null,
         Guid? requestId = null,
         DateTimeOffset? at = null,
         bool submitted = true)
     {
         var profile = Create(bowlerId);
         var request = requestId ?? ValidRequestId;
-        profile.BeginCheck(pairHash ?? ValidPairHash, request, at ?? ValidAt);
+        profile.BeginCheck(fingerprint ?? ValidFingerprint, request, at ?? ValidAt);
 
         if (submitted)
         {
@@ -39,26 +45,26 @@ internal static class BowlerTaxProfileFactory
     }
 
     // Verified, so the website owns the name.
-    public static BowlerTaxProfile CreateWebsiteOwned(BowlerId? bowlerId = null, string? pairHash = null)
+    public static BowlerTaxProfile CreateWebsiteOwned(BowlerId? bowlerId = null, TinFingerprint? fingerprint = null)
     {
-        var profile = CreatePending(bowlerId, pairHash);
-        profile.ApplyResult(ValidRequestId, pairHash ?? ValidPairHash, TinAnswer.Matched, ValidAt);
+        var profile = CreatePending(bowlerId, fingerprint);
+        profile.ApplyResult(ValidRequestId, fingerprint ?? ValidFingerprint, TinAnswer.Matched, ValidAt);
 
         return profile;
     }
 
-    public static BowlerTaxProfile CreateFailed(BowlerId? bowlerId = null, string? pairHash = null)
+    public static BowlerTaxProfile CreateFailed(BowlerId? bowlerId = null, TinFingerprint? fingerprint = null)
     {
-        var profile = CreatePending(bowlerId, pairHash);
-        profile.ApplyResult(ValidRequestId, pairHash ?? ValidPairHash, TinAnswer.NotMatched, ValidAt);
+        var profile = CreatePending(bowlerId, fingerprint);
+        profile.ApplyResult(ValidRequestId, fingerprint ?? ValidFingerprint, TinAnswer.NotMatched, ValidAt);
 
         return profile;
     }
 
-    public static BowlerTaxProfile CreateManuallyVerified(BowlerId? bowlerId = null, string? pairHash = null)
+    public static BowlerTaxProfile CreateManuallyVerified(BowlerId? bowlerId = null, TinFingerprint? fingerprint = null)
     {
-        var profile = CreateFailed(bowlerId, pairHash);
-        profile.VerifyManually(pairHash ?? ValidPairHash, ValidReason, ValidActorId, ValidActorName, ValidAt);
+        var profile = CreateFailed(bowlerId, fingerprint);
+        profile.VerifyManually(fingerprint ?? ValidFingerprint, ValidReason, ValidActorId, ValidActorName, ValidAt);
 
         return profile;
     }

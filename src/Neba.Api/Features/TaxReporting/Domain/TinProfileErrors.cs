@@ -42,7 +42,7 @@ internal static class TinProfileErrors
     public static Error NoTriesLeft(DateTimeOffset canTryAgainAtUtc)
         => Error.Conflict(
             "TaxReporting.TinProfile.NoTriesLeft",
-            "No tries are left for this name and SSN yet.",
+            "No tries are left for this SSN yet.",
             new Dictionary<string, object> { ["CanTryAgainAtUtc"] = canTryAgainAtUtc });
 
     private static Error Conflict(string name, string description)

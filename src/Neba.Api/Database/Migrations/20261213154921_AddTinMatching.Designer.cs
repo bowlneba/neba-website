@@ -1893,6 +1893,12 @@ partial class AddTinMatching
                     .HasColumnType("uuid")
                     .HasColumnName("request_id");
 
+                b.Property<string>("SsnHash")
+                    .HasMaxLength(44)
+                    .HasColumnType("character(44)")
+                    .HasColumnName("ssn_hash")
+                    .IsFixedLength();
+
                 b.Property<int>("Status")
                     .HasColumnType("integer")
                     .HasColumnName("status");

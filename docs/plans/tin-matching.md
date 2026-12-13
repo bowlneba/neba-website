@@ -12,7 +12,7 @@ All dated 2026-12-12 unless noted.
 - The TaxBandits webhook is out. A recurring job polls for results. Open a follow-up issue for the webhook (supersedes the webhook items in the #298 security review, for this plan only).
 - Typing an SSN on the website and filing are out (from #298).
 - TIN Matching uses TaxBandits API 1.7.3 behind `ITinMatcher` (TaxBandits, 2026-12-02: 2.0.0 has no TIN matching yet; 1.7.3 is supported until October 2027). A request sends name and SSN by itself and never a recipient ID.
-- Tries: up to 3 per name and SSN pair. After the third, the same pair can be tried again two days after the last attempt (TaxBandits, 2026-12-02). That a corrected name restarts the count is an inference; confirm in the sandbox.
+- Tries (decided 2026-12-13, from the sandbox): 3 failed checks per SSN, whatever the name. A new name brings no new tries; a new SSN does. A match or a canceled request uses none. After the third, one more try comes 96 hours after the last attempt (supersedes the two days TaxBandits gave on 2026-12-02 and the fresh count per name and SSN pair).
 - A request refused for lack of credit is a billing problem: the bowler stays Unverified, not Failed, and staff are told to add credit.
 
 ### Keys and the connection
@@ -88,7 +88,7 @@ All dated 2026-12-12 unless noted.
 - Defaults taken (correct any of these):
   - History and profiles use Restrict on delete, so nothing can drop the history silently.
   - The pair hash covers the four legal name fields (not the nickname) and the SSN hash.
-  - After the third try and two days, the pair gets one more try, then waits again, until the sandbox says otherwise.
+  - After the third failed try and 96 hours, the SSN gets one more try, then waits again. Only the first wait was seen in the sandbox.
   - History and verification store the staff member's display name as well as their id.
   - The portal Home count covers all bowlers with a difference, and the "Differs" view ignores the tax year, so the two agree.
   - A request TaxBandits never received, or refused for lack of credit, gives the try back.
@@ -313,7 +313,8 @@ No row in `bowler_tax_profiles` means Unverified, owner Software, no tries used,
 | `bowler_id` | char(26) | no | alternate key; FK to `bowlers.id`, Restrict |
 | `owner` | int | no | Software, Website |
 | `status` | int | no | Unverified, Pending, Verified, ManuallyVerified, Failed |
-| `pair_hash` | char(44) | yes | the name and SSN that status and tries refer to |
+| `pair_hash` | char(44) | yes | the name and SSN that the status refers to |
+| `ssn_hash` | char(44) | yes | the SSN that the tries refer to |
 | `attempts_used` | smallint | no | 0 to 3; tries left is computed |
 | `last_attempt_at_utc` | timestamptz | yes | |
 | `request_id` | uuid | yes | random, sent as `SequenceId`; unique |
@@ -334,7 +335,7 @@ No row in `bowler_tax_profiles` means Unverified, owner Software, no tries used,
 
 **Pair hash** (`TinPairHash`): `IHasher<BowlerPii>` over `tin-pair:v1`, first, middle, last, suffix and the stored SSN hash, joined by a unit separator. Names trimmed, NFC, upper case, null as empty. Nothing is decrypted. Stored as a `[PrivateData]` string with no value converter; never in a DTO. A hash-key rotation must recompute it.
 
-A changed pair sets Unverified, zeroes tries, clears the request ids and verified fields, and keeps the owner. Return to Software sets owner Software and Unverified and deletes differences, but keeps `pair_hash` and tries so that it cannot refill them. The reset is enforced in three places: the write itself; applying a TaxBandits answer (match `request_id` and Pending, recompute, drop a stale answer); and a pass in the status job, because `BowlerSsnStore` saves the SSN on its own.
+A changed pair sets Unverified, clears the request ids and verified fields, and keeps the owner; it zeroes tries only when the SSN changed. The domain takes both hashes as one `TinFingerprint(PairHash, SsnHash)`. Return to Software sets owner Software and Unverified and deletes differences, but keeps the hashes and tries so that it cannot refill them. The reset is enforced in three places: the write itself; applying a TaxBandits answer (match `request_id` and Pending, recompute, drop a stale answer); and a pass in the status job, because `BowlerSsnStore` saves the SSN on its own.
 
 **Also update** `BowlerSsnAccessTests`, `BowlerSsnQueryIsolationTests`, the doc comment on `BowlerSsn` and `docs/learnings/backend.md`: `TinSsnReader` is a second, deliberate exception to "only `BowlerSsnStore` reads `BowlerSsn`".
 
@@ -939,6 +940,8 @@ The backfill job needs no change; the status job sends its alerts.
 
 ### Domain
 
+**Changed 2026-12-13 (tries):** the built domain differs from the code below. Where it takes a pair hash string, it takes a `TinFingerprint`; it keeps `SsnHash`; `RetryWait` is 96 hours; a match gives the try back. So `TinPairHash.Compute` returns a `TinFingerprint` (the pair hash and the SSN hash passed in), and `ReadPairHashAsync` returns `TinFingerprint?`.
+
 #### TR/Domain/TinEnums.cs (split one type per file)
 ```csharp
 internal sealed class TinStatus : SmartEnum<TinStatus>
@@ -1489,6 +1492,11 @@ internal sealed class TinCheckSubmitter(
             case TinSubmitOutcome.RateLimited: profile.ReturnTry(requestId, TinCheckCodes.RateLimited); break;
             case TinSubmitOutcome.NotSent: profile.ReturnTry(requestId, TinCheckCodes.ServiceUnavailable); break;
             case TinSubmitOutcome.NameNotSendable: profile.FailWithoutSending(requestId, TinCheckCodes.NameNotSendable); break;
+            // TaxBandits has locked the SSN (F72-100005): Failed, so staff can verify manually, with no tries.
+            case TinSubmitOutcome.NoTriesLeft:
+                profile.FailWithoutSending(requestId, TinCheckCodes.SubmissionRejected);
+                profile.CapTriesLeft(0);
+                break;
             case TinSubmitOutcome.Unknown: break;   // stays Pending; the status job settles it
         }
 
@@ -5879,7 +5887,7 @@ Above the earnings list, click **Check {n} bowlers**, then confirm. Only bowlers
 
 ## Tries
 
-A name and SSN get three tries. After the third, wait two days for one more. A new name or SSN starts over.
+An SSN gets three tries. A check that matches does not use one. After the third failed check, wait four days for one more. Fixing the name gives no new tries; a new SSN does.
 
 ## When a check fails
 

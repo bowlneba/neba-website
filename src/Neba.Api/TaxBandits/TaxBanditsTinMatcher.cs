@@ -24,6 +24,7 @@ internal sealed class TaxBanditsTinMatcher(
     private const int MaxPages = 10;
     private const string ExpiredTokenError = "AUTH-100018";
     private const string NoCreditError = "CreditsNotSufficient";
+    private const string LockedTinError = "F72-100005";
 
     [SuppressMessage("Design", "CA1031", Justification = "Every failure becomes our own outcome; no vendor text or request data may travel.")]
     public async Task<TinSubmitResult> SubmitAsync(Guid requestId, Name name, Encrypted<BowlerPii> ssn, CancellationToken ct)
@@ -157,6 +158,11 @@ internal sealed class TaxBanditsTinMatcher(
         if (refused.Any(error => error.Id == NoCreditError))
         {
             return new(TinSubmitOutcome.NoCredit);
+        }
+
+        if (refused.Any(error => error.Id == LockedTinError))
+        {
+            return new(TinSubmitOutcome.NoTriesLeft);
         }
 
         if (!response.IsSuccessStatusCode)

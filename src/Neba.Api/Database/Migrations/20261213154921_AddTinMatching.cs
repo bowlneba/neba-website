@@ -23,6 +23,7 @@ public partial class AddTinMatching : Migration
                 owner = table.Column<int>(type: "integer", nullable: false),
                 status = table.Column<int>(type: "integer", nullable: false),
                 pair_hash = table.Column<string>(type: "character(44)", fixedLength: true, maxLength: 44, nullable: true),
+                ssn_hash = table.Column<string>(type: "character(44)", fixedLength: true, maxLength: 44, nullable: true),
                 attempts_used = table.Column<short>(type: "smallint", nullable: false),
                 last_attempt_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                 request_id = table.Column<Guid>(type: "uuid", nullable: true),

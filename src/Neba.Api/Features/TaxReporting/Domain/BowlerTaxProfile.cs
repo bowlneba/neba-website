@@ -21,7 +21,7 @@ internal sealed class BowlerTaxProfile
 
     public const string SystemActorName = "TaxBandits";
 
-    public static readonly TimeSpan RetryWait = TimeSpan.FromDays(2);
+    public static readonly TimeSpan RetryWait = TimeSpan.FromHours(96);
 
     private readonly List<BowlerTaxHistoryEntry> _history = [];
 
@@ -37,9 +37,13 @@ internal sealed class BowlerTaxProfile
 
     public TinStatus Status { get; private set; } = TinStatus.Unverified;
 
-    /// <summary>Hash of the legal name and SSN that the status and tries belong to.</summary>
+    /// <summary>Hash of the legal name and SSN that the status belongs to.</summary>
     [PrivateData]
     public string? PairHash { get; private set; }
+
+    /// <summary>Hash of the SSN that the tries belong to. TaxBandits counts them by SSN, whatever the name.</summary>
+    [PrivateData]
+    public string? SsnHash { get; private set; }
 
     public short AttemptsUsed { get; private set; }
 
@@ -86,10 +90,10 @@ internal sealed class BowlerTaxProfile
     public DateTimeOffset? CanTryAgainAt(DateTimeOffset now)
         => TriesLeft(now) == 0 ? LastAttemptAtUtc + RetryWait : null;
 
-    public ErrorOr<Success> BeginCheck(string pairHash, Guid requestId, DateTimeOffset now)
+    public ErrorOr<Success> BeginCheck(TinFingerprint fingerprint, Guid requestId, DateTimeOffset now)
     {
-        // A new name or SSN starts over, even while an older request is out.
-        ResetIfPairChanged(pairHash);
+        // A new name or SSN makes the status stale, even while an older request is out.
+        ResetIfPairChanged(fingerprint);
 
         if (Status == TinStatus.Pending)
         {
@@ -106,7 +110,8 @@ internal sealed class BowlerTaxProfile
             return TinProfileErrors.NoTriesLeft(CanTryAgainAt(now)!.Value);
         }
 
-        PairHash = pairHash;
+        PairHash = fingerprint.PairHash;
+        SsnHash = fingerprint.SsnHash;
         AttemptsUsed = (short)Math.Min(MaxTries, AttemptsUsed + 1);
         LastAttemptAtUtc = now;
         Status = TinStatus.Pending;
@@ -135,9 +140,9 @@ internal sealed class BowlerTaxProfile
         => AttemptsUsed = (short)Math.Max(AttemptsUsed, MaxTries - Math.Clamp(theirs, 0, MaxTries));
 
     /// <summary>False when the answer is stale or says nothing new.</summary>
-    public bool ApplyResult(Guid requestId, string currentPairHash, TinAnswer answer, DateTimeOffset now)
+    public bool ApplyResult(Guid requestId, TinFingerprint current, TinAnswer answer, DateTimeOffset now)
     {
-        if (!IsAwaiting(requestId) || ResetIfPairChanged(currentPairHash))
+        if (!IsAwaiting(requestId) || ResetIfPairChanged(current))
         {
             return false;
         }
@@ -152,6 +157,9 @@ internal sealed class BowlerTaxProfile
                 VerifiedByName = SystemActorName;
                 VerificationReason = null;
                 LastErrorCode = null;
+
+                // Only a failed check uses a try.
+                AttemptsUsed = (short)Math.Max(0, AttemptsUsed - 1);
                 return true;
             case TinAnswer.NotMatched:
                 Status = TinStatus.Failed;
@@ -203,22 +211,22 @@ internal sealed class BowlerTaxProfile
         return true;
     }
 
-    public bool ResetIfPairChanged(string pairHash)
+    public bool ResetIfPairChanged(TinFingerprint current)
     {
-        if (PairHash is null || string.Equals(PairHash, pairHash, StringComparison.Ordinal))
+        if (PairHash is null || string.Equals(PairHash, current.PairHash, StringComparison.Ordinal))
         {
             return false;
         }
 
-        Reset(pairHash);
+        Reset(current);
 
         return true;
     }
 
     public ErrorOr<Success> VerifyManually(
-        string currentPairHash, string reason, string actorId, string actorName, DateTimeOffset now)
+        TinFingerprint current, string reason, string actorId, string actorName, DateTimeOffset now)
     {
-        if (Status != TinStatus.Failed || !string.Equals(PairHash, currentPairHash, StringComparison.Ordinal))
+        if (Status != TinStatus.Failed || !string.Equals(PairHash, current.PairHash, StringComparison.Ordinal))
         {
             return TinProfileErrors.NotFailed;
         }
@@ -243,7 +251,7 @@ internal sealed class BowlerTaxProfile
     }
 
     public ErrorOr<Success> ChangeLegalName(
-        string newPairHash, string reason, string actorId, string actorName, DateTimeOffset now)
+        TinFingerprint changed, string reason, string actorId, string actorName, DateTimeOffset now)
     {
         if (Status == TinStatus.Pending)
         {
@@ -264,10 +272,10 @@ internal sealed class BowlerTaxProfile
 
         _history.Add(entry.Value);
 
-        // A change of case alone keeps the hash, so it keeps the verification and tries.
-        if (!string.Equals(PairHash, newPairHash, StringComparison.Ordinal))
+        // A change of case alone keeps the hash, so it keeps the verification.
+        if (!string.Equals(PairHash, changed.PairHash, StringComparison.Ordinal))
         {
-            Reset(newPairHash);
+            Reset(changed);
         }
 
         return Result.Success;
@@ -295,7 +303,7 @@ internal sealed class BowlerTaxProfile
         _history.Add(entry.Value);
         _differences.Clear();
 
-        // The hash and tries stay, so a return cannot refill them.
+        // The hashes and tries stay, so a return cannot refill them.
         Owner = NameOwner.Software;
         Status = TinStatus.Unverified;
         ClearRequest();
@@ -331,12 +339,18 @@ internal sealed class BowlerTaxProfile
         LastErrorCode = errorCode;
     }
 
-    private void Reset(string pairHash)
+    // Only a new SSN brings new tries.
+    private void Reset(TinFingerprint current)
     {
-        PairHash = pairHash;
+        if (!string.Equals(SsnHash, current.SsnHash, StringComparison.Ordinal))
+        {
+            AttemptsUsed = 0;
+            LastAttemptAtUtc = null;
+        }
+
+        PairHash = current.PairHash;
+        SsnHash = current.SsnHash;
         Status = TinStatus.Unverified;
-        AttemptsUsed = 0;
-        LastAttemptAtUtc = null;
         LastErrorCode = null;
         ClearRequest();
         ClearVerification();

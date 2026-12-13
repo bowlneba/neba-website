@@ -12,24 +12,24 @@ namespace Neba.Api.Tests.Features.TaxReporting.Domain;
 [Component("TaxReporting")]
 public sealed class BowlerTaxProfileTests
 {
-    private static ErrorOr<Success> Begin(BowlerTaxProfile profile, string? pairHash = null, DateTimeOffset? at = null)
-        => profile.BeginCheck(pairHash ?? ValidPairHash, Guid.NewGuid(), at ?? ValidAt);
+    private static ErrorOr<Success> Begin(BowlerTaxProfile profile, TinFingerprint? fingerprint = null, DateTimeOffset? at = null)
+        => profile.BeginCheck(fingerprint ?? ValidFingerprint, Guid.NewGuid(), at ?? ValidAt);
 
     private static BowlerTaxProfile OutOfTries()
     {
         var profile = BowlerTaxProfileFactory.Create();
-        profile.BeginCheck(ValidPairHash, ValidRequestId, ValidAt);
+        profile.BeginCheck(ValidFingerprint, ValidRequestId, ValidAt);
         profile.CapTriesLeft(0);
-        profile.ApplyResult(ValidRequestId, ValidPairHash, TinAnswer.NotMatched, ValidAt);
+        profile.ApplyResult(ValidRequestId, ValidFingerprint, TinAnswer.NotMatched, ValidAt);
 
         return profile;
     }
 
-    private static ErrorOr<Success> VerifyManually(BowlerTaxProfile profile, string reason = ValidReason, string? pairHash = null)
-        => profile.VerifyManually(pairHash ?? ValidPairHash, reason, ValidActorId, ValidActorName, ValidAt);
+    private static ErrorOr<Success> VerifyManually(BowlerTaxProfile profile, string reason = ValidReason, TinFingerprint? fingerprint = null)
+        => profile.VerifyManually(fingerprint ?? ValidFingerprint, reason, ValidActorId, ValidActorName, ValidAt);
 
-    private static ErrorOr<Success> ChangeLegalName(BowlerTaxProfile profile, string newPairHash)
-        => profile.ChangeLegalName(newPairHash, ValidReason, ValidActorId, ValidActorName, ValidAt);
+    private static ErrorOr<Success> ChangeLegalName(BowlerTaxProfile profile, TinFingerprint changed)
+        => profile.ChangeLegalName(changed, ValidReason, ValidActorId, ValidActorName, ValidAt);
 
     private static ErrorOr<Success> ReturnToSoftware(BowlerTaxProfile profile)
         => profile.ReturnToSoftware(ValidReason, ValidActorId, ValidActorName, ValidAt);
@@ -53,7 +53,7 @@ public sealed class BowlerTaxProfileTests
         var profile = BowlerTaxProfileFactory.Create();
 
         // Act
-        var result = profile.BeginCheck(ValidPairHash, ValidRequestId, ValidAt);
+        var result = profile.BeginCheck(ValidFingerprint, ValidRequestId, ValidAt);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -116,8 +116,8 @@ public sealed class BowlerTaxProfileTests
         result.FirstError.Metadata.ShouldNotBeNull()["CanTryAgainAtUtc"].ShouldBe(ValidAt + BowlerTaxProfile.RetryWait);
     }
 
-    [Fact(DisplayName = "One try should come back at exactly two days")]
-    public void TriesLeft_ShouldBeOne_AtExactlyTwoDays()
+    [Fact(DisplayName = "One try should come back after exactly 96 hours")]
+    public void TriesLeft_ShouldBeOne_AtExactlyTheRetryWait()
     {
         // Arrange
         var profile = OutOfTries();
@@ -132,20 +132,50 @@ public sealed class BowlerTaxProfileTests
         atRetry.ShouldBe(1);
     }
 
-    [Fact(DisplayName = "A new name or SSN should start over, even while a check is pending")]
-    public void BeginCheck_ShouldStartOver_WhenPairChanged()
+    [Fact(DisplayName = "A new SSN should start over, even while a check is pending")]
+    public void BeginCheck_ShouldStartOver_WhenSsnChanged()
     {
         // Arrange
         var profile = CreatePending();
 
         // Act
-        var result = Begin(profile, OtherPairHash);
+        var result = Begin(profile, NewSsnFingerprint);
 
         // Assert
         result.IsError.ShouldBeFalse();
         profile.PairHash.ShouldBe(OtherPairHash);
+        profile.SsnHash.ShouldBe(OtherSsnHash);
         profile.AttemptsUsed.ShouldBe((short)1);
         profile.Owner.ShouldBe(NameOwner.Software);
+    }
+
+    [Fact(DisplayName = "A new name alone should not bring new tries")]
+    public void BeginCheck_ShouldKeepTries_WhenOnlyTheNameChanged()
+    {
+        // Arrange
+        var profile = CreateFailed();
+
+        // Act
+        var result = Begin(profile, NewNameFingerprint);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        profile.PairHash.ShouldBe(OtherPairHash);
+        profile.AttemptsUsed.ShouldBe((short)2);
+    }
+
+    [Fact(DisplayName = "A new name should still be refused when the SSN has no tries left")]
+    public void BeginCheck_ShouldRefuse_WhenNameChangedAndNoTriesLeft()
+    {
+        // Arrange
+        var profile = OutOfTries();
+
+        // Act
+        var result = Begin(profile, NewNameFingerprint);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("TaxReporting.TinProfile.NoTriesLeft");
+        profile.Status.ShouldBe(TinStatus.Unverified);
     }
 
     [Fact(DisplayName = "A submission for another request should be ignored")]
@@ -187,7 +217,7 @@ public sealed class BowlerTaxProfileTests
         var profile = CreatePending();
 
         // Act
-        var changed = profile.ApplyResult(ValidRequestId, ValidPairHash, TinAnswer.Matched, ValidAt);
+        var changed = profile.ApplyResult(ValidRequestId, ValidFingerprint, TinAnswer.Matched, ValidAt);
 
         // Assert
         changed.ShouldBeTrue();
@@ -196,6 +226,7 @@ public sealed class BowlerTaxProfileTests
         profile.VerifiedAtUtc.ShouldBe(ValidAt);
         profile.VerifiedBy.ShouldBe(BowlerTaxProfile.SystemActorId);
         profile.VerifiedByName.ShouldBe(BowlerTaxProfile.SystemActorName);
+        profile.TriesLeft(ValidAt).ShouldBe(3);
     }
 
     [Fact(DisplayName = "No match should set Failed and leave the name with the software")]
@@ -205,7 +236,7 @@ public sealed class BowlerTaxProfileTests
         var profile = CreatePending();
 
         // Act
-        var changed = profile.ApplyResult(ValidRequestId, ValidPairHash, TinAnswer.NotMatched, ValidAt);
+        var changed = profile.ApplyResult(ValidRequestId, ValidFingerprint, TinAnswer.NotMatched, ValidAt);
 
         // Assert
         changed.ShouldBeTrue();
@@ -221,7 +252,7 @@ public sealed class BowlerTaxProfileTests
         var profile = CreatePending();
 
         // Act
-        var changed = profile.ApplyResult(ValidRequestId, ValidPairHash, TinAnswer.Canceled, ValidAt);
+        var changed = profile.ApplyResult(ValidRequestId, ValidFingerprint, TinAnswer.Canceled, ValidAt);
 
         // Assert
         changed.ShouldBeTrue();
@@ -240,7 +271,7 @@ public sealed class BowlerTaxProfileTests
         var answer = unrecognized ? TinAnswer.Unrecognized : TinAnswer.Pending;
 
         // Act
-        var changed = profile.ApplyResult(ValidRequestId, ValidPairHash, answer, ValidAt);
+        var changed = profile.ApplyResult(ValidRequestId, ValidFingerprint, answer, ValidAt);
 
         // Assert
         changed.ShouldBeFalse();
@@ -254,7 +285,7 @@ public sealed class BowlerTaxProfileTests
         var profile = CreatePending();
 
         // Act
-        var changed = profile.ApplyResult(Guid.NewGuid(), ValidPairHash, TinAnswer.Matched, ValidAt);
+        var changed = profile.ApplyResult(Guid.NewGuid(), ValidFingerprint, TinAnswer.Matched, ValidAt);
 
         // Assert
         changed.ShouldBeFalse();
@@ -268,7 +299,7 @@ public sealed class BowlerTaxProfileTests
         var profile = CreatePending();
 
         // Act
-        var changed = profile.ApplyResult(ValidRequestId, OtherPairHash, TinAnswer.Matched, ValidAt);
+        var changed = profile.ApplyResult(ValidRequestId, NewSsnFingerprint, TinAnswer.Matched, ValidAt);
 
         // Assert
         changed.ShouldBeFalse();
@@ -334,8 +365,8 @@ public sealed class BowlerTaxProfileTests
         var verified = CreateWebsiteOwned();
 
         // Act
-        var noHash = unchecked_.ResetIfPairChanged(ValidPairHash);
-        var sameHash = verified.ResetIfPairChanged(ValidPairHash);
+        var noHash = unchecked_.ResetIfPairChanged(ValidFingerprint);
+        var sameHash = verified.ResetIfPairChanged(ValidFingerprint);
 
         // Assert
         noHash.ShouldBeFalse();
@@ -350,7 +381,7 @@ public sealed class BowlerTaxProfileTests
         var profile = CreateWebsiteOwned();
 
         // Act
-        var reset = profile.ResetIfPairChanged(OtherPairHash);
+        var reset = profile.ResetIfPairChanged(NewNameFingerprint);
 
         // Assert
         reset.ShouldBeTrue();
@@ -387,7 +418,7 @@ public sealed class BowlerTaxProfileTests
 
         // Act
         var notFailed = VerifyManually(pending);
-        var otherPair = VerifyManually(failed, pairHash: OtherPairHash);
+        var otherPair = VerifyManually(failed, fingerprint: NewNameFingerprint);
 
         // Assert
         notFailed.FirstError.ShouldBe(TinProfileErrors.NotFailed);
@@ -411,30 +442,30 @@ public sealed class BowlerTaxProfileTests
         profile.History.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "A legal name change with the same hash should keep the verification and tries")]
+    [Fact(DisplayName = "A legal name change with the same hash should keep the verification")]
     public void ChangeLegalName_ShouldKeepVerificationAndTries_WhenHashIsSame()
     {
         // Arrange
         var profile = CreateWebsiteOwned();
 
         // Act
-        var result = ChangeLegalName(profile, ValidPairHash);
+        var result = ChangeLegalName(profile, ValidFingerprint);
 
         // Assert
         result.IsError.ShouldBeFalse();
         profile.Status.ShouldBe(TinStatus.Verified);
-        profile.AttemptsUsed.ShouldBe((short)1);
+        profile.AttemptsUsed.ShouldBe((short)0);
         profile.History.ShouldHaveSingleItem().Action.ShouldBe(TaxProfileAction.LegalNameChanged);
     }
 
-    [Fact(DisplayName = "A legal name change with a new hash should start over")]
-    public void ChangeLegalName_ShouldReset_WhenHashDiffers()
+    [Fact(DisplayName = "A legal name change with a new hash should set Unverified")]
+    public void ChangeLegalName_ShouldSetUnverified_WhenHashDiffers()
     {
         // Arrange
         var profile = CreateWebsiteOwned();
 
         // Act
-        var result = ChangeLegalName(profile, OtherPairHash);
+        var result = ChangeLegalName(profile, NewNameFingerprint);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -451,8 +482,8 @@ public sealed class BowlerTaxProfileTests
         var softwareOwned = CreateFailed();
 
         // Act
-        var whilePending = ChangeLegalName(pending, OtherPairHash);
-        var whileSoftwareOwned = ChangeLegalName(softwareOwned, OtherPairHash);
+        var whilePending = ChangeLegalName(pending, NewNameFingerprint);
+        var whileSoftwareOwned = ChangeLegalName(softwareOwned, NewNameFingerprint);
 
         // Assert
         whilePending.FirstError.ShouldBe(TinProfileErrors.CheckPending);
@@ -463,7 +494,8 @@ public sealed class BowlerTaxProfileTests
     public void ReturnToSoftware_ShouldClearVerificationAndDifferences_ButKeepHashAndTries()
     {
         // Arrange
-        var profile = CreateWebsiteOwned();
+        var profile = CreateFailed();
+        VerifyManually(profile);
         profile.RecordDifference(OwnedField.LastName, ValidAt);
 
         // Act
@@ -477,7 +509,8 @@ public sealed class BowlerTaxProfileTests
         profile.Differences.ShouldBeEmpty();
         profile.PairHash.ShouldBe(ValidPairHash);
         profile.AttemptsUsed.ShouldBe((short)1);
-        profile.History.ShouldHaveSingleItem().Action.ShouldBe(TaxProfileAction.ReturnedToSoftware);
+        profile.History.Select(entry => entry.Action)
+            .ShouldBe([TaxProfileAction.ManuallyVerified, TaxProfileAction.ReturnedToSoftware]);
     }
 
     [Fact(DisplayName = "A failed bowler the software owns should be returnable")]

@@ -47,7 +47,7 @@ public sealed class AddTinMatchingMigrationTests(AppDbContextFixture fixture) : 
         before.ShouldBe(0);
         columns.Where(c => c != "xmin").ShouldBe(
         [
-            "id", "bowler_id", "owner", "status", "pair_hash", "attempts_used", "last_attempt_at_utc", "request_id",
+            "id", "bowler_id", "owner", "status", "pair_hash", "ssn_hash", "attempts_used", "last_attempt_at_utc", "request_id",
             "submission_id", "record_id", "last_error_code", "verified_at_utc", "verified_by", "verified_by_name",
             "verification_reason",
         ]);
