@@ -269,7 +269,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 2. Add TaxBandits settings and secrets
 - [x] 3. Add the TIN profile domain
 - [x] 4. Add the TIN matching tables
-- [ ] 5. Add the TaxBandits adapter
+- [x] 5. Add the TaxBandits adapter
 - [ ] 6. Add the TaxBandits sandbox checkout
 - [ ] 7. Test the TaxBandits adapter against WireMock
 - [ ] 8. Check the TaxBandits connection after each start

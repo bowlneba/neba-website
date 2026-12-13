@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Encryption;
+using Neba.Api.Features.TaxReporting;
 using Neba.Api.Geography;
 using Neba.TestFactory.Attributes;
 
@@ -45,6 +46,21 @@ public sealed class InfrastructureConfigurationTests
         // Assert
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IAddressGeocoder));
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(IAddressMatchProtector));
+    }
+
+    [Fact(DisplayName = "AddInfrastructure should register the TIN matcher")]
+    public void AddInfrastructure_ShouldRegisterTheTinMatcher_WhenCalled()
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration.Sources.Clear();
+        builder.Services.AddDomain().AddApplication();
+
+        // Act
+        builder.AddInfrastructure();
+
+        // Assert
+        builder.Services.ShouldContain(sd => sd.ServiceType == typeof(ITinMatcher));
     }
 
     [Theory(DisplayName = "Only the vaults with a connection string should load")]
