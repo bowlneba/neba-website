@@ -14,6 +14,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Security;
+using Neba.Api.Features.TaxReporting.CheckAllUnverifiedTins;
+using Neba.Api.Features.TaxReporting.CheckTin;
 using Neba.Api.Features.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Features.TaxReporting.GetTaxProfile;
 using Neba.Api.Features.TaxReporting.GetTaxProfileCounts;
@@ -92,6 +94,15 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         differences.Setup(h => h.HandleAsync(It.IsAny<ListTinDifferencesQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
+        var check = new Mock<Neba.Api.Messaging.ICommandHandler<CheckTinCommand, TinCheckDto>>(MockBehavior.Strict);
+        check.Setup(h => h.HandleAsync(It.IsAny<CheckTinCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ErrorOr<TinCheckDto>)TinCheckDtoFactory.Create());
+        var checkAll = new Mock<Neba.Api.Messaging.ICommandHandler<CheckAllUnverifiedTinsCommand, int>>(MockBehavior.Strict);
+        checkAll.Setup(h => h.HandleAsync(It.IsAny<CheckAllUnverifiedTinsCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ErrorOr<int>)1);
+
+        builder.Services.AddSingleton(check.Object);
+        builder.Services.AddSingleton(checkAll.Object);
         builder.Services.AddSingleton(profile.Object);
         builder.Services.AddSingleton(profileCounts.Object);
         builder.Services.AddSingleton(differences.Object);
@@ -106,7 +117,8 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         [
             typeof(ListTaxYearsEndpoint), typeof(GetTaxYearEndpoint), typeof(ListYearlyEarningsEndpoint),
             typeof(GetYearlyEarningsCountsEndpoint), typeof(GetBowlerYearlyEarningsEndpoint), typeof(GetTaxYearReadinessEndpoint),
-            typeof(GetTaxProfileEndpoint), typeof(GetTaxProfileCountsEndpoint), typeof(ListTinDifferencesEndpoint)
+            typeof(GetTaxProfileEndpoint), typeof(GetTaxProfileCountsEndpoint), typeof(ListTinDifferencesEndpoint),
+            typeof(CheckTinEndpoint), typeof(CheckAllUnverifiedTinsEndpoint)
         ];
 
         builder.Services
@@ -221,5 +233,38 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
+
+    private async Task<HttpResponseMessage> PostAsync(string path, string? accessToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+
+        if (accessToken is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        return await _client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(DisplayName = "Sending a TIN check should need a token and Tax.VerifyTin")]
+    [InlineData($"/tax-profiles/{BowlerId}/tin-checks", HttpStatusCode.OK, TestDisplayName = "One bowler")]
+    [InlineData("/tax-years/2026/tin-checks", HttpStatusCode.Accepted, TestDisplayName = "Check all")]
+    public async Task Post_ShouldNeedVerifyTin(string path, HttpStatusCode success)
+    {
+        // Arrange
+        var viewer = TestAccessTokenFactory.Create(permissions: [Permissions.ViewTaxReadiness]);
+        var verifier = TestAccessTokenFactory.Create(permissions: [Permissions.VerifyTin]);
+
+        // Act
+        using var anonymous = await PostAsync(path, accessToken: null);
+        using var refused = await PostAsync(path, viewer);
+        using var allowed = await PostAsync(path, verifier);
+
+        // Assert
+        anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        allowed.StatusCode.ShouldBe(success);
+        allowed.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
     }
 }

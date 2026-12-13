@@ -1,0 +1,4 @@
+﻿{
+  Status: failed,
+  TriesLeft: 1
+}

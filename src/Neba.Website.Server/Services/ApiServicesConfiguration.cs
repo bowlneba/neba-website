@@ -168,7 +168,8 @@ internal static class ApiServicesConfiguration
             });
             services.RegisterApiEndpoint<IMembershipsApi>();
             services.RegisterApiEndpoint<ISeriesApi>();
-            services.RegisterApiEndpoint<ITaxReportingApi>();
+            // A resend of a TIN check can spend a second try.
+            services.RegisterApiEndpoint<ITaxReportingApi>(resilience: DisableUnsafeRetries);
             services.RegisterApiEndpoint<ISecurityApi>(resilience: options =>
             {
                 // Turning two-factor sign-in on or off and making new codes call Key Vault and send email before they

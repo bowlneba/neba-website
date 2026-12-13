@@ -78,6 +78,8 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
             "GetYearlyEarningsCounts" => await Api.GetYearlyEarningsCountsAsync(Year, ct),
             "GetBowlerYearlyEarnings" => await Api.GetBowlerYearlyEarningsAsync(Year, BowlerId, ct),
             "GetTaxYearReadiness" => await Api.GetTaxYearReadinessAsync(Year, ct),
+            "CheckTin" => await Api.CheckTinAsync(BowlerId, ct),
+            "CheckAllUnverifiedTins" => await Api.CheckAllUnverifiedTinsAsync(Year, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(call), call, "Unknown call.")
         };
     }
@@ -100,6 +102,22 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
         // Assert
         response.IsSuccessStatusCode.ShouldBeFalse();
         _network.Requests.Count.ShouldBe(4);
+    }
+
+    [Theory(DisplayName = "A failed TIN check should be sent once, so it cannot spend a second try")]
+    [InlineData("CheckTin", TestDisplayName = "One bowler")]
+    [InlineData("CheckAllUnverifiedTins", TestDisplayName = "Check all")]
+    public async Task UnsafeCall_ShouldBeSentOnce(string call)
+    {
+        // Arrange
+        _network.Respond(HttpStatusCode.ServiceUnavailable, "application/problem+json", "{}");
+
+        // Act
+        using var response = await CallAsync(call);
+
+        // Assert
+        response.IsSuccessStatusCode.ShouldBeFalse();
+        _network.Requests.ShouldHaveSingleItem();
     }
 
     [Theory(DisplayName = "Each tax call should reach its own address under /tax-years")]

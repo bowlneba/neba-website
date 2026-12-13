@@ -1,3 +1,5 @@
+using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
+using Neba.Api.Contracts.TaxReporting.CheckTin;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfileCounts;
@@ -57,4 +59,12 @@ public interface ITaxReportingApi
     /// <summary>Counts for the portal Home.</summary>
     [Get("/tax-profiles/counts")]
     Task<IApiResponse<TaxProfileCountsResponse>> GetTaxProfileCountsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Sends one bowler's name and SSN to be checked. Requires Tax.VerifyTin.</summary>
+    [Post("/tax-profiles/{bowlerId}/tin-checks")]
+    Task<IApiResponse<TinCheckResponse>> CheckTinAsync(string bowlerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Queues a check for every unverified reportable bowler of a year. Requires Tax.VerifyTin.</summary>
+    [Post("/tax-years/{year}/tin-checks")]
+    Task<IApiResponse<CheckAllUnverifiedTinsResponse>> CheckAllUnverifiedTinsAsync(int year, CancellationToken cancellationToken = default);
 }
