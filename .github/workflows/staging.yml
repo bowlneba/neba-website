@@ -108,6 +108,14 @@ jobs:
           LEGACY_SSN_PASSPHRASE: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
         run: .github/scripts/check-ssn-passphrase.sh
 
+      - name: Check the TaxBandits secrets
+        env:
+          TAXBANDITS_CLIENT_ID: ${{ secrets.TAXBANDITS_CLIENT_ID }}
+          TAXBANDITS_CLIENT_SECRET: ${{ secrets.TAXBANDITS_CLIENT_SECRET }}
+          TAXBANDITS_USER_TOKEN: ${{ secrets.TAXBANDITS_USER_TOKEN }}
+          TAXBANDITS_REFERENCE_ID: ${{ secrets.TAXBANDITS_REFERENCE_ID }}
+        run: .github/scripts/check-taxbandits-secrets.sh
+
       # Same read-only check as production runs before it deploys. A new staging environment has
       # nothing yet, so creating Postgres and storage is allowed here (ALLOW_CREATE).
       - name: What-if guard

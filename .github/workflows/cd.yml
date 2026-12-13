@@ -69,6 +69,14 @@ jobs:
           LEGACY_SSN_PASSPHRASE: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
         run: .github/scripts/check-ssn-passphrase.sh
 
+      - name: Check the TaxBandits secrets
+        env:
+          TAXBANDITS_CLIENT_ID: ${{ secrets.TAXBANDITS_CLIENT_ID }}
+          TAXBANDITS_CLIENT_SECRET: ${{ secrets.TAXBANDITS_CLIENT_SECRET }}
+          TAXBANDITS_USER_TOKEN: ${{ secrets.TAXBANDITS_USER_TOKEN }}
+          TAXBANDITS_REFERENCE_ID: ${{ secrets.TAXBANDITS_REFERENCE_ID }}
+        run: .github/scripts/check-taxbandits-secrets.sh
+
       # Stops the deploy if it would create or delete the database or storage account (a wrong
       # resource group or a renamed resource would do that). Reads Azure only.
       - name: What-if guard
