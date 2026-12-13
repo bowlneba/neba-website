@@ -1,3 +1,5 @@
+using System.Transactions;
+
 using Hangfire;
 using Hangfire.Common;
 using Hangfire.InMemory;
@@ -82,6 +84,31 @@ public sealed class HangfireConsoleLoggerProviderTests
             // to assert on the written line's content, so absence of a throw is the strongest
             // available signal that the bridge invoked WriteLine correctly against a real context.
             Should.NotThrow(() => logger.Log(LogLevel.Information, new EventId(0), "Pong: GET /health returned 200", null, (s, _) => s));
+        }
+        finally
+        {
+            AmbientJobConsole.Clear();
+        }
+    }
+
+    [Fact(DisplayName = "IsEnabled should return false inside a transaction, where a console write would join it")]
+    public void IsEnabled_ShouldReturnFalse_InsideATransaction()
+    {
+        // Arrange
+        using var scope = new TestPerformContextScope();
+        AmbientJobConsole.Set(scope.Context);
+        using var provider = new HangfireConsoleLoggerProvider();
+        var logger = provider.CreateLogger("Npgsql.Command");
+
+        try
+        {
+            using var transaction = new TransactionScope();
+
+            // Act
+            var enabled = logger.IsEnabled(LogLevel.Information);
+
+            // Assert
+            enabled.ShouldBeFalse();
         }
         finally
         {
