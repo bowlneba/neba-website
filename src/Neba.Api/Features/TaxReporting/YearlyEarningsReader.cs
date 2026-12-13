@@ -82,6 +82,15 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             totalItems);
     }
 
+    /// <summary>Every bowler at or over the threshold and not left out.</summary>
+    public async Task<IReadOnlyList<TaxFormAmount>> ListAtOrOverAsync(
+        int year, ReportingThreshold? threshold, CancellationToken cancellationToken)
+    {
+        var states = await Matching(Classify(year, threshold), YearlyEarningsFilter.AtOrOver).ToListAsync(cancellationToken);
+
+        return [.. states.Select(state => new TaxFormAmount(state.BowlerId, state.Name, state.Total, state.HasSsnOnFile))];
+    }
+
     /// <summary>One command. YearlyEarningsOverview.None when nobody earned.</summary>
     public async Task<YearlyEarningsOverview> SummarizeAsync(
         int year, ReportingThreshold? threshold, CancellationToken cancellationToken)

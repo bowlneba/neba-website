@@ -287,7 +287,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 10. Keep website-owned names through the Software sync
 - [x] 11. Add the Tax.VerifyTin permission
 - [x] 12. Send TIN checks and poll for results
-- [ ] 13. Check all unverified bowlers over the threshold
+- [x] 13. Check all unverified bowlers over the threshold
 - [ ] 14. Show TIN status through the API
 - [ ] 15. Add the TIN check endpoints
 - [ ] 16. Verify, rename and return bowlers

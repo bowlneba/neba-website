@@ -14,6 +14,8 @@ internal static class TaxReportingFeatureConfiguration
             services.AddScoped<TinProfiles>();
             services.AddScoped<TinDifferenceAlerts>();
             services.AddScoped<TinCheckSubmitter>();
+            services.AddScoped<ITaxFormAmountSource, PrizeAmountSource>();
+            services.AddScoped<TinCheckCandidates>();
             services.AddScoped<YearlyEarningsReader>();
             services.AddScoped<TaxYearReadinessReader>();
 
