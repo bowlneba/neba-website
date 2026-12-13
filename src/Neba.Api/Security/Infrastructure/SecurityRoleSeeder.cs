@@ -57,6 +57,7 @@ internal static class SecurityRoleSeeder
             Permissions.VerifyBowlingCenterAddress,
 
             Permissions.ViewTaxReadiness,
+            Permissions.VerifyTin,
 
             Permissions.ViewMemberships
         ],
@@ -92,6 +93,7 @@ internal static class SecurityRoleSeeder
             Permissions.VerifyBowlingCenterAddress,
 
             Permissions.ViewTaxReadiness,
+            Permissions.VerifyTin,
 
             Permissions.ViewMemberships,
 

@@ -292,6 +292,11 @@ public sealed class Permissions
     /// </summary>
     public static readonly Permissions ViewTaxReadiness = new("Tax.ViewReadiness", "View Tax Readiness");
 
+    /// <summary>
+    /// Permission to check, manually verify, rename and return bowlers for TIN matching. Held by Admin, Webmaster and Manager.
+    /// </summary>
+    public static readonly Permissions VerifyTin = new("Tax.VerifyTin", "Verify TINs");
+
     #endregion
 
     #region Memberships
