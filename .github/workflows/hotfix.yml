@@ -272,6 +272,10 @@ jobs:
           Parameters__legacySsnPassphrase: ${{ secrets.LEGACY_SSN_PASSPHRASE }}
           Parameters__legacyWriteUsername: ${{ secrets.LEGACY_DB_WEBSITE_USERNAME }}
           Parameters__legacyWritePassword: ${{ secrets.LEGACY_DB_WEBSITE_PASSWORD }}
+          Parameters__taxBanditsClientId: ${{ secrets.TAXBANDITS_CLIENT_ID }}
+          Parameters__taxBanditsClientSecret: ${{ secrets.TAXBANDITS_CLIENT_SECRET }}
+          Parameters__taxBanditsUserToken: ${{ secrets.TAXBANDITS_USER_TOKEN }}
+          Parameters__taxBanditsReferenceId: ${{ secrets.TAXBANDITS_REFERENCE_ID }}
         run: |
           set -euo pipefail
           for step in provision-api-containerapp provision-web-containerapp; do

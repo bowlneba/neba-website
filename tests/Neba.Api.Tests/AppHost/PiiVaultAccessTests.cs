@@ -45,11 +45,15 @@ public sealed class PiiVaultAccessTests
         holdingRoles.ShouldBe(["api"]);
     }
 
-    [Theory(DisplayName = "Hash keys and the Software write login should be stored in the PII vault only when publishing")]
+    [Theory(DisplayName = "Hash keys, the Software write login and the TaxBandits keys should be stored in the PII vault only when publishing")]
     [InlineData("Legacy--WriteUsername", TestDisplayName = "User")]
     [InlineData("Legacy--WritePassword", TestDisplayName = "Password")]
     [InlineData("Encryption--Keys--BowlerPii--HashKey", TestDisplayName = "Bowler PII hash key")]
     [InlineData("Encryption--Keys--AuthenticatorSecrets--HashKey", TestDisplayName = "Authenticator secrets hash key")]
+    [InlineData("TaxBandits--ClientId", TestDisplayName = "TaxBandits client id")]
+    [InlineData("TaxBandits--ClientSecret", TestDisplayName = "TaxBandits client secret")]
+    [InlineData("TaxBandits--UserToken", TestDisplayName = "TaxBandits user token")]
+    [InlineData("TaxBandits--ReferenceId", TestDisplayName = "TaxBandits reference id")]
     public async Task AppModel_ShouldStoreTheSecretInThePiiVaultOnly_WhenPublishing(string secretName)
     {
         // Arrange
@@ -104,5 +108,25 @@ public sealed class PiiVaultAccessTests
         keyUri.Name.ShouldBe("keyUriWithVersion");
         builder.Resources.OfType<AzureBicepResource>().Single(r => r.Name == resourceName)
             .Parameters["keyName"].ShouldBe(keyName);
+    }
+
+    [Fact(DisplayName = "The api should be told which TaxBandits host to call when publishing")]
+    public async Task AppModel_ShouldSetTheTaxBanditsEnvironment_WhenPublishing()
+    {
+        // Arrange
+        await using var builder = await BuildPublishModelAsync();
+        var api = builder.Resources.Single(r => r.Name == "api");
+        var variables = new Dictionary<string, object>();
+        var context = new EnvironmentCallbackContext(
+            builder.ExecutionContext, api, variables, TestContext.Current.CancellationToken);
+
+        // Act
+        foreach (var annotation in api.Annotations.OfType<EnvironmentCallbackAnnotation>())
+        {
+            await annotation.Callback(context);
+        }
+
+        // Assert
+        variables["TaxBandits__Environment"].ShouldBeOneOf("Live", "Sandbox");
     }
 }

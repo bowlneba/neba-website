@@ -19,6 +19,7 @@ using Neba.Api.Features.Tournaments;
 using Neba.Api.Legacy;
 using Neba.Api.RateLimiting;
 using Neba.Api.Storage;
+using Neba.Api.TaxBandits;
 using Neba.Api.Telemetry.Tracing;
 
 namespace Neba.Api;
@@ -55,6 +56,7 @@ public static class InfrastructureConfiguration
                 .AddStorage()
                 .AddEmail()
                 .AddDiscord()
+                .AddTaxBandits()
                 .AddRedaction();
 
             builder.Services.AddCaching();

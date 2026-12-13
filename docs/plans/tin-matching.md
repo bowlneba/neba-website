@@ -266,7 +266,7 @@ Before the PR, run the full unit and integration suites once.
 ### Progress
 
 - [x] 1. Add the TIN matching plan and sunset checklist
-- [ ] 2. Add TaxBandits settings and secrets
+- [x] 2. Add TaxBandits settings and secrets
 - [ ] 3. Add the TIN profile domain
 - [ ] 4. Add the TIN matching tables
 - [ ] 5. Add the TaxBandits adapter
