@@ -8,12 +8,17 @@ namespace Neba.Api.Features.TaxReporting.ListTinDifferences;
 internal sealed class ListTinDifferencesQueryHandler(AppDbContext db, SsnOnFile ssnOnFile)
     : IQueryHandler<ListTinDifferencesQuery, IReadOnlyCollection<TinDifferenceDto>>
 {
+    // Far above the bowlers who can differ at once: only those the website owns can.
+    internal const int MaxRows = 500;
+
     public async Task<IReadOnlyCollection<TinDifferenceDto>> HandleAsync(
         ListTinDifferencesQuery query, CancellationToken cancellationToken)
     {
         var profiles = await db.BowlerTaxProfiles.AsNoTracking()
             .Include(profile => profile.Differences)
             .Where(profile => profile.Differences.Any())
+            .OrderBy(profile => profile.BowlerId)
+            .Take(MaxRows)
             .ToListAsync(cancellationToken);
         var ids = profiles.ConvertAll(profile => profile.BowlerId);
 

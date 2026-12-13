@@ -31,8 +31,8 @@ public sealed class BowlerTaxProfileTests
     private static ErrorOr<Success> ChangeLegalName(BowlerTaxProfile profile, TinFingerprint changed)
         => profile.ChangeLegalName(changed, ValidReason, ValidActorId, ValidActorName, ValidAt);
 
-    private static ErrorOr<Success> ReturnToSoftware(BowlerTaxProfile profile)
-        => profile.ReturnToSoftware(ValidReason, ValidActorId, ValidActorName, ValidAt);
+    private static ErrorOr<Success> ReturnToSoftware(BowlerTaxProfile profile, int? softwareRecordId = 42)
+        => profile.ReturnToSoftware(softwareRecordId, ValidReason, ValidActorId, ValidActorName, ValidAt);
 
     [Fact(DisplayName = "A new profile should be software owned and unverified with three tries")]
     public void Create_ShouldBeSoftwareOwnedUnverifiedWithThreeTries()
@@ -541,6 +541,20 @@ public sealed class BowlerTaxProfileTests
         // Assert
         whilePending.FirstError.ShouldBe(TinProfileErrors.CheckPending);
         nothing.FirstError.ShouldBe(TinProfileErrors.NotReturnable);
+    }
+
+    [Fact(DisplayName = "A bowler with no Software record should not be returnable")]
+    public void ReturnToSoftware_ShouldRefuse_WhenNoSoftwareRecord()
+    {
+        // Arrange
+        var profile = CreateFailed();
+
+        // Act
+        var result = ReturnToSoftware(profile, softwareRecordId: null);
+
+        // Assert
+        result.FirstError.ShouldBe(TinProfileErrors.NoSoftwareRecord);
+        profile.Status.ShouldBe(TinStatus.Failed);
     }
 
     [Fact(DisplayName = "A repeated difference should change nothing and keep the first-seen time")]

@@ -23,7 +23,8 @@ internal sealed class ChangeLegalNameCommandHandler(
     ICurrentUserService currentUser,
     IFusionCache cache,
     ISoftwareBowlerRefresh refresh,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<ChangeLegalNameCommandHandler> logger)
     : ICommandHandler<ChangeLegalNameCommand, Updated>
 {
     public async Task<ErrorOr<Updated>> HandleAsync(ChangeLegalNameCommand command, CancellationToken cancellationToken)
@@ -97,7 +98,10 @@ internal sealed class ChangeLegalNameCommandHandler(
             return saved.Errors;
         }
 
-        await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: cancellationToken);
+        logger.LogLegalNameChanged(command.BowlerId);
+
+        // Saved already, so a dropped request must not leave the old name cached.
+        await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: CancellationToken.None);
 
         // Refreshes the recorded differences now, not at the weekly run.
         if (bowler.LegacyId is { } legacyId)
@@ -107,4 +111,10 @@ internal sealed class ChangeLegalNameCommandHandler(
 
         return Result.Updated;
     }
+}
+internal static partial class ChangeLegalNameLogMessages
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bowler {BowlerId}'s legal name was changed.")]
+    public static partial void LogLegalNameChanged(
+        this ILogger<ChangeLegalNameCommandHandler> logger, BowlerId bowlerId);
 }

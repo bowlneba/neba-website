@@ -1,3 +1,5 @@
+using ErrorOr;
+
 using Neba.Api.Features.Bowlers.Domain;
 
 namespace Neba.Api.Features.TaxReporting.Domain;
@@ -19,8 +21,9 @@ internal sealed class BowlerTaxDifference
 
     public DateTimeOffset? AlertedAtUtc { get; private set; }
 
-    internal static BowlerTaxDifference Create(BowlerId bowlerId, OwnedField field, DateTimeOffset now)
-        => new() { BowlerId = bowlerId, Field = field, FirstSeenAtUtc = now };
+    // The key is the bowler and the field, both typed, so there is nothing here to refuse.
+    internal static ErrorOr<BowlerTaxDifference> Create(BowlerId bowlerId, OwnedField field, DateTimeOffset now)
+        => new BowlerTaxDifference { BowlerId = bowlerId, Field = field, FirstSeenAtUtc = now };
 
     internal void MarkAlerted(DateTimeOffset now) => AlertedAtUtc = now;
 }

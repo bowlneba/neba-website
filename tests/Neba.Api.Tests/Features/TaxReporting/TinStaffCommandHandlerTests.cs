@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.Caching;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers;
@@ -28,8 +31,12 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
 {
     private const int LegacyId = 42;
 
+    private readonly List<EntityState> _bowlerStatesAtSave = [];
     private readonly Mock<ISoftwareBowlerRefresh> _refresh = new(MockBehavior.Strict);
     private readonly FusionCache _cache = new(new FusionCacheOptions());
+    private readonly FakeLogger<VerifyTinManuallyCommandHandler> _verifyLogger = new();
+    private readonly FakeLogger<ReturnToSoftwareCommandHandler> _returnLogger = new();
+    private readonly FakeLogger<ChangeLegalNameCommandHandler> _renameLogger = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -118,7 +125,7 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
     {
         await using var db = fixture.CreateDbContext();
 
-        return await new VerifyTinManuallyCommandHandler(db, Profiles(db, busy), User(), TimeProvider.System).HandleAsync(
+        return await new VerifyTinManuallyCommandHandler(db, Profiles(db, busy), User(), TimeProvider.System, _verifyLogger).HandleAsync(
             new VerifyTinManuallyCommand
             {
                 BowlerId = id,
@@ -133,7 +140,7 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
     {
         await using var db = fixture.CreateDbContext();
 
-        return await new ReturnToSoftwareCommandHandler(db, Profiles(db, busy), User(), _refresh.Object, TimeProvider.System)
+        return await new ReturnToSoftwareCommandHandler(db, Profiles(db, busy), User(), _refresh.Object, TimeProvider.System, _returnLogger)
             .HandleAsync(
                 new ReturnToSoftwareCommand
                 {
@@ -146,18 +153,20 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
     }
 
     private async Task<ErrorOr.ErrorOr<ErrorOr.Updated>> RenameAsync(
-        BowlerId id, uint version, string lastName, bool busy = false)
+        BowlerId id, uint version, string lastName, bool busy = false, string? middleName = null)
     {
         await using var db = fixture.CreateDbContext();
         var handler = new ChangeLegalNameCommandHandler(
             db, Profiles(db, busy), new TinSsnReader(db), TestBowlerPii.CreateHasher(), User(), _cache, _refresh.Object,
-            TimeProvider.System);
+            TimeProvider.System, _renameLogger);
+        db.SavingChanges += (_, _) => _bowlerStatesAtSave.AddRange(db.ChangeTracker.Entries<Bowler>().Select(e => e.State));
 
         return await handler.HandleAsync(
             new ChangeLegalNameCommand
             {
                 BowlerId = id,
                 FirstName = " David ",
+                MiddleName = middleName,
                 LastName = lastName,
                 Reason = "Corrected",
                 Version = version,
@@ -183,6 +192,7 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
         profile.Owner.ShouldBe(NameOwner.Website);
         profile.History.ShouldHaveSingleItem().Reason.ShouldBe("Checked the card");
         (await ReadBowlerAsync()).Version.ShouldNotBe(before);
+        _verifyLogger.Collector.GetSnapshot().ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Information);
     }
 
     [Theory(DisplayName = "A verify that cannot be done should be refused and save nothing")]
@@ -240,6 +250,42 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
         profile.Status.ToString().ShouldBe(expectedStatus, StringCompareShould.IgnoreCase);
         profile.Owner.ShouldBe(NameOwner.Website);
         profile.History.ShouldHaveSingleItem().Action.ShouldBe(TaxProfileAction.LegalNameChanged);
+        _renameLogger.Collector.GetSnapshot().ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Information);
+    }
+
+    [Fact(DisplayName = "A rename should drop a blank middle name, clear cached bowlers and mark the bowler for the audit")]
+    public async Task Rename_ShouldTidyNameAndClearCache()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowler = await SeedOwnedAsync();
+        await _cache.SetAsync("bowler-list", "cached", tags: [CacheDescriptors.Bowlers.Tag], token: ct);
+
+        // Act
+        var result = await RenameAsync(bowler.Id, await VersionAsync(), "Doe", middleName: "  ");
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await ReadBowlerAsync()).Name.MiddleName.ShouldBeNull();
+        (await _cache.TryGetAsync<string>("bowler-list", token: ct)).HasValue.ShouldBeFalse();
+
+        // Name is an owned type: the audit event carries the bowler's id only when the bowler itself is Modified.
+        _bowlerStatesAtSave.ShouldBe([EntityState.Modified]);
+    }
+
+    [Fact(DisplayName = "A rename of a bowler with no Software record should queue no refresh")]
+    public async Task Rename_ShouldQueueNothing_WhenNoSoftwareRecord()
+    {
+        // Arrange
+        var bowler = await SeedAsync(
+            b => BowlerTaxProfileFactory.CreateWebsiteOwned(b.Id, Fingerprint(b)), legacyId: null);
+
+        // Act
+        var result = await RenameAsync(bowler.Id, await VersionAsync(), "Doe");
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        _refresh.Invocations.ShouldBeEmpty();
     }
 
     [Theory(DisplayName = "A rename that cannot be done should be refused, save nothing and queue nothing")]
@@ -249,6 +295,7 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
     [InlineData("softwareOwned", "TaxReporting.TinProfile.NotWebsiteOwned", TestDisplayName = "Software owns it")]
     [InlineData("stale", "TaxReporting.TinProfile.ConcurrentChange", TestDisplayName = "Old version")]
     [InlineData("unchanged", "TaxReporting.TinProfile.LegalNameUnchanged", TestDisplayName = "Same name")]
+    [InlineData("noSsn", "TaxReporting.TinProfile.NoSsn", TestDisplayName = "No SSN")]
     public async Task Rename_ShouldRefuse(string refusal, string code)
     {
         // Arrange
@@ -256,6 +303,8 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
         {
             "noProfile" => await SeedAsync(profile: null),
             "softwareOwned" => await SeedFailedAsync(),
+            "noSsn" => await SeedAsync(
+                b => BowlerTaxProfileFactory.CreateWebsiteOwned(b.Id, Fingerprint(b)), withSsn: false),
             _ => await SeedOwnedAsync(),
         };
         var version = refusal == "noProfile" ? 0 : await VersionAsync();
@@ -289,6 +338,7 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
         profile.Status.ShouldBe(TinStatus.Unverified);
         profile.AttemptsUsed.ShouldBe((short)1);
         _refresh.Verify(refresh => refresh.Queue(LegacyId), Times.Once);
+        _returnLogger.Collector.GetSnapshot().ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Information);
     }
 
     [Theory(DisplayName = "A return that cannot be done should be refused and queue nothing")]

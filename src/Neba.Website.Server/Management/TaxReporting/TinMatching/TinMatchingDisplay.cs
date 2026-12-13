@@ -10,7 +10,7 @@ namespace Neba.Website.Server.Management.TaxReporting.TinMatching;
 /// <summary>Text for TIN matching. An unknown status or field falls back to the raw value.</summary>
 internal static class TinMatchingDisplay
 {
-    public const int MaxTries = 3;
+    public const int MaxTries = TinTries.Max;
 
     public static string StatusLabel(string status)
         => status switch

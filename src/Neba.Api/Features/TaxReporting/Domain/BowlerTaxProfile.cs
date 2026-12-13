@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using ErrorOr;
 
 using Neba.Api.Contracts.Compliance;
+using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Domain;
 using Neba.Api.Features.Bowlers.Domain;
 
@@ -15,7 +16,7 @@ namespace Neba.Api.Features.TaxReporting.Domain;
 internal sealed class BowlerTaxProfile
     : AggregateRoot
 {
-    public const int MaxTries = 3;
+    public const int MaxTries = TinTries.Max;
 
     public const string SystemActorId = "tin-matching";
 
@@ -281,8 +282,14 @@ internal sealed class BowlerTaxProfile
         return Result.Success;
     }
 
-    public ErrorOr<Success> ReturnToSoftware(string reason, string actorId, string actorName, DateTimeOffset now)
+    public ErrorOr<Success> ReturnToSoftware(
+        int? softwareRecordId, string reason, string actorId, string actorName, DateTimeOffset now)
     {
+        if (softwareRecordId is null)
+        {
+            return TinProfileErrors.NoSoftwareRecord;
+        }
+
         if (Status == TinStatus.Pending)
         {
             return TinProfileErrors.CheckPending;
@@ -321,7 +328,7 @@ internal sealed class BowlerTaxProfile
             return false;
         }
 
-        _differences.Add(BowlerTaxDifference.Create(BowlerId, field, now));
+        _differences.Add(BowlerTaxDifference.Create(BowlerId, field, now).Value);
 
         return true;
     }

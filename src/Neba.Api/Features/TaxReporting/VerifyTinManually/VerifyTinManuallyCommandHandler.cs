@@ -3,6 +3,7 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Database;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Identity;
 using Neba.Api.Messaging;
@@ -10,7 +11,11 @@ using Neba.Api.Messaging;
 namespace Neba.Api.Features.TaxReporting.VerifyTinManually;
 
 internal sealed class VerifyTinManuallyCommandHandler(
-    AppDbContext db, TinProfiles profiles, ICurrentUserService currentUser, TimeProvider clock)
+    AppDbContext db,
+    TinProfiles profiles,
+    ICurrentUserService currentUser,
+    TimeProvider clock,
+    ILogger<VerifyTinManuallyCommandHandler> logger)
     : ICommandHandler<VerifyTinManuallyCommand, Updated>
 {
     public async Task<ErrorOr<Updated>> HandleAsync(VerifyTinManuallyCommand command, CancellationToken cancellationToken)
@@ -52,6 +57,19 @@ internal sealed class VerifyTinManuallyCommandHandler(
         await profiles.TouchBowlerAsync(command.BowlerId, cancellationToken);
         var saved = await profiles.SaveOrConflictAsync(cancellationToken);
 
-        return saved.IsError ? saved.Errors : Result.Updated;
+        if (saved.IsError)
+        {
+            return saved.Errors;
+        }
+
+        logger.LogTinVerifiedManually(command.BowlerId);
+
+        return Result.Updated;
     }
+}
+internal static partial class VerifyTinManuallyLogMessages
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bowler {BowlerId}'s name and SSN were verified manually.")]
+    public static partial void LogTinVerifiedManually(
+        this ILogger<VerifyTinManuallyCommandHandler> logger, BowlerId bowlerId);
 }
