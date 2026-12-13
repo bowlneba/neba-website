@@ -17,6 +17,7 @@ using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Sponsors.Domain;
 using Neba.Api.Features.Stats.Domain;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Uploads;
 
@@ -80,6 +81,9 @@ internal sealed class AppDbContext(
     public DbSet<SquadScore> SquadScores
         => Set<SquadScore>();
 
+    internal DbSet<BowlerTaxProfile> BowlerTaxProfiles
+        => Set<BowlerTaxProfile>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new BowlingCenterConfiguration());
@@ -115,6 +119,9 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new TournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new SkippedTournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new ReportingThresholdConfiguration());
+        modelBuilder.ApplyConfiguration(new BowlerTaxProfileConfiguration());
+        modelBuilder.ApplyConfiguration(new BowlerTaxHistoryEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new BowlerTaxDifferenceConfiguration());
 
         modelBuilder.ApplyConfiguration(new HistoricalTournamentChampionConfiguration());
         modelBuilder.ApplyConfiguration(new HistoricalTournamentEntryConfiguration());
