@@ -217,3 +217,55 @@ A new small adapter (parallel to `HttpPostAdapter`) wraps the outbound call: bui
 ## Sunset
 
 When the Software is retired, the entire `src/Neba.Api/Legacy/` folder, the API key, and the Software-side adapter all get deleted together — none of this is meant to outlive the migration.
+
+This is the full list of what goes with it. When a feature adds something that only the Software needs, add it here in the same branch.
+
+### Replace first
+
+The website relies on these today, so build its own version before deleting.
+
+- **Creating and editing** bowlers, memberships, tournaments, squad scores and results, which arrive through `/legacy` and the weekly sync.
+- **Season completion:** season stats and the season awards run from jobs in `Legacy/`.
+- **Placement play source:** `LegacyPlacementPlaySource` implements `IPlacementPlaySource`; read the website's own tables instead.
+- **SSN entry:** SSNs reach the website only from the Software. TIN matching (#298) cannot take a new bowler's SSN, and its "No SSN" state tells staff to add it in the Software.
+- **Unresolved skipped results:** settle every row in `skipped_tournament_results` before dropping the table.
+
+### Code
+
+- `src/Neba.Api/Legacy/`, its two calls in `Program.cs` (`AddLegacy`, `MapLegacyGroup`, `MapLegacyHealth`) and two in `InfrastructureConfiguration.cs` (`UseLegacyWeeklySync`, `UseLegacySsnBackfillJobs`).
+- **Recurring jobs:** call `RemoveRecurring` for `legacy-weekly-sync`, `legacy-ssn-backfill-dry-run` and `legacy-ssn-backfill`, and delete those calls once every environment has deployed them (CLAUDE.md, Hangfire PostgreSql).
+- **Address write-back:** `ISoftwareAddressWriteBack`, `SoftwareAddressStatus`, the "send again" endpoint and the "Not sent to the management software" filter, counts and marks.
+- **Legacy factories and ids:** `BowlerMembership.CreateFromLegacy`, `Bowler.AddLegacyMembership`, `MembershipType.FromLegacyId`, the `LegacyId` errors, `BowlerSsnStore.FindLegacyIdsWithoutSsnAsync`, and `legacyId` parameters on `Tournament` and `Squad`.
+- **Skipped results:** `SkippedTournamentResult` and its readiness checks, contracts and Earnings page text.
+- **Tests:** `tests/Neba.Api.Tests/Legacy/`, `tests/Neba.TestFactory/Legacy/`, and the e2e mock data for anything above.
+
+### TIN matching (#298)
+
+- `bowler_tax_differences`, `BowlerTaxDifference`, `OwnedField`, the difference comparer and its alert, the "Differs from Software" filter and mark, `GetTaxProfileCounts` and the portal Home count.
+- Name ownership, since the website then owns every name: `bowler_tax_profiles.owner`, `NameOwner`, the `ReturnToSoftware` endpoint and button, `ISoftwareBowlerRefresh`, and the "Software" wording on the bowler tax record.
+- Keep the history table, including past "returned to Software" rows and the value that reads them.
+
+### Wording and names
+
+Remove every mention of the Software that is left: page text, toasts, error messages, Discord alerts, help pages, API summaries, contract fields (`HasSoftwareRecord`, `DiffersFromSoftware`) and class names. Today the text is mostly on the address pages and the bowler tax record. Find it with `grep -rniE "the software|management software|software" src docs/help`.
+
+Open question for that time: the bowler tax record shows "Name comes from". With no Software, that fact may have nothing left to say. Decide then whether to drop it or reword it.
+
+### Database (one migration, after the code stops reading them)
+
+- `legacy_id` on bowlers, bowler memberships, bowling centers, tournaments and squads.
+- `bowlers.legacy_address_text`, `software_address_status`, `software_address_status_at_utc`, `software_previous_address_text`.
+- `app.skipped_tournament_results` (holds `legacy_bowler_id` and `software_prize_money`).
+- `app.bowler_tax_differences` and `bowler_tax_profiles.owner`.
+
+### Settings and deploy
+
+- Secrets `Legacy--ApiKey`, `Legacy--ConnectionString`, `Legacy--SsnPassphrase`, `Legacy--WriteUsername`, `Legacy--WritePassword`: remove from `AppHost.cs`, from `cd.yml`, `staging.yml` and `hotfix.yml`, from GitHub secrets, from Key Vault and from developer user secrets.
+- `.github/scripts/check-ssn-passphrase.sh` and its test, with the steps that run them (find with `grep -rn check-ssn-passphrase .github/workflows`).
+- The website's login on the Software's database.
+
+### Docs
+
+- `docs/ubiquitous-language.md`: entries marked "Removed at Software sunset" or "Temporary", and the Software wording in the TIN matching terms.
+- `docs/help/`: pages that mention the Software (today `series-advancement.md`, `membership-dashboard.md`, `verify-bowler-address.md`, `verify-bowling-center-address.md` and TIN matching's page).
+- `CLAUDE.md` and `docs/learnings/`: rules about `/legacy` and the Software.

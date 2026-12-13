@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowler tax record - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../../../design/management-portal/portal.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<div id="page">
+  <p class="small" style="margin-bottom:8px"><a href="earnings-option-2.html">Back to 1099 Earnings</a></p>
+  <div class="head"><div><h1 id="name">Kowalski, Jim Jr.</h1><p>Name and SSN check</p></div><div class="actions"><button class="help" type="button" aria-label="Help">?</button></div></div>
+  <div id="banner"></div>
+  <div class="grid g21">
+    <div class="grid" id="work" style="align-content:start"></div>
+    <aside class="sheet pad"><h2>Facts</h2><dl class="facts" id="facts"></dl></aside>
+  </div>
+</div>
+<script src="mockup.js"></script>
+<script>
+  const states = {
+    failed:  { st: 'failed', owner: 'Software', used: 2 },
+    notries: { st: 'failed', owner: 'Software', used: 3 },
+    unverified: { st: 'unverified', owner: 'Software', used: 0 },
+    owned:   { st: 'unverified', owner: 'Website', used: 0 },
+    pending: { st: 'pending', owner: 'Software', used: 1 },
+    verified: { st: 'verified', owner: 'Website', used: 1, by: 'TaxBandits', differs: true },
+    manual:  { st: 'manuallyVerified', owner: 'Website', used: 3, by: 'pat@bowlneba.com', why: 'Checked against a signed W-9.' },
+    nossn:   { st: 'noSsn', owner: 'Software', used: 0 },
+  };
+  let s = { ...states.failed }, can = true, form = null;
+  const frames = u => `<span class="frames" aria-hidden="true">${[1, 2, 3].map(i => `<i>${i <= u ? 'X' : ''}</i>`).join('')}</span>`;
+  const btn = (id, text, pri, off) => `<button class="btn${pri ? ' pri' : ''}" type="button" data-do="${id}"${off ? ' aria-disabled="true"' : ''}>${text}</button>`;
+  // [button, what it does]
+  const acts = () => ({
+    check: [s.st === 'failed' ? 'Check again' : 'Check with the IRS', 'Sends the name and SSN to TaxBandits. Uses one try.'],
+    verify: ['Mark as verified', 'You checked the name and SSN yourself, for example against a signed W-9. Nothing is sent. The Software can no longer overwrite them.'],
+    rename: ['Change legal name', "Use the name on the bowler's Social Security card. The new name needs a new check."],
+    return: s.owner === 'Website'
+      ? ["Use the Software's record", "Replaces the website's name and SSN with the Software's. The bowler goes back to Unverified. Used tries still count."]
+      : ['Fetch from Software again', 'Fixed the name or SSN in the Software? This brings it over now. Used tries still count.'],
+  });
+  function actions() {
+    if (!can || s.st === 'pending' || s.st === 'noSsn') return '';
+    const ids = [];
+    if (s.st === 'unverified' || s.st === 'failed') ids.push('check');
+    if (s.owner === 'Website') ids.push('rename', 'return');
+    else if (s.st === 'failed') ids.push('verify', 'return');
+    const all = acts(), out = id => id === 'check' && s.used >= 3;
+    const rows = ids.map(id => `<div>${btn(id, all[id][0], id === 'check', out(id))}<p>${out(id) ? '<span class="why">No tries left. You can try again Dec 15 at 2:10 PM.</span>' : all[id][1]}</p></div>`).join('');
+    return `<section class="sheet pad"><h2>What you can do</h2><div class="todo">${rows}</div></section>`;
+  }
+  const titles = () => Object.fromEntries(Object.entries(acts()).map(([k, v]) => [k, v[0]]));
+  function formHtml() {
+    if (!form) return '';
+    const names = form === 'rename' ? '<div class="two"><label>First name (required)<input value="Jim"></label><label>Middle name<input></label></div><div class="two"><label>Last name (required)<input value="Kowalski"></label><label>Suffix<select><option>Jr.</option><option></option><option>Sr.</option><option>III</option></select></label></div>' : '';
+    return `<section class="sheet pad"><h2>${titles()[form]}</h2><p class="muted small">${acts()[form][1]}</p><div class="form">${names}<label>Reason (required)<textarea id="reason" rows="3" maxlength="500"></textarea></label><span class="err" id="err"></span><div class="row">${btn('save', titles()[form], true)}${btn('cancel', 'Cancel')}</div></div></section>`;
+  }
+  function draw() {
+    document.getElementById('banner').innerHTML = s.st === 'pending' ? '<p class="note-bar">Waiting for TaxBandits. Results can take hours. This page updates by itself.</p>'
+      : s.st === 'noSsn' ? '<p class="note-bar">No SSN is on file. Add it in the Software.</p>' : '';
+    let w = form ? formHtml() : '';
+    if (s.st === 'failed') w += '<section class="sheet pad"><h2>Common causes</h2><ul style="margin:8px 0 0;padding-left:20px"><li>The name differs from the Social Security card (nickname, maiden or married name, hyphen or second last name).</li><li>The SSN was typed wrong in the Software.</li><li>The name changed recently and Social Security does not have it yet.</li></ul></section>';
+    if (!form) w += actions();
+    if (s.differs) w += '<section class="sheet pad"><h2>Differs from the Software</h2><p style="margin-top:6px"><b>Last name</b></p><p class="muted small">Fix the value in the Software, or return the bowler to it. The Software\'s value is not shown here.</p></section>';
+    w += '<section class="sheet pad"><h2>History</h2>' + (s.st === 'manuallyVerified' ? '<ul class="list"><li class="row">Verified manually by pat@bowlneba.com<span class="push small muted">Dec 9, 2026</span><span class="small muted" style="width:100%">Checked against a signed W-9.</span></li><li class="row">Legal name changed by pat@bowlneba.com<span class="push small muted">Dec 2, 2026</span><span class="small muted" style="width:100%">Card shows the married name.</span></li></ul>' : '<p class="muted small" style="margin-top:6px">No one has verified, renamed or returned this bowler.</p>') + '</section>';
+    document.getElementById('work').innerHTML = w;
+    document.getElementById('facts').innerHTML = `<dt>Status</dt><dd><span class="pill ${labels[s.st][1]}">${labels[s.st][0]}</span></dd><dt>Tries used</dt><dd>${frames(s.used)}${3 - s.used} left</dd><dt>Name comes from</dt><dd>The ${s.owner === 'Website' ? 'website' : 'Software'}</dd><dt>SSN</dt><dd>${s.st === 'noSsn' ? 'None' : 'On file'}</dd>` + (s.by ? `<dt>Verified by</dt><dd>${s.by}</dd><dt>Verified</dt><dd>Dec 9, 2026</dd>` : '') + (s.why ? `<dt>Why</dt><dd>${s.why}</dd>` : '');
+  }
+  function twoFactor(done) {
+    const d = document.createElement('dialog');
+    d.innerHTML = '<h2>Enter your code</h2><p>This action needs a two-factor code from the last 15 minutes.</p><div class="form"><label>6-digit code<input inputmode="numeric" maxlength="6" value="123456"></label></div><div class="row"><button class="btn" value="no">Cancel</button><button class="btn pri" value="yes">Continue</button></div>';
+    document.body.append(d); d.showModal();
+    d.addEventListener('click', e => { const v = e.target.value; if (e.target.tagName !== 'BUTTON') return; d.close(); d.remove(); if (v === 'yes') done(); });
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-do]'); if (!t || t.getAttribute('aria-disabled') === 'true') return;
+    const a = t.dataset.do;
+    if (a === 'check') { s = { ...s, st: 'pending', used: s.used + 1 }; form = null; draw(); say('Sent to TaxBandits. No answer yet.');
+      setTimeout(() => { if (s.st !== 'pending') return; s = { ...s, st: 'verified', owner: 'Website', by: 'TaxBandits' }; draw(); say('TaxBandits matched the name and SSN. Verified.'); }, 5000); }
+    else if (a === 'cancel') { form = null; draw(); }
+    else if (a === 'save') {
+      if (!document.getElementById('reason').value.trim()) { document.getElementById('err').textContent = 'A reason is required.'; return; }
+      twoFactor(() => { const done = form; form = null;
+        if (done === 'verify') s = { ...s, st: 'manuallyVerified', owner: 'Website', by: 'you@bowlneba.com' };
+        if (done === 'rename') s = { ...s, st: 'unverified', used: 0, by: null, why: null };
+        if (done === 'return') s = { st: 'unverified', owner: 'Software', used: s.used };
+        draw(); say(done === 'rename' ? 'Name changed. Check the new name.' : done === 'return' ? 'The website is fetching the Software\'s record.' : 'Marked as verified.'); });
+    }
+    else { form = a; draw(); }
+  });
+  reviewer([
+    { key: 'state', label: 'Status', options: [['failed', 'Failed'], ['notries', 'Failed, no tries'], ['unverified', 'Unverified'], ['owned', 'Unverified, website owns'], ['pending', 'Pending'], ['verified', 'Verified, differs'], ['manual', 'Manually verified'], ['nossn', 'No SSN']], set: v => { s = { ...states[v] }; form = null; draw(); } },
+    { key: 'who', label: 'Signed in', options: [['act', 'Can check'], ['view', 'Can view only']], set: v => { can = v === 'act'; form = null; draw(); } },
+  ]);
+  draw();
+</script>
+</body></html>
