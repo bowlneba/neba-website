@@ -15,7 +15,10 @@ No screen shows any part of an SSN.
 
 ## Open a record
 
-Open **1099 Earnings** and click a bowler's name. For someone not on the list, use **Find a bowler by name**.
+1. Open **1099 Earnings**.
+2. Click a bowler's name. For someone not on the list, use **Find a bowler by name**.
+
+![A tax record with a failed check](images/tin-matching/record.png)
 
 ## Statuses
 
@@ -32,11 +35,20 @@ A bowler whose name comes from the website, and who is not Pending, can also hav
 
 ## Check one bowler
 
-Click **Check with the IRS** or **Check again**. Each check uses one try. Results can take hours.
+1. Open the bowler's record.
+2. Click **Check with the IRS** or **Check again**.
+
+Each check uses one try. Results can take hours.
 
 ## Check all
 
-Above the earnings list, click **Check {n} bowlers**, then confirm. Only **Unverified** bowlers at or over the year's threshold with an SSN are sent. Bowlers who are waiting, verified, failed or out of tries are skipped: check a failed bowler from their record. If TaxBandits runs out of credit, the run stops and an alert goes to Discord.
+1. Open **1099 Earnings** and pick the year.
+2. Above the earnings list, click **Check {n} bowlers**.
+3. Confirm.
+
+![The box that confirms how many bowlers will be sent](images/tin-matching/check-all.png)
+
+Only **Unverified** bowlers at or over the year's threshold with an SSN are sent. Bowlers who are waiting, verified, failed or out of tries are skipped: check a failed bowler from their record. If TaxBandits runs out of credit, the run stops and an alert goes to Discord.
 
 ## Tries
 
@@ -50,11 +62,33 @@ Common causes:
 - The SSN was typed wrong in the Software.
 - The name changed recently and Social Security does not have it yet.
 
-Fix the cause and check again. If you have checked the name and SSN yourself, for example against a signed W-9, click **Mark as verified** and give a reason. Nothing is sent. The Software can no longer overwrite them.
+Fix the cause and check again.
+
+## Mark as verified
+
+Use this when you have checked the name and SSN yourself, for example against a signed W-9.
+
+1. Open the bowler's record.
+2. Click **Mark as verified**.
+3. Give a reason.
+
+![The reason box](images/tin-matching/mark-as-verified.png)
+
+4. Click **Mark as verified**.
+5. If asked, type the code from your authenticator app.
+
+![The two-factor code box](images/tin-matching/two-factor-code.png)
+
+Nothing is sent. The Software can no longer overwrite the name and SSN.
 
 ## Change a legal name
 
-Click **Change legal name**, type the name on the Social Security card and a reason. The new name needs a new check. A nickname is not part of the legal name.
+1. Open the bowler's record.
+2. Click **Change legal name**.
+3. Type the name on the Social Security card and a reason.
+4. Click **Change legal name**. If asked, type the code from your authenticator app.
+
+The new name needs a new check. A nickname is not part of the legal name.
 
 ## Go back to the Software
 
@@ -65,7 +99,13 @@ Used tries still count.
 
 ## Differences from the Software
 
-Once the website owns a name and SSN, a different value in the Software is not copied. The **Differs from the Software** tab lists those bowlers and fields, for all years. Fix the value in the Software, or return the bowler to it.
+Once the website owns a name and SSN, a different value in the Software is not copied.
+
+1. Open **1099 Earnings**.
+2. Click the **Differs from the Software** tab. It lists those bowlers and fields, for all years.
+3. Fix the value in the Software, or return the bowler to it.
+
+![Two bowlers whose values differ from the Software](images/tin-matching/differences.png)
 
 ## Messages
 
