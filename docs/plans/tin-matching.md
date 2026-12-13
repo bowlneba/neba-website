@@ -295,7 +295,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 18. Add the bowler tax record page
 - [x] 19. Show TIN status on 1099 Earnings
 - [x] 20. Add Check all and the differences tab
-- [ ] 21. Document TIN matching
+- [x] 21. Document TIN matching
 
 ## Phase 1: API
 

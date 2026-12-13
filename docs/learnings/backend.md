@@ -260,9 +260,11 @@ Sign-in, sign-out, a failed password and any token write give a user a new `Conc
 
 ## SSN on file (1099 earnings)
 
-- `BowlerSsn` is read only through `BowlerSsnStore`, with two exceptions. `Features/TaxReporting/TinSsnReader` reads the hash and ciphertext for a TIN check. `Features/TaxReporting/SsnOnFile` selects bowler ids from `bowler_ssns` and nothing else, so a list query never names `ssn_encrypted` or `ssn_hash`. The list answers yes/no (`HasSsnOnFile`); never return the value, its last four digits, its ciphertext or its hash.
+- `BowlerSsn` is read only through `BowlerSsnStore`, with two exceptions. `Features/TaxReporting/TinSsnReader` reads the hash and ciphertext for a TIN check. `Features/TaxReporting/SsnOnFile` selects bowler ids from `bowler_ssns` and nothing else, so a list query never names `ssn_encrypted` or `ssn_hash`. Never return the value, its last four digits, its ciphertext or its hash. Only `BowlerPiiSecrets` takers listed in `SsnSecretAccessTests` may decrypt or hash.
 - `BowlerSsnAccessTests` allows `SsnOnFile`, `BowlerSsnQueryIsolationTests` checks the SQL of every TaxReporting reader, and `SsnExposureTests` lists the response properties whose names contain "Ssn" (a count or the yes/no flag). A new response property with that name needs an entry there on purpose.
-- Tax reporting never caches (no `ICachedQuery`): names beside amounts are private financial data, and every response is `no-store`. #298 (full TIN status) needs the same exception and replaces the yes/no.
+- Tax reporting never caches (no `ICachedQuery`): names beside amounts and TIN statuses are private financial data, and every response is `no-store`.
+- A TIN check is never resent: no retry in `TaxBandits` or in the website's client. A lost reply stays Pending until `RefreshPendingTinChecks` settles it, because a second send can spend a try. TaxBandits counts tries by SSN, so `BowlerTaxProfile` does too.
+- Once the website owns a name and SSN, the Software sync records the differing field names and copies neither (`UpdateBowlerSyncJob`, the SSN import). Every writer of a bowler's name or SSN takes that bowler's TIN lock.
 
 ## .NET 11: `double` to `decimal` conversion keeps full precision
 
