@@ -3073,6 +3073,30 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 
 ---
 
+### Tax History
+
+**Definition**: Who took an action on a bowler's tax record, when and why. Kept for good.
+
+**Rules**:
+
+- Three actions are recorded: **Manually verified**, **Legal name changed** and **Returned to the Software**. A check sent to TaxBandits is not one
+- A reason is required, of up to 500 characters
+- Entries are added and never changed or removed
+
+**In Code**: `BowlerTaxHistoryEntry` (child of `BowlerTaxProfile`), `TaxProfileAction`
+
+---
+
+### TIN Fingerprint
+
+**Definition**: Two one-way hashes that say which legal name and SSN a status belongs to, and which SSN the tries belong to. It lets the website see a change without reading the SSN.
+
+**Rules**: Case, outer spaces and the nickname do not count.
+
+**In Code**: `TinFingerprint`, `TinPairHash`
+
+---
+
 ### Software Difference
 
 **Definition**: A name field or the SSN that differs in the Software for a bowler the website owns. The field is recorded, never the value.

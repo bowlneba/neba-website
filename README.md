@@ -64,6 +64,7 @@ src/
 │   ├── BackgroundJobs/           # Hangfire job definitions
 │   ├── Storage/                  # Azure Blob Storage
 │   ├── Geography/, AzureMaps/    # Address lookup and the Azure Maps client
+│   ├── TaxBandits/               # TaxBandits client for TIN matching
 │   ├── ReferenceData/            # Lists for pickers (states, provinces, phone types)
 │   ├── Encryption/               # Envelope encryption and hashing for sensitive values (ADR-0011)
 │   ├── Security/, Identity/      # Auth, policies, current-user resolution
@@ -129,6 +130,7 @@ src/
 | **Background Jobs** | Hangfire |
 | **Field Encryption** | AES-256-GCM envelope encryption for sensitive values, with RSA keys in a second Key Vault that only the API can reach ([ADR-0011](docs/adr/0011-envelope-encryption-for-sensitive-values.md)) |
 | **Two-Factor Sign-In** | ASP.NET Core Identity authenticator app codes and recovery codes; Net.Codecrete.QrCodeGenerator draws the setup QR code |
+| **TIN Matching** | TaxBandits API (checks a bowler's name and SSN with the IRS) |
 | **Image Processing** | SixLabors ImageSharp (Hall of Fame photo resize; commercial license) |
 | **Caching** | FusionCache |
 | **API Documentation** | Scalar |
@@ -136,7 +138,7 @@ src/
 | **Charts** | Blazor-ApexCharts |
 | **Legacy Bridge** | Dapper + Microsoft.Data.SqlClient (temporary `/legacy` sync bridge to the WinForms app's Azure SQL database, which also writes verified bowler addresses back — see `docs/api/software-backdoor-plan.md`) |
 | **Alerting** | Discord webhooks (`#api-logs` for unattended failures, `#manual-intervention` for data a person must fix) — see [Alerting](docs/architecture/backend.md#alerting) |
-| **Testing** | xUnit, Moq, Shouldly, Bogus, Verify, Testcontainers, Respawn, bUnit, Playwright |
+| **Testing** | xUnit, Moq, Shouldly, Bogus, Verify, Testcontainers, Respawn, bUnit, WireMock.Net, Playwright |
 
 ### Documentation
 
@@ -218,6 +220,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] Bowler and bowling center address verification
   - [x] User management, background jobs and clear cache
   - [x] 1099 earnings by calendar year
+  - [x] TIN matching and name ownership
 
 ### Platform & Operational
 
