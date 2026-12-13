@@ -282,7 +282,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 5. Add the TaxBandits adapter
 - [x] 6. Add the TaxBandits sandbox checkout
 - [x] 7. Test the TaxBandits adapter against WireMock
-- [ ] 8. Check the TaxBandits connection after each start
+- [x] 8. Check the TaxBandits connection after each start
 - [ ] 9. Read and lock tax profiles
 - [ ] 10. Keep website-owned names through the Software sync
 - [ ] 11. Add the Tax.VerifyTin permission

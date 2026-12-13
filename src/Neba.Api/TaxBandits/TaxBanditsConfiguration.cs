@@ -1,6 +1,9 @@
+using Hangfire;
+
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Features.TaxReporting;
 
 namespace Neba.Api.TaxBandits;
@@ -34,6 +37,24 @@ internal static class TaxBanditsConfiguration
             builder.Services.AddScoped<ITinMatcher, TaxBanditsTinMatcher>();
 
             return builder;
+        }
+    }
+
+    extension(WebApplication app)
+    {
+        /// <summary>
+        /// Checks the TaxBandits keys a minute after each start. Also listed in the dashboard, where staff can run it.
+        /// </summary>
+        public void UseTaxBanditsConnectionCheckJob()
+        {
+            using var scope = app.Services.CreateScope();
+            var scheduler = scope.ServiceProvider.GetRequiredService<IBackgroundJobScheduler>();
+            var job = new TaxBanditsConnectionCheckJob();
+
+            scheduler.AddOrUpdateRecurring(TaxBanditsConnectionCheckJob.RecurringJobId, job, Cron.Never());
+
+            // Once across replicas that start together.
+            scheduler.EnqueueOnce(job, TaxBanditsConnectionCheckJob.RecurringJobId, TimeSpan.FromMinutes(1));
         }
     }
 
