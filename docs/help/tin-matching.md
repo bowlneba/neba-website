@@ -32,7 +32,7 @@ A bowler whose name comes from the website, and who is not Pending, can also hav
 
 ## Check one bowler
 
-Click **Check with the IRS** or **Check again**. Each check uses one try. Results can take hours. An open record updates by itself.
+Click **Check with the IRS** or **Check again**. Each check uses one try. Results can take hours.
 
 ## Check all
 
