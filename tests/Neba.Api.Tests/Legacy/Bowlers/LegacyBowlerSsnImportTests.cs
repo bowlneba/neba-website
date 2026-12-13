@@ -3,14 +3,13 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
-using Neba.TestFactory.TaxReporting;
-using Neba.Api.Features.TaxReporting.Domain;
-using Neba.Api.Features.TaxReporting;
-using Neba.Api.BackgroundJobs;
 using Neba.Api.Auditing;
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Tests.Encryption;
 using Neba.Api.Tests.Features.TaxReporting;
@@ -19,6 +18,7 @@ using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Encryption;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Legacy;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Legacy.Bowlers;
 

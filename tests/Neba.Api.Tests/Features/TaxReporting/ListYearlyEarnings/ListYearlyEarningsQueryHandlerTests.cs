@@ -1,9 +1,9 @@
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Features.Tournaments.Domain;
-using Neba.Api.Features.TaxReporting.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;

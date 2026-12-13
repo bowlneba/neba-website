@@ -7,8 +7,8 @@ using FastEndpoints;
 using Microsoft.AspNetCore.Http;
 
 using Neba.Api.Contracts.TaxReporting.ChangeLegalName;
-using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.ChangeLegalName;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Features.TaxReporting.ChangeLegalName;

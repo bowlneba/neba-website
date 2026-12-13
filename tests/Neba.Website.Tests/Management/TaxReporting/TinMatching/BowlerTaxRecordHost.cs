@@ -73,8 +73,16 @@ internal sealed class BowlerTaxRecordHost : IDisposable
     public static TaxProfileResponse Profile(string status, string owner = NameOwnerValues.Software, uint version = 3)
         => TaxProfileResponseFactory.Create() with
         {
-            BowlerId = BowlerId, Status = status, Owner = owner, Version = version, TriesLeft = 2,
-            HasSoftwareRecord = true, Verification = null, History = [], Differences = [], LastErrorCode = null,
+            BowlerId = BowlerId,
+            Status = status,
+            Owner = owner,
+            Version = version,
+            TriesLeft = 2,
+            HasSoftwareRecord = true,
+            Verification = null,
+            History = [],
+            Differences = [],
+            LastErrorCode = null,
         };
 
     /// <summary>The loads return <paramref name="profiles"/> in order, then repeat the last.</summary>

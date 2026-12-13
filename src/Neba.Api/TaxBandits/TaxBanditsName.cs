@@ -14,9 +14,23 @@ internal static class TaxBanditsName
     public const int MaxLength = 40;
     private static readonly FrozenDictionary<char, string> Letters = new Dictionary<char, string>
     {
-        ['Ø'] = "O", ['ø'] = "o", ['Ł'] = "L", ['ł'] = "l", ['Đ'] = "D", ['đ'] = "d", ['Ð'] = "D", ['ð'] = "d",
-        ['Æ'] = "AE", ['æ'] = "ae", ['Œ'] = "OE", ['œ'] = "oe", ['ß'] = "ss", ['Þ'] = "TH", ['þ'] = "th",
-        ['‐'] = "-", ['‑'] = "-",
+        ['Ø'] = "O",
+        ['ø'] = "o",
+        ['Ł'] = "L",
+        ['ł'] = "l",
+        ['Đ'] = "D",
+        ['đ'] = "d",
+        ['Ð'] = "D",
+        ['ð'] = "d",
+        ['Æ'] = "AE",
+        ['æ'] = "ae",
+        ['Œ'] = "OE",
+        ['œ'] = "oe",
+        ['ß'] = "ss",
+        ['Þ'] = "TH",
+        ['þ'] = "th",
+        ['‐'] = "-",
+        ['‑'] = "-",
     }.ToFrozenDictionary();
 
     private const string Dropped = "'’‘ʼ`.";
