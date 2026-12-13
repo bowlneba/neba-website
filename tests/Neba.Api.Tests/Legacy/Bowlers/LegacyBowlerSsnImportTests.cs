@@ -150,6 +150,34 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         (await ReadDifferencesAsync()).ShouldBe([OwnedField.Ssn]);
     }
 
+    [Fact(DisplayName = "ImportAsync should record no difference for a bowler returned before the lock was had")]
+    public async Task ImportAsync_ShouldRecordNothing_WhenReturnedBeforeTheLock()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var id = await SeedBowlerAsync(LegacyId, Digits);
+        await SeedProfileAsync(BowlerTaxProfileFactory.CreateWebsiteOwned(id));
+        var locks = TinTestLocks.Granting();
+        locks.Setup(l => l.TryAcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                await using var other = fixture.CreateDbContext();
+                var profile = await other.BowlerTaxProfiles.SingleAsync(ct);
+                profile.ReturnToSoftware(
+                    LegacyId, "Wrong bowler", BowlerTaxProfileFactory.ValidActorId,
+                    BowlerTaxProfileFactory.ValidActorName, BowlerTaxProfileFactory.ValidAt);
+                await other.SaveChangesAsync(ct);
+                return new MemoryStream();
+            });
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        await CreateImport(db, locks.Object).ImportAsync([Row(LegacyId, OtherDigits)], ct);
+
+        // Assert
+        (await ReadDifferencesAsync()).ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "ImportAsync should fail for a retry when the bowler's lock cannot be had")]
     public async Task ImportAsync_ShouldThrow_WhenLockRefused()
     {

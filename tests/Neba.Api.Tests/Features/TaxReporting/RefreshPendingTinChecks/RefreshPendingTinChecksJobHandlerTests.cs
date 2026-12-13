@@ -127,6 +127,8 @@ public sealed class RefreshPendingTinChecksJobHandlerTests(AppDbContextFixture f
     [Fact(DisplayName = "No waiting check should turn the recurring look off")]
     public async Task ExecuteAsync_ShouldStopWatching_WhenNothingIsWaiting()
     {
+        // Arrange: no profiles.
+
         // Act
         await RunAsync();
 
@@ -177,6 +179,36 @@ public sealed class RefreshPendingTinChecksJobHandlerTests(AppDbContextFixture f
 
         // Assert
         (await ReadProfileAsync()).Status.ShouldBe(TinStatus.Unverified);
+    }
+
+    [Fact(DisplayName = "A pair that changed and was checked again before the lock should not be reset")]
+    public async Task ExecuteAsync_ShouldKeepNewerCheck_WhenPairChangedAgainBeforeTheLock()
+    {
+        // Arrange: the stored pair is stale. While the job waits for the lock, staff rename and verify the bowler.
+        var bowler = await SeedAsync(b => BowlerTaxProfileFactory.CreateFailed(b.Id));
+        var locks = TinTestLocks.Granting();
+        locks.Setup(l => l.TryAcquireAsync(
+                TinProfiles.LockKey(bowler.Id), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string _, TimeSpan _, CancellationToken ct) =>
+            {
+                await using var db = fixture.CreateDbContext();
+                var stored = await db.Bowlers.SingleAsync(ct);
+                stored.ChangeLegalName(NameFactory.Create("David", "Renamed"));
+                db.Entry(stored).State = EntityState.Modified;
+                var profile = await db.BowlerTaxProfiles.SingleAsync(ct);
+                db.Remove(profile);
+                await db.SaveChangesAsync(ct);
+                db.BowlerTaxProfiles.Add(BowlerTaxProfileFactory.CreateWebsiteOwned(stored.Id, Fingerprint(stored)));
+                await db.SaveChangesAsync(ct);
+
+                return Mock.Of<IDisposable>();
+            });
+
+        // Act
+        await RunAsync(locks.Object);
+
+        // Assert
+        (await ReadProfileAsync()).Status.ShouldBe(TinStatus.Verified);
     }
 
     [Fact(DisplayName = "A send under five minutes old should not be looked for")]

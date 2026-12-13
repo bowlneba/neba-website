@@ -13,8 +13,8 @@ using Neba.Api.Features.TaxReporting.Domain;
 namespace Neba.Api.Features.TaxReporting;
 
 /// <summary>
-/// The lock, the load and the pair hash for a bowler's tax profile. Every writer of a profile or an SSN that could
-/// race a verification takes the lock.
+/// The lock, the load and the pair hash for a bowler's tax profile. Staff actions, TIN checks and the SSN import
+/// take the lock. The Software sync jobs rely on row versions instead.
 /// </summary>
 internal sealed class TinProfiles(AppDbContext db, TinSsnReader ssnReader, IHasher<BowlerPii> hasher, IKeyedLockProvider locks)
 {
@@ -56,16 +56,21 @@ internal sealed class TinProfiles(AppDbContext db, TinSsnReader ssnReader, IHash
 
     /// <summary>The stored name and SSN as they are now. Null when the bowler or the SSN is missing.</summary>
     public async Task<TinFingerprint?> ReadFingerprintAsync(BowlerId bowlerId, CancellationToken ct)
-    {
-        var name = await db.Bowlers.AsNoTracking()
-            .Where(bowler => bowler.Id == bowlerId)
-            .Select(bowler => bowler.Name)
-            .SingleOrDefaultAsync(ct);
-        var hashes = await ssnReader.ReadHashesAsync([bowlerId], ct);
+        => (await ReadFingerprintsAsync([bowlerId], ct)).GetValueOrDefault(bowlerId);
 
-        return name is not null && hashes.TryGetValue(bowlerId, out var ssnHash)
-            ? TinPairHash.Compute(hasher, name, ssnHash)
-            : null;
+    /// <summary>As <see cref="ReadFingerprintAsync"/>, in two queries for any number of bowlers.</summary>
+    public async Task<IReadOnlyDictionary<BowlerId, TinFingerprint>> ReadFingerprintsAsync(
+        IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken ct)
+    {
+        var names = await db.Bowlers.AsNoTracking()
+            .Where(bowler => bowlerIds.Contains(bowler.Id))
+            .Select(bowler => new { bowler.Id, bowler.Name })
+            .ToListAsync(ct);
+        var hashes = await ssnReader.ReadHashesAsync(bowlerIds, ct);
+
+        return names
+            .Where(row => hashes.ContainsKey(row.Id))
+            .ToDictionary(row => row.Id, row => TinPairHash.Compute(hasher, row.Name, hashes[row.Id]));
     }
 
     /// <summary>Moves the bowler's row version on the next save, so a sync already in flight fails and retries.</summary>

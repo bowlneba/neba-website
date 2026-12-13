@@ -149,7 +149,7 @@ internal sealed class LegacyBowlerSsnImport(
 
                 if (owned && mode == ImportMode.Write)
                 {
-                    await SetSsnDifferenceAsync(row.BowlerId, differs: false, ct);
+                    await ClearSsnDifferenceAsync(row.BowlerId, ct);
                 }
 
                 continue;
@@ -162,7 +162,7 @@ internal sealed class LegacyBowlerSsnImport(
 
                 if (mode == ImportMode.Write)
                 {
-                    await SetSsnDifferenceAsync(row.BowlerId, differs: true, ct);
+                    await RecordSsnDifferenceAsync(row.BowlerId, ct);
                 }
 
                 continue;
@@ -237,21 +237,23 @@ internal sealed class LegacyBowlerSsnImport(
         return true;
     }
 
-    private async Task SetSsnDifferenceAsync(BowlerId bowlerId, bool differs, CancellationToken ct)
+    private Task RecordSsnDifferenceAsync(BowlerId bowlerId, CancellationToken ct)
+        => ChangeWebsiteOwnedAsync(bowlerId, profile => profile.RecordDifference(OwnedField.Ssn, clock.GetUtcNow()), ct);
+
+    private Task ClearSsnDifferenceAsync(BowlerId bowlerId, CancellationToken ct)
+        => ChangeWebsiteOwnedAsync(bowlerId, profile => profile.ClearDifference(OwnedField.Ssn), ct);
+
+    // Under the lock: a difference row does not move the profile's row version, so a return to the Software saved
+    // in between would not be seen.
+    private async Task ChangeWebsiteOwnedAsync(BowlerId bowlerId, Func<BowlerTaxProfile, bool> change, CancellationToken ct)
     {
+        using var held = await tinProfiles.LockAsync(bowlerId, TinProfiles.JobLockWait, ct)
+            ?? throw new TimeoutException($"Tax profile lock not acquired for bowler {bowlerId}.");
+
         db.ChangeTracker.Clear();
         var profile = await db.FindTaxProfileAsync(bowlerId, ct);
 
-        if (profile is null || profile.Owner != NameOwner.Website)
-        {
-            return;
-        }
-
-        var changed = differs
-            ? profile.RecordDifference(OwnedField.Ssn, clock.GetUtcNow())
-            : profile.ClearDifference(OwnedField.Ssn);
-
-        if (changed)
+        if (profile?.Owner == NameOwner.Website && change(profile))
         {
             await db.SaveChangesAsync(ct);
         }

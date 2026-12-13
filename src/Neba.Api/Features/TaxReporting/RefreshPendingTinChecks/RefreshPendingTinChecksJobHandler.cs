@@ -82,11 +82,12 @@ internal sealed class RefreshPendingTinChecksJobHandler(
             .Select(profile => new { profile.BowlerId, profile.PairHash })
             .ToListAsync(ct);
 
+        var seen = await profiles.ReadFingerprintsAsync(stored.ConvertAll(row => row.BowlerId), ct);
+
         foreach (var row in stored)
         {
-            var current = await profiles.ReadFingerprintAsync(row.BowlerId, ct);
-
-            if (current is null || string.Equals(current.PairHash, row.PairHash, StringComparison.Ordinal))
+            if (!seen.TryGetValue(row.BowlerId, out var first)
+                || string.Equals(first.PairHash, row.PairHash, StringComparison.Ordinal))
             {
                 continue;
             }
@@ -101,7 +102,10 @@ internal sealed class RefreshPendingTinChecksJobHandler(
             db.ChangeTracker.Clear();
             var profile = await profiles.FindAsync(row.BowlerId, ct);
 
-            if (profile?.ResetIfPairChanged(current) == true)
+            // Read again under the lock: the name or SSN may have changed, and been checked, since the first read.
+            var current = await profiles.ReadFingerprintAsync(row.BowlerId, ct);
+
+            if (current is not null && profile?.ResetIfPairChanged(current) == true)
             {
                 // A conflict is picked up by the next run.
                 await profiles.SaveOrConflictAsync(ct);
