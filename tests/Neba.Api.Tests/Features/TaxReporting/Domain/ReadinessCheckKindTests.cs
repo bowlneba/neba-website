@@ -15,6 +15,7 @@ public sealed class ReadinessCheckKindTests
     [InlineData("seriesPayoutNotSettled", 4, TestDisplayName = "Series payout not settled")]
     [InlineData("seriesPlacementStale", 5, TestDisplayName = "Series Placement stale")]
     [InlineData("skippedResultRows", 6, TestDisplayName = "Skipped result rows")]
+    [InlineData("tinNotVerified", 7, TestDisplayName = "TIN not verified")]
     public void ReadinessCheckKind_ShouldKeepValues(string name, int value)
     {
         // Arrange & Act
@@ -22,17 +23,17 @@ public sealed class ReadinessCheckKindTests
 
         // Assert
         kind.Value.ShouldBe(value);
-        ReadinessCheckKind.List.Count.ShouldBe(7);
+        ReadinessCheckKind.List.Count.ShouldBe(8);
     }
 
-    [Fact(DisplayName = "Only SeriesPlacementStale should be a warning")]
-    public void IsWarning_ShouldBeTrueOnlyForSeriesPlacementStale()
+    [Fact(DisplayName = "Only SeriesPlacementStale and TinNotVerified should be warnings")]
+    public void IsWarning_ShouldBeTrueOnlyForWarningKinds()
     {
         // Arrange & Act
         var warnings = ReadinessCheckKind.List.Where(kind => kind.IsWarning).ToList();
 
         // Assert
-        warnings.ShouldHaveSingleItem().ShouldBe(ReadinessCheckKind.SeriesPlacementStale);
+        warnings.ShouldBe([ReadinessCheckKind.SeriesPlacementStale, ReadinessCheckKind.TinNotVerified], ignoreOrder: true);
     }
 
     [Fact(DisplayName = "Every message should hold no placeholder, name or amount")]
@@ -45,6 +46,7 @@ public sealed class ReadinessCheckKindTests
         messages.ShouldAllBe(message => !string.IsNullOrWhiteSpace(message)
             && !message.Contains('{', StringComparison.Ordinal)
             && !message.Contains('$', StringComparison.Ordinal)
-            && !message.Any(char.IsDigit));
+            // "1099" names the form; it is not an amount.
+            && !message.Replace("1099", string.Empty, StringComparison.Ordinal).Any(char.IsDigit));
     }
 }

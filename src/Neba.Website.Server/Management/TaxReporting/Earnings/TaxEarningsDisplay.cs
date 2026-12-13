@@ -117,6 +117,7 @@ internal static class TaxEarningsDisplay
             ReadinessCheckKindValues.TournamentNotFinished => detail.Date is { } ends ? "Ends " + Date(ends) : null,
             ReadinessCheckKindValues.ResultsNotRecorded => detail.Date is { } ended ? "Ended " + Date(ended) : null,
             ReadinessCheckKindValues.SkippedResultRows => SkippedRowText(detail),
+            ReadinessCheckKindValues.TinNotVerified => detail.BowlerName,
             _ => JoinParts(detail.Step is { } step ? StepLabel(step) : null, detail.Date is { } date ? Date(date) : null),
         };
 

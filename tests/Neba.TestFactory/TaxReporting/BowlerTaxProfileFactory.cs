@@ -55,17 +55,19 @@ internal static class BowlerTaxProfileFactory
         return profile;
     }
 
-    public static BowlerTaxProfile CreateFailed(BowlerId? bowlerId = null, TinFingerprint? fingerprint = null)
+    public static BowlerTaxProfile CreateFailed(
+        BowlerId? bowlerId = null, TinFingerprint? fingerprint = null, Guid? requestId = null)
     {
-        var profile = CreatePending(bowlerId, fingerprint);
-        profile.ApplyResult(ValidRequestId, fingerprint ?? ValidFingerprint, TinAnswer.NotMatched, ValidAt);
+        var profile = CreatePending(bowlerId, fingerprint, requestId);
+        profile.ApplyResult(requestId ?? ValidRequestId, fingerprint ?? ValidFingerprint, TinAnswer.NotMatched, ValidAt);
 
         return profile;
     }
 
-    public static BowlerTaxProfile CreateManuallyVerified(BowlerId? bowlerId = null, TinFingerprint? fingerprint = null)
+    public static BowlerTaxProfile CreateManuallyVerified(
+        BowlerId? bowlerId = null, TinFingerprint? fingerprint = null, Guid? requestId = null)
     {
-        var profile = CreateFailed(bowlerId, fingerprint);
+        var profile = CreateFailed(bowlerId, fingerprint, requestId);
         profile.VerifyManually(fingerprint ?? ValidFingerprint, ValidReason, ValidActorId, ValidActorName, ValidAt);
 
         return profile;

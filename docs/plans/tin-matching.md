@@ -291,7 +291,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 14. Show TIN status through the API
 - [x] 15. Add the TIN check endpoints
 - [x] 16. Verify, rename and return bowlers
-- [ ] 17. Warn about unverified TINs before filing
+- [x] 17. Warn about unverified TINs before filing
 - [ ] 18. Add the bowler tax record page
 - [ ] 19. Show TIN status on 1099 Earnings
 - [ ] 20. Add Check all and the differences tab

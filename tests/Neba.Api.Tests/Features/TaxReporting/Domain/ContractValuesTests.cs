@@ -51,7 +51,7 @@ public sealed class ContractValuesTests
             ReadinessCheckKindValues.NoThreshold, ReadinessCheckKindValues.TournamentNotFinished,
             ReadinessCheckKindValues.ResultsNotRecorded, ReadinessCheckKindValues.SeriesWithoutPlacement,
             ReadinessCheckKindValues.SeriesPayoutNotSettled, ReadinessCheckKindValues.SeriesPlacementStale,
-            ReadinessCheckKindValues.SkippedResultRows
+            ReadinessCheckKindValues.SkippedResultRows, ReadinessCheckKindValues.TinNotVerified
         ];
 
         // Act

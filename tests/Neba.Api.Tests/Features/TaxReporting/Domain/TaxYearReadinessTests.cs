@@ -238,4 +238,21 @@ public sealed class TaxYearReadinessTests
         readiness.IsReady.ShouldBeFalse();
         readiness.Checks.ShouldHaveSingleItem().Kind.ShouldBe(ReadinessCheckKind.FromName(kindName));
     }
+
+    [Fact(DisplayName = "Evaluate should warn about unverified bowlers by name, and stay ready")]
+    public void Evaluate_ShouldWarnAboutUnverifiedBowlers()
+    {
+        // Arrange
+        var facts = TaxYearReadinessFactsFactory.Create(unverifiedBowlers:
+            [new LinkedBowler(BowlerId.New(), "Zed, Ann"), new LinkedBowler(BowlerId.New(), "Ames, Bo")]);
+
+        // Act
+        var readiness = TaxYearReadiness.Evaluate(facts);
+
+        // Assert
+        readiness.IsReady.ShouldBeTrue();
+        var check = readiness.Checks.ShouldHaveSingleItem();
+        check.Kind.ShouldBe(ReadinessCheckKind.TinNotVerified);
+        check.Details.Select(detail => detail.BowlerName).ShouldBe(["Ames, Bo", "Zed, Ann"]);
+    }
 }

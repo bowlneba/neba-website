@@ -36,7 +36,7 @@ public sealed class GetTaxYearReadinessQueryHandlerTests(AppDbContextFixture fix
         db.Seasons.Add(season);
         db.Tournaments.Add(tournament);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var handler = new GetTaxYearReadinessQueryHandler(new TaxYearReadinessReader(db));
+        var handler = new GetTaxYearReadinessQueryHandler(new TaxYearReadinessReader(db, [new PrizeAmountSource(new YearlyEarningsReader(db, new SsnOnFile(db)))]));
 
         // Act
         var dto = await handler.HandleAsync(new GetTaxYearReadinessQuery { Year = 2026 }, TestContext.Current.CancellationToken);
@@ -82,7 +82,7 @@ public sealed class GetTaxYearReadinessQueryHandlerTests(AppDbContextFixture fix
         var series = await TaxReportingSeed.SeedSeriesAsync(
             fixture, season, "Stale Series", new DateOnly(2026, 3, 1), null, 4, cancelPlacement: false, [], ct);
         await TaxReportingSeed.MakePlacementOfficialAsync(fixture, series, isStale: true, ct);
-        var handler = new GetTaxYearReadinessQueryHandler(new TaxYearReadinessReader(db));
+        var handler = new GetTaxYearReadinessQueryHandler(new TaxYearReadinessReader(db, [new PrizeAmountSource(new YearlyEarningsReader(db, new SsnOnFile(db)))]));
 
         // Act
         var dto = await handler.HandleAsync(new GetTaxYearReadinessQuery { Year = 2026 }, ct);

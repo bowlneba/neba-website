@@ -66,6 +66,7 @@ public sealed class TaxEarningsDisplayTests
     [InlineData(ReadinessCheckKindValues.SkippedResultRows, "skippedDuplicate", "Doe, John: Duplicate rows, 2 rows, $150.00", TestDisplayName = "Skipped: name, plural rows")]
     [InlineData(ReadinessCheckKindValues.SkippedResultRows, "empty", "Unknown bowler", TestDisplayName = "Skipped: nothing known")]
     [InlineData(ReadinessCheckKindValues.NoThreshold, "empty", null, TestDisplayName = "No threshold: nothing to show")]
+    [InlineData(ReadinessCheckKindValues.TinNotVerified, "bowler", "Doe, John", TestDisplayName = "TIN not verified: bowler name")]
     public void DetailText_ShouldDescribeDetail_PerKind(string kind, string shape, string? expected)
     {
         // Arrange
@@ -87,6 +88,7 @@ public sealed class TaxEarningsDisplayTests
         "noStep" => ReadinessDetailResponseFactory.CreateSeriesStep(date: new DateOnly(2026, 10, 4), noStep: true),
         "skippedUnmapped" => ReadinessDetailResponseFactory.CreateSkippedRow(legacyBowlerId: 204_512),
         "skippedDuplicate" => ReadinessDetailResponseFactory.CreateSkippedRow(reason: SkippedResultReason.DuplicateRows),
+        "bowler" => ReadinessDetailResponseFactory.Create(bowlerName: "Doe, John"),
         _ => ReadinessDetailResponseFactory.Create(),
     };
 

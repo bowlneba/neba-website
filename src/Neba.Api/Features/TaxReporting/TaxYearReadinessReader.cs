@@ -7,7 +7,7 @@ using Neba.Api.Features.TaxReporting.Domain;
 namespace Neba.Api.Features.TaxReporting;
 
 /// <summary>Reads a tax year's readiness from the website's tables only.</summary>
-internal sealed class TaxYearReadinessReader(AppDbContext appDbContext)
+internal sealed class TaxYearReadinessReader(AppDbContext appDbContext, IEnumerable<ITaxFormAmountSource> sources)
 {
     public async Task<TaxYearReadiness> ReadAsync(int year, CancellationToken cancellationToken)
         => TaxYearReadiness.Evaluate(await ReadFactsAsync(year, cancellationToken));
@@ -80,7 +80,31 @@ internal sealed class TaxYearReadinessReader(AppDbContext appDbContext)
                 row.Reason,
                 row.RowCount,
                 row.SoftwarePrizeMoney))],
+            UnverifiedBowlers = await ReadUnverifiedAsync(year, cancellationToken),
         };
+    }
+
+    private async Task<IReadOnlyCollection<LinkedBowler>> ReadUnverifiedAsync(int year, CancellationToken cancellationToken)
+    {
+        var reportable = await sources.ReadReportableAsync(year, cancellationToken);
+
+        if (reportable.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = reportable.Keys.ToList();
+
+        var verified = (await appDbContext.BowlerTaxProfiles.AsNoTracking()
+                .Where(profile => ids.Contains(profile.BowlerId)
+                    && (profile.Status == TinStatus.Verified || profile.Status == TinStatus.ManuallyVerified))
+                .Select(profile => profile.BowlerId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+
+        return [.. reportable.Values
+            .Where(amount => !verified.Contains(amount.BowlerId))
+            .Select(amount => new LinkedBowler(amount.BowlerId, amount.Name.ToListName()))];
     }
 
     private async Task<IReadOnlyDictionary<int, LinkedBowler>> ReadBowlersByLegacyIdAsync(
