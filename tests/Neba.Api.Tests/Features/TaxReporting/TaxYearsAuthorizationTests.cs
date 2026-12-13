@@ -15,10 +15,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Features.TaxReporting.GetBowlerYearlyEarnings;
+using Neba.Api.Features.TaxReporting.GetTaxProfile;
+using Neba.Api.Features.TaxReporting.GetTaxProfileCounts;
 using Neba.Api.Features.TaxReporting.GetTaxYear;
 using Neba.Api.Features.TaxReporting.GetTaxYearReadiness;
 using Neba.Api.Features.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Features.TaxReporting.ListTaxYears;
+using Neba.Api.Features.TaxReporting.ListTinDifferences;
 using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Messaging;
 using Neba.Api.Security;
@@ -79,6 +82,19 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         counts.Setup(h => h.HandleAsync(It.IsAny<GetYearlyEarningsCountsQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(YearlyEarningsCountsDtoFactory.Create());
 
+        var profile = new Mock<IQueryHandler<GetTaxProfileQuery, TaxProfileDto?>>(MockBehavior.Strict);
+        profile.Setup(h => h.HandleAsync(It.IsAny<GetTaxProfileQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TaxProfileDtoFactory.Create());
+        var profileCounts = new Mock<IQueryHandler<GetTaxProfileCountsQuery, int>>(MockBehavior.Strict);
+        profileCounts.Setup(h => h.HandleAsync(It.IsAny<GetTaxProfileCountsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        var differences = new Mock<IQueryHandler<ListTinDifferencesQuery, IReadOnlyCollection<TinDifferenceDto>>>(MockBehavior.Strict);
+        differences.Setup(h => h.HandleAsync(It.IsAny<ListTinDifferencesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        builder.Services.AddSingleton(profile.Object);
+        builder.Services.AddSingleton(profileCounts.Object);
+        builder.Services.AddSingleton(differences.Object);
         builder.Services.AddSingleton(years.Object);
         builder.Services.AddSingleton(year.Object);
         builder.Services.AddSingleton(list.Object);
@@ -89,7 +105,8 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         Type[] endpoints =
         [
             typeof(ListTaxYearsEndpoint), typeof(GetTaxYearEndpoint), typeof(ListYearlyEarningsEndpoint),
-            typeof(GetYearlyEarningsCountsEndpoint), typeof(GetBowlerYearlyEarningsEndpoint), typeof(GetTaxYearReadinessEndpoint)
+            typeof(GetYearlyEarningsCountsEndpoint), typeof(GetBowlerYearlyEarningsEndpoint), typeof(GetTaxYearReadinessEndpoint),
+            typeof(GetTaxProfileEndpoint), typeof(GetTaxProfileCountsEndpoint), typeof(ListTinDifferencesEndpoint)
         ];
 
         builder.Services
@@ -147,6 +164,9 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
     [InlineData("/tax-years/2026/earnings/counts", TestDisplayName = "Counts")]
     [InlineData($"/tax-years/2026/earnings/{BowlerId}", TestDisplayName = "One bowler")]
     [InlineData("/tax-years/2026/readiness", TestDisplayName = "Readiness")]
+    [InlineData("/tax-profiles/counts", TestDisplayName = "Profile counts")]
+    [InlineData("/tax-profiles/differences", TestDisplayName = "Differences")]
+    [InlineData($"/tax-profiles/{BowlerId}", TestDisplayName = "Tax record")]
     public async Task Get_ShouldReturn401_WithoutAToken(string path)
     {
         // Arrange
@@ -165,6 +185,9 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
     [InlineData("/tax-years/2026/earnings/counts", TestDisplayName = "Counts")]
     [InlineData($"/tax-years/2026/earnings/{BowlerId}", TestDisplayName = "One bowler")]
     [InlineData("/tax-years/2026/readiness", TestDisplayName = "Readiness")]
+    [InlineData("/tax-profiles/counts", TestDisplayName = "Profile counts")]
+    [InlineData("/tax-profiles/differences", TestDisplayName = "Differences")]
+    [InlineData($"/tax-profiles/{BowlerId}", TestDisplayName = "Tax record")]
     public async Task Get_ShouldReturn403_WithoutTheViewPermission(string path)
     {
         // Arrange
@@ -184,6 +207,9 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
     [InlineData("/tax-years/2026/earnings/counts", TestDisplayName = "Counts")]
     [InlineData($"/tax-years/2026/earnings/{BowlerId}", TestDisplayName = "One bowler")]
     [InlineData("/tax-years/2026/readiness", TestDisplayName = "Readiness")]
+    [InlineData("/tax-profiles/counts", TestDisplayName = "Profile counts")]
+    [InlineData("/tax-profiles/differences", TestDisplayName = "Differences")]
+    [InlineData($"/tax-profiles/{BowlerId}", TestDisplayName = "Tax record")]
     public async Task Get_ShouldReturn200AndNoStore_WithTheViewPermission(string path)
     {
         // Arrange

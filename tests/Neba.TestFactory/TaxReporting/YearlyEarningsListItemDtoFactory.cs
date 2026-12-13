@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
@@ -21,7 +22,9 @@ internal static class YearlyEarningsListItemDtoFactory
         decimal? total = null,
         bool? isAtOrOverThreshold = null,
         bool? hasSsnOnFile = null,
-        IReadOnlyCollection<LeftOutReason>? leftOutReasons = null)
+        IReadOnlyCollection<LeftOutReason>? leftOutReasons = null,
+        string? tinStatus = null,
+        bool? differsFromSoftware = null)
     {
         var prizeMoney = tournamentPrizeMoney ?? ValidTournamentPrizeMoney;
         var payouts = seriesPayouts ?? ValidSeriesPayouts;
@@ -35,7 +38,9 @@ internal static class YearlyEarningsListItemDtoFactory
             SeriesPayouts = payouts,
             IsAtOrOverThreshold = isAtOrOverThreshold ?? ValidIsAtOrOverThreshold,
             HasSsnOnFile = hasSsnOnFile ?? ValidHasSsnOnFile,
-            LeftOutReasons = [.. (leftOutReasons ?? []).Select(reason => reason.Name)]
+            LeftOutReasons = [.. (leftOutReasons ?? []).Select(reason => reason.Name)],
+            TinStatus = tinStatus ?? TinStatusValues.Unverified,
+            DiffersFromSoftware = differsFromSoftware ?? false
         };
     }
 

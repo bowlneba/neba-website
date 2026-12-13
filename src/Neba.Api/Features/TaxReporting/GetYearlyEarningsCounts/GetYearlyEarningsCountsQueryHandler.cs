@@ -2,7 +2,7 @@ using Neba.Api.Messaging;
 
 namespace Neba.Api.Features.TaxReporting.GetYearlyEarningsCounts;
 
-internal sealed class GetYearlyEarningsCountsQueryHandler(YearlyEarningsReader reader)
+internal sealed class GetYearlyEarningsCountsQueryHandler(YearlyEarningsReader reader, TinCheckCandidates candidates)
     : IQueryHandler<GetYearlyEarningsCountsQuery, YearlyEarningsCountsDto>
 {
     public async Task<YearlyEarningsCountsDto> HandleAsync(GetYearlyEarningsCountsQuery query, CancellationToken cancellationToken)
@@ -16,7 +16,8 @@ internal sealed class GetYearlyEarningsCountsQueryHandler(YearlyEarningsReader r
             EarnerCount = overview.EarnerCount,
             AtOrOverCount = overview.AtOrOverCount,
             AtOrOverWithoutSsnCount = overview.AtOrOverWithoutSsnCount,
-            LeftOutCount = overview.LeftOutCount
+            LeftOutCount = overview.LeftOutCount,
+            TinCheckableCount = (await candidates.ListAsync(query.Year, cancellationToken)).Count
         };
     }
 }

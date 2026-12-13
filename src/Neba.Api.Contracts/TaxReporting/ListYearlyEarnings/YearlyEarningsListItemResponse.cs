@@ -43,4 +43,13 @@ public sealed record YearlyEarningsListItemResponse
     [PrivateData]
     [OpenApiSmartEnum("LeftOutReason")]
     public required IReadOnlyCollection<string> LeftOutReasons { get; init; }
+
+    /// <summary>The TIN status. Null from an API that does not send it yet.</summary>
+    /// <example>unverified</example>
+    [PrivateData]
+    public string? TinStatus { get; init; }
+
+    /// <summary>Whether the Software differs from what the website holds.</summary>
+    /// <example>false</example>
+    public bool DiffersFromSoftware { get; init; }
 }

@@ -74,7 +74,7 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
         {
             "ListTaxYears" => await Api.ListTaxYearsAsync(ct),
             "GetTaxYear" => await Api.GetTaxYearAsync(Year, ct),
-            "ListYearlyEarnings" => await Api.ListYearlyEarningsAsync(Year, YearlyEarningsFilterValues.AtOrOverNoSsn, 2, 25, ct),
+            "ListYearlyEarnings" => await Api.ListYearlyEarningsAsync(Year, YearlyEarningsFilterValues.AtOrOverNoSsn, 2, 25, cancellationToken: ct),
             "GetYearlyEarningsCounts" => await Api.GetYearlyEarningsCountsAsync(Year, ct),
             "GetBowlerYearlyEarnings" => await Api.GetBowlerYearlyEarningsAsync(Year, BowlerId, ct),
             "GetTaxYearReadiness" => await Api.GetTaxYearReadinessAsync(Year, ct),

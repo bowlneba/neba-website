@@ -131,8 +131,8 @@ internal sealed class TaxEarningsHost : IDisposable
     public void SetupLists(
         Func<int, string?, int, Task<IApiResponse<PaginationResponse<YearlyEarningsListItemResponse>>>> respond)
         => Api.Setup(x => x.ListYearlyEarningsAsync(
-                It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<int>(), PageSize, It.IsAny<CancellationToken>()))
-            .Returns((int year, string? filter, int page, int _, CancellationToken token) =>
+                It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<int>(), PageSize, It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Returns((int year, string? filter, int page, int _, string? _, CancellationToken token) =>
             {
                 ListCalls.Add((year, filter, page, token));
                 return respond(year, filter, page);

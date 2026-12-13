@@ -80,7 +80,7 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
     {
         var db = fixture.CreateDbContext();
         return new YearlyEarningsReader(db, new SsnOnFile(db))
-            .ListAsync(year, threshold, filter ?? YearlyEarningsFilter.All, Everything, TestContext.Current.CancellationToken);
+            .ListAsync(year, threshold, filter ?? YearlyEarningsFilter.All, null, Everything, TestContext.Current.CancellationToken);
     }
 
     [Fact(DisplayName = "ListAsync should order by total, highest first, then by bowler id")]
@@ -112,7 +112,7 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
 
         // Act
-        var page = await reader.ListAsync(Year, null, YearlyEarningsFilter.All, new PageQuery { Page = 2, PageSize = 2 }, TestContext.Current.CancellationToken);
+        var page = await reader.ListAsync(Year, null, YearlyEarningsFilter.All, null, new PageQuery { Page = 2, PageSize = 2 }, TestContext.Current.CancellationToken);
 
         // Assert
         page.TotalItems.ShouldBe(3);
@@ -302,7 +302,7 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         var sqlYearByBowler = new Dictionary<BowlerId, int>();
         foreach (var year in new[] { 2026, 2027 })
         {
-            var page = await reader.ListAsync(year, null, YearlyEarningsFilter.All, Everything, ct);
+            var page = await reader.ListAsync(year, null, YearlyEarningsFilter.All, null, Everything, ct);
             foreach (var row in page.Items)
             {
                 sqlYearByBowler[row.BowlerId] = year;

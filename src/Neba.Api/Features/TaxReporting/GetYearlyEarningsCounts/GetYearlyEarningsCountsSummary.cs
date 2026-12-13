@@ -24,7 +24,8 @@ internal sealed class GetYearlyEarningsCountsSummary
                 EarnerCount = 214,
                 AtOrOverCount = 18,
                 AtOrOverWithoutSsnCount = 3,
-                LeftOutCount = 2
+                LeftOutCount = 2,
+                TinCheckableCount = 12
             });
         Response(400, "The year is not between 2000 and 2100.");
         Response(401, "No valid bearer token provided.");

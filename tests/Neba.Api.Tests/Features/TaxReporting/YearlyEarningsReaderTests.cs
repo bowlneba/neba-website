@@ -76,6 +76,37 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
             [(ids["A"], 2_500m, true), (ids["B"], 2_000m, false)], ignoreOrder: true);
     }
 
+    [Theory(DisplayName = "ListAsync should return the rows whose TIN label is the one asked for")]
+    [InlineData("noSsn", "B,C", TestDisplayName = "No SSN")]
+    [InlineData("unverified", "D", TestDisplayName = "Unverified")]
+    [InlineData("failed", "A", TestDisplayName = "Failed")]
+    [InlineData("verified", "", TestDisplayName = "Verified")]
+    public async Task ListAsync_ShouldFilterByTinStatus(string tinStatus, string expectedLabels)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var ids = await SeedFourBowlersAsync(ct);
+        await using (var seed = fixture.CreateDbContext())
+        {
+            seed.BowlerTaxProfiles.Add(BowlerTaxProfileFactory.CreateFailed(ids["A"]));
+            await seed.SaveChangesAsync(ct);
+        }
+
+        await using var db = fixture.CreateDbContext();
+        var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
+
+        // Act
+        ArgumentNullException.ThrowIfNull(expectedLabels);
+        var page = await reader.ListAsync(
+            2026, await reader.ReadThresholdAsync(2026, ct), YearlyEarningsFilter.All, tinStatus,
+            new PageQuery { Page = 1, PageSize = 10 }, ct);
+
+        // Assert
+        var expected = expectedLabels.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(label => ids[label]).ToList();
+        page.Items.Select(row => row.BowlerId).ShouldBe(expected);
+        page.TotalItems.ShouldBe(expected.Count);
+    }
+
     [Theory(DisplayName = "ListAsync should return the bowlers each filter selects, highest total first")]
     [InlineData("all", "D,A,B,C", TestDisplayName = "All with earnings includes the left-out bowler")]
     [InlineData("atOrOver", "A,B", TestDisplayName = "At or over: exactly the threshold counts; left out excluded")]
@@ -94,7 +125,7 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
 
         // Act
         var page = await reader.ListAsync(
-            Year, threshold, filter, new PageQuery { Page = 1, PageSize = 25 }, ct);
+            Year, threshold, filter, null, new PageQuery { Page = 1, PageSize = 25 }, ct);
 
         // Assert
         var expected = expectedLabels.Split(',').Select(label => ids[label]).ToList();
@@ -115,7 +146,7 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
 
         // Act
         var page = await reader.ListAsync(
-            Year, threshold, YearlyEarningsFilter.All, new PageQuery { Page = 1, PageSize = 2 }, ct);
+            Year, threshold, YearlyEarningsFilter.All, null, new PageQuery { Page = 1, PageSize = 2 }, ct);
 
         // Assert
         page.Items.Count.ShouldBe(2);

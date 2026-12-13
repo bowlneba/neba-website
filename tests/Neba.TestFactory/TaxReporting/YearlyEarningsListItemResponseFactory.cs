@@ -21,7 +21,9 @@ public static class YearlyEarningsListItemResponseFactory
         decimal? total = null,
         bool? isAtOrOverThreshold = null,
         bool? hasSsnOnFile = null,
-        IReadOnlyCollection<string>? leftOutReasons = null)
+        IReadOnlyCollection<string>? leftOutReasons = null,
+        string? tinStatus = null,
+        bool? differsFromSoftware = null)
     {
         var id = bowlerId ?? BowlerId.New();
         var prizeMoney = tournamentPrizeMoney ?? ValidTournamentPrizeMoney;
@@ -37,7 +39,9 @@ public static class YearlyEarningsListItemResponseFactory
             SeriesPayouts = payouts,
             IsAtOrOverThreshold = isAtOrOverThreshold ?? resolvedTotal >= TaxYearResponseFactory.ValidThresholdAmount,
             HasSsnOnFile = hasSsnOnFile ?? ValidHasSsnOnFile,
-            LeftOutReasons = leftOutReasons ?? []
+            LeftOutReasons = leftOutReasons ?? [],
+            TinStatus = tinStatus ?? TinStatusValues.Unverified,
+            DiffersFromSoftware = differsFromSoftware ?? false
         };
     }
 

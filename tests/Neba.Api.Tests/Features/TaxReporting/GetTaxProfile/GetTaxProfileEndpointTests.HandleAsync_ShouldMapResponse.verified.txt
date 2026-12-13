@@ -1,0 +1,26 @@
+﻿{
+  BowlerId: 01G5RCJNFXW4P8SJ1NXDCAD9QT,
+  HasSoftwareRecord: true,
+  FirstName: Hazle,
+  LastName: Sauer,
+  Status: manuallyVerified,
+  Owner: Website,
+  TriesLeft: 2,
+  Differences: [
+    lastName
+  ],
+  Verification: {
+    AtUtc: DateTimeOffset_1,
+    ByName: staff@example.com,
+    Reason: Libero qui laborum dolorum eaque pariatur quidem.
+  },
+  History: [
+    {
+      Action: manuallyVerified,
+      Reason: Ex et eaque.,
+      ByName: staff@example.com,
+      AtUtc: DateTimeOffset_1
+    }
+  ],
+  Version: 653
+}

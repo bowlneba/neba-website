@@ -173,6 +173,7 @@ function earningsPage(year: number, params: URLSearchParams): object {
     seriesPayouts: e.seriesPayouts,
     isAtOrOverThreshold: isAtOrOver(e, thresholdAmount),
     hasSsnOnFile: e.hasSsnOnFile,
+    tinStatus: e.hasSsnOnFile ? 'unverified' : 'noSsn',
     leftOutReasons: e.leftOutReasons,
   }));
   const pageNumber = Number(params.get('page') ?? '1');

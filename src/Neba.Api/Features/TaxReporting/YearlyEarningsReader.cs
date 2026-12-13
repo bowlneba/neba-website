@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Contacts.Domain;
+using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
@@ -52,13 +53,14 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         int year,
         ReportingThreshold? threshold,
         YearlyEarningsFilter filter,
+        string? tinStatus,
         IPaginationQuery page,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentNullException.ThrowIfNull(page);
 
-        var matching = Matching(Classify(year, threshold), filter);
+        var matching = WithTinStatus(Matching(Classify(year, threshold), filter), tinStatus);
 
         var totalItems = await matching.CountAsync(cancellationToken);
 
@@ -164,6 +166,32 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             // All: every bowler with a total above zero (the sources hold amounts above zero only).
             _ => states,
         };
+
+    // Gives the same answer as TinStatusLabel, in SQL.
+    private IQueryable<EarningsState> WithTinStatus(IQueryable<EarningsState> states, string? tinStatus)
+    {
+        if (tinStatus is null)
+        {
+            return states;
+        }
+
+        var profiles = appDbContext.BowlerTaxProfiles;
+
+        if (tinStatus == TinStatusValues.NoSsn)
+        {
+            return states.Where(state => !state.HasSsnOnFile
+                && !profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Owner == NameOwner.Website));
+        }
+
+        var labelled = states.Where(state => state.HasSsnOnFile
+            || profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Owner == NameOwner.Website));
+        var status = TinStatus.FromName(tinStatus);
+
+        // No profile row means Unverified.
+        return status == TinStatus.Unverified
+            ? labelled.Where(state => !profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Status != TinStatus.Unverified))
+            : labelled.Where(state => profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Status == status));
+    }
 
     // The one shared totals query: tournament rows UNION ALL payout rows, grouped by bowler, joined to bowlers.
     private IQueryable<EarningsState> Classify(int year, ReportingThreshold? threshold)

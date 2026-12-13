@@ -19,4 +19,8 @@ internal sealed record YearlyEarningsListItemDto
     public required bool HasSsnOnFile { get; init; }
 
     public required IReadOnlyCollection<string> LeftOutReasons { get; init; }
+
+    public required string TinStatus { get; init; }
+
+    public required bool DiffersFromSoftware { get; init; }
 }

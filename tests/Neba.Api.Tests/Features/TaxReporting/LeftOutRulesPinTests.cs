@@ -58,9 +58,9 @@ public sealed class LeftOutRulesPinTests(AppDbContextFixture fixture)
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
 
         // Act
-        var all = await reader.ListAsync(2026, threshold: null, YearlyEarningsFilter.All,
+        var all = await reader.ListAsync(2026, threshold: null, YearlyEarningsFilter.All, null,
             new PageQuery { Page = 1, PageSize = 100 }, ct);
-        var leftOut = await reader.ListAsync(2026, threshold: null, YearlyEarningsFilter.LeftOut,
+        var leftOut = await reader.ListAsync(2026, threshold: null, YearlyEarningsFilter.LeftOut, null,
             new PageQuery { Page = 1, PageSize = 100 }, ct);
 
         // Assert

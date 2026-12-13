@@ -22,4 +22,8 @@ public sealed record YearlyEarningsCountsResponse
     /// <summary>How many bowlers are left out: deceased, or an address outside the US.</summary>
     /// <example>2</example>
     public required int LeftOutCount { get; init; }
+
+    /// <summary>How many bowlers "check all" would send.</summary>
+    /// <example>12</example>
+    public int TinCheckableCount { get; init; }
 }

@@ -265,7 +265,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
         var result = await Executor.ExecuteAsync(
             ApiName, "ListYearlyEarnings",
-            ct => TaxReportingApi.ListYearlyEarningsAsync(year, filter, page, PageSize, ct), token);
+            ct => TaxReportingApi.ListYearlyEarningsAsync(year, filter, page, PageSize, cancellationToken: ct), token);
 
         if (token.IsCancellationRequested)
         {
