@@ -56,6 +56,7 @@ public sealed class SsnSecretAccessTests
                 typeof(EncryptionSelfCheckJobHandler).FullName!,
                 typeof(TaxBanditsTinMatcher).FullName!,
                 typeof(Neba.Api.Features.TaxReporting.TinProfiles).FullName!,
+                typeof(Neba.Api.Features.TaxReporting.TinCheckSubmitter).FullName!,
             ],
             ignoreOrder: true);
     }

@@ -286,7 +286,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 9. Read and lock tax profiles
 - [x] 10. Keep website-owned names through the Software sync
 - [x] 11. Add the Tax.VerifyTin permission
-- [ ] 12. Send TIN checks and poll for results
+- [x] 12. Send TIN checks and poll for results
 - [ ] 13. Check all unverified bowlers over the threshold
 - [ ] 14. Show TIN status through the API
 - [ ] 15. Add the TIN check endpoints
@@ -1445,7 +1445,7 @@ internal sealed class TinCheckSubmitter(
         // Ciphertext and hash come from one row, so what is sent is what the hash names.
         var ssn = await ssnReader.ReadForSendAsync(bowlerId, ct);
         if (ssn is null) return TinProfileErrors.NoSsn;
-        var pairHash = TinPairHash.Compute(hasher, name, ssn.Hash);
+        var fingerprint = TinPairHash.Compute(hasher, name, ssn.Hash);
 
         var profile = await profiles.FindAsync(bowlerId, ct);
         if (profile is null)
@@ -1455,7 +1455,7 @@ internal sealed class TinCheckSubmitter(
         }
 
         var requestId = Guid.NewGuid();
-        var begun = profile.BeginCheck(pairHash, requestId, clock.GetUtcNow());
+        var begun = profile.BeginCheck(fingerprint, requestId, clock.GetUtcNow());
         if (begun.IsError) return begun.Errors;
 
         var saved = await profiles.SaveOrConflictAsync(ct);
@@ -1480,8 +1480,8 @@ internal sealed class TinCheckSubmitter(
                 profile.RecordSubmission(requestId, reply.SubmissionId!, reply.RecordId!);
                 if (reply.TriesLeft is { } theirs) profile.CapTriesLeft(theirs);
                 await profiles.TrackBowlerAsync(bowlerId, ct);
-                var pairHash = await profiles.ReadPairHashAsync(bowlerId, ct);
-                if (pairHash is not null && profile.ApplyResult(requestId, pairHash, reply.Answer, now)
+                var current = await profiles.ReadFingerprintAsync(bowlerId, ct);
+                if (current is not null && profile.ApplyResult(requestId, current, reply.Answer, now)
                     && profile.Status == TinStatus.Verified)
                 {
                     await profiles.TouchBowlerAsync(bowlerId, ct);
@@ -2191,8 +2191,8 @@ internal sealed class RefreshPendingTinChecksJobHandler(
 
         foreach (var row in stored)
         {
-            var current = await profiles.ReadPairHashAsync(row.BowlerId, ct);
-            if (current is null || string.Equals(current, row.PairHash, StringComparison.Ordinal)) continue;
+            var current = await profiles.ReadFingerprintAsync(row.BowlerId, ct);
+            if (current is null || string.Equals(current.PairHash, row.PairHash, StringComparison.Ordinal)) continue;
 
             using var held = await profiles.LockAsync(row.BowlerId, ct);
             if (held is null) continue;
@@ -2238,8 +2238,8 @@ internal sealed class RefreshPendingTinChecksJobHandler(
         }
 
         await profiles.TrackBowlerAsync(bowlerId, ct);
-        var pairHash = await profiles.ReadPairHashAsync(bowlerId, ct);
-        if (pairHash is not null && profile.ApplyResult(requestId, pairHash, answer, now) && profile.Status == TinStatus.Verified)
+        var current = await profiles.ReadFingerprintAsync(bowlerId, ct);
+        if (current is not null && profile.ApplyResult(requestId, current, answer, now) && profile.Status == TinStatus.Verified)
             await profiles.TouchBowlerAsync(bowlerId, ct);
 
         var code = answer == TinAnswer.Unrecognized ? TinCheckCodes.UnknownStatus
