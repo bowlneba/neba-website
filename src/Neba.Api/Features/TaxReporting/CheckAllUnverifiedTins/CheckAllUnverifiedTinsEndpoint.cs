@@ -42,6 +42,13 @@ internal sealed class CheckAllUnverifiedTinsEndpoint(Messaging.ICommandHandler<C
     {
         var result = await commandHandler.HandleAsync(new CheckAllUnverifiedTinsCommand { Year = req.Year }, ct);
 
+        if (result.IsError)
+        {
+            AddError(result.FirstError.Description, result.FirstError.Code);
+            await Send.ErrorsAsync(cancellation: ct);
+            return;
+        }
+
         // Stryker disable once Statement
         await Send.ResponseAsync(
             new CheckAllUnverifiedTinsResponse { QueuedCount = result.Value }, StatusCodes.Status202Accepted, ct);

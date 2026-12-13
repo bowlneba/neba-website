@@ -46,4 +46,22 @@ public sealed class CheckAllUnverifiedTinsEndpointTests
         endpoint.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status202Accepted);
         endpoint.Response.QueuedCount.ShouldBe(7);
     }
+
+    [Fact(DisplayName = "HandleAsync should answer 400 with the message when the command fails")]
+    public async Task HandleAsync_ShouldSendError()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(new CheckAllUnverifiedTinsCommand { Year = 2026 }, ct))
+            .ReturnsAsync((ErrorOr<int>)Error.Failure("Tin.Failed", "The checks could not be queued."));
+        var endpoint = Factory.Create<CheckAllUnverifiedTinsEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(new CheckAllUnverifiedTinsRequest { Year = 2026 }, ct);
+
+        // Assert
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        endpoint.ValidationFailures.ShouldHaveSingleItem().ErrorMessage.ShouldBe("The checks could not be queued.");
+    }
 }
