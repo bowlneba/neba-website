@@ -123,6 +123,8 @@ The final PR review for this branch must follow up on this, and must not call th
 
 **Ask TaxBandits for live domain whitelisting.** Has the email below been sent, and has TaxBandits approved? If it has not been sent, show the user this text to send. Sending it is the user's action.
 
+The user sent it (noted 2026-12-13). Approval is still to be confirmed.
+
 To: developer@taxbandits.com
 Subject: Request for domain whitelisting in Live: api.bowlneba.com
 
