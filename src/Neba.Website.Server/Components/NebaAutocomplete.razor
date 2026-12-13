@@ -9,7 +9,9 @@
                type="text"
                class="neba-input neba-autocomplete-input"
                placeholder="@(_isOpen ? Placeholder : EmptyLabel)"
-               value="@(_isOpen ? _filterText : SelectedDisplayText)"
+               @bind:get="@(_isOpen ? _filterText : SelectedDisplayText)"
+               @bind:set="HandleInput"
+               @bind:event="oninput"
                disabled="@Disabled"
                autocomplete="off"
                role="combobox"
@@ -17,7 +19,6 @@
                aria-controls="@_listboxId"
                aria-autocomplete="list"
                @onfocus="HandleFocus"
-               @oninput="HandleInput"
                @onkeydown="HandleKeyDownAsync" />
 
         @if (!Disabled && HasValue)
@@ -193,10 +194,10 @@
         UpdateFilteredItems();
     }
 
-    private void HandleInput(ChangeEventArgs e)
+    private void HandleInput(string? text)
     {
         _isOpen = true;
-        _filterText = e.Value?.ToString() ?? string.Empty;
+        _filterText = text ?? string.Empty;
         UpdateFilteredItems();
         _ = FilterTextChanged.InvokeAsync(_filterText);
     }
