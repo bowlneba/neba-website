@@ -148,11 +148,13 @@ TaxBandits account email: [fill in]
 
 **Also before the PR:** open the follow-up issue for the TaxBandits webhook, and one to move to TIN Matching 2.0.0 before 1.7.3 ends in October 2027. Ask the user first, since both post to GitHub.
 
+Put this in the 2.0.0 issue: look at TIN tokenization (`POST /Utility/TINTokenization`, 2.0.0 only, checked 2026-12-13). The TIN is sent once, encrypted with AES-256-GCM under a key wrapped with the account's RSA public key (OAEP, SHA-256), and later calls such as recipient and 1099-NEC creation carry the returned token. TIN Matching runs on 1.7.3 and the 2.0.0 docs list no TIN Matching, so it cannot be used here. It matters most for filing, where it was decided on 2026-12-13 (#299 and #301 comments).
+
 Once approved: add the domain in the live console, copy the live reference ID and the three live keys into the GitHub secrets. The release cannot deploy until all four are set.
 
 ## TaxBandits API 1.7.3 reference
 
-Read from developer.taxbandits.com on 2026-12-12 through a summarizing fetch. **Nothing here has been tried against the sandbox.** Where the sandbox disagrees, the sandbox wins; fix this section.
+Read from developer.taxbandits.com on 2026-12-12 through a summarizing fetch, then tried against the sandbox on 2026-12-13 (see "Found in the sandbox"). Where the two disagree, the sandbox wins.
 
 ### Authentication (`/docs/apireference/OAuth2.0Authentication`)
 
@@ -177,6 +179,17 @@ Base: `https://testapi.taxbandits.com/v1.7.3/` (sandbox), `https://api.taxbandit
 - HTTP 402 `CreditsNotSufficient` for lack of credit; 429 above the rate limit; a status lookup with no record is 404 `F72-100012`.
 - Sandbox: a TIN ending in `000` fails, all others match. The simulation page says the "TIN Matching Status Change" webhook must also be configured.
 
+### Found in the sandbox (2026-12-13)
+
+- The token call works as written. A wrong or missing reference ID gets 401 `AUTH-100009` "Invalid Referer value"; the `Referer` is the bare reference ID. A bad client secret gets 401 `AUTH-100005` "Invalid JWS".
+- A send needs a default business on the TaxBandits account, or gets 400 `F72-100010`. **This applies to the live account too.**
+- `TINMatchingRecipients/List` needs `SubmissionId` or `BusinessId` (400 `F00-100349`). With `BusinessId` and the dates, each record carries `SubmissionId`, `RecordId`, `SequenceId`, `Name`, `TIN`, `Status` and `NumOfAttemptsRmng`. No records gets 404 `F00-100198`.
+- `GET Business/List?Page=&PageSize=` returns `Businesses [ BusinessId, BusinessNm, EINorSSN, ... ]`, `TotalPages` (404 `F00-100147` with no business). It does not mark the default business, so `FindAsync` searches every business, and gives up (`Unavailable`) if there is more than one page of them.
+- A status reply is one flat record (`SubmissionId`, `RecordId`, `SequenceId`, `Status`, `NumOfAttemptsRmng`, `Name`, `TIN`, `Errors`). No record gets 404 `F72-100012`.
+- No address is needed, names may hold spaces, `SequenceId` takes a uuid, and polling shows results with no webhook of ours. A result took about two minutes.
+- TINs refused before any check: ones starting `9`, `666` or `000` (as an SSN), `123456789`, and one digit repeated. Error records echo the name and the full TIN, so only the error `Id` is read.
+- Tries differ from the "Tries" decision above. TaxBandits counts 3 **failed** checks per **TIN**, whatever the name: a corrected name did not start over, a repeat of a failed pair returned the old answer without using a try, and pending requests did not count. The fourth name got 400 `F72-100005` "Please try again after 96 hours", not two days. The live account may differ.
+
 ### Getting keys
 
 - Sandbox: register at `https://sandbox.taxbandits.com/Register`; keys are under Settings > API Credentials.
@@ -185,10 +198,7 @@ Base: `https://testapi.taxbandits.com/v1.7.3/` (sandbox), `https://api.taxbandit
 
 ### Unknown until tried
 
-- Whether an address is required, and whether `Name` accepts spaces.
-- Whether polling shows a sandbox result with no webhook configured.
-- The exact `Referer` value (assumed: the bare reference ID, not a URL) and the error returned when it is missing or wrong.
-- Whether a refused request (no credit) uses a try, and whether a corrected name restarts the count.
+- Whether a refused request (no credit) uses a try.
 
 ## Implementing this plan
 
@@ -229,7 +239,7 @@ Before the PR, run the full unit and integration suites once.
 
 ### Before certain commits
 
-- **2:** after it, `aspire run` does not start the API without the four TaxBandits values and `Environment=Sandbox` in the API's user secrets. Ask the user to set them; never ask them to paste a key into the chat. Say this in the PR.
+- **2:** after it, `aspire run` does not start the API without the four TaxBandits values in the API's user secrets (`Environment` is `Sandbox` in `appsettings.Development.json`). Ask the user to set them; never ask them to paste a key into the chat. Say this in the PR.
 - **4:** follow `.claude/skills/add-ef-migration`, and order columns by meaning.
 - **6:** needs the sandbox keys and domain whitelisting in the sandbox. If they are missing, stop and ask. If a reply differs from the drafts, fix the adapter and the reference before commit 7.
 - **7:** look up WireMock.Net's current API with Context7.
@@ -270,7 +280,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 3. Add the TIN profile domain
 - [x] 4. Add the TIN matching tables
 - [x] 5. Add the TaxBandits adapter
-- [ ] 6. Add the TaxBandits sandbox checkout
+- [x] 6. Add the TaxBandits sandbox checkout
 - [ ] 7. Test the TaxBandits adapter against WireMock
 - [ ] 8. Check the TaxBandits connection after each start
 - [ ] 9. Read and lock tax profiles
@@ -2275,7 +2285,7 @@ public void UseTaxBanditsConnectionCheckJob()
 
 ### TaxBandits adapter and settings
 
-**The request and reply shapes below are partly guessed** (see "Unknown until tried" and "Phase 1 notes"). Settle them with the sandbox checkout first.
+The sandbox checkout settled the request and reply shapes (see "Found in the sandbox"); where the code below differs, the built adapter is right.
 
 #### Settings
 ```csharp
@@ -2465,7 +2475,8 @@ internal static class TaxBanditsJson
 // ReplyRecord { string? SubmissionId, RecordId, SequenceId, Status; int? NumOfAttemptsRmng; ApiError[]? Errors }
 // RecordSet { ReplyRecord[]? SuccessRecords; ReplyRecord[]? ErrorRecords }
 // SubmitResponse { string? SubmissionId; RecordSet? TINMatchingRecords; ApiError[]? Errors }
-// StatusResponse, ListResponse { string? SubmissionId; ReplyRecord[]? TINMatchingRecords }   ASSUMED SHAPE
+// A status reply is one ReplyRecord. ListResponse { ReplyRecord[]? TINMatchingRecords }
+// BusinessRecord { string? BusinessId }; BusinessListResponse { BusinessRecord[]? Businesses; int TotalPages }
 ```
 
 #### TB/TaxBanditsName.cs and TaxBanditsStatus.cs
@@ -2707,7 +2718,7 @@ internal sealed class TaxBanditsTinMatcher(
 
 - AppHost: `piivault` secrets `TaxBandits--ClientId`, `--ClientSecret`, `--UserToken`, `--ReferenceId`, and, in publish mode, on the API: `.WithEnvironment("TaxBandits__Environment", builder.Environment.IsProduction() ? "Live" : "Sandbox")`. The four parameters are `taxBanditsClientId`, `taxBanditsClientSecret`, `taxBanditsUserToken`, `taxBanditsReferenceId`, added to `piiSecrets`.
 - `cd.yml`, `staging.yml`, `hotfix.yml`: map GitHub secrets `TAXBANDITS_CLIENT_ID`, `TAXBANDITS_CLIENT_SECRET`, `TAXBANDITS_USER_TOKEN`, `TAXBANDITS_REFERENCE_ID` to `Parameters__<name>` in the deploy steps.
-- Developers: the same four plus `Environment=Sandbox` in the API's user secrets. **Without them `aspire run` no longer starts the API**; the PR must say so.
+- Developers: the same four in the API's user secrets; `appsettings.Development.json` sets `Environment` to `Sandbox`. **Without them `aspire run` no longer starts the API**; the PR must say so.
 - No test host or CI step starts the API, so none needs settings (read from code, not run).
 
 ### Sandbox checkout
@@ -3280,7 +3291,7 @@ Add `WireMock.Net` with `dotnet add tests/Neba.Api.Tests package WireMock.Net`, 
 - success gives ids, answer, tries; empty or unmatched 200 is `Unknown`
 - connect errors `NotSent`; other transport errors and timeout `Unknown`
 - `GetStatusAsync`: escaped ids; found, 404, 401, 500, record missing
-- `FindAsync`: date format, paging, match on `SequenceId`, short page `NotFound`, ten full pages `Unavailable`
+- `FindAsync`: business list first (none, or more than one page, is `Unavailable`), each business searched, date format, paging, match on `SequenceId`, short page `NotFound`, ten full pages `Unavailable`
 - a redirect to a second WireMock server is not followed, and that server receives nothing; timeouts 10s and 30s
 - one whole path: `CheckTin` endpoint, real adapter against WireMock, Postgres, status saved
 - full tests below

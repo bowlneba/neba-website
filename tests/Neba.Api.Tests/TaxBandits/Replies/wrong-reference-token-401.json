@@ -1,0 +1,1 @@
+{"StatusCode":401,"StatusName":"Unauthorized","StatusMessage":"Invalid Referer Value","AccessToken":"access-token-made-up","TokenType":"null","ExpiresIn":0,"Errors":[{"Id":"AUTH-100009","Name":"Referer","Message":"Invalid Referer value in the request"}]}

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Neba.Api.TaxBandits;
 
 // The shapes TaxBandits sends and takes. Sealed classes, never records, so nothing prints a TIN.
-// The status and list replies are an assumed shape until the sandbox checkout confirms them.
+// A status reply is one flat ReplyRecord.
 internal static class TaxBanditsJson
 {
     // PascalCase on the wire; the Web defaults would camel-case.
@@ -81,16 +81,20 @@ internal sealed class SubmitResponse
     public ApiError[]? Errors { get; init; }
 }
 
-internal sealed class StatusResponse
+internal sealed class ListResponse
 {
-    public string? SubmissionId { get; init; }
-
     public ReplyRecord[]? TINMatchingRecords { get; init; }
 }
 
-internal sealed class ListResponse
+// Only the id is read: the rest is the business's own EIN, name and address.
+internal sealed class BusinessRecord
 {
-    public string? SubmissionId { get; init; }
+    public string? BusinessId { get; init; }
+}
 
-    public ReplyRecord[]? TINMatchingRecords { get; init; }
+internal sealed class BusinessListResponse
+{
+    public BusinessRecord[]? Businesses { get; init; }
+
+    public int TotalPages { get; init; }
 }

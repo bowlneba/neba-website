@@ -183,29 +183,51 @@ internal sealed class TaxBanditsTinMatcher(
     {
         var path = "TINMatchingRecipients/Status"
             + $"?SubmissionId={Uri.EscapeDataString(submissionId)}&RecordId={Uri.EscapeDataString(recordId)}";
-        var (outcome, body) = await GetAsync<StatusResponse>("Status", path, ct);
+        var (outcome, body) = await GetAsync<ReplyRecord>("Status", path, ct);
 
         if (outcome != TinLookupOutcome.Found)
         {
             return new(outcome);
         }
 
-        var record = body?.TINMatchingRecords?.FirstOrDefault(candidate => candidate.RecordId == recordId);
-
-        return record is null
-            ? new(TinLookupOutcome.Unavailable)
-            : new(TinLookupOutcome.Found, TaxBanditsStatus.Map(record.Status));
+        return body?.RecordId == recordId
+            ? new(TinLookupOutcome.Found, TaxBanditsStatus.Map(body.Status))
+            : new(TinLookupOutcome.Unavailable);
     }
 
     public async Task<TinLookupResult> FindAsync(Guid requestId, DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var id = requestId.ToString("D");
+        // TaxBandits lists requests one business at a time and does not say which business is the default, so search all.
+        var (outcome, body) = await GetAsync<BusinessListResponse>("Business", $"Business/List?Page=1&PageSize={PageSize}", ct);
+        var ids = body?.Businesses?.Select(business => business.BusinessId).OfType<string>().ToArray() ?? [];
 
+        // An unfinished search must never give a try back.
+        if (outcome != TinLookupOutcome.Found || ids.Length == 0 || body!.TotalPages > 1)
+        {
+            return new(TinLookupOutcome.Unavailable);
+        }
+
+        foreach (var businessId in ids)
+        {
+            var result = await FindInBusinessAsync(businessId, requestId.ToString("D"), from, to, ct);
+
+            if (result.Outcome != TinLookupOutcome.NotFound)
+            {
+                return result;
+            }
+        }
+
+        return new(TinLookupOutcome.NotFound);
+    }
+
+    private async Task<TinLookupResult> FindInBusinessAsync(
+        string businessId, string sequenceId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
         for (var page = 1; page <= MaxPages; page++)
         {
             var path = string.Create(
                 CultureInfo.InvariantCulture,
-                $"TINMatchingRecipients/List?FromDate={from:MM'/'dd'/'yyyy}&ToDate={to:MM'/'dd'/'yyyy}&Page={page}&PageSize={PageSize}");
+                $"TINMatchingRecipients/List?BusinessId={Uri.EscapeDataString(businessId)}&FromDate={from:MM'/'dd'/'yyyy}&ToDate={to:MM'/'dd'/'yyyy}&Page={page}&PageSize={PageSize}");
             var (outcome, body) = await GetAsync<ListResponse>("List", path, ct);
 
             if (outcome != TinLookupOutcome.Found)
@@ -218,15 +240,13 @@ internal sealed class TaxBanditsTinMatcher(
                 return new(TinLookupOutcome.Unavailable);
             }
 
-            var match = records.FirstOrDefault(record => record.SequenceId == id);
+            var match = records.FirstOrDefault(record => record.SequenceId == sequenceId);
 
             if (match is not null)
             {
-                var submissionId = match.SubmissionId ?? body.SubmissionId;
-
-                return submissionId is null || match.RecordId is null
+                return match.SubmissionId is null || match.RecordId is null
                     ? new(TinLookupOutcome.Unavailable)
-                    : new(TinLookupOutcome.Found, submissionId, match.RecordId, TaxBanditsStatus.Map(match.Status));
+                    : new(TinLookupOutcome.Found, match.SubmissionId, match.RecordId, TaxBanditsStatus.Map(match.Status));
             }
 
             if (records.Length < PageSize)
