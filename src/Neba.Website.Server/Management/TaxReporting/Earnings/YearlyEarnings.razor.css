@@ -1,0 +1,3 @@
+.tin-tabs { display: flex; gap: 0.25rem; margin-bottom: 0.875rem; border-bottom: 1px solid var(--neba-border); }
+.tin-tabs a { padding: 0.5625rem 0.875rem; font-weight: 600; color: var(--neba-text-muted); border-bottom: 3px solid transparent; }
+.tin-tabs a[aria-current=page] { color: var(--neba-blue-700); border-bottom-color: var(--neba-blue-700); }

@@ -35,12 +35,24 @@ internal sealed class TaxEarningsWaitingWork(ApiExecutor executor, ITaxReporting
             return counts.Errors;
         }
 
+        var differs = await executor.ExecuteAsync(
+            ApiName, "GetTaxProfileCounts", taxReportingApi.GetTaxProfileCountsAsync, cancellationToken);
+
+        if (differs.IsError)
+        {
+            return differs.Errors;
+        }
+
         IReadOnlyCollection<WaitingWork> lines =
         [
             new(counts.Value.AtOrOverWithoutSsnCount,
                 "bowler at or over the 1099 threshold has no SSN on file",
                 "bowlers at or over the 1099 threshold have no SSN on file",
                 TaxEarningsModule.Href(current.Year, YearlyEarningsFilterValues.AtOrOverNoSsn)),
+            new(differs.Value.DiffersFromSoftwareCount,
+                "bowler differs from the Software",
+                "bowlers differ from the Software",
+                TaxEarningsModule.Href(current.Year, TaxEarningsModule.DiffersView)),
         ];
 
         return lines.ToErrorOr();

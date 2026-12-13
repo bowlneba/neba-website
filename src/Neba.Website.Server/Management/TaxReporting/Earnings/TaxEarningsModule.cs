@@ -20,6 +20,9 @@ internal static class TaxEarningsModule
         Permission = Permissions.ViewTaxReadiness,
     };
 
+    /// <summary>The <c>filter</c> value that shows the differences from the Software. Not an API filter.</summary>
+    public const string DiffersView = "differs";
+
     /// <summary>The page's address. Leaves out the defaults; a null year means the current one.</summary>
     public static string Href(int? year, string filter = YearlyEarningsFilterValues.All, int page = 1, string? tinStatus = null)
     {

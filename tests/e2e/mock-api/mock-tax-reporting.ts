@@ -150,7 +150,9 @@ function summarize(year: number) {
     atOrOverCount: atOrOver.length,
     atOrOverWithoutSsnCount: atOrOver.filter((e) => !e.hasSsnOnFile).length,
     leftOutCount: earners.length - inList.length,
-    tinCheckableCount: atOrOver.filter((e) => mockTinRow(e.index, e.hasSsnOnFile).tinStatus === 'unverified').length,
+    // 2025 always has one, for the spec that forces its "Check all" to fail: a year no other spec checks.
+    tinCheckableCount: year === 2025 ? 1
+      : atOrOver.filter((e) => mockTinRow(e.index, e.hasSsnOnFile).tinStatus === 'unverified').length,
   };
 }
 

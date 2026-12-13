@@ -1,13 +1,22 @@
 using ErrorOr;
 
+using Humanizer;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 
 using Neba.Api.Contracts;
+using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
 using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
+using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
+using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
+using Neba.Website.Server.Management.TaxReporting.TinMatching;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Management.TaxReporting.Earnings;
@@ -20,12 +29,18 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     private const string ReadinessPanelId = "tax-readiness";
     private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(60);
 
+    // The bulk job is quick; after this many reads the bar shows the count and the button again.
+    private const int QueuedTickLimit = 5;
+
     // Each load owns its token: a newer load cancels the older, and a cancelled answer is dropped.
     private CancellationTokenSource? _yearsWork;
     private CancellationTokenSource? _summaryWork;
     private CancellationTokenSource? _listWork;
     private CancellationTokenSource? _readinessWork;
     private CancellationTokenSource? _poll;
+    private CancellationTokenSource? _countsWork;
+    private CancellationTokenSource? _differsCountWork;
+    private CancellationTokenSource? _differencesWork;
     private readonly Dictionary<string, CancellationTokenSource> _sourcesWork = [with(StringComparer.Ordinal)];
     private bool _isDisposed;
 
@@ -37,6 +52,18 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     private int? _detailsLoadedFor;
     private (int Year, string Filter, string? TinStatus, int Page)? _listLoadedFor;
     private string? _tinStatus;
+    private bool _isDiffersView;
+    private bool _canVerify;
+    private YearlyEarningsCountsResponse? _counts;
+    private bool _countsFailed;
+    private int? _differsCount;
+    private IReadOnlyCollection<TinDifferenceResponse>? _differences;
+    private bool _differencesFailed;
+    private int? _confirmingYear;
+    private bool _isCheckingAll;
+    private bool _queued;
+    private int _queuedTicks;
+    private string? _checkAllError;
 
     private IReadOnlyCollection<TaxYearResponse>? _years;
     private EarningsLoadState _yearsState = EarningsLoadState.Loading;
@@ -58,6 +85,9 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     [Inject] private ITaxReportingApi TaxReportingApi { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private TimeProvider TimeProvider { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Authentication { get; set; } = default!;
+    [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
 
     /// <summary>The tax year; absent means the current one, as the API decides.</summary>
     [SupplyParameterFromQuery(Name = "year")]
@@ -87,6 +117,23 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
     private bool YearsNeeded => _yearsWork is null || _yearsState == EarningsLoadState.Failed;
 
+    private string View => _isDiffersView ? TaxEarningsModule.DiffersView : _filter;
+
+    private string CheckAllMessage
+        => _confirmingYear is { } year && ThresholdAmount is { } threshold
+            ? "Only bowlers at or over the " + TaxEarningsDisplay.YearText(year) + " threshold of "
+                + TaxEarningsDisplay.Money(threshold) + " are sent. "
+                + "bowler".ToQuantity(_counts?.TinCheckableCount ?? 0, "N0", DisplayCulture.English)
+                + " will be sent to TaxBandits. Bowlers already waiting for a result, verified, or out of tries are skipped."
+            : string.Empty;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await Authentication.GetAuthenticationStateAsync();
+        _canVerify = (await Authorization.AuthorizeAsync(state.User, Permissions.VerifyTin.PolicyName)).Succeeded;
+    }
+
     /// <inheritdoc />
     protected override Task OnParametersSetAsync()
         // On the way to another portal page, this one still hears the new address, with no parameters in it.
@@ -94,6 +141,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
     private async Task LoadForAddressAsync()
     {
+        _isDiffersView = string.Equals(Filter, TaxEarningsModule.DiffersView, StringComparison.Ordinal);
         _filter = Filter is not null && TaxEarningsDisplay.Filters.Contains(Filter, StringComparer.Ordinal)
             ? Filter
             : YearlyEarningsFilterValues.All;
@@ -124,7 +172,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
         var listKey = (year.Value, _filter, _tinStatus, _pageNumber);
 
-        if (_listLoadedFor != listKey)
+        if (_isDiffersView || _listLoadedFor != listKey)
         {
             CloseAllSources();
         }
@@ -141,9 +189,16 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
             _detailsLoadedFor = year;
             work.Add(LoadSummaryAsync());
             work.Add(LoadReadinessAsync());
+            work.Add(LoadCountsAsync());
+            work.Add(LoadDiffersCountAsync());
         }
 
-        if (_listLoadedFor != listKey)
+        if (_isDiffersView)
+        {
+            _listLoadedFor = null;
+            work.Add(LoadDifferencesAsync());
+        }
+        else if (_listLoadedFor != listKey)
         {
             work.Add(LoadListAsync());
         }
@@ -179,11 +234,14 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
     private int? CurrentYear() => _years?.FirstOrDefault(entry => entry.IsCurrent)?.Year;
 
-    private bool ShowsPending => _list?.Items.Any(row => row.TinStatus == TinStatusValues.Pending) == true;
+    private bool ShowsPending
+        => _isDiffersView
+            ? _differences?.Any(row => row.Status == TinStatusValues.Pending) == true
+            : _list?.Items.Any(row => row.TinStatus == TinStatusValues.Pending) == true;
 
     private string PageHref(int page) => TaxEarningsModule.Href(_year, _filter, page, _tinStatus);
 
-    private void ChangeYear(int year) => Navigation.NavigateTo(TaxEarningsModule.Href(year, _filter, tinStatus: _tinStatus));
+    private void ChangeYear(int year) => Navigation.NavigateTo(TaxEarningsModule.Href(year, View, tinStatus: _tinStatus));
 
     private void ChangeFilter(string filter)
         => Navigation.NavigateTo(TaxEarningsModule.Href(_year, filter, tinStatus: _tinStatus));
@@ -318,10 +376,124 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         ShowChanges();
     }
 
-    // Re-reads the list each minute while a shown bowler waits for TaxBandits.
+    private async Task LoadCountsAsync()
+    {
+        if (_year is not { } year)
+        {
+            return;
+        }
+
+        var token = Restart(ref _countsWork);
+        _countsFailed = false;
+
+        var result = await Executor.ExecuteAsync(
+            ApiName, "GetYearlyEarningsCounts", ct => TaxReportingApi.GetYearlyEarningsCountsAsync(year, ct), token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _counts = result.IsError ? null : result.Value;
+        _countsFailed = result.IsError;
+        ShowChanges();
+    }
+
+    private async Task LoadDiffersCountAsync()
+    {
+        var token = Restart(ref _differsCountWork);
+
+        var result = await Executor.ExecuteAsync(
+            ApiName, "GetTaxProfileCounts", TaxReportingApi.GetTaxProfileCountsAsync, token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        // The tab drops its number when the count does not load.
+        _differsCount = result.IsError ? null : result.Value.DiffersFromSoftwareCount;
+        ShowChanges();
+    }
+
+    private async Task LoadDifferencesAsync()
+    {
+        var token = Restart(ref _differencesWork);
+        _differences = null;
+        _differencesFailed = false;
+
+        var result = await Executor.ExecuteAsync(
+            ApiName, "ListTinDifferences", TaxReportingApi.ListTinDifferencesAsync, token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _differences = result.IsError ? null : [.. result.Value.Items];
+        _differencesFailed = result.IsError;
+        UpdatePolling();
+        ShowChanges();
+    }
+
+    // The count is read again so the confirmation states what would be sent now.
+    private async Task AskCheckAllAsync()
+    {
+        if (_year is not { } year || _isCheckingAll || _queued)
+        {
+            return;
+        }
+
+        _isCheckingAll = true;
+        _checkAllError = null;
+        await LoadCountsAsync();
+        _isCheckingAll = false;
+
+        if (_year == year && _counts is { TinCheckableCount: > 0 })
+        {
+            _confirmingYear = year;
+        }
+    }
+
+    private async Task ConfirmCheckAllAsync()
+    {
+        if (_confirmingYear is not { } year || _isCheckingAll)
+        {
+            return;
+        }
+
+        _isCheckingAll = true;
+
+        var result = await Executor.ExecuteAsync(
+            ApiName, "CheckAllUnverifiedTins",
+            ct => TaxReportingApi.CheckAllUnverifiedTinsAsync(year, ct), CancellationToken.None);
+
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isCheckingAll = false;
+        _confirmingYear = null;
+
+        if (result.IsError)
+        {
+            _checkAllError = TinMatchingDisplay.ErrorText(result.FirstError);
+            return;
+        }
+
+        _queued = result.Value.QueuedCount > 0;
+        _queuedTicks = 0;
+        Toasts.Show("Checks queued",
+            "bowler".ToQuantity(result.Value.QueuedCount, "N0", DisplayCulture.English) + " queued for checking.",
+            NotifySeverity.Success);
+        UpdatePolling();
+    }
+
+    // Re-reads each minute while a shown bowler waits for TaxBandits, or queued checks have not started.
     private void UpdatePolling()
     {
-        if (_isDisposed || !ShowsPending)
+        if (_isDisposed || !(_queued || ShowsPending))
         {
             Cancel(ref _poll);
             return;
@@ -354,7 +526,18 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     // Replaces what is shown without a skeleton and leaves open rows open. A failure keeps what was there.
     private async Task RefreshShownAsync(CancellationToken token)
     {
-        if (_listLoadedFor is { } key && !_listLoading)
+        if (_isDiffersView)
+        {
+            var differences = await Executor.ExecuteAsync(
+                ApiName, "ListTinDifferences", TaxReportingApi.ListTinDifferencesAsync, token);
+
+            if (!token.IsCancellationRequested && !differences.IsError)
+            {
+                _differences = [.. differences.Value.Items];
+                _differsCount = _differences.Count;
+            }
+        }
+        else if (_listLoadedFor is { } key && !_listLoading)
         {
             var list = await Executor.ExecuteAsync(
                 ApiName, "ListYearlyEarnings",
@@ -363,6 +546,17 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
             if (!token.IsCancellationRequested && !list.IsError && _listLoadedFor == key)
             {
                 _list = list.Value;
+            }
+        }
+
+        if (_queued)
+        {
+            await LoadCountsAsync();
+
+            // Some may stay unverified (a hand-off that failed), so the wait has a limit.
+            if (_counts is { TinCheckableCount: 0 } || ++_queuedTicks >= QueuedTickLimit)
+            {
+                _queued = false;
             }
         }
 
@@ -426,6 +620,17 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         Cancel(ref _readinessWork);
         Cancel(ref _listWork);
         Cancel(ref _poll);
+        Cancel(ref _countsWork);
+        Cancel(ref _differsCountWork);
+        Cancel(ref _differencesWork);
+        _counts = null;
+        _countsFailed = false;
+        _differsCount = null;
+        _differences = null;
+        _differencesFailed = false;
+        _confirmingYear = null;
+        _queued = false;
+        _checkAllError = null;
         CloseAllSources();
         _year = null;
         _detailsLoadedFor = null;
@@ -491,6 +696,9 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         Cancel(ref _listWork);
         Cancel(ref _readinessWork);
         Cancel(ref _poll);
+        Cancel(ref _countsWork);
+        Cancel(ref _differsCountWork);
+        Cancel(ref _differencesWork);
         CloseAllSources();
     }
 }

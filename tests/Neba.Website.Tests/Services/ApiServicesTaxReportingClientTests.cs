@@ -18,7 +18,7 @@ namespace Neba.Website.Tests.Services;
 
 /// <summary>
 /// The registered tax reporting client, run through the real factory pipeline on top of the service defaults, with
-/// only the network replaced. It keeps the default resilience, so there is no timeout test.
+/// only the network replaced. It has its own longer timeouts, which are not tested here.
 /// </summary>
 [UnitTest]
 [Component("Website.Services")]
@@ -80,6 +80,12 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
             "GetTaxYearReadiness" => await Api.GetTaxYearReadinessAsync(Year, ct),
             "CheckTin" => await Api.CheckTinAsync(BowlerId, ct),
             "CheckAllUnverifiedTins" => await Api.CheckAllUnverifiedTinsAsync(Year, ct),
+            "VerifyTinManually" => await Api.VerifyTinManuallyAsync(
+                BowlerId, new() { BowlerId = BowlerId, Verification = new() { Reason = "Because", Version = 1 } }, ct),
+            "ChangeLegalName" => await Api.ChangeLegalNameAsync(
+                BowlerId, new() { BowlerId = BowlerId, LegalName = new() { FirstName = "Pat", LastName = "Sample", Reason = "Because", Version = 1 } }, ct),
+            "ReturnToSoftware" => await Api.ReturnToSoftwareAsync(
+                BowlerId, new() { BowlerId = BowlerId, NameOwner = new() { Owner = NameOwnerValues.Software, Reason = "Because", Version = 1 } }, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(call), call, "Unknown call.")
         };
     }
@@ -104,9 +110,12 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
         _network.Requests.Count.ShouldBe(4);
     }
 
-    [Theory(DisplayName = "A failed TIN check should be sent once, so it cannot spend a second try")]
+    [Theory(DisplayName = "A failed TIN check or change should be sent once")]
     [InlineData("CheckTin", TestDisplayName = "One bowler")]
     [InlineData("CheckAllUnverifiedTins", TestDisplayName = "Check all")]
+    [InlineData("VerifyTinManually", TestDisplayName = "Verify by hand")]
+    [InlineData("ChangeLegalName", TestDisplayName = "Change legal name")]
+    [InlineData("ReturnToSoftware", TestDisplayName = "Return to the Software")]
     public async Task UnsafeCall_ShouldBeSentOnce(string call)
     {
         // Arrange

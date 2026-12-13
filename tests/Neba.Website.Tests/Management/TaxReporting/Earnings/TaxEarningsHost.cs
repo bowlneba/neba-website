@@ -8,11 +8,13 @@ using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Bowlers;
+using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
 using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
+using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.TestFactory;
@@ -20,6 +22,7 @@ using Neba.TestFactory.TaxReporting;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Tests.TestSupport;
 
@@ -53,6 +56,11 @@ internal sealed class TaxEarningsHost : IDisposable
         stopwatch.Setup(x => x.GetTimestamp()).Returns(0L);
         stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
 
+        Auth = Ctx.AddAuthorization();
+        Auth.SetAuthorized("staff");
+        Auth.SetPolicies(Permissions.VerifyTin.PolicyName);
+
+        Ctx.Services.AddSingleton<ToastService>();
         Ctx.Services.AddSingleton(Api.Object);
         Ctx.Services.AddSingleton(Bowlers.Object);
         Ctx.Services.AddSingleton<TimeProvider>(Time);
@@ -71,7 +79,29 @@ internal sealed class TaxEarningsHost : IDisposable
 
         SetupReadiness(year => Task.FromResult(Responses.Ok(TaxYearReadinessResponseFactory.Create(year: year))));
         SetupRows();
+        SetupCounts(12);
+        Api.Setup(x => x.GetTaxProfileCountsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Responses.Ok(TaxProfileCountsResponseFactory.Create()));
+        SetupDifferences();
     }
+
+    public BunitAuthorizationContext Auth { get; }
+
+    /// <summary>The count loads return these checkable counts in order, then repeat the last.</summary>
+    public void SetupCounts(params int[] checkable)
+    {
+        var queue = new Queue<int>(checkable);
+        Api.Setup(x => x.GetYearlyEarningsCountsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((int year, CancellationToken _) => Responses.Ok(
+                YearlyEarningsCountsResponseFactory.Create(year: year) with
+                {
+                    TinCheckableCount = queue.Count > 1 ? queue.Dequeue() : queue.Peek(),
+                }));
+    }
+
+    public void SetupDifferences(params TinDifferenceResponse[] rows)
+        => Api.Setup(x => x.ListTinDifferencesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Responses.Ok(new CollectionResponse<TinDifferenceResponse> { Items = rows }));
 
     public BunitContext Ctx { get; } = new();
 
