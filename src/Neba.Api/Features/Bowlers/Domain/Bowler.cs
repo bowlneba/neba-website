@@ -288,6 +288,23 @@ public sealed class Bowler
         }
     }
 
+    /// <summary>Replaces the legal name, keeping the nickname. False when nothing changed.</summary>
+    internal bool ChangeLegalName(Name legalName)
+    {
+        ArgumentNullException.ThrowIfNull(legalName);
+
+        var updated = legalName with { Nickname = Name.Nickname };
+
+        if (updated == Name)
+        {
+            return false;
+        }
+
+        Name = updated;
+
+        return true;
+    }
+
     private readonly List<BowlerSeasonStats> _seasonStats = [];
     internal IReadOnlyCollection<BowlerSeasonStats> SeasonStats
         => _seasonStats.AsReadOnly();

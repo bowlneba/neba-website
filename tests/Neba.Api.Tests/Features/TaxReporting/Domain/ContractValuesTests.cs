@@ -89,4 +89,56 @@ public sealed class ContractValuesTests
         // Assert
         names.ShouldBe(values, ignoreOrder: true);
     }
+
+    [Fact(DisplayName = "NameOwnerValues should match NameOwner's names")]
+    public void NameOwnerValues_ShouldMatchNameOwnerNames()
+    {
+        // Arrange
+        string[] values = [NameOwnerValues.Software, NameOwnerValues.Website];
+
+        // Act
+        var names = NameOwner.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "TaxProfileActionValues should match TaxProfileAction's names")]
+    public void TaxProfileActionValues_ShouldMatchTaxProfileActionNames()
+    {
+        // Arrange
+        string[] values = [TaxProfileActionValues.ManuallyVerified, TaxProfileActionValues.LegalNameChanged, TaxProfileActionValues.ReturnedToSoftware];
+
+        // Act
+        var names = TaxProfileAction.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "OwnedFieldValues should match OwnedField's names")]
+    public void OwnedFieldValues_ShouldMatchOwnedFieldNames()
+    {
+        // Arrange
+        string[] values = [OwnedFieldValues.FirstName, OwnedFieldValues.MiddleName, OwnedFieldValues.LastName, OwnedFieldValues.Suffix, OwnedFieldValues.Ssn];
+
+        // Act
+        var names = OwnedField.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "TinStatusValues should be TinStatus's names plus noSsn")]
+    public void TinStatusValues_ShouldMatchTinStatusNamesPlusNoSsn()
+    {
+        // Arrange
+        string[] expected = [.. TinStatus.List.Select(status => status.Name), TinStatusValues.NoSsn];
+
+        // Act
+        var all = TinStatusValues.All;
+
+        // Assert
+        all.ShouldBe(expected, ignoreOrder: true);
+    }
 }

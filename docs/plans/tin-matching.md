@@ -267,7 +267,7 @@ Before the PR, run the full unit and integration suites once.
 
 - [x] 1. Add the TIN matching plan and sunset checklist
 - [x] 2. Add TaxBandits settings and secrets
-- [ ] 3. Add the TIN profile domain
+- [x] 3. Add the TIN profile domain
 - [ ] 4. Add the TIN matching tables
 - [ ] 5. Add the TaxBandits adapter
 - [ ] 6. Add the TaxBandits sandbox checkout
@@ -7109,7 +7109,7 @@ In this order. Each commit builds and passes its own tests. Add each test factor
    Files: `TaxBandits/` settings and their registration, `AppHost.cs`, `appsettings.json`, `cd.yml`, `staging.yml`, `hotfix.yml`; settings tests, `PiiVaultAccessTests`.
 3. **Add the TIN profile domain**
    The rules on status, tries and name ownership stand on their own.
-   Files: `TR/Domain/`, `Bowler.cs`; domain tests and the factories they use.
+   Files: `TR/Domain/`, `Bowler.cs`, the five value classes in Contracts (`TinStatusValues`, `NameOwnerValues`, `TaxProfileActionValues`, `OwnedFieldValues`, `TinCheckCodeValues`) and their `ContractValuesTests` rows; domain tests and the factories they use. The history and difference factories wait for the first commit that uses them; the `TinPairHash` case-change test waits for commit 9.
 4. **Add the TIN matching tables**
    Schema alone, so the migration is easy to review.
    Files: Three EF configurations, `AppDbContext`, migration `AddTinMatching`; schema tests and the two inventory snapshot files.
@@ -7142,7 +7142,7 @@ In this order. Each commit builds and passes its own tests. Add each test factor
    Files: `PrizeAmountSource`, `TinCheckCandidates`, `CheckAllUnverifiedTinsJob`; tests.
 14. **Show TIN status through the API**
    Reads land before the writes and before the pages.
-   Files: `GetTaxProfile`, `ListTinDifferences`, `GetTaxProfileCounts`, earnings list and counts changes, value classes, records, Refit, the e2e earnings mock; tests and Verify files.
+   Files: `GetTaxProfile`, `ListTinDifferences`, `GetTaxProfileCounts`, earnings list and counts changes, `NameSuffixValues`, records, Refit, the e2e earnings mock; tests and Verify files.
 15. **Add the TIN check endpoints**
    The first calls that spend a try.
    Files: `CheckTin`, `CheckAllUnverifiedTins`, Refit, `ITaxReportingApi` registered with `DisableUnsafeRetries`; tests.
