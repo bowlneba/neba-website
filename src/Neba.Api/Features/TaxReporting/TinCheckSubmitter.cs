@@ -2,10 +2,12 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Encryption;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting.Domain;
+using Neba.Api.Features.TaxReporting.RefreshPendingTinChecks;
 
 namespace Neba.Api.Features.TaxReporting;
 
@@ -19,6 +21,7 @@ internal sealed class TinCheckSubmitter(
     TinSsnReader ssnReader,
     ITinMatcher matcher,
     IHasher<BowlerPii> hasher,
+    IBackgroundJobScheduler scheduler,
     TimeProvider clock,
     ILogger<TinCheckSubmitter> logger)
 {
@@ -35,6 +38,9 @@ internal sealed class TinCheckSubmitter(
 
         // Saved as Pending: a cancelled caller must not cut the send or lose the reply.
         var (requestId, name, ssn) = begun.Value;
+
+        // Before the send, so a check left waiting by a crash is still looked at.
+        scheduler.WatchPendingChecks();
         var reply = await matcher.SubmitAsync(requestId, name, ssn, CancellationToken.None);
 
         return await StoreAsync(bowlerId, requestId, reply, CancellationToken.None);

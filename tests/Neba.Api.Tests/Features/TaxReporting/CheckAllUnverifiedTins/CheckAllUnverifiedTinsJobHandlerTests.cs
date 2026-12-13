@@ -70,9 +70,13 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
             });
 
     private void ExpectFollowUps()
-        => _scheduler
+    {
+        _scheduler
             .Setup(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>()))
             .Returns("job-id");
+        _scheduler.Setup(s => s.AddOrUpdateRecurring(
+            "tin-refresh-pending", It.IsAny<RefreshPendingTinChecksJob>(), "0 */4 * * *"));
+    }
 
     private CheckAllUnverifiedTinsJobHandler CreateHandler(AppDbContext db, IKeyedLockProvider? locks = null)
     {
@@ -80,7 +84,7 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
         var reader = new TinSsnReader(db);
         var provider = locks ?? TinTestLocks.Granting().Object;
         var submitter = new TinCheckSubmitter(
-            db, new TinProfiles(db, reader, hasher, provider), reader, _matcher.Object, hasher, _clock,
+            db, new TinProfiles(db, reader, hasher, provider), reader, _matcher.Object, hasher, _scheduler.Object, _clock,
             NullLogger<TinCheckSubmitter>.Instance);
 
         return new CheckAllUnverifiedTinsJobHandler(
@@ -148,7 +152,7 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
         // Assert
         sentBeforeThePause.ShouldBe(1);
         _sends.ShouldBe(2);
-        _scheduler.Invocations.Count.ShouldBe(3);
+        _scheduler.Verify(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>()), Times.Exactly(5));
     }
 
     [Fact(DisplayName = "A run that cannot get the job's lock should send nothing")]
@@ -197,6 +201,7 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
         // Arrange
         await SeedAsync();
         Reply(TinSubmitOutcome.NoCredit);
+        ExpectFollowUps();
         _notifier
             .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
@@ -207,7 +212,8 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
         // Assert
         _sends.ShouldBe(1);
         _notifier.Invocations.ShouldHaveSingleItem();
-        _scheduler.Invocations.ShouldBeEmpty();
+        // What was sent before the stop still gets its follow-ups.
+        _scheduler.Verify(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>()), Times.Exactly(5));
     }
 
     [Theory(DisplayName = "A rate limit or an unreachable TaxBandits should fail the job")]
@@ -218,6 +224,7 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
         // Arrange
         await SeedAsync();
         Reply(rateLimited ? TinSubmitOutcome.RateLimited : TinSubmitOutcome.NotSent);
+        ExpectFollowUps();
 
         // Act
         var exception = await Record.ExceptionAsync(() => RunAsync());
@@ -225,6 +232,7 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
         _sends.ShouldBe(1);
+        _scheduler.Verify(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>()), Times.Exactly(5));
     }
 
     [Fact(DisplayName = "The job should name its year and never retry on its own")]

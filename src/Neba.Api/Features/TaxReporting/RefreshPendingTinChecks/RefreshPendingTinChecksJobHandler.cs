@@ -17,6 +17,7 @@ internal sealed class RefreshPendingTinChecksJobHandler(
     TinDifferenceAlerts differenceAlerts,
     IKeyedLockProvider locks,
     IManualInterventionNotifier notifier,
+    IBackgroundJobScheduler scheduler,
     TimeProvider clock,
     ILogger<RefreshPendingTinChecksJobHandler> logger)
     : IBackgroundJobHandler<RefreshPendingTinChecksJob>
@@ -59,6 +60,17 @@ internal sealed class RefreshPendingTinChecksJobHandler(
         }
 
         db.ChangeTracker.Clear();
+
+        // A send saved during this run turns the recurring look back on with its follow-ups.
+        if (await db.BowlerTaxProfiles.AnyAsync(profile => profile.Status == TinStatus.Pending, cancellationToken))
+        {
+            scheduler.WatchPendingChecks();
+        }
+        else
+        {
+            scheduler.StopWatchingPendingChecks();
+        }
+
         await differenceAlerts.SendOwedAsync(cancellationToken);
     }
 

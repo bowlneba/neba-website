@@ -8,8 +8,8 @@ namespace Neba.Api.Tests.Features.TaxReporting.RefreshPendingTinChecks;
 [Component("TaxReporting")]
 public sealed class TinFollowUpsTests
 {
-    [Fact(DisplayName = "ScheduleFollowUps should schedule the status job at 1, 5 and 15 minutes")]
-    public void ScheduleFollowUps_ShouldScheduleThreeLooks()
+    [Fact(DisplayName = "ScheduleFollowUps should schedule the status job at 1, 5, 15, 30 and 60 minutes")]
+    public void ScheduleFollowUps_ShouldScheduleLooksForAnHour()
     {
         // Arrange
         List<TimeSpan> delays = [];
@@ -23,6 +23,9 @@ public sealed class TinFollowUpsTests
         scheduler.Object.ScheduleFollowUps();
 
         // Assert
-        delays.ShouldBe([TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)]);
+        delays.ShouldBe([
+            TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15),
+            TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(60)
+        ]);
     }
 }

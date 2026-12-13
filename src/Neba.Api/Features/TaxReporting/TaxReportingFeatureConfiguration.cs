@@ -1,6 +1,3 @@
-using Neba.Api.BackgroundJobs;
-using Neba.Api.Features.TaxReporting.RefreshPendingTinChecks;
-
 namespace Neba.Api.Features.TaxReporting;
 
 internal static class TaxReportingFeatureConfiguration
@@ -20,19 +17,6 @@ internal static class TaxReportingFeatureConfiguration
             services.AddScoped<TaxYearReadinessReader>();
 
             return services;
-        }
-    }
-
-    extension(WebApplication app)
-    {
-        /// <summary>Registers the recurring job that polls for TIN check answers.</summary>
-        public void UseTinStatusRefreshJob()
-        {
-            using var scope = app.Services.CreateScope();
-            scope.ServiceProvider.GetRequiredService<IBackgroundJobScheduler>().AddOrUpdateRecurring(
-                RefreshPendingTinChecksJob.RecurringJobId,
-                new RefreshPendingTinChecksJob(),
-                RefreshPendingTinChecksJob.Cron);
         }
     }
 }

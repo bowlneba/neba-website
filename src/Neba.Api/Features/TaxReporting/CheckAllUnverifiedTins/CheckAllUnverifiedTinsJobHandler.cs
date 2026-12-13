@@ -27,38 +27,44 @@ internal sealed class CheckAllUnverifiedTinsJobHandler(
             return;
         }
 
-        foreach (var bowlerId in await candidates.ListAsync(job.Year, cancellationToken))
+        // A run that stops early has still sent some, so they get their follow-ups too.
+        try
         {
-            var result = await submitter.SubmitAsync(bowlerId, cancellationToken);
-
-            if (result.IsError)
+            foreach (var bowlerId in await candidates.ListAsync(job.Year, cancellationToken))
             {
-                logger.LogTinCheckSkipped(bowlerId, result.FirstError.Code);
-                continue;
+                var result = await submitter.SubmitAsync(bowlerId, cancellationToken);
+
+                if (result.IsError)
+                {
+                    logger.LogTinCheckSkipped(bowlerId, result.FirstError.Code);
+                    continue;
+                }
+
+                if (result.Value.Outcome == TinSubmitOutcome.NoCredit)
+                {
+                    await notifier.NotifyAsync(
+                        new DiscordAlert(
+                            DiscordAlertSeverity.Warning,
+                            "TaxBandits needs credit",
+                            "Checking all unverified bowlers stopped. Add credit, then run it again."),
+                        cancellationToken);
+
+                    return;
+                }
+
+                if (result.Value.Outcome is TinSubmitOutcome.RateLimited or TinSubmitOutcome.NotSent)
+                {
+                    // Thrown so DiscordJobFailureFilter alerts. The recurring job settles what was sent.
+                    throw new InvalidOperationException($"TIN checking stopped: {result.Value.Outcome}.");
+                }
+
+                await Task.Delay(Pace, clock, cancellationToken);
             }
-
-            if (result.Value.Outcome == TinSubmitOutcome.NoCredit)
-            {
-                await notifier.NotifyAsync(
-                    new DiscordAlert(
-                        DiscordAlertSeverity.Warning,
-                        "TaxBandits needs credit",
-                        "Checking all unverified bowlers stopped. Add credit, then run it again."),
-                    cancellationToken);
-
-                return;
-            }
-
-            if (result.Value.Outcome is TinSubmitOutcome.RateLimited or TinSubmitOutcome.NotSent)
-            {
-                // Thrown so DiscordJobFailureFilter alerts. The recurring job settles what was sent.
-                throw new InvalidOperationException($"TIN checking stopped: {result.Value.Outcome}.");
-            }
-
-            await Task.Delay(Pace, clock, cancellationToken);
         }
-
-        scheduler.ScheduleFollowUps();
+        finally
+        {
+            scheduler.ScheduleFollowUps();
+        }
     }
 }
 

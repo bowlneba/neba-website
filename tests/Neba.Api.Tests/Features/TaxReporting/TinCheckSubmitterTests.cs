@@ -25,6 +25,7 @@ public sealed class TinCheckSubmitterTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {
     private readonly Mock<ITinMatcher> _matcher = new(MockBehavior.Strict);
+    private readonly Mock<IBackgroundJobScheduler> _scheduler = new(MockBehavior.Loose);
     private readonly FakeLogger<TinCheckSubmitter> _logger = new();
 
     public async ValueTask InitializeAsync() => await fixture.ResetAsync();
@@ -71,6 +72,7 @@ public sealed class TinCheckSubmitterTests(AppDbContextFixture fixture)
             reader,
             _matcher.Object,
             hasher,
+            _scheduler.Object,
             clock ?? new FakeTimeProvider(BowlerTaxProfileFactory.ValidAt),
             _logger);
     }

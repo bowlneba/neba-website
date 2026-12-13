@@ -49,11 +49,13 @@ public sealed class CheckTinCommandHandlerTests(AppDbContextFixture fixture)
             .ReturnsAsync(reply);
         var scheduler = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
         scheduler.Setup(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>())).Returns("job-id");
+        scheduler.Setup(s => s.AddOrUpdateRecurring(
+            "tin-refresh-pending", It.IsAny<RefreshPendingTinChecksJob>(), "0 */4 * * *"));
         var hasher = TestBowlerPii.CreateHasher();
         var reader = new TinSsnReader(db);
         var submitter = new TinCheckSubmitter(
             db, new TinProfiles(db, reader, hasher, TinTestLocks.Granting().Object), reader, matcher.Object, hasher,
-            new FakeTimeProvider(BowlerTaxProfileFactory.ValidAt), NullLogger<TinCheckSubmitter>.Instance);
+            scheduler.Object, new FakeTimeProvider(BowlerTaxProfileFactory.ValidAt), NullLogger<TinCheckSubmitter>.Instance);
 
         return (new CheckTinCommandHandler(submitter, scheduler.Object), scheduler, db, bowler.Id);
     }
@@ -76,7 +78,7 @@ public sealed class CheckTinCommandHandlerTests(AppDbContextFixture fixture)
 
         // Assert
         result.FirstError.Code.ShouldBe(code);
-        scheduler.Invocations.ShouldBeEmpty();
+        scheduler.Verify(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>()), Times.Never);
     }
 
     [Theory(DisplayName = "A waiting check should be returned as Pending with follow-ups scheduled")]
@@ -96,7 +98,7 @@ public sealed class CheckTinCommandHandlerTests(AppDbContextFixture fixture)
         // Assert
         result.Value.Status.ShouldBe("pending");
         result.Value.TriesLeft.ShouldBe(2);
-        scheduler.Invocations.Count.ShouldBe(3);
+        scheduler.Verify(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>()), Times.Exactly(5));
     }
 
     [Fact(DisplayName = "A settled check should schedule nothing")]
@@ -113,7 +115,7 @@ public sealed class CheckTinCommandHandlerTests(AppDbContextFixture fixture)
 
         // Assert
         result.Value.Status.ShouldBe("verified");
-        scheduler.Invocations.ShouldBeEmpty();
+        scheduler.Verify(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>()), Times.Never);
     }
 
     [Fact(DisplayName = "A check that cannot start should pass its error on")]

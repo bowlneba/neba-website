@@ -27,10 +27,17 @@ public sealed class RefreshPendingTinChecksJobHandlerTests(AppDbContextFixture f
     private readonly Mock<ITinMatcher> _matcher = new(MockBehavior.Strict);
     private readonly Mock<IManualInterventionNotifier> _notifier = new(MockBehavior.Strict);
     private readonly FakeLogger<RefreshPendingTinChecksJobHandler> _logger = new();
+    private readonly Mock<IBackgroundJobScheduler> _scheduler = new(MockBehavior.Strict);
     private readonly FakeTimeProvider _clock = new(BowlerTaxProfileFactory.ValidAt);
     private readonly List<DiscordAlert> _alerts = [];
 
-    public async ValueTask InitializeAsync() => await fixture.ResetAsync();
+    public async ValueTask InitializeAsync()
+    {
+        _scheduler.Setup(s => s.AddOrUpdateRecurring(
+            "tin-refresh-pending", It.IsAny<RefreshPendingTinChecksJob>(), "0 */4 * * *"));
+        _scheduler.Setup(s => s.RemoveRecurring("tin-refresh-pending"));
+        await fixture.ResetAsync();
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -94,10 +101,37 @@ public sealed class RefreshPendingTinChecksJobHandlerTests(AppDbContextFixture f
             TinTestServices.Alerts(db, _notifier.Object),
             provider,
             _notifier.Object,
+            _scheduler.Object,
             _clock,
             _logger);
 
         await handler.ExecuteAsync(new RefreshPendingTinChecksJob(), TestContext.Current.CancellationToken);
+    }
+
+    [Fact(DisplayName = "A check still waiting should keep the recurring look on")]
+    public async Task ExecuteAsync_ShouldKeepWatching_WhenACheckIsStillWaiting()
+    {
+        // Arrange
+        await SeedPendingAsync();
+        Status();
+
+        // Act
+        await RunAsync();
+
+        // Assert
+        _scheduler.Verify(s => s.AddOrUpdateRecurring(
+            "tin-refresh-pending", It.IsAny<RefreshPendingTinChecksJob>(), "0 */4 * * *"), Times.Once);
+        _scheduler.Verify(s => s.RemoveRecurring(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "No waiting check should turn the recurring look off")]
+    public async Task ExecuteAsync_ShouldStopWatching_WhenNothingIsWaiting()
+    {
+        // Act
+        await RunAsync();
+
+        // Assert
+        _scheduler.Verify(s => s.RemoveRecurring("tin-refresh-pending"), Times.Once);
     }
 
     [Fact(DisplayName = "A run that cannot get the job's lock should do nothing")]
