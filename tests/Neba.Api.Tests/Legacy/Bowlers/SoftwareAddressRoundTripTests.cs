@@ -12,6 +12,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Legacy.Sync;
+using Neba.Api.Tests.Features.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;
@@ -119,7 +120,10 @@ public sealed class SoftwareAddressRoundTripTests(AppDbContextFixture fixture, L
             _legacyDatabase.Connection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             _notifier.Object,
-            NullLogger<BowlerWeeklySyncJob>.Instance);
+            NullLogger<BowlerWeeklySyncJob>.Instance,
+            TinTestServices.Profiles(db),
+            TinTestServices.Alerts(db),
+            TimeProvider.System);
         await sync.SyncAsync(Since, TestContext.Current.CancellationToken);
     }
 

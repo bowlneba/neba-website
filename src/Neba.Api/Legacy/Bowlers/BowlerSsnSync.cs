@@ -3,6 +3,7 @@ using System.Data;
 using Dapper;
 
 using Neba.Api.Discord;
+using Neba.Api.Features.TaxReporting;
 
 namespace Neba.Api.Legacy.Bowlers;
 
@@ -14,7 +15,8 @@ internal sealed class BowlerSsnSyncJob(
     IDbConnection legacyConnection,
     LegacyBowlerSsnImport import,
     IManualInterventionNotifier manualInterventionNotifier,
-    ILogger<BowlerSsnSyncJob> logger)
+    ILogger<BowlerSsnSyncJob> logger,
+    TinDifferenceAlerts differenceAlerts)
 {
     public async Task SyncAsync(int legacyBowlerId, CancellationToken ct)
     {
@@ -47,6 +49,8 @@ internal sealed class BowlerSsnSyncJob(
         {
             await manualInterventionNotifier.NotifyAsync(alert, ct);
         }
+
+        await differenceAlerts.SendOwedAsync(ct);
     }
 }
 

@@ -9,6 +9,7 @@ internal static class TaxReportingFeatureConfiguration
             services.AddScoped<SsnOnFile>();
             services.AddScoped<TinSsnReader>();
             services.AddScoped<TinProfiles>();
+            services.AddScoped<TinDifferenceAlerts>();
             services.AddScoped<YearlyEarningsReader>();
             services.AddScoped<TaxYearReadinessReader>();
 

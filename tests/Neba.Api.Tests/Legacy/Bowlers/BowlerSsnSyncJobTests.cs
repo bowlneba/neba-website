@@ -15,6 +15,7 @@ using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Tests.Encryption;
+using Neba.Api.Tests.Features.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Encryption;
@@ -89,9 +90,12 @@ public sealed class BowlerSsnSyncJobTests(AppDbContextFixture fixture, LegacySql
                 LegacySsnSamples.CreateDecryptor(),
                 TestBowlerPii.CreateHasher(),
                 encryptor ?? TestBowlerPii.CreateEncryptor(),
-                new FakeLogger<LegacyBowlerSsnImport>()),
+                new FakeLogger<LegacyBowlerSsnImport>(),
+                TinTestServices.Profiles(_dbContext),
+                TimeProvider.System),
             _notifier.Object,
-            _logger);
+            _logger,
+            TinTestServices.Alerts(_dbContext));
 
     private async Task<BowlerId> SeedBowlerAsync()
     {

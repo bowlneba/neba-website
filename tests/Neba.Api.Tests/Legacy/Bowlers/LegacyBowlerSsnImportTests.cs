@@ -3,12 +3,17 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
+using Neba.TestFactory.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
+using Neba.Api.Features.TaxReporting;
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Auditing;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Tests.Encryption;
+using Neba.Api.Tests.Features.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Encryption;
@@ -35,9 +40,11 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
 
     public async ValueTask DisposeAsync() => await fixture.ResetAsync();
 
-    private LegacyBowlerSsnImport CreateImport(AppDbContext db)
+    private LegacyBowlerSsnImport CreateImport(AppDbContext db, IKeyedLockProvider? locks = null)
         => new(db, new BowlerSsnStore(db, _audit), LegacySsnSamples.CreateDecryptor(),
-            TestBowlerPii.CreateHasher(), TestBowlerPii.CreateEncryptor(_wrapper), _logger);
+            TestBowlerPii.CreateHasher(), TestBowlerPii.CreateEncryptor(_wrapper), _logger,
+            new TinProfiles(db, new TinSsnReader(db), TestBowlerPii.CreateHasher(), locks ?? TinTestLocks.Granting().Object),
+            TimeProvider.System);
 
     private async Task<BowlerId> SeedBowlerAsync(int legacyId, string? storedSsn = null)
     {
@@ -64,6 +71,123 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
     {
         await using var db = fixture.CreateDbContext();
         return await CreateImport(db).ImportAsync(rows, TestContext.Current.CancellationToken);
+    }
+
+    private async Task SeedProfileAsync(BowlerTaxProfile profile)
+    {
+        await using var db = fixture.CreateDbContext();
+        db.BowlerTaxProfiles.Add(profile);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<List<OwnedField>> ReadDifferencesAsync()
+    {
+        await using var db = fixture.CreateDbContext();
+        return await db.Set<BowlerTaxDifference>().Select(d => d.Field).ToListAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact(DisplayName = "ImportAsync should keep an owned SSN, record the difference and clear it when they agree")]
+    public async Task ImportAsync_ShouldKeepOwnedSsn()
+    {
+        // Arrange
+        var id = await SeedBowlerAsync(LegacyId, Digits);
+        await SeedProfileAsync(BowlerTaxProfileFactory.CreateWebsiteOwned(id));
+
+        // Act
+        var differs = await ImportAsync(Row(LegacyId, OtherDigits));
+        var recorded = await ReadDifferencesAsync();
+        await ImportAsync(Row(LegacyId, Digits));
+        var cleared = await ReadDifferencesAsync();
+
+        // Assert
+        differs.Kept.ShouldBe(1);
+        differs.Replaced.ShouldBe(0);
+        (await ReadSsnAsync(id))!.Ssn.Hash.ShouldBe(TestBowlerPii.Hash(Digits).Value);
+        recorded.ShouldBe([OwnedField.Ssn]);
+        cleared.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "PreviewAsync should count an owned SSN as kept and record nothing")]
+    public async Task PreviewAsync_ShouldRecordNothing_WhenOwned()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var id = await SeedBowlerAsync(LegacyId, Digits);
+        await SeedProfileAsync(BowlerTaxProfileFactory.CreateWebsiteOwned(id));
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var result = await CreateImport(db).PreviewAsync([Row(LegacyId, OtherDigits)], ct);
+
+        // Assert
+        result.Kept.ShouldBe(1);
+        (await ReadDifferencesAsync()).ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "ImportAsync should keep an SSN the website came to own after the chunk was read")]
+    public async Task ImportAsync_ShouldKeepSsn_WhenOwnedBeforeTheWrite()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var id = await SeedBowlerAsync(LegacyId, Digits);
+        var locks = TinTestLocks.Granting();
+        locks.Setup(l => l.TryAcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                await SeedProfileAsync(BowlerTaxProfileFactory.CreateWebsiteOwned(id));
+                return new MemoryStream();
+            });
+        await using var db = fixture.CreateDbContext();
+        var import = CreateImport(db, locks.Object);
+
+        // Act
+        var result = await import.ImportAsync([Row(LegacyId, OtherDigits)], ct);
+
+        // Assert
+        result.Kept.ShouldBe(1);
+        result.Replaced.ShouldBe(0);
+        (await ReadSsnAsync(id))!.Ssn.Hash.ShouldBe(TestBowlerPii.Hash(Digits).Value);
+        (await ReadDifferencesAsync()).ShouldBe([OwnedField.Ssn]);
+    }
+
+    [Fact(DisplayName = "ImportAsync should fail for a retry when the bowler's lock cannot be had")]
+    public async Task ImportAsync_ShouldThrow_WhenLockRefused()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedBowlerAsync(LegacyId);
+        var locks = TinTestLocks.Granting();
+        locks.Setup(l => l.TryAcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IDisposable?)null);
+        await using var db = fixture.CreateDbContext();
+        var import = CreateImport(db, locks.Object);
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => import.ImportAsync([Row(LegacyId, Digits)], ct));
+
+        // Assert
+        exception.ShouldBeOfType<TimeoutException>();
+        (await CountSsnRowsAsync()).ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "ImportAsync should reset a software-owned check when the SSN changes")]
+    public async Task ImportAsync_ShouldResetProfile_WhenSoftwareOwnedSsnChanges()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var id = await SeedBowlerAsync(LegacyId, Digits);
+        var fingerprint = new TinFingerprint(BowlerTaxProfileFactory.ValidPairHash, TestBowlerPii.Hash(Digits).Value);
+        await SeedProfileAsync(BowlerTaxProfileFactory.CreateFailed(id, fingerprint));
+
+        // Act
+        await ImportAsync(Row(LegacyId, OtherDigits));
+
+        // Assert
+        await using var db = fixture.CreateDbContext();
+        var profile = await db.BowlerTaxProfiles.AsNoTracking().SingleAsync(ct);
+        profile.Status.ShouldBe(TinStatus.Unverified);
+        profile.SsnHash.ShouldBe(TestBowlerPii.Hash(OtherDigits).Value);
+        profile.AttemptsUsed.ShouldBe((short)0);
     }
 
     private static LegacyBowlerSsnRow Row(int legacyId, string plaintext)
@@ -342,8 +466,8 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         (await CountSsnRowsAsync()).ShouldBe(2);
     }
 
-    [Fact(DisplayName = "ImportAsync should save 120 SSNs in three saves of up to 50")]
-    public async Task ImportAsync_ShouldSaveInChunksOf50()
+    [Fact(DisplayName = "ImportAsync should save each SSN on its own, under its bowler's lock")]
+    public async Task ImportAsync_ShouldSaveEachSsnOnItsOwn()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -364,7 +488,7 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
 
         // Assert
         result.Added.ShouldBe(120);
-        counter.Saves.ShouldBe(3);
+        counter.Saves.ShouldBe(120);
         _wrapper.Wraps.ShouldBe(120);
         _audit.Records.Count.ShouldBe(120);
         await using var reading = fixture.CreateDbContext();

@@ -45,10 +45,12 @@ internal static class BowlerTaxProfileFactory
     }
 
     // Verified, so the website owns the name.
-    public static BowlerTaxProfile CreateWebsiteOwned(BowlerId? bowlerId = null, TinFingerprint? fingerprint = null)
+    // Pass a requestId when saving more than one: the column is unique.
+    public static BowlerTaxProfile CreateWebsiteOwned(
+        BowlerId? bowlerId = null, TinFingerprint? fingerprint = null, Guid? requestId = null)
     {
-        var profile = CreatePending(bowlerId, fingerprint);
-        profile.ApplyResult(ValidRequestId, fingerprint ?? ValidFingerprint, TinAnswer.Matched, ValidAt);
+        var profile = CreatePending(bowlerId, fingerprint, requestId);
+        profile.ApplyResult(requestId ?? ValidRequestId, fingerprint ?? ValidFingerprint, TinAnswer.Matched, ValidAt);
 
         return profile;
     }

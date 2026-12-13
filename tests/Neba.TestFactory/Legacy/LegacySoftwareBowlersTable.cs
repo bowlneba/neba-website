@@ -84,6 +84,16 @@ internal static class LegacySoftwareBowlersTable
             updatedAt);
     }
 
+    public static async Task SetNameAsync(SqlConnection connection, int id, string firstName, string lastName)
+    {
+        await using var update = connection.CreateCommand();
+        update.CommandText = "UPDATE Bowlers SET FirstName = @FirstName, LastName = @LastName WHERE Id = @Id";
+        update.Parameters.AddWithValue("@Id", id);
+        update.Parameters.AddWithValue("@FirstName", firstName);
+        update.Parameters.AddWithValue("@LastName", lastName);
+        await update.ExecuteNonQueryAsync();
+    }
+
     // Stands in for a save in the Software.
     public static async Task SetAddressAsync(
         SqlConnection connection,

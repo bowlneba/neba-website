@@ -20,6 +20,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Legacy.Sync;
+using Neba.Api.Tests.Features.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;
@@ -297,7 +298,10 @@ public sealed class BowlerWeeklySyncJobTests(AppDbContextFixture fixture, Legacy
             _legacyConnection,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
-            logger ?? new FakeLogger<BowlerWeeklySyncJob>());
+            logger ?? new FakeLogger<BowlerWeeklySyncJob>(),
+            TinTestServices.Profiles(dbContext ?? _dbContext),
+            TinTestServices.Alerts(dbContext ?? _dbContext),
+            TimeProvider.System);
 
     [Fact(DisplayName = "SyncAsync should never name bowler_ssns in its SQL")]
     public async Task SyncAsync_ShouldNotNameSsnTable()
