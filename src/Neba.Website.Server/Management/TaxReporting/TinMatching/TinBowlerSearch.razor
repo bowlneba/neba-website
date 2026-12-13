@@ -28,30 +28,38 @@
 
     private async Task SearchAsync(string text)
     {
-        if (_work is { } previous)
+        // The new search takes over before the old one is cancelled: CancelAsync yields, and a keystroke that lands
+        // then must find this search to cancel.
+        var previous = _work;
+        var work = _work = new CancellationTokenSource();
+        var token = work.Token;
+        var term = text.Trim();
+        var tooShort = term.Length < MinimumLength;
+        _results = [];
+        _message = tooShort ? TooShort : "Searching...";
+
+        if (previous is not null)
         {
-            _work = null;
             await previous.CancelAsync();
             previous.Dispose();
         }
 
-        var term = text.Trim();
-
-        if (term.Length < MinimumLength)
+        if (tooShort)
         {
-            _results = [];
-            _message = TooShort;
             return;
         }
-
-        var work = _work = new CancellationTokenSource();
-        var token = work.Token;
 
         try
         {
             await Task.Delay(Wait, TimeProvider, token);
         }
         catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        // The wait can end just before the cancel reaches it, and an outdated search must not be sent.
+        if (token.IsCancellationRequested)
         {
             return;
         }

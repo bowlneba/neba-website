@@ -10,13 +10,17 @@
         <span>The count of unverified bowlers could not be loaded.</span>
         <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnRetry">Try again</button>
     }
+    else if (Count is null)
+    {
+        <span role="status" class="mgmt-muted">Counting unverified bowlers...</span>
+    }
     else if (Count is { } count)
     {
         @if (count > 0)
         {
             <b class="tin-work-count">@TaxEarningsDisplay.Number(count)</b>
             <span>
-                @((count == 1 ? "bowler" : "bowlers") + " at or over the " + TaxEarningsDisplay.Money(Threshold) + " threshold")<br />
+                @("bowler".ToQuantity(count, ShowQuantityAs.None) + " at or over the " + TaxEarningsDisplay.Money(Threshold) + " threshold")<br />
                 <span class="mgmt-muted mgmt-small">@((count == 1 ? "is" : "are") + " not checked with the IRS yet")</span>
             </span>
         }

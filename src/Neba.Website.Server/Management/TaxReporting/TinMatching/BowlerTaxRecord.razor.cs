@@ -121,11 +121,10 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     }
 
     // Reads the record again in place. It never touches an open form or what is typed in it.
-    private async Task RefreshAsync(bool announceChange = false)
+    private async Task RefreshAsync()
     {
         var token = Restart(ref _loadWork);
         var id = BowlerId;
-        var before = _profile?.Status;
 
         var result = await Executor.ExecuteAsync(
             ApiName, "GetTaxProfile", ct => TaxReportingApi.GetTaxProfileAsync(id, ct), token);
@@ -149,13 +148,24 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
             return;
         }
 
-        if (announceChange && before == TinStatusValues.Pending && result.Value.Status != TinStatusValues.Pending)
-        {
-            ShowResult(result.Value.Status);
-        }
-
         await ShowAsync(result.Value);
         StateHasChanged();
+    }
+
+    // A timed read, which says so when the answer has arrived.
+    private async Task PollOnceAsync()
+    {
+        var id = BowlerId;
+        var before = _profile?.Status;
+        await RefreshAsync();
+
+        if (before == TinStatusValues.Pending
+            && _profile is { } profile
+            && profile.BowlerId == id
+            && profile.Status != TinStatusValues.Pending)
+        {
+            ShowResult(profile.Status);
+        }
     }
 
     private async Task ShowAsync(TaxProfileResponse profile)
@@ -470,7 +480,7 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
                     timer.Period = SlowEvery;
                 }
 
-                await InvokeAsync(() => _isBusy ? Task.CompletedTask : RefreshAsync(announceChange: true));
+                await InvokeAsync(() => _isBusy ? Task.CompletedTask : PollOnceAsync());
             }
         }
         catch (OperationCanceledException)

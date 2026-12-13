@@ -2,6 +2,7 @@ using Bunit;
 
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
+using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.TaxReporting;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
@@ -40,6 +41,71 @@ public sealed class YearlyEarningsCheckAllTests : IDisposable
         cut.Markup.ShouldContain("2026 threshold of $2,000.00");
         cut.Markup.ShouldContain("9 bowlers will be sent to TaxBandits.");
         cut.Find(Confirm).TextContent.Trim().ShouldBe("Check 9 bowlers");
+    }
+
+    [Fact(DisplayName = "One unverified bowler should be worded in the singular")]
+    public async Task Bar_ShouldUseSingular_WhenOne()
+    {
+        // Arrange
+        _host.SetupCounts(1);
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => CheckButton(cut).TextContent.Trim().ShouldBe("Check 1 bowler"));
+        var bar = cut.Find(".tin-work").TextContent;
+        bar.ShouldContain("bowler at or over the $2,000.00 threshold");
+        bar.ShouldNotContain("bowlers");
+        bar.ShouldContain("is not checked with the IRS yet");
+    }
+
+    [Fact(DisplayName = "Without Tax.VerifyTin and nothing to check, the bar should say so")]
+    public async Task Bar_ShouldSayNoneNeeded_WithoutPermission()
+    {
+        // Arrange
+        _host.Auth.SetPolicies();
+        _host.SetupCounts(0);
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        await cut.WaitForAssertionAsync(
+            () => cut.Find(".tin-work").TextContent.Trim().ShouldBe("No bowler over the threshold needs a check."));
+    }
+
+    [Fact(DisplayName = "A count that does not load should offer Try again, which reads it again")]
+    public async Task Bar_ShouldOfferTryAgain_WhenCountFails()
+    {
+        // Arrange
+        _host.Api.SetupSequence(x => x.GetYearlyEarningsCountsAsync(2026, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Failed<YearlyEarningsCountsResponse>(System.Net.HttpStatusCode.InternalServerError))
+            .ReturnsAsync(_host.Responses.Ok(YearlyEarningsCountsResponseFactory.Create(year: 2026)));
+        var cut = _host.Render();
+        await cut.WaitForAssertionAsync(() => cut.Find(".tin-work").TextContent.ShouldContain("could not be loaded"));
+
+        // Act
+        await CheckButton(cut).ClickAsync(new());
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".tin-work").TextContent.ShouldNotContain("could not be loaded"));
+    }
+
+    [Fact(DisplayName = "While the count loads the bar should say it is counting")]
+    public async Task Bar_ShouldSayCounting_WhileCountLoads()
+    {
+        // Arrange
+        var reply = new TaskCompletionSource<Refit.IApiResponse<YearlyEarningsCountsResponse>>();
+        _host.Api.Setup(x => x.GetYearlyEarningsCountsAsync(2026, It.IsAny<CancellationToken>()))
+            .Returns(reply.Task);
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        await cut.WaitForAssertionAsync(
+            () => cut.Find(".tin-work").TextContent.Trim().ShouldBe("Counting unverified bowlers..."));
     }
 
     [Fact(DisplayName = "Cancel should send nothing")]

@@ -71,6 +71,47 @@ public sealed class TinBowlerSearchTests : IDisposable
         _host.Navigation.Uri.ShouldEndWith(TaxEarningsModule.TaxRecordHref(bowler.BowlerId));
     }
 
+    [Fact(DisplayName = "Typing again within 300 ms should send only the later search")]
+    public async Task Search_ShouldSendOnlyTheLatest_WhenTypedAgain()
+    {
+        // Arrange
+        _host.Bowlers.Setup(x => x.SearchBowlersAsync("Smit", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.Ok(new CollectionResponse<BowlerSearchResponse> { Items = [] }));
+        var cut = _host.Ctx.Render<TinBowlerSearch>();
+        await FocusAsync(cut);
+        await TypeAsync(cut, "Smi");
+        _host.Time.Advance(TimeSpan.FromMilliseconds(200));
+
+        // Act
+        await TypeAsync(cut, "Smit");
+
+        // The later search's wait starts once the earlier one is cancelled, so time moves until it is sent.
+        for (var attempt = 0; attempt < 100 && _host.Bowlers.Invocations.Count == 0; attempt++)
+        {
+            _host.Time.Advance(TimeSpan.FromMilliseconds(300));
+            await Task.Delay(10, Xunit.TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        await cut.WaitForAssertionAsync(
+            () => cut.Find(".neba-autocomplete-empty").TextContent.Trim().ShouldBe("No bowler found."));
+        _host.Bowlers.Invocations.Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A search not yet answered should say it is searching")]
+    public async Task Search_ShouldSaySearching_WhileWaiting()
+    {
+        // Arrange
+        var cut = _host.Ctx.Render<TinBowlerSearch>();
+        await FocusAsync(cut);
+
+        // Act
+        await TypeAsync(cut, "Smi");
+
+        // Assert
+        cut.Find(".neba-autocomplete-empty").TextContent.Trim().ShouldBe("Searching...");
+    }
+
     [Fact(DisplayName = "A failed search should say it is unavailable")]
     public async Task Search_ShouldSayUnavailable_WhenItFails()
     {
