@@ -54,17 +54,8 @@ internal static class TaxProfileDtoFactory
                 status: TinStatusValues.ManuallyVerified,
                 owner: NameOwnerValues.Website,
                 differences: [OwnedFieldValues.LastName],
-                verification: new TaxVerificationDto { AtUtc = at, ByName = "staff@example.com", Reason = faker.Lorem.Sentence() },
-                history:
-                [
-                    new TaxHistoryDto
-                    {
-                        Action = TaxProfileActionValues.ManuallyVerified,
-                        Reason = faker.Lorem.Sentence(),
-                        ByName = "staff@example.com",
-                        AtUtc = at
-                    }
-                ],
+                verification: TaxVerificationDtoFactory.Create(atUtc: at, reason: faker.Lorem.Sentence()),
+                history: [TaxHistoryDtoFactory.Create(reason: faker.Lorem.Sentence(), atUtc: at)],
                 version: faker.Random.UInt(1, 10_000));
         })];
     }
