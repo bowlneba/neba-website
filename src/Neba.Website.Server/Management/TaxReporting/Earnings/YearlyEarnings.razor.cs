@@ -18,12 +18,14 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     private const int PageSize = 25;
     private const string ApiName = "TaxReporting";
     private const string ReadinessPanelId = "tax-readiness";
+    private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(60);
 
     // Each load owns its token: a newer load cancels the older, and a cancelled answer is dropped.
     private CancellationTokenSource? _yearsWork;
     private CancellationTokenSource? _summaryWork;
     private CancellationTokenSource? _listWork;
     private CancellationTokenSource? _readinessWork;
+    private CancellationTokenSource? _poll;
     private readonly Dictionary<string, CancellationTokenSource> _sourcesWork = [with(StringComparer.Ordinal)];
     private bool _isDisposed;
 
@@ -33,7 +35,8 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     private string _filter = YearlyEarningsFilterValues.All;
     private int _pageNumber = 1;
     private int? _detailsLoadedFor;
-    private (int Year, string Filter, int Page)? _listLoadedFor;
+    private (int Year, string Filter, string? TinStatus, int Page)? _listLoadedFor;
+    private string? _tinStatus;
 
     private IReadOnlyCollection<TaxYearResponse>? _years;
     private EarningsLoadState _yearsState = EarningsLoadState.Loading;
@@ -54,6 +57,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     [Inject] private ApiExecutor Executor { get; set; } = default!;
     [Inject] private ITaxReportingApi TaxReportingApi { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private TimeProvider TimeProvider { get; set; } = default!;
 
     /// <summary>The tax year; absent means the current one, as the API decides.</summary>
     [SupplyParameterFromQuery(Name = "year")]
@@ -62,6 +66,10 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     /// <summary>Which earners are listed.</summary>
     [SupplyParameterFromQuery(Name = "filter")]
     public string? Filter { get; set; }
+
+    /// <summary>Which TIN status is listed; absent means any.</summary>
+    [SupplyParameterFromQuery(Name = "tinStatus")]
+    public string? TinStatus { get; set; }
 
     /// <summary>The page of that list.</summary>
     [SupplyParameterFromQuery(Name = "page")]
@@ -89,6 +97,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         _filter = Filter is not null && TaxEarningsDisplay.Filters.Contains(Filter, StringComparer.Ordinal)
             ? Filter
             : YearlyEarningsFilterValues.All;
+        _tinStatus = TinStatus is not null && TinStatusValues.All.Contains(TinStatus, StringComparer.Ordinal) ? TinStatus : null;
         _pageNumber = Page is > 0 ? Page.Value : 1;
         _noCurrentYear = false;
 
@@ -113,7 +122,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
             _year = year;
         }
 
-        var listKey = (year.Value, _filter, _pageNumber);
+        var listKey = (year.Value, _filter, _tinStatus, _pageNumber);
 
         if (_listLoadedFor != listKey)
         {
@@ -170,11 +179,17 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
     private int? CurrentYear() => _years?.FirstOrDefault(entry => entry.IsCurrent)?.Year;
 
-    private string PageHref(int page) => TaxEarningsModule.Href(_year, _filter, page);
+    private bool ShowsPending => _list?.Items.Any(row => row.TinStatus == TinStatusValues.Pending) == true;
 
-    private void ChangeYear(int year) => Navigation.NavigateTo(TaxEarningsModule.Href(year, _filter));
+    private string PageHref(int page) => TaxEarningsModule.Href(_year, _filter, page, _tinStatus);
 
-    private void ChangeFilter(string filter) => Navigation.NavigateTo(TaxEarningsModule.Href(_year, filter));
+    private void ChangeYear(int year) => Navigation.NavigateTo(TaxEarningsModule.Href(year, _filter, tinStatus: _tinStatus));
+
+    private void ChangeFilter(string filter)
+        => Navigation.NavigateTo(TaxEarningsModule.Href(_year, filter, tinStatus: _tinStatus));
+
+    private void ChangeTinStatus(string tinStatus)
+        => Navigation.NavigateTo(TaxEarningsModule.Href(_year, _filter, tinStatus: tinStatus.Length == 0 ? null : tinStatus));
 
     private void ToggleReadiness() => _readinessOpen = !_readinessOpen;
 
@@ -253,19 +268,20 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         var token = Restart(ref _listWork);
         var filter = _filter;
         var page = _pageNumber;
+        var tinStatus = _tinStatus;
 
-        if (_listLoadedFor is not { } prior || prior.Filter != filter)
+        if (_listLoadedFor is not { } prior || prior.Filter != filter || prior.TinStatus != tinStatus)
         {
             _list = null;
         }
 
-        _listLoadedFor = (year, filter, page);
+        _listLoadedFor = (year, filter, tinStatus, page);
         _listLoading = true;
         _listFailed = false;
 
         var result = await Executor.ExecuteAsync(
             ApiName, "ListYearlyEarnings",
-            ct => TaxReportingApi.ListYearlyEarningsAsync(year, filter, page, PageSize, cancellationToken: ct), token);
+            ct => TaxReportingApi.ListYearlyEarningsAsync(year, filter, page, PageSize, tinStatus, ct), token);
 
         if (token.IsCancellationRequested)
         {
@@ -293,11 +309,64 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
             }
 
             _list = null;
-            Navigation.NavigateTo(TaxEarningsModule.Href(year, filter, lastPage), replace: true);
+            Navigation.NavigateTo(TaxEarningsModule.Href(year, filter, lastPage, tinStatus), replace: true);
             return;
         }
 
         _list = result.Value;
+        UpdatePolling();
+        ShowChanges();
+    }
+
+    // Re-reads the list each minute while a shown bowler waits for TaxBandits.
+    private void UpdatePolling()
+    {
+        if (_isDisposed || !ShowsPending)
+        {
+            Cancel(ref _poll);
+            return;
+        }
+
+        if (_poll is null)
+        {
+            _poll = new CancellationTokenSource();
+            _ = PollAsync(_poll.Token);
+        }
+    }
+
+    private async Task PollAsync(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(PollEvery, TimeProvider);
+
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                await InvokeAsync(() => RefreshShownAsync(token));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Nothing shown is waiting, or the page closed.
+        }
+    }
+
+    // Replaces what is shown without a skeleton and leaves open rows open. A failure keeps what was there.
+    private async Task RefreshShownAsync(CancellationToken token)
+    {
+        if (_listLoadedFor is { } key && !_listLoading)
+        {
+            var list = await Executor.ExecuteAsync(
+                ApiName, "ListYearlyEarnings",
+                ct => TaxReportingApi.ListYearlyEarningsAsync(key.Year, key.Filter, key.Page, PageSize, key.TinStatus, ct), token);
+
+            if (!token.IsCancellationRequested && !list.IsError && _listLoadedFor == key)
+            {
+                _list = list.Value;
+            }
+        }
+
+        UpdatePolling();
         ShowChanges();
     }
 
@@ -356,6 +425,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         Cancel(ref _summaryWork);
         Cancel(ref _readinessWork);
         Cancel(ref _listWork);
+        Cancel(ref _poll);
         CloseAllSources();
         _year = null;
         _detailsLoadedFor = null;
@@ -420,6 +490,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         Cancel(ref _summaryWork);
         Cancel(ref _listWork);
         Cancel(ref _readinessWork);
+        Cancel(ref _poll);
         CloseAllSources();
     }
 }

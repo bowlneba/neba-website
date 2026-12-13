@@ -4,8 +4,10 @@ using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts;
+using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
@@ -38,7 +40,7 @@ internal sealed class TaxEarningsHost : IDisposable
     public const string YearPicker = "select[aria-label='Tax year']";
     public const string FilterSelect = "select[aria-label=Show]";
     public const string Pill = "button.ready-toggle";
-    public const string RowButton = "button.earn-who";
+    public const string RowButton = "button.earn-toggle";
     public const string HeaderLine = ".page-head p";
 
     private const int PageSize = 25;
@@ -52,6 +54,8 @@ internal sealed class TaxEarningsHost : IDisposable
         stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
 
         Ctx.Services.AddSingleton(Api.Object);
+        Ctx.Services.AddSingleton(Bowlers.Object);
+        Ctx.Services.AddSingleton<TimeProvider>(Time);
         Ctx.Services.AddSingleton<HelpDocumentService>();
         Ctx.Services.AddSingleton(sp => new ApiExecutor(
             stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
@@ -74,6 +78,12 @@ internal sealed class TaxEarningsHost : IDisposable
     public Mock<ITaxReportingApi> Api { get; } = new(MockBehavior.Strict);
 
     public ApiResponses Responses { get; } = new();
+
+    public FakeTimeProvider Time { get; } = new();
+
+    public Mock<IBowlersApi> Bowlers { get; } = new(MockBehavior.Strict);
+
+    public List<string?> TinStatusCalls { get; } = [];
 
     public NavigationManager Navigation => Ctx.Services.GetRequiredService<NavigationManager>();
 
@@ -132,9 +142,10 @@ internal sealed class TaxEarningsHost : IDisposable
         Func<int, string?, int, Task<IApiResponse<PaginationResponse<YearlyEarningsListItemResponse>>>> respond)
         => Api.Setup(x => x.ListYearlyEarningsAsync(
                 It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<int>(), PageSize, It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .Returns((int year, string? filter, int page, int _, string? _, CancellationToken token) =>
+            .Returns((int year, string? filter, int page, int _, string? tinStatus, CancellationToken token) =>
             {
                 ListCalls.Add((year, filter, page, token));
+                TinStatusCalls.Add(tinStatus);
                 return respond(year, filter, page);
             });
 

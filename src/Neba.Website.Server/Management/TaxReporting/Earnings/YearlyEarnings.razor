@@ -1,6 +1,7 @@
 @page "/management/tax/earnings"
 @using Microsoft.AspNetCore.Authorization
 @using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.TinMatching
 @attribute [Authorize(Policy = TaxEarningsModule.Policy)]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
@@ -54,9 +55,11 @@ else
     <TaxYearReadinessPanel Id="@ReadinessPanelId" IsOpen="@_readinessOpen" State="@_readinessState"
                            Readiness="@_readiness" OnRetry="LoadReadinessAsync" />
 
-    <YearlyEarningsTable Year="@_year.Value" Filter="@_filter" Summary="@_summary"
+    <YearlyEarningsTable Year="@_year.Value" Filter="@_filter" TinStatus="@_tinStatus" Summary="@_summary"
                          ThresholdAmount="@ThresholdAmount" HasNoThreshold="@HasNoThreshold"
                          Result="@_list" IsLoading="@_listLoading" LoadFailed="@_listFailed" Open="@_open"
-                         PageHref="@PageHref" OnFilterChanged="ChangeFilter" OnRetry="LoadListAsync"
-                         OnToggle="ToggleSourcesAsync" OnRetrySources="LoadSourcesAsync" />
+                         PageHref="@PageHref" OnFilterChanged="ChangeFilter" OnTinStatusChanged="ChangeTinStatus"
+                         OnRetry="LoadListAsync" OnToggle="ToggleSourcesAsync" OnRetrySources="LoadSourcesAsync">
+        <Search><TinBowlerSearch /></Search>
+    </YearlyEarningsTable>
 }

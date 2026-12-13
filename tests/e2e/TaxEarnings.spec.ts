@@ -50,7 +50,8 @@ test.describe('1099 Earnings', () => {
 
     await expect(yearPicker(page)).toHaveValue(String(MOCK_TAX_CURRENT_YEAR));
     await expect(description(page)).toContainText('$2,000.00');
-    await expect(bowlerButtons(page).first()).toContainText(MOCK_TAX_TOP_EARNER);
+    await expect(bowlerButtons(page).first()).toHaveAccessibleName(`Show what ${MOCK_TAX_TOP_EARNER} was paid`);
+    await expect(table(page).getByRole('link').first()).toHaveText(MOCK_TAX_TOP_EARNER);
     await expect(readinessPill(page)).toContainText('Not ready');
     expect(new URL(page.url()).search).toBe('');
   });

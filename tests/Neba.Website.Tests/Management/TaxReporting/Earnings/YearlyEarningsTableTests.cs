@@ -23,6 +23,7 @@ public sealed class YearlyEarningsTableTests : IDisposable
     private readonly BunitContext _ctx = new();
     private readonly List<string> _filterChanges = [];
     private readonly List<string> _toggles = [];
+    private readonly List<string> _tinStatusChanges = [];
 
     public void Dispose() => _ctx.Dispose();
 
@@ -32,7 +33,8 @@ public sealed class YearlyEarningsTableTests : IDisposable
         bool NoThreshold = false,
         bool LoadFailed = false,
         TaxYearDetailResponse? Summary = null,
-        IReadOnlyDictionary<string, OpenBowlerSources>? Open = null);
+        IReadOnlyDictionary<string, OpenBowlerSources>? Open = null,
+        string? TinStatus = null);
 
     private IRenderedComponent<YearlyEarningsTable> Render(Table table)
         => _ctx.Render<YearlyEarningsTable>(parameters => parameters
@@ -45,13 +47,15 @@ public sealed class YearlyEarningsTableTests : IDisposable
             .Add(p => p.IsLoading, false)
             .Add(p => p.LoadFailed, table.LoadFailed)
             .Add(p => p.Open, table.Open ?? new Dictionary<string, OpenBowlerSources>())
+            .Add(p => p.TinStatus, table.TinStatus)
+            .Add(p => p.OnTinStatusChanged, status => _tinStatusChanges.Add(status))
             .Add(p => p.PageHref, page => "/p?page=" + page)
             .Add(p => p.OnFilterChanged, filter => _filterChanges.Add(filter))
             .Add(p => p.OnRetry, () => { })
             .Add(p => p.OnToggle, id => _toggles.Add(id))
             .Add(p => p.OnRetrySources, _ => { }));
 
-    [Fact(DisplayName = "A row should show money in cents, SSN on file in words and the threshold badge")]
+    [Fact(DisplayName = "A row should show money in cents, the TIN pill and the threshold badge")]
     public void Row_ShouldShowEachColumn_WhenRendered()
     {
         // Arrange
@@ -66,13 +70,13 @@ public sealed class YearlyEarningsTableTests : IDisposable
         // Assert
         var rows = cut.FindAll(DataRows);
         var first = rows[0].QuerySelectorAll("td").Select(cell => cell.TextContent.Trim()).Skip(1).ToList();
-        first.ShouldBe(["$2,500.00", "No", "At or over", "$2,500.00", "$0.00"]);
-        rows[0].QuerySelector(".earn-no-ssn")!.TextContent.ShouldBe("No");
+        first.ShouldBe(["$2,500.00", "No SSN", "At or over", "$2,500.00", "$0.00"]);
+        rows[0].QuerySelector(".mgmt-pill-bad")!.TextContent.ShouldBe("No SSN");
         rows[0].QuerySelector(".earn-over").ShouldNotBeNull();
         rows[0].QuerySelectorAll("td")[5].QuerySelector(".mgmt-muted")!.TextContent.ShouldBe("$0.00");
         var second = rows[1].QuerySelectorAll("td").Select(cell => cell.TextContent.Trim()).Skip(1).ToList();
-        second.ShouldBe(["$1,000.50", "Yes", "Under", "$900.00", "$100.50"]);
-        rows[1].QuerySelector(".earn-no-ssn").ShouldBeNull();
+        second.ShouldBe(["$1,000.50", "Unverified", "Under", "$900.00", "$100.50"]);
+        rows[1].QuerySelector(".mgmt-pill-bad").ShouldBeNull();
     }
 
     [Fact(DisplayName = "A left-out bowler should carry each reason under the name and Left out in the threshold column")]
@@ -223,18 +227,56 @@ public sealed class YearlyEarningsTableTests : IDisposable
         _filterChanges.ShouldBe([YearlyEarningsFilterValues.LeftOut]);
     }
 
-    [Fact(DisplayName = "Clicking a name should raise that bowler's id")]
-    public async Task Name_ShouldRaiseToggle_WhenClicked()
+    [Fact(DisplayName = "Clicking a row's arrow should raise that bowler's id")]
+    public async Task Arrow_ShouldRaiseToggle_WhenClicked()
     {
         // Arrange
         var row = YearlyEarningsListItemResponseFactory.Create();
         var cut = Render(new Table([row]));
 
         // Act
-        await cut.Find("button.earn-who").ClickAsync(new MouseEventArgs());
+        await cut.Find("button.earn-toggle").ClickAsync(new MouseEventArgs());
 
         // Assert
         _toggles.ShouldBe([row.BowlerId]);
+    }
+
+    [Fact(DisplayName = "A name should link to the bowler's tax record and say when it differs from the Software")]
+    public void Name_ShouldLinkToTheRecord()
+    {
+        // Arrange
+        var row = YearlyEarningsListItemResponseFactory.Create(differsFromSoftware: true);
+
+        // Act
+        var cut = Render(new Table([row]));
+
+        // Assert
+        cut.Find("a.earn-who").GetAttribute("href").ShouldBe(TaxEarningsModule.TaxRecordHref(row.BowlerId));
+        cut.Find(".earn-differs").TextContent.ShouldBe("Differs from the Software");
+    }
+
+    [Fact(DisplayName = "Picking a TIN status should raise it")]
+    public async Task TinStatus_ShouldRaiseChange_WhenPicked()
+    {
+        // Arrange
+        var cut = Render(new Table([YearlyEarningsListItemResponseFactory.Create()]));
+
+        // Act
+        await cut.Find("select[aria-label='TIN status']").ChangeAsync(new ChangeEventArgs { Value = TinStatusValues.Failed });
+
+        // Assert
+        _tinStatusChanges.ShouldBe([TinStatusValues.Failed]);
+    }
+
+    [Fact(DisplayName = "An empty list narrowed by TIN status should say nothing matches")]
+    public void Empty_ShouldSayNothingMatches_WhenNarrowedByTinStatus()
+    {
+        // Arrange
+        // Act
+        var cut = Render(new Table([], TinStatus: TinStatusValues.Failed));
+
+        // Assert
+        cut.Find(".earn-empty b").TextContent.ShouldBe("No bowler matches this filter.");
     }
 
     [Fact(DisplayName = "Without the year's figures the filter labels should carry no counts")]

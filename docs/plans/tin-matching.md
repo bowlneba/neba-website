@@ -293,7 +293,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 16. Verify, rename and return bowlers
 - [x] 17. Warn about unverified TINs before filing
 - [x] 18. Add the bowler tax record page
-- [ ] 19. Show TIN status on 1099 Earnings
+- [x] 19. Show TIN status on 1099 Earnings
 - [ ] 20. Add Check all and the differences tab
 - [ ] 21. Document TIN matching
 
