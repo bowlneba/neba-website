@@ -283,7 +283,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 6. Add the TaxBandits sandbox checkout
 - [x] 7. Test the TaxBandits adapter against WireMock
 - [x] 8. Check the TaxBandits connection after each start
-- [ ] 9. Read and lock tax profiles
+- [x] 9. Read and lock tax profiles
 - [ ] 10. Keep website-owned names through the Software sync
 - [ ] 11. Add the Tax.VerifyTin permission
 - [ ] 12. Send TIN checks and poll for results
@@ -940,7 +940,7 @@ The backfill job needs no change; the status job sends its alerts.
 
 ### Domain
 
-**Changed 2026-12-13 (tries):** the built domain differs from the code below. Where it takes a pair hash string, it takes a `TinFingerprint`; it keeps `SsnHash`; `RetryWait` is 96 hours; a match gives the try back. So `TinPairHash.Compute` returns a `TinFingerprint` (the pair hash and the SSN hash passed in), and `ReadPairHashAsync` returns `TinFingerprint?`.
+**Changed 2026-12-13 (tries):** the built domain differs from the code below. Where it takes a pair hash string, it takes a `TinFingerprint`; it keeps `SsnHash`; `RetryWait` is 96 hours; a match gives the try back. So `TinPairHash.Compute` returns a `TinFingerprint` (the pair hash and the SSN hash passed in), and `TinProfiles.ReadPairHashAsync` is built as `ReadFingerprintAsync`, returning `TinFingerprint?`.
 
 #### TR/Domain/TinEnums.cs (split one type per file)
 ```csharp

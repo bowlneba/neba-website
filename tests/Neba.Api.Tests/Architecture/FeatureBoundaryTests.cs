@@ -24,7 +24,8 @@ public sealed partial class FeatureBoundaryTests
 
     private static string? FeatureOfUseCaseType(IType type)
     {
-        var match = FeatureUseCaseNamespace().Match(type.Namespace.FullName);
+        // A generic parameter of a compiler-made helper (a params span, say) has no namespace.
+        var match = FeatureUseCaseNamespace().Match(type.Namespace?.FullName ?? string.Empty);
         return match.Success ? match.Groups["feature"].Value : null;
     }
 
