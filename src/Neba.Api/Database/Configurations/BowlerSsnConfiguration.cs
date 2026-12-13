@@ -16,7 +16,7 @@ internal sealed class BowlerSsnConfiguration
         ArgumentNullException.ThrowIfNull(builder);
 
         // Both columns are NOT NULL; this also stops an empty or cut-short value.
-        builder.ToTable("bowler_ssns", AppDbContext.DefaultSchema, table =>
+        builder.ToTable("bowler_ssns", AppDbContext.FinancialSchema, table =>
             table.HasCheckConstraint(
                 "ck_bowler_ssns_ssn_present",
                 $"ssn_encrypted <> '' AND char_length(ssn_hash) = {EncryptedValueConfiguration.HashLength}"));

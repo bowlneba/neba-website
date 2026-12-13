@@ -9,7 +9,7 @@ internal sealed class BowlerTaxDifferenceConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<BowlerTaxDifference> builder)
     {
-        builder.ToTable("bowler_tax_differences", AppDbContext.DefaultSchema);
+        builder.ToTable("bowler_tax_differences", AppDbContext.FinancialSchema);
         builder.ConfigureShadowId();
 
         builder.Property(difference => difference.BowlerId).IsUlid(BowlerConfiguration.ForeignKeyName);

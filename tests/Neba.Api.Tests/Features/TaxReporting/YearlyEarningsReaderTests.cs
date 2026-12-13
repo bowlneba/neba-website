@@ -118,7 +118,7 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
         ArgumentNullException.ThrowIfNull(expectedLabels);
         var ct = TestContext.Current.CancellationToken;
         var ids = await SeedFourBowlersAsync(ct);
-        var threshold = ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
+        var threshold = TaxReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
         var filter = YearlyEarningsFilter.FromName(filterName);
         await using var db = fixture.CreateDbContext();
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
@@ -139,7 +139,7 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await SeedFourBowlersAsync(ct);
-        var threshold = ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
+        var threshold = TaxReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
         var capture = new SqlCaptureInterceptor();
         await using var db = fixture.CreateDbContext(capture);
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
@@ -168,7 +168,7 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
 
         // Act
-        var summary = await reader.SummarizeAsync(Year, ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m), ct);
+        var summary = await reader.SummarizeAsync(Year, TaxReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m), ct);
 
         // Assert
         summary.EarnerCount.ShouldBe(4);

@@ -30,6 +30,7 @@ internal sealed class AppDbContext(
     public const string DefaultSchema = "app";
     public const string HistoricalSchema = "historical";
     public const string StagingSchema = "staging";
+    public const string FinancialSchema = "financial";
 
     public const string MigrationsHistoryTableName = "__EFMigrationsHistory";
 
@@ -118,7 +119,7 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new SquadScoreConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new SkippedTournamentResultConfiguration());
-        modelBuilder.ApplyConfiguration(new ReportingThresholdConfiguration());
+        modelBuilder.ApplyConfiguration(new TaxReportingThresholdConfiguration());
         modelBuilder.ApplyConfiguration(new BowlerTaxProfileConfiguration());
         modelBuilder.ApplyConfiguration(new BowlerTaxHistoryEntryConfiguration());
         modelBuilder.ApplyConfiguration(new BowlerTaxDifferenceConfiguration());

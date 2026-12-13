@@ -276,7 +276,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("BowlerId")
                     .HasName("pk_bowler_ssns");
 
-                b.ToTable("bowler_ssns", "app", t =>
+                b.ToTable("bowler_ssns", "financial", t =>
                     {
                         t.HasCheckConstraint("ck_bowler_ssns_ssn_present", "ssn_encrypted <> '' AND char_length(ssn_hash) = 44");
                     });
@@ -1793,7 +1793,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_bowler_tax_differences_bowler_id_field");
 
-                b.ToTable("bowler_tax_differences", "app");
+                b.ToTable("bowler_tax_differences", "financial");
             });
 
         modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.BowlerTaxHistoryEntry", b =>
@@ -1844,7 +1844,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BowlerId")
                     .HasDatabaseName("ix_bowler_tax_history_bowler_id");
 
-                b.ToTable("bowler_tax_history", "app");
+                b.ToTable("bowler_tax_history", "financial");
             });
 
         modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.BowlerTaxProfile", b =>
@@ -1947,7 +1947,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, true);
 
-                b.ToTable("bowler_tax_profiles", "app", t =>
+                b.ToTable("bowler_tax_profiles", "financial", t =>
                     {
                         t.HasCheckConstraint("ck_bowler_tax_profiles_attempts_used_range", "attempts_used BETWEEN 0 AND 3");
 
@@ -1959,7 +1959,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.ReportingThreshold", b =>
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxReportingThreshold", b =>
             {
                 b.Property<int>("TaxYear")
                     .HasColumnType("integer")
@@ -1971,13 +1971,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("amount");
 
                 b.HasKey("TaxYear")
-                    .HasName("pk_reporting_thresholds");
+                    .HasName("pk_tax_reporting_thresholds");
 
-                b.ToTable("reporting_thresholds", "app", t =>
+                b.ToTable("tax_reporting_thresholds", "financial", t =>
                     {
-                        t.HasCheckConstraint("ck_reporting_thresholds_amount_positive", "amount > 0");
+                        t.HasCheckConstraint("ck_tax_reporting_thresholds_amount_positive", "amount > 0");
 
-                        t.HasCheckConstraint("ck_reporting_thresholds_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
+                        t.HasCheckConstraint("ck_tax_reporting_thresholds_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
                     });
 
                 b.HasData(
@@ -2762,7 +2762,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                         NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, true);
 
-                        b1.ToTable("bowler_ssns", "app");
+                        b1.ToTable("bowler_ssns", "financial");
 
                         b1.WithOwner()
                             .HasForeignKey("BowlerSsnBowlerId")

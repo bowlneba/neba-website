@@ -6,7 +6,7 @@ namespace Neba.Api.Tests.Features.TaxReporting.Domain;
 
 [UnitTest]
 [Component("TaxReporting")]
-public sealed class ReportingThresholdTests
+public sealed class TaxReportingThresholdTests
 {
     [Theory(DisplayName = "IsMetBy should be true at or over the amount and false under it")]
     [InlineData(599.99, false, TestDisplayName = "A cent under")]
@@ -15,7 +15,7 @@ public sealed class ReportingThresholdTests
     public void IsMetBy_ShouldBeTrueAtOrOver(double total, bool expected)
     {
         // Arrange
-        var threshold = ReportingThresholdFactory.Create(amount: 600m);
+        var threshold = TaxReportingThresholdFactory.Create(amount: 600m);
 
         // Act
         var met = threshold.IsMetBy((decimal)total);
@@ -32,7 +32,7 @@ public sealed class ReportingThresholdTests
     public void Create_ShouldThrow_WhenOutOfRange(int taxYear, int amount)
     {
         // Arrange
-        void Create() => ReportingThreshold.Create(taxYear, amount);
+        void Create() => TaxReportingThreshold.Create(taxYear, amount);
 
         // Act
         var exception = Record.Exception(Create);
@@ -50,7 +50,7 @@ public sealed class ReportingThresholdTests
         const decimal amount = 600m;
 
         // Act
-        var threshold = ReportingThreshold.Create(taxYear, amount);
+        var threshold = TaxReportingThreshold.Create(taxYear, amount);
 
         // Assert
         threshold.TaxYear.ShouldBe(taxYear);

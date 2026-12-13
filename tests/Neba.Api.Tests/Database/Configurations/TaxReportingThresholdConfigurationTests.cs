@@ -11,7 +11,7 @@ namespace Neba.Api.Tests.Database.Configurations;
 [IntegrationTest]
 [Component("TaxReporting")]
 [Collection<AppDbContextFixture>]
-public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fixture)
+public sealed class TaxReportingThresholdConfigurationTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {
     public async ValueTask InitializeAsync()
@@ -24,7 +24,7 @@ public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fix
     {
         await using var connection = new NpgsqlConnection(fixture.ConnectionString);
         await connection.OpenAsync(ct);
-        await using var command = new NpgsqlCommand("INSERT INTO app.reporting_thresholds (tax_year, amount) VALUES (@year, @amount)", connection);
+        await using var command = new NpgsqlCommand("INSERT INTO financial.tax_reporting_thresholds (tax_year, amount) VALUES (@year, @amount)", connection);
         command.Parameters.AddWithValue("year", taxYear);
         command.Parameters.AddWithValue(nameof(amount), amount);
         await command.ExecuteNonQueryAsync(ct);
@@ -38,7 +38,7 @@ public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fix
         await using var context = fixture.CreateDbContext();
 
         // Act
-        var thresholds = await context.Set<ReportingThreshold>().AsNoTracking().OrderBy(t => t.TaxYear).ToListAsync(ct);
+        var thresholds = await context.Set<TaxReportingThreshold>().AsNoTracking().OrderBy(t => t.TaxYear).ToListAsync(ct);
 
         // Assert
         thresholds.Select(t => (t.TaxYear, t.Amount)).ShouldBe([(2025, 600m), (2026, 2000m)]);
@@ -54,7 +54,7 @@ public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fix
         // Act
         var column = await context.Database
             .SqlQueryRaw<string>(
-                "SELECT is_identity || ':' || coalesce(column_default, 'none') AS \"Value\" FROM information_schema.columns WHERE table_schema = 'app' AND table_name = 'reporting_thresholds' AND column_name = 'tax_year'")
+                "SELECT is_identity || ':' || coalesce(column_default, 'none') AS \"Value\" FROM information_schema.columns WHERE table_schema = 'financial' AND table_name = 'tax_reporting_thresholds' AND column_name = 'tax_year'")
             .SingleAsync(ct);
 
         // Assert
@@ -73,7 +73,7 @@ public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fix
         var exception = await Should.ThrowAsync<PostgresException>(() => InsertAsync(year, 600m, ct));
 
         // Assert
-        exception.ConstraintName.ShouldBe("ck_reporting_thresholds_tax_year_range");
+        exception.ConstraintName.ShouldBe("ck_tax_reporting_thresholds_tax_year_range");
     }
 
     [Theory(DisplayName = "The database should refuse an amount of zero or less")]
@@ -88,6 +88,6 @@ public sealed class ReportingThresholdConfigurationTests(AppDbContextFixture fix
         var exception = await Should.ThrowAsync<PostgresException>(() => InsertAsync(2099, amount, ct));
 
         // Assert
-        exception.ConstraintName.ShouldBe("ck_reporting_thresholds_amount_positive");
+        exception.ConstraintName.ShouldBe("ck_tax_reporting_thresholds_amount_positive");
     }
 }

@@ -15,7 +15,7 @@ public sealed class AddBowlerSsnsMigrationTests(AppDbContextFixture fixture)
     private const string PreviousMigration = "20261203131747_AddAddressVerification";
 
     private const string TableExistsSql =
-        "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'app' AND table_name = 'bowler_ssns'";
+        "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'financial' AND table_name = 'bowler_ssns'";
 
     // The tests migrate down, so bring the schema back to the latest migration before each one.
     public async ValueTask InitializeAsync()
@@ -42,13 +42,13 @@ public sealed class AddBowlerSsnsMigrationTests(AppDbContextFixture fixture)
         // Assert
         var columns = await context.Database
             .SqlQueryRaw<string>(
-                "SELECT column_name AS \"Value\" FROM information_schema.columns WHERE table_schema = 'app' AND table_name = 'bowler_ssns' ORDER BY column_name")
+                "SELECT column_name AS \"Value\" FROM information_schema.columns WHERE table_schema = 'financial' AND table_name = 'bowler_ssns' ORDER BY column_name")
             .ToListAsync(ct);
         columns.ShouldBe(["bowler_id", "ssn_encrypted", "ssn_hash"]);
 
         var hashIndex = await context.Database
             .SqlQueryRaw<string>(
-                "SELECT indexdef AS \"Value\" FROM pg_indexes WHERE schemaname = 'app' AND indexname = 'ix_bowler_ssns_ssn_hash'")
+                "SELECT indexdef AS \"Value\" FROM pg_indexes WHERE schemaname = 'financial' AND indexname = 'ix_bowler_ssns_ssn_hash'")
             .SingleAsync(ct);
         hashIndex.ShouldContain("UNIQUE");
         hashIndex.ShouldContain("(ssn_hash)");

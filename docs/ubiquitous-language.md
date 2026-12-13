@@ -2931,7 +2931,7 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 - Seeded by migration: 2025 is $600, 2026 is $2,000. No screen or endpoint edits it; a later year gets a row in a new migration once the IRS sets it
 - A year with no row shows "No threshold set for this year", counts every bowler as under it, and is not ready
 
-**In Code**: `ReportingThreshold` (table `reporting_thresholds`, keyed by the year), `ReportingThreshold.IsMetBy`
+**In Code**: `TaxReportingThreshold` (table `tax_reporting_thresholds`, keyed by the year), `TaxReportingThreshold.IsMetBy`
 
 ---
 
@@ -2957,7 +2957,7 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 
 **Rules**: [Left Out](#left-out) bowlers are never counted. "At or over, no SSN" narrows to those with no [SSN on File](#ssn-on-file).
 
-**In Code**: `ReportingThreshold.IsMetBy`; filters `atOrOver` and `atOrOverNoSsn` (`YearlyEarningsFilter`)
+**In Code**: `TaxReportingThreshold.IsMetBy`; filters `atOrOver` and `atOrOverNoSsn` (`YearlyEarningsFilter`)
 
 ---
 

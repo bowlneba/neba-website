@@ -19,7 +19,7 @@ internal sealed class TaxYearReadinessReader(AppDbContext appDbContext, IEnumera
         var end = window.End;
         var tournaments = appDbContext.Tournaments.AsNoTracking();
 
-        var hasThreshold = await appDbContext.Set<ReportingThreshold>()
+        var hasThreshold = await appDbContext.Set<TaxReportingThreshold>()
             .AnyAsync(threshold => threshold.TaxYear == year, cancellationToken);
 
         // Copies TaxYearWindow.Contains. Any status; TaxYearReadiness decides what each status means.

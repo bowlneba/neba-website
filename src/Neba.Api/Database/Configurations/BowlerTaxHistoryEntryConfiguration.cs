@@ -9,7 +9,7 @@ internal sealed class BowlerTaxHistoryEntryConfiguration : IEntityTypeConfigurat
 {
     public void Configure(EntityTypeBuilder<BowlerTaxHistoryEntry> builder)
     {
-        builder.ToTable("bowler_tax_history", AppDbContext.DefaultSchema);
+        builder.ToTable("bowler_tax_history", AppDbContext.FinancialSchema);
         builder.ConfigureShadowId();
 
         builder.Property(entry => entry.BowlerId).IsUlid(BowlerConfiguration.ForeignKeyName);

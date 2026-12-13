@@ -76,7 +76,7 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         return tournament;
     }
 
-    private Task<PagedResult<YearlyEarningsRow>> ListAllAsync(int year, ReportingThreshold? threshold, YearlyEarningsFilter? filter = null)
+    private Task<PagedResult<YearlyEarningsRow>> ListAllAsync(int year, TaxReportingThreshold? threshold, YearlyEarningsFilter? filter = null)
     {
         var db = fixture.CreateDbContext();
         return new YearlyEarningsReader(db, new SsnOnFile(db))
@@ -342,7 +342,7 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
 
         // Act
-        var summary = await reader.SummarizeAsync(Year, ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m), TestContext.Current.CancellationToken);
+        var summary = await reader.SummarizeAsync(Year, TaxReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m), TestContext.Current.CancellationToken);
 
         // Assert
         summary.EarnerCount.ShouldBe(4);

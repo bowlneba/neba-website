@@ -212,7 +212,7 @@ public sealed class BowlerSsnQueryIsolationTests(AppDbContextFixture fixture)
         var capture = new SqlCaptureInterceptor();
         await using var db = fixture.CreateDbContext(capture);
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
-        var threshold = ReportingThresholdFactory.Create(taxYear: 2026, amount: 2_000m);
+        var threshold = TaxReportingThresholdFactory.Create(taxYear: 2026, amount: 2_000m);
 
         // Act
         await reader.ListAsync(2026, threshold, YearlyEarningsFilter.AtOrOverNoSsn, null, new PageQuery { Page = 1, PageSize = 10 }, ct);

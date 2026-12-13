@@ -32,12 +32,12 @@ public sealed class AppDbContextFixture : IAsyncLifetime
         _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.Postgres,
-            SchemasToInclude = [AppDbContext.DefaultSchema, AppDbContext.StagingSchema],
+            SchemasToInclude = [AppDbContext.DefaultSchema, AppDbContext.StagingSchema, AppDbContext.FinancialSchema],
             TablesToIgnore =
             [
                 new Table(AppDbContext.DefaultSchema, AppDbContext.MigrationsHistoryTableName),
                 // Seeded by AddTaxReportingEarnings (HasData). Tests read 2025/2026 and never write it; "no threshold" uses 2024.
-                new Table(AppDbContext.DefaultSchema, ReportingThresholdConfiguration.TableName)
+                new Table(AppDbContext.FinancialSchema, TaxReportingThresholdConfiguration.TableName)
             ]
         });
     }

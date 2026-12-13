@@ -6,18 +6,18 @@ using Neba.Api.Features.TaxReporting.Domain;
 namespace Neba.Api.Database.Configurations;
 
 /// <summary>Seeded reference data. A new year gets a row in a new migration once the IRS sets it.</summary>
-internal sealed class ReportingThresholdConfiguration
-    : IEntityTypeConfiguration<ReportingThreshold>
+internal sealed class TaxReportingThresholdConfiguration
+    : IEntityTypeConfiguration<TaxReportingThreshold>
 {
-    internal const string TableName = "reporting_thresholds";
+    internal const string TableName = "tax_reporting_thresholds";
 
-    public void Configure(EntityTypeBuilder<ReportingThreshold> builder)
+    public void Configure(EntityTypeBuilder<TaxReportingThreshold> builder)
     {
-        builder.ToTable(TableName, AppDbContext.DefaultSchema, table =>
+        builder.ToTable(TableName, AppDbContext.FinancialSchema, table =>
         {
-            table.HasCheckConstraint("ck_reporting_thresholds_amount_positive", "amount > 0");
+            table.HasCheckConstraint("ck_tax_reporting_thresholds_amount_positive", "amount > 0");
             table.HasCheckConstraint(
-                "ck_reporting_thresholds_tax_year_range",
+                "ck_tax_reporting_thresholds_tax_year_range",
                 $"tax_year BETWEEN {TaxYear.MinYear} AND {TaxYear.MaxYear}");
         });
 

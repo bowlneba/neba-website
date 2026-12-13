@@ -18,8 +18,8 @@ namespace Neba.Api.Features.TaxReporting;
 internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile ssnOnFile)
 {
     /// <summary>The year's threshold, or null when none is seeded.</summary>
-    public Task<ReportingThreshold?> ReadThresholdAsync(int year, CancellationToken cancellationToken)
-        => appDbContext.Set<ReportingThreshold>()
+    public Task<TaxReportingThreshold?> ReadThresholdAsync(int year, CancellationToken cancellationToken)
+        => appDbContext.Set<TaxReportingThreshold>()
             .AsNoTracking()
             .SingleOrDefaultAsync(threshold => threshold.TaxYear == year, cancellationToken);
 
@@ -39,7 +39,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             .Where(year => year >= TaxYear.FirstListedYear)
             .ToListAsync(cancellationToken);
 
-        var thresholds = await appDbContext.Set<ReportingThreshold>()
+        var thresholds = await appDbContext.Set<TaxReportingThreshold>()
             .AsNoTracking()
             .ToDictionaryAsync(threshold => threshold.TaxYear, threshold => threshold.Amount, cancellationToken);
 
@@ -51,7 +51,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
     /// <summary>One page, total desc then bowler id. Two commands: the count, then the page.</summary>
     public async Task<PagedResult<YearlyEarningsRow>> ListAsync(
         int year,
-        ReportingThreshold? threshold,
+        TaxReportingThreshold? threshold,
         YearlyEarningsFilter filter,
         string? tinStatus,
         IPaginationQuery page,
@@ -86,7 +86,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
 
     /// <summary>Every bowler at or over the threshold and not left out.</summary>
     public async Task<IReadOnlyList<TaxFormAmount>> ListAtOrOverAsync(
-        int year, ReportingThreshold? threshold, CancellationToken cancellationToken)
+        int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
     {
         var states = await Matching(Classify(year, threshold), YearlyEarningsFilter.AtOrOver).ToListAsync(cancellationToken);
 
@@ -95,7 +95,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
 
     /// <summary>One command. YearlyEarningsOverview.None when nobody earned.</summary>
     public async Task<YearlyEarningsOverview> SummarizeAsync(
-        int year, ReportingThreshold? threshold, CancellationToken cancellationToken)
+        int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
     {
         var counts = await Classify(year, threshold)
             .GroupBy(_ => 1)
@@ -194,7 +194,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
     }
 
     // The one shared totals query: tournament rows UNION ALL payout rows, grouped by bowler, joined to bowlers.
-    private IQueryable<EarningsState> Classify(int year, ReportingThreshold? threshold)
+    private IQueryable<EarningsState> Classify(int year, TaxReportingThreshold? threshold)
     {
         var window = TaxYear.Window(year);
         var hasThreshold = threshold is not null;

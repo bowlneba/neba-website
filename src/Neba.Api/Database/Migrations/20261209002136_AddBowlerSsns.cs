@@ -10,9 +10,12 @@ namespace Neba.Api.Database.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.EnsureSchema(
+                name: "financial");
+
             migrationBuilder.CreateTable(
                 name: "bowler_ssns",
-                schema: "app",
+                schema: "financial",
                 columns: table => new
                 {
                     bowler_id = table.Column<string>(type: "character(26)", fixedLength: true, maxLength: 26, nullable: false),
@@ -34,7 +37,7 @@ namespace Neba.Api.Database.Migrations
 
             migrationBuilder.CreateIndex(
                 name: "ix_bowler_ssns_ssn_hash",
-                schema: "app",
+                schema: "financial",
                 table: "bowler_ssns",
                 column: "ssn_hash",
                 unique: true)
@@ -46,7 +49,7 @@ namespace Neba.Api.Database.Migrations
         {
             migrationBuilder.DropTable(
                 name: "bowler_ssns",
-                schema: "app");
+                schema: "financial");
         }
     }
 }

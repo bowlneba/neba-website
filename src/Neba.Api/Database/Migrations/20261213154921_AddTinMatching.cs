@@ -14,7 +14,7 @@ public partial class AddTinMatching : Migration
     {
         migrationBuilder.CreateTable(
             name: "bowler_tax_profiles",
-            schema: "app",
+            schema: "financial",
             columns: table => new
             {
                 id = table.Column<int>(type: "integer", nullable: false)
@@ -55,7 +55,7 @@ public partial class AddTinMatching : Migration
 
         migrationBuilder.CreateTable(
             name: "bowler_tax_differences",
-            schema: "app",
+            schema: "financial",
             columns: table => new
             {
                 id = table.Column<int>(type: "integer", nullable: false)
@@ -71,7 +71,7 @@ public partial class AddTinMatching : Migration
                 table.ForeignKey(
                     name: "fk_bowler_tax_differences_bowler_tax_profiles_bowler_id",
                     column: x => x.bowler_id,
-                    principalSchema: "app",
+                    principalSchema: "financial",
                     principalTable: "bowler_tax_profiles",
                     principalColumn: "bowler_id",
                     onDelete: ReferentialAction.Cascade);
@@ -79,7 +79,7 @@ public partial class AddTinMatching : Migration
 
         migrationBuilder.CreateTable(
             name: "bowler_tax_history",
-            schema: "app",
+            schema: "financial",
             columns: table => new
             {
                 id = table.Column<int>(type: "integer", nullable: false)
@@ -97,7 +97,7 @@ public partial class AddTinMatching : Migration
                 table.ForeignKey(
                     name: "fk_bowler_tax_history_bowler_tax_profiles_bowler_id",
                     column: x => x.bowler_id,
-                    principalSchema: "app",
+                    principalSchema: "financial",
                     principalTable: "bowler_tax_profiles",
                     principalColumn: "bowler_id",
                     onDelete: ReferentialAction.Restrict);
@@ -105,20 +105,20 @@ public partial class AddTinMatching : Migration
 
         migrationBuilder.CreateIndex(
             name: "ix_bowler_tax_differences_bowler_id_field",
-            schema: "app",
+            schema: "financial",
             table: "bowler_tax_differences",
             columns: new[] { "bowler_id", "field" },
             unique: true);
 
         migrationBuilder.CreateIndex(
             name: "ix_bowler_tax_history_bowler_id",
-            schema: "app",
+            schema: "financial",
             table: "bowler_tax_history",
             column: "bowler_id");
 
         migrationBuilder.CreateIndex(
             name: "ix_bowler_tax_profiles_request_id",
-            schema: "app",
+            schema: "financial",
             table: "bowler_tax_profiles",
             column: "request_id",
             unique: true)
@@ -130,14 +130,14 @@ public partial class AddTinMatching : Migration
     {
         migrationBuilder.DropTable(
             name: "bowler_tax_differences",
-            schema: "app");
+            schema: "financial");
 
         migrationBuilder.DropTable(
             name: "bowler_tax_history",
-            schema: "app");
+            schema: "financial");
 
         migrationBuilder.DropTable(
             name: "bowler_tax_profiles",
-            schema: "app");
+            schema: "financial");
     }
 }

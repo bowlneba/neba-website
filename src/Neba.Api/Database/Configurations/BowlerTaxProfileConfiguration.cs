@@ -10,7 +10,7 @@ internal sealed class BowlerTaxProfileConfiguration : IEntityTypeConfiguration<B
 {
     public void Configure(EntityTypeBuilder<BowlerTaxProfile> builder)
     {
-        builder.ToTable("bowler_tax_profiles", AppDbContext.DefaultSchema, table =>
+        builder.ToTable("bowler_tax_profiles", AppDbContext.FinancialSchema, table =>
         {
             table.HasCheckConstraint("ck_bowler_tax_profiles_attempts_used_range", "attempts_used BETWEEN 0 AND 3");
             table.HasCheckConstraint(

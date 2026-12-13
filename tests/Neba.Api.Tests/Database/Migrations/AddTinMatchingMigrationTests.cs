@@ -32,12 +32,12 @@ public sealed class AddTinMatchingMigrationTests(AppDbContextFixture fixture) : 
         var columns = await context.Database.SqlQueryRaw<string>(
             """
             SELECT column_name AS "Value" FROM information_schema.columns
-            WHERE table_schema = 'app' AND table_name = 'bowler_tax_profiles' ORDER BY ordinal_position
+            WHERE table_schema = 'financial' AND table_name = 'bowler_tax_profiles' ORDER BY ordinal_position
             """).ToListAsync(ct);
         var deleteRules = await context.Database.SqlQueryRaw<string>(
             """
             SELECT conrelid::regclass::text || ':' || confdeltype::text AS "Value" FROM pg_constraint
-            WHERE contype = 'f' AND conrelid::regclass::text LIKE 'app.bowler_tax%'
+            WHERE contype = 'f' AND conrelid::regclass::text LIKE 'financial.bowler_tax%'
             """).ToListAsync(ct);
         await migrator.MigrateAsync(PreviousMigration, ct);
         var afterDown = await CountTablesAsync(context, ct);
@@ -51,7 +51,7 @@ public sealed class AddTinMatchingMigrationTests(AppDbContextFixture fixture) : 
             "submission_id", "record_id", "last_error_code", "verified_at_utc", "verified_by", "verified_by_name",
             "verification_reason",
         ]);
-        deleteRules.ShouldBe(["app.bowler_tax_profiles:r", "app.bowler_tax_history:r", "app.bowler_tax_differences:c"], ignoreOrder: true);
+        deleteRules.ShouldBe(["financial.bowler_tax_profiles:r", "financial.bowler_tax_history:r", "financial.bowler_tax_differences:c"], ignoreOrder: true);
         afterDown.ShouldBe(0);
     }
 
@@ -73,7 +73,7 @@ public sealed class AddTinMatchingMigrationTests(AppDbContextFixture fixture) : 
 
         // Act
         var exception = await Should.ThrowAsync<PostgresException>(() => context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO app.bowler_tax_profiles (bowler_id, owner, status, attempts_used) VALUES ({0}, {1}, {2}, {3})",
+            "INSERT INTO financial.bowler_tax_profiles (bowler_id, owner, status, attempts_used) VALUES ({0}, {1}, {2}, {3})",
             [bowler.Id.ToString(), owner, status, attempts], ct));
 
         // Assert
@@ -93,7 +93,7 @@ public sealed class AddTinMatchingMigrationTests(AppDbContextFixture fixture) : 
 
         // Act
         var exception = await Should.ThrowAsync<PostgresException>(() => context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO app.bowler_tax_profiles (bowler_id, owner, status, attempts_used, verified_at_utc, verified_by) " +
+            "INSERT INTO financial.bowler_tax_profiles (bowler_id, owner, status, attempts_used, verified_at_utc, verified_by) " +
             "VALUES ({0}, 2, 4, 1, now(), 'staff-1')",
             [bowler.Id.ToString()], ct));
 
@@ -105,6 +105,6 @@ public sealed class AddTinMatchingMigrationTests(AppDbContextFixture fixture) : 
         => context.Database.SqlQueryRaw<int>(
             """
             SELECT count(*)::int AS "Value" FROM information_schema.tables
-            WHERE table_schema = 'app' AND table_name IN ('bowler_tax_profiles', 'bowler_tax_history', 'bowler_tax_differences')
+            WHERE table_schema = 'financial' AND table_name IN ('bowler_tax_profiles', 'bowler_tax_history', 'bowler_tax_differences')
             """).SingleAsync(ct);
 }
