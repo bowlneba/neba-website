@@ -14,6 +14,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Security;
+using Neba.Api.Features.TaxReporting.ChangeLegalName;
 using Neba.Api.Features.TaxReporting.CheckAllUnverifiedTins;
 using Neba.Api.Features.TaxReporting.CheckTin;
 using Neba.Api.Features.TaxReporting.GetBowlerYearlyEarnings;
@@ -25,6 +26,8 @@ using Neba.Api.Features.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Features.TaxReporting.ListTaxYears;
 using Neba.Api.Features.TaxReporting.ListTinDifferences;
 using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
+using Neba.Api.Features.TaxReporting.ReturnToSoftware;
+using Neba.Api.Features.TaxReporting.VerifyTinManually;
 using Neba.Api.Messaging;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
@@ -101,6 +104,10 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         checkAll.Setup(h => h.HandleAsync(It.IsAny<CheckAllUnverifiedTinsCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ErrorOr<int>)1);
 
+        // Never called: every request in these tests is refused before the handler.
+        builder.Services.AddSingleton(new Mock<Neba.Api.Messaging.ICommandHandler<VerifyTinManuallyCommand, Updated>>(MockBehavior.Strict).Object);
+        builder.Services.AddSingleton(new Mock<Neba.Api.Messaging.ICommandHandler<ChangeLegalNameCommand, Updated>>(MockBehavior.Strict).Object);
+        builder.Services.AddSingleton(new Mock<Neba.Api.Messaging.ICommandHandler<ReturnToSoftwareCommand, Updated>>(MockBehavior.Strict).Object);
         builder.Services.AddSingleton(check.Object);
         builder.Services.AddSingleton(checkAll.Object);
         builder.Services.AddSingleton(profile.Object);
@@ -118,7 +125,8 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
             typeof(ListTaxYearsEndpoint), typeof(GetTaxYearEndpoint), typeof(ListYearlyEarningsEndpoint),
             typeof(GetYearlyEarningsCountsEndpoint), typeof(GetBowlerYearlyEarningsEndpoint), typeof(GetTaxYearReadinessEndpoint),
             typeof(GetTaxProfileEndpoint), typeof(GetTaxProfileCountsEndpoint), typeof(ListTinDifferencesEndpoint),
-            typeof(CheckTinEndpoint), typeof(CheckAllUnverifiedTinsEndpoint)
+            typeof(CheckTinEndpoint), typeof(CheckAllUnverifiedTinsEndpoint),
+            typeof(VerifyTinManuallyEndpoint), typeof(ChangeLegalNameEndpoint), typeof(ReturnToSoftwareEndpoint)
         ];
 
         builder.Services
@@ -266,5 +274,26 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         allowed.StatusCode.ShouldBe(success);
         allowed.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
+
+    [Theory(DisplayName = "A staff change should need Tax.VerifyTin and a recent two-factor code")]
+    [InlineData($"/tax-profiles/{BowlerId}/manual-verification", TestDisplayName = "Verify")]
+    [InlineData($"/tax-profiles/{BowlerId}/legal-name", TestDisplayName = "Rename")]
+    [InlineData($"/tax-profiles/{BowlerId}/name-owner", TestDisplayName = "Return")]
+    public async Task Put_ShouldNeedARecentCode(string path)
+    {
+        // Arrange
+        var passwordOnly = TestAccessTokenFactory.Create(permissions: [Permissions.VerifyTin]);
+        using var request = new HttpRequestMessage(HttpMethod.Put, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", passwordOnly);
+        using var anonymousRequest = new HttpRequestMessage(HttpMethod.Put, path);
+
+        // Act
+        using var anonymous = await _client.SendAsync(anonymousRequest, TestContext.Current.CancellationToken);
+        using var refused = await _client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 }

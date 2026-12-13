@@ -1,6 +1,7 @@
 using FluentValidation;
 
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting.Domain;
 
 namespace Neba.Api.Features.TaxReporting;
 
@@ -13,5 +14,13 @@ internal static class TinRequestRules
             => rule.Must(BowlerIdFormat.IsUlid)
                 .WithErrorCode($"{prefix}.BowlerIdInvalid")
                 .WithMessage("Bowler ID must be a 26-character ULID.");
+
+        public IRuleBuilderOptions<TTinRequest, string> IsTinReason(string prefix)
+            => rule.NotEmpty()
+                .WithErrorCode($"{prefix}.ReasonRequired")
+                .WithMessage("A reason is required.")
+                .MaximumLength(BowlerTaxHistoryEntry.MaxReasonLength)
+                .WithErrorCode($"{prefix}.ReasonTooLong")
+                .WithMessage("The reason must be 500 characters or fewer.");
     }
 }

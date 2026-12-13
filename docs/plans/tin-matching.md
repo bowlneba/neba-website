@@ -290,7 +290,7 @@ Before the PR, run the full unit and integration suites once.
 - [x] 13. Check all unverified bowlers over the threshold
 - [x] 14. Show TIN status through the API
 - [x] 15. Add the TIN check endpoints
-- [ ] 16. Verify, rename and return bowlers
+- [x] 16. Verify, rename and return bowlers
 - [ ] 17. Warn about unverified TINs before filing
 - [ ] 18. Add the bowler tax record page
 - [ ] 19. Show TIN status on 1099 Earnings
@@ -940,7 +940,7 @@ The backfill job needs no change; the status job sends its alerts.
 
 ### Domain
 
-**Changed 2026-12-13 (tries):** the built domain differs from the code below. Where it takes a pair hash string, it takes a `TinFingerprint`; it keeps `SsnHash`; `RetryWait` is 96 hours; a match gives the try back. So `TinPairHash.Compute` returns a `TinFingerprint` (the pair hash and the SSN hash passed in), and `TinProfiles.ReadPairHashAsync` is built as `ReadFingerprintAsync`, returning `TinFingerprint?`.
+**Changed 2026-12-13 (tries):** the built domain differs from the code below. Where it takes a pair hash string, it takes a `TinFingerprint`; it keeps `SsnHash`; `RetryWait` is 96 hours; a match gives the try back. So `TinPairHash.Compute` returns a `TinFingerprint` (the pair hash and the SSN hash passed in), and `TinProfiles.ReadPairHashAsync` is built as `ReadFingerprintAsync`, returning `TinFingerprint?`. `TinProfiles.ReadPairHashAsync` is `ReadFingerprintAsync`.
 
 #### TR/Domain/TinEnums.cs (split one type per file)
 ```csharp

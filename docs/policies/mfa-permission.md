@@ -1,6 +1,6 @@
 # MfaPermission:{value}
 
-**Status: the mechanism is in use. No endpoint or page requires it yet.**
+**Status: in use by three API endpoints. No page calls them yet.**
 
 ## What it means
 
@@ -40,12 +40,18 @@ A code replaces the user's one stored session, so it signs out the user's sessio
 
 ## Where it's enforced
 
-Nowhere yet. To require it, use `Permission.MfaPolicyName` in place of `PolicyName`:
+| Endpoint | Permission |
+|---|---|
+| `PUT /tax-profiles/{bowlerId}/manual-verification` | `Tax.VerifyTin` |
+| `PUT /tax-profiles/{bowlerId}/legal-name` | `Tax.VerifyTin` |
+| `PUT /tax-profiles/{bowlerId}/name-owner` | `Tax.VerifyTin` |
+
+To require it, use `Permission.MfaPolicyName` in place of `PolicyName`:
 
 - API: `Policies(Permissions.X.MfaPolicyName)`.
 - Website: wrap the call in the `RecentCodeGate` component. Do not use the policy name to judge recency on a page.
 
-`PermissionPolicyProvider` builds the policy. In the API, `RecentTwoFactorCodeAuthorizationHandler` checks the claims and `RecentTwoFactorCodeAuthorizationResultHandler` adds the problem code. Both are registered in `SecurityConfiguration.cs`. The website registers `MfaAuthorizationHandler` in `AccountConfiguration.cs`. When a first endpoint or page adopts the policy, list it here.
+`PermissionPolicyProvider` builds the policy. In the API, `RecentTwoFactorCodeAuthorizationHandler` checks the claims and `RecentTwoFactorCodeAuthorizationResultHandler` adds the problem code. Both are registered in `SecurityConfiguration.cs`. The website registers `MfaAuthorizationHandler` in `AccountConfiguration.cs`. When another endpoint or page adopts the policy, list it here.
 
 ## Related
 

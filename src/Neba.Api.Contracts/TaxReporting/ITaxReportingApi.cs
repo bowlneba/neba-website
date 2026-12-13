@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.TaxReporting.ChangeLegalName;
 using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
 using Neba.Api.Contracts.TaxReporting.CheckTin;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
@@ -9,6 +10,8 @@ using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
 using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
+using Neba.Api.Contracts.TaxReporting.ReturnToSoftware;
+using Neba.Api.Contracts.TaxReporting.VerifyTinManually;
 
 using Refit;
 
@@ -67,4 +70,16 @@ public interface ITaxReportingApi
     /// <summary>Queues a check for every unverified reportable bowler of a year. Requires Tax.VerifyTin.</summary>
     [Post("/tax-years/{year}/tin-checks")]
     Task<IApiResponse<CheckAllUnverifiedTinsResponse>> CheckAllUnverifiedTinsAsync(int year, CancellationToken cancellationToken = default);
+
+    /// <summary>Verifies a failed pair by hand. Requires Tax.VerifyTin and a recent two-factor code.</summary>
+    [Put("/tax-profiles/{bowlerId}/manual-verification")]
+    Task<IApiResponse> VerifyTinManuallyAsync(string bowlerId, VerifyTinManuallyRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Changes a website-owned legal name. Requires Tax.VerifyTin and a recent two-factor code.</summary>
+    [Put("/tax-profiles/{bowlerId}/legal-name")]
+    Task<IApiResponse> ChangeLegalNameAsync(string bowlerId, ChangeLegalNameRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Gives a bowler back to the Software. Requires Tax.VerifyTin and a recent two-factor code.</summary>
+    [Put("/tax-profiles/{bowlerId}/name-owner")]
+    Task<IApiResponse> ReturnToSoftwareAsync(string bowlerId, ReturnToSoftwareRequest request, CancellationToken cancellationToken = default);
 }
