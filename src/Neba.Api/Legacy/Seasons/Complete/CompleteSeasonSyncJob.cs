@@ -40,7 +40,7 @@ internal sealed class CompleteSeasonSyncJob(
         // qualified reference, which is why this was previously missed by the Postgres-backed
         // integration test standing in for the real SQL Server legacy database.)
         var legacySeason = await legacyConnection.QuerySingleOrDefaultAsync<LegacySeasonRow>(
-            "SELECT s.Start, s.[End] FROM Season s WHERE s.Id = @SeasonId",
+            "SELECT s.Start, s.[End] FROM Seasons s WHERE s.Id = @SeasonId",
             new { SeasonId = legacySeasonId });
 #pragma warning restore DAP005
 

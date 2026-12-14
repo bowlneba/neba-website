@@ -61,7 +61,7 @@ public sealed class CompleteSeasonSyncJobTests(AppDbContextFixture fixture, Lega
     {
         await using var create = connection.CreateCommand();
         create.CommandText = """
-            CREATE TABLE Season (
+            CREATE TABLE Seasons (
                 Id int PRIMARY KEY,
                 Start datetime NOT NULL,
                 [End] datetime NOT NULL
@@ -80,7 +80,7 @@ public sealed class CompleteSeasonSyncJobTests(AppDbContextFixture fixture, Lega
     private async Task InsertLegacySeasonAsync(int legacySeasonId, DateTime start, DateTime end)
     {
         await using var insert = _legacyConnection.CreateCommand();
-        insert.CommandText = "INSERT INTO Season (Id, Start, [End]) VALUES (@Id, @Start, @End)";
+        insert.CommandText = "INSERT INTO Seasons (Id, Start, [End]) VALUES (@Id, @Start, @End)";
         insert.Parameters.AddWithValue("@Id", legacySeasonId);
         insert.Parameters.AddWithValue("@Start", start);
         insert.Parameters.AddWithValue("@End", end);
