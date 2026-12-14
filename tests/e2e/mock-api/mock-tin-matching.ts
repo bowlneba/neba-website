@@ -38,7 +38,7 @@ export function mockTinRow(index: number, hasSsn: boolean) {
 
 interface Profile {
   bowlerId: string; hasSoftwareRecord: boolean; firstName: string; middleName: string | null; lastName: string;
-  suffix: string | null; status: string; owner: string; triesLeft: number; canTryAgainAtUtc: string | null;
+  suffix: string | null; nickname: string | null; status: string; owner: string; triesLeft: number; canTryAgainAtUtc: string | null;
   lastErrorCode: string | null; differences: string[];
   verification: { atUtc: string; byName: string; reason: string | null } | null;
   history: { action: string; reason: string; byName: string; atUtc: string }[];
@@ -51,7 +51,7 @@ const profiles = new Map<string, Profile>();
 function profile(bowlerId: string, firstName: string, lastName: string, from: Row): Profile {
   const verified = from.status === 'verified' || from.status === 'manuallyVerified';
   return {
-    bowlerId, hasSoftwareRecord: true, firstName, middleName: null, lastName, suffix: null,
+    bowlerId, hasSoftwareRecord: true, firstName, middleName: null, lastName, suffix: null, nickname: null,
     status: from.status, owner: from.owner, triesLeft: from.triesLeft,
     canTryAgainAtUtc: from.triesLeft === 0 ? '2099-12-15T19:10:00+00:00' : null,
     lastErrorCode: null, differences: from.differences,
@@ -180,13 +180,18 @@ export async function handleTinRequest(
 
   if (method === 'PUT') {
     const body = await deps.readBody(req);
-    if (!hasRecentCode(req)) {
+    // As the API: verifying by hand always needs a code; other changes only to undo a verification.
+    const verified = found.status === 'verified' || found.status === 'manuallyVerified';
+    const names = JSON.parse(body) as { legalName?: { firstName: string; lastName: string } };
+    const keepsName = action === 'legal-name'
+      && names.legalName?.firstName === found.firstName && names.legalName?.lastName === found.lastName;
+    if ((action === 'manual-verification' || (verified && !keepsName)) && !hasRecentCode(req)) {
       problem(res, 403, { code: 'Security.RecentTwoFactorCodeRequired', detail: 'This action needs a recent two-factor code.' });
       return true;
     }
     deps.record(`PUT ${pathname}`, body);
     const input = JSON.parse(body) as { verification?: { reason: string }; legalName?: {
-      firstName: string; lastName: string; reason: string }; nameOwner?: { reason: string } };
+      firstName: string; lastName: string; nickname: string | null; reason: string }; nameOwner?: { reason: string } };
     const add = (name: string, reason: string) =>
       found.history.unshift({ action: name, reason, byName: 'staff@bowlneba.com', atUtc: AT });
 
@@ -195,9 +200,15 @@ export async function handleTinRequest(
       Object.assign(found, { status: 'manuallyVerified', owner: 'Website',
         verification: { atUtc: AT, byName: 'staff@bowlneba.com', reason: input.verification!.reason } });
     } else if (action === 'legal-name') {
-      add('legalNameChanged', input.legalName!.reason);
-      Object.assign(found, { firstName: input.legalName!.firstName, lastName: input.legalName!.lastName,
-        status: 'unverified', triesLeft: 3, verification: null });
+      const next = input.legalName!;
+      const legalChanged = next.firstName !== found.firstName || next.lastName !== found.lastName;
+      add(legalChanged ? 'legalNameChanged' : 'nicknameChanged', next.reason);
+      found.nickname = next.nickname;
+      if (legalChanged) {
+        Object.assign(found, { firstName: next.firstName, lastName: next.lastName,
+          owner: found.owner === 'Software' ? 'WebsiteName' : found.owner,
+          status: 'unverified', triesLeft: 3, verification: null });
+      }
     } else {
       add('returnedToSoftware', input.nameOwner!.reason);
       Object.assign(found, { status: 'unverified', owner: 'Software', differences: [], verification: null });

@@ -141,8 +141,8 @@ public sealed class TaxProfileQueryHandlerTests(AppDbContextFixture fixture)
             var profile = BowlerTaxProfileFactory.CreateManuallyVerified(id);
             profile.RecordDifference(OwnedField.Ssn, BowlerTaxProfileFactory.ValidAt);
             profile.RecordDifference(OwnedField.FirstName, BowlerTaxProfileFactory.ValidAt);
-            profile.ChangeLegalName(
-                BowlerTaxProfileFactory.ValidFingerprint, "Fixed the case", "staff-1", "staff@example.com",
+            profile.ChangeName(
+                BowlerTaxProfileFactory.ValidFingerprint, true, "Fixed the case", "staff-1", "staff@example.com",
                 BowlerTaxProfileFactory.ValidAt.AddDays(1));
 
             return profile;

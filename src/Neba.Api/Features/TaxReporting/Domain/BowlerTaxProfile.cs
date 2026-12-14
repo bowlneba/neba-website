@@ -38,6 +38,12 @@ internal sealed class BowlerTaxProfile
 
     public TinStatus Status { get; private set; } = TinStatus.Unverified;
 
+    /// <summary>True when the Software no longer changes the legal name.</summary>
+    public bool HoldsName => Owner != NameOwner.Software;
+
+    /// <summary>True when the IRS or staff have agreed to the pair, so undoing that needs a recent two-factor code.</summary>
+    public bool IsVerified => Status == TinStatus.Verified || Status == TinStatus.ManuallyVerified;
+
     /// <summary>Hash of the legal name and SSN that the status belongs to.</summary>
     [PrivateData]
     public string? PairHash { get; private set; }
@@ -251,20 +257,20 @@ internal sealed class BowlerTaxProfile
         return Result.Success;
     }
 
-    public ErrorOr<Success> ChangeLegalName(
-        TinFingerprint changed, string reason, string actorId, string actorName, DateTimeOffset now)
+    /// <summary>
+    /// Records a staff name edit. A new legal name is held by the website from now on, so the Software sync cannot
+    /// undo it before it is checked; the SSN still follows the Software until verified. A nickname alone holds nothing.
+    /// </summary>
+    public ErrorOr<Success> ChangeName(
+        TinFingerprint changed, bool legalNameChanged, string reason, string actorId, string actorName, DateTimeOffset now)
     {
         if (Status == TinStatus.Pending)
         {
             return TinProfileErrors.CheckPending;
         }
 
-        if (Owner != NameOwner.Website)
-        {
-            return TinProfileErrors.NotWebsiteOwned;
-        }
-
-        var entry = BowlerTaxHistoryEntry.Create(BowlerId, TaxProfileAction.LegalNameChanged, reason, actorId, actorName, now);
+        var action = legalNameChanged ? TaxProfileAction.LegalNameChanged : TaxProfileAction.NicknameChanged;
+        var entry = BowlerTaxHistoryEntry.Create(BowlerId, action, reason, actorId, actorName, now);
 
         if (entry.IsError)
         {
@@ -272,6 +278,16 @@ internal sealed class BowlerTaxProfile
         }
 
         _history.Add(entry.Value);
+
+        if (!legalNameChanged)
+        {
+            return Result.Success;
+        }
+
+        if (Owner == NameOwner.Software)
+        {
+            Owner = NameOwner.WebsiteName;
+        }
 
         // A change of case alone keeps the hash, so it keeps the verification.
         if (!string.Equals(PairHash, changed.PairHash, StringComparison.Ordinal))
@@ -295,7 +311,7 @@ internal sealed class BowlerTaxProfile
             return TinProfileErrors.CheckPending;
         }
 
-        if (Owner != NameOwner.Website && Status != TinStatus.Failed)
+        if (!HoldsName && Status != TinStatus.Failed)
         {
             return TinProfileErrors.NotReturnable;
         }

@@ -50,6 +50,11 @@ internal sealed class ReturnToSoftwareCommandHandler(
             return TinProfileErrors.ConcurrentChange;
         }
 
+        if (profile.IsVerified && !command.HasRecentCode)
+        {
+            return TinProfileErrors.RecentCodeRequired;
+        }
+
         await profiles.TouchBowlerAsync(command.BowlerId, cancellationToken);
         var returned = profile.ReturnToSoftware(
             bowler.LegacyId, command.Reason, currentUser.ActorId, command.PerformedByName, clock.GetUtcNow());

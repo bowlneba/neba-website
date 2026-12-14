@@ -24,6 +24,7 @@ using Neba.Api.Contacts.Domain;
 using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
@@ -38,6 +39,8 @@ using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Legacy;
+
+using Neba.TestFactory.TaxReporting;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -122,6 +125,23 @@ public sealed class BowlerApplyLegacyUpdateTests
 
         // Assert
         bowler.Name.Nickname.ShouldBe("Dave");
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should keep a legal name the website holds before verification")]
+    public void ApplyLegacyUpdate_ShouldKeepName_WhenNameHeld()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(name: NameFactory.Create(firstName: "Joseph", lastName: "Smith", nickname: "Joe"));
+        var profile = BowlerTaxProfileFactory.CreateNameHeld(bowler.Id);
+        var row = LegacyBowlerRowFactory.Create(firstName: "Joe", lastName: "Smith");
+
+        // Act
+        bowler.ApplyLegacyUpdate(row, profile, BowlerTaxProfileFactory.ValidAt, NullLogger.Instance);
+
+        // Assert
+        bowler.Name.FirstName.ShouldBe("Joseph");
+        bowler.Name.Nickname.ShouldBe("Joe");
+        profile.Differences.ShouldHaveSingleItem().Field.ShouldBe(OwnedField.FirstName);
     }
 
     [Fact(DisplayName = "ApplyLegacyUpdate should keep a deceased bowler's date of birth when none is provided")]

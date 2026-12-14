@@ -136,7 +136,7 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
             TestContext.Current.CancellationToken);
     }
 
-    private async Task<ErrorOr.ErrorOr<ErrorOr.Updated>> ReturnAsync(BowlerId id, uint version, bool busy = false)
+    private async Task<ErrorOr.ErrorOr<ErrorOr.Updated>> ReturnAsync(BowlerId id, uint version, bool busy = false, bool recentCode = true)
     {
         await using var db = fixture.CreateDbContext();
 
@@ -147,13 +147,14 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
                     BowlerId = id,
                     Reason = "Wrong bowler",
                     Version = version,
+                    HasRecentCode = recentCode,
                     PerformedByName = BowlerTaxProfileFactory.ValidActorName,
                 },
                 TestContext.Current.CancellationToken);
     }
 
     private async Task<ErrorOr.ErrorOr<ErrorOr.Updated>> RenameAsync(
-        BowlerId id, uint version, string lastName, bool busy = false, string? middleName = null)
+        BowlerId id, uint version, string lastName, bool busy = false, string? middleName = null, string? nickname = null, bool recentCode = true)
     {
         await using var db = fixture.CreateDbContext();
         var handler = new ChangeLegalNameCommandHandler(
@@ -167,8 +168,10 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
                 BowlerId = id,
                 FirstName = " David ",
                 MiddleName = middleName,
+                Nickname = nickname,
                 LastName = lastName,
                 Reason = "Corrected",
+                HasRecentCode = recentCode,
                 Version = version,
                 PerformedByName = BowlerTaxProfileFactory.ValidActorName,
             },
@@ -273,6 +276,88 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
         _bowlerStatesAtSave.ShouldBe([EntityState.Modified]);
     }
 
+    [Fact(DisplayName = "A new legal name for a bowler with no profile should hold the name and keep the nickname given")]
+    public async Task Rename_ShouldHoldName_WhenNoProfile()
+    {
+        // Arrange
+        var bowler = await SeedAsync(profile: null);
+
+        // Act
+        var result = await RenameAsync(bowler.Id, 0, "Doe", nickname: "Davey");
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await ReadBowlerAsync()).Name.Nickname.ShouldBe("Davey");
+        var profile = await ReadProfileAsync();
+        profile.Owner.ShouldBe(NameOwner.WebsiteName);
+        profile.Status.ShouldBe(TinStatus.Unverified);
+        profile.History.ShouldHaveSingleItem().Action.ShouldBe(TaxProfileAction.LegalNameChanged);
+    }
+
+    [Fact(DisplayName = "A nickname change alone should keep the verification")]
+    public async Task Rename_ShouldKeepVerification_WhenOnlyNicknameChanges()
+    {
+        // Arrange
+        var bowler = await SeedOwnedAsync();
+
+        // Act
+        var result = await RenameAsync(bowler.Id, await VersionAsync(), "Smith", nickname: "Davey");
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await ReadBowlerAsync()).Name.Nickname.ShouldBe("Davey");
+        var profile = await ReadProfileAsync();
+        profile.Status.ShouldBe(TinStatus.Verified);
+        profile.History.ShouldHaveSingleItem().Action.ShouldBe(TaxProfileAction.NicknameChanged);
+    }
+
+    [Fact(DisplayName = "Without a recent code a verified bowler's legal name and owner should not change")]
+    public async Task StaffChanges_ShouldNeedACode_WhenVerified()
+    {
+        // Arrange
+        var bowler = await SeedOwnedAsync();
+        var version = await VersionAsync();
+
+        // Act
+        var renamed = await RenameAsync(bowler.Id, version, "Doe", recentCode: false);
+        var returned = await ReturnAsync(bowler.Id, version, recentCode: false);
+
+        // Assert
+        renamed.FirstError.ShouldBe(TinProfileErrors.RecentCodeRequired);
+        returned.FirstError.ShouldBe(TinProfileErrors.RecentCodeRequired);
+        (await ReadBowlerAsync()).Name.LastName.ShouldBe("Smith");
+        (await ReadProfileAsync()).History.ShouldBeEmpty();
+        _refresh.Invocations.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A verified bowler's nickname should change without a recent code")]
+    public async Task Rename_ShouldChangeNickname_WithoutACode()
+    {
+        // Arrange
+        var bowler = await SeedOwnedAsync();
+
+        // Act
+        var result = await RenameAsync(bowler.Id, await VersionAsync(), "Smith", nickname: "Davey", recentCode: false);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "An unverified bowler's name should change and be returned without a recent code")]
+    public async Task StaffChanges_ShouldNeedNoCode_WhenNotVerified()
+    {
+        // Arrange
+        var bowler = await SeedFailedAsync();
+
+        // Act
+        var renamed = await RenameAsync(bowler.Id, await VersionAsync(), "Doe", recentCode: false);
+        var returned = await ReturnAsync(bowler.Id, await VersionAsync(), recentCode: false);
+
+        // Assert
+        renamed.IsError.ShouldBeFalse();
+        returned.IsError.ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "A rename of a bowler with no Software record should queue no refresh")]
     public async Task Rename_ShouldQueueNothing_WhenNoSoftwareRecord()
     {
@@ -291,23 +376,19 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
     [Theory(DisplayName = "A rename that cannot be done should be refused, save nothing and queue nothing")]
     [InlineData("busy", "TaxReporting.TinProfile.Busy", TestDisplayName = "Lock refused")]
     [InlineData("unknown", "TaxReporting.Bowler.NotFound", TestDisplayName = "No such bowler")]
-    [InlineData("noProfile", "TaxReporting.TinProfile.NotWebsiteOwned", TestDisplayName = "No profile")]
-    [InlineData("softwareOwned", "TaxReporting.TinProfile.NotWebsiteOwned", TestDisplayName = "Software owns it")]
     [InlineData("stale", "TaxReporting.TinProfile.ConcurrentChange", TestDisplayName = "Old version")]
-    [InlineData("unchanged", "TaxReporting.TinProfile.LegalNameUnchanged", TestDisplayName = "Same name")]
+    [InlineData("unchanged", "TaxReporting.TinProfile.NameUnchanged", TestDisplayName = "Same name")]
     [InlineData("noSsn", "TaxReporting.TinProfile.NoSsn", TestDisplayName = "No SSN")]
     public async Task Rename_ShouldRefuse(string refusal, string code)
     {
         // Arrange
         var bowler = refusal switch
         {
-            "noProfile" => await SeedAsync(profile: null),
-            "softwareOwned" => await SeedFailedAsync(),
             "noSsn" => await SeedAsync(
                 b => BowlerTaxProfileFactory.CreateWebsiteOwned(b.Id, Fingerprint(b)), withSsn: false),
             _ => await SeedOwnedAsync(),
         };
-        var version = refusal == "noProfile" ? 0 : await VersionAsync();
+        var version = await VersionAsync();
 
         // Act
         var result = await RenameAsync(

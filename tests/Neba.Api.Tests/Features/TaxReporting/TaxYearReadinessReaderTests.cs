@@ -147,7 +147,7 @@ public sealed class TaxYearReadinessReaderTests(AppDbContextFixture fixture)
         // Assert
         var details = readiness.Checks.ShouldHaveSingleItem().Details.OrderBy(detail => detail.LegacyBowlerId).ToList();
         details[0].BowlerId.ShouldBe(bowler.Id);
-        details[0].BowlerName.ShouldBe(bowler.Name.ToListName());
+        details[0].BowlerName.ShouldBe(bowler.Name.ToLegalName());
         details[1].BowlerId.ShouldBeNull();
         details[1].BowlerName.ShouldBeNull();
     }
@@ -260,6 +260,6 @@ public sealed class TaxYearReadinessReaderTests(AppDbContextFixture fixture)
         // Assert
         readiness.Checks.Single(check => check.Kind == ReadinessCheckKind.TinNotVerified)
             .Details.Select(detail => detail.BowlerName)
-            .ShouldBe(["Failed, Pat", "None, Pat", "Pending, Pat"]);
+            .ShouldBe(["Pat Failed", "Pat None", "Pat Pending"]);
     }
 }

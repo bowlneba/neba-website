@@ -55,6 +55,15 @@ internal static class BowlerTaxProfileFactory
         return profile;
     }
 
+    /// <summary>The website holds the legal name; the SSN still follows the Software.</summary>
+    public static BowlerTaxProfile CreateNameHeld(BowlerId? bowlerId = null, TinFingerprint? fingerprint = null)
+    {
+        var profile = BowlerTaxProfile.Create(bowlerId ?? BowlerId.New());
+        profile.ChangeName(fingerprint ?? ValidFingerprint, true, ValidReason, ValidActorId, ValidActorName, ValidAt);
+
+        return profile;
+    }
+
     public static BowlerTaxProfile CreateFailed(
         BowlerId? bowlerId = null, TinFingerprint? fingerprint = null, Guid? requestId = null)
     {

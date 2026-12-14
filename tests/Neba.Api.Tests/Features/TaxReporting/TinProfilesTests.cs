@@ -204,7 +204,7 @@ public sealed class TinProfilesTests(AppDbContextFixture fixture)
         await using (var other = fixture.CreateDbContext())
         {
             var theirs = await other.Bowlers.SingleAsync(b => b.Id == bowler.Id, ct);
-            theirs.ChangeLegalName(NameFactory.Create("Jane", "Doe"));
+            theirs.ChangeName(NameFactory.Create("Jane", "Doe"));
             await other.SaveChangesAsync(ct);
         }
 

@@ -44,6 +44,11 @@ internal sealed class ChangeLegalNameRequestValidator
                 .WithErrorCode("ChangeLegalNameRequest.LastNameTooLong")
                 .WithMessage("Last name must be 63 characters or fewer.");
 
+            RuleFor(r => r.LegalName.Nickname)
+                .MaximumLength(31)
+                .WithErrorCode("ChangeLegalNameRequest.NicknameTooLong")
+                .WithMessage("Nickname must be 31 characters or fewer.");
+
             RuleFor(r => r.LegalName.Suffix)
                 .Must(suffix => string.IsNullOrWhiteSpace(suffix) || NameSuffix.TryFromValue(suffix, out _))
                 .WithErrorCode("ChangeLegalNameRequest.SuffixInvalid")

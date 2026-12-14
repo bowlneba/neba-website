@@ -1,5 +1,6 @@
 using ErrorOr;
 
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.TaxReporting;
@@ -28,8 +29,8 @@ public sealed class BowlerTaxProfileTests
     private static ErrorOr<Success> VerifyManually(BowlerTaxProfile profile, string reason = ValidReason, TinFingerprint? fingerprint = null)
         => profile.VerifyManually(fingerprint ?? ValidFingerprint, reason, ValidActorId, ValidActorName, ValidAt);
 
-    private static ErrorOr<Success> ChangeLegalName(BowlerTaxProfile profile, TinFingerprint changed)
-        => profile.ChangeLegalName(changed, ValidReason, ValidActorId, ValidActorName, ValidAt);
+    private static ErrorOr<Success> ChangeName(BowlerTaxProfile profile, TinFingerprint changed, bool legalNameChanged = true)
+        => profile.ChangeName(changed, legalNameChanged, ValidReason, ValidActorId, ValidActorName, ValidAt);
 
     private static ErrorOr<Success> ReturnToSoftware(BowlerTaxProfile profile, int? softwareRecordId = 42)
         => profile.ReturnToSoftware(softwareRecordId, ValidReason, ValidActorId, ValidActorName, ValidAt);
@@ -449,7 +450,7 @@ public sealed class BowlerTaxProfileTests
         var profile = CreateWebsiteOwned();
 
         // Act
-        var result = ChangeLegalName(profile, ValidFingerprint);
+        var result = ChangeName(profile, ValidFingerprint);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -465,7 +466,7 @@ public sealed class BowlerTaxProfileTests
         var profile = CreateWebsiteOwned();
 
         // Act
-        var result = ChangeLegalName(profile, NewNameFingerprint);
+        var result = ChangeName(profile, NewNameFingerprint);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -474,20 +475,65 @@ public sealed class BowlerTaxProfileTests
         profile.TriesLeft(ValidAt).ShouldBe(3);
     }
 
-    [Fact(DisplayName = "A legal name change should be refused while pending or software owned")]
-    public void ChangeLegalName_ShouldRefuse_WhenPendingOrSoftwareOwned()
+    [Fact(DisplayName = "A name change should be refused while a check is pending")]
+    public void ChangeName_ShouldRefuse_WhenPending()
     {
         // Arrange
         var pending = CreatePending();
-        var softwareOwned = CreateFailed();
 
         // Act
-        var whilePending = ChangeLegalName(pending, NewNameFingerprint);
-        var whileSoftwareOwned = ChangeLegalName(softwareOwned, NewNameFingerprint);
+        var result = ChangeName(pending, NewNameFingerprint);
 
         // Assert
-        whilePending.FirstError.ShouldBe(TinProfileErrors.CheckPending);
-        whileSoftwareOwned.FirstError.ShouldBe(TinProfileErrors.NotWebsiteOwned);
+        result.FirstError.ShouldBe(TinProfileErrors.CheckPending);
+        pending.History.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A new legal name on a Software-owned bowler should hold the name but not the SSN")]
+    public void ChangeName_ShouldHoldNameOnly_WhenSoftwareOwned()
+    {
+        // Arrange
+        var profile = CreateFailed();
+
+        // Act
+        var result = ChangeName(profile, NewNameFingerprint);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        profile.Owner.ShouldBe(NameOwner.WebsiteName);
+        profile.HoldsName.ShouldBeTrue();
+        profile.Status.ShouldBe(TinStatus.Unverified);
+    }
+
+    [Fact(DisplayName = "A nickname change should leave the owner and status alone")]
+    public void ChangeName_ShouldOnlyRecord_WhenOnlyNicknameChanges()
+    {
+        // Arrange
+        var profile = CreateFailed();
+
+        // Act
+        var result = ChangeName(profile, NewNameFingerprint, legalNameChanged: false);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        profile.Owner.ShouldBe(NameOwner.Software);
+        profile.Status.ShouldBe(TinStatus.Failed);
+        profile.History.ShouldHaveSingleItem().Action.ShouldBe(TaxProfileAction.NicknameChanged);
+    }
+
+    [Fact(DisplayName = "A bowler with only the name held should be returnable")]
+    public void ReturnToSoftware_ShouldGiveBack_WhenOnlyNameHeld()
+    {
+        // Arrange
+        var profile = BowlerTaxProfile.Create(BowlerId.New());
+        ChangeName(profile, ValidFingerprint);
+
+        // Act
+        var result = ReturnToSoftware(profile);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        profile.Owner.ShouldBe(NameOwner.Software);
     }
 
     [Fact(DisplayName = "A return should clear the verification and differences but keep the hash and tries")]

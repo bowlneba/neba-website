@@ -67,7 +67,7 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
 
     [Theory(DisplayName = "Typing should mark the page dirty, and confirmed cancel should clear it")]
     [InlineData("Mark as verified", "#tax-reason", TestDisplayName = "Mark as verified")]
-    [InlineData("Change legal name", "#tax-last", TestDisplayName = "Change legal name")]
+    [InlineData("Change name", "#tax-last", TestDisplayName = "Change name")]
     [InlineData("Use the Software's record", "#tax-reason", TestDisplayName = "Use the Software's record")]
     public async Task Typing_ShouldMarkDirty_WhenFieldChanges(string button, string field)
     {
@@ -91,7 +91,7 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     public async Task Suffix_ShouldMarkDirty_WhenChanged()
     {
         // Arrange
-        var cut = await OpenAsync("Change legal name");
+        var cut = await OpenAsync("Change name");
 
         // Act
         await cut.Find("#tax-suffix").ChangeAsync(new() { Value = "Jr." });
@@ -102,7 +102,7 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
 
     [Theory(DisplayName = "After a good code the same request should run once more and the form should close clean")]
     [InlineData("Mark as verified", TestDisplayName = "Mark as verified")]
-    [InlineData("Change legal name", TestDisplayName = "Change legal name")]
+    [InlineData("Change name", TestDisplayName = "Change name")]
     [InlineData("Use the Software's record", TestDisplayName = "Use the Software's record")]
     public async Task Save_ShouldSendSameRequestAgain_WhenCodeIsAccepted(string button)
     {
@@ -126,7 +126,7 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
 
     [Theory(DisplayName = "Cancelling the code prompt should keep the input and show the refusal without a toast")]
     [InlineData("Mark as verified", TestDisplayName = "Mark as verified")]
-    [InlineData("Change legal name", TestDisplayName = "Change legal name")]
+    [InlineData("Change name", TestDisplayName = "Change name")]
     [InlineData("Use the Software's record", TestDisplayName = "Use the Software's record")]
     public async Task Cancel_ShouldKeepInput_WhenPromptIsClosed(string button)
     {
@@ -156,11 +156,12 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     {
         // Arrange
         SetupWrites(_host.Responses.Accepted());
-        var cut = await OpenAsync("Change legal name");
+        var cut = await OpenAsync("Change name");
         await cut.Find("#tax-first").ChangeAsync(new() { Value = "Dave" });
         await cut.Find("#tax-middle").ChangeAsync(new() { Value = "  " });
         await cut.Find("#tax-last").ChangeAsync(new() { Value = "Jones" });
         await cut.Find("#tax-suffix").ChangeAsync(new() { Value = "" });
+        await cut.Find("#tax-nickname").ChangeAsync(new() { Value = "Davey" });
         await cut.Find("#tax-reason").ChangeAsync(new() { Value = "Married" });
 
         // Act
@@ -172,6 +173,7 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
         sent.MiddleName.ShouldBeNull();
         sent.LastName.ShouldBe("Jones");
         sent.Suffix.ShouldBeNull();
+        sent.Nickname.ShouldBe("Davey");
         sent.Reason.ShouldBe("Married");
         sent.Version.ShouldBe(3u);
     }
@@ -258,8 +260,8 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     [Theory(DisplayName = "An empty or over-long reason should send nothing")]
     [InlineData("Mark as verified", 0, TestDisplayName = "Mark as verified, empty")]
     [InlineData("Mark as verified", 501, TestDisplayName = "Mark as verified, too long")]
-    [InlineData("Change legal name", 0, TestDisplayName = "Change legal name, empty")]
-    [InlineData("Change legal name", 501, TestDisplayName = "Change legal name, too long")]
+    [InlineData("Change name", 0, TestDisplayName = "Change name, empty")]
+    [InlineData("Change name", 501, TestDisplayName = "Change name, too long")]
     [InlineData("Use the Software's record", 0, TestDisplayName = "Use the Software's record, empty")]
     [InlineData("Use the Software's record", 501, TestDisplayName = "Use the Software's record, too long")]
     public async Task Save_ShouldSendNothing_WhenReasonIsBad(string button, int length)
@@ -276,11 +278,11 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
         cut.Find("#tax-reason-error").TextContent.ShouldContain("reason");
     }
 
-    [Fact(DisplayName = "Change legal name should start from the current names and require them")]
+    [Fact(DisplayName = "Change name should start from the current names and require them")]
     public async Task Rename_ShouldStartFromCurrentNames_AndRequireThem()
     {
         // Arrange
-        var cut = await OpenAsync("Change legal name");
+        var cut = await OpenAsync("Change name");
         var first = cut.Find("#tax-first").GetAttribute("value");
         var last = cut.Find("#tax-last").GetAttribute("value");
         await cut.Find("#tax-first").ChangeAsync(new() { Value = "" });
@@ -300,7 +302,7 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
 
     [Theory(DisplayName = "A saved action should say what happened")]
     [InlineData("Mark as verified", "Marked as verified.", TestDisplayName = "Mark as verified")]
-    [InlineData("Change legal name", "Name changed. Check the new name.", TestDisplayName = "Change legal name")]
+    [InlineData("Change name", "Name saved.", TestDisplayName = "Change name")]
     [InlineData("Use the Software's record", "The website is fetching the Software's record. Reload in a moment.", TestDisplayName = "Use the Software's record")]
     public async Task Save_ShouldToast_WhenSaved(string button, string message)
     {
@@ -323,7 +325,7 @@ public sealed class BowlerTaxRecordActionTests : IDisposable
     {
         // Arrange
         SetupWrites(await _host.Responses.ProblemWriteAsync(status, reason));
-        var cut = await OpenAsync("Change legal name");
+        var cut = await OpenAsync("Change name");
         await cut.Find("#tax-reason").ChangeAsync(new() { Value = "Checked." });
 
         // Act

@@ -2,7 +2,7 @@
   Items: [
     {
       BowlerId: 01J39XXQZ1EMGKYVZA6JV3Y3T0,
-      BowlerName: Breitenberg, Dedrick,
+      BowlerName: Dedrick Breitenberg,
       Status: verified,
       Fields: [
         lastName
@@ -10,7 +10,7 @@
     },
     {
       BowlerId: 01J1JG4Q2M17GZJR2G3ADPT0JN,
-      BowlerName: Parisian, Mia,
+      BowlerName: Mia Parisian,
       Status: verified,
       Fields: [
         lastName
@@ -18,7 +18,7 @@
     },
     {
       BowlerId: 01F5YHT1H220A6FNKRRP539Y1Y,
-      BowlerName: Mann, Gino,
+      BowlerName: Gino Mann,
       Status: verified,
       Fields: [
         lastName

@@ -14,4 +14,7 @@ internal sealed record ReturnToSoftwareCommand : ICommand<Updated>
     public required uint Version { get; init; }
 
     public required string PerformedByName { get; init; }
+
+    /// <summary>Whether the caller entered a two-factor code recently. Needed only for a verified bowler.</summary>
+    public required bool HasRecentCode { get; init; }
 }

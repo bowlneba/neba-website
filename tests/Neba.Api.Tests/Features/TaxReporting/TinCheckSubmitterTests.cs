@@ -252,7 +252,7 @@ public sealed class TinCheckSubmitterTests(AppDbContextFixture fixture)
         Reply(TinSubmitResultFactory.Create(answer: TinAnswer.Matched), async () =>
         {
             await using var other = fixture.CreateDbContext();
-            (await other.Bowlers.SingleAsync(ct)).ChangeLegalName(NameFactory.Create("Jane", "Doe"));
+            (await other.Bowlers.SingleAsync(ct)).ChangeName(NameFactory.Create("Jane", "Doe"));
             await other.SaveChangesAsync(ct);
         });
         await using var db = fixture.CreateDbContext();

@@ -5,44 +5,44 @@ namespace Neba.Api.Tests.Features.Bowlers.Domain;
 
 [UnitTest]
 [Component("Bowlers")]
-public sealed class BowlerLegalNameTests
+public sealed class BowlerNameChangeTests
 {
-    [Fact(DisplayName = "A legal name change should keep the nickname")]
-    public void ChangeLegalName_ShouldKeepNickname()
+    [Fact(DisplayName = "A name change should replace the legal name and nickname")]
+    public void ChangeName_ShouldReplaceNameAndNickname()
     {
         // Arrange
         var bowler = BowlerFactory.Create(name: NameFactory.Create(nickname: "Johnny"));
 
         // Act
-        var changed = bowler.ChangeLegalName(NameFactory.Create("Jonathan", "Doe"));
+        var changed = bowler.ChangeName(NameFactory.Create("Jonathan", "Doe", nickname: "Jon"));
 
         // Assert
         changed.ShouldBeTrue();
         bowler.Name.FirstName.ShouldBe("Jonathan");
-        bowler.Name.Nickname.ShouldBe("Johnny");
+        bowler.Name.Nickname.ShouldBe("Jon");
     }
 
-    [Fact(DisplayName = "The same legal name should change nothing")]
-    public void ChangeLegalName_ShouldReturnFalse_WhenEqual()
+    [Fact(DisplayName = "The same name should change nothing")]
+    public void ChangeName_ShouldReturnFalse_WhenEqual()
     {
         // Arrange
         var bowler = BowlerFactory.Create(name: NameFactory.Create(nickname: "Johnny"));
 
         // Act
-        var changed = bowler.ChangeLegalName(NameFactory.Create());
+        var changed = bowler.ChangeName(NameFactory.Create(nickname: "Johnny"));
 
         // Assert
         changed.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "A change of case alone should be saved")]
-    public void ChangeLegalName_ShouldReturnTrue_WhenOnlyCaseChanges()
+    public void ChangeName_ShouldReturnTrue_WhenOnlyCaseChanges()
     {
         // Arrange
         var bowler = BowlerFactory.Create(name: NameFactory.Create(lastName: "Mcdonald"));
 
         // Act
-        var changed = bowler.ChangeLegalName(NameFactory.Create(lastName: "McDonald"));
+        var changed = bowler.ChangeName(NameFactory.Create(lastName: "McDonald"));
 
         // Assert
         changed.ShouldBeTrue();

@@ -45,12 +45,8 @@ internal sealed class ChangeLegalNameCommandHandler(
 
         var profile = await profiles.FindAsync(command.BowlerId, cancellationToken);
 
-        if (profile is null)
-        {
-            return TinProfileErrors.NotWebsiteOwned;
-        }
-
-        if (profile.Version != command.Version)
+        // No profile reads as version 0.
+        if ((profile?.Version ?? 0) != command.Version)
         {
             return TinProfileErrors.ConcurrentChange;
         }
@@ -58,18 +54,34 @@ internal sealed class ChangeLegalNameCommandHandler(
         var name = Name.Create(
             command.FirstName.Trim(),
             command.LastName.Trim(),
-            string.IsNullOrWhiteSpace(command.MiddleName) ? null : command.MiddleName.Trim(),
-            command.Suffix);
+            TrimToNull(command.MiddleName),
+            command.Suffix,
+            TrimToNull(command.Nickname));
 
         if (name.IsError)
         {
             return name.Errors;
         }
 
-        // Changes the bowler before the later refusals. Nothing is saved on those paths.
-        if (!bowler.ChangeLegalName(name.Value))
+        // Compared trimmed, so stray spaces in a synced name never turn a nickname edit into a legal one.
+        var current = bowler.Name;
+        var legalNameChanged = name.Value with { Nickname = null } != current with
         {
-            return TinProfileErrors.LegalNameUnchanged;
+            FirstName = current.FirstName.Trim(),
+            LastName = current.LastName.Trim(),
+            MiddleName = TrimToNull(current.MiddleName),
+            Nickname = null,
+        };
+
+        if (legalNameChanged && profile?.IsVerified == true && !command.HasRecentCode)
+        {
+            return TinProfileErrors.RecentCodeRequired;
+        }
+
+        // Changes the bowler before the later refusals. Nothing is saved on those paths.
+        if (!bowler.ChangeName(legalNameChanged ? name.Value : current with { Nickname = name.Value.Nickname }))
+        {
+            return TinProfileErrors.NameUnchanged;
         }
 
         var hashes = await ssnReader.ReadHashesAsync([bowler.Id], cancellationToken);
@@ -79,8 +91,14 @@ internal sealed class ChangeLegalNameCommandHandler(
             return TinProfileErrors.NoSsn;
         }
 
-        var changed = profile.ChangeLegalName(
-            TinPairHash.Compute(hasher, bowler.Name, ssnHash),
+        if (profile is null)
+        {
+            profile = BowlerTaxProfile.Create(bowler.Id);
+            db.Add(profile);
+        }
+
+        var changed = profile.ChangeName(
+            TinPairHash.Compute(hasher, bowler.Name, ssnHash), legalNameChanged,
             command.Reason, currentUser.ActorId, command.PerformedByName, clock.GetUtcNow());
 
         if (changed.IsError)
@@ -98,7 +116,7 @@ internal sealed class ChangeLegalNameCommandHandler(
             return saved.Errors;
         }
 
-        logger.LogLegalNameChanged(command.BowlerId);
+        logger.LogNameChanged(command.BowlerId);
 
         // Saved already, so a dropped request must not leave the old name cached.
         await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: CancellationToken.None);
@@ -111,10 +129,13 @@ internal sealed class ChangeLegalNameCommandHandler(
 
         return Result.Updated;
     }
+
+    private static string? TrimToNull(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 internal static partial class ChangeLegalNameLogMessages
 {
-    [LoggerMessage(Level = LogLevel.Information, Message = "Bowler {BowlerId}'s legal name was changed.")]
-    public static partial void LogLegalNameChanged(
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bowler {BowlerId}'s name was changed.")]
+    public static partial void LogNameChanged(
         this ILogger<ChangeLegalNameCommandHandler> logger, BowlerId bowlerId);
 }

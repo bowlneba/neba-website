@@ -124,7 +124,7 @@ internal sealed class BowlerWeeklySyncJob(
 #pragma warning restore DAP005
 
         var read = changed.Concat(deceased).Select(row => row.Id).ToHashSet();
-        var ownedIds = (await db.ListWebsiteOwnedLegacyIdsAsync(ct)).Where(id => !read.Contains(id)).ToList();
+        var ownedIds = (await db.ListNameHeldLegacyIdsAsync(ct)).Where(id => !read.Contains(id)).ToList();
         List<LegacyBowlerRow> owned = [];
         const string ownedSql = $"""
             SELECT

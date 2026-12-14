@@ -70,7 +70,9 @@ All dated 2026-12-12 unless noted.
    Manual verification, name change and return each take a reason. Return to Software fetches that bowler from the Software right away.
 3. **Differences from the Software.** The sync skips a changed value, sends one Discord alert with bowler IDs and field names (never values), and marks the bowler. The portal Home shows a count under waiting work. A difference clears when the Software's value matches again, or the bowler is returned. There is no "dismiss" action.
 
-"Nicknames are always editable" means verification never locks them. A nickname typed in the Software still syncs. This plan adds no nickname editor to the website.
+"Nicknames are always editable" means verification never locks them. A nickname typed in the Software still syncs.
+
+**Changed 2026-12-14**: staff edit the whole name, nickname included, from the tax record (**Change name**), for any bowler who is not Pending and has an SSN. A new legal name on a Software-owned bowler sets the owner to `WebsiteName`: the website holds the name, the SSN still follows the Software until verified. This supersedes the rules above and below that limit a name change to website-owned bowlers, and that add no nickname editor. A recent two-factor code is now needed for a name change or return only when the bowler is verified or manually verified, and never for a nickname alone (manual verification still always needs one).
 
 ### Checking and results (2026-12-13)
 

@@ -95,7 +95,7 @@ public sealed class ContractValuesTests
     public void NameOwnerValues_ShouldMatchNameOwnerNames()
     {
         // Arrange
-        string[] values = [NameOwnerValues.Software, NameOwnerValues.Website];
+        string[] values = [NameOwnerValues.Software, NameOwnerValues.Website, NameOwnerValues.WebsiteName];
 
         // Act
         var names = NameOwner.List.Select(item => item.Name);
@@ -108,7 +108,7 @@ public sealed class ContractValuesTests
     public void TaxProfileActionValues_ShouldMatchTaxProfileActionNames()
     {
         // Arrange
-        string[] values = [TaxProfileActionValues.ManuallyVerified, TaxProfileActionValues.LegalNameChanged, TaxProfileActionValues.ReturnedToSoftware];
+        string[] values = [TaxProfileActionValues.ManuallyVerified, TaxProfileActionValues.LegalNameChanged, TaxProfileActionValues.ReturnedToSoftware, TaxProfileActionValues.NicknameChanged];
 
         // Act
         var names = TaxProfileAction.List.Select(item => item.Name);
@@ -160,7 +160,7 @@ public sealed class ContractValuesTests
     public void NameOwnerValues_ShouldMatchNameOwner()
     {
         // Arrange
-        string[] values = [.. new[] { NameOwnerValues.Software, NameOwnerValues.Website }];
+        string[] values = [.. new[] { NameOwnerValues.Software, NameOwnerValues.Website, NameOwnerValues.WebsiteName }];
 
         // Act
         var names = NameOwner.List.Select(item => item.Name);
@@ -173,7 +173,7 @@ public sealed class ContractValuesTests
     public void TaxProfileActionValues_ShouldMatchTaxProfileAction()
     {
         // Arrange
-        string[] values = [.. new[] { TaxProfileActionValues.ManuallyVerified, TaxProfileActionValues.LegalNameChanged, TaxProfileActionValues.ReturnedToSoftware }];
+        string[] values = [.. new[] { TaxProfileActionValues.ManuallyVerified, TaxProfileActionValues.LegalNameChanged, TaxProfileActionValues.ReturnedToSoftware, TaxProfileActionValues.NicknameChanged }];
 
         // Act
         var names = TaxProfileAction.List.Select(item => item.Name);

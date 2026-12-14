@@ -301,8 +301,6 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
 
     [Theory(DisplayName = "A staff change should need Tax.VerifyTin and a recent two-factor code")]
     [InlineData($"/tax-profiles/{BowlerId}/manual-verification", TestDisplayName = "Verify")]
-    [InlineData($"/tax-profiles/{BowlerId}/legal-name", TestDisplayName = "Rename")]
-    [InlineData($"/tax-profiles/{BowlerId}/name-owner", TestDisplayName = "Return")]
     public async Task Put_ShouldNeedARecentCode(string path)
     {
         // Arrange
@@ -318,6 +316,33 @@ public sealed class TaxYearsAuthorizationTests(SecurityDbContextFixture fixture)
         // Assert
         anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Theory(DisplayName = "A name change or return should need only Tax.VerifyTin at the door")]
+    [InlineData($"/tax-profiles/{BowlerId}/legal-name",
+        """{"bowlerId":"01JSTX1234567890ABCDEFGHJK","legalName":{"firstName":"Morgan","lastName":"Okafor","reason":"Matches the card.","version":1}}""",
+        TestDisplayName = "Rename")]
+    [InlineData($"/tax-profiles/{BowlerId}/name-owner",
+        """{"bowlerId":"01JSTX1234567890ABCDEFGHJK","nameOwner":{"owner":"Software","reason":"Fixed in the Software.","version":1}}""",
+        TestDisplayName = "Return")]
+    public async Task Put_ShouldNeedOnlyThePermission(string path, string body)
+    {
+        // Arrange
+        using var refusedRequest = new HttpRequestMessage(HttpMethod.Put, path);
+        refusedRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", TestAccessTokenFactory.Create(permissions: [Permissions.ViewTaxReadiness]));
+        using var allowedRequest = new HttpRequestMessage(HttpMethod.Put, path);
+        allowedRequest.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", TestAccessTokenFactory.Create(permissions: [Permissions.VerifyTin]));
+        allowedRequest.Content = new StringContent(body, Encoding.UTF8, MediaTypeNames.Application.Json);
+
+        // Act
+        using var refused = await _client.SendAsync(refusedRequest, TestContext.Current.CancellationToken);
+        using var allowed = await _client.SendAsync(allowedRequest, TestContext.Current.CancellationToken);
+
+        // Assert
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        allowed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     [Theory(DisplayName = "A staff change with Tax.VerifyTin and a recent two-factor code should succeed")]

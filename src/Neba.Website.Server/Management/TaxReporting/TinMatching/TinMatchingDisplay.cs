@@ -49,6 +49,7 @@ internal static class TinMatchingDisplay
         {
             TaxProfileActionValues.ManuallyVerified => "Verified manually",
             TaxProfileActionValues.LegalNameChanged => "Legal name changed",
+            TaxProfileActionValues.NicknameChanged => "Nickname changed",
             TaxProfileActionValues.ReturnedToSoftware => "Returned to the Software",
             _ => action,
         };

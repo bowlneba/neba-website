@@ -16,7 +16,7 @@ internal static class LegacyNameComparison
         /// <summary>For a website-owned name, records and clears differences. True when the list changed.</summary>
         public bool CompareNameWithSoftware(Name website, LegacyBowlerRow row, DateTimeOffset now)
         {
-            if (profile.Owner != NameOwner.Website)
+            if (!profile.HoldsName)
             {
                 return false;
             }

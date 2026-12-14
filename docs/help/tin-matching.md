@@ -7,9 +7,9 @@ A bowler's tax record shows whether the IRS agrees that the name and SSN belong 
 | Permission | Who holds it | What it allows |
 | --- | --- | --- |
 | `Tax.ViewReadiness` | Admin, Webmaster, Manager | See statuses and records. |
-| `Tax.VerifyTin` | Admin, Webmaster, Manager | Check, mark as verified, change a legal name, return a bowler to the Software. |
+| `Tax.VerifyTin` | Admin, Webmaster, Manager | Check, mark as verified, change a name, return a bowler to the Software. |
 
-Marking as verified, changing a legal name and returning to the Software also need a two-factor code from the last 15 minutes. Turn on [two-factor sign-in](two-factor-sign-in.md) first.
+Marking as verified needs a two-factor code from the last 15 minutes. So do changing the legal name of a verified bowler and returning a verified bowler to the Software. Turn on [two-factor sign-in](two-factor-sign-in.md) first.
 
 No screen shows any part of an SSN.
 
@@ -25,13 +25,13 @@ No screen shows any part of an SSN.
 | Status | What it means | What you can do |
 | --- | --- | --- |
 | No SSN | None is on file. | Add it in the Software. |
-| Unverified | Not checked yet. | Check with the IRS. |
+| Unverified | Not checked yet. | Check with the IRS, change name. |
 | Pending | Waiting for an answer. | Wait. |
-| Failed | The name and SSN did not match. | Check again, mark as verified, fetch from the Software. |
-| Verified | The IRS matched them. | Change legal name, use the Software's record. |
-| Manually verified | Staff checked them. | Change legal name, use the Software's record. |
+| Failed | The name and SSN did not match. | Check again, mark as verified, change name, fetch from the Software. |
+| Verified | The IRS matched them. | Change name, use the Software's record. |
+| Manually verified | Staff checked them. | Change name, use the Software's record. |
 
-A bowler whose name comes from the website, and who is not Pending, can also have the legal name changed or go back to the Software's record.
+A bowler whose name comes from the website, and who is not Pending, can also go back to the Software's record.
 
 ## Check one bowler
 
@@ -81,14 +81,18 @@ Use this when you have checked the name and SSN yourself, for example against a 
 
 Nothing is sent. The Software can no longer overwrite the name and SSN.
 
-## Change a legal name
+## Change a name
+
+Use this before a check when the Software holds a short name. For example, "Joe Smith" becomes first name Joseph, middle name M, last name Smith, suffix III and nickname Joe.
 
 1. Open the bowler's record.
-2. Click **Change legal name**.
-3. Type the name on the Social Security card and a reason.
-4. Click **Change legal name**. If asked, type the code from your authenticator app.
+2. Click **Change name**.
+3. Type the name on the Social Security card, the name the bowler goes by under **Nickname**, and a reason.
+4. Click **Change name**. For a verified bowler, a new legal name asks for the code from your authenticator app.
 
-The new name needs a new check. A nickname is not part of the legal name.
+A new legal name is kept at once: the Software no longer changes it, and it needs a new check. SSN fixes made in the Software still come over until the bowler is verified.
+
+A nickname is not part of the legal name. Changing only the nickname keeps the status, and you can change it after verification. A nickname typed in quotes in the Software replaces the website's.
 
 ## Go back to the Software
 

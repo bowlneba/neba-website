@@ -156,6 +156,27 @@ public sealed class BowlerSsnSyncJobTests(AppDbContextFixture fixture, LegacySql
         _alerts.ShouldHaveSingleItem().Metadata.ShouldNotBeNull()["Bowlers"].ShouldContain(bowlerId.ToString());
     }
 
+    [Fact(DisplayName = "SyncAsync should still take the Software's SSN when the website holds only the name")]
+    public async Task SyncAsync_ShouldReplaceSsn_WhenOnlyNameHeld()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await LegacySoftwareBowlersTable.InsertAsync(_legacyConnection, LegacyId, ssn: LegacySsnSamples.Encrypt(Digits));
+        var bowlerId = await SeedBowlerAsync();
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.Set<BowlerSsn>().Add(BowlerSsnFactory.Create(bowlerId, "934567892"));
+            db.BowlerTaxProfiles.Add(BowlerTaxProfileFactory.CreateNameHeld(bowlerId));
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Act
+        await CreateJob().SyncAsync(LegacyId, ct);
+
+        // Assert
+        (await ReadSsnAsync(bowlerId)).ShouldNotBeNull().Ssn.Hash.ShouldBe(TestBowlerPii.Hash(Digits).Value);
+    }
+
     [Fact(DisplayName = "SyncAsync should write nothing and send no alert when the Software holds no SSN")]
     public async Task SyncAsync_ShouldDoNothing_WhenSoftwareSsnIsNull()
     {

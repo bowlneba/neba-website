@@ -57,6 +57,7 @@ internal sealed class GetTaxProfileEndpoint(
             FirstName = dto.Name.FirstName,
             LastName = dto.Name.LastName,
             MiddleName = dto.Name.MiddleName,
+            Nickname = dto.Name.Nickname,
             Suffix = dto.Name.Suffix?.Value,
             Status = dto.Status,
             Owner = dto.Owner,

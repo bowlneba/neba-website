@@ -15,8 +15,6 @@ internal static class TinProfileErrors
 
     public static readonly Error NotFailed = Conflict("NotFailed", "Only a failed match can be verified manually. Reload and try again.");
 
-    public static readonly Error NotWebsiteOwned = Conflict("NotWebsiteOwned", "The Software still owns this bowler's name.");
-
     public static readonly Error NotReturnable = Conflict("NotReturnable", "This bowler cannot be returned to the Software.");
 
     public static readonly Error NoSoftwareRecord = Conflict("NoSoftwareRecord", "This bowler has no record in the Software.");
@@ -33,7 +31,10 @@ internal static class TinProfileErrors
 
     public static readonly Error SubmissionRejected = Conflict("SubmissionRejected", "TaxBandits refused the request. Nothing was checked.");
 
-    public static readonly Error LegalNameUnchanged = Error.Validation("TaxReporting.TinProfile.LegalNameUnchanged", "The legal name is unchanged.");
+    public static readonly Error RecentCodeRequired = Error.Forbidden(
+        "TaxReporting.TinProfile.RecentCodeRequired", "This action needs a recent two-factor code.");
+
+    public static readonly Error NameUnchanged = Error.Validation("TaxReporting.TinProfile.NameUnchanged", "The name is unchanged.");
 
     public static readonly Error ReasonRequired = Error.Validation("TaxReporting.TinProfile.ReasonRequired", "A reason is required.");
 

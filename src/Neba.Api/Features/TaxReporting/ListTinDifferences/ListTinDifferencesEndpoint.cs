@@ -45,7 +45,7 @@ internal sealed class ListTinDifferencesEndpoint(
             Items = [.. differences.Select(difference => new TinDifferenceResponse
             {
                 BowlerId = difference.BowlerId.Value.ToString(),
-                BowlerName = difference.Name.ToListName(),
+                BowlerName = difference.Name.ToLegalName(),
                 Status = difference.Status,
                 Fields = difference.Fields
             })]

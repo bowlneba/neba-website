@@ -32,6 +32,11 @@
                     }
                 </InputSelect>
             </div>
+            <div>
+                <FormLabel TargetId="tax-nickname" For="@(() => Model.Nickname)">Nickname</FormLabel>
+                <InputText id="tax-nickname" class="neba-input" maxlength="31" autocomplete="off" @bind-Value="Model.Nickname" aria-describedby="tax-nickname-error" />
+                <NebaValidationMessage For="@(() => Model.Nickname)" Id="tax-nickname-error" />
+            </div>
         </div>
         <div>
             <FormLabel TargetId="tax-reason" For="@(() => Model.Reason)">Reason</FormLabel>

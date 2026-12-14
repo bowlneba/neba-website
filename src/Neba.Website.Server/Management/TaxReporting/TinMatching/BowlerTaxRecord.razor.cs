@@ -197,9 +197,9 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
             return actions;
         }
 
-        var owned = profile.Owner == NameOwnerValues.Website;
+        var holdsName = profile.Owner != NameOwnerValues.Software;
+        var holdsSsn = profile.Owner == NameOwnerValues.Website;
         var failed = profile.Status == TinStatusValues.Failed;
-        var verified = profile.Status is TinStatusValues.Verified or TinStatusValues.ManuallyVerified;
 
         if (failed || profile.Status == TinStatusValues.Unverified)
         {
@@ -217,20 +217,19 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
                 "Marking a bowler as verified", "mark as verified"));
         }
 
-        if (owned || verified)
-        {
-            actions.Add(new(TaxAction.Rename, "Change legal name",
-                "Use the name on the bowler's Social Security card. The new name needs a new check.",
-                "Changing a legal name", "change the legal name"));
-        }
+        actions.Add(new(TaxAction.Rename, "Change name",
+            "Use the name on the bowler's Social Security card, and put the name they go by in Nickname. A new legal name needs a new check.",
+            "Changing a name", "change the name"));
 
-        if (owned || verified || failed)
+        if (holdsName || failed)
         {
             var noRecord = profile.HasSoftwareRecord ? null : "This bowler has no record in the Software.";
 
-            actions.Add(owned
+            var replaced = holdsSsn ? "name and SSN" : "name";
+
+            actions.Add(holdsName
                 ? new(TaxAction.Return, "Use the Software's record",
-                    "Replaces the website's name and SSN with the Software's. The bowler goes back to Unverified. Used tries still count.",
+                    $"Replaces the website's {replaced} with the Software's. The bowler goes back to Unverified. Used tries still count.",
                     "Using the Software's record", "use the Software's record", noRecord)
                 : new(TaxAction.Return, "Fetch from Software again",
                     "Fixed the name or SSN in the Software? This brings it over now. Used tries still count.",
@@ -294,6 +293,7 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
             {
                 FirstName = _profile!.FirstName,
                 MiddleName = _profile.MiddleName,
+                Nickname = _profile.Nickname,
                 LastName = _profile.LastName,
                 Suffix = _profile.Suffix,
             }
@@ -365,7 +365,7 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
             Toasts.Show("Saved", action switch
             {
                 TaxAction.Verify => "Marked as verified.",
-                TaxAction.Rename => "Name changed. Check the new name.",
+                TaxAction.Rename => "Name saved.",
                 _ => "The website is fetching the Software's record. Reload in a moment.",
             }, NotifySeverity.Success);
             await RefreshAsync();
@@ -425,6 +425,7 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
                     MiddleName = string.IsNullOrWhiteSpace(name.MiddleName) ? null : name.MiddleName,
                     LastName = name.LastName,
                     Suffix = string.IsNullOrWhiteSpace(name.Suffix) ? null : name.Suffix,
+                    Nickname = string.IsNullOrWhiteSpace(name.Nickname) ? null : name.Nickname,
                     Reason = name.Reason,
                     Version = profile.Version,
                 },

@@ -54,7 +54,7 @@ internal sealed class ListYearlyEarningsEndpoint(
             Items = [.. result.Items.Select(item => new YearlyEarningsListItemResponse
             {
                 BowlerId = item.BowlerId.Value.ToString(),
-                BowlerName = item.Name.ToListName(),
+                BowlerName = item.Name.ToLegalName(),
                 Total = item.Total,
                 TournamentPrizeMoney = item.TournamentPrizeMoney,
                 SeriesPayouts = item.SeriesPayouts,

@@ -28,6 +28,11 @@ public sealed record TaxProfileResponse
     [PersonalData]
     public string? MiddleName { get; init; }
 
+    /// <summary>The name the bowler goes by.</summary>
+    /// <example>Marc</example>
+    [PrivateData]
+    public string? Nickname { get; init; }
+
     /// <summary>Name suffix.</summary>
     /// <example>Jr.</example>
     [PersonalData]

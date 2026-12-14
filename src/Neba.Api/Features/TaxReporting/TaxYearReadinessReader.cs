@@ -104,7 +104,7 @@ internal sealed class TaxYearReadinessReader(AppDbContext appDbContext, IEnumera
 
         return [.. reportable.Values
             .Where(amount => !verified.Contains(amount.BowlerId))
-            .Select(amount => new LinkedBowler(amount.BowlerId, amount.Name.ToListName()))];
+            .Select(amount => new LinkedBowler(amount.BowlerId, amount.Name.ToLegalName()))];
     }
 
     private async Task<IReadOnlyDictionary<int, LinkedBowler>> ReadBowlersByLegacyIdAsync(
@@ -115,9 +115,9 @@ internal sealed class TaxYearReadinessReader(AppDbContext appDbContext, IEnumera
             .Select(bowler => new { LegacyId = bowler.LegacyId!.Value, bowler.Id, bowler.Name })
             .ToListAsync(cancellationToken);
 
-        // ToListName runs in memory; it is not translatable.
+        // ToLegalName runs in memory; it is not translatable.
         return bowlers.ToDictionary(
             bowler => bowler.LegacyId,
-            bowler => new LinkedBowler(bowler.Id, bowler.Name.ToListName()));
+            bowler => new LinkedBowler(bowler.Id, bowler.Name.ToLegalName()));
     }
 }

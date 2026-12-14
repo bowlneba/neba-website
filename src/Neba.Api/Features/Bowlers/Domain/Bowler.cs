@@ -288,19 +288,17 @@ public sealed class Bowler
         }
     }
 
-    /// <summary>Replaces the legal name, keeping the nickname. False when nothing changed.</summary>
-    internal bool ChangeLegalName(Name legalName)
+    /// <summary>Replaces the name, nickname included. False when nothing changed.</summary>
+    internal bool ChangeName(Name name)
     {
-        ArgumentNullException.ThrowIfNull(legalName);
+        ArgumentNullException.ThrowIfNull(name);
 
-        var updated = legalName with { Nickname = Name.Nickname };
-
-        if (updated == Name)
+        if (name == Name)
         {
             return false;
         }
 
-        Name = updated;
+        Name = name;
 
         return true;
     }

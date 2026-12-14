@@ -85,18 +85,19 @@ test.describe('Bowler tax record', () => {
     await expect(facts(page)).toContainText('Manually verified');
   });
 
-  test('Change legal name asks for a code and sends the new name', async ({ page }, info) => {
+  test('Change name asks for a code and sends the new name', async ({ page }, info) => {
     await signInWithToken(page, info, record(MOCK_TIN_RENAME_ID, info));
-    await button(page, 'Change legal name').click();
+    await button(page, 'Change name').click();
     await page.getByLabel(/^Last name/).fill('Married');
+    await page.getByLabel(/^Nickname/).fill('Ter');
     await page.getByLabel(/^Reason/).fill('Card shows the married name.');
-    await button(page, 'Change legal name').click();
+    await button(page, 'Change name').click();
     await enterCode(page);
 
     await expect(page.getByRole('heading', { name: 'Married, Terry' })).toBeVisible();
     const path = `/tax-profiles/${perProjectBowlerId(MOCK_TIN_RENAME_ID, info.project.name)}/legal-name`;
     const sent = await (await page.request.get(`${MOCK_API}/__mock/last-request?method=PUT&path=${path}`)).json();
-    expect(sent.legalName).toMatchObject({ lastName: 'Married', reason: 'Card shows the married name.', version: 1 });
+    expect(sent.legalName).toMatchObject({ lastName: 'Married', nickname: 'Ter', reason: 'Card shows the married name.', version: 1 });
   });
 
   test('Return to the Software asks for a code', async ({ page }, info) => {

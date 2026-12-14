@@ -30,14 +30,17 @@ internal sealed class RecentTwoFactorCodeAuthorizationResultHandler : IAuthoriza
         {
             context.Response.Headers.CacheControl = "no-store";
 
-            return Results.Problem(
-                detail: "This action needs a recent two-factor code.",
-                statusCode: StatusCodes.Status403Forbidden,
-                title: ErrorHandlingConfiguration.TitleFor(StatusCodes.Status403Forbidden),
-                extensions: new Dictionary<string, object?> { ["code"] = AuthenticationMethods.RecentCodeRequiredProblemCode })
-                .ExecuteAsync(context);
+            return RecentCodeRequired().ExecuteAsync(context);
         }
 
         return _default.HandleAsync(next, context, policy, authorizeResult);
     }
+
+    /// <summary>The refusal the website answers by asking for a code.</summary>
+    public static IResult RecentCodeRequired()
+        => Results.Problem(
+            detail: "This action needs a recent two-factor code.",
+            statusCode: StatusCodes.Status403Forbidden,
+            title: ErrorHandlingConfiguration.TitleFor(StatusCodes.Status403Forbidden),
+            extensions: new Dictionary<string, object?> { ["code"] = AuthenticationMethods.RecentCodeRequiredProblemCode });
 }

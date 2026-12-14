@@ -3065,11 +3065,17 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 
 ### Name Owner
 
-**Definition**: Which system's legal name and SSN stand: the **Software** or the **Website**.
+**Definition**: Which system's legal name and SSN stand: the **Software**, the **Website**, or the website for the **name only**.
 
-**Rules**: While the website owns them, the sync from the Software does not copy them. Staff can return a bowler to the Software; the next sync copies its values again, and used tries still count.
+**Rules**:
 
-**In Code**: `NameOwner`, `BowlerTaxProfile.ReturnToSoftware`
+- While the website owns them, the sync from the Software does not copy them
+- A staff edit to a legal name the Software owns moves the name, not the SSN, to the website. SSN fixes in the Software still come over until the bowler is verified
+- A match or a manual verification moves both to the website
+- A nickname change moves neither. A nickname typed in quotes in the Software still comes over
+- Staff can return a bowler to the Software; the next sync copies its values again, and used tries still count
+
+**In Code**: `NameOwner` (`Software`, `Website`, `WebsiteName`), `BowlerTaxProfile.ChangeName`, `BowlerTaxProfile.ReturnToSoftware`
 
 ---
 
@@ -3079,7 +3085,7 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 
 **Rules**:
 
-- Three actions are recorded: **Manually verified**, **Legal name changed** and **Returned to the Software**. A check sent to TaxBandits is not one
+- Four actions are recorded: **Manually verified**, **Legal name changed**, **Nickname changed** and **Returned to the Software**. A check sent to TaxBandits is not one
 - A reason is required, of up to 500 characters
 - Entries are added and never changed or removed
 

@@ -193,7 +193,7 @@ public sealed class RefreshPendingTinChecksJobHandlerTests(AppDbContextFixture f
             {
                 await using var db = fixture.CreateDbContext();
                 var stored = await db.Bowlers.SingleAsync(ct);
-                stored.ChangeLegalName(NameFactory.Create("David", "Renamed"));
+                stored.ChangeName(NameFactory.Create("David", "Renamed"));
                 db.Entry(stored).State = EntityState.Modified;
                 var profile = await db.BowlerTaxProfiles.SingleAsync(ct);
                 db.Remove(profile);

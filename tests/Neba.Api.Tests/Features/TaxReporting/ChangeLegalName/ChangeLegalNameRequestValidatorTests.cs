@@ -13,7 +13,7 @@ public sealed class ChangeLegalNameRequestValidatorTests
     private static readonly ChangeLegalNameRequest Good = new()
     {
         BowlerId = "01JSTX1234567890ABCDEFGHJK",
-        LegalName = new ChangeLegalNameInput { FirstName = new string('a', 31), MiddleName = new string('a', 31), LastName = new string('a', 63), Suffix = "Jr.", Reason = "Because", Version = 1 }
+        LegalName = new ChangeLegalNameInput { FirstName = new string('a', 31), MiddleName = new string('a', 31), LastName = new string('a', 63), Suffix = "Jr.", Nickname = new string('a', 31), Reason = "Because", Version = 1 }
     };
 
     [Fact(DisplayName = "A good request should pass")]
@@ -37,6 +37,7 @@ public sealed class ChangeLegalNameRequestValidatorTests
     [InlineData("longMiddle", "ChangeLegalNameRequest.MiddleNameTooLong", TestDisplayName = "Middle name of 32")]
     [InlineData("noLast", "ChangeLegalNameRequest.LastNameRequired", TestDisplayName = "No last name")]
     [InlineData("longLast", "ChangeLegalNameRequest.LastNameTooLong", TestDisplayName = "Last name of 64")]
+    [InlineData("longNickname", "ChangeLegalNameRequest.NicknameTooLong", TestDisplayName = "Nickname of 32")]
     [InlineData("suffix", "ChangeLegalNameRequest.SuffixInvalid", TestDisplayName = "Unknown suffix")]
     public void Validate_ShouldFail_WhenBad(string field, string code)
     {
@@ -51,6 +52,7 @@ public sealed class ChangeLegalNameRequestValidatorTests
             "longMiddle" => Good with { LegalName = Good.LegalName with { MiddleName = new string('a', 32) } },
             "noLast" => Good with { LegalName = Good.LegalName with { LastName = "" } },
             "longLast" => Good with { LegalName = Good.LegalName with { LastName = new string('a', 64) } },
+            "longNickname" => Good with { LegalName = Good.LegalName with { Nickname = new string('a', 32) } },
             "suffix" => Good with { LegalName = Good.LegalName with { Suffix = "Esq." } },
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown case."),
         };

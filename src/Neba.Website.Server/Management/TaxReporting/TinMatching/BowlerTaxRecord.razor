@@ -149,8 +149,13 @@
                             <dt>Can try again</dt>
                             <dd>@_retryAt</dd>
                         }
+                        @if (!string.IsNullOrWhiteSpace(profile.Nickname))
+                        {
+                            <dt>Nickname</dt>
+                            <dd>@profile.Nickname</dd>
+                        }
                         <dt>Name comes from</dt>
-                        <dd>@(profile.Owner == NameOwnerValues.Website ? "The website" : "The Software")</dd>
+                        <dd>@(profile.Owner == NameOwnerValues.Software ? "The Software" : "The website")</dd>
                         @if (profile.Verification is { } verification)
                         {
                             <dt>Verified by</dt>

@@ -1,6 +1,6 @@
 # MfaPermission:{value}
 
-**Status: in use by three API endpoints, called from the bowler tax record page (`/management/tax/earnings/tax-record/{BowlerId}`).**
+**Status: in use by three API endpoints, two of them only for a verified bowler, called from the bowler tax record page (`/management/tax/earnings/tax-record/{BowlerId}`).**
 
 ## What it means
 
@@ -45,6 +45,8 @@ A code replaces the user's one stored session, so it signs out the user's sessio
 | `PUT /tax-profiles/{bowlerId}/manual-verification` | `Tax.VerifyTin` |
 | `PUT /tax-profiles/{bowlerId}/legal-name` | `Tax.VerifyTin` |
 | `PUT /tax-profiles/{bowlerId}/name-owner` | `Tax.VerifyTin` |
+
+The last two ask for a code only when the bowler is **Verified** or **Manually verified**, because that is what a change would undo. A nickname change never asks. The endpoint uses `Permission:Tax.VerifyTin`, and the handler refuses with the same 403 and problem code when a code is needed and missing.
 
 To require it, use `Permission.MfaPolicyName` in place of `PolicyName`:
 

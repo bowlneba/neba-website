@@ -13,4 +13,7 @@ public static class TaxProfileActionValues
 
     /// <summary>The bowler was returned to the software.</summary>
     public const string ReturnedToSoftware = "returnedToSoftware";
+
+    /// <summary>Only the nickname was changed.</summary>
+    public const string NicknameChanged = "nicknameChanged";
 }

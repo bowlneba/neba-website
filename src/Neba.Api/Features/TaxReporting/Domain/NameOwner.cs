@@ -12,6 +12,7 @@ internal sealed class NameOwner
 {
     public static readonly NameOwner Software = new(NameOwnerValues.Software, 1);
     public static readonly NameOwner Website = new(NameOwnerValues.Website, 2);
+    public static readonly NameOwner WebsiteName = new(NameOwnerValues.WebsiteName, 3);
 
     private NameOwner(string name, int value)
         : base(name, value)

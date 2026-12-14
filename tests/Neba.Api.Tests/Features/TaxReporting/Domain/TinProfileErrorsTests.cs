@@ -15,7 +15,7 @@ public sealed class TinProfileErrorsTests
     {
         // Arrange
         Error[] conflicts = [TinProfileErrors.NoSsn, TinProfileErrors.CheckPending, TinProfileErrors.NoCredit];
-        Error[] invalid = [TinProfileErrors.LegalNameUnchanged, TinProfileErrors.ReasonRequired, TinProfileErrors.ReasonTooLong];
+        Error[] invalid = [TinProfileErrors.NameUnchanged, TinProfileErrors.ReasonRequired, TinProfileErrors.ReasonTooLong];
 
         // Act
         var conflictTypes = conflicts.Select(error => error.Type).Distinct();

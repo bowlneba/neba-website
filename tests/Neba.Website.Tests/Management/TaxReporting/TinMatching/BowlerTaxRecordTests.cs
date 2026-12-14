@@ -80,12 +80,13 @@ public sealed class BowlerTaxRecordTests : IDisposable
     [Theory(DisplayName = "The actions should follow the status and who owns the name")]
     [InlineData(TinStatusValues.NoSsn, NameOwnerValues.Software, "", TestDisplayName = "No SSN")]
     [InlineData(TinStatusValues.Pending, NameOwnerValues.Website, "", TestDisplayName = "Pending")]
-    [InlineData(TinStatusValues.Unverified, NameOwnerValues.Software, "Check with the IRS", TestDisplayName = "Unverified")]
-    [InlineData(TinStatusValues.Unverified, NameOwnerValues.Website, "Check with the IRS|Change legal name|Use the Software's record", TestDisplayName = "Unverified, website-owned")]
-    [InlineData(TinStatusValues.Failed, NameOwnerValues.Software, "Check again|Mark as verified|Fetch from Software again", TestDisplayName = "Failed")]
-    [InlineData(TinStatusValues.Failed, NameOwnerValues.Website, "Check again|Mark as verified|Change legal name|Use the Software's record", TestDisplayName = "Failed, website-owned")]
-    [InlineData(TinStatusValues.Verified, NameOwnerValues.Website, "Change legal name|Use the Software's record", TestDisplayName = "Verified")]
-    [InlineData(TinStatusValues.ManuallyVerified, NameOwnerValues.Website, "Change legal name|Use the Software's record", TestDisplayName = "Manually verified")]
+    [InlineData(TinStatusValues.Unverified, NameOwnerValues.Software, "Check with the IRS|Change name", TestDisplayName = "Unverified")]
+    [InlineData(TinStatusValues.Unverified, NameOwnerValues.Website, "Check with the IRS|Change name|Use the Software's record", TestDisplayName = "Unverified, website-owned")]
+    [InlineData(TinStatusValues.Failed, NameOwnerValues.Software, "Check again|Mark as verified|Change name|Fetch from Software again", TestDisplayName = "Failed")]
+    [InlineData(TinStatusValues.Failed, NameOwnerValues.Website, "Check again|Mark as verified|Change name|Use the Software's record", TestDisplayName = "Failed, website-owned")]
+    [InlineData(TinStatusValues.Unverified, NameOwnerValues.WebsiteName, "Check with the IRS|Change name|Use the Software's record", TestDisplayName = "Unverified, name held")]
+    [InlineData(TinStatusValues.Verified, NameOwnerValues.Website, "Change name|Use the Software's record", TestDisplayName = "Verified")]
+    [InlineData(TinStatusValues.ManuallyVerified, NameOwnerValues.Website, "Change name|Use the Software's record", TestDisplayName = "Manually verified")]
     public async Task Record_ShouldOfferActions(string status, string owner, string expected)
     {
         // Arrange

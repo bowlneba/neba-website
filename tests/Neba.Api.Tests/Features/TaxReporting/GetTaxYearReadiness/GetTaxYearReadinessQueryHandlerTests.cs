@@ -90,7 +90,7 @@ public sealed class GetTaxYearReadinessQueryHandlerTests(AppDbContextFixture fix
         // Assert
         var detail = dto.Checks.Single(check => check.Kind == ReadinessCheckKindValues.SkippedResultRows).Details.ShouldHaveSingleItem();
         detail.BowlerId.ShouldBe(bowler.Id);
-        detail.BowlerName.ShouldBe(bowler.Name.ToListName());
+        detail.BowlerName.ShouldBe(bowler.Name.ToLegalName());
         var stale = dto.Checks.Single(check => check.Kind == ReadinessCheckKindValues.SeriesPlacementStale);
         stale.IsWarning.ShouldBeTrue();
         var step = stale.Details.ShouldHaveSingleItem();

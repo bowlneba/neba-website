@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Neba.Website.Server.Management.TaxReporting.TinMatching;
 
-/// <summary>A new legal name and why.</summary>
+/// <summary>A bowler's legal name, nickname and why they changed.</summary>
 public sealed class LegalNameFormModel : ReasonFormModel
 {
     /// <summary>First name.</summary>
@@ -21,4 +21,8 @@ public sealed class LegalNameFormModel : ReasonFormModel
 
     /// <summary>Suffix, such as "Jr.".</summary>
     public string? Suffix { get; set; }
+
+    /// <summary>The name the bowler goes by.</summary>
+    [MaxLength(31, ErrorMessage = "The nickname must be 31 characters or fewer.")]
+    public string? Nickname { get; set; }
 }

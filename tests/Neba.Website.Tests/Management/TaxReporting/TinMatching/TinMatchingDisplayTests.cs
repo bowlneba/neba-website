@@ -101,6 +101,7 @@ public sealed class TinMatchingDisplayTests
     [Theory(DisplayName = "Every history action should have a label")]
     [InlineData(TaxProfileActionValues.ManuallyVerified, "Verified manually", TestDisplayName = "Verified")]
     [InlineData(TaxProfileActionValues.LegalNameChanged, "Legal name changed", TestDisplayName = "Renamed")]
+    [InlineData(TaxProfileActionValues.NicknameChanged, "Nickname changed", TestDisplayName = "Nickname")]
     [InlineData(TaxProfileActionValues.ReturnedToSoftware, "Returned to the Software", TestDisplayName = "Returned")]
     [InlineData("somethingNew", "somethingNew", TestDisplayName = "Unknown")]
     public void ActionLabel_ShouldNameAction(string action, string expected)

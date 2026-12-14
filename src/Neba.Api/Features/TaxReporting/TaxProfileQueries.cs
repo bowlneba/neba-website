@@ -27,12 +27,20 @@ internal static class TaxProfileQueries
                 .Where(profile => bowlerIds.Contains(profile.BowlerId))
                 .ToDictionaryAsync(profile => profile.BowlerId, ct);
 
-        /// <summary>Which of these bowlers have a name the website owns.</summary>
+        /// <summary>Which of these bowlers have an SSN the website owns.</summary>
         public Task<HashSet<BowlerId>> FindWebsiteOwnedAsync(IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken ct)
             => db.BowlerTaxProfiles
                 .Where(profile => profile.Owner == NameOwner.Website && bowlerIds.Contains(profile.BowlerId))
                 .Select(profile => profile.BowlerId)
                 .ToHashSetAsync(ct);
+
+        /// <summary>Bowlers whose legal name the Software no longer changes.</summary>
+        public Task<List<int>> ListNameHeldLegacyIdsAsync(CancellationToken ct)
+            => db.Bowlers
+                .Where(bowler => bowler.LegacyId != null
+                    && db.BowlerTaxProfiles.Any(profile => profile.BowlerId == bowler.Id && profile.Owner != NameOwner.Software))
+                .Select(bowler => bowler.LegacyId!.Value)
+                .ToListAsync(ct);
 
         public Task<List<int>> ListWebsiteOwnedLegacyIdsAsync(CancellationToken ct)
             => db.Bowlers

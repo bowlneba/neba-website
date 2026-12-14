@@ -9,8 +9,8 @@ internal sealed class ChangeLegalNameSummary
 {
     public ChangeLegalNameSummary()
     {
-        Summary = "Changes a verified bowler's legal name.";
-        Description = "Changes a name the website owns. More than a change of case means the pair must be checked again. Requires Tax.VerifyTin and a two-factor code from the last 15 minutes.";
+        Summary = "Changes a bowler's legal name and nickname.";
+        Description = "A new legal name is kept by the website, and more than a change of case means the pair must be checked again. A nickname change alone affects neither. Requires Tax.VerifyTin; changing the legal name of a verified bowler also needs a two-factor code from the last 15 minutes.";
 
         ExampleRequest = new ChangeLegalNameRequest
         {
@@ -27,9 +27,9 @@ internal sealed class ChangeLegalNameSummary
         Response(204, "Done.");
         Response(400, "The request is not well formed.");
         Response(401, "No valid bearer token provided.");
-        Response(403, "Missing Tax.VerifyTin, or no recent two-factor code.");
+        Response(403, "Missing Tax.VerifyTin, or the bowler is verified and there is no recent two-factor code.");
         Response(404, "No such bowler.");
-        Response(409, "The record changed, a check is waiting, or the Software owns the name.");
-        Response(422, "The legal name is unchanged or not valid.");
+        Response(409, "The record changed, a check is waiting, or no SSN is on file.");
+        Response(422, "The name is unchanged or not valid.");
     }
 }

@@ -2,7 +2,7 @@ using Neba.Api.Contracts.Compliance;
 
 namespace Neba.Api.Contracts.TaxReporting.ChangeLegalName;
 
-/// <summary>The new legal name and why.</summary>
+/// <summary>The new name and why.</summary>
 public sealed record ChangeLegalNameInput
 {
     /// <summary>Legal first name.</summary>
@@ -24,6 +24,11 @@ public sealed record ChangeLegalNameInput
     /// <example>Jr.</example>
     [PrivateData]
     public string? Suffix { get; init; }
+
+    /// <summary>The name the bowler goes by. Blank clears it.</summary>
+    /// <example>Marc</example>
+    [PrivateData]
+    public string? Nickname { get; init; }
 
     /// <summary>Why.</summary>
     /// <example>Checked against a signed W-9.</example>

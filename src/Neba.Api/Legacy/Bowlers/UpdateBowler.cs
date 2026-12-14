@@ -49,7 +49,7 @@ internal static class UpdateBowler
             nickname ??= bowler.Name.Nickname;
 
             // An owned legal name is never rebuilt from the row, so a blank Software name cannot fail it.
-            ErrorOr<Name> name = profile?.Owner == NameOwner.Website
+            ErrorOr<Name> name = profile?.HoldsName == true
                 ? bowler.Name with { Nickname = nickname }
                 : Name.Create(firstName, row.LastName, row.MiddleInitial, suffix, nickname);
             if (name.IsError)
