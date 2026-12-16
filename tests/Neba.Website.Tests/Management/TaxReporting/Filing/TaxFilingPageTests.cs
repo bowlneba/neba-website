@@ -336,4 +336,103 @@ public sealed class TaxFilingPageTests : IDisposable
         Body(cut).ShouldContain("Amount changed: now $2,750.00");
         cut.Find(".blockable-reason").TextContent.ShouldBe("1 draft is out of date. Discard it and prepare again.");
     }
+
+    [Fact(DisplayName = "A rejected bowler should appear once, in Prepare, and an errored one not ready again in Follow up")]
+    public async Task Rejected_ShouldAppearOnce()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(
+            candidates: [Candidate()],
+            returns:
+            [
+                Return(TaxReturnStatusValues.Rejected) with { ErrorCode = "F00-1", ErrorField = "TIN" },
+                Return(TaxReturnStatusValues.Error, Lee, "Lane, Lee", "01JSTR00000000000000000002"),
+            ]));
+        var cut = host.Render();
+        var prepare = cut.Find("[role=tabpanel]").TextContent;
+        var recordLink = cut.FindAll("tbody a[target=_blank]").Single().GetAttribute("href");
+
+        // Act
+        await OpenStageAsync(cut, 3);
+
+        // Assert
+        prepare.ShouldContain("Rejected: the IRS did not accept the SSN (F00-1).");
+        recordLink.ShouldBe(TaxFilingModule.TaxRecordHref(Pat, Year));
+        var sent = cut.Find("[role=tabpanel] tbody").TextContent;
+        sent.ShouldContain("Lane, Lee");
+        sent.ShouldNotContain("Smith, Pat");
+    }
+
+    [Fact(DisplayName = "A viewer should see the data and no actions")]
+    public async Task ViewOnly_ShouldShowNoActions()
+    {
+        // Arrange
+        var host = Host(canFile: false);
+        host.SetupReviews(Review(
+            candidates: [Candidate(needsReason: true, verifyFirst: true)],
+            blocked: [Candidate(Lee, "Lane, Lee", blockReasons: [FilingBlockReasonValues.NoSsn])],
+            returns:
+            [
+                Return(TaxReturnStatusValues.Prepared, Sam, "Stone, Sam"),
+                Return(TaxReturnStatusValues.Filed, "01JSTX00000000000000000004", "Fay, Finn", "01JSTR00000000000000000002")
+                    with { CanOrderMail = true, NeedsCorrection = true },
+            ]));
+        var cut = host.Render();
+        List<string> buttons = [];
+        var inputs = 0;
+
+        // Act
+        foreach (var stage in new[] { 1, 2, 3 })
+        {
+            await OpenStageAsync(cut, stage);
+            buttons.AddRange(cut.FindAll("[role=tabpanel] button").Select(button => button.TextContent.Trim()));
+            inputs += cut.FindAll("[role=tabpanel] input").Count;
+        }
+
+        // Assert
+        buttons.ShouldBeEmpty();
+        inputs.ShouldBe(0);
+        cut.Find("[role=tabpanel]").TextContent.ShouldContain("Fay, Finn");
+    }
+
+    [Fact(DisplayName = "Sent should say why Discard is off while a filing runs")]
+    public async Task Sent_ShouldSayWhy_WhenRunning()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(
+            returns: [Return(TaxReturnStatusValues.Error)],
+            latest: LatestFilingResponseFactory.Create() with { State = TaxFilingStateValues.Running }));
+        var cut = host.Render();
+
+        // Act
+        await OpenStageAsync(cut, 3);
+
+        // Assert
+        cut.Find("[role=tabpanel]").TextContent.ShouldContain("Wait for the current action to finish.");
+    }
+
+    [Fact(DisplayName = "Each sent status should offer only its own actions")]
+    public void Sent_ShouldOfferActionsByRow()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(returns:
+        [
+            Return(TaxReturnStatusValues.Filed) with { CanOrderMail = true },
+            Return(TaxReturnStatusValues.Accepted, Lee, "Lane, Lee", "01JSTR00000000000000000002") with { NeedsCorrection = true },
+            Return(TaxReturnStatusValues.Filing, Sam, "Stone, Sam", "01JSTR00000000000000000003"),
+            Return(TaxReturnStatusValues.Error, "01JSTX00000000000000000004", "Fay, Finn", "01JSTR00000000000000000004")
+                with { CanDiscard = true },
+        ]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        var rows = cut.FindAll("[role=tabpanel] tbody tr").Select(row => string.Join(
+            ",", row.QuerySelectorAll("button, td.tf-acts a").Select(action => action.TextContent.Trim())));
+        rows.ShouldBe(["", "", "", "Tax record,Discard"]);
+    }
 }

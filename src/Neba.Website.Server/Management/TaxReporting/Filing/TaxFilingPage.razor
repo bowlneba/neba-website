@@ -139,6 +139,11 @@
                             {
                                 <section class="mgmt-sheet mgmt-state"><p>Nothing has been sent for @year.</p></section>
                             }
+                            else
+                            {
+                                <FiledReturnsTable Year="@year" Rows="@_sent" CanAct="@_canFile" IsRunning="@IsRunning"
+                                                   OnDiscard="AskDiscard" />
+                            }
                             break;
                     }
                 </div>

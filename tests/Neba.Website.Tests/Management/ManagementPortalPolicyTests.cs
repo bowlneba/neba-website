@@ -45,6 +45,7 @@ public sealed class ManagementPortalPolicyTests
         [
             typeof(Neba.Website.Server.Management.Bowlers.Addresses.BowlerAddressWaitingWork),
             typeof(Neba.Website.Server.Management.TaxReporting.Earnings.TaxEarningsWaitingWork),
+            typeof(Neba.Website.Server.Management.TaxReporting.Filing.TaxFilingWaitingWork),
             typeof(Neba.Website.Server.Management.Users.UserWaitingWork),
         ]);
         sources.ShouldAllBe(source => source.Lifetime == ServiceLifetime.Scoped);

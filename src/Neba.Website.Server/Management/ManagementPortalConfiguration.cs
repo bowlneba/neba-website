@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 
 using Neba.Website.Server.Management.Bowlers.Addresses;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
+using Neba.Website.Server.Management.TaxReporting.Filing;
 using Neba.Website.Server.Management.Users;
 
 namespace Neba.Website.Server.Management;
@@ -30,6 +31,7 @@ internal static class ManagementPortalConfiguration
             services.AddScoped<WaitingWorkLoader>();
             services.AddScoped<IWaitingWorkSource, BowlerAddressWaitingWork>();
             services.AddScoped<IWaitingWorkSource, TaxEarningsWaitingWork>();
+            services.AddScoped<IWaitingWorkSource, TaxFilingWaitingWork>();
             services.AddScoped<IWaitingWorkSource, UserWaitingWork>();
 
             services.AddAuthorizationBuilder()

@@ -51,6 +51,8 @@ test.describe('1099 Filing', () => {
     await expect(page.getByRole('status').filter({ hasText: '2 filed.' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(stage(page, 'Follow up')).toContainText('2 sent');
+    await stage(page, 'Follow up').click();
+    await expect(rowOf(page, MOCK_FILING_CLEAN)).toContainText('Filed');
   });
 
   test('a typed reason survives a stage switch and a new tab, and leaving asks first', async ({ page }) => {
@@ -94,6 +96,20 @@ test.describe('1099 Filing', () => {
 
 test.describe('1099 Filing from the portal', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
+
+  test.afterEach(async ({ page }) => {
+    await page.request.post(`${MOCK_API}/__mock/tax-filing/reset?year=${MOCK_FILING_YEAR}`);
+  });
+
+  test('Home links a year with returns that need attention', async ({ page }) => {
+    await page.request.post(`${MOCK_API}/__mock/tax-filing/counts?year=${MOCK_FILING_YEAR}&rejected=1`);
+    await page.request.post('/__test/login?permissions=Tax.ViewReadiness');
+    await page.goto('/management');
+
+    await page.getByRole('link', { name: new RegExp(`1099 return for ${MOCK_FILING_YEAR} needs attention`) }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/management/tax/filing\\?year=${MOCK_FILING_YEAR}$`));
+  });
 
   test('the sidebar opens Filing under Tax Reporting', async ({ page }) => {
     await page.request.post('/__test/login?permissions=Tax.ViewReadiness');
