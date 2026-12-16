@@ -3113,6 +3113,88 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 ---
 
+### Tax Return
+
+**Definition**: One IRS information return for one [Bowler](#bowler), form and [Tax Year](#tax-year). The only form today is 1099-MISC, with the bowler's [Yearly Earnings](#yearly-earnings) in box 3.
+
+**Statuses**: Preparing, Prepared, Filing, Filed, Accepted, Rejected, Error, Discarded. A [Draft](#draft) is a Prepared return. Filing means the send result is not known yet.
+
+**Rules**:
+
+- At most one return per bowler, form and year that is not Discarded or Rejected, and at most one per SSN
+- The amounts, name and address are kept as filed, even if earnings change later
+- A later change of earnings flags a sent return for correction by hand in TaxBandits. A staff member then marks it corrected
+- Holds no SSN, only the hash the draft was prepared with
+
+**In Code**: `TaxReturn`, `TaxReturnStatus`, `TaxForm` (`Neba.Api.Features.TaxReporting.Domain`)
+
+---
+
+### Tax Filing
+
+**Definition**: One action on [Tax Returns](#tax-return): Prepare, File, Discard or Mail. It records who did it, when, the two-factor proof, how it ended and how many returns it covered.
+
+**Rules**:
+
+- States: Queued, Running, Completed, Failed
+- Not a fixed batch: the returns of one Prepare can be sent in several Files
+
+**In Code**: `TaxFiling`, `TaxFilingKind`, `TaxFilingState` (`Neba.Api.Features.TaxReporting.Domain`)
+
+---
+
+### Draft
+
+**Definition**: A [Tax Return](#tax-return) created at TaxBandits but not sent. It can be discarded.
+
+**Rules**: A draft is **out of date** when the bowler's earnings, name, SSN, address or email no longer match it, or the bowler may no longer be filed. It must be discarded and prepared again before anything is sent.
+
+---
+
+### Transmit
+
+**Definition**: Sending a [Draft](#draft) to the IRS through TaxBandits. It cannot be undone. The page calls this **File**.
+
+---
+
+### Payer
+
+**Definition**: The organization that paid the money and files the return: NEBA.
+
+**In Code**: the `TaxBandits:Payer*` settings
+
+---
+
+### Recipient
+
+**Definition**: The person a [Tax Return](#tax-return) is about: a [Bowler](#bowler), with the legal name, [Bowler SSN](#bowler-ssn) and address sent to the IRS.
+
+---
+
+### Online Access Consent
+
+**Definition**: The [Recipient](#recipient)'s agreement to get their copy of the return online instead of on paper. TaxBandits collects it by email.
+
+**Rules**: TaxBandits reports no refusal, so a bowler who says no looks like one who has not answered.
+
+**In Code**: `ConsentStatus` (Not yet consented, Consented)
+
+---
+
+### Mailed Copy
+
+**Definition**: A paper copy of a sent return that TaxBandits mails to the [Recipient](#recipient).
+
+**Rules**:
+
+- A bowler with no email gets one with the send
+- On January 25 (Eastern) after the [Tax Year](#tax-year), one is ordered for every sent return without [Online Access Consent](#online-access-consent)
+- Staff may order one earlier
+
+**In Code**: `DeliveryMethod`, `MailingStatus`
+
+---
+
 ## Maintaining This Document
 
 This is a **living document**. As the project evolves:

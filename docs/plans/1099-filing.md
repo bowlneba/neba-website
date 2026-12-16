@@ -109,7 +109,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 1. Add the 1099 filing plan and mockups
 - [x] 2. Rename 1099 Earnings to Earnings
 - [x] 3. Add the Tax.File permission
-- [ ] 4. Add filing terms to the ubiquitous language
+- [x] 4. Add filing terms to the ubiquitous language
 - [ ] 5. Add payer and filing settings
 - [ ] 6. Add the filing values and rules for what is sent
 - [ ] 7. Add the tax return and tax filing aggregates
