@@ -14,6 +14,8 @@ public sealed class TaxReportingFeatureConfigurationTests
     [InlineData(typeof(FilingLock), TestDisplayName = "Filing lock")]
     [InlineData(typeof(FilingActorReader), TestDisplayName = "Filing actor")]
     [InlineData(typeof(TaxFilingAlerts), TestDisplayName = "Filing alerts")]
+    [InlineData(typeof(VendorDraftChecker), TestDisplayName = "Draft checker")]
+    [InlineData(typeof(DraftDiscarder), TestDisplayName = "Draft discarder")]
     [InlineData(typeof(FilingCandidateReader), TestDisplayName = "Filing candidates")]
     [InlineData(typeof(TinProfiles), TestDisplayName = "Profiles")]
     [InlineData(typeof(TinDifferenceAlerts), TestDisplayName = "Difference alerts")]

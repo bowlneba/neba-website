@@ -19,6 +19,8 @@ internal static class TaxReportingFeatureConfiguration
             services.AddScoped<FilingLock>();
             services.AddScoped<FilingActorReader>();
             services.AddScoped<TaxFilingAlerts>();
+            services.AddScoped<VendorDraftChecker>();
+            services.AddScoped<DraftDiscarder>();
 
             return services;
         }

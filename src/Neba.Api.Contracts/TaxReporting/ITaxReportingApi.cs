@@ -2,8 +2,8 @@ using Neba.Api.Contracts.TaxReporting.ChangeLegalName;
 using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
 using Neba.Api.Contracts.TaxReporting.CheckTin;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
-using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
 using Neba.Api.Contracts.TaxReporting.GetFilingReview;
+using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfileCounts;
 using Neba.Api.Contracts.TaxReporting.GetTaxReturnCounts;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
@@ -92,4 +92,12 @@ public interface ITaxReportingApi
     /// <summary>Returns that need attention, numbers only.</summary>
     [Get("/tax-years/{year}/forms/{form}/returns/counts")]
     Task<IApiResponse<TaxReturnCountsResponse>> GetTaxReturnCountsAsync(int year, string form, CancellationToken cancellationToken = default);
+
+    /// <summary>Discards every unsent draft. Requires Tax.File and a recent two-factor code.</summary>
+    [Delete("/tax-years/{year}/forms/{form}/drafts")]
+    Task<IApiResponse> DiscardTaxReturnDraftsAsync(int year, string form, CancellationToken cancellationToken = default);
+
+    /// <summary>Discards one unsent draft. Requires Tax.File and a recent two-factor code.</summary>
+    [Delete("/tax-returns/{id}")]
+    Task<IApiResponse> DiscardTaxReturnAsync(string id, CancellationToken cancellationToken = default);
 }

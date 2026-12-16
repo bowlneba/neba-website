@@ -119,7 +119,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 11. Add the filing lock, audit log and alerts
 - [x] 12. Refresh tax return status
 - [x] 13. Show the filing review and return counts
-- [ ] 14. Discard unsent drafts
+- [x] 14. Discard unsent drafts
 - [ ] 15. Prepare returns
 - [ ] 16. File prepared returns
 - [ ] 17. Add the 1099 Filing page, read-only
