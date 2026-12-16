@@ -4,7 +4,8 @@ import {
   enterCode, filingPage, panel, resetFiling, reveal, rowOf, signInToFile, stage,
 } from './fixtures/tax-filing';
 import {
-  MOCK_FILING_BLOCKED, MOCK_FILING_CLEAN, MOCK_FILING_EMPTY_YEAR, MOCK_FILING_FILED, MOCK_FILING_FOLLOW_UP_YEAR, MOCK_FILING_LEFT_OUT,
+  MOCK_FILING_BLOCKED, MOCK_FILING_CHANGED, MOCK_FILING_CLEAN, MOCK_FILING_EMPTY_YEAR, MOCK_FILING_FILED,
+  MOCK_FILING_FOLLOW_UP_YEAR, MOCK_FILING_LEFT_OUT,
   MOCK_FILING_NEEDS_REASON, MOCK_FILING_STALE, MOCK_FILING_YEAR,
 } from './mock-api/mock-api-server';
 import { useMockLock } from './mock-lock';
@@ -55,17 +56,36 @@ test.describe('1099 Filing', () => {
     await expect(rowOf(page, MOCK_FILING_CLEAN)).toContainText('Filed');
   });
 
-  test('mail a copy of a filed return', async ({ page }, info) => {
+  test('mail a copy, mark corrected, discard and prepare again', async ({ page }, info) => {
     await resetFiling(page, info, MOCK_FILING_FOLLOW_UP_YEAR);
     await signInToFile(page, info, filingPage(MOCK_FILING_FOLLOW_UP_YEAR));
+
+    await expect(rowOf(page, MOCK_FILING_STALE)).toContainText('Amount changed: now $2,750.00');
+    await expect(page.locator('.blockable-reason')).toContainText('out of date');
+    const discard = page.getByRole('button', { name: `Discard the draft for ${MOCK_FILING_STALE}` });
+    await reveal(page, rowOf(page, MOCK_FILING_STALE), discard);
+    await discard.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Discard draft' }).click();
+    await enterCode(page);
+    await expect(panel(page)).toContainText('There are no drafts.');
+
+    await stage(page, 'Prepare').click();
+    await page.getByRole('button', { name: 'Prepare 1 return' }).click();
+    await expect(page.getByRole('status').filter({ hasText: '1 prepared.' })).toBeVisible({ timeout: 15_000 });
+    await expect(rowOf(page, MOCK_FILING_STALE)).toContainText('$2,750.00');
+
     await stage(page, 'Follow up').click();
     const mail = page.getByRole('button', { name: `Mail a copy to ${MOCK_FILING_FILED}` });
     await reveal(page, rowOf(page, MOCK_FILING_FILED), mail);
     await mail.click();
     await page.getByRole('dialog').getByRole('button', { name: 'Mail a copy' }).click();
-    await enterCode(page);
     await expect(rowOf(page, MOCK_FILING_FILED)).toContainText('Mail ordered');
     await expect(mail).toHaveCount(0);
+
+    await expect(rowOf(page, MOCK_FILING_CHANGED)).toContainText('Correct in TaxBandits');
+    await page.getByRole('button', { name: `Marked corrected: ${MOCK_FILING_CHANGED}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Marked corrected' }).click();
+    await expect(rowOf(page, MOCK_FILING_CHANGED)).not.toContainText('Correct in TaxBandits');
   });
 
   test('a typed reason survives a stage switch and a new tab, and leaving asks first', async ({ page }) => {
@@ -106,6 +126,28 @@ test.describe('1099 Filing', () => {
     await open(page, MOCK_FILING_EMPTY_YEAR);
 
     await expect(page.getByRole('heading', { name: `Nobody needs a 1099 for ${MOCK_FILING_EMPTY_YEAR}` })).toBeVisible();
+  });
+});
+
+test.describe('1099 Filing on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('reasons are a list, and a row opens to its actions', async ({ page }) => {
+    for (const year of [MOCK_FILING_YEAR, MOCK_FILING_FOLLOW_UP_YEAR]) {
+      await page.request.post(`${MOCK_API}/__mock/tax-filing/reset?year=${year}`);
+    }
+
+    await open(page, MOCK_FILING_YEAR);
+    await expect(page.locator('.phone-reasons input')).toBeVisible();
+    await expect(page.locator('td.reason-cell').first()).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    await gotoInteractive(page, filingPage(MOCK_FILING_FOLLOW_UP_YEAR));
+    await stage(page, 'Follow up').click();
+    await expect(rowOf(page, MOCK_FILING_CHANGED)).toContainText('Correct in TaxBandits');
+    const mail = page.getByRole('button', { name: `Mail a copy to ${MOCK_FILING_FILED}` });
+    await reveal(page, rowOf(page, MOCK_FILING_FILED), mail);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 });
 

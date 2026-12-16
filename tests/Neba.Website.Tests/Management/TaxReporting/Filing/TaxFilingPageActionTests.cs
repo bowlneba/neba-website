@@ -28,6 +28,7 @@ public sealed class TaxFilingPageActionTests : IDisposable
 {
     private const string DraftId = "01JSTR00000000000000000001";
     private const string FiledId = "01JSTR00000000000000000002";
+    private const string AcceptedId = "01JSTR00000000000000000003";
 
     private readonly TaxFilingHost _host = new();
     private readonly List<object?> _sent = [];
@@ -42,6 +43,7 @@ public sealed class TaxFilingPageActionTests : IDisposable
             [
                 Return(TaxReturnStatusValues.Prepared, Lee, "Drew, Dana", DraftId),
                 Return(TaxReturnStatusValues.Filed, Sam, "Fay, Finn", FiledId) with { CanOrderMail = true },
+                Return(TaxReturnStatusValues.Accepted, "01JSTX00000000000000000004", "Gale, Gus", AcceptedId) with { NeedsCorrection = true },
             ]);
 
     private async Task<IApiResponse<T>> AnswerAsync<T>(HttpStatusCode status, T ok)
@@ -103,6 +105,10 @@ public sealed class TaxFilingPageActionTests : IDisposable
                 api.Setup(x => x.OrderMailedCopyAsync(FiledId, It.IsAny<CancellationToken>()))
                     .Returns((string id, CancellationToken _) => AnswerAsync(Next(queue, id)));
                 break;
+            case "correct":
+                api.Setup(x => x.MarkTaxReturnCorrectedAsync(AcceptedId, It.IsAny<CancellationToken>()))
+                    .Returns((string id, CancellationToken _) => AnswerAsync(Next(queue, id)));
+                break;
             default:
                 api.Setup(x => x.DiscardTaxReturnDraftsAsync(Year, TaxFormValues.Misc1099, It.IsAny<CancellationToken>()))
                     .Returns((int _, string _, CancellationToken _) => AnswerAsync(Next(queue, "all")));
@@ -122,7 +128,7 @@ public sealed class TaxFilingPageActionTests : IDisposable
     // Returns the click that sends, not awaited, so a code prompt can be answered while it waits.
     private static async Task<Task> StartAsync(IRenderedComponent<TaxFilingPage> cut, string action)
     {
-        await cut.Find("#filing-tab-" + action switch { "prepare" => 1, "mail" => 3, _ => 2 })
+        await cut.Find("#filing-tab-" + action switch { "prepare" => 1, "mail" or "correct" => 3, _ => 2 })
             .ClickAsync(new());
 
         switch (action)
@@ -138,6 +144,9 @@ public sealed class TaxFilingPageActionTests : IDisposable
                 break;
             case "mail":
                 await ClickLabelAsync(cut, "Mail a copy to Fay, Finn");
+                break;
+            case "correct":
+                await ClickLabelAsync(cut, "Marked corrected: Gale, Gus");
                 break;
             default:
                 await ClickAsync(cut, "Discard all drafts");
@@ -273,6 +282,7 @@ public sealed class TaxFilingPageActionTests : IDisposable
     [InlineData("discard", TestDisplayName = "Discard one")]
     [InlineData("discardAll", TestDisplayName = "Discard all")]
     [InlineData("mail", TestDisplayName = "Mail a copy")]
+    [InlineData("correct", TestDisplayName = "Marked corrected")]
     public async Task DraftAction_ShouldRunAgain_WhenCodeIsAccepted(string action)
     {
         // Arrange
@@ -337,6 +347,7 @@ public sealed class TaxFilingPageActionTests : IDisposable
     [InlineData("discard", "The draft was discarded.", TestDisplayName = "Discard one")]
     [InlineData("discardAll", "The drafts were discarded.", TestDisplayName = "Discard all")]
     [InlineData("mail", "A mailed copy is ordered.", TestDisplayName = "Mail")]
+    [InlineData("correct", "Marked as corrected.", TestDisplayName = "Corrected")]
     public async Task Action_ShouldToast_WhenDone(string action, string message)
     {
         // Arrange

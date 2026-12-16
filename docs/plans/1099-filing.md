@@ -131,7 +131,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 23. Poll for online access consent
 - [x] 24. Mail those who have not consented
 - [x] 25. Check filed returns against earnings
-- [ ] 26. Mark a return corrected
+- [x] 26. Mark a return corrected
 - [ ] 27. Document 1099 filing
 
 ## Decisions locked in during scoping

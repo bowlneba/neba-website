@@ -433,6 +433,6 @@ public sealed class TaxFilingPageTests : IDisposable
         // Assert
         var rows = cut.FindAll("[role=tabpanel] tbody tr").Select(row => string.Join(
             ",", row.QuerySelectorAll("button, td.tf-acts a").Select(action => action.TextContent.Trim())));
-        rows.ShouldBe(["Mail a copy", "", "", "Tax record,Discard"]);
+        rows.ShouldBe(["Mail a copy", "Marked corrected", "", "Tax record,Discard"]);
     }
 }

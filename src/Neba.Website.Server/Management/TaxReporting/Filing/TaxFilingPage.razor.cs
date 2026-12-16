@@ -522,6 +522,17 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
                     ApiName, "OrderMailedCopy", ct => TaxReportingApi.OrderMailedCopyAsync(row.ReturnId, ct), token),
                 _ => Toasts.Show("Mail ordered", "A mailed copy is ordered.", NotifySeverity.Success)));
 
+    private void AskCorrected(FilingReturnResponse row)
+        => _confirm = new(
+            "Mark this return corrected?", "Do this only after you have filed the correction in TaxBandits.",
+            "Marked corrected", "neba-btn-primary",
+            () => ActAsync(
+                "Marking a return corrected", "mark it corrected",
+                token => Executor.ExecuteAsync(
+                    ApiName, "MarkTaxReturnCorrected",
+                    ct => TaxReportingApi.MarkTaxReturnCorrectedAsync(row.ReturnId, ct), token),
+                _ => Toasts.Show("Saved", "Marked as corrected.", NotifySeverity.Success)));
+
     private Task ConfirmAsync()
     {
         var confirm = _confirm;

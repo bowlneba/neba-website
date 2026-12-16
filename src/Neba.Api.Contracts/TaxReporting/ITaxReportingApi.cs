@@ -121,4 +121,8 @@ public interface ITaxReportingApi
     /// <summary>Orders a mailed copy. Requires Tax.File and a recent two-factor code.</summary>
     [Post("/tax-returns/{id}/mailed-copy")]
     Task<IApiResponse> OrderMailedCopyAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>Records that a return was corrected in TaxBandits. Requires Tax.File and a recent two-factor code.</summary>
+    [Put("/tax-returns/{id}/correction")]
+    Task<IApiResponse> MarkTaxReturnCorrectedAsync(string id, CancellationToken cancellationToken = default);
 }

@@ -25,6 +25,7 @@ using Neba.Api.Features.TaxReporting.FileTaxReturns;
 using Neba.Api.Features.TaxReporting.GetFilingReview;
 using Neba.Api.Features.TaxReporting.GetTaxFiling;
 using Neba.Api.Features.TaxReporting.GetTaxReturnCounts;
+using Neba.Api.Features.TaxReporting.MarkTaxReturnCorrected;
 using Neba.Api.Features.TaxReporting.OrderMailedCopy;
 using Neba.Api.Features.TaxReporting.PrepareTaxReturns;
 using Neba.Api.Messaging;
@@ -58,6 +59,7 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
         { "DELETE", "/tax-years/2026/forms/1099-misc/drafts", null },
         { "DELETE", $"/tax-returns/{Id}", null },
         { "POST", $"/tax-returns/{Id}/mailed-copy", null },
+        { "PUT", $"/tax-returns/{Id}/correction", null },
     };
 
     public static TheoryData<string> Reads =>
@@ -92,6 +94,7 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
         Command<DiscardTaxReturnDraftsCommand, Deleted>(builder.Services, Result.Deleted);
         Command<DiscardTaxReturnCommand, Deleted>(builder.Services, Result.Deleted);
         Command<OrderMailedCopyCommand, MailOrderDto>(builder.Services, new MailOrderDto(false));
+        Command<MarkTaxReturnCorrectedCommand, Updated>(builder.Services, Result.Updated);
         Query<GetFilingReviewQuery, FilingReviewDto>(builder.Services, FilingReviewDtoFactory.Create());
         Query<GetTaxReturnCountsQuery, TaxReturnCountsDto>(builder.Services, TaxReturnCountsDtoFactory.Create());
         Query<GetTaxFilingQuery, ErrorOr<TaxFilingDto>>(builder.Services, TaxFilingDtoFactory.Create());
@@ -101,6 +104,7 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
             typeof(GetFilingReviewEndpoint), typeof(GetTaxReturnCountsEndpoint), typeof(GetTaxFilingEndpoint),
             typeof(PrepareTaxReturnsEndpoint), typeof(FileTaxReturnsEndpoint), typeof(DiscardTaxReturnDraftsEndpoint),
             typeof(DiscardTaxReturnEndpoint), typeof(OrderMailedCopyEndpoint),
+            typeof(MarkTaxReturnCorrectedEndpoint),
         ];
 
         builder.Services
