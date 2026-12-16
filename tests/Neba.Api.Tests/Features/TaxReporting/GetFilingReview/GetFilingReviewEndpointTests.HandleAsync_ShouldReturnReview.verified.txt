@@ -1,0 +1,71 @@
+﻿{
+  TaxYear: 2026,
+  Form: 1099-misc,
+  SendBy: Date_1,
+  IrsDeadline: Date_2,
+  AutomaticMailOn: Date_3,
+  IsReady: true,
+  IsPrepareOpen: true,
+  Candidates: [
+    {
+      BowlerId: 01000000000000000000000001,
+      BowlerName: Smith, Pat,
+      TournamentPrizeMoney: 2100.0,
+      SeriesPayouts: 400.0,
+      TotalAmount: 2500.0,
+      TinStatus: verified,
+      MailingCheck: verified,
+      Delivery: onlineAccess,
+      NeedsReason: false,
+      VerifyFirst: false
+    }
+  ],
+  Blocked: [
+    {
+      BowlerId: 01000000000000000000000001,
+      BowlerName: Smith, Pat,
+      TournamentPrizeMoney: 2100.0,
+      SeriesPayouts: 400.0,
+      TotalAmount: 2500.0,
+      TinStatus: verified,
+      MailingCheck: verified,
+      Delivery: onlineAccess,
+      NeedsReason: false,
+      VerifyFirst: false,
+      BlockReasons: [
+        missingSsn
+      ]
+    }
+  ],
+  LeftOut: [
+    {
+      BowlerId: 01000000000000000000000002,
+      BowlerName: Jones, Lee,
+      TotalAmount: 2500.0,
+      LeftOutReasons: [
+        outsideUnitedStates
+      ]
+    }
+  ],
+  Returns: [
+    {
+      ReturnId: 01000000000000000000000003,
+      BowlerId: 01000000000000000000000001,
+      BowlerName: Smith, Pat,
+      Status: filed,
+      TotalAmount: 2500.0,
+      Delivery: onlineAccess,
+      OnlineAccessStatus: emailSent,
+      IsOutOfDate: false,
+      NeedsCorrection: false,
+      CanDiscard: false,
+      CanOrderMail: true
+    }
+  ],
+  LatestFiling: {
+    FilingId: 01000000000000000000000004,
+    Kind: file,
+    State: failed,
+    FailureCode: noCredit
+  }
+}

@@ -3,7 +3,9 @@ using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
 using Neba.Api.Contracts.TaxReporting.CheckTin;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
+using Neba.Api.Contracts.TaxReporting.GetFilingReview;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfileCounts;
+using Neba.Api.Contracts.TaxReporting.GetTaxReturnCounts;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
 using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
 using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
@@ -82,4 +84,12 @@ public interface ITaxReportingApi
     /// <summary>Gives a bowler back to the Software. Requires Tax.VerifyTin and a recent two-factor code.</summary>
     [Put("/tax-profiles/{bowlerId}/name-owner")]
     Task<IApiResponse> ReturnToSoftwareAsync(string bowlerId, ReturnToSoftwareRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Everything the filing page shows.</summary>
+    [Get("/tax-years/{year}/forms/{form}/returns")]
+    Task<IApiResponse<FilingReviewResponse>> GetFilingReviewAsync(int year, string form, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns that need attention, numbers only.</summary>
+    [Get("/tax-years/{year}/forms/{form}/returns/counts")]
+    Task<IApiResponse<TaxReturnCountsResponse>> GetTaxReturnCountsAsync(int year, string form, CancellationToken cancellationToken = default);
 }
