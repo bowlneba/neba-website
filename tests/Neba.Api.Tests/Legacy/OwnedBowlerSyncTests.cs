@@ -62,7 +62,7 @@ public sealed class OwnedBowlerSyncTests(AppDbContextFixture fixture, LegacySqlS
     private async Task<Bowler> SeedAsync(bool websiteOwned)
     {
         var ct = TestContext.Current.CancellationToken;
-        var bowler = BowlerFactory.Create(legacyId: LegacyId, name: NameFactory.Create("David", "Smith-Jones"));
+        var bowler = BowlerFactory.Create(name: NameFactory.Create("David", "Smith-Jones"), legacyId: LegacyId);
         var fingerprint = TinPairHash.Compute(TestBowlerPii.CreateHasher(), bowler.Name, TestBowlerPii.Hash(SsnFactory.ValidSsn));
 
         await using var db = fixture.CreateDbContext();
