@@ -56,7 +56,7 @@ In headings, `TR/` is `src/Neba.Api/Features/TaxReporting/`, `T/` is `tests/Neba
 
 | Commit | Needed |
 | --- | --- |
-| 1 | The branch is `299-feature-1099-review-and-filing`. A PR must raise `<Version>` in `Directory.Build.props` above its base. |
+| 1 | The branch is `299-feature-1099-review-and-filing`. A PR to `release/vX.Y.Z` must set `<Version>` in `Directory.Build.props` to `X.Y.Z` (1.5.0 already does). |
 | 5 | Ask the product owner to add the five `TaxBandits:Payer*` values to local user secrets, and the secrets to both GitHub environments before any deploy, hotfix included. |
 | 8 | The migration cannot ship in a hotfix. No Software database grants are needed. |
 | 10 | If TaxBandits has answered about tokenization or mail timing, apply the answer. |
