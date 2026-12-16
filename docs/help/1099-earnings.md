@@ -48,6 +48,7 @@ Some results cannot be recorded on the website, for example a row with no matchi
 
 ## Related
 
+- [File 1099 returns](1099-filing.md)
 - [Name and SSN checks (TIN matching)](tin-matching.md)
 - [Management Portal](management-portal.md)
 - [`docs/policies/README.md`](../policies/README.md): the permissions that open each part.
