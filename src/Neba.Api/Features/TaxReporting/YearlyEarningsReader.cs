@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Contacts.Domain;
+using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series.Domain;
@@ -17,8 +18,8 @@ namespace Neba.Api.Features.TaxReporting;
 internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile ssnOnFile)
 {
     /// <summary>The year's threshold, or null when none is seeded.</summary>
-    public Task<ReportingThreshold?> ReadThresholdAsync(int year, CancellationToken cancellationToken)
-        => appDbContext.Set<ReportingThreshold>()
+    public Task<TaxReportingThreshold?> ReadThresholdAsync(int year, CancellationToken cancellationToken)
+        => appDbContext.Set<TaxReportingThreshold>()
             .AsNoTracking()
             .SingleOrDefaultAsync(threshold => threshold.TaxYear == year, cancellationToken);
 
@@ -38,7 +39,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             .Where(year => year >= TaxYear.FirstListedYear)
             .ToListAsync(cancellationToken);
 
-        var thresholds = await appDbContext.Set<ReportingThreshold>()
+        var thresholds = await appDbContext.Set<TaxReportingThreshold>()
             .AsNoTracking()
             .ToDictionaryAsync(threshold => threshold.TaxYear, threshold => threshold.Amount, cancellationToken);
 
@@ -50,15 +51,16 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
     /// <summary>One page, total desc then bowler id. Two commands: the count, then the page.</summary>
     public async Task<PagedResult<YearlyEarningsRow>> ListAsync(
         int year,
-        ReportingThreshold? threshold,
+        TaxReportingThreshold? threshold,
         YearlyEarningsFilter filter,
+        string? tinStatus,
         IPaginationQuery page,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentNullException.ThrowIfNull(page);
 
-        var matching = Matching(Classify(year, threshold), filter);
+        var matching = WithTinStatus(Matching(Classify(year, threshold), filter), tinStatus);
 
         var totalItems = await matching.CountAsync(cancellationToken);
 
@@ -82,9 +84,18 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             totalItems);
     }
 
+    /// <summary>Every bowler at or over the threshold and not left out.</summary>
+    public async Task<IReadOnlyList<TaxFormAmount>> ListAtOrOverAsync(
+        int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
+    {
+        var states = await Matching(Classify(year, threshold), YearlyEarningsFilter.AtOrOver).ToListAsync(cancellationToken);
+
+        return [.. states.Select(state => new TaxFormAmount(state.BowlerId, state.Name, state.Total, state.HasSsnOnFile))];
+    }
+
     /// <summary>One command. YearlyEarningsOverview.None when nobody earned.</summary>
     public async Task<YearlyEarningsOverview> SummarizeAsync(
-        int year, ReportingThreshold? threshold, CancellationToken cancellationToken)
+        int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
     {
         var counts = await Classify(year, threshold)
             .GroupBy(_ => 1)
@@ -156,8 +167,34 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
             _ => states,
         };
 
+    // Gives the same answer as TinStatusLabel, in SQL.
+    private IQueryable<EarningsState> WithTinStatus(IQueryable<EarningsState> states, string? tinStatus)
+    {
+        if (tinStatus is null)
+        {
+            return states;
+        }
+
+        var profiles = appDbContext.BowlerTaxProfiles;
+
+        if (tinStatus == TinStatusValues.NoSsn)
+        {
+            return states.Where(state => !state.HasSsnOnFile
+                && !profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Owner == NameOwner.Website));
+        }
+
+        var labelled = states.Where(state => state.HasSsnOnFile
+            || profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Owner == NameOwner.Website));
+        var status = TinStatus.FromName(tinStatus);
+
+        // No profile row means Unverified.
+        return status == TinStatus.Unverified
+            ? labelled.Where(state => !profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Status != TinStatus.Unverified))
+            : labelled.Where(state => profiles.Any(profile => profile.BowlerId == state.BowlerId && profile.Status == status));
+    }
+
     // The one shared totals query: tournament rows UNION ALL payout rows, grouped by bowler, joined to bowlers.
-    private IQueryable<EarningsState> Classify(int year, ReportingThreshold? threshold)
+    private IQueryable<EarningsState> Classify(int year, TaxReportingThreshold? threshold)
     {
         var window = TaxYear.Window(year);
         var hasThreshold = threshold is not null;

@@ -1,0 +1,75 @@
+@using Neba.Api.Contracts.TaxReporting
+
+<section class="mgmt-sheet mgmt-pad">
+    <h2>@Title</h2>
+    <p class="mgmt-muted mgmt-small">@Line</p>
+
+    <EditForm EditContext="EditContext" OnValidSubmit="OnSubmit" class="neba-space-y-4">
+        <DataAnnotationsValidator />
+        <div class="tax-name-grid">
+            <div>
+                <FormLabel TargetId="tax-first" For="@(() => Model.FirstName)">First name</FormLabel>
+                <InputText id="tax-first" class="neba-input" maxlength="31" autocomplete="off" @bind-Value="Model.FirstName" aria-describedby="tax-first-error" />
+                <NebaValidationMessage For="@(() => Model.FirstName)" Id="tax-first-error" />
+            </div>
+            <div>
+                <FormLabel TargetId="tax-middle" For="@(() => Model.MiddleName)">Middle name</FormLabel>
+                <InputText id="tax-middle" class="neba-input" maxlength="31" autocomplete="off" @bind-Value="Model.MiddleName" aria-describedby="tax-middle-error" />
+                <NebaValidationMessage For="@(() => Model.MiddleName)" Id="tax-middle-error" />
+            </div>
+            <div>
+                <FormLabel TargetId="tax-last" For="@(() => Model.LastName)">Last name</FormLabel>
+                <InputText id="tax-last" class="neba-input" maxlength="63" autocomplete="off" @bind-Value="Model.LastName" aria-describedby="tax-last-error" />
+                <NebaValidationMessage For="@(() => Model.LastName)" Id="tax-last-error" />
+            </div>
+            <div>
+                <FormLabel TargetId="tax-suffix" For="@(() => Model.Suffix)">Suffix</FormLabel>
+                <InputSelect id="tax-suffix" class="neba-select" @bind-Value="Model.Suffix">
+                    <option value="">None</option>
+                    @foreach (var suffix in NameSuffixValues.All)
+                    {
+                        <option value="@suffix">@suffix</option>
+                    }
+                </InputSelect>
+            </div>
+            <div>
+                <FormLabel TargetId="tax-nickname" For="@(() => Model.Nickname)">Nickname</FormLabel>
+                <InputText id="tax-nickname" class="neba-input" maxlength="31" autocomplete="off" @bind-Value="Model.Nickname" aria-describedby="tax-nickname-error" />
+                <NebaValidationMessage For="@(() => Model.Nickname)" Id="tax-nickname-error" />
+            </div>
+        </div>
+        <div>
+            <FormLabel TargetId="tax-reason" For="@(() => Model.Reason)">Reason</FormLabel>
+            <InputTextArea id="tax-reason" class="neba-textarea" rows="3" maxlength="500" @bind-Value="Model.Reason"
+                           aria-describedby="tax-reason-error" />
+            <NebaValidationMessage For="@(() => Model.Reason)" Id="tax-reason-error" />
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="neba-btn neba-btn-primary" disabled="@IsBusy">@Title</button>
+            <button type="button" class="neba-btn neba-btn-secondary" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+        </div>
+    </EditForm>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Line { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public EditContext EditContext { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public LegalNameFormModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public bool IsBusy { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnSubmit { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnCancel { get; set; }
+}

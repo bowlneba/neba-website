@@ -1,15 +1,23 @@
+using Neba.Api.Contracts.TaxReporting.ChangeLegalName;
+using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
+using Neba.Api.Contracts.TaxReporting.CheckTin;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
+using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
+using Neba.Api.Contracts.TaxReporting.GetTaxProfileCounts;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
 using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
 using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
+using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
+using Neba.Api.Contracts.TaxReporting.ReturnToSoftware;
+using Neba.Api.Contracts.TaxReporting.VerifyTinManually;
 
 using Refit;
 
 namespace Neba.Api.Contracts.TaxReporting;
 
-/// <summary>Defines the tax reporting API contract. Every method requires Tax.ViewReadiness.</summary>
+/// <summary>Defines the tax reporting API contract. Reading requires Tax.ViewReadiness.</summary>
 public interface ITaxReportingApi
 {
     /// <summary>Lists tax years, newest first, with thresholds and the current year marked.</summary>
@@ -27,6 +35,7 @@ public interface ITaxReportingApi
         string? filter = null,
         int page = 1,
         int pageSize = 25,
+        string? tinStatus = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Counts a year's earners, numbers only, for the portal Home.</summary>
@@ -41,4 +50,36 @@ public interface ITaxReportingApi
     /// <summary>Checks whether a year is ready to file.</summary>
     [Get("/tax-years/{year}/readiness")]
     Task<IApiResponse<TaxYearReadinessResponse>> GetTaxYearReadinessAsync(int year, CancellationToken cancellationToken = default);
+
+    /// <summary>Lists bowlers whose Software record differs from what the website holds.</summary>
+    [Get("/tax-profiles/differences")]
+    Task<IApiResponse<CollectionResponse<TinDifferenceResponse>>> ListTinDifferencesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Gets one bowler's tax record.</summary>
+    [Get("/tax-profiles/{bowlerId}")]
+    Task<IApiResponse<TaxProfileResponse>> GetTaxProfileAsync(string bowlerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Counts for the portal Home.</summary>
+    [Get("/tax-profiles/counts")]
+    Task<IApiResponse<TaxProfileCountsResponse>> GetTaxProfileCountsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Sends one bowler's name and SSN to be checked. Requires Tax.VerifyTin.</summary>
+    [Post("/tax-profiles/{bowlerId}/tin-checks")]
+    Task<IApiResponse<TinCheckResponse>> CheckTinAsync(string bowlerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Queues a check for every unverified reportable bowler of a year. Requires Tax.VerifyTin.</summary>
+    [Post("/tax-years/{year}/tin-checks")]
+    Task<IApiResponse<CheckAllUnverifiedTinsResponse>> CheckAllUnverifiedTinsAsync(int year, CancellationToken cancellationToken = default);
+
+    /// <summary>Verifies a failed pair by hand. Requires Tax.VerifyTin and a recent two-factor code.</summary>
+    [Put("/tax-profiles/{bowlerId}/manual-verification")]
+    Task<IApiResponse> VerifyTinManuallyAsync(string bowlerId, VerifyTinManuallyRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Changes a website-owned legal name. Requires Tax.VerifyTin and a recent two-factor code.</summary>
+    [Put("/tax-profiles/{bowlerId}/legal-name")]
+    Task<IApiResponse> ChangeLegalNameAsync(string bowlerId, ChangeLegalNameRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Gives a bowler back to the Software. Requires Tax.VerifyTin and a recent two-factor code.</summary>
+    [Put("/tax-profiles/{bowlerId}/name-owner")]
+    Task<IApiResponse> ReturnToSoftwareAsync(string bowlerId, ReturnToSoftwareRequest request, CancellationToken cancellationToken = default);
 }

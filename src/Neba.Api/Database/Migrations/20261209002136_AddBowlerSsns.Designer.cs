@@ -274,7 +274,7 @@ namespace Neba.Api.Database.Migrations
                     b.HasKey("BowlerId")
                         .HasName("pk_bowler_ssns");
 
-                    b.ToTable("bowler_ssns", "app", t =>
+                    b.ToTable("bowler_ssns", "financial", t =>
                         {
                             t.HasCheckConstraint("ck_bowler_ssns_ssn_present", "ssn_encrypted <> '' AND char_length(ssn_hash) = 44");
                         });
@@ -2482,7 +2482,7 @@ namespace Neba.Api.Database.Migrations
 
                             NpgsqlIndexBuilderExtensions.AreNullsDistinct(b1.HasIndex("Hash"), true);
 
-                            b1.ToTable("bowler_ssns", "app");
+                            b1.ToTable("bowler_ssns", "financial");
 
                             b1.WithOwner()
                                 .HasForeignKey("BowlerSsnBowlerId")

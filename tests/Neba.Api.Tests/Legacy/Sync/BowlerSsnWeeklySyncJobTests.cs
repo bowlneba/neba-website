@@ -10,14 +10,17 @@ using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Legacy.Sync;
 using Neba.Api.Tests.Encryption;
+using Neba.Api.Tests.Features.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Encryption;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Legacy;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Legacy.Sync;
 
@@ -64,9 +67,13 @@ public sealed class BowlerSsnWeeklySyncJobTests(AppDbContextFixture fixture, Leg
                 LegacySsnSamples.CreateDecryptor(),
                 TestBowlerPii.CreateHasher(),
                 TestBowlerPii.CreateEncryptor(_keyWrapper),
-                new FakeLogger<LegacyBowlerSsnImport>()),
+                new FakeLogger<LegacyBowlerSsnImport>(),
+                TinTestServices.Profiles(_dbContext),
+                TimeProvider.System),
             new BowlerSsnStore(_dbContext, _auditLog),
-            _notifier.Object);
+            _notifier.Object,
+            _dbContext,
+            TinTestServices.Alerts(_dbContext, _notifier.Object));
 
     private async Task<BowlerId> SeedAsync(int legacyId, string? ssn, DateTime? updatedAt = null)
     {
@@ -79,6 +86,37 @@ public sealed class BowlerSsnWeeklySyncJobTests(AppDbContextFixture fixture, Leg
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return bowler.Id;
+    }
+
+    [Fact(DisplayName = "SyncAsync should read an owned SSN outside the window, record the difference and alert")]
+    public async Task SyncAsync_ShouldCompareOwnedSsnOutsideWindow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var id = await SeedAsync(100_001, LegacySsnSamples.Encrypt("911111111"), Since.AddDays(-30));
+        await CreateJob().SyncAsync(Since.AddDays(-60), ct);
+        _dbContext.ChangeTracker.Clear();
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.BowlerTaxProfiles.Add(BowlerTaxProfileFactory.CreateWebsiteOwned(id));
+            await db.SaveChangesAsync(ct);
+        }
+
+        await SetSoftwareSsnAsync(100_001, LegacySsnSamples.Encrypt("933333333"));
+        var alerts = new List<DiscordAlert>();
+        _notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Callback<DiscordAlert, CancellationToken>((alert, _) => alerts.Add(alert))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await CreateJob().SyncAsync(Since, ct);
+
+        // Assert
+        await using var reading = fixture.CreateDbContext();
+        (await reading.Set<BowlerSsn>().AsNoTracking().SingleAsync(ct)).Ssn.Hash.ShouldBe(TestBowlerPii.Hash("911111111").Value);
+        (await reading.Set<BowlerTaxDifference>().Select(d => d.Field).ToListAsync(ct)).ShouldBe([OwnedField.Ssn]);
+        alerts.ShouldHaveSingleItem().Metadata.ShouldNotBeNull()["Bowlers"].ShouldContain($"{id}: ssn");
     }
 
     // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.

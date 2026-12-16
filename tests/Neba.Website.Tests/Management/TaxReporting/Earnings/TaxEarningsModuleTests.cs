@@ -59,6 +59,19 @@ public sealed class TaxEarningsModuleTests
         href.ShouldBe(expected);
     }
 
+    [Theory(DisplayName = "Href should carry the TIN status and the differences view")]
+    [InlineData(YearlyEarningsFilterValues.All, "failed", "/management/tax/earnings?year=2026&tinStatus=failed", TestDisplayName = "TIN status")]
+    [InlineData(TaxEarningsModule.DiffersView, null, "/management/tax/earnings?year=2026&filter=differs", TestDisplayName = "Differences")]
+    public void Href_ShouldCarryTinParts(string filter, string? tinStatus, string expected)
+    {
+        // Arrange
+        // Act
+        var href = TaxEarningsModule.Href(2026, filter, tinStatus: tinStatus);
+
+        // Assert
+        href.ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "Href's defaults should be all and the first page")]
     public void Href_ShouldUseAllAndFirstPage_WhenOnlyYearGiven()
     {
@@ -68,5 +81,18 @@ public sealed class TaxEarningsModuleTests
 
         // Assert
         href.ShouldBe("/management/tax/earnings?year=2026");
+    }
+
+    [Fact(DisplayName = "A bowler's tax record should sit under the module's route")]
+    public void TaxRecordHref_ShouldSitUnderTheRoute()
+    {
+        // Arrange
+        const string bowlerId = "01JSTX1234567890ABCDEFGHJK";
+
+        // Act
+        var href = TaxEarningsModule.TaxRecordHref(bowlerId);
+
+        // Assert
+        href.ShouldBe("/management/tax/earnings/tax-record/" + bowlerId);
     }
 }

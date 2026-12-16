@@ -138,4 +138,70 @@ public sealed class YearlyEarningsListTests : IDisposable
         cut.WaitForAssertion(() => cut.Find("tr.earn-line").TextContent.Trim()
             .ShouldBe("$600.00 threshold. Bowlers above this line are at or over it."));
     }
+
+    [Theory(DisplayName = "The TIN status in the address should narrow the list, and an unknown one should not")]
+    [InlineData(TinStatusValues.Failed, TinStatusValues.Failed, TestDisplayName = "Known")]
+    [InlineData("nonsense", null, TestDisplayName = "Unknown")]
+    public void TinStatus_ShouldBeSent_FromTheAddress(string inAddress, string? sent)
+    {
+        // Arrange
+        _host.SetupRows(Row("Adams, Amy"));
+
+        // Act
+        var cut = _host.Render("?year=2026&tinStatus=" + inAddress);
+
+        // Assert
+        cut.WaitForAssertion(() => _host.TinStatusCalls.ShouldBe([sent]));
+    }
+
+    [Fact(DisplayName = "Picking a TIN status should put it in the address")]
+    public async Task TinStatus_ShouldGoInTheAddress_WhenPicked()
+    {
+        // Arrange
+        _host.SetupRows(Row("Adams, Amy"));
+        var cut = _host.Render("?year=2026");
+
+        // Act
+        await cut.Find("select[aria-label='TIN status']").ChangeAsync(new() { Value = TinStatusValues.Failed });
+
+        // Assert
+        _host.Navigation.Uri.ShouldEndWith("/management/tax/earnings?year=2026&tinStatus=failed");
+    }
+
+    [Theory(DisplayName = "The list should re-read each minute only while a shown bowler is Pending")]
+    [InlineData(TinStatusValues.Pending, 2, TestDisplayName = "Pending")]
+    [InlineData(TinStatusValues.Verified, 1, TestDisplayName = "Nothing waiting")]
+    public async Task List_ShouldReread_OnlyWhilePending(string status, int reads)
+    {
+        // Arrange
+        _host.SetupRows(YearlyEarningsListItemResponseFactory.Create(tinStatus: status));
+        var cut = _host.Render("?year=2026");
+        await cut.WaitForAssertionAsync(() => cut.FindAll(RowButton).Count.ShouldBe(1));
+
+        // Act
+        _host.Time.Advance(TimeSpan.FromSeconds(60));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => _host.ListCalls.Count.ShouldBe(reads));
+    }
+
+    [Fact(DisplayName = "A failed re-read should keep the rows")]
+    public async Task Reread_ShouldKeepRows_WhenItFails()
+    {
+        // Arrange
+        var loaded = _host.Responses.Ok(PaginationResponseFactory.Create<YearlyEarningsListItemResponse>(
+            [YearlyEarningsListItemResponseFactory.Create(tinStatus: TinStatusValues.Pending)]));
+        var failed = _host.Responses.Failed<PaginationResponse<YearlyEarningsListItemResponse>>(HttpStatusCode.InternalServerError);
+        var queue = new Queue<IApiResponse<PaginationResponse<YearlyEarningsListItemResponse>>>([loaded, failed]);
+        _host.SetupLists((_, _, _) => Task.FromResult(queue.Count > 1 ? queue.Dequeue() : queue.Peek()));
+        var cut = _host.Render("?year=2026");
+        await cut.WaitForAssertionAsync(() => cut.FindAll(RowButton).Count.ShouldBe(1));
+
+        // Act
+        _host.Time.Advance(TimeSpan.FromSeconds(60));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => _host.ListCalls.Count.ShouldBe(2));
+        cut.FindAll(RowButton).Count.ShouldBe(1);
+    }
 }

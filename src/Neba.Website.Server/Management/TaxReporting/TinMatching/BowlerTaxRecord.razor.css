@@ -1,0 +1,24 @@
+.tax-back { margin-bottom: 0.5rem; }
+.tax-record { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.125rem; align-items: start; }
+.tax-main { display: grid; gap: 1.125rem; }
+.tax-record ::deep h2 { margin: 0; font: 700 1.0625rem/1.2 var(--neba-font-display); }
+.tax-causes { margin: 0.5rem 0 0; padding-left: 1.25rem; list-style: disc; font-size: 0.875rem; }
+.tax-todo { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.tax-todo > div { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.75rem; align-items: center; }
+.tax-todo p { margin: 0; font-size: 0.875rem; color: var(--neba-text-muted); }
+.tax-history { margin: 0.5rem 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.tax-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--neba-border); }
+.tax-reason { width: 100%; overflow-wrap: anywhere; }
+.tax-facts dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5625rem 0.875rem; margin: 0.75rem 0 0; font-size: 0.875rem; }
+.tax-facts dt { color: var(--neba-text-muted); }
+.tax-facts dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+.tax-frames { display: inline-flex; vertical-align: middle; margin-right: 0.5rem; }
+.tax-frames i { width: 1.125rem; height: 1.125rem; border: 1.5px solid var(--neba-blue-700); margin-left: -1.5px; display: grid; place-items: center; font: 700 0.75rem/1 var(--neba-font-base); }
+
+@media (max-width: 1000px) {
+    .tax-record { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 767px) {
+    .tax-todo > div { grid-template-columns: minmax(0, 1fr); }
+}

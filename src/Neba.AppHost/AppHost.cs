@@ -201,6 +201,11 @@ if (builder.ExecutionContext.IsPublishMode)
         // The login that writes to the Software's database. Only api may read it.
         ("Legacy--WriteUsername", "legacyWriteUsername"),
         ("Legacy--WritePassword", "legacyWritePassword"),
+        // The website's TaxBandits keys, which send names and SSNs to the IRS check.
+        ("TaxBandits--ClientId", "taxBanditsClientId"),
+        ("TaxBandits--ClientSecret", "taxBanditsClientSecret"),
+        ("TaxBandits--UserToken", "taxBanditsUserToken"),
+        ("TaxBandits--ReferenceId", "taxBanditsReferenceId"),
     ];
 
     foreach (var (secretName, parameterName) in piiSecrets)
@@ -285,7 +290,9 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithRoleAssignments(piiVault, KeyVaultBuiltInRole.KeyVaultSecretsUser, KeyVaultBuiltInRole.KeyVaultCryptoServiceEncryptionUser)
         .WithEnvironment("Encryption__Keys__BowlerPii__KeyVaultKeyUri", bowlerPiiKey.GetOutput("keyUriWithVersion"))
         .WithEnvironment(
-            "Encryption__Keys__AuthenticatorSecrets__KeyVaultKeyUri", authenticatorKey.GetOutput("keyUriWithVersion"));
+            "Encryption__Keys__AuthenticatorSecrets__KeyVaultKeyUri", authenticatorKey.GetOutput("keyUriWithVersion"))
+        // Staging holds the sandbox keys, so only production calls the live host.
+        .WithEnvironment("TaxBandits__Environment", builder.Environment.IsProduction() ? "Live" : "Sandbox");
 
     // No Aspire.Hosting.Azure.Maps / Azure.Provisioning.Maps package exists, so the Maps
     // account is provisioned via a handwritten Bicep template. The website uses the subscription

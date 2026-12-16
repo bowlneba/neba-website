@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.TaxReporting;
+using Neba.Api.Contracts.TaxReporting.GetTaxProfileCounts;
 using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
 using Neba.TestFactory.Attributes;
@@ -33,6 +34,8 @@ public sealed class TaxEarningsWaitingWorkTests : IDisposable
         stopwatch.Setup(x => x.GetTimestamp()).Returns(0L);
         stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
 
+        SetupDiffers(_responses.Ok(TaxProfileCountsResponseFactory.Create(differsFromSoftwareCount: 2)));
+
         _source = new TaxEarningsWaitingWork(
             new ApiExecutor(stopwatch.Object, new StubNavigationManager(), NullLogger<ApiExecutor>.Instance),
             _api.Object);
@@ -57,6 +60,44 @@ public sealed class TaxEarningsWaitingWorkTests : IDisposable
     private void SetupCounts(IApiResponse<YearlyEarningsCountsResponse> response)
         => _api.Setup(x => x.GetYearlyEarningsCountsAsync(CurrentYear, It.IsAny<CancellationToken>())).ReturnsAsync(response);
 
+    private void SetupDiffers(IApiResponse<TaxProfileCountsResponse> response)
+        => _api.Setup(x => x.GetTaxProfileCountsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(response);
+
+    [Theory(DisplayName = "Home's second line should count the bowlers who differ from the Software, and link to them")]
+    [InlineData(1, "bowler differs from the Software", TestDisplayName = "One")]
+    [InlineData(4, "bowlers differ from the Software", TestDisplayName = "Several")]
+    public async Task GetAsync_ShouldReturnDiffersLine(int count, string text)
+    {
+        // Arrange
+        SetupYears(_responses.Ok(YearsWithCurrent2026()));
+        SetupCounts(_responses.Ok(YearlyEarningsCountsResponseFactory.Create(year: CurrentYear)));
+        SetupDiffers(_responses.Ok(TaxProfileCountsResponseFactory.Create(differsFromSoftwareCount: count)));
+
+        // Act
+        var result = await _source.GetAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var line = result.Value.ElementAt(1);
+        line.Count.ShouldBe(count);
+        line.Text.ShouldBe(text);
+        line.Href.ShouldBe("/management/tax/earnings?year=2026&filter=differs");
+    }
+
+    [Fact(DisplayName = "A failed difference count should be an error")]
+    public async Task GetAsync_ShouldReturnError_WhenDiffersCountFails()
+    {
+        // Arrange
+        SetupYears(_responses.Ok(YearsWithCurrent2026()));
+        SetupCounts(_responses.Ok(YearlyEarningsCountsResponseFactory.Create(year: CurrentYear)));
+        SetupDiffers(_responses.Failed<TaxProfileCountsResponse>(HttpStatusCode.InternalServerError));
+
+        // Act
+        var result = await _source.GetAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "Home should count the year the API marks current, not the newest listed")]
     public async Task GetAsync_ShouldCountCurrentYear_WhenAnotherYearIsNewest()
     {
@@ -70,14 +111,14 @@ public sealed class TaxEarningsWaitingWorkTests : IDisposable
         // Assert
         _source.Owner.ShouldBe(TaxEarningsModule.Module);
         result.IsError.ShouldBeFalse();
-        result.Value.ShouldHaveSingleItem().Count.ShouldBe(3);
+        result.Value.First().Count.ShouldBe(3);
     }
 
     [Theory(DisplayName = "Home's line should count the bowlers at or over the threshold with no SSN, in singular or plural")]
     [InlineData(1, "bowler at or over the 1099 threshold has no SSN on file", TestDisplayName = "One")]
     [InlineData(4, "bowlers at or over the 1099 threshold have no SSN on file", TestDisplayName = "Several")]
     [InlineData(0, "bowlers at or over the 1099 threshold have no SSN on file", TestDisplayName = "None, a line Home drops")]
-    public async Task GetAsync_ShouldReturnOneLine_WhenCountsLoad(int withoutSsn, string text)
+    public async Task GetAsync_ShouldReturnNoSsnLine_WhenCountsLoad(int withoutSsn, string text)
     {
         // Arrange
         SetupYears(_responses.Ok(YearsWithCurrent2026()));
@@ -88,7 +129,7 @@ public sealed class TaxEarningsWaitingWorkTests : IDisposable
 
         // Assert
         result.IsError.ShouldBeFalse();
-        var line = result.Value.ShouldHaveSingleItem();
+        var line = result.Value.First();
         line.Count.ShouldBe(withoutSsn);
         line.Text.ShouldBe(text);
     }
@@ -104,7 +145,7 @@ public sealed class TaxEarningsWaitingWorkTests : IDisposable
         var result = await _source.GetAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        result.Value.ShouldHaveSingleItem().Href.ShouldBe("/management/tax/earnings?year=2026&filter=atOrOverNoSsn");
+        result.Value.First().Href.ShouldBe("/management/tax/earnings?year=2026&filter=atOrOverNoSsn");
     }
 
     [Fact(DisplayName = "A failed year list should be an error, and the counts should never be asked")]

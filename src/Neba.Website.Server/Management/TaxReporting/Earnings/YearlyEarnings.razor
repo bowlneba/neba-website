@@ -1,6 +1,8 @@
 @page "/management/tax/earnings"
+@using Humanizer
 @using Microsoft.AspNetCore.Authorization
 @using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.TinMatching
 @attribute [Authorize(Policy = TaxEarningsModule.Policy)]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
@@ -54,9 +56,43 @@ else
     <TaxYearReadinessPanel Id="@ReadinessPanelId" IsOpen="@_readinessOpen" State="@_readinessState"
                            Readiness="@_readiness" OnRetry="LoadReadinessAsync" />
 
-    <YearlyEarningsTable Year="@_year.Value" Filter="@_filter" Summary="@_summary"
-                         ThresholdAmount="@ThresholdAmount" HasNoThreshold="@HasNoThreshold"
-                         Result="@_list" IsLoading="@_listLoading" LoadFailed="@_listFailed" Open="@_open"
-                         PageHref="@PageHref" OnFilterChanged="ChangeFilter" OnRetry="LoadListAsync"
-                         OnToggle="ToggleSourcesAsync" OnRetrySources="LoadSourcesAsync" />
+    @if (ThresholdAmount is { } threshold)
+    {
+        <TinCheckBar Count="@_counts?.TinCheckableCount" Threshold="@threshold" LoadFailed="@_countsFailed"
+                     Queued="@_queued" CanVerify="@_canVerify" IsBusy="@_isCheckingAll"
+                     OnCheckAll="AskCheckAllAsync" OnRetry="LoadCountsAsync" />
+    }
+
+    @if (_checkAllError is not null)
+    {
+        <p class="mgmt-note mgmt-note-bad" role="alert">@_checkAllError</p>
+    }
+
+    <nav class="tin-tabs" aria-label="Views">
+        <a href="@TaxEarningsModule.Href(_year)" aria-current="@(_isDiffersView ? null : "page")">Earnings</a>
+        <a href="@TaxEarningsModule.Href(_year, TaxEarningsModule.DiffersView)" aria-current="@(_isDiffersView ? "page" : null)">
+            @(_differsCount is { } differs ? "Differs from the Software (" + TaxEarningsDisplay.Number(differs) + ")" : "Differs from the Software")
+        </a>
+    </nav>
+
+    @if (_isDiffersView)
+    {
+        <TinDifferencesTable Rows="@_differences" LoadFailed="@_differencesFailed" OnRetry="LoadDifferencesAsync" />
+    }
+    else
+    {
+        <YearlyEarningsTable Year="@_year.Value" Filter="@_filter" TinStatus="@_tinStatus" Summary="@_summary"
+                             ThresholdAmount="@ThresholdAmount" HasNoThreshold="@HasNoThreshold"
+                             Result="@_list" IsLoading="@_listLoading" LoadFailed="@_listFailed" Open="@_open"
+                             PageHref="@PageHref" OnFilterChanged="ChangeFilter" OnTinStatusChanged="ChangeTinStatus"
+                             OnRetry="LoadListAsync" OnToggle="ToggleSourcesAsync" OnRetrySources="LoadSourcesAsync">
+            <Search><TinBowlerSearch /></Search>
+        </YearlyEarningsTable>
+    }
 }
+
+<ConfirmActionModal IsOpen="@(_confirmingYear is not null)" Title="Check unverified bowlers over the threshold?"
+                    Message="@CheckAllMessage"
+                    ConfirmLabel="@("Check " + "bowler".ToQuantity(_counts?.TinCheckableCount ?? 0, "N0", DisplayCulture.English))"
+                    BusyLabel="Starting..." ConfirmButtonClass="neba-btn-primary" IsBusy="@_isCheckingAll"
+                    OnConfirm="ConfirmCheckAllAsync" OnCancel="@(() => _confirmingYear = null)" />

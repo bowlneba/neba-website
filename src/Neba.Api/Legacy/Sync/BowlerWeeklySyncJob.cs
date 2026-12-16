@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Dapper;
@@ -9,28 +10,38 @@ using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Legacy.Bowlers;
 
 using ZiggyCreatures.Caching.Fusion;
 
 namespace Neba.Api.Legacy.Sync;
 
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Constructor parameters are injected services.")]
 internal sealed class BowlerWeeklySyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
     IFusionCache cache,
     IManualInterventionNotifier manualInterventionNotifier,
-    ILogger<BowlerWeeklySyncJob> logger)
+    ILogger<BowlerWeeklySyncJob> logger,
+    TinProfiles tinProfiles,
+    TinDifferenceAlerts differenceAlerts,
+    TimeProvider clock)
 {
     // One save per chunk, not one per run: Audit.EntityFramework writes every changed entry into one
     // audit property, and Azure Table Storage caps a property at 64 KB (see SyncSquadScores.cs).
     private const int SaveBatchSize = 50;
 
+    // SQL Server takes at most 2,100 parameters in one command.
+    private const int OwnedReadSize = 500;
+
     public async Task SyncAsync(DateTime since, CancellationToken ct)
     {
         using var _ = LegacyActor.EnterActorScope();
 
-        var rows = await ReadRowsAsync(since);
+        var rows = await ReadRowsAsync(since, ct);
 
         var created = 0;
         var updated = 0;
@@ -81,11 +92,14 @@ internal sealed class BowlerWeeklySyncJob(
         {
             await manualInterventionNotifier.NotifyAsync(BuildAlert(failedLegacyIds, contactIssues), ct);
         }
+
+        await differenceAlerts.SendOwedAsync(ct);
     }
 
     // Deceased rows are read every run, because the Software's Deceased() changes no timestamp. One the window
-    // does not cover is read for its mark alone, so its older values never replace the website's.
-    private async Task<List<PendingRow>> ReadRowsAsync(DateTime since)
+    // does not cover is read for its mark alone, so its older values never replace the website's. A bowler whose name
+    // the website owns is read too, to compare only.
+    private async Task<List<PendingRow>> ReadRowsAsync(DateTime since, CancellationToken ct)
     {
         // The two filters never overlap. The second scans the table; a few thousand rows once a week is fine.
         const string changedSql = $"""
@@ -112,8 +126,29 @@ internal sealed class BowlerWeeklySyncJob(
         var deceased = await legacyConnection.QueryAsync<LegacyBowlerRow>(unchangedDeceasedSql, new { Since = since });
 #pragma warning restore DAP005
 
+        var read = changed.Concat(deceased).Select(row => row.Id).ToHashSet();
+        var ownedIds = (await db.ListNameHeldLegacyIdsAsync(ct)).Where(id => !read.Contains(id)).ToList();
+        List<LegacyBowlerRow> owned = [];
+        const string ownedSql = $"""
+            SELECT
+                {LegacyBowlerRow.SelectColumns}
+            FROM
+                Bowlers
+            WHERE
+                Id IN @Ids
+            """;
+
+        foreach (var ids in ownedIds.Chunk(OwnedReadSize))
+        {
+#pragma warning disable DAP005
+            owned.AddRange(await legacyConnection.QueryAsync<LegacyBowlerRow>(
+                new CommandDefinition(ownedSql, new { Ids = ids }, cancellationToken: ct)));
+#pragma warning restore DAP005
+        }
+
         return [.. changed.Select(row => new PendingRow(row, MarkOnly: false))
             .Concat(deceased.Select(row => new PendingRow(row, MarkOnly: true)))
+            .Concat(owned.Select(row => new PendingRow(row, MarkOnly: false, CompareOnly: true)))
             .OrderBy(pending => pending.Row.Id)];
     }
 
@@ -228,12 +263,23 @@ internal sealed class BowlerWeeklySyncJob(
             .Where(bowler => legacyIds.Contains(bowler.LegacyId))
             .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, ct);
 
+        var profiles = await db.FindTaxProfilesAsync([.. existingByLegacyId.Values.Select(bowler => bowler.Id)], ct);
+        var now = clock.GetUtcNow();
         List<Applied> applied = [with(chunk.Length)];
 
         foreach (var pending in chunk)
         {
             var existing = existingByLegacyId.GetValueOrDefault(pending.Row.Id);
-            applied.Add(Apply(await RefreshAsync(pending, existing, ct), existing));
+            var profile = existing is null ? null : profiles.GetValueOrDefault(existing.Id);
+            var result = Apply(await RefreshAsync(pending, existing, ct), existing, profile, now);
+
+            if (result.Outcome != Outcome.Failed && profile is not null
+                && await tinProfiles.ResetIfChangedAsync(profile, existing!.Name, ct))
+            {
+                result = Updated(existing, pending.Row, result.Problems);
+            }
+
+            applied.Add(result);
         }
 
         return applied;
@@ -243,7 +289,7 @@ internal sealed class BowlerWeeklySyncJob(
     // address came back. Read that row again: only the Software's present value says whether it did.
     private async Task<PendingRow> RefreshAsync(PendingRow pending, Bowler? existing, CancellationToken ct)
     {
-        if (pending.MarkOnly || existing is null || !LegacyBowlerMapping.ShowsReplacedAddress(existing, pending.Row))
+        if (pending.MarkOnly || pending.CompareOnly || existing is null || !LegacyBowlerMapping.ShowsReplacedAddress(existing, pending.Row))
         {
             return pending;
         }
@@ -266,7 +312,7 @@ internal sealed class BowlerWeeklySyncJob(
         return current is null ? pending : pending with { Row = current };
     }
 
-    private Applied Apply(PendingRow pending, Bowler? existing)
+    private Applied Apply(PendingRow pending, Bowler? existing, BowlerTaxProfile? profile, DateTimeOffset now)
     {
         var row = pending.Row;
 
@@ -284,14 +330,17 @@ internal sealed class BowlerWeeklySyncJob(
             return new Applied(row, Outcome.Created, created.Value.ContactProblems);
         }
 
-        if (pending.MarkOnly)
+        if (pending.MarkOnly || pending.CompareOnly)
         {
-            return existing.ApplyLegacyDeceasedMark(row)
+            var marked = pending.MarkOnly && existing.ApplyLegacyDeceasedMark(row);
+            var compared = profile?.CompareNameWithSoftware(existing.Name, row, now) == true;
+
+            return marked || compared
                 ? Updated(existing, row, [])
                 : new Applied(row, Outcome.Unchanged, []);
         }
 
-        var applied = existing.ApplyLegacyUpdate(row, logger);
+        var applied = existing.ApplyLegacyUpdate(row, profile, now, logger);
 
         if (applied.IsError)
         {
@@ -315,7 +364,8 @@ internal sealed class BowlerWeeklySyncJob(
     }
 
     // MarkOnly: read only because it is deceased. A bowler the website lacks is still created in full.
-    private sealed record PendingRow(LegacyBowlerRow Row, bool MarkOnly);
+    // CompareOnly: read only because the website owns the name, so nothing is copied.
+    private sealed record PendingRow(LegacyBowlerRow Row, bool MarkOnly, bool CompareOnly = false);
 
     private sealed record Applied(LegacyBowlerRow Row, Outcome Outcome, IReadOnlyList<LegacyContactProblem> Problems);
 

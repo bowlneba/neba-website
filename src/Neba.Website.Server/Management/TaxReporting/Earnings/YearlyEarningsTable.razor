@@ -2,6 +2,7 @@
 @using Neba.Api.Contracts.TaxReporting
 @using Neba.Api.Contracts.TaxReporting.GetTaxYear
 @using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings
+@using Neba.Website.Server.Management.TaxReporting.TinMatching
 
 <section class="mgmt-sheet" aria-label="Earnings">
     <div class="earn-toolbar">
@@ -11,6 +12,15 @@
             <option value="@YearlyEarningsFilterValues.AtOrOverNoSsn">@TaxEarningsDisplay.FilterLabel(YearlyEarningsFilterValues.AtOrOverNoSsn, Summary)</option>
             <option value="@YearlyEarningsFilterValues.LeftOut">@TaxEarningsDisplay.FilterLabel(YearlyEarningsFilterValues.LeftOut, Summary)</option>
         </select>
+        <select class="neba-select earn-filter" aria-label="TIN status"
+                @bind:get="@(TinStatus ?? string.Empty)" @bind:set="ChangeTinStatusAsync">
+            <option value="">Any TIN status</option>
+            @foreach (var status in TinStatusValues.All)
+            {
+                <option value="@status">@TinMatchingDisplay.StatusLabel(status)</option>
+            }
+        </select>
+        @Search
         <p class="earn-sorted mgmt-muted">@SortedText</p>
     </div>
 
@@ -27,7 +37,9 @@
                 }
                 else if (Result is { Items.Count: 0 })
                 {
-                    <div class="mgmt-state earn-empty"><p><b>@TaxEarningsDisplay.EmptyText(Filter, Year, HasNoThreshold)</b></p></div>
+                    <div class="mgmt-state earn-empty">
+                        <p><b>@(TinStatus is null ? TaxEarningsDisplay.EmptyText(Filter, Year, HasNoThreshold) : "No bowler matches this filter.")</b></p>
+                    </div>
                 }
                 else if (Result is not null)
                 {
@@ -37,7 +49,7 @@
                                 <tr>
                                     <th scope="col">Bowler</th>
                                     <th scope="col" class="earn-num">Total</th>
-                                    <th scope="col">SSN on file</th>
+                                    <th scope="col">TIN</th>
                                     <th scope="col">Threshold</th>
                                     <th scope="col" class="earn-num">Tournament prize money</th>
                                     <th scope="col" class="earn-num">Series payouts</th>
@@ -57,27 +69,38 @@
 
                                     <tr @key="item.BowlerId" class="@RowClass(item, sources is not null)">
                                         <td>
-                                            <button type="button" class="earn-who" aria-expanded="@(sources is not null ? "true" : "false")"
-                                                    aria-controls="@detailId" @onclick="() => OnToggle.InvokeAsync(item.BowlerId)">
-                                                <span class="material-symbols-outlined" aria-hidden="true">@(sources is not null ? "expand_less" : "expand_more")</span>
+                                            <div class="earn-name">
+                                                <button type="button" class="earn-toggle" aria-label="@("Show what " + item.BowlerName + " was paid")"
+                                                        aria-expanded="@(sources is not null ? "true" : "false")"
+                                                        aria-controls="@detailId" @onclick="() => OnToggle.InvokeAsync(item.BowlerId)">
+                                                    <span class="material-symbols-outlined" aria-hidden="true">@(sources is not null ? "expand_less" : "expand_more")</span>
+                                                </button>
                                                 <span class="earn-who-text">
-                                                    @item.BowlerName
+                                                    <a class="earn-who" href="@TaxEarningsModule.TaxRecordHref(item.BowlerId)">@item.BowlerName</a>
                                                     @foreach (var reason in item.LeftOutReasons)
                                                     {
                                                         <span class="earn-out">@TaxEarningsDisplay.LeftOutLabel(reason)</span>
                                                     }
+                                                    @if (item.DiffersFromSoftware)
+                                                    {
+                                                        <span class="earn-differs">Differs from the Software</span>
+                                                    }
                                                 </span>
-                                            </button>
+                                            </div>
                                         </td>
                                         <td class="earn-num"><b>@TaxEarningsDisplay.Money(item.Total)</b></td>
                                         <td>
-                                            @if (item.HasSsnOnFile)
+                                            @if (!item.HasSsnOnFile)
+                                            {
+                                                <TinStatusPill Status="@TinStatusValues.NoSsn" />
+                                            }
+                                            else if (item.TinStatus is null)
                                             {
                                                 <text>Yes</text>
                                             }
                                             else
                                             {
-                                                <span class="earn-no-ssn">No</span>
+                                                <TinStatusPill Status="@item.TinStatus" />
                                             }
                                         </td>
                                         <td>
@@ -168,6 +191,17 @@
     [Parameter, EditorRequired]
     public IReadOnlyDictionary<string, OpenBowlerSources> Open { get; set; } = new Dictionary<string, OpenBowlerSources>();
 
+    /// <summary>The TIN status the list is narrowed to, or null.</summary>
+    [Parameter, EditorRequired]
+    public string? TinStatus { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnTinStatusChanged { get; set; }
+
+    /// <summary>The bowler search, shown in the toolbar.</summary>
+    [Parameter]
+    public RenderFragment? Search { get; set; }
+
     [Parameter, EditorRequired]
     public Func<int, string> PageHref { get; set; } = default!;
 
@@ -208,6 +242,8 @@
     }
 
     private Task ChangeFilterAsync(string filter) => OnFilterChanged.InvokeAsync(filter);
+
+    private Task ChangeTinStatusAsync(string status) => OnTinStatusChanged.InvokeAsync(status);
 
     private sealed record EarningsRow(YearlyEarningsListItemResponse Item, bool LineBefore);
 }

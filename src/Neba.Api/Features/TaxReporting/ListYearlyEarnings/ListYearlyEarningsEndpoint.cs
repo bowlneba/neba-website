@@ -43,6 +43,7 @@ internal sealed class ListYearlyEarningsEndpoint(
             {
                 Year = req.Year,
                 Filter = YearlyEarningsFilter.FromName(req.Filter),
+                TinStatus = req.TinStatus,
                 Page = req.Page,
                 PageSize = req.PageSize
             }, ct);
@@ -53,13 +54,15 @@ internal sealed class ListYearlyEarningsEndpoint(
             Items = [.. result.Items.Select(item => new YearlyEarningsListItemResponse
             {
                 BowlerId = item.BowlerId.Value.ToString(),
-                BowlerName = item.Name.ToListName(),
+                BowlerName = item.Name.ToLegalName(),
                 Total = item.Total,
                 TournamentPrizeMoney = item.TournamentPrizeMoney,
                 SeriesPayouts = item.SeriesPayouts,
                 IsAtOrOverThreshold = item.IsAtOrOverThreshold,
                 HasSsnOnFile = item.HasSsnOnFile,
-                LeftOutReasons = item.LeftOutReasons
+                LeftOutReasons = item.LeftOutReasons,
+                TinStatus = item.TinStatus,
+                DiffersFromSoftware = item.DiffersFromSoftware
             })],
             TotalItems = result.TotalItems,
             PageNumber = req.Page,

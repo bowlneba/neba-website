@@ -9,16 +9,19 @@ internal static class YearlyEarningsCountsDtoFactory
     public const int ValidAtOrOverCount = 18;
     public const int ValidAtOrOverWithoutSsnCount = 4;
     public const int ValidLeftOutCount = 2;
+    public const int ValidTinCheckableCount = 12;
 
     public static YearlyEarningsCountsDto Create(
-        int? year = null, int? earnerCount = null, int? atOrOverCount = null, int? atOrOverWithoutSsnCount = null, int? leftOutCount = null)
+        int? year = null, int? earnerCount = null, int? atOrOverCount = null, int? atOrOverWithoutSsnCount = null, int? leftOutCount = null,
+        int? tinCheckableCount = null)
         => new()
         {
             Year = year ?? ValidYear,
             EarnerCount = earnerCount ?? ValidEarnerCount,
             AtOrOverCount = atOrOverCount ?? ValidAtOrOverCount,
             AtOrOverWithoutSsnCount = atOrOverWithoutSsnCount ?? ValidAtOrOverWithoutSsnCount,
-            LeftOutCount = leftOutCount ?? ValidLeftOutCount
+            LeftOutCount = leftOutCount ?? ValidLeftOutCount,
+            TinCheckableCount = tinCheckableCount ?? ValidTinCheckableCount
         };
 
     // Correlation: withoutSsn <= atOrOver <= earners - leftOut; consecutive years.

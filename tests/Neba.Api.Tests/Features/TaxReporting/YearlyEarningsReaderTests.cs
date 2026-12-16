@@ -59,6 +59,54 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
         return bowlers.ToDictionary(pair => pair.Key, pair => pair.Value.Id);
     }
 
+    [Fact(DisplayName = "The prize source should list bowlers at or over the threshold and not left out")]
+    public async Task ListReportableAsync_ShouldReturnAtOrOver()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var ids = await SeedFourBowlersAsync(ct);
+        await using var db = fixture.CreateDbContext();
+        var source = new PrizeAmountSource(new YearlyEarningsReader(db, new SsnOnFile(db)));
+
+        // Act
+        var amounts = await source.ListReportableAsync(2026, ct);
+
+        // Assert
+        amounts.Select(amount => (amount.BowlerId, amount.Amount, amount.HasSsnOnFile)).ShouldBe(
+            [(ids["A"], 2_500m, true), (ids["B"], 2_000m, false)], ignoreOrder: true);
+    }
+
+    [Theory(DisplayName = "ListAsync should return the rows whose TIN label is the one asked for")]
+    [InlineData("noSsn", "B,C", TestDisplayName = "No SSN")]
+    [InlineData("unverified", "D", TestDisplayName = "Unverified")]
+    [InlineData("failed", "A", TestDisplayName = "Failed")]
+    [InlineData("verified", "", TestDisplayName = "Verified")]
+    public async Task ListAsync_ShouldFilterByTinStatus(string tinStatus, string expectedLabels)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var ids = await SeedFourBowlersAsync(ct);
+        await using (var seed = fixture.CreateDbContext())
+        {
+            seed.BowlerTaxProfiles.Add(BowlerTaxProfileFactory.CreateFailed(ids["A"]));
+            await seed.SaveChangesAsync(ct);
+        }
+
+        await using var db = fixture.CreateDbContext();
+        var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
+
+        // Act
+        ArgumentNullException.ThrowIfNull(expectedLabels);
+        var page = await reader.ListAsync(
+            2026, await reader.ReadThresholdAsync(2026, ct), YearlyEarningsFilter.All, tinStatus,
+            new PageQuery { Page = 1, PageSize = 10 }, ct);
+
+        // Assert
+        var expected = expectedLabels.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(label => ids[label]).ToList();
+        page.Items.Select(row => row.BowlerId).ShouldBe(expected);
+        page.TotalItems.ShouldBe(expected.Count);
+    }
+
     [Theory(DisplayName = "ListAsync should return the bowlers each filter selects, highest total first")]
     [InlineData("all", "D,A,B,C", TestDisplayName = "All with earnings includes the left-out bowler")]
     [InlineData("atOrOver", "A,B", TestDisplayName = "At or over: exactly the threshold counts; left out excluded")]
@@ -70,14 +118,14 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
         ArgumentNullException.ThrowIfNull(expectedLabels);
         var ct = TestContext.Current.CancellationToken;
         var ids = await SeedFourBowlersAsync(ct);
-        var threshold = ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
+        var threshold = TaxReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
         var filter = YearlyEarningsFilter.FromName(filterName);
         await using var db = fixture.CreateDbContext();
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
 
         // Act
         var page = await reader.ListAsync(
-            Year, threshold, filter, new PageQuery { Page = 1, PageSize = 25 }, ct);
+            Year, threshold, filter, null, new PageQuery { Page = 1, PageSize = 25 }, ct);
 
         // Assert
         var expected = expectedLabels.Split(',').Select(label => ids[label]).ToList();
@@ -91,14 +139,14 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await SeedFourBowlersAsync(ct);
-        var threshold = ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
+        var threshold = TaxReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m);
         var capture = new SqlCaptureInterceptor();
         await using var db = fixture.CreateDbContext(capture);
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
 
         // Act
         var page = await reader.ListAsync(
-            Year, threshold, YearlyEarningsFilter.All, new PageQuery { Page = 1, PageSize = 2 }, ct);
+            Year, threshold, YearlyEarningsFilter.All, null, new PageQuery { Page = 1, PageSize = 2 }, ct);
 
         // Assert
         page.Items.Count.ShouldBe(2);
@@ -120,7 +168,7 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
         var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
 
         // Act
-        var summary = await reader.SummarizeAsync(Year, ReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m), ct);
+        var summary = await reader.SummarizeAsync(Year, TaxReportingThresholdFactory.Create(taxYear: Year, amount: 2_000m), ct);
 
         // Assert
         summary.EarnerCount.ShouldBe(4);

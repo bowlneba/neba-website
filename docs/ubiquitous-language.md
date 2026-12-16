@@ -821,15 +821,15 @@ Suffix is not free-text. If a value outside this set is required in the future, 
 
 - **At most one per Bowler**, and no two Bowlers share one
 - **Nine digits**: dashes and spaces are dropped before it is stored
-- **Source**: imported from the organization management software. A blank value there never removes the website's
-- **Never shown**: no page or endpoint returns it, its last four digits, its ciphertext or its hash. The only answer given is a yes/no [SSN on File](#ssn-on-file), to staff with `Tax.ViewReadiness`
+- **Source**: imported from the organization management software. A blank value there never removes the website's. A differing value is not copied once the website is the [Name Owner](#name-owner)
+- **Never shown**: no page or endpoint returns it, its last four digits, its ciphertext or its hash. The only answers given are [SSN on File](#ssn-on-file) and the [TIN Status](#tin-status), to staff with `Tax.ViewReadiness`
 - **Audited**: each write records who made it and whether it added or replaced, never the value
 
 **In Code**:
 
 - Namespace: `Neba.Api.Features.Bowlers.Domain`
 - Type: `BowlerSsn` (table `bowler_ssns`, keyed by `BowlerId`, no navigation from `Bowler`)
-- Read and written only through `BowlerSsnStore`, with one exception: `SsnOnFile` reads which bowlers have a row (ids only)
+- Written only through `BowlerSsnStore`. Two other readers: `SsnOnFile` (ids only) and `TinSsnReader` (hash and ciphertext, for a TIN check)
 
 ---
 
@@ -2907,7 +2907,7 @@ Not the Vincent Hall Memorial Series (formerly the Paul Forry Memorial Cup). Cup
 
 ## Tax Reporting
 
-The 1099 earnings view for staff: what each bowler was paid in a calendar year, who is over the reporting threshold, and whether the year is ready to file. Read-only. It reads the website's own tables, never the management software.
+The 1099 earnings view for staff: what each bowler was paid in a calendar year, who is over the reporting threshold, whether the year is ready to file, and whether each bowler's name and SSN are verified. It reads the website's own tables, never the management software.
 
 ### Tax Year
 
@@ -2931,7 +2931,7 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 - Seeded by migration: 2025 is $600, 2026 is $2,000. No screen or endpoint edits it; a later year gets a row in a new migration once the IRS sets it
 - A year with no row shows "No threshold set for this year", counts every bowler as under it, and is not ready
 
-**In Code**: `ReportingThreshold` (table `reporting_thresholds`, keyed by the year), `ReportingThreshold.IsMetBy`
+**In Code**: `TaxReportingThreshold` (table `tax_reporting_thresholds`, keyed by the year), `TaxReportingThreshold.IsMetBy`
 
 ---
 
@@ -2957,7 +2957,7 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 
 **Rules**: [Left Out](#left-out) bowlers are never counted. "At or over, no SSN" narrows to those with no [SSN on File](#ssn-on-file).
 
-**In Code**: `ReportingThreshold.IsMetBy`; filters `atOrOver` and `atOrOverNoSsn` (`YearlyEarningsFilter`)
+**In Code**: `TaxReportingThreshold.IsMetBy`; filters `atOrOver` and `atOrOverNoSsn` (`YearlyEarningsFilter`)
 
 ---
 
@@ -2994,7 +2994,7 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 
 ### Readiness Check
 
-**Definition**: One reason a year is not ready, or one thing to review. Checks come in seven kinds: no threshold; a tournament not finished; a finished tournament whose results are not recorded; a Series with no usable Placement Round; a Series payout not settled; a Placement Round that is Official but [Stale](#stale) (the only warning); and skipped result rows.
+**Definition**: One reason a year is not ready, or one thing to review. Checks come in eight kinds: no threshold; a tournament not finished; a finished tournament whose results are not recorded; a Series with no usable Placement Round; a Series payout not settled; a Placement Round that is Official but [Stale](#stale) (a warning); skipped result rows; and bowlers who need a form and are not verified (a warning).
 
 **Rules**: The message is fixed for each kind and holds no name or amount. The subject (a tournament or a Series) and the details carry the names. Checks are sorted by kind.
 
@@ -3029,6 +3029,87 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 **Rules**: A Series with no Placement Round, or whose Placement tournament was Cancelled, has no known payout date. It is placed in the year of its Finale date, else its latest stage's end date, and fails a [Readiness Check](#readiness-check) there, whether or not it has payouts.
 
 **In Code**: `SeriesPayoutDating`, `SeriesPayoutSettlement.PayoutDate`
+
+---
+
+### TIN Matching
+
+**Definition**: The check that a [Bowler](#bowler)'s legal name and [Bowler SSN](#bowler-ssn) belong together in IRS records. TaxBandits sends it. TIN is the IRS word for the number.
+
+**In Code**: `ITinMatcher`, `TinCheckSubmitter`; `POST /tax-profiles/{bowlerId}/tin-checks`, `POST /tax-years/{year}/tin-checks`
+
+---
+
+### TIN Status
+
+**Definition**: Where a bowler's name and SSN stand: **Unverified**, **Pending**, **Verified** (the IRS matched them), **Manually verified** (staff checked them) or **Failed**. **No SSN** is shown when none is on file.
+
+**Rules**:
+
+- A new name or SSN makes the status Unverified. A change of case alone does not
+- A match or a manual verification makes the website the [Name Owner](#name-owner)
+
+**In Code**: `TinStatus`, `BowlerTaxProfile` (table `bowler_tax_profiles`); a bowler with no profile is Unverified
+
+---
+
+### TIN Try
+
+**Definition**: One of the three checks an SSN may fail. After the third, one more is allowed 96 hours later.
+
+**Rules**: A match gives the try back, as does a request TaxBandits canceled or never received. A returned try also returns the status: a failed pair stays Failed. Only a new SSN gives new tries; a new name does not.
+
+**In Code**: `BowlerTaxProfile.MaxTries`, `RetryWait`, `TriesLeft`
+
+---
+
+### Name Owner
+
+**Definition**: Which system's legal name and SSN stand: the **Software**, the **Website**, or the website for the **name only**.
+
+**Rules**:
+
+- While the website owns them, the sync from the Software does not copy them
+- A staff edit to a legal name the Software owns moves the name, not the SSN, to the website. SSN fixes in the Software still come over until the bowler is verified
+- A match or a manual verification moves both to the website
+- A nickname change moves neither. A nickname typed in quotes in the Software still comes over
+- Staff can return a bowler to the Software; the next sync copies its values again, and used tries still count
+
+**In Code**: `NameOwner` (`Software`, `Website`, `WebsiteName`), `BowlerTaxProfile.ChangeName`, `BowlerTaxProfile.ReturnToSoftware`
+
+---
+
+### Tax History
+
+**Definition**: Who took an action on a bowler's tax record, when and why. Kept for good.
+
+**Rules**:
+
+- Four actions are recorded: **Manually verified**, **Legal name changed**, **Nickname changed** and **Returned to the Software**. A check sent to TaxBandits is not one
+- A reason is required, of up to 500 characters
+- Entries are added and never changed or removed
+
+**In Code**: `BowlerTaxHistoryEntry` (child of `BowlerTaxProfile`), `TaxProfileAction`
+
+---
+
+### TIN Fingerprint
+
+**Definition**: Two one-way hashes that say which legal name and SSN a status belongs to, and which SSN the tries belong to. It lets the website see a change without reading the SSN.
+
+**Rules**: Case, outer spaces and the nickname do not count.
+
+**In Code**: `TinFingerprint`, `TinPairHash`
+
+---
+
+### Software Difference
+
+**Definition**: A name field or the SSN that differs in the Software for a bowler the website owns. The field is recorded, never the value.
+
+**Rules**: It goes away when the Software matches again, or the bowler is returned to the Software.
+
+**In Code**: `BowlerTaxDifference` (table `bowler_tax_differences`), `OwnedField`
 
 ---
 

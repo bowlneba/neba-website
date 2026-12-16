@@ -8,6 +8,7 @@ using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.TaxReporting;
 using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.TaxReporting;
@@ -42,7 +43,7 @@ public sealed class TaxYearReadinessReaderTests(AppDbContextFixture fixture)
     private async Task<TaxYearReadiness> ReadAsync(int year)
     {
         await using var db = fixture.CreateDbContext();
-        return await new TaxYearReadinessReader(db).ReadAsync(year, TestContext.Current.CancellationToken);
+        return await new TaxYearReadinessReader(db, [new PrizeAmountSource(new YearlyEarningsReader(db, new SsnOnFile(db)))]).ReadAsync(year, TestContext.Current.CancellationToken);
     }
 
     private Tournament TournamentEndingOn(string name, DateOnly endDate, TournamentStatus status, DateTimeOffset? recordedAt = null)
@@ -146,7 +147,7 @@ public sealed class TaxYearReadinessReaderTests(AppDbContextFixture fixture)
         // Assert
         var details = readiness.Checks.ShouldHaveSingleItem().Details.OrderBy(detail => detail.LegacyBowlerId).ToList();
         details[0].BowlerId.ShouldBe(bowler.Id);
-        details[0].BowlerName.ShouldBe(bowler.Name.ToListName());
+        details[0].BowlerName.ShouldBe(bowler.Name.ToLegalName());
         details[1].BowlerId.ShouldBeNull();
         details[1].BowlerName.ShouldBeNull();
     }
@@ -226,5 +227,39 @@ public sealed class TaxYearReadinessReaderTests(AppDbContextFixture fixture)
 
         // Assert
         checks.ShouldBe(isStale ? [(ReadinessCheckKind.SeriesPlacementStale, PayoutStep.Placement)] : []);
+    }
+
+    [Fact(DisplayName = "ReadAsync should warn about each bowler at or over the threshold who is not verified")]
+    public async Task ReadAsync_ShouldListUnverifiedBowlers()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var us = AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates);
+        string[] labels = ["Verified", "Manual", "Pending", "Failed", "None", "Under"];
+        var bowlers = labels.ToDictionary(label => label, label => BowlerFactory.Create(name: NameFactory.Create("Pat", label), address: us));
+        var tournament = TournamentFactory.Create(
+            startDate: new DateOnly(2026, 6, 7), endDate: new DateOnly(2026, 6, 7), seasonId: _season.Id,
+            status: TournamentStatus.Completed, results: [.. labels.Select((label, index) => TournamentResultFactory.Create(
+                bowlerId: bowlers[label].Id, place: index + 1, prizeMoney: label == "Under" ? 1m : 5_000m))],
+            resultsRecordedAt: new DateTimeOffset(2026, 6, 8, 0, 0, 0, TimeSpan.Zero));
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.Bowlers.AddRange(bowlers.Values);
+            db.Tournaments.Add(tournament);
+            db.BowlerTaxProfiles.AddRange(
+                BowlerTaxProfileFactory.CreateWebsiteOwned(bowlers["Verified"].Id, requestId: Guid.CreateVersion7()),
+                BowlerTaxProfileFactory.CreateManuallyVerified(bowlers["Manual"].Id, requestId: Guid.CreateVersion7()),
+                BowlerTaxProfileFactory.CreatePending(bowlers["Pending"].Id, requestId: Guid.CreateVersion7()),
+                BowlerTaxProfileFactory.CreateFailed(bowlers["Failed"].Id, requestId: Guid.CreateVersion7()));
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Act
+        var readiness = await ReadAsync(Year);
+
+        // Assert
+        readiness.Checks.Single(check => check.Kind == ReadinessCheckKind.TinNotVerified)
+            .Details.Select(detail => detail.BowlerName)
+            .ShouldBe(["Pat Failed", "Pat None", "Pat Pending"]);
     }
 }

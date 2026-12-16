@@ -288,6 +288,21 @@ public sealed class Bowler
         }
     }
 
+    /// <summary>Replaces the name, nickname included. False when nothing changed.</summary>
+    internal bool ChangeName(Name name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        if (name == Name)
+        {
+            return false;
+        }
+
+        Name = name;
+
+        return true;
+    }
+
     private readonly List<BowlerSeasonStats> _seasonStats = [];
     internal IReadOnlyCollection<BowlerSeasonStats> SeasonStats
         => _seasonStats.AsReadOnly();

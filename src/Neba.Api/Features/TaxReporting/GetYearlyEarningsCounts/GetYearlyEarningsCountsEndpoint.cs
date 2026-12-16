@@ -46,7 +46,8 @@ internal sealed class GetYearlyEarningsCountsEndpoint(
             EarnerCount = dto.EarnerCount,
             AtOrOverCount = dto.AtOrOverCount,
             AtOrOverWithoutSsnCount = dto.AtOrOverWithoutSsnCount,
-            LeftOutCount = dto.LeftOutCount
+            LeftOutCount = dto.LeftOutCount,
+            TinCheckableCount = dto.TinCheckableCount
         }, ct);
     }
 }

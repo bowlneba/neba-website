@@ -11,4 +11,6 @@ internal sealed record YearlyEarningsCountsDto
     public required int AtOrOverWithoutSsnCount { get; init; }
 
     public required int LeftOutCount { get; init; }
+
+    public required int TinCheckableCount { get; init; }
 }

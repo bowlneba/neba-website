@@ -168,7 +168,16 @@ internal static class ApiServicesConfiguration
             });
             services.RegisterApiEndpoint<IMembershipsApi>();
             services.RegisterApiEndpoint<ISeriesApi>();
-            services.RegisterApiEndpoint<ITaxReportingApi>();
+            services.RegisterApiEndpoint<ITaxReportingApi>(resilience: options =>
+            {
+                // A TIN check hands the request to TaxBandits before it answers.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(45);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(50);
+                // Circuit breaker sampling duration must be at least double the attempt timeout.
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(90);
+                // A resend of a TIN check can spend a second try.
+                DisableUnsafeRetries(options);
+            });
             services.RegisterApiEndpoint<ISecurityApi>(resilience: options =>
             {
                 // Turning two-factor sign-in on or off and making new codes call Key Vault and send email before they

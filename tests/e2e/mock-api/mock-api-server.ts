@@ -11,7 +11,7 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { handleAddressRequest, resolveAddressGetRoute } from './mock-addresses';
 import { resolveMembershipGetRoute } from './mock-memberships';
 import { E2E_PROJECT_NAMES } from './mock-projects';
-import { handleTaxReportingRequest, resolveTaxReportingGetRoute } from './mock-tax-reporting';
+import { handleTaxReportingRequest, mockTaxEarnerName, resolveTaxReportingGetRoute } from './mock-tax-reporting';
 import { handleTwoFactorRequest, mockStaffTwoFactorEnabled } from './mock-two-factor';
 
 export { E2E_PROJECT_NAMES };
@@ -19,6 +19,8 @@ export * from './mock-addresses';
 export * from './mock-memberships';
 export * from './mock-tax-reporting';
 export * from './mock-two-factor';
+import { handleTinRequest, MOCK_TIN_UNLISTED_ID } from './mock-tin-matching';
+export * from './mock-tin-matching';
 
 const MOCK_TOURNAMENT_RULES_HTML = `
 <h1>NEBA Tournament Rules</h1>
@@ -72,10 +74,11 @@ function mockJwt({
   roles,
   exp = 4102444800,
   two_factor_at,
-}: { sub?: string; amr?: string[]; roles?: string[]; exp?: number; two_factor_at?: number } = {}): string {
+  permission,
+}: { sub?: string; amr?: string[]; roles?: string[]; exp?: number; two_factor_at?: number; permission?: string[] } = {}): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   // JSON.stringify leaves out the claims that are not given. The role claim has the long name the API writes.
-  const claims = { sub, exp, amr, two_factor_at, 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': roles };
+  const claims = { sub, exp, amr, two_factor_at, permission, 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': roles };
   return `${encode({ alg: 'none', typ: 'JWT' })}.${encode(claims)}.mock`;
 }
 
@@ -2168,6 +2171,7 @@ const MOCK_BOWLER_SEARCH_RESULTS = [
   { bowlerId: MOCK_BOWLER_CHAMPION_ONE_ID, name: 'Chris Champion', usbcId: '1111-00001' },
   { bowlerId: MOCK_BOWLER_CHAMPION_TWO_ID, name: 'Cora Champion', usbcId: '1111-00002' },
   { bowlerId: MOCK_BOWLER_NEWCOMER_ID, name: 'Nina Newcomer' },
+  { bowlerId: MOCK_TIN_UNLISTED_ID, name: 'Uma Unlisted' },
 ];
 
 // Title facts for the mock bowlers: [titles in the last 5 years, in the last 10 years, last title year].
@@ -2867,6 +2871,7 @@ const ALL_PERMISSION_VALUES = [
   'System.EditUser',
   'System.GetUsers',
   'System.ResetUserPassword',
+  'Tax.VerifyTin',
   'Tax.ViewReadiness',
   'Tournaments.CreateTournament',
   'Tournaments.DeleteTournament',
@@ -2897,6 +2902,7 @@ const MOCK_ROLES = {
         'News.EditArticle',
         'Sponsors.CreateSponsor',
         'Sponsors.EditSponsor',
+        'Tax.VerifyTin',
         'Tax.ViewReadiness',
         'Tournaments.CreateTournament',
         'Tournaments.EditTournament',
@@ -2939,6 +2945,7 @@ const MOCK_ROLES = {
         'System.EditUser',
         'System.GetUsers',
         'System.ResetUserPassword',
+        'Tax.VerifyTin',
         'Tax.ViewReadiness',
         'Tournaments.CreateTournament',
         'Tournaments.DeleteTournament',
@@ -3202,6 +3209,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     jwt: mockJwt,
   });
   if (handledTwoFactor) return;
+
+  const handledTin = await handleTinRequest(req, res, requestUrl, {
+    listName: mockTaxEarnerName,
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+  });
+  if (handledTin) return;
 
   const handledTax = await handleTaxReportingRequest(req, res, requestUrl, {
     sendJson: sendJsonResponse,

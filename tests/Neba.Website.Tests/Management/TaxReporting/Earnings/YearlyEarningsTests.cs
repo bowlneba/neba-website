@@ -382,7 +382,7 @@ public sealed class YearlyEarningsTests : IDisposable
         cut.FindComponent<ManagementPageHeader>().Instance.HelpDocName.ShouldBe("1099-earnings");
         cut.Find("table").ClassList.ShouldContain("neba-data-table");
         cut.FindAll("table thead th").Select(header => header.TextContent).ShouldBe(
-            ["Bowler", "Total", "SSN on file", "Threshold", "Tournament prize money", "Series payouts"]);
+            ["Bowler", "Total", "TIN", "Threshold", "Tournament prize money", "Series payouts"]);
         typeof(YearlyEarnings)
             .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false)
             .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>()

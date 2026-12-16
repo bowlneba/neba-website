@@ -6,12 +6,14 @@
 
   <ItemGroup>
     <PackageReference Include="Hangfire.InMemory" />
+    <PackageReference Include="Humanizer" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" />
     <PackageReference Include="TngTech.ArchUnitNET" />
+    <PackageReference Include="WireMock.Net.Minimal" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +25,8 @@
     <!-- Encryption tests read the committed local settings and the browser module sample. -->
     <None Include="..\..\src\Neba.Api\appsettings.Development.json" Link="Encryption\Samples\api.appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Encryption\Samples\browser-sample.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Replies the TaxBandits sandbox gave, played back by the adapter tests. -->
+    <None Include="TaxBandits\Replies\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -28,5 +28,9 @@ internal static class CallerClaimsExtensions
         /// <summary>When the caller's session last accepted a two-factor code, or null.</summary>
         public DateTimeOffset? CallerCodeAcceptedAt()
             => principal.TwoFactorCodeAcceptedAt;
+
+        /// <summary>The name to record against a staff action: the caller's email, or "unknown".</summary>
+        public string CallerDisplayName
+            => principal.FindFirstValue(JwtRegisteredClaimNames.Email) ?? principal.FindFirstValue(ClaimTypes.Email) ?? "unknown";
     }
 }

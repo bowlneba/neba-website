@@ -13,7 +13,7 @@ namespace Neba.Api.Tests.Database.Configurations;
 [Component("Bowlers")]
 public sealed class BowlerSsnConfigurationTests
 {
-    private static readonly StoreObjectIdentifier Table = StoreObjectIdentifier.Table("bowler_ssns", AppDbContext.DefaultSchema);
+    private static readonly StoreObjectIdentifier Table = StoreObjectIdentifier.Table("bowler_ssns", AppDbContext.FinancialSchema);
 
     private readonly IEntityType _ssnType;
     private readonly IEntityType _valueType;
@@ -33,7 +33,7 @@ public sealed class BowlerSsnConfigurationTests
         _valueType = _ssnType.FindNavigation(nameof(BowlerSsn.Ssn))!.TargetEntityType;
     }
 
-    [Fact(DisplayName = "BowlerSsn should map to bowler_ssns in the app schema")]
+    [Fact(DisplayName = "BowlerSsn should map to bowler_ssns in the financial schema")]
     public void Configure_ShouldMapToBowlerSsnsTable()
     {
         // Arrange
@@ -43,7 +43,7 @@ public sealed class BowlerSsnConfigurationTests
 
         // Assert
         table.ShouldBe("bowler_ssns");
-        _ssnType.GetSchema().ShouldBe(AppDbContext.DefaultSchema);
+        _ssnType.GetSchema().ShouldBe(AppDbContext.FinancialSchema);
     }
 
     [Fact(DisplayName = "The primary key should be BowlerId alone, with no shadow id")]

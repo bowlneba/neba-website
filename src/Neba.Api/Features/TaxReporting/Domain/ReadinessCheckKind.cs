@@ -30,6 +30,9 @@ internal sealed class ReadinessCheckKind
     public static readonly ReadinessCheckKind SkippedResultRows = new(
         ReadinessCheckKindValues.SkippedResultRows, 6, "Some of this tournament's results could not be recorded on the website.");
 
+    public static readonly ReadinessCheckKind TinNotVerified = new(
+        ReadinessCheckKindValues.TinNotVerified, 7, "These bowlers need a 1099, and their name and SSN are not verified.", isWarning: true);
+
     private ReadinessCheckKind(string name, int value, string message, bool isWarning = false)
         : base(name, value)
     {

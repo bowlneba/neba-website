@@ -18,6 +18,10 @@ Moved from CLAUDE.md. Read before touching `BackgroundJobConfiguration.cs`.
 
 **Secondary, related observation (not the root cause, but adjacent)**: the Hangfire job-execution audit filter's `.DataProvider(new AzureTableDataProvider(...))` (in the same `AddAuditJobExecutionFilter(...)` config) uses a raw, un-wrapped provider — it bypasses `Neba.Api.Auditing.ResilientAuditDataProvider`, the decorator every other audit path in the app goes through to degrade a storage outage into a logged warning instead of failing the caller. `ResilientAuditDataProvider` only catches thrown exceptions, though — it has no timeout, so it would not by itself have prevented this specific hang. Still, it means a slow-but-eventually-throwing Azure Table Storage outage on this one path fails differently (and less gracefully) than everywhere else in the app. Not fixed here since it's a separate concern from the transaction-enlistment bug and wasn't the cause of the incident — flagged for whoever next touches `BackgroundJobConfiguration.cs`'s audit wiring.
 
+### A job that could not schedule a job: `prepared transactions are disabled`
+
+Hangfire wraps each storage write in its own `TransactionScope`. Inside a job, `HangfireConsoleLoggerProvider` writes log lines to Hangfire storage, so a line logged during such a write (development logs Npgsql at Information) opened a second connection that joined the transaction. The commit then needed two phases, which Postgres has off. The provider is now silent while `Transaction.Current` is set. It showed up as "Check all" failing when it scheduled its follow-ups, after it had sent every bowler.
+
 ## Removing a recurring job
 
 `IBackgroundJobScheduler.AddOrUpdateRecurring` only adds or updates. Hangfire stores each recurring job in its database, so deleting the registration from code leaves the stored job in place. It keeps firing on its cron schedule and fails, because the job type no longer exists.

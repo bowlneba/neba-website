@@ -24,6 +24,7 @@ using Neba.Api.Contacts.Domain;
 using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
@@ -32,11 +33,14 @@ using Neba.Api.Legacy.Seasons.Complete;
 using Neba.Api.Legacy.Tournaments;
 using Neba.Api.Legacy.Tournaments.Complete;
 using Neba.Api.Legacy.Tournaments.Stats;
+using Neba.Api.Tests.Features.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Legacy;
+
+using Neba.TestFactory.TaxReporting;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -64,7 +68,7 @@ public sealed class BowlerApplyLegacyUpdateTests
             firstName: "David \"Dave\"", middleInitial: "M", lastName: "Smith", suffix: "Jr", gender: 1, dateOfBirth: Unspecified1990);
 
         // Act
-        var result = bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        var result = bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -85,9 +89,9 @@ public sealed class BowlerApplyLegacyUpdateTests
         var bowler = BowlerFactory.Create(usbcId: "1111-11111");
 
         // Act
-        bowler.ApplyLegacyUpdate(LegacyBowlerRowFactory.Create(usbcId: "4821-09317"), NullLogger.Instance);
+        bowler.ApplyLegacyUpdate(LegacyBowlerRowFactory.Create(usbcId: "4821-09317"), profile: null, default, NullLogger.Instance);
         var usbcIdAfterSet = bowler.UsbcId;
-        bowler.ApplyLegacyUpdate(LegacyBowlerRowFactory.Create(), NullLogger.Instance);
+        bowler.ApplyLegacyUpdate(LegacyBowlerRowFactory.Create(), profile: null, default, NullLogger.Instance);
 
         // Assert
         usbcIdAfterSet.ShouldBe("4821-09317");
@@ -102,7 +106,7 @@ public sealed class BowlerApplyLegacyUpdateTests
         var row = LegacyBowlerRowFactory.Create(gender: 2, dateOfBirth: null);
 
         // Act
-        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         bowler.Gender.ShouldBeNull();
@@ -117,10 +121,27 @@ public sealed class BowlerApplyLegacyUpdateTests
         var row = LegacyBowlerRowFactory.Create(firstName: "David", lastName: "Smith");
 
         // Act
-        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         bowler.Name.Nickname.ShouldBe("Dave");
+    }
+
+    [Fact(DisplayName = "ApplyLegacyUpdate should keep a legal name the website holds before verification")]
+    public void ApplyLegacyUpdate_ShouldKeepName_WhenNameHeld()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(name: NameFactory.Create(firstName: "Joseph", lastName: "Smith", nickname: "Joe"));
+        var profile = BowlerTaxProfileFactory.CreateNameHeld(bowler.Id);
+        var row = LegacyBowlerRowFactory.Create(firstName: "Joe", lastName: "Smith");
+
+        // Act
+        bowler.ApplyLegacyUpdate(row, profile, BowlerTaxProfileFactory.ValidAt, NullLogger.Instance);
+
+        // Assert
+        bowler.Name.FirstName.ShouldBe("Joseph");
+        bowler.Name.Nickname.ShouldBe("Joe");
+        profile.Differences.ShouldHaveSingleItem().Field.ShouldBe(OwnedField.FirstName);
     }
 
     [Fact(DisplayName = "ApplyLegacyUpdate should keep a deceased bowler's date of birth when none is provided")]
@@ -131,7 +152,7 @@ public sealed class BowlerApplyLegacyUpdateTests
         var row = LegacyBowlerRowFactory.Create(dateOfBirth: null);
 
         // Act
-        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         bowler.DateOfBirth.ShouldBe(new DateOnly(1950, 3, 4));
@@ -145,7 +166,7 @@ public sealed class BowlerApplyLegacyUpdateTests
         var row = LegacyBowlerRowFactory.Create(dateOfBirth: null, deceased: true);
 
         // Act
-        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         bowler.IsDeceased.ShouldBeTrue();
@@ -160,7 +181,7 @@ public sealed class BowlerApplyLegacyUpdateTests
         var row = LegacyBowlerRowFactory.Create(dateOfBirth: Unspecified1990);
 
         // Act
-        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         bowler.DateOfBirth.ShouldBe(new DateOnly(1990, 6, 15));
@@ -174,7 +195,7 @@ public sealed class BowlerApplyLegacyUpdateTests
         var row = LegacyBowlerRowFactory.Create(dateOfBirth: null);
 
         // Act
-        bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         bowler.DateOfBirth.ShouldBeNull();
@@ -194,7 +215,7 @@ public sealed class BowlerApplyLegacyUpdateTests
             street: string.Empty, city: string.Empty, state: string.Empty, zip: string.Empty);
 
         // Act
-        var result = bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        var result = bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         result.IsError.ShouldBeFalse();
@@ -210,7 +231,7 @@ public sealed class BowlerApplyLegacyUpdateTests
         var row = LegacyBowlerRowFactory.Create(firstName: " ", gender: 1, dateOfBirth: Unspecified1990, deceased: true);
 
         // Act
-        var result = bowler.ApplyLegacyUpdate(row, NullLogger.Instance);
+        var result = bowler.ApplyLegacyUpdate(row, profile: null, default, NullLogger.Instance);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -519,7 +540,10 @@ public sealed class UpdateBowlerSyncJobTests(AppDbContextFixture fixture, Legacy
             (jobs ?? LegacyJobClientMocks.Accepting()).Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (notifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
-            logger ?? new FakeLogger<UpdateBowlerSyncJob>());
+            logger ?? new FakeLogger<UpdateBowlerSyncJob>(),
+            TinTestServices.Profiles(dbContext ?? _dbContext),
+            TinTestServices.Alerts(dbContext ?? _dbContext),
+            TimeProvider.System);
 
     [Fact(DisplayName = "SyncAsync should queue BowlerSsnSyncJob after saving a changed bowler")]
     public async Task SyncAsync_ShouldQueueSsnJobAfterSave_WhenBowlerChanged()

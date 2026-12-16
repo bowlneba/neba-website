@@ -6,7 +6,7 @@ import { E2E_PROJECT_NAMES, e2eProjectIndex } from './mock-projects';
 // A login's outcome is picked by the email, password and code sent, never by /__mock/fail: that is keyed by path alone,
 // and every project signs in through the same path. Every key, code and token here is made up.
 
-export type MockTwoFactorKind = 'on' | 'off';
+export type MockTwoFactorKind = 'on' | 'off' | 'tin';
 
 export const MOCK_TWO_FACTOR_PASSWORD = 'Passw0rd!Mock';
 export const MOCK_TWO_FACTOR_APP_CODE = '123456';
@@ -24,7 +24,7 @@ export function mockTwoFactorEmail(kind: MockTwoFactorKind, projectName: string)
 }
 
 export function mockTwoFactorUserId(kind: MockTwoFactorKind, projectName: string): string {
-  return `01JX00000000000000000007${e2eProjectIndex(projectName)}${kind === 'on' ? 1 : 0}`;
+  return `01JX00000000000000000007${e2eProjectIndex(projectName)}${{ off: 0, on: 1, tin: 2 }[kind]}`;
 }
 
 interface TwoFactorUser {
@@ -37,6 +37,7 @@ interface TwoFactorUser {
   // Set by hooks, per user, so projects running side by side don't fail or slow each other.
   refusals: Map<string, number>;
   statusDelayMs: number;
+  permissions?: string[];
 }
 
 const users = new Map<string, TwoFactorUser>();
@@ -44,16 +45,17 @@ const users = new Map<string, TwoFactorUser>();
 // An empty userId restores every user.
 function resetUsers(userId: string | null): void {
   for (const projectName of E2E_PROJECT_NAMES) {
-    for (const kind of ['on', 'off'] as const) {
+    for (const kind of ['on', 'off', 'tin'] as const) {
       const id = mockTwoFactorUserId(kind, projectName);
       if (userId && userId !== id) continue;
 
       users.set(id, {
         userId: id,
         email: mockTwoFactorEmail(kind, projectName),
-        enabled: kind === 'on',
+        enabled: kind !== 'off',
         pendingKey: false,
-        recoveryCodesRemaining: kind === 'on' ? 10 : 0,
+        recoveryCodesRemaining: kind === 'off' ? 0 : 10,
+        permissions: kind === 'tin' ? ['Tax.ViewReadiness', 'Tax.VerifyTin'] : undefined,
         signInCodeCalls: 0,
         refusals: new Map(),
         statusDelayMs: 0,
@@ -83,7 +85,7 @@ export interface MockTwoFactorDeps {
   sendJson: (res: ServerResponse, data: unknown, statusCode?: number) => void;
   sendOverride: (res: ServerResponse, pathname: string) => boolean;
   record: (key: string, body: string) => void;
-  jwt: (claims: { sub?: string; amr?: string[]; exp?: number; two_factor_at?: number }) => string;
+  jwt: (claims: { sub?: string; amr?: string[]; exp?: number; two_factor_at?: number; permission?: string[] }) => string;
 }
 
 interface Exchange {
@@ -106,6 +108,7 @@ function session(exchange: Exchange, user: TwoFactorUser, amr: string[], codeAcc
       sub: user.userId,
       amr,
       exp: 4102444800 + issued,
+      permission: user.permissions,
       ...(codeAcceptedAt === undefined ? {} : { two_factor_at: codeAcceptedAt }),
     }),
     refreshToken: `mock-refresh-token-${user.userId}-${issued}`,

@@ -18,6 +18,9 @@ internal sealed record TaxYearReadinessFacts
 
     /// <summary>Skipped result rows of the year's tournaments.</summary>
     public required IReadOnlyCollection<SkippedResultFacts> SkippedResults { get; init; }
+
+    /// <summary>Bowlers who need a tax form and have no verified name and SSN.</summary>
+    public required IReadOnlyCollection<LinkedBowler> UnverifiedBowlers { get; init; }
 }
 
 internal sealed record ReadinessTournamentFacts(

@@ -215,3 +215,7 @@ A static form with `DataAnnotationsValidator` also validates in the browser. We 
 - A grid or flex column that holds a chart needs `minmax(0, 1fr)` (or `min-width: 0`). With a plain `1fr`, a chart drawn for a wide window keeps the column wide after the window narrows, and the page scrolls sideways.
 - Series colors set in C# also color the legend dots and tooltip dots. A theme override must target all three (`MembershipChart.razor.css`); the tooltip keeps its white light theme in `.dark` unless overridden.
 - In bUnit, a page that renders a chart can have a busy renderer, so `Change(...)` returns before the handler runs. `await` `ChangeAsync(...)`.
+
+## Text inputs: bind, never `value` with `@oninput`
+
+An `<input>` with `value="@text"` and its own `@oninput` handler can lose keystrokes in Blazor Server: a late render writes an older value over newer typing. Use `@bind:get`, `@bind:set` and `@bind:event="oninput"`. `NebaAutocomplete` had this: mobile Safari turned "Unlisted" into "Unlted" (`TinMatching.spec.ts`).

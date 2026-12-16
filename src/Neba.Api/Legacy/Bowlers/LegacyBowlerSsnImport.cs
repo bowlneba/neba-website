@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,8 @@ using Neba.Api.Database;
 using Neba.Api.Encryption;
 using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
 
 namespace Neba.Api.Legacy.Bowlers;
 
@@ -14,18 +17,25 @@ namespace Neba.Api.Legacy.Bowlers;
 /// makes about no Key Vault calls. A blank Software value never removes the website's. Plaintext lives only inside
 /// <c>HashLegacyValue</c> and <c>EncryptLegacyValueAsync</c>.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Constructor parameters are injected services.")]
 internal sealed class LegacyBowlerSsnImport(
     AppDbContext db,
     BowlerSsnStore store,
     LegacyDecryptor decryptor,
     IHasher<BowlerPii> hasher,
     IEncryptor<BowlerPii> encryptor,
-    ILogger<LegacyBowlerSsnImport> logger)
+    ILogger<LegacyBowlerSsnImport> logger,
+    TinProfiles tinProfiles,
+    TimeProvider clock)
 {
-    // One save per chunk, as BowlerWeeklySyncJob.
+    // How many rows one round of reads covers. Each SSN is then saved on its own, under the bowler's lock.
     internal const int SaveBatchSize = 50;
 
-    /// <summary>Imports <paramref name="rows"/>, encrypting and saving each new or changed value.</summary>
+    /// <summary>
+    /// Imports <paramref name="rows"/>, encrypting and saving each new or changed value. An SSN the website owns is
+    /// kept, and the difference recorded.
+    /// </summary>
     public Task<LegacyBowlerSsnImportResult> ImportAsync(IReadOnlyList<LegacyBowlerSsnRow> rows, CancellationToken ct)
         => RunAsync(rows, ImportMode.Write, ct);
 
@@ -68,12 +78,12 @@ internal sealed class LegacyBowlerSsnImport(
         if (result.DryRun)
         {
             logger.LogSsnDryRunCompleted(
-                result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.ProblemCount);
+                result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.Kept, result.ProblemCount);
         }
         else
         {
             logger.LogSsnImportCompleted(
-                result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.ProblemCount);
+                result.Read, result.Blank, result.Unchanged, result.Added, result.Replaced, result.Kept, result.ProblemCount);
         }
 
         return result;
@@ -129,50 +139,162 @@ internal sealed class LegacyBowlerSsnImport(
         var holders = await store.FindHoldersAsync([.. chunk.Select(row => row.Hash).Distinct()], ct);
         var holderLegacyIds = await LegacyIdsOfAsync([.. holders.Values.Distinct()], ct);
 
-        var writes = new List<(BowlerId BowlerId, EncryptedValue<BowlerPii> Ssn)>();
+        var websiteOwned = await db.FindWebsiteOwnedAsync([.. chunk.Select(row => row.BowlerId)], ct);
+
+        var profileSsnHashes = await db.FindTaxProfileSsnHashesAsync([.. chunk.Select(row => row.BowlerId)], ct);
+
+        // The SSN is saved before its profile is reset, so a run that stopped in between left these behind.
+        var staleProfiles = chunk
+            .Where(row => profileSsnHashes.TryGetValue(row.BowlerId, out var hash) && hash != row.Hash.Value)
+            .Select(row => row.BowlerId)
+            .ToHashSet();
 
         foreach (var row in chunk)
         {
             var match = matches[row.BowlerId];
+            var owned = websiteOwned.Contains(row.BowlerId);
 
             if (match == BowlerSsnMatch.Same)
             {
                 tally.Unchanged++;
-                continue;
-            }
 
+                if (mode == ImportMode.Write)
+                {
+                    await SettleUnchangedAsync(row.BowlerId, owned, staleProfiles.Contains(row.BowlerId), ct);
+                }
+            }
+            else if (owned)
+            {
+                // Before the duplicate checks: nothing will be written for this bowler.
+                tally.Kept++;
+
+                if (mode == ImportMode.Write)
+                {
+                    await RecordSsnDifferenceAsync(row.BowlerId, ct);
+                }
+            }
             // The bowler that already holds the hash keeps it.
-            if (holders.TryGetValue(row.Hash, out var holder) && holder != row.BowlerId)
+            else if (holders.TryGetValue(row.Hash, out var holder) && holder != row.BowlerId)
             {
                 ReportDuplicate(row.Row.Id, holderLegacyIds.GetValueOrDefault(holder), tally);
-                continue;
             }
-
             // No bowler holds it yet, so none of them gets it: the result must not depend on row order.
-            if (sharedHashes.TryGetValue(row.Hash, out var sharers))
+            else if (sharedHashes.TryGetValue(row.Hash, out var sharers))
             {
                 ReportDuplicate(row.Row.Id, sharers.First(id => id != row.Row.Id), tally);
-                continue;
-            }
-
-            if (match == BowlerSsnMatch.None)
-            {
-                tally.Added++;
             }
             else
             {
-                tally.Replaced++;
-            }
-
-            if (mode == ImportMode.Write)
-            {
-                writes.Add((row.BowlerId, await EncryptLegacyValueAsync(row.Row, ct)));
+                await SaveNewOrChangedAsync(row, match, mode, tally, ct);
             }
         }
+    }
 
-        if (writes.Count > 0)
+    // The SSN already matches: only the profile may need tidying.
+    private Task SettleUnchangedAsync(BowlerId bowlerId, bool owned, bool stale, CancellationToken ct)
+    {
+        return (owned, stale) switch
         {
-            await store.UpsertAsync(writes, ct);
+            (true, _) => ClearSsnDifferenceAsync(bowlerId, ct),
+            (false, true) => ResetStaleProfileAsync(bowlerId, ct),
+            _ => Task.CompletedTask,
+        };
+    }
+
+    private async Task SaveNewOrChangedAsync(
+        HashedRow row, BowlerSsnMatch match, ImportMode mode, Tally tally, CancellationToken ct)
+    {
+        // Encrypted outside the lock: it calls Key Vault.
+        var written = mode == ImportMode.DryRun
+            || await WriteAsync(row.BowlerId, await EncryptLegacyValueAsync(row.Row, ct), ct);
+
+        if (!written)
+        {
+            tally.Kept++;
+        }
+        else if (match == BowlerSsnMatch.None)
+        {
+            tally.Added++;
+        }
+        else
+        {
+            tally.Replaced++;
+        }
+    }
+
+    // Checks ownership and writes under the lock. False when the website has come to own the SSN.
+    private async Task<bool> WriteAsync(BowlerId bowlerId, EncryptedValue<BowlerPii> ssn, CancellationToken ct)
+    {
+        using var held = await tinProfiles.LockAsync(bowlerId, TinProfiles.JobLockWait, ct)
+            ?? throw new TimeoutException($"Tax profile lock not acquired for bowler {bowlerId}.");
+
+        db.ChangeTracker.Clear();
+        var profile = await db.FindTaxProfileAsync(bowlerId, ct);
+
+        if (profile?.Owner == NameOwner.Website)
+        {
+            profile.RecordDifference(OwnedField.Ssn, clock.GetUtcNow());
+            await db.SaveChangesAsync(ct);
+
+            return false;
+        }
+
+        // Its own save. The profile is loaded but unchanged, so the store finds nothing else pending.
+        await store.UpsertAsync([(bowlerId, ssn)], ct);
+
+        if (profile is not null)
+        {
+            await ResetIfChangedAsync(profile, ct);
+        }
+
+        return true;
+    }
+
+    private async Task ResetStaleProfileAsync(BowlerId bowlerId, CancellationToken ct)
+    {
+        using var held = await tinProfiles.LockAsync(bowlerId, TinProfiles.JobLockWait, ct)
+            ?? throw new TimeoutException($"Tax profile lock not acquired for bowler {bowlerId}.");
+
+        db.ChangeTracker.Clear();
+
+        if (await db.FindTaxProfileAsync(bowlerId, ct) is { } profile)
+        {
+            await ResetIfChangedAsync(profile, ct);
+        }
+    }
+
+    private async Task ResetIfChangedAsync(BowlerTaxProfile profile, CancellationToken ct)
+    {
+        var name = await db.Set<Bowler>().AsNoTracking()
+            .Where(bowler => bowler.Id == profile.BowlerId)
+            .Select(bowler => bowler.Name)
+            .SingleAsync(ct);
+
+        if (await tinProfiles.ResetIfChangedAsync(profile, name, ct))
+        {
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    private Task RecordSsnDifferenceAsync(BowlerId bowlerId, CancellationToken ct)
+        => ChangeWebsiteOwnedAsync(bowlerId, profile => profile.RecordDifference(OwnedField.Ssn, clock.GetUtcNow()), ct);
+
+    private Task ClearSsnDifferenceAsync(BowlerId bowlerId, CancellationToken ct)
+        => ChangeWebsiteOwnedAsync(bowlerId, profile => profile.ClearDifference(OwnedField.Ssn), ct);
+
+    // Under the lock: a difference row does not move the profile's row version, so a return to the Software saved
+    // in between would not be seen.
+    private async Task ChangeWebsiteOwnedAsync(BowlerId bowlerId, Func<BowlerTaxProfile, bool> change, CancellationToken ct)
+    {
+        using var held = await tinProfiles.LockAsync(bowlerId, TinProfiles.JobLockWait, ct)
+            ?? throw new TimeoutException($"Tax profile lock not acquired for bowler {bowlerId}.");
+
+        db.ChangeTracker.Clear();
+        var profile = await db.FindTaxProfileAsync(bowlerId, ct);
+
+        if (profile?.Owner == NameOwner.Website && change(profile))
+        {
+            await db.SaveChangesAsync(ct);
         }
     }
 
@@ -248,6 +370,8 @@ internal sealed class LegacyBowlerSsnImport(
 
         public int Replaced { get; set; }
 
+        public int Kept { get; set; }
+
         public List<LegacyBowlerSsnDuplicate> Duplicates { get; } = [];
 
         public void Report(LegacyBowlerSsnProblem problem, int legacyBowlerId)
@@ -267,7 +391,10 @@ internal sealed class LegacyBowlerSsnImport(
                 _problems.ToDictionary(
                     pair => pair.Key,
                     pair => (IReadOnlyList<int>)[.. pair.Value.Distinct().Order()]),
-                [.. Duplicates.OrderBy(duplicate => duplicate.LegacyBowlerId)]);
+                [.. Duplicates.OrderBy(duplicate => duplicate.LegacyBowlerId)])
+            {
+                Kept = Kept,
+            };
     }
 }
 
@@ -297,6 +424,9 @@ internal sealed record LegacyBowlerSsnImportResult(
     IReadOnlyDictionary<LegacyBowlerSsnProblem, IReadOnlyList<int>> Problems,
     IReadOnlyList<LegacyBowlerSsnDuplicate> Duplicates)
 {
+    /// <summary>SSNs the Software differs on that the website owns, so left alone.</summary>
+    public int Kept { get; init; }
+
     public int ProblemCount => Problems.Values.Sum(ids => ids.Count);
 
     public bool HasProblems => ProblemCount > 0;
@@ -324,13 +454,17 @@ internal static partial class LegacyBowlerSsnImportLogMessages
         Message = "Legacy bowler {LegacyBowlerId} has an SSN in the Software but no website record; not saved.")]
     public static partial void LogSsnNoWebsiteBowler(this ILogger<LegacyBowlerSsnImport> logger, int legacyBowlerId);
 
+    [SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+        Justification = "One parameter for each value in the log message.")]
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "SSN dry run finished: {Read} read, {Blank} blank, {Unchanged} already current, {Added} would add, {Replaced} would replace, {Problems} with problems.")]
-    public static partial void LogSsnDryRunCompleted(this ILogger<LegacyBowlerSsnImport> logger, int read, int blank, int unchanged, int added, int replaced, int problems);
+        Message = "SSN dry run finished: {Read} read, {Blank} blank, {Unchanged} already current, {Added} would add, {Replaced} would replace, {Kept} website-owned kept, {Problems} with problems.")]
+    public static partial void LogSsnDryRunCompleted(this ILogger<LegacyBowlerSsnImport> logger, int read, int blank, int unchanged, int added, int replaced, int kept, int problems);
 
+    [SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+        Justification = "One parameter for each value in the log message.")]
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "SSN import finished: {Read} read, {Blank} blank, {Unchanged} already current, {Added} added, {Replaced} replaced, {Problems} with problems.")]
-    public static partial void LogSsnImportCompleted(this ILogger<LegacyBowlerSsnImport> logger, int read, int blank, int unchanged, int added, int replaced, int problems);
+        Message = "SSN import finished: {Read} read, {Blank} blank, {Unchanged} already current, {Added} added, {Replaced} replaced, {Kept} website-owned kept, {Problems} with problems.")]
+    public static partial void LogSsnImportCompleted(this ILogger<LegacyBowlerSsnImport> logger, int read, int blank, int unchanged, int added, int replaced, int kept, int problems);
 }

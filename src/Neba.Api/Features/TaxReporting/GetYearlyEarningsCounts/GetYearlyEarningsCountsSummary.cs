@@ -12,7 +12,7 @@ internal sealed class GetYearlyEarningsCountsSummary
     public GetYearlyEarningsCountsSummary()
     {
         Summary = "Counts a year's earners.";
-        Description = "Returns how many bowlers earned, how many are at or over the threshold, how many of those have no SSN on file, and how many are left out. Numbers only. Requires the Tax.ViewReadiness permission.";
+        Description = "Returns how many bowlers earned, how many are at or over the threshold, how many of those have no SSN on file, how many are left out, and how many a TIN check of all unverified bowlers would send. Numbers only. Requires the Tax.ViewReadiness permission.";
 
         ExampleRequest = new GetYearlyEarningsCountsRequest { Year = 2026 };
 
@@ -24,7 +24,8 @@ internal sealed class GetYearlyEarningsCountsSummary
                 EarnerCount = 214,
                 AtOrOverCount = 18,
                 AtOrOverWithoutSsnCount = 3,
-                LeftOutCount = 2
+                LeftOutCount = 2,
+                TinCheckableCount = 12
             });
         Response(400, "The year is not between 2000 and 2100.");
         Response(401, "No valid bearer token provided.");

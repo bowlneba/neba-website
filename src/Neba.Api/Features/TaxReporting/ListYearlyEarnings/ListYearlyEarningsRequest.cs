@@ -12,6 +12,9 @@ internal sealed class ListYearlyEarningsRequest
     [BindFrom("filter")]
     public string Filter { get; set; } = YearlyEarningsFilterValues.All;
 
+    [BindFrom("tinStatus")]
+    public string? TinStatus { get; set; }
+
     [BindFrom("page")]
     public int Page { get; set; } = 1;
 

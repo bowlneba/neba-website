@@ -58,6 +58,17 @@ internal sealed record TaxYearReadiness
                 })],
             }));
 
+        if (facts.UnverifiedBowlers.Count > 0)
+        {
+            checks.Add(new ReadinessCheck
+            {
+                Kind = ReadinessCheckKind.TinNotVerified,
+                Details = [.. facts.UnverifiedBowlers
+                    .OrderBy(bowler => bowler.ListName, StringComparer.Ordinal)
+                    .Select(bowler => new ReadinessDetail { BowlerId = bowler.BowlerId, BowlerName = bowler.ListName })],
+            });
+        }
+
         return new TaxYearReadiness
         {
             Year = facts.Year,

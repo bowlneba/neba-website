@@ -22,7 +22,7 @@ You need permission for at least one part of the portal. Without one, there is n
 
 ## Home
 
-Home lists the work waiting for you, such as "12 bowler addresses are not verified" or "2 invitations have not been accepted". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
+Home lists the work waiting for you, such as "12 bowler addresses are not verified" "2 invitations have not been accepted" or "2 bowlers differ from the Software". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
 
 ![Home with nothing waiting](images/management-portal/nothing-waiting.png)
 
@@ -42,7 +42,7 @@ Home lists the work waiting for you, such as "12 bowler addresses are not verifi
 
 **Tax Reporting** holds the tax year tools. Staff with the **Tax.ViewReadiness** permission see it.
 
-- **1099 Earnings**: [see what each bowler won in a tax year and whether the year is ready to file](1099-earnings.md).
+- **1099 Earnings**: see what each bowler [won in a tax year](1099-earnings.md), whether the year is ready to file, and [whether names and SSNs are verified](tin-matching.md).
 
 ## Buttons that are grayed out
 

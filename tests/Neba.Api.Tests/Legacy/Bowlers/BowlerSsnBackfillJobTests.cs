@@ -12,6 +12,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Identity;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Tests.Encryption;
+using Neba.Api.Tests.Features.TaxReporting;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Encryption;
@@ -68,7 +69,9 @@ public sealed class BowlerSsnBackfillJobTests(AppDbContextFixture fixture, Legac
                 LegacySsnSamples.CreateDecryptor(),
                 TestBowlerPii.CreateHasher(),
                 TestBowlerPii.CreateEncryptor(_keyWrapper),
-                _importLogger),
+                _importLogger,
+                TinTestServices.Profiles(_dbContext),
+                TimeProvider.System),
             _notifier.Object,
             _logger);
 

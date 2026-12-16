@@ -57,7 +57,7 @@ internal sealed class GetBowlerYearlyEarningsEndpoint(
         await Send.OkAsync(new BowlerYearlyEarningsResponse
         {
             BowlerId = dto.BowlerId.Value.ToString(),
-            BowlerName = dto.Name.ToListName(),
+            BowlerName = dto.Name.ToLegalName(),
             Year = dto.Year,
             TournamentEarnings = [.. dto.Tournaments.Select(tournament => new TournamentEarningResponse
             {

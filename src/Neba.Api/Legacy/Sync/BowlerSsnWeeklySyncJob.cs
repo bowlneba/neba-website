@@ -2,8 +2,10 @@ using System.Data;
 
 using Dapper;
 
+using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers;
+using Neba.Api.Features.TaxReporting;
 using Neba.Api.Legacy.Bowlers;
 
 namespace Neba.Api.Legacy.Sync;
@@ -12,12 +14,15 @@ namespace Neba.Api.Legacy.Sync;
 /// Imports the SSNs of bowlers the Software changed in the window, catching per-bowler calls that never landed, and
 /// of every bowler the website has no SSN for. The second group covers a bowler another job created and queued no SSN
 /// job for, and a duplicate cleared by fixing the other bowler's record, neither of which changes that bowler's row.
+/// Bowlers whose name and SSN the website owns are read too, to record how the Software differs.
 /// </summary>
 internal sealed class BowlerSsnWeeklySyncJob(
     IDbConnection legacyConnection,
     LegacyBowlerSsnImport import,
     BowlerSsnStore store,
-    IManualInterventionNotifier manualInterventionNotifier)
+    IManualInterventionNotifier manualInterventionNotifier,
+    AppDbContext db,
+    TinDifferenceAlerts differenceAlerts)
 {
     // After the bowler step (at once) and the membership step (15 minutes), which both create bowlers.
     public static readonly TimeSpan StartDelay = TimeSpan.FromMinutes(30);
@@ -35,6 +40,8 @@ internal sealed class BowlerSsnWeeklySyncJob(
         {
             await manualInterventionNotifier.NotifyAsync(alert, ct);
         }
+
+        await differenceAlerts.SendOwedAsync(ct);
     }
 
     // One import call over both groups, so a duplicate is found whichever group each bowler is in. The second query
@@ -69,7 +76,10 @@ internal sealed class BowlerSsnWeeklySyncJob(
 
         var withoutSsn = await store.FindLegacyIdsWithoutSsnAsync(ct);
 
-        return [.. changed.Concat(all.Where(row => withoutSsn.Contains(row.Id)))
+        // Owned SSNs are compared every week, whatever the window, so a difference is not missed.
+        var owned = (await db.ListWebsiteOwnedLegacyIdsAsync(ct)).ToHashSet();
+
+        return [.. changed.Concat(all.Where(row => withoutSsn.Contains(row.Id) || owned.Contains(row.Id)))
             .DistinctBy(row => row.Id)
             .OrderBy(row => row.Id)];
     }

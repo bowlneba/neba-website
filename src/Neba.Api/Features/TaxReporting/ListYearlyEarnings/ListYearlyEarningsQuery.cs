@@ -10,6 +10,9 @@ internal sealed record ListYearlyEarningsQuery
 
     public required YearlyEarningsFilter Filter { get; init; }
 
+    /// <summary>A <c>TinStatusValues</c> value, or null for every status.</summary>
+    public string? TinStatus { get; init; }
+
     /// <inheritdoc />
     public required int Page { get; init; }
 

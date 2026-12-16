@@ -33,8 +33,8 @@ namespace Neba.Api.Database.Migrations
                 """);
 
             migrationBuilder.CreateTable(
-                name: "reporting_thresholds",
-                schema: "app",
+                name: "tax_reporting_thresholds",
+                schema: "financial",
                 columns: table => new
                 {
                     tax_year = table.Column<int>(type: "integer", nullable: false),
@@ -42,9 +42,9 @@ namespace Neba.Api.Database.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_reporting_thresholds", x => x.tax_year);
-                    table.CheckConstraint("ck_reporting_thresholds_amount_positive", "amount > 0");
-                    table.CheckConstraint("ck_reporting_thresholds_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
+                    table.PrimaryKey("pk_tax_reporting_thresholds", x => x.tax_year);
+                    table.CheckConstraint("ck_tax_reporting_thresholds_amount_positive", "amount > 0");
+                    table.CheckConstraint("ck_tax_reporting_thresholds_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
                 });
 
             migrationBuilder.CreateTable(
@@ -74,8 +74,8 @@ namespace Neba.Api.Database.Migrations
                 });
 
             migrationBuilder.InsertData(
-                schema: "app",
-                table: "reporting_thresholds",
+                schema: "financial",
+                table: "tax_reporting_thresholds",
                 columns: new[] { "tax_year", "amount" },
                 values: new object[,]
                 {
@@ -88,8 +88,8 @@ namespace Neba.Api.Database.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "reporting_thresholds",
-                schema: "app");
+                name: "tax_reporting_thresholds",
+                schema: "financial");
 
             migrationBuilder.DropTable(
                 name: "skipped_tournament_results",

@@ -1,0 +1,184 @@
+@page "/management/tax/earnings/tax-record/{BowlerId}"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.TaxReporting
+@using Neba.Website.Server.Account.TwoFactor
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.TinMatching
+@attribute [Authorize(Policy = TaxEarningsModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>@((_profile is null ? "Tax Record" : TinMatchingDisplay.LegalName(_profile)) + " - BowlNEBA")</PageTitle>
+
+<p class="mgmt-small tax-back"><a class="neba-link" href="@TaxEarningsModule.Route">Back to 1099 Earnings</a></p>
+
+<ManagementPageHeader Title="@(_profile is null ? "Tax record" : TinMatchingDisplay.LegalName(_profile))"
+                      Description="Name and SSN check" HelpDocName="tin-matching" />
+
+<DelayedSkeleton IsLoading="@(_status == RecordStatus.Loading)" Label="Loading the tax record">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="8" /></div></Skeleton>
+    <ChildContent>
+        @if (_status == RecordStatus.NotFound)
+        {
+            <p role="status">Bowler not found.</p>
+        }
+        else if (_status == RecordStatus.Failed)
+        {
+            <div class="mgmt-note mgmt-note-bad" role="alert">
+                <span>This tax record could not be loaded.</span>
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+            </div>
+        }
+        else if (_profile is { } profile)
+        {
+            @if (profile.Status == TinStatusValues.Pending)
+            {
+                <p class="mgmt-note mgmt-note-warn" role="status">Waiting for TaxBandits. Results can take hours.</p>
+            }
+            else if (profile.Status == TinStatusValues.NoSsn)
+            {
+                <p class="mgmt-note mgmt-note-warn" role="status">No SSN is on file. Add it in the Software.</p>
+            }
+
+            @if (profile.LastErrorCode is { } code)
+            {
+                <p class="mgmt-note mgmt-note-warn">@TinMatchingDisplay.CheckCodeText(code)</p>
+            }
+
+            @if (_notice is not null)
+            {
+                <p class="mgmt-note mgmt-note-bad" role="alert">@_notice</p>
+            }
+
+            <div class="tax-record">
+                <div class="tax-main">
+                    @if (_openAction == TaxAction.Rename && _editContext is not null)
+                    {
+                        <LegalNameForm Title="@_formTitle" Line="@_formLine" EditContext="_editContext"
+                                       Model="@((LegalNameFormModel)_editContext.Model)" IsBusy="@_isBusy"
+                                       OnSubmit="SaveAsync" OnCancel="Cancel" />
+                    }
+                    else if (_openAction is not null && _editContext is not null)
+                    {
+                        <ReasonForm Title="@_formTitle" Line="@_formLine" EditContext="_editContext"
+                                    Model="@((ReasonFormModel)_editContext.Model)" IsBusy="@_isBusy"
+                                    OnSubmit="SaveAsync" OnCancel="Cancel" />
+                    }
+
+                    @if (profile.Status == TinStatusValues.Failed)
+                    {
+                        <section class="mgmt-sheet mgmt-pad">
+                            <h2>Common causes</h2>
+                            <ul class="tax-causes">
+                                <li>The name differs from the Social Security card (nickname, maiden or married name, hyphen or second last name).</li>
+                                <li>The SSN was typed wrong in the Software.</li>
+                                <li>The name changed recently and Social Security does not have it yet.</li>
+                            </ul>
+                        </section>
+                    }
+
+                    @if (_openAction is null && BuildActions() is { Count: > 0 } actions)
+                    {
+                        <section class="mgmt-sheet mgmt-pad" aria-label="What you can do">
+                            <h2>What you can do</h2>
+                            <div class="tax-todo">
+                                @foreach (var option in actions)
+                                {
+                                    <div @key="option.Action">
+                                        <BlockableButton ButtonClass="@(option.Primary ? "neba-btn-primary" : "neba-btn-secondary")"
+                                                         BlockedReason="@option.BlockedReason"
+                                                         IsBusy="@(_isBusy && option.Action == TaxAction.Check)"
+                                                         OnClick="@(() => ChooseAsync(option))">@option.Label</BlockableButton>
+                                        @if (option.BlockedReason is null)
+                                        {
+                                            <p>@option.Line</p>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    @if (profile.Differences.Count > 0)
+                    {
+                        <section class="mgmt-sheet mgmt-pad">
+                            <h2>Differs from the Software</h2>
+                            <p><b>@string.Join(", ", profile.Differences.Select(TinMatchingDisplay.FieldLabel))</b></p>
+                            <p class="mgmt-muted mgmt-small">Fix the value in the Software, or return the bowler to it. The Software's value is not shown here.</p>
+                        </section>
+                    }
+
+                    <section class="mgmt-sheet mgmt-pad">
+                        <h2>History</h2>
+                        @if (_history.Count == 0)
+                        {
+                            <p class="mgmt-muted mgmt-small">No one has verified, renamed or returned this bowler.</p>
+                        }
+                        else
+                        {
+                            <ul class="tax-history">
+                                @foreach (var line in _history)
+                                {
+                                    <li>
+                                        <span>@(line.Action + " by " + line.By)</span>
+                                        <span class="mgmt-muted mgmt-small">@line.When</span>
+                                        <span class="mgmt-muted mgmt-small tax-reason">@line.Reason</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                </div>
+
+                <aside class="mgmt-sheet mgmt-pad tax-facts" aria-label="Facts">
+                    <h2>Facts</h2>
+                    <dl>
+                        <dt>Status</dt>
+                        <dd><TinStatusPill Status="@profile.Status" /></dd>
+                        <dt>Tries used</dt>
+                        <dd>
+                            <span class="tax-frames" aria-hidden="true">
+                                @for (var frame = 1; frame <= TinMatchingDisplay.MaxTries; frame++)
+                                {
+                                    <i>@(frame <= TinMatchingDisplay.MaxTries - profile.TriesLeft ? "X" : string.Empty)</i>
+                                }
+                            </span>
+                            @profile.TriesLeft left
+                        </dd>
+                        @if (_retryAt is not null)
+                        {
+                            <dt>Can try again</dt>
+                            <dd>@_retryAt</dd>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(profile.Nickname))
+                        {
+                            <dt>Nickname</dt>
+                            <dd>@profile.Nickname</dd>
+                        }
+                        <dt>Name comes from</dt>
+                        <dd>@(profile.Owner == NameOwnerValues.Software ? "The Software" : "The website")</dd>
+                        @if (profile.Verification is { } verification)
+                        {
+                            <dt>Verified by</dt>
+                            <dd>@verification.ByName</dd>
+                            <dt>Verified</dt>
+                            <dd>@_verifiedAt</dd>
+                            @if (verification.Reason is not null)
+                            {
+                                <dt>Why</dt>
+                                <dd>@verification.Reason</dd>
+                            }
+                        }
+                    </dl>
+                </aside>
+            </div>
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+<RecentCodeGate @ref="_gate" Activity="@_activity" Verb="@_verb" />
+
+<DirtyFormGuard IsDirty="@_isDirty" />
+
+<ConfirmActionModal IsOpen="@_isConfirmingCancel" Title="Discard unsaved changes?" Message="What you typed will be lost."
+                    ConfirmLabel="Discard" CancelLabel="Keep editing" OnConfirm="CloseForm"
+                    OnCancel="@(() => _isConfirmingCancel = false)" />

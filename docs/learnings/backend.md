@@ -153,6 +153,7 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | Season stats, champions, bowler titles, Hall of Fame, every other `/legacy` and stats job | Yes | None: history, matched by legacy ID |
 | Future: add a Hall of Famer on the website | Yes | Own protected route |
 | `ListBowlerAddresses`, `GetBowlerAddressCounts` (behind `Bowlers.ViewAddresses`) | No | Filtered in `BowlerAddressPredicates.ClassifyAddresses` |
+| Tax record search on 1099 Earnings (behind `Tax.ViewReadiness`; calls `SearchBowlers`) | No | None: the deceased are left out of 1099 filing, so staff have no check to run for them |
 | `GetBowlerAddress` | No | 404, the same as an unknown bowler |
 | `SaveBowlerAddress`, `ResendBowlerAddress` (behind `Bowlers.VerifyAddresses`) | No | 404, the same as an unknown bowler; the domain methods refuse too |
 | `SendBowlerAddressToSoftware` job | No | Stops; also refuses a row the Software marks deceased |
@@ -260,9 +261,11 @@ Sign-in, sign-out, a failed password and any token write give a user a new `Conc
 
 ## SSN on file (1099 earnings)
 
-- `BowlerSsn` is read only through `BowlerSsnStore`, with one exception: `Features/TaxReporting/SsnOnFile`. It selects bowler ids from `bowler_ssns` and nothing else, so a query never names `ssn_encrypted` or `ssn_hash`. The list answers yes/no (`HasSsnOnFile`); never return the value, its last four digits, its ciphertext or its hash.
+- `BowlerSsn` is read only through `BowlerSsnStore`, with two exceptions. `Features/TaxReporting/TinSsnReader` reads the hash and ciphertext for a TIN check. `Features/TaxReporting/SsnOnFile` selects bowler ids from `bowler_ssns` and nothing else, so a list query never names `ssn_encrypted` or `ssn_hash`. Never return the value, its last four digits, its ciphertext or its hash. Only `BowlerPiiSecrets` takers listed in `SsnSecretAccessTests` may decrypt or hash.
 - `BowlerSsnAccessTests` allows `SsnOnFile`, `BowlerSsnQueryIsolationTests` checks the SQL of every TaxReporting reader, and `SsnExposureTests` lists the response properties whose names contain "Ssn" (a count or the yes/no flag). A new response property with that name needs an entry there on purpose.
-- Tax reporting never caches (no `ICachedQuery`): names beside amounts are private financial data, and every response is `no-store`. #298 (full TIN status) needs the same exception and replaces the yes/no.
+- Tax reporting never caches (no `ICachedQuery`): names beside amounts and TIN statuses are private financial data, and every response is `no-store`.
+- A TIN check is never resent: no retry in `TaxBandits` or in the website's client. A lost reply stays Pending until `RefreshPendingTinChecks` settles it, because a second send can spend a try. That job recurs only while a check waits: the send turns it on and a run with nothing left turns it off. TaxBandits counts tries by SSN, so `BowlerTaxProfile` does too.
+- Once the website owns a name and SSN, the Software sync records the differing field names and copies neither (`UpdateBowlerSyncJob`, the SSN import). Staff actions, TIN checks and the SSN import take that bowler's TIN lock before writing. The Software sync jobs don't: row versions catch those races, so a write that may verify tracks or touches the bowler and a sync already in flight fails and retries.
 
 ## .NET 11: `double` to `decimal` conversion keeps full precision
 

@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics.CodeAnalysis;
 
 using Dapper;
 
@@ -15,6 +16,8 @@ using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -27,8 +30,10 @@ internal static class UpdateBowler
         /// <summary>
         /// Applies a Software row: name, gender, birth date, USBC ID, then contact details and the deceased mark.
         /// Changes only what differs. On a name error nothing is applied; see <c>ApplyLegacyDeceasedMark</c>.
+        /// A legal name the website owns is kept, and how the row differs is recorded on <paramref name="profile"/>.
         /// </summary>
-        public ErrorOr<LegacyContactResult> ApplyLegacyUpdate(LegacyBowlerRow row, ILogger logger)
+        public ErrorOr<LegacyContactResult> ApplyLegacyUpdate(
+            LegacyBowlerRow row, BowlerTaxProfile? profile, DateTimeOffset now, ILogger logger)
         {
             ArgumentNullException.ThrowIfNull(row);
             ArgumentNullException.ThrowIfNull(logger);
@@ -44,7 +49,10 @@ internal static class UpdateBowler
             // The Software has no nickname field, so a name without quotes says nothing about the nickname.
             nickname ??= bowler.Name.Nickname;
 
-            var name = Name.Create(firstName, row.LastName, row.MiddleInitial, suffix, nickname);
+            // An owned legal name is never rebuilt from the row, so a blank Software name cannot fail it.
+            ErrorOr<Name> name = profile?.HoldsName == true
+                ? bowler.Name with { Nickname = nickname }
+                : Name.Create(firstName, row.LastName, row.MiddleInitial, suffix, nickname);
             if (name.IsError)
             {
                 return name.Errors;
@@ -90,10 +98,12 @@ internal static class UpdateBowler
                 changed = true;
             }
 
+            var differencesChanged = profile?.CompareNameWithSoftware(bowler.Name, row, now) == true;
             var contact = LegacyBowlerMapping.ApplyContact(bowler, row);
             LegacyBowlerMapping.LogContactProblems(logger, row.Id, contact.Problems);
 
-            return contact with { Changed = changed || contact.Changed };
+            // A difference counts as a change, so the save also moves the bowler's row version.
+            return contact with { Changed = changed || differencesChanged || contact.Changed };
         }
 
         /// <summary>
@@ -167,13 +177,18 @@ internal sealed class UpdateBowlerRequestValidator
     }
 }
 
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Constructor parameters are injected services.")]
 internal sealed class UpdateBowlerSyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
     IBackgroundJobClient jobs,
     IFusionCache cache,
     IManualInterventionNotifier manualInterventionNotifier,
-    ILogger<UpdateBowlerSyncJob> logger)
+    ILogger<UpdateBowlerSyncJob> logger,
+    TinProfiles tinProfiles,
+    TinDifferenceAlerts differenceAlerts,
+    TimeProvider clock)
 {
     public async Task SyncAsync(int legacyBowlerId, CancellationToken ct)
     {
@@ -234,7 +249,9 @@ internal sealed class UpdateBowlerSyncJob(
             return;
         }
 
-        var applied = existing.ApplyLegacyUpdate(row, logger);
+        // The bowler is always loaded before the profile.
+        var profile = await db.FindTaxProfileAsync(existing.Id, ct);
+        var applied = existing.ApplyLegacyUpdate(row, profile, clock.GetUtcNow(), logger);
 
         if (applied.IsError)
         {
@@ -253,8 +270,10 @@ internal sealed class UpdateBowlerSyncJob(
 
         await NotifyContactProblemsAsync(legacyBowlerId, applied.Value.Problems, ct);
 
+        var reset = profile is not null && await tinProfiles.ResetIfChangedAsync(profile, existing.Name, ct);
+
         // A save in the Software that touches no synced field: no write or audit event.
-        if (applied.Value.Changed)
+        if (applied.Value.Changed || reset)
         {
             await SaveUpdateAsync(existing, row, ct);
         }
@@ -264,6 +283,10 @@ internal sealed class UpdateBowlerSyncJob(
 
         // Queued even when nothing changed: the Software save may have changed only the SSN.
         QueueSsnSync(legacyBowlerId);
+
+        // Sends what is owed, including anything an earlier failed run left. Last, so a failed post holds back
+        // nothing else.
+        await differenceAlerts.SendOwedAsync(ct);
     }
 
     private void QueueSsnSync(int legacyBowlerId)

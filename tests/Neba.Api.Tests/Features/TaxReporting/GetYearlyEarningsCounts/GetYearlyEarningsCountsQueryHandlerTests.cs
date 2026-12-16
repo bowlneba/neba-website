@@ -56,7 +56,10 @@ public sealed class GetYearlyEarningsCountsQueryHandlerTests(AppDbContextFixture
         // Arrange
         await SeedEarnersAsync();
         await using var db = fixture.CreateDbContext();
-        var handler = new GetYearlyEarningsCountsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)));
+        var handler = new GetYearlyEarningsCountsQueryHandler(
+            new YearlyEarningsReader(db, new SsnOnFile(db)),
+            new TinCheckCandidates(
+                [new PrizeAmountSource(new YearlyEarningsReader(db, new SsnOnFile(db)))], db, TimeProvider.System));
 
         // Act
         var dto = await handler.HandleAsync(new GetYearlyEarningsCountsQuery { Year = 2026 }, TestContext.Current.CancellationToken);
@@ -67,5 +70,6 @@ public sealed class GetYearlyEarningsCountsQueryHandlerTests(AppDbContextFixture
         dto.AtOrOverCount.ShouldBe(3);
         dto.AtOrOverWithoutSsnCount.ShouldBe(1);
         dto.LeftOutCount.ShouldBe(2);
+        dto.TinCheckableCount.ShouldBe(2);
     }
 }

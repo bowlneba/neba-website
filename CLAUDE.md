@@ -160,6 +160,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 
 ### Backend — `docs/learnings/backend.md`
 
+- A new table holding SSN or 1099 data goes in the `financial` schema (`AppDbContext.FinancialSchema`), not `app`.
 - Reuse an existing query and project down before adding a lightweight one. Name the DTO `*Summary`, not the query or route.
 - Put `[PersonalData]`/`[PrivateData]` on any `[LoggerMessage]` parameter carrying PII. `AddRedaction()` needs `EnableRedaction()` too.
 - Cached query DTOs hold primitives, never SmartEnum instances.

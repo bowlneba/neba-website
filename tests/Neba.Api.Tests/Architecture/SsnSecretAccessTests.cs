@@ -4,6 +4,7 @@ using Neba.Api.Database;
 using Neba.Api.Encryption;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.Bowlers;
+using Neba.Api.TaxBandits;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Architecture;
@@ -39,7 +40,7 @@ public sealed class SsnSecretAccessTests
         return type;
     }
 
-    [Fact(DisplayName = "Only the SSN import and the encryption self-check should take the BowlerPii encryptor or hasher")]
+    [Fact(DisplayName = "Only the SSN import, the TIN checks and the encryption self-check should take the BowlerPii encryptor or hasher")]
     public void OnlyNamedClasses_ShouldTakeBowlerPiiSecrets()
     {
         // Arrange
@@ -49,7 +50,16 @@ public sealed class SsnSecretAccessTests
         var takers = FindTakers(types, BowlerPiiSecrets);
 
         // Assert
-        takers.ShouldBe([typeof(LegacyBowlerSsnImport).FullName!, typeof(EncryptionSelfCheckJobHandler).FullName!], ignoreOrder: true);
+        takers.ShouldBe(
+            [
+                typeof(LegacyBowlerSsnImport).FullName!,
+                typeof(EncryptionSelfCheckJobHandler).FullName!,
+                typeof(TaxBanditsTinMatcher).FullName!,
+                typeof(Neba.Api.Features.TaxReporting.TinProfiles).FullName!,
+                typeof(Neba.Api.Features.TaxReporting.TinCheckSubmitter).FullName!,
+                typeof(Neba.Api.Features.TaxReporting.ChangeLegalName.ChangeLegalNameCommandHandler).FullName!,
+            ],
+            ignoreOrder: true);
     }
 
     [Fact(DisplayName = "Only the SSN import should take the legacy decryptor")]

@@ -7,6 +7,12 @@ internal static class TaxReportingFeatureConfiguration
         public IServiceCollection AddTaxReporting()
         {
             services.AddScoped<SsnOnFile>();
+            services.AddScoped<TinSsnReader>();
+            services.AddScoped<TinProfiles>();
+            services.AddScoped<TinDifferenceAlerts>();
+            services.AddScoped<TinCheckSubmitter>();
+            services.AddScoped<ITaxFormAmountSource, PrizeAmountSource>();
+            services.AddScoped<TinCheckCandidates>();
             services.AddScoped<YearlyEarningsReader>();
             services.AddScoped<TaxYearReadinessReader>();
 

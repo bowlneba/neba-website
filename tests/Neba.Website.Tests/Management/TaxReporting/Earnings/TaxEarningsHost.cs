@@ -4,13 +4,17 @@ using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts;
+using Neba.Api.Contracts.Bowlers;
+using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
 using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
+using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.TestFactory;
@@ -18,6 +22,7 @@ using Neba.TestFactory.TaxReporting;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Tests.TestSupport;
 
@@ -38,7 +43,7 @@ internal sealed class TaxEarningsHost : IDisposable
     public const string YearPicker = "select[aria-label='Tax year']";
     public const string FilterSelect = "select[aria-label=Show]";
     public const string Pill = "button.ready-toggle";
-    public const string RowButton = "button.earn-who";
+    public const string RowButton = "button.earn-toggle";
     public const string HeaderLine = ".page-head p";
 
     private const int PageSize = 25;
@@ -51,7 +56,14 @@ internal sealed class TaxEarningsHost : IDisposable
         stopwatch.Setup(x => x.GetTimestamp()).Returns(0L);
         stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
 
+        Auth = Ctx.AddAuthorization();
+        Auth.SetAuthorized("staff");
+        Auth.SetPolicies(Permissions.VerifyTin.PolicyName);
+
+        Ctx.Services.AddSingleton<ToastService>();
         Ctx.Services.AddSingleton(Api.Object);
+        Ctx.Services.AddSingleton(Bowlers.Object);
+        Ctx.Services.AddSingleton<TimeProvider>(Time);
         Ctx.Services.AddSingleton<HelpDocumentService>();
         Ctx.Services.AddSingleton(sp => new ApiExecutor(
             stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
@@ -67,13 +79,41 @@ internal sealed class TaxEarningsHost : IDisposable
 
         SetupReadiness(year => Task.FromResult(Responses.Ok(TaxYearReadinessResponseFactory.Create(year: year))));
         SetupRows();
+        SetupCounts(12);
+        Api.Setup(x => x.GetTaxProfileCountsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Responses.Ok(TaxProfileCountsResponseFactory.Create()));
+        SetupDifferences();
     }
+
+    public BunitAuthorizationContext Auth { get; }
+
+    /// <summary>The count loads return these checkable counts in order, then repeat the last.</summary>
+    public void SetupCounts(params int[] checkable)
+    {
+        var queue = new Queue<int>(checkable);
+        Api.Setup(x => x.GetYearlyEarningsCountsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((int year, CancellationToken _) => Responses.Ok(
+                YearlyEarningsCountsResponseFactory.Create(year: year) with
+                {
+                    TinCheckableCount = queue.Count > 1 ? queue.Dequeue() : queue.Peek(),
+                }));
+    }
+
+    public void SetupDifferences(params TinDifferenceResponse[] rows)
+        => Api.Setup(x => x.ListTinDifferencesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Responses.Ok(new CollectionResponse<TinDifferenceResponse> { Items = rows }));
 
     public BunitContext Ctx { get; } = new();
 
     public Mock<ITaxReportingApi> Api { get; } = new(MockBehavior.Strict);
 
     public ApiResponses Responses { get; } = new();
+
+    public FakeTimeProvider Time { get; } = new();
+
+    public Mock<IBowlersApi> Bowlers { get; } = new(MockBehavior.Strict);
+
+    public List<string?> TinStatusCalls { get; } = [];
 
     public NavigationManager Navigation => Ctx.Services.GetRequiredService<NavigationManager>();
 
@@ -131,10 +171,11 @@ internal sealed class TaxEarningsHost : IDisposable
     public void SetupLists(
         Func<int, string?, int, Task<IApiResponse<PaginationResponse<YearlyEarningsListItemResponse>>>> respond)
         => Api.Setup(x => x.ListYearlyEarningsAsync(
-                It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<int>(), PageSize, It.IsAny<CancellationToken>()))
-            .Returns((int year, string? filter, int page, int _, CancellationToken token) =>
+                It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<int>(), PageSize, It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Returns((int year, string? filter, int page, int _, string? tinStatus, CancellationToken token) =>
             {
                 ListCalls.Add((year, filter, page, token));
+                TinStatusCalls.Add(tinStatus);
                 return respond(year, filter, page);
             });
 

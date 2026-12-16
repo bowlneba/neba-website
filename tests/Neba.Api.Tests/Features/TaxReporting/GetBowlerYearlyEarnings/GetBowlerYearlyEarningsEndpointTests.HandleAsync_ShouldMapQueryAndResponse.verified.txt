@@ -1,6 +1,6 @@
 ﻿{
   BowlerId: 01F3GDPPWZJA3VF68WFB0SEJ7W,
-  BowlerName: Schmidt, Augusta,
+  BowlerName: Augusta Schmidt,
   Year: 2026,
   TournamentEarnings: [
     {

@@ -14,7 +14,7 @@ internal sealed class ListYearlyEarningsSummary
     public ListYearlyEarningsSummary()
     {
         Summary = "Lists a year's earners.";
-        Description = "Returns one page of bowlers with earnings in the year, highest total first, filtered to all, at or over the threshold, at or over with no SSN on file, or left out. Requires the Tax.ViewReadiness permission.";
+        Description = "Returns one page of bowlers with earnings in the year, highest total first, filtered to all, at or over the threshold, at or over with no SSN on file, or left out, and optionally to one TIN status. Requires the Tax.ViewReadiness permission.";
 
         ExampleRequest = new ListYearlyEarningsRequest { Year = 2026, Filter = YearlyEarningsFilterValues.All, Page = 1, PageSize = 25 };
 
@@ -33,14 +33,15 @@ internal sealed class ListYearlyEarningsSummary
                         SeriesPayouts = 750m,
                         IsAtOrOverThreshold = true,
                         HasSsnOnFile = true,
-                        LeftOutReasons = []
+                        LeftOutReasons = [],
+                        TinStatus = TinStatusValues.Unverified
                     }
                 ],
                 TotalItems = 1,
                 PageNumber = 1,
                 PageSize = 25
             });
-        Response(400, "The year, filter, page or page size is invalid.");
+        Response(400, "The year, filter, TIN status, page or page size is invalid.");
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tax.ViewReadiness permission.");
     }

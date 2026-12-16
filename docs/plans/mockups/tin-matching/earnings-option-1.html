@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earnings option 1, everything in the toolbar - BowlNEBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../../../design/management-portal/portal.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<div id="page">
+  <div class="head"><div><h1>1099 Earnings</h1><p>What each bowler was paid in 2026</p></div>
+    <div class="actions"><span id="act"></span><span class="pill warn">3 things to check</span><select class="in" aria-label="Tax year"><option>2026</option><option>2025</option></select><button class="help" type="button" aria-label="Help">?</button></div></div>
+  <section class="sheet">
+    <div class="earn-bar">
+      <select class="in" id="show" aria-label="Show"><option value="all">All earners (48)</option><option value="over">At or over (31)</option><option value="overNoSsn">At or over, no SSN (2)</option><option value="left">Left out (3)</option><option value="differs">Differs from the Software (2)</option></select>
+      <select class="in" id="tin" aria-label="TIN status"><option value="">Any TIN status</option></select>
+      <input type="search" placeholder="Find a bowler: name or USBC ID" aria-label="Find a bowler" style="min-width:290px">
+      <span class="note" id="note">Sorted by total. The red line marks the threshold.</span>
+    </div>
+    <div id="out"></div>
+  </section>
+</div>
+<script src="mockup.js"></script>
+<script>
+  let can = true, queued = false;
+  const tin = document.getElementById('tin'), show = document.getElementById('show');
+  Object.entries(labels).forEach(([k, v]) => tin.add(new Option(v[0], k)));
+  function draw() {
+    document.getElementById('act').innerHTML = !can ? '' : queued ? '<span class="row"><span class="why">Checks are running. Reload to see results.</span><button class="btn pri" aria-disabled="true">Check all unverified</button></span>' : '<button class="btn pri" id="all">Check all unverified</button>';
+    const d = show.value === 'differs'; tin.hidden = d;
+    document.getElementById('note').textContent = d ? 'Covers all years.' : 'Sorted by total. The red line marks the threshold.';
+    const list = rows.filter(r => (show.value === 'all' || (show.value === 'over' && r.t >= 2000) || (show.value === 'overNoSsn' && r.t >= 2000 && r.tin === 'noSsn')) && (!tin.value || r.tin === tin.value));
+    document.getElementById('out').innerHTML = d ? differences() : table(list);
+  }
+  show.onchange = tin.onchange = draw;
+  document.addEventListener('click', e => { if (e.target.id === 'all') confirmCheckAll(() => { queued = true; rows.forEach(r => { if (r.t >= 2000 && r.tin === 'unverified') r.tin = 'pending'; }); draw(); }); });
+  reviewer([{ key: 'who', label: 'Signed in', options: [['act', 'Can check'], ['view', 'Can view only']], set: v => { can = v === 'act'; draw(); } }]);
+  draw();
+</script>
+</body></html>

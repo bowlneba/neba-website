@@ -206,7 +206,7 @@ public sealed class BowlerSsnPersistenceTests(AppDbContextFixture fixture)
 
         // Act
         var exception = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(
-            "INSERT INTO app.bowler_ssns (bowler_id, ssn_encrypted, ssn_hash) VALUES (@id, @encrypted, @hash)",
+            "INSERT INTO financial.bowler_ssns (bowler_id, ssn_encrypted, ssn_hash) VALUES (@id, @encrypted, @hash)",
             bowler.Id, ct, encrypted, hash));
 
         // Assert

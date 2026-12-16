@@ -77,7 +77,7 @@ public sealed class AddTaxReportingEarningsMigrationTests(AppDbContextFixture fi
         foreignKey.ShouldBe("fk_skipped_tournament_results_tournaments_tournament_id:c"); // to tournaments only, never bowlers
     }
 
-    [Fact(DisplayName = "Up should create reporting_thresholds with a non-generated year key, both checks, and the 2025 and 2026 rows")]
+    [Fact(DisplayName = "Up should create tax_reporting_thresholds with a non-generated year key, both checks, and the 2025 and 2026 rows")]
     public async Task Up_ShouldCreateThresholdsWithSeedRows()
     {
         // Arrange
@@ -92,21 +92,21 @@ public sealed class AddTaxReportingEarningsMigrationTests(AppDbContextFixture fi
         // Assert
         var rows = await context.Database
             .SqlQueryRaw<string>(
-                "SELECT tax_year::text || '=' || amount::text AS \"Value\" FROM app.reporting_thresholds ORDER BY tax_year")
+                "SELECT tax_year::text || '=' || amount::text AS \"Value\" FROM financial.tax_reporting_thresholds ORDER BY tax_year")
             .ToListAsync(ct);
         rows.ShouldBe(["2025=600.00", "2026=2000.00"]);
 
         var keyGenerated = await context.Database
             .SqlQueryRaw<string>(
-                "SELECT is_identity || ':' || coalesce(column_default, 'none') AS \"Value\" FROM information_schema.columns WHERE table_schema = 'app' AND table_name = 'reporting_thresholds' AND column_name = 'tax_year'")
+                "SELECT is_identity || ':' || coalesce(column_default, 'none') AS \"Value\" FROM information_schema.columns WHERE table_schema = 'financial' AND table_name = 'tax_reporting_thresholds' AND column_name = 'tax_year'")
             .SingleAsync(ct);
         keyGenerated.ShouldBe("NO:none");
 
         var checks = await context.Database
             .SqlQueryRaw<string>(
-                "SELECT conname AS \"Value\" FROM pg_constraint WHERE conrelid = 'app.reporting_thresholds'::regclass AND contype = 'c' ORDER BY conname")
+                "SELECT conname AS \"Value\" FROM pg_constraint WHERE conrelid = 'financial.tax_reporting_thresholds'::regclass AND contype = 'c' ORDER BY conname")
             .ToListAsync(ct);
-        checks.ShouldBe(["ck_reporting_thresholds_amount_positive", "ck_reporting_thresholds_tax_year_range"]);
+        checks.ShouldBe(["ck_tax_reporting_thresholds_amount_positive", "ck_tax_reporting_thresholds_tax_year_range"]);
     }
 
     [Fact(DisplayName = "Up should backfill results_recorded_at_utc only for Completed or Truncated tournaments that have results")]
@@ -153,7 +153,7 @@ public sealed class AddTaxReportingEarningsMigrationTests(AppDbContextFixture fi
 
         // Assert
         var seedCount = await context.Database
-            .SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM app.reporting_thresholds")
+            .SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM financial.tax_reporting_thresholds")
             .SingleAsync(ct);
         seedCount.ShouldBe(2);
     }
@@ -172,7 +172,7 @@ public sealed class AddTaxReportingEarningsMigrationTests(AppDbContextFixture fi
         // Assert
         var tables = await context.Database
             .SqlQueryRaw<int>(
-                "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'app' AND table_name IN ('skipped_tournament_results', 'reporting_thresholds')")
+                "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE (table_schema, table_name) IN (('app', 'skipped_tournament_results'), ('financial', 'tax_reporting_thresholds'))")
             .SingleAsync(ct);
         tables.ShouldBe(0);
 

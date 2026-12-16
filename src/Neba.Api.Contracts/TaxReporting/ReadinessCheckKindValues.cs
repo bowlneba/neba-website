@@ -26,4 +26,7 @@ public static class ReadinessCheckKindValues
 
     /// <summary>Result rows of a tournament could not be recorded on the website.</summary>
     public const string SkippedResultRows = "skippedResultRows";
+
+    /// <summary>A bowler who needs a tax form has no verified name and SSN (a warning).</summary>
+    public const string TinNotVerified = "tinNotVerified";
 }

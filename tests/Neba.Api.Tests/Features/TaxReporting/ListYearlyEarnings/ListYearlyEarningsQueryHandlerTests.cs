@@ -1,12 +1,14 @@
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.TaxReporting;
 using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.TaxReporting.ListYearlyEarnings;
@@ -46,13 +48,43 @@ public sealed class ListYearlyEarningsQueryHandlerTests(AppDbContextFixture fixt
         return (over, under);
     }
 
+    [Fact(DisplayName = "HandleAsync should give each row its TIN status and difference flag")]
+    public async Task HandleAsync_ShouldReturnTinStatus()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (over, under) = await SeedTwoEarnersAsync();
+        await using (var seed = fixture.CreateDbContext())
+        {
+            var profile = BowlerTaxProfileFactory.CreateWebsiteOwned(over.Id);
+            profile.RecordDifference(OwnedField.LastName, BowlerTaxProfileFactory.ValidAt);
+            seed.BowlerTaxProfiles.Add(profile);
+            await seed.SaveChangesAsync(ct);
+        }
+
+        await using var db = fixture.CreateDbContext();
+        var handler = new ListYearlyEarningsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)), db);
+
+        // Act
+        var page = await handler.HandleAsync(
+            new ListYearlyEarningsQuery { Year = 2026, Filter = YearlyEarningsFilter.All, Page = 1, PageSize = 10 }, ct);
+
+        // Assert
+        var first = page.Items.Single(item => item.BowlerId == over.Id);
+        first.TinStatus.ShouldBe(TinStatusValues.Verified);
+        first.DiffersFromSoftware.ShouldBeTrue();
+        var second = page.Items.Single(item => item.BowlerId == under.Id);
+        second.TinStatus.ShouldBe(TinStatusValues.NoSsn);
+        second.DiffersFromSoftware.ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "HandleAsync should return the reader's page")]
     public async Task HandleAsync_ShouldReturnTheReadersPage()
     {
         // Arrange
         var (over, under) = await SeedTwoEarnersAsync();
         await using var db = fixture.CreateDbContext();
-        var handler = new ListYearlyEarningsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)));
+        var handler = new ListYearlyEarningsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)), db);
 
         // Act
         var page = await handler.HandleAsync(
@@ -90,7 +122,7 @@ public sealed class ListYearlyEarningsQueryHandlerTests(AppDbContextFixture fixt
             status: TournamentStatus.Completed,
             results: [TournamentResultFactory.Create(bowlerId: deceased.Id, place: 1, prizeMoney: 50m)]));
         await db.SaveChangesAsync(ct);
-        var handler = new ListYearlyEarningsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)));
+        var handler = new ListYearlyEarningsQueryHandler(new YearlyEarningsReader(db, new SsnOnFile(db)), db);
 
         // Act
         var page = await handler.HandleAsync(

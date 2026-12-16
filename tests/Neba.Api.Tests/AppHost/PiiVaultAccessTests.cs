@@ -17,9 +17,9 @@ public sealed class PiiVaultAccessTests
     private const string PiiVault = "piivault";
 
     // Builds the model a deploy would, without starting or provisioning anything.
-    private static Task<IDistributedApplicationTestingBuilder> BuildPublishModelAsync()
+    private static Task<IDistributedApplicationTestingBuilder> BuildPublishModelAsync(string environment = "Production")
         => DistributedApplicationTestingBuilder.CreateAsync<Projects.Neba_AppHost>(
-            ["--operation", "publish", "--publisher", "manifest", "--CustomDomains:AllowNone=true"],
+            ["--operation", "publish", "--publisher", "manifest", "--CustomDomains:AllowNone=true", "--environment", environment],
             TestContext.Current.CancellationToken);
 
     private static bool ReferencesPiiVault(IResource resource)
@@ -45,11 +45,15 @@ public sealed class PiiVaultAccessTests
         holdingRoles.ShouldBe(["api"]);
     }
 
-    [Theory(DisplayName = "Hash keys and the Software write login should be stored in the PII vault only when publishing")]
+    [Theory(DisplayName = "Hash keys, the Software write login and the TaxBandits keys should be stored in the PII vault only when publishing")]
     [InlineData("Legacy--WriteUsername", TestDisplayName = "User")]
     [InlineData("Legacy--WritePassword", TestDisplayName = "Password")]
     [InlineData("Encryption--Keys--BowlerPii--HashKey", TestDisplayName = "Bowler PII hash key")]
     [InlineData("Encryption--Keys--AuthenticatorSecrets--HashKey", TestDisplayName = "Authenticator secrets hash key")]
+    [InlineData("TaxBandits--ClientId", TestDisplayName = "TaxBandits client id")]
+    [InlineData("TaxBandits--ClientSecret", TestDisplayName = "TaxBandits client secret")]
+    [InlineData("TaxBandits--UserToken", TestDisplayName = "TaxBandits user token")]
+    [InlineData("TaxBandits--ReferenceId", TestDisplayName = "TaxBandits reference id")]
     public async Task AppModel_ShouldStoreTheSecretInThePiiVaultOnly_WhenPublishing(string secretName)
     {
         // Arrange
@@ -104,5 +108,27 @@ public sealed class PiiVaultAccessTests
         keyUri.Name.ShouldBe("keyUriWithVersion");
         builder.Resources.OfType<AzureBicepResource>().Single(r => r.Name == resourceName)
             .Parameters["keyName"].ShouldBe(keyName);
+    }
+
+    [Theory(DisplayName = "Only production should be told to call the live TaxBandits host when publishing")]
+    [InlineData("Production", "Live", TestDisplayName = "Production")]
+    [InlineData("Staging", "Sandbox", TestDisplayName = "Staging")]
+    public async Task AppModel_ShouldSetTheTaxBanditsEnvironment_WhenPublishing(string environment, string expected)
+    {
+        // Arrange
+        await using var builder = await BuildPublishModelAsync(environment);
+        var api = builder.Resources.Single(r => r.Name == "api");
+        var variables = new Dictionary<string, object>();
+        var context = new EnvironmentCallbackContext(
+            builder.ExecutionContext, api, variables, TestContext.Current.CancellationToken);
+
+        // Act
+        foreach (var annotation in api.Annotations.OfType<EnvironmentCallbackAnnotation>())
+        {
+            await annotation.Callback(context);
+        }
+
+        // Assert
+        variables["TaxBandits__Environment"].ShouldBe(expected);
     }
 }

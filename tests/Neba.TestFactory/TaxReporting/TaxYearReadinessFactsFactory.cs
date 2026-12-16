@@ -13,14 +13,16 @@ internal static class TaxYearReadinessFactsFactory
         bool? hasThreshold = null,
         IReadOnlyCollection<ReadinessTournamentFacts>? tournaments = null,
         IReadOnlyCollection<SeriesPayoutFacts>? series = null,
-        IReadOnlyCollection<SkippedResultFacts>? skippedResults = null)
+        IReadOnlyCollection<SkippedResultFacts>? skippedResults = null,
+        IReadOnlyCollection<LinkedBowler>? unverifiedBowlers = null)
         => new()
         {
             Year = year ?? ValidYear,
             HasThreshold = hasThreshold ?? ValidHasThreshold,
             Tournaments = tournaments ?? [ReadinessTournamentFactsFactory.Create()],
             Series = series ?? [],
-            SkippedResults = skippedResults ?? []
+            SkippedResults = skippedResults ?? [],
+            UnverifiedBowlers = unverifiedBowlers ?? []
         };
 
     // Pattern B: children from the shared faker. Skipped rows point at one of the year's tournaments.

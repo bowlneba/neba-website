@@ -218,6 +218,7 @@ public sealed class PermissionsTests
 
     [Theory(DisplayName = "Each tax permission should have its value and name and be listed")]
     [InlineData("Tax.ViewReadiness", "View Tax Readiness", TestDisplayName = "View tax readiness")]
+    [InlineData("Tax.VerifyTin", "Verify TINs", TestDisplayName = "Verify TINs")]
     public void FromValue_ShouldReturnTaxPermissions(string value, string name)
     {
         // Arrange
@@ -229,7 +230,6 @@ public sealed class PermissionsTests
         permission.Name.ShouldBe(name);
         permission.PolicyName.ShouldBe($"Permission:{value}");
         Permissions.List.ShouldContain(permission);
-        permission.ShouldBe(Permissions.ViewTaxReadiness);
     }
 
     [Fact(DisplayName = "ViewMemberships should have its value and name and be listed")]

@@ -32,7 +32,8 @@ public sealed class BowlerSsnAccessTests
     // AppDbContext is listed only for ApplyConfiguration(new BowlerSsnConfiguration()), whose generic argument
     // names the type. It has no DbSet for it.
     // SsnOnFile is the one read outside the store: it selects bowler ids only (SsnOnFileTests pins the SQL).
-    [Fact(DisplayName = "Only BowlerSsnStore, SsnOnFile and the BowlerSsn EF mapping should depend on BowlerSsn")]
+    // TinSsnReader reads the hash and ciphertext for a TIN check.
+    [Fact(DisplayName = "Only BowlerSsnStore, SsnOnFile, TinSsnReader and the BowlerSsn EF mapping should depend on BowlerSsn")]
     public void OnlyTheStoreAndConfiguration_ShouldDependOnBowlerSsn()
     {
         // Arrange
@@ -43,7 +44,7 @@ public sealed class BowlerSsnAccessTests
 
         // Assert
         users.ShouldBe(
-            [typeof(BowlerSsnStore).FullName!, typeof(SsnOnFile).FullName!, typeof(BowlerSsnConfiguration).FullName!, typeof(AppDbContext).FullName!],
+            [typeof(BowlerSsnStore).FullName!, typeof(SsnOnFile).FullName!, typeof(TinSsnReader).FullName!, typeof(BowlerSsnConfiguration).FullName!, typeof(AppDbContext).FullName!],
             ignoreOrder: true);
     }
 

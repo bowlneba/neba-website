@@ -274,7 +274,7 @@ namespace Neba.Api.Database.Migrations
                     b.HasKey("BowlerId")
                         .HasName("pk_bowler_ssns");
 
-                    b.ToTable("bowler_ssns", "app", t =>
+                    b.ToTable("bowler_ssns", "financial", t =>
                         {
                             t.HasCheckConstraint("ck_bowler_ssns_ssn_present", "ssn_encrypted <> '' AND char_length(ssn_hash) = 44");
                         });
@@ -1756,7 +1756,7 @@ namespace Neba.Api.Database.Migrations
                     b.ToTable("bowler_season_stats", "app");
                 });
 
-            modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.ReportingThreshold", b =>
+            modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxReportingThreshold", b =>
                 {
                     b.Property<int>("TaxYear")
                         .HasColumnType("integer")
@@ -1768,13 +1768,13 @@ namespace Neba.Api.Database.Migrations
                         .HasColumnName("amount");
 
                     b.HasKey("TaxYear")
-                        .HasName("pk_reporting_thresholds");
+                        .HasName("pk_tax_reporting_thresholds");
 
-                    b.ToTable("reporting_thresholds", "app", t =>
+                    b.ToTable("tax_reporting_thresholds", "financial", t =>
                         {
-                            t.HasCheckConstraint("ck_reporting_thresholds_amount_positive", "amount > 0");
+                            t.HasCheckConstraint("ck_tax_reporting_thresholds_amount_positive", "amount > 0");
 
-                            t.HasCheckConstraint("ck_reporting_thresholds_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
+                            t.HasCheckConstraint("ck_tax_reporting_thresholds_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
                         });
 
                     b.HasData(
@@ -2559,7 +2559,7 @@ namespace Neba.Api.Database.Migrations
 
                             NpgsqlIndexBuilderExtensions.AreNullsDistinct(b1.HasIndex("Hash"), true);
 
-                            b1.ToTable("bowler_ssns", "app");
+                            b1.ToTable("bowler_ssns", "financial");
 
                             b1.WithOwner()
                                 .HasForeignKey("BowlerSsnBowlerId")
