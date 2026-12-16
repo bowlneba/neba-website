@@ -120,7 +120,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 12. Refresh tax return status
 - [x] 13. Show the filing review and return counts
 - [x] 14. Discard unsent drafts
-- [ ] 15. Prepare returns
+- [x] 15. Prepare returns
 - [ ] 16. File prepared returns
 - [ ] 17. Add the 1099 Filing page, read-only
 - [ ] 18. Prepare returns from the page
@@ -18271,11 +18271,11 @@ Consent, mailed copies, the earnings check and marking corrected come last (comm
 
 **Consent, mail and after filing**
 
-22. **Order a mailed copy.** `MailOrderer`, `OrderMailedCopy`, the **Mail a copy** button. Why: the manual path before the automatic one.
+22. **Order a mailed copy.** `MailOrderer`, `OrderMailedCopy`, the **Mail a copy** button. Add its route, command stand-in and endpoint type to `TaxFilingAuthorizationTests`. Why: the manual path before the automatic one.
 23. **Poll for online access consent.** `PollConsent`, its registration. Why: mail is ordered only for those who have not consented.
 24. **Mail those who have not consented.** `OrderRequiredMail`, its registration, the scheduling left out of commit 16. Why: the January 25 rule; **must be deployed before 2027-01-25.**
 25. **Check filed returns against earnings.** `CheckFiledEarnings`, its registration. Why: flags a return that needs correcting.
-26. **Mark a return corrected.** `MarkTaxReturnCorrected` and its button. Why: clears the flag.
+26. **Mark a return corrected.** `MarkTaxReturnCorrected` and its button. Add its route, command stand-in and endpoint type to `TaxFilingAuthorizationTests`. Why: clears the flag.
 
 **Docs**
 
