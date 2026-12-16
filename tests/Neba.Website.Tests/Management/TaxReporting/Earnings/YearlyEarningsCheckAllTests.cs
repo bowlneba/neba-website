@@ -3,6 +3,8 @@ using Bunit;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
 using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
+using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
+using Neba.TestFactory;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.TaxReporting;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
@@ -225,4 +227,25 @@ public sealed class YearlyEarningsCheckAllTests : IDisposable
 
     private int CountReads()
         => _host.Api.Invocations.Count(call => call.Method.Name == nameof(ITaxReportingApi.GetYearlyEarningsCountsAsync));
+
+    [Fact(DisplayName = "A refresh that leaves the shown page past the last should go to the last page")]
+    public async Task Refresh_ShouldGoToLastPage_WhenPageNoLongerExists()
+    {
+        // Arrange
+        var pending = TaxEarningsHost.Row() with { TinStatus = TinStatusValues.Pending };
+        var totalItems = 26;
+        _host.SetupLists((_, _, page) => Task.FromResult(_host.Responses.Ok(
+            PaginationResponseFactory.Create<YearlyEarningsListItemResponse>(
+                page == 1 || totalItems > 25 ? [pending] : [], totalItems: totalItems, pageNumber: page))));
+        var cut = _host.Render("?year=2026&page=2");
+        await cut.WaitForAssertionAsync(() => cut.FindAll(TaxEarningsHost.RowButton).ShouldNotBeEmpty());
+
+        // Act
+        totalItems = 25;
+        _host.Time.Advance(TimeSpan.FromSeconds(60));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => _host.ListCalls[^1].Page.ShouldBe(1));
+        _host.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+    }
 }

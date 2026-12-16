@@ -356,24 +356,34 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
             return;
         }
 
-        var lastPage = Math.Max(result.Value.TotalPages, 1);
-
-        if (page > lastPage)
+        if (GoToLastPageIfPast(result.Value.TotalPages, page, year, filter, tinStatus))
         {
-            // The only navigation the page starts on its own; never after the person has left.
-            if (!IsAtThisPage())
-            {
-                return;
-            }
-
-            _list = null;
-            Navigation.NavigateTo(TaxEarningsModule.Href(year, filter, lastPage, tinStatus), replace: true);
             return;
         }
 
         _list = result.Value;
         UpdatePolling();
         ShowChanges();
+    }
+
+    // True when the page shown is past the last one, so the list must not be shown as empty.
+    private bool GoToLastPageIfPast(int totalPages, int page, int year, string filter, string? tinStatus)
+    {
+        var lastPage = Math.Max(totalPages, 1);
+
+        if (page <= lastPage)
+        {
+            return false;
+        }
+
+        // The only navigation the page starts on its own; never after the person has left.
+        if (IsAtThisPage())
+        {
+            _list = null;
+            Navigation.NavigateTo(TaxEarningsModule.Href(year, filter, lastPage, tinStatus), replace: true);
+        }
+
+        return true;
     }
 
     private async Task LoadCountsAsync()
@@ -545,6 +555,12 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
             if (!token.IsCancellationRequested && !list.IsError && _listLoadedFor == key)
             {
+                // Results that came in can leave fewer pages than the one shown.
+                if (GoToLastPageIfPast(list.Value.TotalPages, key.Page, key.Year, key.Filter, key.TinStatus))
+                {
+                    return;
+                }
+
                 _list = list.Value;
             }
         }
