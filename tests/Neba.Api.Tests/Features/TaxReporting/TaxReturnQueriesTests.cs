@@ -19,7 +19,7 @@ public sealed class TaxReturnQueriesTests(AppDbContextFixture fixture)
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private sealed record Seeded(
-        TaxFiling Prepare, TaxFiling File, TaxFiling Discard, IReadOnlyDictionary<string, TaxReturnId> Ids);
+        TaxFiling Prepare, TaxFiling File, TaxFiling Discard, TaxFiling Again, IReadOnlyDictionary<string, TaxReturnId> Ids);
 
     // One row per state a query has to tell apart, each for its own bowler.
     private async Task<Seeded> SeedEveryStateAsync(CancellationToken ct)
@@ -71,7 +71,7 @@ public sealed class TaxReturnQueriesTests(AppDbContextFixture fixture)
                 recordId: "record-again")],
             ct);
 
-        return new Seeded(prepare, file, discard, rows.ToDictionary(row => row.Key, row => row.Value.Id));
+        return new Seeded(prepare, file, discard, again, rows.ToDictionary(row => row.Key, row => row.Value.Id));
     }
 
     private static void Advance(TaxReturn row, string name, TaxFiling file, TaxFiling discard)
@@ -206,6 +206,8 @@ public sealed class TaxReturnQueriesTests(AppDbContextFixture fixture)
         var unfinished = await db.FindUnfinishedFilingAsync(Key, ct);
         var latest = await db.FindLatestFilingAsync(Key, ct);
         var toSettle = await db.ListFilingsToSettleAsync(ct);
+        var unsettled = await db.HasUnsettledFilingAsync(ct);
+        var unfinishedIds = await db.ListUnfinishedFilingIdsAsync(Key, ct);
 
         // Assert
         found.ShouldNotBeNull().Status.ShouldBe(TaxReturnStatus.Filed);
@@ -217,6 +219,9 @@ public sealed class TaxReturnQueriesTests(AppDbContextFixture fixture)
         filing.ShouldNotBeNull().Kind.ShouldBe(TaxFilingKind.File);
         unfinished.ShouldNotBeNull().Id.ShouldBe(seeded.File.Id);
         latest.ShouldNotBeNull().Kind.ShouldBe(TaxFilingKind.Prepare);
-        toSettle.Select(row => row.Id).ShouldBe([seeded.File.Id, seeded.Discard.Id], ignoreOrder: true);
+        toSettle.Select(row => row.Id).ShouldBe(
+            [seeded.Prepare.Id, seeded.File.Id, seeded.Discard.Id, seeded.Again.Id], ignoreOrder: true);
+        unsettled.ShouldBeTrue();
+        unfinishedIds.ShouldBe([seeded.File.Id, seeded.Discard.Id], ignoreOrder: true);
     }
 }

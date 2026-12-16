@@ -140,12 +140,29 @@ internal static class TaxReturnQueries
                 .OrderByDescending(filing => EF.Property<int>(filing, ShadowIdConfiguration.DefaultPropertyName))
                 .FirstOrDefaultAsync(ct);
 
-        /// <summary>For the stuck check, and failed filings whose alert is still owed.</summary>
+        /// <summary>Unfinished filings, and finished Prepare or File filings not yet reported.</summary>
         public Task<List<TaxFiling>> ListFilingsToSettleAsync(CancellationToken ct)
             => db.TaxFilings
                 .Where(filing => filing.State == TaxFilingState.Queued
                     || filing.State == TaxFilingState.Running
-                    || (filing.State == TaxFilingState.Failed && filing.AlertedAtUtc == null))
+                    || ((filing.Kind == TaxFilingKind.Prepare || filing.Kind == TaxFilingKind.File)
+                        && filing.AlertedAtUtc == null))
+                .ToListAsync(ct);
+
+        public Task<bool> HasUnsettledFilingAsync(CancellationToken ct)
+            => db.TaxFilings.AnyAsync(
+                filing => filing.State == TaxFilingState.Queued
+                    || filing.State == TaxFilingState.Running
+                    || ((filing.Kind == TaxFilingKind.Prepare || filing.Kind == TaxFilingKind.File)
+                        && filing.AlertedAtUtc == null),
+                ct);
+
+        /// <summary>Ids of the filings still queued or running for one form and year.</summary>
+        public Task<List<TaxFilingId>> ListUnfinishedFilingIdsAsync(TaxFilingKey key, CancellationToken ct)
+            => db.TaxFilings
+                .Where(filing => filing.Form == key.Form && filing.TaxYear == key.TaxYear
+                    && (filing.State == TaxFilingState.Queued || filing.State == TaxFilingState.Running))
+                .Select(filing => filing.Id)
                 .ToListAsync(ct);
 
         private IQueryable<TaxReturn> InKey(TaxFilingKey key)
