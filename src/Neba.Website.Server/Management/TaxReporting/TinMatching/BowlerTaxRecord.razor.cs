@@ -14,6 +14,8 @@ using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
 using Neba.Api.Contracts.TaxReporting.ReturnToSoftware;
 using Neba.Api.Contracts.TaxReporting.VerifyTinManually;
 using Neba.Website.Server.Account.TwoFactor;
+using Neba.Website.Server.Management.TaxReporting.Earnings;
+using Neba.Website.Server.Management.TaxReporting.Filing;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Time;
@@ -70,6 +72,20 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
     [Inject] private TimeProvider TimeProvider { get; set; } = default!;
+
+    /// <summary>"filing" when opened from 1099 Filing.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    /// <summary>The year to go back to.</summary>
+    [SupplyParameterFromQuery(Name = "year")]
+    public int? Year { get; set; }
+
+    private bool IsFromFiling => From == TaxFilingModule.Origin;
+
+    private string BackHref => IsFromFiling ? TaxFilingModule.Href(Year) : TaxEarningsModule.Route;
+
+    private string BackText => IsFromFiling ? "Back to 1099 Filing" : "Back to Earnings";
 
     /// <summary>The bowler to show.</summary>
     [Parameter]

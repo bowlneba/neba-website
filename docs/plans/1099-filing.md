@@ -126,7 +126,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 18. Prepare returns from the page
 - [x] 19. Check, discard and file drafts from the page
 - [x] 20. Follow sent returns on the page and Home
-- [ ] 21. Return to Filing from the tax record
+- [x] 21. Return to Filing from the tax record
 - [ ] 22. Order a mailed copy
 - [ ] 23. Poll for online access consent
 - [ ] 24. Mail those who have not consented

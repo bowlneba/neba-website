@@ -77,6 +77,8 @@ test.describe('1099 Filing', () => {
     await panel(page).getByRole('link', { name: MOCK_FILING_CLEAN, exact: true }).click();
     await page.locator('.confirm-action-modal-confirm').click();
     await expect(page).toHaveURL(/\/tax-record\/.*from=filing/);
+    await page.getByRole('link', { name: 'Back to 1099 Filing' }).click();
+    await expect(page).toHaveURL(new RegExp(`/management/tax/filing\\?year=${MOCK_FILING_YEAR}$`));
   });
 
   test('a viewer sees the returns and no actions', async ({ page }) => {
