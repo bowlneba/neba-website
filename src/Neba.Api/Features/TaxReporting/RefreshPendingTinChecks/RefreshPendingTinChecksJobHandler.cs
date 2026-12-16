@@ -27,6 +27,8 @@ internal sealed class RefreshPendingTinChecksJobHandler(
 
     private static readonly TimeSpan LostAfter = TimeSpan.FromHours(24);
 
+    private const int FingerprintChunkSize = 500;
+
     [SuppressMessage("Design", "CA1031:Do not catch general exception types",
         Justification = "One bowler's failure is logged and must not stop the rest; the next run tries again.")]
     public async Task ExecuteAsync(RefreshPendingTinChecksJob job, CancellationToken cancellationToken)
@@ -82,34 +84,43 @@ internal sealed class RefreshPendingTinChecksJobHandler(
             .Select(profile => new { profile.BowlerId, profile.PairHash })
             .ToListAsync(ct);
 
-        var seen = await profiles.ReadFingerprintsAsync(stored.ConvertAll(row => row.BowlerId), ct);
-
-        foreach (var row in stored)
+        // Chunked, so every checked bowler never rides in one query or one dictionary.
+        foreach (var chunk in stored.Chunk(FingerprintChunkSize))
         {
-            if (!seen.TryGetValue(row.BowlerId, out var first)
-                || string.Equals(first.PairHash, row.PairHash, StringComparison.Ordinal))
+            var seen = await profiles.ReadFingerprintsAsync([.. chunk.Select(row => row.BowlerId)], ct);
+
+            foreach (var row in chunk)
             {
-                continue;
+                if (!seen.TryGetValue(row.BowlerId, out var first)
+                    || string.Equals(first.PairHash, row.PairHash, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                await ResetOneAsync(row.BowlerId, ct);
             }
+        }
+    }
 
-            using var held = await profiles.LockAsync(row.BowlerId, ct);
+    private async Task ResetOneAsync(BowlerId bowlerId, CancellationToken ct)
+    {
+        using var held = await profiles.LockAsync(bowlerId, ct);
 
-            if (held is null)
-            {
-                continue;
-            }
+        if (held is null)
+        {
+            return;
+        }
 
-            db.ChangeTracker.Clear();
-            var profile = await profiles.FindAsync(row.BowlerId, ct);
+        db.ChangeTracker.Clear();
+        var profile = await profiles.FindAsync(bowlerId, ct);
 
-            // Read again under the lock: the name or SSN may have changed, and been checked, since the first read.
-            var current = await profiles.ReadFingerprintAsync(row.BowlerId, ct);
+        // Read again under the lock: the name or SSN may have changed, and been checked, since the first read.
+        var current = await profiles.ReadFingerprintAsync(bowlerId, ct);
 
-            if (current is not null && profile?.ResetIfPairChanged(current) == true)
-            {
-                // A conflict is picked up by the next run.
-                await profiles.SaveOrConflictAsync(ct);
-            }
+        if (current is not null && profile?.ResetIfPairChanged(current) == true)
+        {
+            // A conflict is picked up by the next run.
+            await profiles.SaveOrConflictAsync(ct);
         }
     }
 
