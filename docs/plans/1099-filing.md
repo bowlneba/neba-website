@@ -112,7 +112,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 4. Add filing terms to the ubiquitous language
 - [x] 5. Add payer and filing settings
 - [x] 6. Add the filing values and rules for what is sent
-- [ ] 7. Add the tax return and tax filing aggregates
+- [x] 7. Add the tax return and tax filing aggregates
 - [ ] 8. Add the tax return and filing tables
 - [ ] 9. Read filing candidates and amounts
 - [ ] 10. Add the TaxBandits filing adapter
