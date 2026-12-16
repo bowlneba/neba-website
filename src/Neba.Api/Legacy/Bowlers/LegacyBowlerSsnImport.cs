@@ -193,12 +193,12 @@ internal sealed class LegacyBowlerSsnImport(
     // The SSN already matches: only the profile may need tidying.
     private Task SettleUnchangedAsync(BowlerId bowlerId, bool owned, bool stale, CancellationToken ct)
     {
-        if (owned)
+        return (owned, stale) switch
         {
-            return ClearSsnDifferenceAsync(bowlerId, ct);
-        }
-
-        return stale ? ResetStaleProfileAsync(bowlerId, ct) : Task.CompletedTask;
+            (true, _) => ClearSsnDifferenceAsync(bowlerId, ct),
+            (false, true) => ResetStaleProfileAsync(bowlerId, ct),
+            _ => Task.CompletedTask,
+        };
     }
 
     private async Task SaveNewOrChangedAsync(

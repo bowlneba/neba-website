@@ -206,18 +206,15 @@ internal sealed class RefreshPendingTinChecksJobHandler(
         var overdue = age >= LostAfter ? TinCheckCodes.Overdue : null;
         var code = answer == TinAnswer.Unrecognized ? TinCheckCodes.UnknownStatus : overdue;
 
-        if (code is null || !profile.FlagPending(code))
-        {
-            return Task.CompletedTask;
-        }
-
-        return notifier.NotifyAsync(
-            new DiscordAlert(
-                DiscordAlertSeverity.Warning,
-                "TIN check needs a look",
-                "A check is still pending.",
-                new Dictionary<string, string> { ["BowlerId"] = profile.BowlerId.ToString(), ["Reason"] = code }),
-            ct);
+        return code is null || !profile.FlagPending(code)
+            ? Task.CompletedTask
+            : notifier.NotifyAsync(
+                new DiscordAlert(
+                    DiscordAlertSeverity.Warning,
+                    "TIN check needs a look",
+                    "A check is still pending.",
+                    new Dictionary<string, string> { ["BowlerId"] = profile.BowlerId.ToString(), ["Reason"] = code }),
+                ct);
     }
 }
 

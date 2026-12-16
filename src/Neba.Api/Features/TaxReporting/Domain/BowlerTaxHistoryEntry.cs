@@ -39,14 +39,11 @@ internal sealed class BowlerTaxHistoryEntry
     {
         var trimmed = reason?.Trim();
 
-        if (string.IsNullOrEmpty(trimmed))
+        return trimmed switch
         {
-            return TinProfileErrors.ReasonRequired;
-        }
-
-        return trimmed.Length > MaxReasonLength
-            ? TinProfileErrors.ReasonTooLong
-            : new BowlerTaxHistoryEntry
+            null or "" => TinProfileErrors.ReasonRequired,
+            { Length: > MaxReasonLength } => TinProfileErrors.ReasonTooLong,
+            _ => new BowlerTaxHistoryEntry
             {
                 BowlerId = bowlerId,
                 Action = action,
@@ -54,6 +51,7 @@ internal sealed class BowlerTaxHistoryEntry
                 PerformedBy = performedBy,
                 PerformedByName = performedByName,
                 PerformedAtUtc = at,
-            };
+            },
+        };
     }
 }
