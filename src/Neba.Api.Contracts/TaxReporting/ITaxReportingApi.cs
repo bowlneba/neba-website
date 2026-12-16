@@ -2,6 +2,7 @@ using Neba.Api.Contracts.TaxReporting.ChangeLegalName;
 using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
 using Neba.Api.Contracts.TaxReporting.CheckTin;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
+using Neba.Api.Contracts.TaxReporting.FileTaxReturns;
 using Neba.Api.Contracts.TaxReporting.GetFilingReview;
 using Neba.Api.Contracts.TaxReporting.GetTaxFiling;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
@@ -111,4 +112,9 @@ public interface ITaxReportingApi
     /// <summary>A filing action and its results.</summary>
     [Get("/tax-filings/{id}")]
     Task<IApiResponse<TaxFilingResponse>> GetTaxFilingAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>Sends the drafts. Requires Tax.File and a recent two-factor code.</summary>
+    [Post("/tax-years/{year}/forms/{form}/transmissions")]
+    Task<IApiResponse<FileTaxReturnsResponse>> FileTaxReturnsAsync(
+        int year, string form, FileTaxReturnsRequest request, CancellationToken cancellationToken = default);
 }

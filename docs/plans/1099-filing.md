@@ -121,7 +121,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 13. Show the filing review and return counts
 - [x] 14. Discard unsent drafts
 - [x] 15. Prepare returns
-- [ ] 16. File prepared returns
+- [x] 16. File prepared returns
 - [ ] 17. Add the 1099 Filing page, read-only
 - [ ] 18. Prepare returns from the page
 - [ ] 19. Check, discard and file drafts from the page

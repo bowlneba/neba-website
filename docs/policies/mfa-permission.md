@@ -45,8 +45,12 @@ A code replaces the user's one stored session, so it signs out the user's sessio
 | `PUT /tax-profiles/{bowlerId}/manual-verification` | `Tax.VerifyTin` |
 | `PUT /tax-profiles/{bowlerId}/legal-name` | `Tax.VerifyTin` |
 | `PUT /tax-profiles/{bowlerId}/name-owner` | `Tax.VerifyTin` |
+| `POST /tax-years/{year}/forms/{form}/returns` | `Tax.File` |
+| `POST /tax-years/{year}/forms/{form}/transmissions` | `Tax.File` |
+| `DELETE /tax-years/{year}/forms/{form}/drafts` | `Tax.File` |
+| `DELETE /tax-returns/{id}` | `Tax.File` |
 
-The last two ask for a code only when the bowler is **Verified** or **Manually verified**, because that is what a change would undo. A nickname change never asks. The endpoint uses `Permission:Tax.VerifyTin`, and the handler refuses with the same 403 and problem code when a code is needed and missing.
+`PUT /tax-profiles/{bowlerId}/legal-name` and `name-owner` ask for a code only when the bowler is **Verified** or **Manually verified**, because that is what a change would undo. A nickname change never asks. The endpoint uses `Permission:Tax.VerifyTin`, and the handler refuses with the same 403 and problem code when a code is needed and missing.
 
 To require it, use `Permission.MfaPolicyName` in place of `PolicyName`:
 
