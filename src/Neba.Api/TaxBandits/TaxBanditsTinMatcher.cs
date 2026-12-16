@@ -34,15 +34,22 @@ internal sealed class TaxBanditsTinMatcher(
             return new(TinSubmitOutcome.NameNotSendable);
         }
 
-        var prepared = await PrepareAsync(requestId, wireName, ssn, ct);
+        var token = await ReadTokenAsync(ct);
 
-        if (prepared is null)
+        if (token is null)
         {
             return new(TinSubmitOutcome.NotSent);
         }
 
-        using var request = CreateRequest(HttpMethod.Post, "TINMatchingRecipients/Request", prepared.Value.Token);
-        request.Content = JsonContent.Create(prepared.Value.Body, options: TaxBanditsJson.Options);
+        var body = await PrepareAsync(requestId, wireName, ssn, ct);
+
+        if (body is null)
+        {
+            return new(TinSubmitOutcome.NotPrepared);
+        }
+
+        using var request = CreateRequest(HttpMethod.Post, "TINMatchingRecipients/Request", token);
+        request.Content = JsonContent.Create(body, options: TaxBanditsJson.Options);
 
         try
         {
@@ -65,23 +72,33 @@ internal sealed class TaxBanditsTinMatcher(
         }
     }
 
-    // The SSN is decrypted here and nowhere else, just before the send. A failure means nothing was sent.
     [SuppressMessage("Design", "CA1031", Justification = "Every failure becomes NotSent; no vendor text or request data may travel.")]
-    private async Task<(string Token, SubmitRequest Body)?> PrepareAsync(
-        Guid requestId, string wireName, Encrypted<BowlerPii> ssn, CancellationToken ct)
+    private async Task<string?> ReadTokenAsync(CancellationToken ct)
     {
         try
         {
             var token = await tokens.GetAsync(ct);
 
-            if (token.IsError)
-            {
-                return null;
-            }
+            return token.IsError ? null : token.Value;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogTaxBanditsCallFailed("Token", exception.GetType().Name);
 
+            return null;
+        }
+    }
+
+    // The SSN is decrypted here and nowhere else, just before the send. A failure means nothing was sent.
+    [SuppressMessage("Design", "CA1031", Justification = "Every failure becomes NotPrepared; no request data may travel.")]
+    private async Task<SubmitRequest?> PrepareAsync(
+        Guid requestId, string wireName, Encrypted<BowlerPii> ssn, CancellationToken ct)
+    {
+        try
+        {
             var digits = await encryptor.DecryptAsync(ssn, ct);
 
-            return (token.Value, new SubmitRequest
+            return new SubmitRequest
             {
                 TINMatchingDetails = new SubmitDetails
                 {
@@ -97,7 +114,7 @@ internal sealed class TaxBanditsTinMatcher(
                         },
                     ],
                 },
-            });
+            };
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
         {

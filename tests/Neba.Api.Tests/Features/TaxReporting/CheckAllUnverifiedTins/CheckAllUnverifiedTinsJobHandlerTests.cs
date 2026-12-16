@@ -167,20 +167,39 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
         _scheduler.Verify(s => s.Schedule(It.IsAny<RefreshPendingTinChecksJob>(), It.IsAny<TimeSpan>()), Times.Exactly(5));
     }
 
-    [Fact(DisplayName = "A run that cannot get the job's lock should send nothing")]
-    public async Task ExecuteAsync_ShouldDoNothing_WhenAnotherRunHoldsTheLock()
+    [Fact(DisplayName = "A run that cannot get the job's lock should send nothing and try again later")]
+    public async Task ExecuteAsync_ShouldReschedule_WhenAnotherRunHoldsTheLock()
     {
         // Arrange
         await SeedAsync();
         var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
         locks.Setup(l => l.TryAcquireAsync("tin-check-all", TimeSpan.Zero, It.IsAny<CancellationToken>()))
             .ReturnsAsync((IDisposable?)null);
+        _scheduler
+            .Setup(s => s.Schedule(new CheckAllUnverifiedTinsJob(2026), TimeSpan.FromMinutes(5)))
+            .Returns("job-id");
 
         // Act
         await RunAsync(locks.Object);
 
         // Assert
         _matcher.Invocations.ShouldBeEmpty();
+        _scheduler.Invocations.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "A bowler whose request cannot be built should not stop the run")]
+    public async Task ExecuteAsync_ShouldContinue_WhenOneCannotBePrepared()
+    {
+        // Arrange
+        await SeedAsync();
+        Reply(TinSubmitOutcome.NotPrepared);
+        ExpectFollowUps();
+
+        // Act
+        await RunAsync();
+
+        // Assert
+        _sends.ShouldBe(2);
     }
 
     [Fact(DisplayName = "A bowler who became Pending after the count should be skipped")]

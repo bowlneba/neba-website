@@ -14,5 +14,8 @@ internal enum TinSubmitOutcome
     RateLimited,
     NameNotSendable,
     NotSent,
+
+    /// <summary>This bowler's request could not be built, so nothing was sent. Other bowlers may still go.</summary>
+    NotPrepared,
     Unknown,
 }

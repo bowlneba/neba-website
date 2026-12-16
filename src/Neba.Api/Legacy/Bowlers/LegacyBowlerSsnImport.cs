@@ -138,6 +138,14 @@ internal sealed class LegacyBowlerSsnImport(
 
         var websiteOwned = await db.FindWebsiteOwnedAsync([.. chunk.Select(row => row.BowlerId)], ct);
 
+        var profileSsnHashes = await db.FindTaxProfileSsnHashesAsync([.. chunk.Select(row => row.BowlerId)], ct);
+
+        // The SSN is saved before its profile is reset, so a run that stopped in between left these behind.
+        var staleProfiles = chunk
+            .Where(row => profileSsnHashes.TryGetValue(row.BowlerId, out var hash) && hash != row.Hash.Value)
+            .Select(row => row.BowlerId)
+            .ToHashSet();
+
         foreach (var row in chunk)
         {
             var match = matches[row.BowlerId];
@@ -150,6 +158,10 @@ internal sealed class LegacyBowlerSsnImport(
                 if (owned && mode == ImportMode.Write)
                 {
                     await ClearSsnDifferenceAsync(row.BowlerId, ct);
+                }
+                else if (mode == ImportMode.Write && staleProfiles.Contains(row.BowlerId))
+                {
+                    await ResetStaleProfileAsync(row.BowlerId, ct);
                 }
 
                 continue;
@@ -223,18 +235,36 @@ internal sealed class LegacyBowlerSsnImport(
 
         if (profile is not null)
         {
-            var name = await db.Set<Bowler>().AsNoTracking()
-                .Where(bowler => bowler.Id == bowlerId)
-                .Select(bowler => bowler.Name)
-                .SingleAsync(ct);
-
-            if (await tinProfiles.ResetIfChangedAsync(profile, name, ct))
-            {
-                await db.SaveChangesAsync(ct);
-            }
+            await ResetIfChangedAsync(profile, ct);
         }
 
         return true;
+    }
+
+    private async Task ResetStaleProfileAsync(BowlerId bowlerId, CancellationToken ct)
+    {
+        using var held = await tinProfiles.LockAsync(bowlerId, TinProfiles.JobLockWait, ct)
+            ?? throw new TimeoutException($"Tax profile lock not acquired for bowler {bowlerId}.");
+
+        db.ChangeTracker.Clear();
+
+        if (await db.FindTaxProfileAsync(bowlerId, ct) is { } profile)
+        {
+            await ResetIfChangedAsync(profile, ct);
+        }
+    }
+
+    private async Task ResetIfChangedAsync(BowlerTaxProfile profile, CancellationToken ct)
+    {
+        var name = await db.Set<Bowler>().AsNoTracking()
+            .Where(bowler => bowler.Id == profile.BowlerId)
+            .Select(bowler => bowler.Name)
+            .SingleAsync(ct);
+
+        if (await tinProfiles.ResetIfChangedAsync(profile, name, ct))
+        {
+            await db.SaveChangesAsync(ct);
+        }
     }
 
     private Task RecordSsnDifferenceAsync(BowlerId bowlerId, CancellationToken ct)

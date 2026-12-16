@@ -30,7 +30,7 @@ internal sealed class CheckTinCommandHandler(TinCheckSubmitter submitter, IBackg
         {
             TinSubmitOutcome.NoCredit => TinProfileErrors.NoCredit,
             TinSubmitOutcome.RateLimited => TinProfileErrors.RateLimited,
-            TinSubmitOutcome.NotSent => TinProfileErrors.ServiceUnavailable,
+            TinSubmitOutcome.NotSent or TinSubmitOutcome.NotPrepared => TinProfileErrors.ServiceUnavailable,
             TinSubmitOutcome.Rejected => TinProfileErrors.SubmissionRejected,
             _ => new TinCheckDto
             {

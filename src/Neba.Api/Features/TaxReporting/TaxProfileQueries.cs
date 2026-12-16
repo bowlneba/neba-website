@@ -34,6 +34,14 @@ internal static class TaxProfileQueries
                 .Select(profile => profile.BowlerId)
                 .ToHashSetAsync(ct);
 
+        /// <summary>The SSN hash each bowler's profile belongs to, for the profiles that have one.</summary>
+        public Task<Dictionary<BowlerId, string>> FindTaxProfileSsnHashesAsync(
+            IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken ct)
+            => db.BowlerTaxProfiles
+                .AsNoTracking()
+                .Where(profile => profile.SsnHash != null && bowlerIds.Contains(profile.BowlerId))
+                .ToDictionaryAsync(profile => profile.BowlerId, profile => profile.SsnHash!, ct);
+
         /// <summary>Bowlers whose legal name the Software no longer changes.</summary>
         public Task<List<int>> ListNameHeldLegacyIdsAsync(CancellationToken ct)
             => db.Bowlers

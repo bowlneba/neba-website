@@ -71,10 +71,10 @@ public sealed class TaxBanditsTinMatcherTests
         server.Requests.ShouldBeEmpty();
     }
 
-    [Theory(DisplayName = "SubmitAsync should report NotSent when it cannot get ready")]
-    [InlineData(true, TestDisplayName = "No token")]
-    [InlineData(false, TestDisplayName = "SSN cannot be decrypted")]
-    public async Task SubmitAsync_ShouldReturnNotSent_WhenNotReady(bool noToken)
+    [Theory(DisplayName = "SubmitAsync should send nothing when it cannot get ready")]
+    [InlineData(true, "NotSent", TestDisplayName = "No token")]
+    [InlineData(false, "NotPrepared", TestDisplayName = "SSN cannot be decrypted")]
+    public async Task SubmitAsync_ShouldSendNothing_WhenNotReady(bool noToken, string outcome)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -86,7 +86,7 @@ public sealed class TaxBanditsTinMatcherTests
         var result = await harness.Matcher.SubmitAsync(Guid.NewGuid(), NameFactory.Create(), ssn, ct);
 
         // Assert
-        result.Outcome.ShouldBe(TinSubmitOutcome.NotSent);
+        result.Outcome.ToString().ShouldBe(outcome);
         server.ApiRequests.ShouldBeEmpty();
     }
 

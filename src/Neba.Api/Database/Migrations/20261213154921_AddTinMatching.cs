@@ -22,6 +22,7 @@ public partial class AddTinMatching : Migration
                 bowler_id = table.Column<string>(type: "character(26)", fixedLength: true, maxLength: 26, nullable: false),
                 owner = table.Column<int>(type: "integer", nullable: false),
                 status = table.Column<int>(type: "integer", nullable: false),
+                failed_before_check = table.Column<bool>(type: "boolean", nullable: false),
                 pair_hash = table.Column<string>(type: "character(44)", fixedLength: true, maxLength: 44, nullable: true),
                 ssn_hash = table.Column<string>(type: "character(44)", fixedLength: true, maxLength: 44, nullable: true),
                 attempts_used = table.Column<short>(type: "smallint", nullable: false),

@@ -107,6 +107,25 @@ public sealed class LegacyBowlerSsnImportTests(AppDbContextFixture fixture)
         cleared.ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "ImportAsync should reset a check left on the old SSN by a run that stopped after saving the new one")]
+    public async Task ImportAsync_ShouldResetStaleProfile_WhenSsnAlreadySaved()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var id = await SeedBowlerAsync(LegacyId, Digits);
+        await SeedProfileAsync(BowlerTaxProfileFactory.CreateFailed(id));
+
+        // Act
+        var result = await ImportAsync(Row(LegacyId, Digits));
+
+        // Assert
+        result.Unchanged.ShouldBe(1);
+        await using var db = fixture.CreateDbContext();
+        var profile = await db.BowlerTaxProfiles.AsNoTracking().SingleAsync(ct);
+        profile.Status.ShouldBe(TinStatus.Unverified);
+        profile.SsnHash.ShouldBe(TestBowlerPii.Hash(Digits).Value);
+    }
+
     [Fact(DisplayName = "PreviewAsync should count an owned SSN as kept and record nothing")]
     public async Task PreviewAsync_ShouldRecordNothing_WhenOwned()
     {

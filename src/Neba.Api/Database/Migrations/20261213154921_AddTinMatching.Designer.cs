@@ -1865,6 +1865,10 @@ partial class AddTinMatching
                     .HasColumnName("bowler_id")
                     .IsFixedLength();
 
+                b.Property<bool>("FailedBeforeCheck")
+                    .HasColumnType("boolean")
+                    .HasColumnName("failed_before_check");
+
                 b.Property<DateTimeOffset?>("LastAttemptAtUtc")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_attempt_at_utc");

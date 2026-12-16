@@ -106,7 +106,7 @@ All dated 2026-12-12 unless noted.
   - After an IRS match, "verified by" is a system actor shown as "TaxBandits". Staff names are stored as their email address, since users have no display name.
   - A name that cannot be written in TaxBandits' characters, or is over 40, is Failed with `NameNotSendable` and no try used, so staff can verify it manually.
   - `TaxBandits:Environment` picks Sandbox or Live; both hosts are fixed in code. The AppHost sets it from the deploy environment.
-  - A lost request gives the try back after 24 hours with no record. `CANCELED` goes to Unverified and gives the try back.
+  - A lost request gives the try back after 24 hours with no record. `CANCELED` goes to Unverified and gives the try back. **Changed 2026-12-15:** a returned try restores Failed when the same pair had failed before the send.
   - `last_error_code` marks an alert already sent.
   - A blank middle name or suffix in the Software never counts as a difference.
   - Suffix travels as its value ("Jr.") both ways.
@@ -317,6 +317,7 @@ No row in `bowler_tax_profiles` means Unverified, owner Software, no tries used,
 | `bowler_id` | char(26) | no | alternate key; FK to `bowlers.id`, Restrict |
 | `owner` | int | no | Software, Website |
 | `status` | int | no | Unverified, Pending, Verified, ManuallyVerified, Failed |
+| `failed_before_check` | bool | no | a returned try restores Failed |
 | `pair_hash` | char(44) | yes | the name and SSN that the status refers to |
 | `ssn_hash` | char(44) | yes | the SSN that the tries refer to |
 | `attempts_used` | smallint | no | 0 to 3; tries left is computed |

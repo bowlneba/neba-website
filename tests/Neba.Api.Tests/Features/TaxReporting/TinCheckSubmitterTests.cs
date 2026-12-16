@@ -123,6 +123,7 @@ public sealed class TinCheckSubmitterTests(AppDbContextFixture fixture)
     [InlineData("NoCredit", "Unverified", "NoCredit", 3, TestDisplayName = "No credit")]
     [InlineData("RateLimited", "Unverified", "RateLimited", 3, TestDisplayName = "Rate limited")]
     [InlineData("NotSent", "Unverified", "ServiceUnavailable", 3, TestDisplayName = "Not sent")]
+    [InlineData("NotPrepared", "Unverified", "ServiceUnavailable", 3, TestDisplayName = "Not prepared")]
     [InlineData("NameNotSendable", "Failed", "NameNotSendable", 3, TestDisplayName = "Name not sendable")]
     [InlineData("NoTriesLeft", "Failed", "SubmissionRejected", 0, TestDisplayName = "SSN locked by TaxBandits")]
     [InlineData("Unknown", "Pending", null, 2, TestDisplayName = "Unknown")]
@@ -263,6 +264,28 @@ public sealed class TinCheckSubmitterTests(AppDbContextFixture fixture)
         // Assert
         result.Value.Status.ShouldBe(TinStatus.Unverified);
         (await ReadProfileAsync()).Owner.ShouldBe(NameOwner.Software);
+    }
+
+    [Fact(DisplayName = "A lock reported for an SSN replaced during the send should not use up the new one's tries")]
+    public async Task SubmitAsync_ShouldKeepNewSsnTries_WhenResetDuringSend()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowler = await SeedAsync();
+        Reply(TinSubmitResultFactory.Create(TinSubmitOutcome.NoTriesLeft), async () =>
+        {
+            await using var other = fixture.CreateDbContext();
+            (await other.BowlerTaxProfiles.SingleAsync(ct)).ResetIfPairChanged(BowlerTaxProfileFactory.NewSsnFingerprint);
+            await other.SaveChangesAsync(ct);
+        });
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var result = await CreateSubmitter(db).SubmitAsync(bowler.Id, ct);
+
+        // Assert
+        result.Value.TriesLeft.ShouldBe(3);
+        (await ReadProfileAsync()).Status.ShouldBe(TinStatus.Unverified);
     }
 
     [Fact(DisplayName = "A save conflict on the reply should report Unknown from the stored row and log it")]

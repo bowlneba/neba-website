@@ -38,6 +38,9 @@ internal sealed class BowlerTaxProfile
 
     public TinStatus Status { get; private set; } = TinStatus.Unverified;
 
+    /// <summary>True when the pair being checked had already failed, so returning its try restores Failed.</summary>
+    public bool FailedBeforeCheck { get; private set; }
+
     /// <summary>True when the Software no longer changes the legal name.</summary>
     public bool HoldsName => Owner != NameOwner.Software;
 
@@ -121,6 +124,7 @@ internal sealed class BowlerTaxProfile
         SsnHash = fingerprint.SsnHash;
         AttemptsUsed = (short)Math.Min(MaxTries, AttemptsUsed + 1);
         LastAttemptAtUtc = now;
+        FailedBeforeCheck = Status == TinStatus.Failed;
         Status = TinStatus.Pending;
         ClearRequest();
         RequestId = requestId;
@@ -188,7 +192,8 @@ internal sealed class BowlerTaxProfile
             return false;
         }
 
-        GiveBack(TinStatus.Unverified, errorCode);
+        // A check that never happened says nothing new about a pair the IRS has already refused.
+        GiveBack(FailedBeforeCheck ? TinStatus.Failed : TinStatus.Unverified, errorCode);
 
         return true;
     }

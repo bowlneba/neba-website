@@ -48,7 +48,7 @@ Each check uses one try. Results can take hours.
 
 ![The box that confirms how many bowlers will be sent](images/tin-matching/check-all.png)
 
-Only **Unverified** bowlers at or over the year's threshold with an SSN are sent. Bowlers who are waiting, verified, failed or out of tries are skipped: check a failed bowler from their record. If TaxBandits runs out of credit, the run stops and an alert goes to Discord.
+Only **Unverified** bowlers at or over the year's threshold with an SSN are sent. Bowlers who are waiting, verified, failed or out of tries are skipped: check a failed bowler from their record. If TaxBandits runs out of credit, the run stops and an alert goes to Discord. Only one run goes at a time: a second one, for another year, starts after the first ends. A bowler whose SSN cannot be read is skipped.
 
 ## Tries
 
@@ -112,6 +112,8 @@ Once the website owns a name and SSN, a different value in the Software is not c
 ![Two bowlers whose values differ from the Software](images/tin-matching/differences.png)
 
 ## Messages
+
+When a second check of a **Failed** bowler does not happen, for any reason below, the bowler stays **Failed**.
 
 | What you see | What to do |
 | --- | --- |

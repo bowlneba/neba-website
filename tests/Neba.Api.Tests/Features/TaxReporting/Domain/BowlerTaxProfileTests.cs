@@ -326,6 +326,35 @@ public sealed class BowlerTaxProfileTests
         profile.TriesLeft(ValidAt).ShouldBe(3);
     }
 
+    [Fact(DisplayName = "Returning the try of a recheck should leave a failed pair Failed")]
+    public void ReturnTry_ShouldRestoreFailed_WhenPairHadFailed()
+    {
+        // Arrange
+        var profile = BowlerTaxProfileFactory.CreateFailed();
+        profile.BeginCheck(ValidFingerprint, ValidRequestId, ValidAt);
+
+        // Act
+        profile.ReturnTry(ValidRequestId, TinCheckCodes.ServiceUnavailable);
+
+        // Assert
+        profile.Status.ShouldBe(TinStatus.Failed);
+        profile.LastErrorCode.ShouldBe(TinCheckCodes.ServiceUnavailable);
+    }
+
+    [Fact(DisplayName = "Returning the try for a changed pair should not carry the old failure over")]
+    public void ReturnTry_ShouldSetUnverified_WhenPairChangedSinceTheFailure()
+    {
+        // Arrange
+        var profile = BowlerTaxProfileFactory.CreateFailed();
+        profile.BeginCheck(NewNameFingerprint, ValidRequestId, ValidAt);
+
+        // Act
+        profile.ReturnTry(ValidRequestId, TinCheckCodes.ServiceUnavailable);
+
+        // Assert
+        profile.Status.ShouldBe(TinStatus.Unverified);
+    }
+
     [Fact(DisplayName = "Failing without sending should set Failed and give the try back")]
     public void FailWithoutSending_ShouldFailAndGiveTheTryBack()
     {

@@ -125,6 +125,7 @@ internal sealed class TinCheckSubmitter(
             case TinSubmitOutcome.RateLimited:
                 profile.ReturnTry(requestId, TinCheckCodes.RateLimited);
                 break;
+            case TinSubmitOutcome.NotPrepared:
             case TinSubmitOutcome.NotSent:
                 profile.ReturnTry(requestId, TinCheckCodes.ServiceUnavailable);
                 break;
@@ -133,8 +134,12 @@ internal sealed class TinCheckSubmitter(
                 break;
             // TaxBandits has locked the SSN (F72-100005): Failed, so staff can verify manually, with no tries.
             case TinSubmitOutcome.NoTriesLeft:
-                profile.FailWithoutSending(requestId, TinCheckCodes.SubmissionRejected);
-                profile.CapTriesLeft(0);
+                // A profile reset during the send holds a new SSN, which this lock says nothing about.
+                if (profile.FailWithoutSending(requestId, TinCheckCodes.SubmissionRejected))
+                {
+                    profile.CapTriesLeft(0);
+                }
+
                 break;
             case TinSubmitOutcome.Unknown:
             default:
@@ -158,9 +163,7 @@ internal sealed class TinCheckSubmitter(
     private async Task StoreAcceptedAsync(
         BowlerTaxProfile profile, Guid requestId, TinSubmitResult reply, DateTimeOffset now, CancellationToken ct)
     {
-        profile.RecordSubmission(requestId, reply.SubmissionId!, reply.RecordId!);
-
-        if (reply.TriesLeft is { } theirs)
+        if (profile.RecordSubmission(requestId, reply.SubmissionId!, reply.RecordId!) && reply.TriesLeft is { } theirs)
         {
             profile.CapTriesLeft(theirs);
         }

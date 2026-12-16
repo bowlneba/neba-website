@@ -3057,7 +3057,7 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 
 **Definition**: One of the three checks an SSN may fail. After the third, one more is allowed 96 hours later.
 
-**Rules**: A match gives the try back, as does a request TaxBandits canceled or never received. Only a new SSN gives new tries; a new name does not.
+**Rules**: A match gives the try back, as does a request TaxBandits canceled or never received. A returned try also returns the status: a failed pair stays Failed. Only a new SSN gives new tries; a new name does not.
 
 **In Code**: `BowlerTaxProfile.MaxTries`, `RetryWait`, `TriesLeft`
 

@@ -17,6 +17,8 @@ internal sealed class CheckAllUnverifiedTinsJobHandler(
 {
     private static readonly TimeSpan Pace = TimeSpan.FromSeconds(1);
 
+    private static readonly TimeSpan BusyWait = TimeSpan.FromMinutes(5);
+
     public async Task ExecuteAsync(CheckAllUnverifiedTinsJob job, CancellationToken cancellationToken)
     {
         // Not [DisableConcurrentExecution]: Hangfire reads job filters from the shared scheduler method.
@@ -24,6 +26,9 @@ internal sealed class CheckAllUnverifiedTinsJobHandler(
 
         if (held is null)
         {
+            // One run at a time keeps the pace, so this year waits its turn rather than being dropped.
+            scheduler.Schedule(job, BusyWait);
+
             return;
         }
 
@@ -50,6 +55,13 @@ internal sealed class CheckAllUnverifiedTinsJobHandler(
                         cancellationToken);
 
                     return;
+                }
+
+                if (result.Value.Outcome == TinSubmitOutcome.NotPrepared)
+                {
+                    // One unreadable SSN must not stop every run at the same bowler.
+                    logger.LogTinCheckSkipped(bowlerId, nameof(TinSubmitOutcome.NotPrepared));
+                    continue;
                 }
 
                 if (result.Value.Outcome is TinSubmitOutcome.RateLimited or TinSubmitOutcome.NotSent)
