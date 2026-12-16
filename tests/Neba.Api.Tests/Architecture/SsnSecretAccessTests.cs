@@ -40,7 +40,7 @@ public sealed class SsnSecretAccessTests
         return type;
     }
 
-    [Fact(DisplayName = "Only the SSN import, the TIN checks and the encryption self-check should take the BowlerPii encryptor or hasher")]
+    [Fact(DisplayName = "Only the SSN import, the TIN checks, 1099 filing and the encryption self-check should take the BowlerPii encryptor or hasher")]
     public void OnlyNamedClasses_ShouldTakeBowlerPiiSecrets()
     {
         // Arrange
@@ -55,6 +55,7 @@ public sealed class SsnSecretAccessTests
                 typeof(LegacyBowlerSsnImport).FullName!,
                 typeof(EncryptionSelfCheckJobHandler).FullName!,
                 typeof(TaxBanditsTinMatcher).FullName!,
+                typeof(TaxBanditsReturnFiler).FullName!,
                 typeof(Neba.Api.Features.TaxReporting.TinProfiles).FullName!,
                 typeof(Neba.Api.Features.TaxReporting.TinCheckSubmitter).FullName!,
                 typeof(Neba.Api.Features.TaxReporting.ChangeLegalName.ChangeLegalNameCommandHandler).FullName!,

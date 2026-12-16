@@ -49,6 +49,11 @@ internal sealed class TaxBanditsSettingsValidator(IHostEnvironment environment)
             .Select(setting =>
                 $"{TaxBanditsSettings.SectionName}:{setting.Key} holds no line breaks or outer spaces."));
 
+        if (options.TinPublicKey.Length > 0 && !TaxBanditsTinTokenizer.IsUsableKey(options.TinPublicKey))
+        {
+            failures.Add($"{TaxBanditsSettings.SectionName}:TinPublicKey is not an RSA public key of 2048 bits or more.");
+        }
+
         var hosts = TaxBanditsHosts.For(options.Environment);
 
         if (hosts is null)

@@ -11,6 +11,7 @@ public sealed class TaxReportingFeatureConfigurationTests
 {
     [Theory(DisplayName = "AddTaxReporting should register each TIN matching service as scoped")]
     [InlineData(typeof(TinSsnReader), TestDisplayName = "SSN reader")]
+    [InlineData(typeof(FilingCandidateReader), TestDisplayName = "Filing candidates")]
     [InlineData(typeof(TinProfiles), TestDisplayName = "Profiles")]
     [InlineData(typeof(TinDifferenceAlerts), TestDisplayName = "Difference alerts")]
     [InlineData(typeof(TinCheckSubmitter), TestDisplayName = "Submitter")]

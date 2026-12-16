@@ -35,10 +35,11 @@ internal static class TaxBanditsName
 
     private const string Dropped = "'’‘ʼ`.";
 
+    /// <summary>First and last name joined, as TIN matching takes them.</summary>
     public static bool TryFormat(Name name, out string formatted)
     {
         formatted = string.Empty;
-        if (!TryClean(name.FirstName, out var first) || !TryClean(name.LastName, out var last)) return false;
+        if (!TryFormatParts(name, out var first, out var last)) return false;
 
         // That TaxBandits takes spaces is unconfirmed; the sandbox checkout settles it.
         var full = $"{first} {last}";
@@ -46,6 +47,14 @@ internal static class TaxBanditsName
 
         formatted = full;
         return true;
+    }
+
+    /// <summary>First and last name apart, as a return takes them. Lengths are the caller's to check.</summary>
+    public static bool TryFormatParts(Name name, out string first, out string last)
+    {
+        last = string.Empty;
+
+        return TryClean(name.FirstName, out first) && TryClean(name.LastName, out last);
     }
 
     private static bool TryClean(string value, out string cleaned)

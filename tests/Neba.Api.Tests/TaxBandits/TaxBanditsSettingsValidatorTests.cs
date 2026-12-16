@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -136,8 +138,7 @@ public sealed class TaxBanditsSettingsValidatorTests
 
         // Assert
         result.Failures.ShouldNotBeNull()
-            .ShouldHaveSingleItem()
-            .ShouldBe($"TaxBandits:{key} holds no spaces.");
+            .ShouldContain($"TaxBandits:{key} holds no spaces.");
     }
 
     [Theory(DisplayName = "A payer contact name should refuse line breaks and outer spaces")]
@@ -215,5 +216,39 @@ public sealed class TaxBanditsSettingsValidatorTests
 
         // Assert
         hasPayer.ShouldBe(expected);
+    }
+
+    [Theory(DisplayName = "A short or unreadable public key should be refused")]
+    [InlineData(1024, TestDisplayName = "Short key")]
+    [InlineData(0, TestDisplayName = "Not a key")]
+    public void Validate_ShouldRefuseBadKey(int bits)
+    {
+        // Arrange
+        using var rsa = RSA.Create(bits == 0 ? 2048 : bits);
+        var key = bits == 0 ? "junk" : Convert.ToBase64String(rsa.ExportSubjectPublicKeyInfo());
+        var settings = TaxBanditsSettingsFactory.Create(tinPublicKey: key);
+
+        // Act
+        var result = Validate(settings);
+
+        // Assert
+        result.Failures.ShouldNotBeNull()
+            .ShouldHaveSingleItem()
+            .ShouldBe("TaxBandits:TinPublicKey is not an RSA public key of 2048 bits or more.");
+    }
+
+    [Fact(DisplayName = "A public key of 2048 bits should pass")]
+    public void Validate_ShouldAcceptAGoodKey()
+    {
+        // Arrange
+        using var rsa = RSA.Create(2048);
+        var settings = TaxBanditsSettingsFactory.Create(
+            tinPublicKey: Convert.ToBase64String(rsa.ExportSubjectPublicKeyInfo()));
+
+        // Act
+        var result = Validate(settings);
+
+        // Assert
+        result.Succeeded.ShouldBeTrue();
     }
 }

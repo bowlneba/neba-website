@@ -14,6 +14,7 @@ internal static class TaxReportingFeatureConfiguration
             services.AddScoped<ITaxFormAmountSource, PrizeAmountSource>();
             services.AddScoped<TinCheckCandidates>();
             services.AddScoped<YearlyEarningsReader>();
+            services.AddScoped<FilingCandidateReader>();
             services.AddScoped<TaxYearReadinessReader>();
 
             return services;
