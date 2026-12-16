@@ -72,7 +72,7 @@ public sealed class TinMatchingDisplayTests
             .ToList();
 
         // Act
-        var texts = codes.Select(TinMatchingDisplay.CheckCodeText).ToList();
+        var texts = codes.ConvertAll(TinMatchingDisplay.CheckCodeText);
         var fallback = TinMatchingDisplay.CheckCodeText("somethingNew");
 
         // Assert
