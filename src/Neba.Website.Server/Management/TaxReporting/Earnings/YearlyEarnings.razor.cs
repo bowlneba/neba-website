@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Humanizer;
@@ -85,9 +87,11 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     [Inject] private ITaxReportingApi TaxReportingApi { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private TimeProvider TimeProvider { get; set; } = default!;
-    [Inject] private AuthenticationStateProvider Authentication { get; set; } = default!;
     [Inject] private IAuthorizationService Authorization { get; set; } = default!;
     [Inject] private ToastService Toasts { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     /// <summary>The tax year; absent means the current one, as the API decides.</summary>
     [SupplyParameterFromQuery(Name = "year")]
@@ -128,9 +132,11 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
             : string.Empty;
 
     /// <inheritdoc />
+    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks",
+        Justification = "Blazor supplies this task for the component to await.")]
     protected override async Task OnInitializedAsync()
     {
-        var state = await Authentication.GetAuthenticationStateAsync();
+        var state = await AuthenticationState;
         _canVerify = (await Authorization.AuthorizeAsync(state.User, Permissions.VerifyTin.PolicyName)).Succeeded;
     }
 
@@ -538,31 +544,11 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     {
         if (_isDiffersView)
         {
-            var differences = await Executor.ExecuteAsync(
-                ApiName, "ListTinDifferences", TaxReportingApi.ListTinDifferencesAsync, token);
-
-            if (!token.IsCancellationRequested && !differences.IsError)
-            {
-                _differences = [.. differences.Value.Items];
-                _differsCount = _differences.Count;
-            }
+            await RefreshDifferencesAsync(token);
         }
-        else if (_listLoadedFor is { } key && !_listLoading)
+        else if (_listLoadedFor is { } key && !_listLoading && await RefreshListAsync(key, token))
         {
-            var list = await Executor.ExecuteAsync(
-                ApiName, "ListYearlyEarnings",
-                ct => TaxReportingApi.ListYearlyEarningsAsync(key.Year, key.Filter, key.Page, PageSize, key.TinStatus, ct), token);
-
-            if (!token.IsCancellationRequested && !list.IsError && _listLoadedFor == key)
-            {
-                // Results that came in can leave fewer pages than the one shown.
-                if (GoToLastPageIfPast(list.Value.TotalPages, key.Page, key.Year, key.Filter, key.TinStatus))
-                {
-                    return;
-                }
-
-                _list = list.Value;
-            }
+            return;
         }
 
         if (_queued)
@@ -578,6 +564,40 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 
         UpdatePolling();
         ShowChanges();
+    }
+
+    private async Task RefreshDifferencesAsync(CancellationToken token)
+    {
+        var differences = await Executor.ExecuteAsync(
+            ApiName, "ListTinDifferences", TaxReportingApi.ListTinDifferencesAsync, token);
+
+        if (!token.IsCancellationRequested && !differences.IsError)
+        {
+            _differences = [.. differences.Value.Items];
+            _differsCount = _differences.Count;
+        }
+    }
+
+    // True when the page shown no longer exists and another one is being opened.
+    private async Task<bool> RefreshListAsync((int Year, string Filter, string? TinStatus, int Page) key, CancellationToken token)
+    {
+        var list = await Executor.ExecuteAsync(
+            ApiName, "ListYearlyEarnings",
+            ct => TaxReportingApi.ListYearlyEarningsAsync(key.Year, key.Filter, key.Page, PageSize, key.TinStatus, ct), token);
+
+        if (token.IsCancellationRequested || list.IsError || _listLoadedFor != key)
+        {
+            return false;
+        }
+
+        // Results that came in can leave fewer pages than the one shown.
+        if (GoToLastPageIfPast(list.Value.TotalPages, key.Page, key.Year, key.Filter, key.TinStatus))
+        {
+            return true;
+        }
+
+        _list = list.Value;
+        return false;
     }
 
     private Task ToggleSourcesAsync(string bowlerId)

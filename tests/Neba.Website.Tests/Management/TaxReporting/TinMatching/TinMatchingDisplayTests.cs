@@ -37,11 +37,11 @@ public sealed class TinMatchingDisplayTests
     public void Result_ShouldDescribeOutcome(string status, string message, string severity)
     {
         // Arrange & Act
-        var result = TinMatchingDisplay.Result(status);
+        var (actualMessage, actualSeverity) = TinMatchingDisplay.Result(status);
 
         // Assert
-        result.Message.ShouldBe(message);
-        result.Severity.ToString().ShouldBe(severity);
+        actualMessage.ShouldBe(message);
+        actualSeverity.ToString().ShouldBe(severity);
     }
 
     [Theory(DisplayName = "Each check code should have the text that belongs to it")]
@@ -79,7 +79,7 @@ public sealed class TinMatchingDisplayTests
         codes.ShouldNotBeEmpty();
         fallback.ShouldBe("The last check did not finish.");
         texts.ShouldNotContain(fallback);
-        texts.Distinct().Count().ShouldBe(codes.Count);
+        texts.ShouldBeUnique();
     }
 
     [Theory(DisplayName = "Every owned field should have a label")]

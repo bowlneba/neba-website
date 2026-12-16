@@ -45,7 +45,7 @@ public sealed class BowlerTaxRecordTests : IDisposable
             CanTryAgainAtUtc = new DateTimeOffset(2026, 12, 9, 15, 0, 0, TimeSpan.Zero),
             Differences = [OwnedFieldValues.LastName],
             Verification = TaxVerificationResponseFactory.Create(byName: "pat@example.com", reason: "Saw the W-9"),
-            History = [TaxHistoryResponseFactory.Create(byName: "lee@example.com", reason: "Married")],
+            History = [TaxHistoryResponseFactory.Create(reason: "Married", byName: "lee@example.com")],
         };
 
         // Act

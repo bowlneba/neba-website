@@ -42,6 +42,7 @@ test.describe('tin-matching help screenshots', () => {
     await openAs(page, FAILED_RECORD);
     await button(page, 'Mark as verified').click();
     await page.getByLabel(/^Reason/).fill('Checked against a signed W-9.');
+    await expect(page.getByLabel(/^Reason/)).toHaveValue('Checked against a signed W-9.');
     await shot(page, 'mark-as-verified');
   });
 

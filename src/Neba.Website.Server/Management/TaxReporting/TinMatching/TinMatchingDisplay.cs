@@ -87,9 +87,9 @@ internal static class TinMatchingDisplay
             return "You don't have permission to do that.";
         }
 
-        return error.Type is ErrorType.Conflict or ErrorType.Validation || error.IsTooManyRequests
-            ? error.Description
-            : "It may or may not have gone through. Reload to check.";
+        var canShow = error.Type is ErrorType.Conflict or ErrorType.Validation || error.IsTooManyRequests;
+
+        return canShow ? error.Description : "It may or may not have gone through. Reload to check.";
     }
 
     public static string LegalName(TaxProfileResponse profile)

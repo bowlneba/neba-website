@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Microsoft.AspNetCore.Authorization;
@@ -61,10 +63,12 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
 
     [Inject] private ApiExecutor Executor { get; set; } = default!;
     [Inject] private ITaxReportingApi TaxReportingApi { get; set; } = default!;
-    [Inject] private AuthenticationStateProvider Authentication { get; set; } = default!;
     [Inject] private IAuthorizationService Authorization { get; set; } = default!;
     [Inject] private IClientTimeZoneService TimeZone { get; set; } = default!;
     [Inject] private ToastService Toasts { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
     [Inject] private TimeProvider TimeProvider { get; set; } = default!;
 
     /// <summary>The bowler to show.</summary>
@@ -72,25 +76,27 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     public string BowlerId { get; set; } = string.Empty;
 
     /// <inheritdoc />
+    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks",
+        Justification = "Blazor supplies this task for the component to await.")]
     protected override async Task OnInitializedAsync()
     {
-        var state = await Authentication.GetAuthenticationStateAsync();
+        var state = await AuthenticationState;
         _canVerify = (await Authorization.AuthorizeAsync(state.User, Permissions.VerifyTin.PolicyName)).Succeeded;
     }
 
     /// <inheritdoc />
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync()
     {
         if (_loadedId == BowlerId)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         Stop(ref _poll);
         CloseForm();
         _profile = null;
         _notice = null;
-        await LoadAsync();
+        return LoadAsync();
     }
 
     private async Task LoadAsync()
@@ -189,25 +195,18 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
 
     private List<ActionOption> BuildActions()
     {
-        List<ActionOption> actions = [];
-
         if (!_canVerify || _profile is not { } profile
             || profile.Status is TinStatusValues.Pending or TinStatusValues.NoSsn)
         {
-            return actions;
+            return [];
         }
 
-        var holdsName = profile.Owner != NameOwnerValues.Software;
-        var holdsSsn = profile.Owner == NameOwnerValues.Website;
         var failed = profile.Status == TinStatusValues.Failed;
+        List<ActionOption> actions = [];
 
         if (failed || profile.Status == TinStatusValues.Unverified)
         {
-            var noTries = _retryAt is null ? "No tries left." : "No tries left. You can try again " + _retryAt + ".";
-            var blocked = profile.TriesLeft > 0 ? null : noTries;
-
-            actions.Add(new(TaxAction.Check, failed ? "Check again" : "Check with the IRS",
-                "Sends the name and SSN to TaxBandits. Uses one try.", "Checking", "check", blocked, Primary: true));
+            actions.Add(CheckOption(profile, failed));
         }
 
         if (failed)
@@ -221,22 +220,39 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
             "Use the name on the bowler's Social Security card, and put the name they go by in Nickname. A new legal name needs a new check.",
             "Changing a name", "change the name"));
 
-        if (holdsName || failed)
+        if (profile.Owner != NameOwnerValues.Software || failed)
         {
-            var noRecord = profile.HasSoftwareRecord ? null : "This bowler has no record in the Software.";
-
-            var replaced = holdsSsn ? "name and SSN" : "name";
-
-            actions.Add(holdsName
-                ? new(TaxAction.Return, "Use the Software's record",
-                    $"Replaces the website's {replaced} with the Software's. The bowler goes back to Unverified. Used tries still count.",
-                    "Using the Software's record", "use the Software's record", noRecord)
-                : new(TaxAction.Return, "Fetch from Software again",
-                    "Fixed the name or SSN in the Software? This brings it over now. Used tries still count.",
-                    "Fetching from the Software", "fetch from the Software", noRecord));
+            actions.Add(ReturnOption(profile));
         }
 
         return actions;
+    }
+
+    private ActionOption CheckOption(TaxProfileResponse profile, bool failed)
+    {
+        var noTries = _retryAt is null ? "No tries left." : "No tries left. You can try again " + _retryAt + ".";
+
+        return new(TaxAction.Check, failed ? "Check again" : "Check with the IRS",
+            "Sends the name and SSN to TaxBandits. Uses one try.", "Checking", "check",
+            profile.TriesLeft > 0 ? null : noTries, Primary: true);
+    }
+
+    private static ActionOption ReturnOption(TaxProfileResponse profile)
+    {
+        var noRecord = profile.HasSoftwareRecord ? null : "This bowler has no record in the Software.";
+
+        if (profile.Owner == NameOwnerValues.Software)
+        {
+            return new(TaxAction.Return, "Fetch from Software again",
+                "Fixed the name or SSN in the Software? This brings it over now. Used tries still count.",
+                "Fetching from the Software", "fetch from the Software", noRecord);
+        }
+
+        var replaced = profile.Owner == NameOwnerValues.Website ? "name and SSN" : "name";
+
+        return new(TaxAction.Return, "Use the Software's record",
+            $"Replaces the website's {replaced} with the Software's. The bowler goes back to Unverified. Used tries still count.",
+            "Using the Software's record", "use the Software's record", noRecord);
     }
 
     private Task ChooseAsync(ActionOption option)
@@ -327,10 +343,7 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
 
     private void CloseForm()
     {
-        if (_editContext is not null)
-        {
-            _editContext.OnFieldChanged -= MarkDirty;
-        }
+        _editContext?.OnFieldChanged -= MarkDirty;
 
         _editContext = null;
         _openAction = null;

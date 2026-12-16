@@ -110,32 +110,34 @@ function hasRecentCode(req: IncomingMessage): boolean {
   return !!payload && 'two_factor_at' in JSON.parse(Buffer.from(payload, 'base64url').toString());
 }
 
-export async function handleTinRequest(
-  req: IncomingMessage, res: ServerResponse, url: URL, deps: TinMockDeps): Promise<boolean> {
-  const { pathname } = url;
-  const method = req.method ?? 'GET';
+function noContent(res: ServerResponse): true {
+  res.writeHead(204);
+  res.end();
+  return true;
+}
 
-  if (method === 'POST' && pathname === '/__mock/tin/reset') {
+const byTaxBandits = () => ({ atUtc: AT, byName: 'TaxBandits', reason: null });
+
+// The specs' own controls, not part of the API.
+function handleControl(res: ServerResponse, url: URL): boolean {
+  if (url.pathname === '/__mock/tin/reset') {
     reset(url.searchParams.get('project'));
-    res.writeHead(204);
-    res.end();
-    return true;
+    return noContent(res);
   }
 
-  if (method === 'POST' && pathname === '/__mock/tin/settle') {
+  if (url.pathname === '/__mock/tin/settle') {
     const found = profiles.get(url.searchParams.get('id') ?? '');
     if (found) Object.assign(found, { status: 'verified', owner: 'Website', version: found.version + 1,
-      verification: { atUtc: AT, byName: 'TaxBandits', reason: null } });
-    res.writeHead(204);
-    res.end();
-    return true;
+      verification: byTaxBandits() });
+    return noContent(res);
   }
 
-  const checkAll = /^\/tax-years\/\d{4}\/tin-checks$/.test(pathname);
-  if (!checkAll && !pathname.startsWith('/tax-profiles/')) return false;
-  if (deps.sendOverride(res, pathname)) return true;
+  return false;
+}
 
-  if (checkAll) {
+// The routes that name no single bowler.
+function handleShared(method: string, res: ServerResponse, pathname: string, deps: TinMockDeps): boolean {
+  if (/^\/tax-years\/\d{4}\/tin-checks$/.test(pathname)) {
     deps.record(`${method} ${pathname}`, '{}');
     deps.sendJson(res, { queuedCount: 4 }, 202); // changes nothing: the list is shared
     return true;
@@ -154,6 +156,88 @@ export async function handleTinRequest(
     return true;
   }
 
+  return false;
+}
+
+function check(res: ServerResponse, found: Profile, deps: TinMockDeps): void {
+  const id = found.bowlerId;
+  if (id.startsWith(MOCK_TIN_REFUSED_ID.slice(0, -5)) && id.endsWith(MOCK_TIN_REFUSED_ID.slice(-3))) {
+    problem(res, 409, { errors: [{ name: 'generalErrors', reason: 'TaxBandits could not be reached. Nothing was sent.' }] });
+    return;
+  }
+  Object.assign(found, { status: 'verified', owner: 'Website', triesLeft: found.triesLeft - 1,
+    version: found.version + 1, verification: byTaxBandits() });
+  deps.sendJson(res, { status: found.status, triesLeft: found.triesLeft, canTryAgainAtUtc: null });
+}
+
+interface LegalName { firstName: string; lastName: string; nickname: string | null; reason: string }
+interface Change { verification?: { reason: string }; legalName?: LegalName; nameOwner?: { reason: string } }
+
+const sameName = (found: Profile, name: LegalName) =>
+  name.firstName === found.firstName && name.lastName === found.lastName;
+
+// As the API: verifying by hand always needs a code; other changes only to undo a verification.
+function needsRecentCode(found: Profile, action: string, input: Change): boolean {
+  if (action === 'manual-verification') return true;
+  const verified = found.status === 'verified' || found.status === 'manuallyVerified';
+  const keepsName = action === 'legal-name' && !!input.legalName && sameName(found, input.legalName);
+  return verified && !keepsName;
+}
+
+const addHistory = (found: Profile, action: string, reason: string) =>
+  found.history.unshift({ action, reason, byName: 'staff@bowlneba.com', atUtc: AT });
+
+function verifyByHand(found: Profile, reason: string): void {
+  addHistory(found, 'manuallyVerified', reason);
+  Object.assign(found, { status: 'manuallyVerified', owner: 'Website',
+    verification: { atUtc: AT, byName: 'staff@bowlneba.com', reason } });
+}
+
+function rename(found: Profile, next: LegalName): void {
+  const legalChanged = !sameName(found, next);
+  addHistory(found, legalChanged ? 'legalNameChanged' : 'nicknameChanged', next.reason);
+  found.nickname = next.nickname;
+  if (!legalChanged) return;
+  Object.assign(found, { firstName: next.firstName, lastName: next.lastName,
+    owner: found.owner === 'Software' ? 'WebsiteName' : found.owner,
+    status: 'unverified', triesLeft: 3, verification: null });
+}
+
+function returnToSoftware(found: Profile, reason: string): void {
+  addHistory(found, 'returnedToSoftware', reason);
+  Object.assign(found, { status: 'unverified', owner: 'Software', differences: [], verification: null });
+}
+
+async function change(
+  req: IncomingMessage, res: ServerResponse, found: Profile, pathname: string, deps: TinMockDeps): Promise<void> {
+  const action = pathname.split('/')[3];
+  const body = await deps.readBody(req);
+  const input = JSON.parse(body) as Change;
+  if (needsRecentCode(found, action, input) && !hasRecentCode(req)) {
+    problem(res, 403, { code: 'Security.RecentTwoFactorCodeRequired', detail: 'This action needs a recent two-factor code.' });
+    return;
+  }
+  deps.record(`PUT ${pathname}`, body);
+
+  if (action === 'manual-verification') verifyByHand(found, input.verification!.reason);
+  else if (action === 'legal-name') rename(found, input.legalName!);
+  else returnToSoftware(found, input.nameOwner!.reason);
+
+  found.version += 1;
+  noContent(res);
+}
+
+export async function handleTinRequest(
+  req: IncomingMessage, res: ServerResponse, url: URL, deps: TinMockDeps): Promise<boolean> {
+  const { pathname } = url;
+  const method = req.method ?? 'GET';
+
+  if (method === 'POST' && handleControl(res, url)) return true;
+
+  const checkAll = /^\/tax-years\/\d{4}\/tin-checks$/.test(pathname);
+  if (!checkAll && !pathname.startsWith('/tax-profiles/')) return false;
+  if (deps.sendOverride(res, pathname) || handleShared(method, res, pathname, deps)) return true;
+
   const [, , id, action] = pathname.split('/');
   const found = find(id, deps);
   if (!found) {
@@ -168,54 +252,12 @@ export async function handleTinRequest(
   }
 
   if (method === 'POST' && action === 'tin-checks') {
-    if (id.startsWith(MOCK_TIN_REFUSED_ID.slice(0, -5)) && id.endsWith(MOCK_TIN_REFUSED_ID.slice(-3))) {
-      problem(res, 409, { errors: [{ name: 'generalErrors', reason: 'TaxBandits could not be reached. Nothing was sent.' }] });
-      return true;
-    }
-    Object.assign(found, { status: 'verified', owner: 'Website', triesLeft: found.triesLeft - 1,
-      version: found.version + 1, verification: { atUtc: AT, byName: 'TaxBandits', reason: null } });
-    deps.sendJson(res, { status: found.status, triesLeft: found.triesLeft, canTryAgainAtUtc: null });
+    check(res, found, deps);
     return true;
   }
 
   if (method === 'PUT') {
-    const body = await deps.readBody(req);
-    // As the API: verifying by hand always needs a code; other changes only to undo a verification.
-    const verified = found.status === 'verified' || found.status === 'manuallyVerified';
-    const names = JSON.parse(body) as { legalName?: { firstName: string; lastName: string } };
-    const keepsName = action === 'legal-name'
-      && names.legalName?.firstName === found.firstName && names.legalName?.lastName === found.lastName;
-    if ((action === 'manual-verification' || (verified && !keepsName)) && !hasRecentCode(req)) {
-      problem(res, 403, { code: 'Security.RecentTwoFactorCodeRequired', detail: 'This action needs a recent two-factor code.' });
-      return true;
-    }
-    deps.record(`PUT ${pathname}`, body);
-    const input = JSON.parse(body) as { verification?: { reason: string }; legalName?: {
-      firstName: string; lastName: string; nickname: string | null; reason: string }; nameOwner?: { reason: string } };
-    const add = (name: string, reason: string) =>
-      found.history.unshift({ action: name, reason, byName: 'staff@bowlneba.com', atUtc: AT });
-
-    if (action === 'manual-verification') {
-      add('manuallyVerified', input.verification!.reason);
-      Object.assign(found, { status: 'manuallyVerified', owner: 'Website',
-        verification: { atUtc: AT, byName: 'staff@bowlneba.com', reason: input.verification!.reason } });
-    } else if (action === 'legal-name') {
-      const next = input.legalName!;
-      const legalChanged = next.firstName !== found.firstName || next.lastName !== found.lastName;
-      add(legalChanged ? 'legalNameChanged' : 'nicknameChanged', next.reason);
-      found.nickname = next.nickname;
-      if (legalChanged) {
-        Object.assign(found, { firstName: next.firstName, lastName: next.lastName,
-          owner: found.owner === 'Software' ? 'WebsiteName' : found.owner,
-          status: 'unverified', triesLeft: 3, verification: null });
-      }
-    } else {
-      add('returnedToSoftware', input.nameOwner!.reason);
-      Object.assign(found, { status: 'unverified', owner: 'Software', differences: [], verification: null });
-    }
-    found.version += 1;
-    res.writeHead(204);
-    res.end();
+    await change(req, res, found, pathname, deps);
     return true;
   }
 

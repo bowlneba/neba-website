@@ -63,7 +63,7 @@ public sealed class YearlyEarningsCheckAllTests : IDisposable
     }
 
     [Fact(DisplayName = "Without Tax.VerifyTin and nothing to check, the bar should say so")]
-    public async Task Bar_ShouldSayNoneNeeded_WithoutPermission()
+    public Task Bar_ShouldSayNoneNeeded_WithoutPermission()
     {
         // Arrange
         _host.Auth.SetPolicies();
@@ -73,7 +73,7 @@ public sealed class YearlyEarningsCheckAllTests : IDisposable
         var cut = _host.Render();
 
         // Assert
-        await cut.WaitForAssertionAsync(
+        return cut.WaitForAssertionAsync(
             () => cut.Find(".tin-work").TextContent.Trim().ShouldBe("No bowler over the threshold needs a check."));
     }
 
@@ -95,7 +95,7 @@ public sealed class YearlyEarningsCheckAllTests : IDisposable
     }
 
     [Fact(DisplayName = "While the count loads the bar should say it is counting")]
-    public async Task Bar_ShouldSayCounting_WhileCountLoads()
+    public Task Bar_ShouldSayCounting_WhileCountLoads()
     {
         // Arrange
         var reply = new TaskCompletionSource<Refit.IApiResponse<YearlyEarningsCountsResponse>>();
@@ -106,7 +106,7 @@ public sealed class YearlyEarningsCheckAllTests : IDisposable
         var cut = _host.Render();
 
         // Assert
-        await cut.WaitForAssertionAsync(
+        return cut.WaitForAssertionAsync(
             () => cut.Find(".tin-work").TextContent.Trim().ShouldBe("Counting unverified bowlers..."));
     }
 

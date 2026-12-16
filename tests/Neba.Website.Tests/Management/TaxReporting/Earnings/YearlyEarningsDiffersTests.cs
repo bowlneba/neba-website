@@ -47,13 +47,13 @@ public sealed class YearlyEarningsDiffersTests : IDisposable
     }
 
     [Fact(DisplayName = "No differences should say so")]
-    public async Task Differences_ShouldSayNone_WhenEmpty()
+    public Task Differences_ShouldSayNone_WhenEmpty()
     {
         // Arrange & Act
         var cut = _host.Render(Differs);
 
         // Assert
-        await cut.WaitForAssertionAsync(() => Text(cut).ShouldContain("No bowler differs from the Software."));
+        return cut.WaitForAssertionAsync(() => Text(cut).ShouldContain("No bowler differs from the Software."));
     }
 
     [Fact(DisplayName = "A failed load should offer Try again, which loads the rows")]
@@ -79,7 +79,7 @@ public sealed class YearlyEarningsDiffersTests : IDisposable
     [Theory(DisplayName = "The tab should carry the number of bowlers who differ")]
     [InlineData(0, "Differs from the Software (0)", TestDisplayName = "None")]
     [InlineData(3, "Differs from the Software (3)", TestDisplayName = "Some")]
-    public async Task Tab_ShouldShowCount(int count, string expected)
+    public Task Tab_ShouldShowCount(int count, string expected)
     {
         // Arrange
         _host.Api.Setup(x => x.GetTaxProfileCountsAsync(It.IsAny<CancellationToken>()))
@@ -89,7 +89,7 @@ public sealed class YearlyEarningsDiffersTests : IDisposable
         var cut = _host.Render(Differs);
 
         // Assert
-        await cut.WaitForAssertionAsync(
+        return cut.WaitForAssertionAsync(
             () => cut.Find(".tin-tabs a[aria-current=page]").TextContent.Trim().ShouldBe(expected));
     }
 
