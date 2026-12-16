@@ -108,7 +108,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 
 - [x] 1. Add the 1099 filing plan and mockups
 - [x] 2. Rename 1099 Earnings to Earnings
-- [ ] 3. Add the Tax.File permission
+- [x] 3. Add the Tax.File permission
 - [ ] 4. Add filing terms to the ubiquitous language
 - [ ] 5. Add payer and filing settings
 - [ ] 6. Add the filing values and rules for what is sent
@@ -18257,7 +18257,7 @@ Consent, mailed copies, the earnings check and marking corrected come last (comm
 13. **Show the filing review and return counts.** `GetFilingReview`, `GetTaxReturnCounts`, contracts, Refit methods, `BowlerContactExposureTests`. Why: read-only, safe to ship alone.
 14. **Discard unsent drafts.** `VendorDraftChecker`, `DraftDiscarder`, `DiscardTaxReturn`, `DiscardTaxReturnDrafts`. Why: the way back from a bad draft exists before drafts can be made, and Prepare uses the checker.
 15. **Prepare returns.** `PrepareTaxReturns` job and handler, then the endpoint; `GetTaxFiling`. Why: first write to TaxBandits.
-16. **File prepared returns.** `FileTaxReturns` job, handler and endpoint; authorization and leak tests for the writes so far. **Leave out the `OrderRequiredMail` scheduling in the job handler and its tests; commit 24 adds them.** Why: the step that cannot be undone, kept in a commit of its own.
+16. **File prepared returns.** `FileTaxReturns` job, handler and endpoint; authorization and leak tests for the writes so far. Add the File, Discard and Prepare endpoints to the table in `docs/policies/mfa-permission.md`. **Leave out the `OrderRequiredMail` scheduling in the job handler and its tests; commit 24 adds them.** Why: the step that cannot be undone, kept in a commit of its own.
 
 **UI core**
 

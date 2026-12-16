@@ -297,6 +297,11 @@ public sealed class Permissions
     /// </summary>
     public static readonly Permissions VerifyTin = new("Tax.VerifyTin", "Verify TINs");
 
+    /// <summary>
+    /// Permission to prepare, send, discard, mail and mark 1099 returns. Held by Admin, Webmaster and Manager.
+    /// </summary>
+    public static readonly Permissions FileTaxReturns = new("Tax.File", "File Tax Returns");
+
     #endregion
 
     #region Memberships
