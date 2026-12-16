@@ -1,0 +1,76 @@
+@using Neba.Api.Contracts.TaxReporting.GetFilingReview
+@using Neba.Website.Server.Management.Bowlers.Addresses
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+
+@if (Blocked.Count > 0 || LeftOut.Count > 0)
+{
+    <section class="mgmt-sheet" aria-label="Blocked and left out">
+        @if (Blocked.Count > 0)
+        {
+            <div class="tf-head">
+                <h2>Cannot be prepared yet <span class="tf-count tf-count-bad">@Blocked.Count</span></h2>
+                <p>Fix each one, then prepare. Links open in a new tab, so typed reasons stay here.</p>
+            </div>
+            <div class="tf-scroll">
+                <table class="neba-table tf-table">
+                    <thead>
+                        <tr><th scope="col">Bowler</th><th scope="col" class="tf-num">Total</th><th scope="col">What is wrong</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Blocked)
+                        {
+                            <tr @key="row.BowlerId">
+                                <td>
+                                    <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a>
+                                    @if (Latest.TryGetValue(row.BowlerId, out var latest) && TaxFilingDisplay.IsFailed(latest.Status))
+                                    {
+                                        <span class="tf-sub tf-sub-bad">@TaxFilingDisplay.ProblemText(latest)</span>
+                                    }
+                                </td>
+                                <td class="tf-num">@TaxEarningsDisplay.Money(row.TotalAmount)</td>
+                                <td>
+                                    @(string.Join(". ", row.BlockReasons.Select(TaxFilingDisplay.BlockReason)) + ". ")
+                                    @if (CanAct)
+                                    {
+                                        if (row.BlockReasons.Any(reason => !TaxFilingDisplay.IsAddressReason(reason)))
+                                        {
+                                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                        }
+                                        if (CanOpenAddresses && row.BlockReasons.Any(TaxFilingDisplay.IsAddressReason))
+                                        {
+                                            <a class="neba-link" href="@BowlerAddressesModule.Href(bowlerId: row.BowlerId)" target="_blank">Fix address<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (LeftOut.Count > 0)
+        {
+            <details class="left-out">
+                <summary>@("bowler".ToQuantity(LeftOut.Count, "N0", DisplayCulture.English) + (LeftOut.Count == 1 ? " is left out" : " are left out"))</summary>
+                <ul>
+                    @foreach (var row in LeftOut)
+                    {
+                        <li @key="row.BowlerId">
+                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a>@(", " + TaxEarningsDisplay.Money(row.TotalAmount) + ": " + string.Join(", ", row.LeftOutReasons.Select(TaxFilingDisplay.LeftOutReason)))
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyCollection<FilingCandidateResponse> Blocked { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyCollection<LeftOutBowlerResponse> LeftOut { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, FilingReturnResponse> Latest { get; set; } = default!;
+    [Parameter, EditorRequired] public bool CanAct { get; set; }
+    [Parameter, EditorRequired] public bool CanOpenAddresses { get; set; }
+}

@@ -1,0 +1,89 @@
+@using Neba.Api.Contracts.TaxReporting
+@using Neba.Api.Contracts.TaxReporting.GetFilingReview
+@using Neba.Website.Server.Management.Bowlers.Addresses
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.TinMatching
+
+<section class="mgmt-sheet" aria-labelledby="h-prepare">
+    <div class="tf-head">
+        <h2 id="h-prepare">Ready to prepare <span class="tf-count">@Candidates.Count</span></h2>
+        <p>Preparing makes a draft in TaxBandits. Nothing goes to the IRS or the bowler yet.</p>
+    </div>
+
+    @if (Candidates.Count > 0)
+    {
+        <div class="tf-scroll">
+            <table class="neba-table neba-data-table tf-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Bowler</th>
+                        <th scope="col" class="tf-num">Total</th>
+                        <th scope="col">SSN</th>
+                        <th scope="col">Address</th>
+                        <th scope="col" class="reason-cell">Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Candidates)
+                    {
+                        var failed = Failed(row.BowlerId);
+
+                        <tr @key="row.BowlerId" class="@(failed is null ? null : "tf-flag")">
+                            <td>
+                                <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a>
+                                @if (failed is not null)
+                                {
+                                    <span class="tf-sub tf-sub-bad">
+                                        @TaxFilingDisplay.ProblemText(failed)
+                                        @if (CanAct)
+                                        {
+                                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                        }
+                                    </span>
+                                }
+                                else if (row.VerifyFirst)
+                                {
+                                    <span class="tf-sub tf-sub-warn">
+                                        Address not verified.
+                                        @if (CanAct && CanOpenAddresses)
+                                        {
+                                            <a class="neba-link" href="@BowlerAddressesModule.Href(bowlerId: row.BowlerId)" target="_blank">Verify it first?<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                        }
+                                    </span>
+                                }
+                            </td>
+                            <td class="tf-num">@TaxEarningsDisplay.Money(row.TotalAmount)</td>
+                            <td><TinStatusPill Status="@row.TinStatus" /></td>
+                            <td>
+                                <span>
+                                    @TaxFilingDisplay.MailingCheck(row.MailingCheck)
+                                    @if (row.Delivery == DeliveryMethodValues.PostalOnly)
+                                    {
+                                        <span class="tf-sub">No email: copy goes by mail</span>
+                                    }
+                                </span>
+                            </td>
+                            <td class="reason-cell">
+                                <span class="mgmt-muted">@(row.NeedsReason ? "Needed to prepare" : "Not needed")</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyCollection<FilingCandidateResponse> Candidates { get; set; } = [];
+
+    /// <summary>Each bowler's latest return, by bowler id.</summary>
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, FilingReturnResponse> Latest { get; set; } = default!;
+
+    [Parameter, EditorRequired] public bool CanAct { get; set; }
+    [Parameter, EditorRequired] public bool CanOpenAddresses { get; set; }
+
+    private FilingReturnResponse? Failed(string bowlerId)
+        => Latest.TryGetValue(bowlerId, out var row) && TaxFilingDisplay.IsFailed(row.Status) ? row : null;
+}

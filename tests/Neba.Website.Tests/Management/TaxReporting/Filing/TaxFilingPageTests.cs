@@ -1,0 +1,264 @@
+using System.Net;
+
+using Bunit;
+
+using Neba.Api.Contracts.TaxReporting;
+using Neba.Api.Contracts.TaxReporting.GetFilingReview;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.TaxReporting;
+using Neba.Website.Server.Management.Bowlers.Addresses;
+using Neba.Website.Server.Management.TaxReporting.Filing;
+
+using static Neba.Website.Tests.Management.AddressPageActions;
+using static Neba.Website.Tests.Management.TaxReporting.Filing.TaxFilingHost;
+
+namespace Neba.Website.Tests.Management.TaxReporting.Filing;
+
+[UnitTest]
+[Component("Website.Management.TaxFiling")]
+public sealed class TaxFilingPageTests : IDisposable
+{
+    private readonly List<TaxFilingHost> _hosts = [];
+
+    public void Dispose() => _hosts.ForEach(host => host.Dispose());
+
+    private TaxFilingHost Host(bool canFile = true, bool canViewAddresses = true)
+    {
+        var host = new TaxFilingHost(canFile, canViewAddresses);
+        _hosts.Add(host);
+        return host;
+    }
+
+    private static string Body(IRenderedComponent<TaxFilingPage> cut) => cut.Find(".tf").TextContent;
+
+    private static string SelectedStage(IRenderedComponent<TaxFilingPage> cut)
+        => cut.Find("[role=tab][aria-selected=true] b").TextContent;
+
+    private static Task OpenStageAsync(IRenderedComponent<TaxFilingPage> cut, int stage)
+        => cut.Find("#filing-tab-" + stage).ClickAsync(new());
+
+    [Fact(DisplayName = "With no year in the address the page should open the default year")]
+    public void Render_ShouldLoadDefaultYear_WhenNoYearGiven()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(candidates: [Candidate()]));
+
+        // Act
+        host.Render(query: "");
+
+        // Assert
+        host.ReviewYears.ShouldBe([2026]);
+    }
+
+    [Fact(DisplayName = "A year outside the tax years should say so and ask the API nothing about it")]
+    public void Render_ShouldRefuseYear_WhenOutOfRange()
+    {
+        // Arrange
+        var host = Host();
+
+        // Act
+        var cut = host.Render("?year=1999");
+
+        // Assert
+        Body(cut).ShouldContain("There is no tax year 1999.");
+        cut.Find(".tf a").GetAttribute("href").ShouldBe("/management/tax/filing");
+        host.ReviewYears.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A failed load should offer to try again")]
+    public async Task Render_ShouldOfferRetry_WhenLoadFails()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviewAnswers(
+            host.Responses.Failed<FilingReviewResponse>(HttpStatusCode.InternalServerError),
+            host.Responses.Ok(Review(candidates: [Candidate()])));
+        var cut = host.Render();
+        Body(cut).ShouldContain("The filing page did not load");
+
+        // Act
+        await ClickAsync(cut, "Try again");
+
+        // Assert
+        Body(cut).ShouldContain("Smith, Pat");
+        Body(cut).ShouldNotContain("The filing page did not load");
+    }
+
+    [Fact(DisplayName = "A year with nobody to file should say so")]
+    public void Render_ShouldSayNobody_WhenReviewIsEmpty()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review());
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        Body(cut).ShouldContain("Nobody needs a 1099 for 2026");
+        cut.FindAll("[role=tab]").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "The deadlines should show mail, send and IRS dates")]
+    public void Render_ShouldShowDeadlines()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(candidates: [Candidate()]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        cut.FindAll("ol.dates b").Select(date => date.TextContent)
+            .ShouldBe(["Jan 25, 2027", "Jan 31, 2027, 10:00 AM EST", "Mar 31, 2027"]);
+    }
+
+    [Theory(DisplayName = "The page should open on the stage that has work")]
+    [InlineData("candidates", "Prepare", TestDisplayName = "Candidates")]
+    [InlineData("drafts", "Check and file", TestDisplayName = "Drafts")]
+    [InlineData("sent", "Follow up", TestDisplayName = "Sent, nothing ready")]
+    [InlineData("sentAndCandidates", "Prepare", TestDisplayName = "Sent and candidates")]
+    public void Render_ShouldOpenStageWithWork(string data, string expected)
+    {
+        // Arrange
+        var host = Host();
+        var filed = Return(TaxReturnStatusValues.Filed, Lee, "Lane, Lee");
+        host.SetupReviews(data switch
+        {
+            "candidates" => Review(candidates: [Candidate()]),
+            "drafts" => Review(candidates: [Candidate()], returns: [Return(TaxReturnStatusValues.Prepared, Lee, "Lane, Lee")]),
+            "sent" => Review(returns: [filed]),
+            _ => Review(candidates: [Candidate()], returns: [filed]),
+        });
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        SelectedStage(cut).ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "Each stage card should show its counts")]
+    public void Render_ShouldShowStageCounts()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(
+            candidates: [Candidate()],
+            blocked: [Candidate(Lee, "Lane, Lee", blockReasons: [FilingBlockReasonValues.NoSsn])],
+            leftOut: [LeftOut(LeftOutReasonValues.Deceased)],
+            returns: [Return(TaxReturnStatusValues.Rejected)]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        cut.FindAll("[role=tab] .summary").Select(summary => summary.TextContent)
+            .ShouldBe(["1 ready (1 failed), 1 blocked, 1 left out", "No drafts", "Nothing sent"]);
+    }
+
+    [Theory(DisplayName = "A blocked bowler should show why and link to where it is fixed, in a new tab")]
+    [InlineData(FilingBlockReasonValues.NoSsn, "No SSN on file", false, TestDisplayName = "No SSN")]
+    [InlineData(FilingBlockReasonValues.TinNotVerified, "SSN is not verified", false, TestDisplayName = "Unverified SSN")]
+    [InlineData(FilingBlockReasonValues.NoAddress, "No mailing address", true, TestDisplayName = "No address")]
+    [InlineData(FilingBlockReasonValues.NameTooLong, "A first or last name is over 20 characters", false, TestDisplayName = "Long name")]
+    [InlineData(FilingBlockReasonValues.NameNotSendable, "The name has characters TaxBandits does not take", false, TestDisplayName = "Characters")]
+    [InlineData(FilingBlockReasonValues.AddressTooLong, "The street or city is too long", true, TestDisplayName = "Long address")]
+    [InlineData(FilingBlockReasonValues.SharedSsn, "SSN is shared with another bowler", false, TestDisplayName = "Shared SSN")]
+    public void Blocked_ShouldShowReasonAndFixLink(string reason, string text, bool isAddress)
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(blocked: [Candidate(blockReasons: [reason])]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        Body(cut).ShouldContain(text + ".");
+        var link = cut.Find("tbody a[target=_blank]");
+        link.TextContent.ShouldStartWith(isAddress ? "Fix address" : "Tax record");
+        link.GetAttribute("href").ShouldBe(isAddress
+            ? BowlerAddressesModule.Href(bowlerId: Pat)
+            : TaxFilingModule.TaxRecordHref(Pat, Year));
+    }
+
+    [Fact(DisplayName = "Without the address permission an address problem should have no fix link")]
+    public void Blocked_ShouldHideAddressLink_WithoutPermission()
+    {
+        // Arrange
+        var host = Host(canViewAddresses: false);
+        host.SetupReviews(Review(blocked: [Candidate(blockReasons: [FilingBlockReasonValues.NoAddress])]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        cut.FindAll("tbody a[target=_blank]").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "A left-out bowler should be listed with the reason")]
+    [InlineData(LeftOutReasonValues.Deceased, "Deceased", TestDisplayName = "Deceased")]
+    [InlineData(LeftOutReasonValues.OutsideUnitedStates, "Address outside the US", TestDisplayName = "Outside the US")]
+    public void LeftOut_ShouldShowReason(string reason, string text)
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(leftOut: [LeftOut(reason)]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        cut.Find("details summary").TextContent.ShouldBe("1 bowler is left out");
+        cut.Find("details li").TextContent.ShouldContain("$2,100.00: " + text);
+    }
+
+    [Fact(DisplayName = "A viewer should not be told a needed reason is not needed")]
+    public async Task ViewOnly_ShouldSayReasonIsNeeded()
+    {
+        // Arrange
+        var host = Host(canFile: false);
+        host.SetupReviews(Review(candidates: [Candidate(needsReason: true)]));
+        var cut = host.Render();
+
+        // Act
+        await OpenStageAsync(cut, 1);
+
+        // Assert
+        cut.Find("[role=tabpanel] .reason-cell:not(th)").TextContent.Trim().ShouldBe("Needed to prepare");
+    }
+
+    [Fact(DisplayName = "A failed bowler who is now blocked should still count as failed")]
+    public void PrepareCard_ShouldCountFailed_WhenBlocked()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(
+            blocked: [Candidate(blockReasons: [FilingBlockReasonValues.NoSsn])],
+            returns: [Return(TaxReturnStatusValues.Rejected)]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        cut.Find("#filing-tab-1").TextContent.ShouldContain("1 failed");
+    }
+
+    [Fact(DisplayName = "Only the chosen stage should be in the tab order")]
+    public async Task Stages_ShouldKeepOneTabStop()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(candidates: [Candidate()]));
+        var cut = host.Render();
+
+        // Act
+        await OpenStageAsync(cut, 3);
+
+        // Assert
+        cut.FindAll("[role=tab]").Select(tab => tab.GetAttribute("tabindex")).ShouldBe(["-1", "-1", "0"]);
+    }
+}

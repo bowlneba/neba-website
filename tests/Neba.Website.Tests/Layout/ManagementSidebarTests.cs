@@ -217,7 +217,7 @@ public sealed class ManagementSidebarTests : IDisposable
         // Assert
         cut.FindAll("h2").Select(heading => heading.TextContent).ShouldBe(["Tax Reporting", "System"]);
         cut.FindAll("a").Select(link => link.GetAttribute("href"))
-            .ShouldBe(["management", "management/tax/earnings", "management/users"]);
+            .ShouldBe(["management", "management/tax/earnings", "management/tax/filing", "management/users"]);
         cut.Find("a[href='management/tax/earnings']").TextContent.ShouldContain("Earnings");
     }
 

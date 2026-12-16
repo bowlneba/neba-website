@@ -6,7 +6,7 @@ import { E2E_PROJECT_NAMES, e2eProjectIndex } from './mock-projects';
 // A login's outcome is picked by the email, password and code sent, never by /__mock/fail: that is keyed by path alone,
 // and every project signs in through the same path. Every key, code and token here is made up.
 
-export type MockTwoFactorKind = 'on' | 'off' | 'tin';
+export type MockTwoFactorKind = 'on' | 'off' | 'tin' | 'file';
 
 export const MOCK_TWO_FACTOR_PASSWORD = 'Passw0rd!Mock';
 export const MOCK_TWO_FACTOR_APP_CODE = '123456';
@@ -24,7 +24,7 @@ export function mockTwoFactorEmail(kind: MockTwoFactorKind, projectName: string)
 }
 
 export function mockTwoFactorUserId(kind: MockTwoFactorKind, projectName: string): string {
-  return `01JX00000000000000000007${e2eProjectIndex(projectName)}${{ off: 0, on: 1, tin: 2 }[kind]}`;
+  return `01JX00000000000000000007${e2eProjectIndex(projectName)}${{ off: 0, on: 1, tin: 2, file: 3 }[kind]}`;
 }
 
 interface TwoFactorUser {
@@ -45,7 +45,7 @@ const users = new Map<string, TwoFactorUser>();
 // An empty userId restores every user.
 function resetUsers(userId: string | null): void {
   for (const projectName of E2E_PROJECT_NAMES) {
-    for (const kind of ['on', 'off', 'tin'] as const) {
+    for (const kind of ['on', 'off', 'tin', 'file'] as const) {
       const id = mockTwoFactorUserId(kind, projectName);
       if (userId && userId !== id) continue;
 
@@ -55,7 +55,8 @@ function resetUsers(userId: string | null): void {
         enabled: kind !== 'off',
         pendingKey: false,
         recoveryCodesRemaining: kind === 'off' ? 0 : 10,
-        permissions: kind === 'tin' ? ['Tax.ViewReadiness', 'Tax.VerifyTin'] : undefined,
+        permissions: kind === 'tin' ? ['Tax.ViewReadiness', 'Tax.VerifyTin']
+          : kind === 'file' ? ['Tax.ViewReadiness', 'Tax.File'] : undefined,
         signInCodeCalls: 0,
         refusals: new Map(),
         statusDelayMs: 0,

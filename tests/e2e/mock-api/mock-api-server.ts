@@ -20,6 +20,8 @@ export * from './mock-memberships';
 export * from './mock-tax-reporting';
 export * from './mock-two-factor';
 import { handleTinRequest, MOCK_TIN_UNLISTED_ID } from './mock-tin-matching';
+import { handleTaxFilingRequest } from './mock-tax-filing';
+export * from './mock-tax-filing';
 export * from './mock-tin-matching';
 
 const MOCK_TOURNAMENT_RULES_HTML = `
@@ -2871,6 +2873,7 @@ const ALL_PERMISSION_VALUES = [
   'System.EditUser',
   'System.GetUsers',
   'System.ResetUserPassword',
+  'Tax.File',
   'Tax.VerifyTin',
   'Tax.ViewReadiness',
   'Tournaments.CreateTournament',
@@ -2902,6 +2905,7 @@ const MOCK_ROLES = {
         'News.EditArticle',
         'Sponsors.CreateSponsor',
         'Sponsors.EditSponsor',
+        'Tax.File',
         'Tax.VerifyTin',
         'Tax.ViewReadiness',
         'Tournaments.CreateTournament',
@@ -2945,6 +2949,7 @@ const MOCK_ROLES = {
         'System.EditUser',
         'System.GetUsers',
         'System.ResetUserPassword',
+        'Tax.File',
         'Tax.VerifyTin',
         'Tax.ViewReadiness',
         'Tournaments.CreateTournament',
@@ -3218,6 +3223,14 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     record: (key, body) => lastRequestBodies.set(key, body),
   });
   if (handledTin) return;
+
+  const handledFiling = await handleTaxFilingRequest(req, res, requestUrl, {
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+  });
+  if (handledFiling) return;
 
   const handledTax = await handleTaxReportingRequest(req, res, requestUrl, {
     sendJson: sendJsonResponse,
