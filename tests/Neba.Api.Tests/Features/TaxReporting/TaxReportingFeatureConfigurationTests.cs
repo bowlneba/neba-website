@@ -1,6 +1,9 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.PollConsent;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Features.TaxReporting;
@@ -16,6 +19,7 @@ public sealed class TaxReportingFeatureConfigurationTests
     [InlineData(typeof(TaxFilingAlerts), TestDisplayName = "Filing alerts")]
     [InlineData(typeof(VendorDraftChecker), TestDisplayName = "Draft checker")]
     [InlineData(typeof(DraftDiscarder), TestDisplayName = "Draft discarder")]
+    [InlineData(typeof(MailOrderer), TestDisplayName = "Mail orderer")]
     [InlineData(typeof(FilingCandidateReader), TestDisplayName = "Filing candidates")]
     [InlineData(typeof(TinProfiles), TestDisplayName = "Profiles")]
     [InlineData(typeof(TinDifferenceAlerts), TestDisplayName = "Difference alerts")]
@@ -47,5 +51,24 @@ public sealed class TaxReportingFeatureConfigurationTests
         services.Single(d => d.ServiceType == typeof(YearlyEarningsReader)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
         services.Single(d => d.ServiceType == typeof(TaxYearReadinessReader)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
         services.Single(d => d.ServiceType == typeof(SsnOnFile)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
+    }
+
+    [Fact(DisplayName = "UseTaxFilingJobs should add the recurring jobs with their schedules")]
+    public void UseTaxFilingJobs_ShouldAddRecurringJobs()
+    {
+        // Arrange
+        var scheduler = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
+        scheduler
+            .Setup(s => s.AddOrUpdateRecurring("tax-consent-poll", It.IsAny<PollConsentJob>(), "0 12 * * *"))
+            .Verifiable();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton(scheduler.Object);
+        var app = builder.Build();
+
+        // Act
+        app.UseTaxFilingJobs();
+
+        // Assert
+        scheduler.VerifyAll();
     }
 }

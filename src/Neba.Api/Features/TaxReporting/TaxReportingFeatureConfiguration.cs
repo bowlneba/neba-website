@@ -1,3 +1,6 @@
+using Neba.Api.BackgroundJobs;
+using Neba.Api.Features.TaxReporting.PollConsent;
+
 namespace Neba.Api.Features.TaxReporting;
 
 internal static class TaxReportingFeatureConfiguration
@@ -24,6 +27,18 @@ internal static class TaxReportingFeatureConfiguration
             services.AddScoped<MailOrderer>();
 
             return services;
+        }
+    }
+
+    extension(WebApplication app)
+    {
+        /// <summary>The daily filing jobs. The status refresh turns itself on when there is work.</summary>
+        public void UseTaxFilingJobs()
+        {
+            using var scope = app.Services.CreateScope();
+            var scheduler = scope.ServiceProvider.GetRequiredService<IBackgroundJobScheduler>();
+
+            scheduler.AddOrUpdateRecurring(PollConsentJob.RecurringJobId, new PollConsentJob(), PollConsentJob.Cron);
         }
     }
 }
