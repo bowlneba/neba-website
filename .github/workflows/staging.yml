@@ -114,6 +114,12 @@ jobs:
           TAXBANDITS_CLIENT_SECRET: ${{ secrets.TAXBANDITS_CLIENT_SECRET }}
           TAXBANDITS_USER_TOKEN: ${{ secrets.TAXBANDITS_USER_TOKEN }}
           TAXBANDITS_REFERENCE_ID: ${{ secrets.TAXBANDITS_REFERENCE_ID }}
+          TAXBANDITS_PAYER_BUSINESS_ID: ${{ secrets.TAXBANDITS_PAYER_BUSINESS_ID }}
+          TAXBANDITS_PAYER_CONTACT_FIRST_NAME: ${{ secrets.TAXBANDITS_PAYER_CONTACT_FIRST_NAME }}
+          TAXBANDITS_PAYER_CONTACT_LAST_NAME: ${{ secrets.TAXBANDITS_PAYER_CONTACT_LAST_NAME }}
+          TAXBANDITS_PAYER_CONTACT_PHONE: ${{ secrets.TAXBANDITS_PAYER_CONTACT_PHONE }}
+          TAXBANDITS_PAYER_CONTACT_EMAIL: ${{ secrets.TAXBANDITS_PAYER_CONTACT_EMAIL }}
+          TAXBANDITS_TIN_PUBLIC_KEY: ${{ vars.TAXBANDITS_TIN_PUBLIC_KEY }}
         run: .github/scripts/check-taxbandits-secrets.sh
 
       # Same read-only check as production runs before it deploys. A new staging environment has
@@ -172,6 +178,12 @@ jobs:
           Parameters__taxBanditsClientSecret: ${{ secrets.TAXBANDITS_CLIENT_SECRET }}
           Parameters__taxBanditsUserToken: ${{ secrets.TAXBANDITS_USER_TOKEN }}
           Parameters__taxBanditsReferenceId: ${{ secrets.TAXBANDITS_REFERENCE_ID }}
+          Parameters__taxBanditsPayerBusinessId: ${{ secrets.TAXBANDITS_PAYER_BUSINESS_ID }}
+          Parameters__taxBanditsPayerContactFirstName: ${{ secrets.TAXBANDITS_PAYER_CONTACT_FIRST_NAME }}
+          Parameters__taxBanditsPayerContactLastName: ${{ secrets.TAXBANDITS_PAYER_CONTACT_LAST_NAME }}
+          Parameters__taxBanditsPayerContactPhone: ${{ secrets.TAXBANDITS_PAYER_CONTACT_PHONE }}
+          Parameters__taxBanditsPayerContactEmail: ${{ secrets.TAXBANDITS_PAYER_CONTACT_EMAIL }}
+          TaxBandits__TinPublicKey: ${{ vars.TAXBANDITS_TIN_PUBLIC_KEY }}
         run: |
           set -euo pipefail
           date -u +"Deploy ($MODE) started %H:%M:%S UTC"

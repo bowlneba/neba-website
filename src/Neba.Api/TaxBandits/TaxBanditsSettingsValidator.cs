@@ -25,6 +25,30 @@ internal sealed class TaxBanditsSettingsValidator(IHostEnvironment environment)
                 .Select(setting => $"{TaxBanditsSettings.SectionName}:{setting.Key} is required and holds no spaces.")
         ];
 
+        (string Key, string Value)[] unspaced =
+        [
+            (nameof(TaxBanditsSettings.PayerBusinessId), options.PayerBusinessId),
+            (nameof(TaxBanditsSettings.PayerContactPhone), options.PayerContactPhone),
+            (nameof(TaxBanditsSettings.PayerContactEmail), options.PayerContactEmail),
+            (nameof(TaxBanditsSettings.TinPublicKey), options.TinPublicKey),
+        ];
+
+        failures.AddRange(unspaced
+            .Where(setting => setting.Value.Any(char.IsWhiteSpace))
+            .Select(setting => $"{TaxBanditsSettings.SectionName}:{setting.Key} holds no spaces."));
+
+        // Names may hold spaces inside, but no line breaks and none at either end.
+        (string Key, string Value)[] names =
+        [
+            (nameof(TaxBanditsSettings.PayerContactFirstName), options.PayerContactFirstName),
+            (nameof(TaxBanditsSettings.PayerContactLastName), options.PayerContactLastName),
+        ];
+
+        failures.AddRange(names
+            .Where(setting => setting.Value != setting.Value.Trim() || setting.Value.Any(char.IsControl))
+            .Select(setting =>
+                $"{TaxBanditsSettings.SectionName}:{setting.Key} holds no line breaks or outer spaces."));
+
         var hosts = TaxBanditsHosts.For(options.Environment);
 
         if (hosts is null)

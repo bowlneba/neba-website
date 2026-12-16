@@ -9,13 +9,24 @@ internal static class TaxBanditsSettingsFactory
     public const string ValidUserToken = "test-user-token";
     public const string ValidReferenceId = "test-reference-id";
     public const string ValidEnvironment = "Sandbox";
+    public const string ValidPayerBusinessId = "471409de-made-up-business";
+    public const string ValidPayerContactFirstName = "Pat";
+    public const string ValidPayerContactLastName = "Payer";
+    public const string ValidPayerContactPhone = "8605550100";
+    public const string ValidPayerContactEmail = "payer@example.com";
 
     public static TaxBanditsSettings Create(
         string? clientId = null,
         string? clientSecret = null,
         string? userToken = null,
         string? referenceId = null,
-        string? environment = null)
+        string? environment = null,
+        string? payerBusinessId = null,
+        string? payerContactFirstName = null,
+        string? payerContactLastName = null,
+        string? payerContactPhone = null,
+        string? payerContactEmail = null,
+        string? tinPublicKey = null)
         => new()
         {
             ClientId = clientId ?? ValidClientId,
@@ -23,6 +34,12 @@ internal static class TaxBanditsSettingsFactory
             UserToken = userToken ?? ValidUserToken,
             ReferenceId = referenceId ?? ValidReferenceId,
             Environment = environment ?? ValidEnvironment,
+            PayerBusinessId = payerBusinessId ?? ValidPayerBusinessId,
+            PayerContactFirstName = payerContactFirstName ?? ValidPayerContactFirstName,
+            PayerContactLastName = payerContactLastName ?? ValidPayerContactLastName,
+            PayerContactPhone = payerContactPhone ?? ValidPayerContactPhone,
+            PayerContactEmail = payerContactEmail ?? ValidPayerContactEmail,
+            TinPublicKey = tinPublicKey ?? string.Empty,
         };
 
     public static IReadOnlyCollection<TaxBanditsSettings> Bogus(int count, int? seed = null)

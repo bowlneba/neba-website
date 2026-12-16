@@ -54,6 +54,11 @@ public sealed class PiiVaultAccessTests
     [InlineData("TaxBandits--ClientSecret", TestDisplayName = "TaxBandits client secret")]
     [InlineData("TaxBandits--UserToken", TestDisplayName = "TaxBandits user token")]
     [InlineData("TaxBandits--ReferenceId", TestDisplayName = "TaxBandits reference id")]
+    [InlineData("TaxBandits--PayerBusinessId", TestDisplayName = "TaxBandits payer business id")]
+    [InlineData("TaxBandits--PayerContactFirstName", TestDisplayName = "TaxBandits payer first name")]
+    [InlineData("TaxBandits--PayerContactLastName", TestDisplayName = "TaxBandits payer last name")]
+    [InlineData("TaxBandits--PayerContactPhone", TestDisplayName = "TaxBandits payer phone")]
+    [InlineData("TaxBandits--PayerContactEmail", TestDisplayName = "TaxBandits payer email")]
     public async Task AppModel_ShouldStoreTheSecretInThePiiVaultOnly_WhenPublishing(string secretName)
     {
         // Arrange

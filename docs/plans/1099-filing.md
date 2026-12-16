@@ -110,7 +110,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 2. Rename 1099 Earnings to Earnings
 - [x] 3. Add the Tax.File permission
 - [x] 4. Add filing terms to the ubiquitous language
-- [ ] 5. Add payer and filing settings
+- [x] 5. Add payer and filing settings
 - [ ] 6. Add the filing values and rules for what is sent
 - [ ] 7. Add the tax return and tax filing aggregates
 - [ ] 8. Add the tax return and filing tables
@@ -18251,7 +18251,7 @@ Consent, mailed copies, the earnings check and marking corrected come last (comm
 
 **API**
 
-10. **Add the TaxBandits filing adapter.** `IInformationReturnFiler` and its types, name rules, wire types, status mapping, tokenizer, `TaxBanditsReturnFiler`, `SsnSecretAccessTests`, adapter and leak tests. Why: the only place an SSN is decrypted for filing.
+10. **Add the TaxBandits filing adapter.** `IInformationReturnFiler` and its types, name rules, wire types, status mapping, tokenizer, the validator's public key check (left out of commit 5), `TaxBanditsReturnFiler`, `SsnSecretAccessTests`, adapter and leak tests. Why: the only place an SSN is decrypted for filing.
 11. **Add the filing lock, audit log and alerts.** `FilingLock`, `TaxFilingSaves`, `FilingActorReader`, `TaxFilingAuditLog`, `TaxFilingAlerts`, `TaxFilingActors`, endpoint groups and shared request rules. Why: shared by every write.
 12. **Refresh tax return status.** `RefreshTaxReturnStatus/`. Why: Prepare and File schedule it, so it must exist first.
 13. **Show the filing review and return counts.** `GetFilingReview`, `GetTaxReturnCounts`, contracts, Refit methods, `BowlerContactExposureTests`. Why: read-only, safe to ship alone.

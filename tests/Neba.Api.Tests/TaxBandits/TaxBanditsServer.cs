@@ -14,10 +14,11 @@ internal sealed class TaxBanditsServer : IDisposable
 {
     private const string TokenPath = "/v2/tbsauth";
     private const string ApiPath = "/v1.7.3/";
+    private const string FilingApiPath = "/v2.0.0/";
 
     private readonly WireMockServer _server = WireMockServer.Start();
 
-    public TaxBanditsHosts Hosts => new(new($"{_server.Url}{TokenPath}"), new($"{_server.Url}{ApiPath}"));
+    public TaxBanditsHosts Hosts => new(new($"{_server.Url}{TokenPath}"), new($"{_server.Url}{ApiPath}"), new($"{_server.Url}{FilingApiPath}"));
 
     public string Url => _server.Url!;
 
