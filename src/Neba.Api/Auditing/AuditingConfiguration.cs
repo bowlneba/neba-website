@@ -149,6 +149,7 @@ internal static class AuditingConfiguration
             builder.Services.AddSingleton<ApiAuditPayloadScrubbingAction>();
             builder.Services.TryAddSingleton<IAuditScopeFactory, AuditScopeFactory>();
             builder.Services.AddSingleton<IBowlerSsnAuditLog, BowlerSsnAuditLog>();
+            builder.Services.AddSingleton<ITaxFilingAuditLog, TaxFilingAuditLog>();
 
             var defaultProvider = new AzureTableDataProvider(config => config
                 .ConfigureConnection(builder.Configuration.GetConnectionString("tables"))

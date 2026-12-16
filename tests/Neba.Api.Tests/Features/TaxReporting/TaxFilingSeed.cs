@@ -27,6 +27,8 @@ internal static class TaxFilingSeed
 
     public static FakeTimeProvider Clock() => new(Now);
 
+    public static FilingLock Lock() => new(TinTestLocks.Granting().Object);
+
     public static Mock<IInformationReturnFiler> Filer()
     {
         var filer = new Mock<IInformationReturnFiler>(MockBehavior.Strict);
