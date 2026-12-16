@@ -111,7 +111,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 3. Add the Tax.File permission
 - [x] 4. Add filing terms to the ubiquitous language
 - [x] 5. Add payer and filing settings
-- [ ] 6. Add the filing values and rules for what is sent
+- [x] 6. Add the filing values and rules for what is sent
 - [ ] 7. Add the tax return and tax filing aggregates
 - [ ] 8. Add the tax return and filing tables
 - [ ] 9. Read filing candidates and amounts
@@ -1106,7 +1106,7 @@ internal sealed class StaleDraftReason
     : SmartEnum<StaleDraftReason>
 {
     public static readonly StaleDraftReason Amount = new(StaleDraftReasonValues.Amount, 1);
-    public static readonly StaleDraftReason Name = new(StaleDraftReasonValues.Name, 2);
+    public static readonly StaleDraftReason BowlerName = new(StaleDraftReasonValues.Name, 2);
     public static readonly StaleDraftReason Email = new(StaleDraftReasonValues.Email, 3);
     public static readonly StaleDraftReason Address = new(StaleDraftReasonValues.Address, 4);
     public static readonly StaleDraftReason Ssn = new(StaleDraftReasonValues.Ssn, 5);
@@ -2424,7 +2424,7 @@ internal static class FilingCandidateRules
 
         if (now.Name != then.Name)
         {
-            reasons.Add(StaleDraftReason.Name);
+            reasons.Add(StaleDraftReason.BowlerName);
         }
 
         if (now.Email != then.Email)

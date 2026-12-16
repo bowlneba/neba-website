@@ -207,4 +207,147 @@ public sealed class ContractValuesTests
         // Assert
         names.ShouldBe(values, ignoreOrder: true);
     }
+
+    [Fact(DisplayName = "TaxFormValues should match TaxForm's names")]
+    public void TaxFormValues_ShouldMatchTaxFormNames()
+    {
+        // Arrange
+        var values = TaxFormValues.All;
+
+        // Act
+        var names = TaxForm.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "TaxReturnStatusValues should match TaxReturnStatus's names")]
+    public void TaxReturnStatusValues_ShouldMatchTaxReturnStatusNames()
+    {
+        // Arrange
+        var values = TaxReturnStatusValues.All;
+
+        // Act
+        var names = TaxReturnStatus.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "TaxFilingKindValues should match TaxFilingKind's names")]
+    public void TaxFilingKindValues_ShouldMatchTaxFilingKindNames()
+    {
+        // Arrange
+        var values = TaxFilingKindValues.All;
+
+        // Act
+        var names = TaxFilingKind.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "TaxFilingStateValues should match TaxFilingState's names")]
+    public void TaxFilingStateValues_ShouldMatchTaxFilingStateNames()
+    {
+        // Arrange
+        var values = TaxFilingStateValues.All;
+
+        // Act
+        var names = TaxFilingState.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "TaxFilingFailureValues should match TaxFilingFailure's names")]
+    public void TaxFilingFailureValues_ShouldMatchTaxFilingFailureNames()
+    {
+        // Arrange
+        var values = TaxFilingFailureValues.All;
+
+        // Act
+        var names = TaxFilingFailure.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "DeliveryMethodValues should match DeliveryMethod's names")]
+    public void DeliveryMethodValues_ShouldMatchDeliveryMethodNames()
+    {
+        // Arrange
+        var values = DeliveryMethodValues.All;
+
+        // Act
+        var names = DeliveryMethod.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "ConsentStatusValues should match ConsentStatus's names")]
+    public void ConsentStatusValues_ShouldMatchConsentStatusNames()
+    {
+        // Arrange
+        var values = ConsentStatusValues.All;
+
+        // Act
+        var names = ConsentStatus.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "OnlineAccessStatusValues should match OnlineAccessStatus's names")]
+    public void OnlineAccessStatusValues_ShouldMatchOnlineAccessStatusNames()
+    {
+        // Arrange
+        var values = OnlineAccessStatusValues.All;
+
+        // Act
+        var names = OnlineAccessStatus.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "MailingStatusValues should match MailingStatus's names")]
+    public void MailingStatusValues_ShouldMatchMailingStatusNames()
+    {
+        // Arrange
+        var values = MailingStatusValues.All;
+
+        // Act
+        var names = MailingStatus.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "FilingBlockReasonValues should match FilingBlockReason's names")]
+    public void FilingBlockReasonValues_ShouldMatchFilingBlockReasonNames()
+    {
+        // Arrange
+        var values = FilingBlockReasonValues.All;
+
+        // Act
+        var names = FilingBlockReason.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "StaleDraftReasonValues should match StaleDraftReason's names")]
+    public void StaleDraftReasonValues_ShouldMatchStaleDraftReasonNames()
+    {
+        // Arrange
+        var values = StaleDraftReasonValues.All;
+
+        // Act
+        var names = StaleDraftReason.List.Select(item => item.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
 }
