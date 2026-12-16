@@ -9,7 +9,7 @@ using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
 
 namespace Neba.Website.Server.Management.TaxReporting.Earnings;
 
-/// <summary>Text for the 1099 Earnings page. Unknown API values fall back to the raw string.</summary>
+/// <summary>Text for the Earnings page. Unknown API values fall back to the raw string.</summary>
 internal static class TaxEarningsDisplay
 {
     public static IReadOnlyList<string> Filters { get; } =

@@ -6,9 +6,9 @@
 @attribute [Authorize(Policy = TaxEarningsModule.Policy)]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
-<PageTitle>1099 Earnings - BowlNEBA</PageTitle>
+<PageTitle>Earnings - BowlNEBA</PageTitle>
 
-<ManagementPageHeader Title="1099 Earnings" Description="@HeaderText" HelpDocName="1099-earnings">
+<ManagementPageHeader Title="Earnings" Description="@HeaderText" HelpDocName="1099-earnings">
     <Actions>
         @if (_year is { } year)
         {

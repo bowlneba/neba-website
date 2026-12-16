@@ -54,7 +54,7 @@ public sealed class ManagementPortalPolicyTests
     [InlineData("Bowlers.ViewAddresses", TestDisplayName = "Addresses")]
     [InlineData("Memberships.View", TestDisplayName = "Membership")]
     [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "Bowling Centers")]
-    [InlineData("Tax.ViewReadiness", TestDisplayName = "1099 Earnings")]
+    [InlineData("Tax.ViewReadiness", TestDisplayName = "Earnings")]
     [InlineData("System.GetUsers", TestDisplayName = "Users")]
     [InlineData("BackgroundJobs.ViewDashboard", TestDisplayName = "Background Jobs")]
     [InlineData("Cache.Clear", TestDisplayName = "Clear Cache")]

@@ -2907,7 +2907,7 @@ Not the Vincent Hall Memorial Series (formerly the Paul Forry Memorial Cup). Cup
 
 ## Tax Reporting
 
-The 1099 earnings view for staff: what each bowler was paid in a calendar year, who is over the reporting threshold, whether the year is ready to file, and whether each bowler's name and SSN are verified. It reads the website's own tables, never the management software.
+The Earnings view for staff: what each bowler was paid in a calendar year, who is over the reporting threshold, whether the year is ready to file, and whether each bowler's name and SSN are verified. It reads the website's own tables, never the management software.
 
 ### Tax Year
 

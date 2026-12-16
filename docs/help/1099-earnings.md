@@ -1,6 +1,6 @@
-# 1099 Earnings
+# Earnings
 
-1099 Earnings lists what each bowler won in a tax year, so you can see who needs a 1099 form. It also checks whether the year's data is ready to file, and shows whether each bowler's name and SSN are verified.
+Earnings lists what each bowler won in a tax year, so you can see who needs a 1099 form. It also checks whether the year's data is ready to file, and shows whether each bowler's name and SSN are verified.
 
 ## Prerequisites
 
@@ -8,7 +8,7 @@ You need the `Tax.ViewReadiness` permission. Admin, Webmaster and Manager hold i
 
 ## Steps
 
-1. Open **Management**, then **Tax Reporting**, then **1099 Earnings**. The page opens on the current tax year.
+1. Open **Management**, then **Tax Reporting**, then **Earnings**. The page opens on the current tax year.
 
    ![The earnings list for a tax year](images/1099-earnings/list.png)
 

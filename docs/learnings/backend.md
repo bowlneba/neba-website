@@ -153,7 +153,7 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 | Season stats, champions, bowler titles, Hall of Fame, every other `/legacy` and stats job | Yes | None: history, matched by legacy ID |
 | Future: add a Hall of Famer on the website | Yes | Own protected route |
 | `ListBowlerAddresses`, `GetBowlerAddressCounts` (behind `Bowlers.ViewAddresses`) | No | Filtered in `BowlerAddressPredicates.ClassifyAddresses` |
-| Tax record search on 1099 Earnings (behind `Tax.ViewReadiness`; calls `SearchBowlers`) | No | None: the deceased are left out of 1099 filing, so staff have no check to run for them |
+| Tax record search on Earnings (behind `Tax.ViewReadiness`; calls `SearchBowlers`) | No | None: the deceased are left out of 1099 filing, so staff have no check to run for them |
 | `GetBowlerAddress` | No | 404, the same as an unknown bowler |
 | `SaveBowlerAddress`, `ResendBowlerAddress` (behind `Bowlers.VerifyAddresses`) | No | 404, the same as an unknown bowler; the domain methods refuse too |
 | `SendBowlerAddressToSoftware` job | No | Stops; also refuses a row the Software marks deceased |

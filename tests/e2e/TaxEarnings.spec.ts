@@ -40,7 +40,7 @@ async function controlled(page: Page, button: Locator): Promise<Locator> {
   return page.locator(`[id="${id}"]`);
 }
 
-test.describe('1099 Earnings', () => {
+test.describe('Earnings', () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
   });
@@ -186,7 +186,7 @@ test.describe('1099 Earnings', () => {
   });
 });
 
-test.describe('1099 Earnings on a phone', () => {
+test.describe('Earnings on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test.beforeEach(async ({ page }) => {

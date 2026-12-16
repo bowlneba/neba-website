@@ -10,7 +10,7 @@ namespace Neba.Website.Tests.Management.TaxReporting.Earnings;
 [Component("Website.Management.TaxEarnings")]
 public sealed class TaxEarningsModuleTests
 {
-    [Fact(DisplayName = "1099 Earnings should be a registered module in the Tax Reporting group, opened by the view permission")]
+    [Fact(DisplayName = "Earnings should be a registered module in the Tax Reporting group, opened by the view permission")]
     public void Catalog_ShouldRegisterTaxEarnings_WhenCreated()
     {
         // Arrange
@@ -21,7 +21,7 @@ public sealed class TaxEarningsModuleTests
 
         // Assert
         module.ShouldBe(TaxEarningsModule.Module);
-        module!.Name.ShouldBe("1099 Earnings");
+        module!.Name.ShouldBe("Earnings");
         module.Group.ShouldBe("Tax Reporting");
         module.Group.ShouldBe(ManagementGroups.TaxReporting);
         module.Route.ShouldBe("/management/tax/earnings");

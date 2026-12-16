@@ -23,7 +23,7 @@ using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Management.TaxReporting.Earnings;
 
-/// <summary>Tax Reporting &gt; 1099 Earnings: a year's earners, whether the year is ready to file, and each bowler's sources.</summary>
+/// <summary>Tax Reporting &gt; Earnings: a year's earners, whether the year is ready to file, and each bowler's sources.</summary>
 public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 {
     private const int PageSize = 25;

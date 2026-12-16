@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mockTinRow } from './mock-tin-matching';
 
-// 1099 Earnings (#297). Fixed data: nothing here reads the clock, and no spec writes to it. 2026 is the current year.
+// Earnings (#297). Fixed data: nothing here reads the clock, and no spec writes to it. 2026 is the current year.
 // 2026: 30 earners (two pages of 25), the threshold falls inside page 1, not ready. 2025: $600 threshold, ready.
 // 2024: TaxEarningsErrors.spec.ts fails its list through /__mock/fail, so no other spec may read it.
 // 2023: readiness answers after 3 s. 2022: readiness always answers 400. Any other year: no threshold, no earners.

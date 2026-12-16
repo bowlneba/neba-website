@@ -13,7 +13,7 @@ internal static class TaxEarningsModule
 
     public static readonly ManagementModule Module = new()
     {
-        Name = "1099 Earnings",
+        Name = "Earnings",
         Group = ManagementGroups.TaxReporting,
         Route = Route,
         Icon = "receipt_long",

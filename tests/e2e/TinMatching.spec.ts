@@ -13,7 +13,7 @@ const query = (page: Page) => Object.fromEntries(new URL(page.url()).searchParam
 const table = (page: Page) => page.getByRole('region', { name: 'Earnings' }).getByRole('table');
 const checkButton = (page: Page) => page.getByRole('button', { name: /^Check \d+ bowlers?$/ });
 
-test.describe('1099 Earnings: TIN matching', () => {
+test.describe('Earnings: TIN matching', () => {
   test('the TIN status filter and differences tab change rows and address, and survive a reload', async ({ page }) => {
     await open(page);
 
@@ -67,7 +67,7 @@ test.describe('1099 Earnings: TIN matching', () => {
   });
 });
 
-test.describe('1099 Earnings: check all refused', () => {
+test.describe('Earnings: check all refused', () => {
   // The year is this test's own, so the forced failure reaches no other spec.
   test('a 409 shows an alert and stays', async ({ page }) => {
     await page.request.post('http://localhost:5151/__mock/fail?path=/tax-years/2025/tin-checks&status=409&detail=Already%20running.');

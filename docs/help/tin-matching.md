@@ -15,7 +15,7 @@ No screen shows any part of an SSN.
 
 ## Open a record
 
-1. Open **1099 Earnings**.
+1. Open **Earnings**.
 2. Click a bowler's name. For someone not on the list, use **Find a bowler by name**.
 
 ![A tax record with a failed check](images/tin-matching/record.png)
@@ -42,7 +42,7 @@ Each check uses one try. Results can take hours.
 
 ## Check all
 
-1. Open **1099 Earnings** and pick the year.
+1. Open **Earnings** and pick the year.
 2. Above the earnings list, click **Check {n} bowlers**.
 3. Confirm.
 
@@ -105,7 +105,7 @@ Used tries still count.
 
 Once the website owns a name and SSN, a different value in the Software is not copied.
 
-1. Open **1099 Earnings**.
+1. Open **Earnings**.
 2. Click the **Differs from the Software** tab. It lists those bowlers and fields, for all years.
 3. Fix the value in the Software, or return the bowler to it.
 
@@ -127,5 +127,5 @@ When a second check of a **Failed** bowler does not happen, for any reason below
 
 ## Related
 
-- [1099 Earnings](1099-earnings.md)
+- [Earnings](1099-earnings.md)
 - [`docs/policies/README.md`](../policies/README.md)
