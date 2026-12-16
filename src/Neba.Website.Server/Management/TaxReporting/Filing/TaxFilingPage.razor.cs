@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
+using ErrorOr;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -7,23 +9,28 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetFilingReview;
+using Neba.Api.Contracts.TaxReporting.GetTaxFiling;
 using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
+using Neba.Api.Contracts.TaxReporting.PrepareTaxReturns;
+using Neba.Website.Server.Account.TwoFactor;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
 using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Management.TaxReporting.Filing;
 
-/// <summary>Tax Reporting &gt; 1099 Filing: review a year's 1099-MISC returns.</summary>
+/// <summary>Tax Reporting &gt; 1099 Filing: review and prepare a year's 1099-MISC returns.</summary>
 public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 {
     private const string ApiName = "TaxReporting";
     private const string Form = TaxFormValues.Misc1099;
     private const string ReadinessPanelId = "filing-readiness";
+    private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(3);
 
     private CancellationTokenSource? _yearsWork;
     private CancellationTokenSource? _readinessWork;
     private CancellationTokenSource? _reviewWork;
+    private CancellationTokenSource? _poll;
     private bool _isDisposed;
 
     private int? _year;
@@ -47,6 +54,22 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
     private FilingStage? _chosenStage;
     private FilingStage Stage => _chosenStage ?? FilingStage.Prepare;
 
+    private readonly Dictionary<string, string> _reasons = [with(StringComparer.Ordinal)];
+    private readonly HashSet<string> _reasonErrors = [with(StringComparer.Ordinal)];
+
+    private string? _watching;
+    private string _watchKind = TaxFilingKindValues.Prepare;
+    private int _watchTotal;
+    private int _done;
+    private string? _summary;
+    private bool _summaryHasErrors;
+
+    private bool _isBusy;
+    private string? _notice;
+    private string _activity = "This action";
+    private string _verb = "continue";
+    private RecentCodeGate? _gate;
+
     [Inject] private ApiExecutor Executor { get; set; } = default!;
     [Inject] private ITaxReportingApi TaxReportingApi { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -65,8 +88,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 
     private DateOnly Today => TaxFilingDisplay.EasternDate(TimeProvider.GetUtcNow());
 
-    private bool IsRunning
-        => _review?.LatestFiling?.State is TaxFilingStateValues.Queued or TaxFilingStateValues.Running;
+    private bool IsRunning => _watching is not null;
 
     private int PreparedCount => _drafts.Count(row => row.Status == TaxReturnStatusValues.Prepared);
 
@@ -79,6 +101,10 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
     private bool IsNobody
         => _review is { Candidates.Count: 0, Blocked.Count: 0, LeftOut.Count: 0, Returns.Count: 0 } && !IsRunning;
 
+    private bool IsDirty
+        => _review?.Candidates.Any(row => row.NeedsReason
+            && !string.IsNullOrWhiteSpace(_reasons.GetValueOrDefault(row.BowlerId))) == true;
+
     // An unknown result stops being news once no return is waiting on it.
     private string? FailureText
         => _review?.LatestFiling is { State: TaxFilingStateValues.Failed } filing
@@ -86,6 +112,35 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
                 || _review.Returns.Any(row => row.Status is TaxReturnStatusValues.Filing or TaxReturnStatusValues.Preparing))
             ? TaxFilingDisplay.FailureText(filing.FailureCode, filing.Kind)
             : null;
+
+    private string? NotReadyReason
+    {
+        get
+        {
+            if (_review is not { IsReady: false } || _year is not { } year)
+            {
+                return null;
+            }
+
+            var failing = _readiness is null ? 0 : TaxEarningsDisplay.BlockingCount(_readiness);
+            var start = TaxEarningsDisplay.YearText(year) + " is not ready";
+
+            if (failing == 0)
+            {
+                return start + " to file.";
+            }
+
+            return start + ": " + TaxEarningsDisplay.Number(failing) + (failing == 1 ? " check fails." : " checks fail.");
+        }
+    }
+
+    private string? RunningReason => IsRunning ? "Wait for the current action to finish." : null;
+
+    private string? PrepareBlockedReason
+        => NotReadyReason
+            ?? (_review is { IsPrepareOpen: false } ? "Preparing opens January 1." : null)
+            ?? RunningReason
+            ?? (_review is { Candidates.Count: 0 } ? "There is no one to prepare." : null);
 
     /// <inheritdoc />
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks",
@@ -225,6 +280,14 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             row.Status is TaxReturnStatusValues.Filing or TaxReturnStatusValues.Filed or TaxReturnStatusValues.Accepted
             || (TaxFilingDisplay.IsFailed(row.Status) && !inPrepare.Contains(row.BowlerId)))];
 
+        var latest = review.LatestFiling;
+        var isLatestRunning = latest?.State is TaxFilingStateValues.Queued or TaxFilingStateValues.Running;
+
+        if (isLatestRunning && _watching != latest!.FilingId)
+        {
+            Watch(latest.FilingId, latest.Kind, total: 0);
+        }
+
         _chosenStage ??= DefaultStage(review);
     }
 
@@ -238,10 +301,210 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         return _sent.Count > 0 && !IsRunning && review.Candidates.Count == 0 ? FilingStage.FollowUp : FilingStage.Prepare;
     }
 
+    private void Watch(string filingId, string kind, int total)
+    {
+        Stop(ref _poll);
+        _watching = filingId;
+        _watchKind = kind;
+        _watchTotal = total;
+        _done = 0;
+        _summary = null;
+        _poll = new CancellationTokenSource();
+        _ = PollAsync(filingId, _poll.Token);
+    }
+
+    private async Task PollAsync(string filingId, CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(PollEvery, TimeProvider);
+
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                await InvokeAsync(() => PollOnceAsync(filingId, token));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The filing finished, the year changed or the page closed.
+        }
+    }
+
+    private async Task PollOnceAsync(string filingId, CancellationToken token)
+    {
+        var result = await Executor.ExecuteAsync(
+            ApiName, "GetTaxFiling", ct => TaxReportingApi.GetTaxFilingAsync(filingId, ct), token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (result.IsError)
+        {
+            // A missed poll is tried again; a missing filing is not.
+            if (result.FirstError.Type == ErrorType.NotFound)
+            {
+                await FinishWatchingAsync(null);
+            }
+
+            return;
+        }
+
+        var filing = result.Value;
+        _watchKind = filing.Kind;
+        _watchTotal = filing.ReturnCount;
+        _done = Done(filing);
+
+        if (filing.State is TaxFilingStateValues.Completed or TaxFilingStateValues.Failed)
+        {
+            await FinishWatchingAsync(filing);
+            return;
+        }
+
+        ShowChanges();
+    }
+
+    private static int Done(TaxFilingResponse filing)
+        => filing.Returns.Count(row => filing.Kind == TaxFilingKindValues.File
+            ? row.Status is not (TaxReturnStatusValues.Prepared or TaxReturnStatusValues.Filing)
+            : row.Status != TaxReturnStatusValues.Preparing);
+
+    private async Task FinishWatchingAsync(TaxFilingResponse? filing)
+    {
+        _watching = null;
+        Stop(ref _poll);
+
+        // A failed filing's message comes from the reloaded review's latest filing.
+        if (filing is { State: TaxFilingStateValues.Completed })
+        {
+            var errors = filing.Returns.Count(row => TaxFilingDisplay.IsFailed(row.Status));
+            var verb = filing.Kind == TaxFilingKindValues.File ? " filed" : " prepared";
+
+            _summaryHasErrors = errors > 0;
+            _summary = TaxEarningsDisplay.Number(filing.ReturnCount - errors) + verb
+                + (errors > 0 ? ", " + TaxEarningsDisplay.Number(errors) + " had errors." : ".");
+        }
+
+        _chosenStage = null;
+        await LoadReviewAsync();
+    }
+
+    private void SetReason(ReasonChange change)
+    {
+        _reasons[change.BowlerId] = change.Text;
+        _reasonErrors.Remove(change.BowlerId);
+    }
+
+    private Task PrepareAsync()
+    {
+        if (_review is null || _year is not { } year || PrepareBlockedReason is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var needed = _review.Candidates.Where(row => row.NeedsReason).Select(row => row.BowlerId).ToList();
+
+        _reasonErrors.Clear();
+        _reasonErrors.UnionWith(needed.Where(id => string.IsNullOrWhiteSpace(_reasons.GetValueOrDefault(id))));
+
+        if (_reasonErrors.Count > 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        // Built once, so the run after a two-factor code sends the same request.
+        var request = new PrepareTaxReturnsRequest
+        {
+            Year = year,
+            Form = Form,
+            Preparation = new()
+            {
+                OverrideReasons = [.. needed.Select(id => new OverrideReasonInput { BowlerId = id, Reason = _reasons[id].Trim() })],
+            },
+        };
+
+        return ActAsync(
+            "Preparing returns", "prepare",
+            token => Executor.ExecuteAsync(
+                ApiName, "PrepareTaxReturns", ct => TaxReportingApi.PrepareTaxReturnsAsync(year, Form, request, ct), token),
+            response =>
+            {
+                // Sent, so nothing typed is left to lose.
+                _reasons.Clear();
+                Watch(response.FilingId, TaxFilingKindValues.Prepare, response.ReturnCount);
+            });
+    }
+
+    // The API decides whether the last two-factor code is recent enough; the gate asks only when it refuses.
+    private async Task ActAsync<T>(
+        string activity, string verb, Func<CancellationToken, Task<ErrorOr<T>>> send, Action<T> onDone)
+    {
+        if (_isBusy || _gate is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _activity = activity;
+        _verb = verb;
+        _notice = null;
+        _summary = null;
+        var year = _year;
+
+        // Not cancelled: TaxBandits may already have acted when the person leaves.
+        var result = await _gate.RunAsync(send, CancellationToken.None);
+
+        if (_isDisposed || _year != year)
+        {
+            return;
+        }
+
+        _isBusy = false;
+
+        if (result.IsError)
+        {
+            _notice = ErrorText(result.FirstError);
+
+            // A cancelled code prompt or a permission refusal changed nothing.
+            if (result.FirstError.IsRecentCodeRequired || IsPermissionRefusal(result.FirstError))
+            {
+                return;
+            }
+        }
+        else
+        {
+            onDone(result.Value);
+        }
+
+        await Task.WhenAll(LoadReviewAsync(), LoadReadinessAsync());
+    }
+
+    private static bool IsPermissionRefusal(Error error)
+        => error.Metadata?.ContainsKey(ApiExecutor.PermissionRefusalKey) == true;
+
+    private static string ErrorText(Error error)
+    {
+        if (error.IsRecentCodeRequired || error.IsTooManyRequests || error.Type is ErrorType.Conflict or ErrorType.Validation)
+        {
+            return error.Description;
+        }
+
+        if (error.Type == ErrorType.NotFound)
+        {
+            return "That return is no longer there.";
+        }
+
+        return IsPermissionRefusal(error)
+            ? "You do not have permission to do this."
+            : "It may or may not have gone through. Check the list before you try again.";
+    }
+
     private void ClearYear()
     {
         Stop(ref _reviewWork);
         Stop(ref _readinessWork);
+        Stop(ref _poll);
         _year = null;
         _review = null;
         _loadFailed = false;
@@ -249,6 +512,12 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         _drafts = [];
         _sent = [];
         _chosenStage = null;
+        _reasons.Clear();
+        _reasonErrors.Clear();
+        _watching = null;
+        _summary = null;
+        _notice = null;
+        _isBusy = false;
         _readiness = null;
         _readinessState = EarningsLoadState.Loading;
     }
@@ -282,5 +551,6 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         Stop(ref _yearsWork);
         Stop(ref _readinessWork);
         Stop(ref _reviewWork);
+        Stop(ref _poll);
     }
 }

@@ -1,5 +1,7 @@
 @page "/management/tax/filing"
 @using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.TaxReporting
+@using Neba.Website.Server.Account.TwoFactor
 @using Neba.Website.Server.Management.TaxReporting.Earnings
 @using Neba.Website.Server.Management.TaxReporting.Filing
 @attribute [Authorize(Policy = TaxFilingModule.Policy)]
@@ -60,12 +62,26 @@
             {
                 <p class="mgmt-note mgmt-note-bad" role="alert">@failure</p>
             }
+            if (_summary is not null)
+            {
+                <p class="mgmt-note @(_summaryHasErrors ? "mgmt-note-warn" : null)" role="status">@_summary</p>
+            }
+            if (_notice is not null)
+            {
+                <p class="mgmt-note mgmt-note-bad" role="alert">@_notice</p>
+            }
             if (_loadFailed)
             {
                 <div class="mgmt-note mgmt-note-warn" role="alert">
                     <span>The list could not be reloaded and may be old.</span>
                     <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadReviewAsync">Reload</button>
                 </div>
+            }
+
+            if (IsRunning && _watchTotal > 0)
+            {
+                <FilingProgress Verb="@(_watchKind == TaxFilingKindValues.File ? "Filing" : "Preparing")"
+                                Done="@_done" Total="@_watchTotal" />
             }
 
             if (IsNobody)
@@ -95,7 +111,9 @@
                                 if (review.Candidates.Count > 0 || review.Blocked.Count > 0)
                                 {
                                     <PrepareSection Year="@year" Candidates="@review.Candidates" Latest="@_latest"
-                                                    CanAct="@_canFile" CanOpenAddresses="@_canViewAddresses" />
+                                                    Reasons="@_reasons" ReasonErrors="@_reasonErrors" CanAct="@_canFile"
+                                                    CanOpenAddresses="@_canViewAddresses" BlockedReason="@PrepareBlockedReason"
+                                                    IsBusy="@_isBusy" OnReason="SetReason" OnPrepare="PrepareAsync" />
                                 }
                                 <BlockedBowlers Year="@year" Blocked="@review.Blocked" LeftOut="@review.LeftOut" Latest="@_latest"
                                                 CanAct="@_canFile" CanOpenAddresses="@_canViewAddresses" />
@@ -121,3 +139,7 @@
         }
     }
 </div>
+
+<RecentCodeGate @ref="_gate" Activity="@_activity" Verb="@_verb" />
+
+<DirtyFormGuard IsDirty="@IsDirty" />

@@ -1,3 +1,6 @@
+using System.Net;
+using System.Text;
+
 using Bunit;
 using Bunit.TestDoubles;
 
@@ -10,8 +13,11 @@ using Neba.Api.Contracts;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetFilingReview;
+using Neba.Api.Contracts.TaxReporting.GetTaxFiling;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
+using Neba.TestFactory.Security;
 using Neba.TestFactory.TaxReporting;
+using Neba.Website.Server.Account.Session;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Management.TaxReporting.Filing;
@@ -50,7 +56,13 @@ internal sealed class TaxFilingHost : IDisposable
         stopwatch.Setup(x => x.GetTimestamp()).Returns(0L);
         stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
 
+        CookieSync.Setup(x => x.PersistAsync(It.IsAny<SessionTokens>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
         Ctx.Services.AddSingleton(Api.Object);
+        Ctx.Services.AddSingleton(Security.Object);
+        Ctx.Services.AddSingleton(CookieSync.Object);
+        Ctx.Services.AddSingleton(new SessionTokenCache());
+        Ctx.Services.AddScoped<SessionReplacement>();
         Ctx.Services.AddSingleton<TimeProvider>(Time);
         Ctx.Services.AddSingleton<HelpDocumentService>();
         Ctx.Services.AddSingleton(sp => new ApiExecutor(
@@ -71,6 +83,9 @@ internal sealed class TaxFilingHost : IDisposable
 
     public BunitContext Ctx { get; } = new();
     public Mock<ITaxReportingApi> Api { get; } = new(MockBehavior.Strict);
+    public Mock<ISecurityApi> Security { get; } = new(MockBehavior.Strict);
+    public Mock<ISessionCookieSync> CookieSync { get; } = new(MockBehavior.Strict);
+    public int FilingCalls { get; private set; }
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2027, 1, 10, 15, 0, 0, TimeSpan.Zero));
     public ApiResponses Responses { get; } = new();
     public List<int> ReviewYears { get; } = [];
@@ -89,6 +104,41 @@ internal sealed class TaxFilingHost : IDisposable
                 ReviewYears.Add(year);
                 return queue.Count > 1 ? queue.Dequeue() : queue.Peek();
             });
+    }
+
+    /// <summary>The polls return <paramref name="responses"/> in order, then repeat the last.</summary>
+    public void SetupFilings(params IApiResponse<TaxFilingResponse>[] responses)
+    {
+        var queue = new Queue<IApiResponse<TaxFilingResponse>>(responses);
+        Api.Setup(x => x.GetTaxFilingAsync(FilingId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                FilingCalls++;
+                return queue.Count > 1 ? queue.Dequeue() : queue.Peek();
+            });
+    }
+
+    public void SetupCodePrompt()
+    {
+        Security.Setup(x => x.GetTwoFactorStatusAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Responses.Ok(GetTwoFactorStatusResponseFactory.Create()));
+        Security.Setup(x => x.VerifyTwoFactorCodeAsync(
+                It.IsAny<Neba.Api.Contracts.Security.VerifyTwoFactorCode.VerifyTwoFactorCodeRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Responses.Ok(VerifyTwoFactorCodeResponseFactory.Create()));
+    }
+
+    public static async Task<IApiResponse<T>> RecentCodeRefusalAsync<T>()
+        where T : class
+    {
+        const string body = "{\"status\":403,\"code\":\"Security.RecentTwoFactorCodeRequired\",\"detail\":\"This action needs a recent two-factor code.\"}";
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.com/test");
+        using var response = new HttpResponseMessage(HttpStatusCode.Forbidden)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/problem+json"),
+        };
+        var error = await ApiException.Create(request, HttpMethod.Post, response, new RefitSettings());
+
+        return new StubApiResponse<T> { IsSuccessStatusCode = false, StatusCode = HttpStatusCode.Forbidden, Error = error };
     }
 
     public IRenderedComponent<TaxFilingPage> Render(string query = "?year=2026")
@@ -178,6 +228,17 @@ internal sealed class TaxFilingHost : IDisposable
             Kind = kind,
             State = state,
             FailureCode = failureCode,
+        };
+
+    public static TaxFilingResponse FilingResult(string kind, string state, params string[] statuses)
+        => TaxFilingResponseFactory.Create() with
+        {
+            FilingId = FilingId,
+            Kind = kind,
+            State = state,
+            FailureCode = null,
+            ReturnCount = statuses.Length,
+            Returns = [.. statuses.Select(status => TaxFilingResultResponseFactory.Create() with { Status = status })],
         };
 
     public void Dispose()

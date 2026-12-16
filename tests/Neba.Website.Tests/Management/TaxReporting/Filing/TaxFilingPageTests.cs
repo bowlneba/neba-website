@@ -261,4 +261,56 @@ public sealed class TaxFilingPageTests : IDisposable
         // Assert
         cut.FindAll("[role=tab]").Select(tab => tab.GetAttribute("tabindex")).ShouldBe(["-1", "-1", "0"]);
     }
+
+    [Theory(DisplayName = "Prepare should say why it is off and send nothing")]
+    [InlineData("notReady", "2026 is not ready to file.", TestDisplayName = "Not ready")]
+    [InlineData("beforeJanuary", "Preparing opens January 1.", TestDisplayName = "Before January")]
+    [InlineData("running", "Wait for the current action to finish.", TestDisplayName = "Running")]
+    [InlineData("nobody", "There is no one to prepare.", TestDisplayName = "Nothing to prepare")]
+    public async Task Prepare_ShouldBeBlocked_WithReason(string state, string reason)
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(state switch
+        {
+            "notReady" => Review(candidates: [Candidate()], isReady: false),
+            "beforeJanuary" => Review(candidates: [Candidate()], isPrepareOpen: false),
+            "running" => Review(
+                candidates: [Candidate()], latest: Latest(TaxFilingKindValues.Prepare, TaxFilingStateValues.Running)),
+            _ => Review(blocked: [Candidate(blockReasons: [FilingBlockReasonValues.NoSsn])]),
+        });
+        var cut = host.Render();
+        var button = cut.Find(".blockable button");
+
+        // Act
+        await button.ClickAsync(new());
+
+        // Assert
+        cut.Find(".blockable-reason").TextContent.ShouldBe(reason);
+        cut.Find(".blockable button").GetAttribute("aria-disabled").ShouldBe("true");
+        host.Api.Verify(
+            x => x.PrepareTaxReturnsAsync(
+                It.IsAny<int>(), It.IsAny<string>(),
+                It.IsAny<Neba.Api.Contracts.TaxReporting.PrepareTaxReturns.PrepareTaxReturnsRequest>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact(DisplayName = "A not-ready year should count the failing checks")]
+    public void Prepare_ShouldCountFailingChecks_WhenNotReady()
+    {
+        // Arrange
+        var host = Host();
+        host.Api.Setup(x => x.GetTaxYearReadinessAsync(Year, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(host.Responses.Ok(TaxYearReadinessResponseFactory.Create(
+                year: Year,
+                checks: [ReadinessCheckResponseFactory.Create(kind: ReadinessCheckKindValues.TournamentNotFinished)])));
+        host.SetupReviews(Review(candidates: [Candidate()], isReady: false));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        cut.Find(".blockable-reason").TextContent.ShouldBe("2026 is not ready: 1 check fails.");
+    }
 }

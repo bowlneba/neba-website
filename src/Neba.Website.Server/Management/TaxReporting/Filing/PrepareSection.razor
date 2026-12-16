@@ -64,12 +64,58 @@
                                 </span>
                             </td>
                             <td class="reason-cell">
-                                <span class="mgmt-muted">@(row.NeedsReason ? "Needed to prepare" : "Not needed")</span>
+                                @if (row.NeedsReason && CanAct)
+                                {
+                                    <input type="text" class="neba-input reason" maxlength="500" placeholder="Why use this address?"
+                                           aria-label="@ReasonLabel(row)" aria-invalid="@(Invalid(row))"
+                                           @bind:get="Reason(row.BowlerId)" @bind:set="value => SetAsync(row.BowlerId, value)"
+                                           @bind:event="oninput" />
+                                    @if (ReasonErrors.Contains(row.BowlerId))
+                                    {
+                                        <span class="tf-sub tf-sub-bad" role="alert">Enter a reason.</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="mgmt-muted">@(row.NeedsReason ? "Needed to prepare" : "Not needed")</span>
+                                }
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
+        </div>
+
+        if (CanAct && Candidates.Any(row => row.NeedsReason))
+        {
+            <ul class="phone-reasons">
+                @foreach (var row in Candidates.Where(row => row.NeedsReason))
+                {
+                    <li @key="row.BowlerId">
+                        <label class="mgmt-small">
+                            @ReasonLabel(row)
+                            <input type="text" class="neba-input" maxlength="500" aria-invalid="@(Invalid(row))"
+                                   @bind:get="Reason(row.BowlerId)" @bind:set="value => SetAsync(row.BowlerId, value)"
+                                   @bind:event="oninput" />
+                        </label>
+                        @if (ReasonErrors.Contains(row.BowlerId))
+                        {
+                            <span class="tf-sub tf-sub-bad" role="alert">Enter a reason.</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    }
+
+    @if (CanAct)
+    {
+        <div class="tf-foot">
+            <span class="tf-foot-end">
+                <BlockableButton BlockedReason="@BlockedReason" IsBusy="@IsBusy" OnClick="OnPrepare">
+                    @("Prepare " + TaxFilingDisplay.Returns(Candidates.Count))
+                </BlockableButton>
+            </span>
         </div>
     }
 </section>
@@ -81,9 +127,24 @@
     /// <summary>Each bowler's latest return, by bowler id.</summary>
     [Parameter, EditorRequired] public IReadOnlyDictionary<string, FilingReturnResponse> Latest { get; set; } = default!;
 
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Reasons { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyCollection<string> ReasonErrors { get; set; } = [];
     [Parameter, EditorRequired] public bool CanAct { get; set; }
     [Parameter, EditorRequired] public bool CanOpenAddresses { get; set; }
+    [Parameter, EditorRequired] public string? BlockedReason { get; set; }
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
+    [Parameter, EditorRequired] public EventCallback<ReasonChange> OnReason { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnPrepare { get; set; }
 
     private FilingReturnResponse? Failed(string bowlerId)
         => Latest.TryGetValue(bowlerId, out var row) && TaxFilingDisplay.IsFailed(row.Status) ? row : null;
+
+    private static string ReasonLabel(FilingCandidateResponse row)
+        => "Reason for filing " + row.BowlerName + " without a verified address";
+
+    private string Reason(string bowlerId) => Reasons.TryGetValue(bowlerId, out var text) ? text : string.Empty;
+
+    private string? Invalid(FilingCandidateResponse row) => ReasonErrors.Contains(row.BowlerId) ? "true" : null;
+
+    private Task SetAsync(string bowlerId, string text) => OnReason.InvokeAsync(new ReasonChange(bowlerId, text));
 }
