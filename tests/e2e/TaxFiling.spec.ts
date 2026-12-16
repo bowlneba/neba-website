@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
 import {
-  enterCode, filingPage, panel, resetFiling, rowOf, signInToFile, stage,
+  enterCode, filingPage, panel, resetFiling, reveal, rowOf, signInToFile, stage,
 } from './fixtures/tax-filing';
 import {
-  MOCK_FILING_BLOCKED, MOCK_FILING_CLEAN, MOCK_FILING_EMPTY_YEAR, MOCK_FILING_FOLLOW_UP_YEAR, MOCK_FILING_LEFT_OUT,
+  MOCK_FILING_BLOCKED, MOCK_FILING_CLEAN, MOCK_FILING_EMPTY_YEAR, MOCK_FILING_FILED, MOCK_FILING_FOLLOW_UP_YEAR, MOCK_FILING_LEFT_OUT,
   MOCK_FILING_NEEDS_REASON, MOCK_FILING_STALE, MOCK_FILING_YEAR,
 } from './mock-api/mock-api-server';
 import { useMockLock } from './mock-lock';
@@ -53,6 +53,19 @@ test.describe('1099 Filing', () => {
     await expect(stage(page, 'Follow up')).toContainText('2 sent');
     await stage(page, 'Follow up').click();
     await expect(rowOf(page, MOCK_FILING_CLEAN)).toContainText('Filed');
+  });
+
+  test('mail a copy of a filed return', async ({ page }, info) => {
+    await resetFiling(page, info, MOCK_FILING_FOLLOW_UP_YEAR);
+    await signInToFile(page, info, filingPage(MOCK_FILING_FOLLOW_UP_YEAR));
+    await stage(page, 'Follow up').click();
+    const mail = page.getByRole('button', { name: `Mail a copy to ${MOCK_FILING_FILED}` });
+    await reveal(page, rowOf(page, MOCK_FILING_FILED), mail);
+    await mail.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Mail a copy' }).click();
+    await enterCode(page);
+    await expect(rowOf(page, MOCK_FILING_FILED)).toContainText('Mail ordered');
+    await expect(mail).toHaveCount(0);
   });
 
   test('a typed reason survives a stage switch and a new tab, and leaving asks first', async ({ page }) => {

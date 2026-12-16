@@ -86,6 +86,13 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
                 BowlerId, new() { BowlerId = BowlerId, LegalName = new() { FirstName = "Pat", LastName = "Sample", Reason = "Because", Version = 1 } }, ct),
             "ReturnToSoftware" => await Api.ReturnToSoftwareAsync(
                 BowlerId, new() { BowlerId = BowlerId, NameOwner = new() { Owner = NameOwnerValues.Software, Reason = "Because", Version = 1 } }, ct),
+            "PrepareTaxReturns" => await Api.PrepareTaxReturnsAsync(
+                Year, TaxFormValues.Misc1099,
+                new() { Year = Year, Form = TaxFormValues.Misc1099, Preparation = new() { OverrideReasons = [] } }, ct),
+            "FileTaxReturns" => await Api.FileTaxReturnsAsync(
+                Year, TaxFormValues.Misc1099,
+                new() { Year = Year, Form = TaxFormValues.Misc1099, Transmission = new() { ExpectedCount = 1 } }, ct),
+            "OrderMailedCopy" => await Api.OrderMailedCopyAsync(BowlerId, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(call), call, "Unknown call.")
         };
     }
@@ -116,6 +123,9 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
     [InlineData("VerifyTinManually", TestDisplayName = "Verify by hand")]
     [InlineData("ChangeLegalName", TestDisplayName = "Change legal name")]
     [InlineData("ReturnToSoftware", TestDisplayName = "Return to the Software")]
+    [InlineData("PrepareTaxReturns", TestDisplayName = "Prepare returns")]
+    [InlineData("FileTaxReturns", TestDisplayName = "File returns")]
+    [InlineData("OrderMailedCopy", TestDisplayName = "Mail a copy")]
     public async Task UnsafeCall_ShouldBeSentOnce(string call)
     {
         // Arrange

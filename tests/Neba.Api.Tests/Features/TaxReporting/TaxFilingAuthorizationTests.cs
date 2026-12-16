@@ -25,6 +25,7 @@ using Neba.Api.Features.TaxReporting.FileTaxReturns;
 using Neba.Api.Features.TaxReporting.GetFilingReview;
 using Neba.Api.Features.TaxReporting.GetTaxFiling;
 using Neba.Api.Features.TaxReporting.GetTaxReturnCounts;
+using Neba.Api.Features.TaxReporting.OrderMailedCopy;
 using Neba.Api.Features.TaxReporting.PrepareTaxReturns;
 using Neba.Api.Messaging;
 using Neba.Api.Security;
@@ -56,6 +57,7 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
         { "POST", "/tax-years/2026/forms/1099-misc/transmissions", """{"year":2026,"form":"1099-misc","transmission":{"expectedCount":1}}""" },
         { "DELETE", "/tax-years/2026/forms/1099-misc/drafts", null },
         { "DELETE", $"/tax-returns/{Id}", null },
+        { "POST", $"/tax-returns/{Id}/mailed-copy", null },
     };
 
     public static TheoryData<string> Reads =>
@@ -89,6 +91,7 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
         Command<FileTaxReturnsCommand, QueuedFilingDto>(builder.Services, new QueuedFilingDto(TaxFilingId.New()));
         Command<DiscardTaxReturnDraftsCommand, Deleted>(builder.Services, Result.Deleted);
         Command<DiscardTaxReturnCommand, Deleted>(builder.Services, Result.Deleted);
+        Command<OrderMailedCopyCommand, MailOrderDto>(builder.Services, new MailOrderDto(false));
         Query<GetFilingReviewQuery, FilingReviewDto>(builder.Services, FilingReviewDtoFactory.Create());
         Query<GetTaxReturnCountsQuery, TaxReturnCountsDto>(builder.Services, TaxReturnCountsDtoFactory.Create());
         Query<GetTaxFilingQuery, ErrorOr<TaxFilingDto>>(builder.Services, TaxFilingDtoFactory.Create());
@@ -97,7 +100,7 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
         [
             typeof(GetFilingReviewEndpoint), typeof(GetTaxReturnCountsEndpoint), typeof(GetTaxFilingEndpoint),
             typeof(PrepareTaxReturnsEndpoint), typeof(FileTaxReturnsEndpoint), typeof(DiscardTaxReturnDraftsEndpoint),
-            typeof(DiscardTaxReturnEndpoint),
+            typeof(DiscardTaxReturnEndpoint), typeof(OrderMailedCopyEndpoint),
         ];
 
         builder.Services

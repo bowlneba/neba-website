@@ -512,6 +512,16 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
                 _ => Toasts.Show("Discarded", "The drafts were discarded.", NotifySeverity.Success)));
     }
 
+    private void AskMail(FilingReturnResponse row)
+        => _confirm = new(
+            "Mail a paper copy?", "TaxBandits charges for each mailed copy. It goes to the address on the return.",
+            "Mail a copy", "neba-btn-primary",
+            () => ActAsync(
+                "Ordering a mailed copy", "order the copy",
+                token => Executor.ExecuteAsync(
+                    ApiName, "OrderMailedCopy", ct => TaxReportingApi.OrderMailedCopyAsync(row.ReturnId, ct), token),
+                _ => Toasts.Show("Mail ordered", "A mailed copy is ordered.", NotifySeverity.Success)));
+
     private Task ConfirmAsync()
     {
         var confirm = _confirm;

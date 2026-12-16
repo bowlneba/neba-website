@@ -117,4 +117,8 @@ public interface ITaxReportingApi
     [Post("/tax-years/{year}/forms/{form}/transmissions")]
     Task<IApiResponse<FileTaxReturnsResponse>> FileTaxReturnsAsync(
         int year, string form, FileTaxReturnsRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Orders a mailed copy. Requires Tax.File and a recent two-factor code.</summary>
+    [Post("/tax-returns/{id}/mailed-copy")]
+    Task<IApiResponse> OrderMailedCopyAsync(string id, CancellationToken cancellationToken = default);
 }
