@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using Moq;
 
@@ -7,6 +8,7 @@ using Neba.Api.Discord;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.FileTaxReturns;
+using Neba.Api.Features.TaxReporting.OrderRequiredMail;
 using Neba.Api.Tests.TaxBandits;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
@@ -34,9 +36,10 @@ public sealed class FileTaxReturnsJobHandlerTests(AppDbContextFixture fixture)
 
     public async ValueTask DisposeAsync() => await fixture.ResetAsync();
 
-    private FileTaxReturnsJobHandler Handler(AppDbContext db, IInformationReturnFiler? filer = null)
+    private FileTaxReturnsJobHandler Handler(AppDbContext db, IInformationReturnFiler? filer = null,
+        TimeProvider? time = null)
     {
-        var clock = TaxFilingSeed.Clock();
+        var clock = time ?? TaxFilingSeed.Clock();
         var sender = filer ?? _filer.Object;
 
         return new(db, TaxFilingSeed.Lock(), TaxFilingSeed.Reader(db, sender),
@@ -91,6 +94,25 @@ public sealed class FileTaxReturnsJobHandlerTests(AppDbContextFixture fixture)
             f => f.TransmitAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<VendorReturn>>(), It.IsAny<CancellationToken>()),
             Times.Once);
         (await ReadAsync(ct)).Row.Status.ShouldBe(TaxReturnStatus.Filed);
+    }
+
+    [Theory(DisplayName = "The File job should schedule the mail order only from January 25")]
+    [InlineData(24, 0, TestDisplayName = "January 24")]
+    [InlineData(25, 3, TestDisplayName = "January 25")]
+    public async Task ExecuteAsync_ShouldScheduleMailAfterThe25th(int day, int scheduled)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (filing, row) = await QueueAsync(ct);
+        Transmits(new(FilerCallOutcome.Completed, [new(row, FilerReturnOutcome.Done, new FilerDone())]));
+        var time = new FakeTimeProvider(new DateTimeOffset(2027, 1, day, 15, 0, 0, TimeSpan.Zero));
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        await Handler(db, time: time).ExecuteAsync(new FileTaxReturnsJob(filing), ct);
+
+        // Assert
+        _scheduler.Scheduled.Count(job => job.Job is OrderRequiredMailJob).ShouldBe(scheduled);
     }
 
     [Theory(DisplayName = "The File job should leave a row Filing when the result is unknown, and Prepared when nothing was sent")]

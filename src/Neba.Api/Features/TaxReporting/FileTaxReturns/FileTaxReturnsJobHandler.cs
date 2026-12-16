@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Features.TaxReporting.Domain;
+using Neba.Api.Features.TaxReporting.OrderRequiredMail;
 using Neba.Api.Features.TaxReporting.RefreshTaxReturnStatus;
 using Neba.Api.Identity;
 
@@ -153,6 +154,11 @@ internal sealed class FileTaxReturnsJobHandler(
 
         scheduler.WatchTaxReturnStatus();
         scheduler.ScheduleStatusFollowUps();
+
+        if (TaxFilingCalendar.IsAutomaticMailDue(filing.TaxYear, clock.GetUtcNow()))
+        {
+            scheduler.ScheduleRequiredMail();
+        }
     }
 
     private async Task<bool> IsStillCurrentAsync(TaxFiling filing, List<TaxReturn> rows, CancellationToken ct)

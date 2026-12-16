@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.OrderRequiredMail;
 using Neba.Api.Features.TaxReporting.PollConsent;
 using Neba.TestFactory.Attributes;
 
@@ -60,6 +61,9 @@ public sealed class TaxReportingFeatureConfigurationTests
         var scheduler = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
         scheduler
             .Setup(s => s.AddOrUpdateRecurring("tax-consent-poll", It.IsAny<PollConsentJob>(), "0 12 * * *"))
+            .Verifiable();
+        scheduler
+            .Setup(s => s.AddOrUpdateRecurring("tax-required-mail", It.IsAny<OrderRequiredMailJob>(), "0 14 * * *"))
             .Verifiable();
         var builder = WebApplication.CreateSlimBuilder();
         builder.Services.AddSingleton(scheduler.Object);

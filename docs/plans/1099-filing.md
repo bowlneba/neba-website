@@ -129,7 +129,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 21. Return to Filing from the tax record
 - [x] 22. Order a mailed copy
 - [x] 23. Poll for online access consent
-- [ ] 24. Mail those who have not consented
+- [x] 24. Mail those who have not consented
 - [ ] 25. Check filed returns against earnings
 - [ ] 26. Mark a return corrected
 - [ ] 27. Document 1099 filing
