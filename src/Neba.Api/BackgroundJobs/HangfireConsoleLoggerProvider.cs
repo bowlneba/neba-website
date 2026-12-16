@@ -12,10 +12,11 @@ namespace Neba.Api.BackgroundJobs;
 /// PerformContext parameter or call WriteLine itself. Outside a job (e.g. a normal HTTP request),
 /// AmbientJobConsole.Context is null and this provider is a no-op, so it never duplicates output
 /// for request-scoped logging.
-///
+/// <para>
 /// It is also silent inside a transaction. Only Hangfire opens one here, around its own writes, and a console
 /// write made then (for a line such as Npgsql's command log) adds a second connection to it. The commit then needs
 /// prepared transactions, which Postgres has off, so the outer write fails.
+/// </para>
 /// </summary>
 internal sealed class HangfireConsoleLoggerProvider : ILoggerProvider
 {
