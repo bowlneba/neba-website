@@ -114,7 +114,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 6. Add the filing values and rules for what is sent
 - [x] 7. Add the tax return and tax filing aggregates
 - [x] 8. Add the tax return and filing tables
-- [ ] 9. Read filing candidates and amounts
+- [x] 9. Read filing candidates and amounts
 - [ ] 10. Add the TaxBandits filing adapter
 - [ ] 11. Add the filing lock, audit log and alerts
 - [ ] 12. Refresh tax return status
@@ -18247,11 +18247,11 @@ Consent, mailed copies, the earnings check and marking corrected come last (comm
 6. **Add the filing values and rules for what is sent.** Contracts value classes, typed ids, SmartEnums, errors, `RecipientName`, `RecipientNameFormat`, `RecipientAddress`, `ReturnAmounts`, `TaxReturnDraftInput`, `TaxFilingCalendar`, their tests. Why: pure types that everything else builds on.
 7. **Add the tax return and tax filing aggregates.** `FilingActor`, `TaxFiling`, `TaxReturn`, `FilingCandidate`, `FilingCandidateRules`, factories, domain and guard tests. Why: the state changes that stop a second filing.
 8. **Add the tax return and filing tables.** Configurations, `AppDbContext`, auditing opt-in, the `AddTaxFiling` migration, persistence and audit tests, inventory snapshots. Why: the unique indexes are the last guard against a double filing.
-9. **Read filing candidates and amounts.** Amount sources, `TaxFormAmounts`, `YearlyEarningsReader`, `TinSsnReader`, `FilingCandidateRow`, `FilingCandidateReader`, `TaxReturnQueries`, their tests. Why: review, Prepare and File must read the same facts.
+9. **Read filing candidates and amounts.** Amount sources, `TaxFormAmounts`, `YearlyEarningsReader`, `TinSsnReader`, `FilingCandidateRow`, `FilingCandidateReader`, `TaxReturnQueries`, the "Filer contract" types (the reader needs `IInformationReturnFiler`), their tests. The reader is not registered until commit 10. Why: review, Prepare and File must read the same facts.
 
 **API**
 
-10. **Add the TaxBandits filing adapter.** `IInformationReturnFiler` and its types, name rules, wire types, status mapping, tokenizer, the validator's public key check (left out of commit 5), `TaxBanditsReturnFiler`, `SsnSecretAccessTests`, adapter and leak tests. Why: the only place an SSN is decrypted for filing.
+10. **Add the TaxBandits filing adapter.** `FilingCandidateReader`'s registration, name rules, wire types, status mapping, tokenizer, the validator's public key check (left out of commit 5), `TaxBanditsReturnFiler`, `SsnSecretAccessTests`, adapter and leak tests. Why: the only place an SSN is decrypted for filing.
 11. **Add the filing lock, audit log and alerts.** `FilingLock`, `TaxFilingSaves`, `FilingActorReader`, `TaxFilingAuditLog`, `TaxFilingAlerts`, `TaxFilingActors`, endpoint groups and shared request rules. Why: shared by every write.
 12. **Refresh tax return status.** `RefreshTaxReturnStatus/`. Why: Prepare and File schedule it, so it must exist first.
 13. **Show the filing review and return counts.** `GetFilingReview`, `GetTaxReturnCounts`, contracts, Refit methods, `BowlerContactExposureTests`. Why: read-only, safe to ship alone.

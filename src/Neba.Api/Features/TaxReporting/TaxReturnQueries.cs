@@ -1,0 +1,171 @@
+using Microsoft.EntityFrameworkCore;
+
+using Neba.Api.Database;
+using Neba.Api.Database.Configurations;
+using Neba.Api.Features.TaxReporting.Domain;
+
+namespace Neba.Api.Features.TaxReporting;
+
+/// <summary>The return and filing loads the handlers and jobs share. Tracked unless the summary says otherwise.</summary>
+internal static class TaxReturnQueries
+{
+    extension(AppDbContext db)
+    {
+        public Task<TaxReturn?> FindTaxReturnAsync(TaxReturnId id, CancellationToken ct)
+            => db.TaxReturns.SingleOrDefaultAsync(taxReturn => taxReturn.Id == id, ct);
+
+        /// <summary>Prepared and Error rows of one form and year: what "discard all" acts on.</summary>
+        public Task<List<TaxReturn>> ListDiscardableAsync(TaxFilingKey key, CancellationToken ct)
+            => db.InKey(key)
+                .Where(taxReturn => taxReturn.Status == TaxReturnStatus.Prepared || taxReturn.Status == TaxReturnStatus.Error)
+                .ToListAsync(ct);
+
+        public Task<List<TaxReturn>> ListDraftsAsync(TaxFilingKey key, CancellationToken ct)
+            => db.InKey(key)
+                .Where(taxReturn => taxReturn.Status == TaxReturnStatus.Prepared)
+                .ToListAsync(ct);
+
+        /// <summary>The rows the Prepare job creates.</summary>
+        public Task<List<TaxReturn>> ListToCreateAsync(TaxFilingId filingId, CancellationToken ct)
+            => db.TaxReturns
+                .Where(taxReturn => taxReturn.PreparedFilingId == filingId && taxReturn.Status == TaxReturnStatus.Preparing)
+                .ToListAsync(ct);
+
+        /// <summary>The drafts the File job sends.</summary>
+        public Task<List<TaxReturn>> ListToTransmitAsync(TaxFilingId filingId, CancellationToken ct)
+            => db.TaxReturns
+                .Where(taxReturn => taxReturn.FiledFilingId == filingId && taxReturn.Status == TaxReturnStatus.Prepared)
+                .ToListAsync(ct);
+
+        /// <summary>Untracked: every return a filing touched, for its results.</summary>
+        public Task<List<TaxReturn>> ListByFilingAsync(TaxFilingId filingId, CancellationToken ct)
+            => db.TaxReturns
+                .AsNoTracking()
+                .Where(taxReturn => taxReturn.PreparedFilingId == filingId
+                    || taxReturn.FiledFilingId == filingId
+                    || taxReturn.DiscardedFilingId == filingId
+                    || taxReturn.MailFilingId == filingId)
+                .ToListAsync(ct);
+
+        public Task<List<TaxFilingKey>> ListStatusKeysAsync(CancellationToken ct)
+            => db.NeedingStatus()
+                .Select(taxReturn => new TaxFilingKey(taxReturn.Form, taxReturn.TaxYear))
+                .Distinct()
+                .ToListAsync(ct);
+
+        public Task<List<TaxReturn>> ListNeedingStatusAsync(TaxFilingKey key, CancellationToken ct)
+            => db.NeedingStatus()
+                .Where(taxReturn => taxReturn.Form == key.Form && taxReturn.TaxYear == key.TaxYear)
+                .ToListAsync(ct);
+
+        public Task<bool> HasStatusWorkAsync(CancellationToken ct)
+            => db.NeedingStatus().AnyAsync(ct);
+
+        /// <summary>Untracked: our record ids, so recovery never deletes one.</summary>
+        public Task<HashSet<string>> ReadKnownRecordIdsAsync(TaxFilingKey key, CancellationToken ct)
+            => db.InKey(key)
+                .Where(taxReturn => taxReturn.RecordId != null)
+                .Select(taxReturn => taxReturn.RecordId!)
+                .ToHashSetAsync(StringComparer.Ordinal, ct);
+
+        public Task<List<TaxReturn>> ListAwaitingConsentAsync(CancellationToken ct)
+            => db.AwaitingConsent().ToListAsync(ct);
+
+        /// <summary>For the automatic order, through <paramref name="latestDueTaxYear"/>. Never an unclear one again.</summary>
+        public Task<List<TaxReturn>> ListNeedingMailAsync(int latestDueTaxYear, CancellationToken ct)
+            => db.AwaitingConsent()
+                .Where(taxReturn => taxReturn.TaxYear <= latestDueTaxYear && taxReturn.MailRequestedAtUtc == null)
+                .ToListAsync(ct);
+
+        /// <summary>Sent returns, for the daily earnings check and its unsent alerts.</summary>
+        public Task<List<TaxReturn>> ListSentAsync(CancellationToken ct)
+            => db.TaxReturns
+                .Where(taxReturn => taxReturn.Status == TaxReturnStatus.Filed || taxReturn.Status == TaxReturnStatus.Accepted)
+                .ToListAsync(ct);
+
+        /// <summary>Rows that left the polled set, or changed, with an alert still owed.</summary>
+        public Task<List<TaxReturn>> ListOwedAlertsAsync(CancellationToken ct)
+            => db.TaxReturns
+                .Where(taxReturn =>
+                    (taxReturn.Status == TaxReturnStatus.Rejected && taxReturn.RejectedAlertedAtUtc == null)
+                    || (taxReturn.SentOutsideAtUtc != null && taxReturn.FoundSentAlertedAtUtc == null)
+                    || (taxReturn.ResetAtUtc != null && taxReturn.ResetAlertedAtUtc == null))
+                .ToListAsync(ct);
+
+        /// <summary>Untracked. A Rejected row stops counting once the bowler has a newer one.</summary>
+        public async Task<TaxReturnCounts> CountNeedingAttentionAsync(TaxFilingKey key, CancellationToken ct)
+        {
+            var rejected = await db.InKey(key)
+                .CountAsync(
+                    taxReturn => taxReturn.Status == TaxReturnStatus.Rejected
+                        && !db.TaxReturns.Any(newer => newer.Form == taxReturn.Form
+                            && newer.TaxYear == taxReturn.TaxYear
+                            && newer.BowlerId == taxReturn.BowlerId
+                            && EF.Property<int>(newer, ShadowIdConfiguration.DefaultPropertyName)
+                                > EF.Property<int>(taxReturn, ShadowIdConfiguration.DefaultPropertyName)),
+                    ct);
+
+            var error = await db.InKey(key).CountAsync(taxReturn => taxReturn.Status == TaxReturnStatus.Error, ct);
+
+            var changed = await db.InKey(key)
+                .CountAsync(
+                    taxReturn => (taxReturn.Status == TaxReturnStatus.Filed || taxReturn.Status == TaxReturnStatus.Accepted)
+                        && taxReturn.EarningsChangedAtUtc != null,
+                    ct);
+
+            return new TaxReturnCounts(rejected, error, changed);
+        }
+
+        public Task<TaxFiling?> FindTaxFilingAsync(TaxFilingId id, CancellationToken ct)
+            => db.TaxFilings.SingleOrDefaultAsync(filing => filing.Id == id, ct);
+
+        /// <summary>Untracked: the newest Prepare or File still queued or running.</summary>
+        public Task<TaxFiling?> FindUnfinishedFilingAsync(TaxFilingKey key, CancellationToken ct)
+            => db.TaxFilings
+                .AsNoTracking()
+                .Where(filing => filing.Form == key.Form
+                    && filing.TaxYear == key.TaxYear
+                    && (filing.Kind == TaxFilingKind.Prepare || filing.Kind == TaxFilingKind.File)
+                    && (filing.State == TaxFilingState.Queued || filing.State == TaxFilingState.Running))
+                .OrderByDescending(filing => EF.Property<int>(filing, ShadowIdConfiguration.DefaultPropertyName))
+                .FirstOrDefaultAsync(ct);
+
+        /// <summary>The newest Prepare or File in any state, for the review page.</summary>
+        public Task<TaxFiling?> FindLatestFilingAsync(TaxFilingKey key, CancellationToken ct)
+            => db.TaxFilings
+                .AsNoTracking()
+                .Where(filing => filing.Form == key.Form
+                    && filing.TaxYear == key.TaxYear
+                    && (filing.Kind == TaxFilingKind.Prepare || filing.Kind == TaxFilingKind.File))
+                .OrderByDescending(filing => EF.Property<int>(filing, ShadowIdConfiguration.DefaultPropertyName))
+                .FirstOrDefaultAsync(ct);
+
+        /// <summary>For the stuck check, and failed filings whose alert is still owed.</summary>
+        public Task<List<TaxFiling>> ListFilingsToSettleAsync(CancellationToken ct)
+            => db.TaxFilings
+                .Where(filing => filing.State == TaxFilingState.Queued
+                    || filing.State == TaxFilingState.Running
+                    || (filing.State == TaxFilingState.Failed && filing.AlertedAtUtc == null))
+                .ToListAsync(ct);
+
+        private IQueryable<TaxReturn> InKey(TaxFilingKey key)
+            => db.TaxReturns.Where(taxReturn => taxReturn.Form == key.Form && taxReturn.TaxYear == key.TaxYear);
+
+        // Accepted rows stay while a mail order is unclear: only postal status settles it.
+        private IQueryable<TaxReturn> NeedingStatus()
+            => db.TaxReturns.Where(taxReturn => taxReturn.Status == TaxReturnStatus.Preparing
+                || taxReturn.Status == TaxReturnStatus.Filing
+                || taxReturn.Status == TaxReturnStatus.Filed
+                || (taxReturn.Status == TaxReturnStatus.Accepted
+                    && taxReturn.MailRequestedAtUtc != null
+                    && taxReturn.MailOrderedAtUtc == null));
+
+        // Copies TaxReturn.NeedsMail.
+        private IQueryable<TaxReturn> AwaitingConsent()
+            => db.TaxReturns.Where(taxReturn =>
+                (taxReturn.Status == TaxReturnStatus.Filed || taxReturn.Status == TaxReturnStatus.Accepted)
+                && taxReturn.DeliveryMethod == DeliveryMethod.OnlineAccess
+                && taxReturn.ConsentStatus != ConsentStatus.Consented
+                && taxReturn.MailOrderedAtUtc == null);
+    }
+}

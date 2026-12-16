@@ -27,7 +27,7 @@ public sealed class TinCheckCandidatesTests(AppDbContextFixture fixture)
     }
 
     private static TaxFormAmount Amount(BowlerId id, decimal amount = 2_000m, bool hasSsn = true)
-        => new(id, BowlerFactory.Create().Name, amount, hasSsn);
+        => TaxFormAmountFactory.Create(id, amount: amount, hasSsnOnFile: hasSsn);
 
     [Fact(DisplayName = "Candidates should be bowlers with an SSN who are unchecked, or Unverified with a try left")]
     public async Task ListAsync_ShouldSelectUnverifiedWithSsn()

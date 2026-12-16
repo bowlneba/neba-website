@@ -87,11 +87,36 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
     /// <summary>Every bowler at or over the threshold and not left out.</summary>
     public async Task<IReadOnlyList<TaxFormAmount>> ListAtOrOverAsync(
         int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
-    {
-        var states = await Matching(Classify(year, threshold), YearlyEarningsFilter.AtOrOver).ToListAsync(cancellationToken);
+        => ToAmounts(await Matching(Classify(year, threshold), YearlyEarningsFilter.AtOrOver).ToListAsync(cancellationToken));
 
-        return [.. states.Select(state => new TaxFormAmount(state.BowlerId, state.Name, state.Total, state.HasSsnOnFile))];
+    /// <summary>Every left-out bowler at or over the threshold.</summary>
+    public async Task<IReadOnlyList<TaxFormAmount>> ListLeftOutAtOrOverAsync(
+        int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
+        => ToAmounts(await Matching(Classify(year, threshold), YearlyEarningsFilter.LeftOut)
+            .Where(state => state.IsAtOrOverThreshold)
+            .ToListAsync(cancellationToken));
+
+    /// <summary>These bowlers' totals, ignoring the threshold and left-out rules. A bowler with none is absent.</summary>
+    public async Task<IReadOnlyDictionary<BowlerId, YearlyEarningsTotal>> ReadTotalsAsync(
+        int year, IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken cancellationToken)
+    {
+        var ids = bowlerIds.ToList();
+
+        var states = await Classify(year, threshold: null)
+            .Where(state => ids.Contains(state.BowlerId))
+            .ToListAsync(cancellationToken);
+
+        return states.ToDictionary(
+            state => state.BowlerId,
+            state => new YearlyEarningsTotal(state.TournamentPrizeMoney, state.SeriesPayouts));
     }
+
+    private static IReadOnlyList<TaxFormAmount> ToAmounts(IEnumerable<EarningsState> states)
+        => [.. states.Select(state => new TaxFormAmount(
+            state.BowlerId,
+            state.Name,
+            new YearlyEarningsTotal(state.TournamentPrizeMoney, state.SeriesPayouts),
+            state.HasSsnOnFile))];
 
     /// <summary>One command. YearlyEarningsOverview.None when nobody earned.</summary>
     public async Task<YearlyEarningsOverview> SummarizeAsync(

@@ -1,5 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 
+using Moq;
+
+using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
@@ -19,6 +23,27 @@ internal static class TaxFilingSeed
 {
     public const int Year = 2026;
     public static readonly DateTimeOffset Now = TaxFilingFactory.ValidAt;
+    public static readonly TaxFilingKey Key = new(TaxForm.Misc1099, Year);
+
+    public static FakeTimeProvider Clock() => new(Now);
+
+    public static Mock<IInformationReturnFiler> Filer()
+    {
+        var filer = new Mock<IInformationReturnFiler>(MockBehavior.Strict);
+        filer.SetupGet(f => f.IsPayerConfigured).Returns(true);
+        filer.SetupGet(f => f.FilesRealReturns).Returns(false);
+        filer.Setup(f => f.FormatRecipient(It.IsAny<Name>()))
+            .Returns((Name name) => RecipientNameFormat.Formatted(
+                RecipientName.Create(name.FirstName, name.LastName, name.Suffix).Value));
+
+        return filer;
+    }
+
+    public static ITaxFormAmountSource[] Sources(AppDbContext db)
+        => [new PrizeAmountSource(new YearlyEarningsReader(db, new SsnOnFile(db)))];
+
+    public static FilingCandidateReader Reader(AppDbContext db, IInformationReturnFiler filer)
+        => new(db, TinTestServices.Profiles(db), Sources(db), filer);
 
     /// <summary>
     /// A ready year with one completed tournament, and one fileable bowler per prize: US address, email, SSN on file
@@ -73,19 +98,22 @@ internal static class TaxFilingSeed
     public static Task<IReadOnlyList<SeededBowler>> OneBowlerAsync(AppDbContextFixture fixture, CancellationToken ct)
         => BowlersAsync(fixture, [("Ann", "Archer", "523456781", 2_500m)], ct);
 
-    /// <summary>Saves a finished Prepare filing and one draft per bowler.</summary>
+    /// <summary>Saves a finished Prepare filing and one draft per bowler, built from the same read File uses.</summary>
     public static async Task<IReadOnlyList<TaxReturnId>> DraftsAsync(
         AppDbContextFixture fixture, IReadOnlyList<SeededBowler> bowlers, CancellationToken ct)
     {
+        await using var db = fixture.CreateDbContext();
+        var rows = await Reader(db, Filer().Object)
+            .ReadAsync(TaxForm.Misc1099, Year, [.. bowlers.Select(b => b.Id)], ct);
         var prepare = TaxFilingFactory.CreateCompleted(returnCount: bowlers.Count);
         prepare.MarkAlerted(Now);
 
-        var drafts = bowlers.Select(bowler => TaxReturnFactory.CreatePrepared(
-            prepare,
-            bowler.Id,
-            TaxReturnDraftInputFactory.Create(ssnHash: TestBowlerPii.Hash(bowler.Ssn).Value))).ToList();
+        var drafts = rows.Select(row => TaxReturnFactory.CreatePrepared(
+            prepare, row.Candidate.BowlerId, FilingCandidateRules.DraftInput(row.Candidate)!)).ToList();
 
-        await SaveAsync(fixture, [prepare], drafts, ct);
+        db.TaxFilings.Add(prepare);
+        db.TaxReturns.AddRange(drafts);
+        await db.SaveChangesAsync(ct);
 
         return [.. drafts.Select(d => d.Id)];
     }
