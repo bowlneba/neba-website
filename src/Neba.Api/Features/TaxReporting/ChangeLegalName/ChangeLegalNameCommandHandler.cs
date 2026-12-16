@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +17,8 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace Neba.Api.Features.TaxReporting.ChangeLegalName;
 
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Constructor parameters are injected services.")]
 internal sealed class ChangeLegalNameCommandHandler(
     AppDbContext db,
     TinProfiles profiles,

@@ -46,7 +46,7 @@ public sealed class RefreshPendingTinChecksJobHandlerTests(AppDbContextFixture f
 
     private async Task<Bowler> SeedAsync(Func<Bowler, BowlerTaxProfile> profile, bool withSsn = true, int number = 1)
     {
-        var bowler = BowlerFactory.Create(id: BowlerId.New(), legacyId: number, websiteId: number);
+        var bowler = BowlerFactory.Create(id: BowlerId.New(), websiteId: number, legacyId: number);
         await using var db = fixture.CreateDbContext();
         db.Bowlers.Add(bowler);
 

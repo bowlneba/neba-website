@@ -18,9 +18,7 @@ internal sealed class VerifyTinManuallyRequestValidator
             .WithErrorCode("VerifyTinManuallyRequest.VerificationRequired")
             .WithMessage("Verification is required.");
 
-        When(r => r.Verification is not null, () =>
-        {
-            RuleFor(r => r.Verification.Reason).IsTinReason("VerifyTinManuallyRequest");
-        });
+        When(r => r.Verification is not null, ()
+            => RuleFor(r => r.Verification.Reason).IsTinReason("VerifyTinManuallyRequest"));
     }
 }

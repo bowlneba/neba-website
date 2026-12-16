@@ -27,7 +27,7 @@ public sealed class TaxProfileQueryHandlerTests(AppDbContextFixture fixture)
         string lastName = "Sample", int number = 1, bool withSsn = false, Func<BowlerId, BowlerTaxProfile>? profile = null)
     {
         var bowler = BowlerFactory.Create(
-            id: BowlerId.New(), legacyId: number, websiteId: number, name: NameFactory.Create("Pat", lastName));
+            id: BowlerId.New(), name: NameFactory.Create("Pat", lastName), websiteId: number, legacyId: number);
         await using var db = fixture.CreateDbContext();
         db.Bowlers.Add(bowler);
 
@@ -106,7 +106,7 @@ public sealed class TaxProfileQueryHandlerTests(AppDbContextFixture fixture)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var bowler = BowlerFactory.Create(id: BowlerId.New(), legacyId: null, name: NameFactory.Create("Pat", "Spent"));
+        var bowler = BowlerFactory.Create(id: BowlerId.New(), name: NameFactory.Create("Pat", "Spent"), legacyId: null);
         var profile = BowlerTaxProfileFactory.Create(bowler.Id);
         profile.BeginCheck(
             BowlerTaxProfileFactory.ValidFingerprint, BowlerTaxProfileFactory.ValidRequestId, BowlerTaxProfileFactory.ValidAt);

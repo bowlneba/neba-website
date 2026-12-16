@@ -239,9 +239,9 @@ public sealed class TaxYearReadinessReaderTests(AppDbContextFixture fixture)
         var bowlers = labels.ToDictionary(label => label, label => BowlerFactory.Create(name: NameFactory.Create("Pat", label), address: us));
         var tournament = TournamentFactory.Create(
             startDate: new DateOnly(2026, 6, 7), endDate: new DateOnly(2026, 6, 7), seasonId: _season.Id,
-            status: TournamentStatus.Completed, resultsRecordedAt: new DateTimeOffset(2026, 6, 8, 0, 0, 0, TimeSpan.Zero),
-            results: [.. labels.Select((label, index) => TournamentResultFactory.Create(
-                bowlerId: bowlers[label].Id, place: index + 1, prizeMoney: label == "Under" ? 1m : 5_000m))]);
+            status: TournamentStatus.Completed, results: [.. labels.Select((label, index) => TournamentResultFactory.Create(
+                bowlerId: bowlers[label].Id, place: index + 1, prizeMoney: label == "Under" ? 1m : 5_000m))],
+            resultsRecordedAt: new DateTimeOffset(2026, 6, 8, 0, 0, 0, TimeSpan.Zero));
         await using (var db = fixture.CreateDbContext())
         {
             db.Bowlers.AddRange(bowlers.Values);

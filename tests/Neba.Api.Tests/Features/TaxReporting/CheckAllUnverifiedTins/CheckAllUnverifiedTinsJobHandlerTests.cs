@@ -40,7 +40,7 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
     private async Task<List<BowlerId>> SeedAsync()
     {
         List<Bowler> bowlers = [.. Enumerable.Range(1, 2)
-            .Select(number => BowlerFactory.Create(id: BowlerId.New(), legacyId: number, websiteId: number))];
+            .Select(number => BowlerFactory.Create(id: BowlerId.New(), websiteId: number, legacyId: number))];
 
         await using var db = fixture.CreateDbContext();
         db.Bowlers.AddRange(bowlers);

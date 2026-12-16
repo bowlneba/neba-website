@@ -38,7 +38,7 @@ public sealed class TinCheckCandidatesTests(AppDbContextFixture fixture)
         var (unchecked_, noSsn, unverified, failed, pending) = (ids[0], ids[1], ids[2], ids[3], ids[4]);
 
         await using var db = fixture.CreateDbContext();
-        db.Bowlers.AddRange(ids.Select((id, index) => BowlerFactory.Create(id: id, legacyId: index + 1, websiteId: index + 1)));
+        db.Bowlers.AddRange(ids.Select((id, index) => BowlerFactory.Create(id: id, websiteId: index + 1, legacyId: index + 1)));
         db.BowlerTaxProfiles.AddRange(
             BowlerTaxProfileFactory.Create(unverified),
             BowlerTaxProfileFactory.CreateFailed(

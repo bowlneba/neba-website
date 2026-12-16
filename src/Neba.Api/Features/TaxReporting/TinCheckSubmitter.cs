@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +17,8 @@ namespace Neba.Api.Features.TaxReporting;
 /// Sends one bowler's name and SSN to be checked. Pending is saved before the send, so a second request is never
 /// made while one is waiting.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Constructor parameters are injected services.")]
 internal sealed class TinCheckSubmitter(
     AppDbContext db,
     TinProfiles profiles,
@@ -92,12 +96,9 @@ internal sealed class TinCheckSubmitter(
 
         var saved = await profiles.SaveOrConflictAsync(ct);
 
-        if (saved.IsError)
-        {
-            return saved.Errors;
-        }
-
-        return (requestId, name, ssn.Encrypted);
+        return saved.IsError
+            ? saved.Errors
+            : (requestId, name, ssn.Encrypted);
     }
 
     private async Task<TinCheckResult> StoreAsync(

@@ -44,19 +44,16 @@ internal sealed class BowlerTaxHistoryEntry
             return TinProfileErrors.ReasonRequired;
         }
 
-        if (trimmed.Length > MaxReasonLength)
-        {
-            return TinProfileErrors.ReasonTooLong;
-        }
-
-        return new BowlerTaxHistoryEntry
-        {
-            BowlerId = bowlerId,
-            Action = action,
-            Reason = trimmed,
-            PerformedBy = performedBy,
-            PerformedByName = performedByName,
-            PerformedAtUtc = at,
-        };
+        return trimmed.Length > MaxReasonLength
+            ? TinProfileErrors.ReasonTooLong
+            : new BowlerTaxHistoryEntry
+            {
+                BowlerId = bowlerId,
+                Action = action,
+                Reason = trimmed,
+                PerformedBy = performedBy,
+                PerformedByName = performedByName,
+                PerformedAtUtc = at,
+            };
     }
 }

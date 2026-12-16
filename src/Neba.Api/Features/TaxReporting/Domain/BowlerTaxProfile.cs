@@ -94,7 +94,9 @@ internal sealed class BowlerTaxProfile
             return MaxTries - AttemptsUsed;
         }
 
-        return LastAttemptAtUtc is null || now >= LastAttemptAtUtc.Value + RetryWait ? 1 : 0;
+        var waitIsOver = LastAttemptAtUtc is null || now >= LastAttemptAtUtc.Value + RetryWait;
+
+        return waitIsOver ? 1 : 0;
     }
 
     public DateTimeOffset? CanTryAgainAt(DateTimeOffset now)

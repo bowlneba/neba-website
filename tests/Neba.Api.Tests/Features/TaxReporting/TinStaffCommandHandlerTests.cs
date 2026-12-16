@@ -57,7 +57,7 @@ public sealed class TinStaffCommandHandlerTests(AppDbContextFixture fixture)
     private async Task<Bowler> SeedAsync(
         Func<Bowler, BowlerTaxProfile>? profile, string lastName = "Smith", bool withSsn = true, int? legacyId = LegacyId)
     {
-        var bowler = BowlerFactory.Create(legacyId: legacyId, name: NameFactory.Create("David", lastName));
+        var bowler = BowlerFactory.Create(name: NameFactory.Create("David", lastName), legacyId: legacyId);
         await using var db = fixture.CreateDbContext();
         db.Bowlers.Add(bowler);
 

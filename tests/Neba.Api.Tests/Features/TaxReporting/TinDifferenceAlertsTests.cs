@@ -31,7 +31,7 @@ public sealed class TinDifferenceAlertsTests(AppDbContextFixture fixture)
 
         foreach (var index in Enumerable.Range(1, bowlers))
         {
-            var bowler = BowlerFactory.Create(id: BowlerId.New(), legacyId: index, websiteId: index);
+            var bowler = BowlerFactory.Create(id: BowlerId.New(), websiteId: index, legacyId: index);
             // The request id and the SSN hash are unique columns.
             var fingerprint = new TinFingerprint(BowlerTaxProfileFactory.ValidPairHash, $"made-up-ssn-hash-{index}");
             var profile = BowlerTaxProfileFactory.CreateWebsiteOwned(bowler.Id, fingerprint, Guid.CreateVersion7());

@@ -10,6 +10,8 @@ using Neba.Api.Features.TaxReporting.Domain;
 
 namespace Neba.Api.Features.TaxReporting.RefreshPendingTinChecks;
 
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Constructor parameters are injected services.")]
 internal sealed class RefreshPendingTinChecksJobHandler(
     AppDbContext db,
     TinProfiles profiles,
@@ -199,17 +201,17 @@ internal sealed class RefreshPendingTinChecksJobHandler(
     }
 
     // Alerts before the caller saves, so a failed post is sent again.
-    private async Task FlagIfStuckAsync(BowlerTaxProfile profile, TinAnswer answer, TimeSpan age, CancellationToken ct)
+    private Task FlagIfStuckAsync(BowlerTaxProfile profile, TinAnswer answer, TimeSpan age, CancellationToken ct)
     {
         var overdue = age >= LostAfter ? TinCheckCodes.Overdue : null;
         var code = answer == TinAnswer.Unrecognized ? TinCheckCodes.UnknownStatus : overdue;
 
         if (code is null || !profile.FlagPending(code))
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        await notifier.NotifyAsync(
+        return notifier.NotifyAsync(
             new DiscordAlert(
                 DiscordAlertSeverity.Warning,
                 "TIN check needs a look",
