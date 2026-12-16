@@ -15,11 +15,11 @@ internal sealed record TaxBanditsHosts(Uri Token, Uri Api)
 
     public static TaxBanditsHosts? For(string environment)
     {
-        if (string.Equals(environment, "Sandbox", StringComparison.OrdinalIgnoreCase))
+        return environment?.ToUpperInvariant() switch
         {
-            return Sandbox;
-        }
-
-        return string.Equals(environment, "Live", StringComparison.OrdinalIgnoreCase) ? Live : null;
+            "SANDBOX" => Sandbox,
+            "LIVE" => Live,
+            _ => null,
+        };
     }
 }

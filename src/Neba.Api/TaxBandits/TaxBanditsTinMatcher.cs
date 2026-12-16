@@ -22,6 +22,7 @@ internal sealed class TaxBanditsTinMatcher(
 {
     private const int PageSize = 100;
     private const int MaxPages = 10;
+    private const string SubmitOperation = "Submit";
     private const string ExpiredTokenError = "AUTH-100018";
     private const string NoCreditError = "CreditsNotSufficient";
     private const string LockedTinError = "F72-100005";
@@ -60,13 +61,13 @@ internal sealed class TaxBanditsTinMatcher(
         catch (HttpRequestException exception) when (exception.HttpRequestError
             is HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError)
         {
-            logger.LogTaxBanditsCallFailed("Submit", exception.HttpRequestError.ToString());
+            logger.LogTaxBanditsCallFailed(SubmitOperation, exception.HttpRequestError.ToString());
 
             return new(TinSubmitOutcome.NotSent);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogTaxBanditsCallFailed("Submit", exception.GetType().Name);
+            logger.LogTaxBanditsCallFailed(SubmitOperation, exception.GetType().Name);
 
             return new(TinSubmitOutcome.Unknown);
         }
@@ -152,7 +153,7 @@ internal sealed class TaxBanditsTinMatcher(
         catch (JsonException)
         {
             // Not the exception: its message can quote the body.
-            logger.LogTaxBanditsCallFailed("Submit", nameof(JsonException));
+            logger.LogTaxBanditsCallFailed(SubmitOperation, nameof(JsonException));
         }
 
         var id = requestId.ToString("D");
@@ -162,7 +163,7 @@ internal sealed class TaxBanditsTinMatcher(
 
         foreach (var error in refused)
         {
-            logger.LogTaxBanditsError("Submit", status, error.Id);
+            logger.LogTaxBanditsError(SubmitOperation, status, error.Id);
         }
 
         if (refused.Any(error => error.Id == ExpiredTokenError))
@@ -189,17 +190,16 @@ internal sealed class TaxBanditsTinMatcher(
 
         var accepted = body?.TINMatchingRecords?.SuccessRecords?.FirstOrDefault(record => record.SequenceId == id);
 
-        if (accepted?.RecordId is { } recordId && body!.SubmissionId is { } submissionId)
-        {
-            return new(
+        var unaccepted = refused.Length > 0 ? TinSubmitOutcome.Rejected : TinSubmitOutcome.Unknown;
+
+        return accepted?.RecordId is { } recordId && body!.SubmissionId is { } submissionId
+            ? new(
                 TinSubmitOutcome.Accepted,
                 submissionId,
                 recordId,
                 TaxBanditsStatus.Map(accepted.Status),
-                accepted.NumOfAttemptsRmng);
-        }
-
-        return new(refused.Length > 0 ? TinSubmitOutcome.Rejected : TinSubmitOutcome.Unknown);
+                accepted.NumOfAttemptsRmng)
+            : new(unaccepted);
     }
 
     public async Task<TinStatusResult> GetStatusAsync(string submissionId, string recordId, CancellationToken ct)
@@ -208,15 +208,13 @@ internal sealed class TaxBanditsTinMatcher(
             + $"?SubmissionId={Uri.EscapeDataString(submissionId)}&RecordId={Uri.EscapeDataString(recordId)}";
         var (outcome, body) = await GetAsync<ReplyRecord>("Status", path, ct);
 
-        if (outcome != TinLookupOutcome.Found)
-        {
-            return new(outcome);
-        }
+        return outcome != TinLookupOutcome.Found ? new(outcome) : ReadStatus(body, recordId);
+    }
 
-        return body?.RecordId == recordId
+    private static TinStatusResult ReadStatus(ReplyRecord? body, string recordId)
+        => body?.RecordId == recordId
             ? new(TinLookupOutcome.Found, TaxBanditsStatus.Map(body.Status))
             : new(TinLookupOutcome.Unavailable);
-    }
 
     public async Task<TinLookupResult> FindAsync(Guid requestId, DateOnly from, DateOnly to, CancellationToken ct)
     {

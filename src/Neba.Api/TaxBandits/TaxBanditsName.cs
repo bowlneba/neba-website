@@ -54,10 +54,23 @@ internal static class TaxBanditsName
         foreach (var c in value.Normalize(NormalizationForm.FormD))
         {
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark || Dropped.Contains(c, StringComparison.Ordinal)) continue;
-            if (Letters.TryGetValue(c, out var replacement)) result.Append(replacement);
-            else if (char.IsAsciiLetter(c) || c is '-' or '&') result.Append(c);
-            else if (char.IsWhiteSpace(c)) result.Append(' ');
-            else { cleaned = string.Empty; return false; }
+            if (Letters.TryGetValue(c, out var replacement))
+            {
+                result.Append(replacement);
+            }
+            else if (char.IsAsciiLetter(c) || c is '-' or '&')
+            {
+                result.Append(c);
+            }
+            else if (char.IsWhiteSpace(c))
+            {
+                result.Append(' ');
+            }
+            else
+            {
+                cleaned = string.Empty;
+                return false;
+            }
         }
 
         cleaned = string.Join(' ', result.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
