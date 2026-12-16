@@ -124,7 +124,7 @@ Where the UI code is one file for several commits (the page, its tests, the e2e 
 - [x] 16. File prepared returns
 - [x] 17. Add the 1099 Filing page, read-only
 - [x] 18. Prepare returns from the page
-- [ ] 19. Check, discard and file drafts from the page
+- [x] 19. Check, discard and file drafts from the page
 - [ ] 20. Follow sent returns on the page and Home
 - [ ] 21. Return to Filing from the tax record
 - [ ] 22. Order a mailed copy
@@ -18263,7 +18263,7 @@ Consent, mailed copies, the earnings check and marking corrected come last (comm
 
 17. **Add the 1099 Filing page, read-only.** Module, catalog, portal configuration, page, deadlines, stages with arrow keys and their Jest test, blocked and left-out lists, display text, the e2e mock and fixtures. No action buttons yet. Why: review can be checked before anything can be sent. **As built:** the ready list is here without reason boxes or its button; the drafts and sent panels show only their empty messages; no polling, progress or `ReasonChange`. These `TaxFilingPageTests` wait: the Prepare-blocked and not-ready tests (commit 18), out-of-date File (19), rejected shown once, view-only, Discard reason and actions by row (20, 22, 26). `TaxFilingHost` gains its filing, code-prompt and toast parts in 18. `ManagementPortal.spec.ts` link lists gained "1099 Filing".
 18. **Prepare returns from the page.** `PrepareSection`, `FilingProgress`, recent-code gate, dirty guard. Why: matches commit 15. **As built:** `TaxFilingPageActionTests` covers Prepare only; 19, 22 and 26 add their actions back to it (the full theories are in the code section). The test helper `TaxFilingHost.Filing` is `FilingResult`, because `Filing` is also the test namespace. A spec that writes mock filing data must use `useMockLock`.
-19. **Check, discard and file drafts from the page.** `DraftsSection`, `FileConfirmModal`. Why: matches commits 14 and 16.
+19. **Check, discard and file drafts from the page.** `DraftsSection`, `FileConfirmModal`. Why: matches commits 14 and 16. **As built:** `TaxFiling.spec.ts` and the errors spec are in. Still to add to `TaxFiling.spec.ts`: filed rows after File (20), Home link (20), back link from the tax record (21), phone layout and the follow-up year flow (20, 22, 26).
 20. **Follow sent returns on the page and Home.** `FiledReturnsTable` without mail or corrected buttons, `TaxFilingWaitingWork`. Why: results and what needs attention.
 21. **Return to Filing from the tax record.** `BowlerTaxRecord` back link. Why: fixing a blocked bowler should lead back.
 

@@ -313,4 +313,27 @@ public sealed class TaxFilingPageTests : IDisposable
         // Assert
         cut.Find(".blockable-reason").TextContent.ShouldBe("2026 is not ready: 1 check fails.");
     }
+
+    [Fact(DisplayName = "An out-of-date draft should turn File off and say what changed")]
+    public void File_ShouldBeBlocked_WhenADraftIsOutOfDate()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(returns:
+        [
+            Return(TaxReturnStatusValues.Prepared) with
+            {
+                IsOutOfDate = true,
+                OutOfDateReasons = [StaleDraftReasonValues.Amount],
+                CurrentTotalAmount = 2_750m,
+            },
+        ]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        Body(cut).ShouldContain("Amount changed: now $2,750.00");
+        cut.Find(".blockable-reason").TextContent.ShouldBe("1 draft is out of date. Discard it and prepare again.");
+    }
 }

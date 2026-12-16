@@ -21,6 +21,7 @@ using Neba.Website.Server.Account.Session;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Management.TaxReporting.Filing;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Tests.TestSupport;
 
@@ -63,6 +64,7 @@ internal sealed class TaxFilingHost : IDisposable
         Ctx.Services.AddSingleton(CookieSync.Object);
         Ctx.Services.AddSingleton(new SessionTokenCache());
         Ctx.Services.AddScoped<SessionReplacement>();
+        Ctx.Services.AddSingleton<ToastService>();
         Ctx.Services.AddSingleton<TimeProvider>(Time);
         Ctx.Services.AddSingleton<HelpDocumentService>();
         Ctx.Services.AddSingleton(sp => new ApiExecutor(
@@ -89,6 +91,7 @@ internal sealed class TaxFilingHost : IDisposable
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2027, 1, 10, 15, 0, 0, TimeSpan.Zero));
     public ApiResponses Responses { get; } = new();
     public List<int> ReviewYears { get; } = [];
+    public ToastService Toasts => Ctx.Services.GetRequiredService<ToastService>();
     public NavigationManager Navigation => Ctx.Services.GetRequiredService<NavigationManager>();
 
     /// <summary>The review loads return <paramref name="reviews"/> in order, then repeat the last.</summary>

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
+using Neba.Api.Contracts.TaxReporting.FileTaxReturns;
 using Neba.Api.Contracts.TaxReporting.GetFilingReview;
 using Neba.Api.Contracts.TaxReporting.GetTaxFiling;
 using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
@@ -15,17 +16,20 @@ using Neba.Api.Contracts.TaxReporting.ListTaxYears;
 using Neba.Api.Contracts.TaxReporting.PrepareTaxReturns;
 using Neba.Website.Server.Account.TwoFactor;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Management.TaxReporting.Filing;
 
-/// <summary>Tax Reporting &gt; 1099 Filing: review and prepare a year's 1099-MISC returns.</summary>
+/// <summary>Tax Reporting &gt; 1099 Filing: review, prepare and file a year's 1099-MISC returns.</summary>
 public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 {
     private const string ApiName = "TaxReporting";
     private const string Form = TaxFormValues.Misc1099;
     private const string ReadinessPanelId = "filing-readiness";
     private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(3);
+
+    private sealed record Confirmation(string Title, string Message, string Label, string ButtonClass, Func<Task> Run);
 
     private CancellationTokenSource? _yearsWork;
     private CancellationTokenSource? _readinessWork;
@@ -66,6 +70,8 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 
     private bool _isBusy;
     private string? _notice;
+    private Confirmation? _confirm;
+    private bool _isFileConfirmOpen;
     private string _activity = "This action";
     private string _verb = "continue";
     private RecentCodeGate? _gate;
@@ -75,6 +81,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private TimeProvider TimeProvider { get; set; } = default!;
     [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
@@ -141,6 +148,22 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             ?? (_review is { IsPrepareOpen: false } ? "Preparing opens January 1." : null)
             ?? RunningReason
             ?? (_review is { Candidates.Count: 0 } ? "There is no one to prepare." : null);
+
+    private string? FileBlockedReason
+    {
+        get
+        {
+            var stale = OutOfDateCount;
+
+            if (stale > 0)
+            {
+                return TaxFilingDisplay.Drafts(stale) + (stale == 1 ? " is" : " are")
+                    + " out of date. Discard " + (stale == 1 ? "it" : "them") + " and prepare again.";
+            }
+
+            return NotReadyReason ?? RunningReason ?? (PreparedCount == 0 ? "There are no drafts to send." : null);
+        }
+    }
 
     /// <inheritdoc />
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks",
@@ -436,6 +459,68 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             });
     }
 
+    private Task FileAsync()
+    {
+        _isFileConfirmOpen = false;
+
+        if (_year is not { } year || FileBlockedReason is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var count = PreparedCount;
+        var request = new FileTaxReturnsRequest
+        {
+            Year = year,
+            Form = Form,
+            Transmission = new() { ExpectedCount = count },
+        };
+
+        return ActAsync(
+            "Filing", "file",
+            token => Executor.ExecuteAsync(
+                ApiName, "FileTaxReturns", ct => TaxReportingApi.FileTaxReturnsAsync(year, Form, request, ct), token),
+            response => Watch(response.FilingId, TaxFilingKindValues.File, count));
+    }
+
+    private void AskDiscard(FilingReturnResponse row)
+        => _confirm = new(
+            "Discard this draft?", "It is removed from TaxBandits. The bowler can be prepared again.",
+            "Discard draft", "neba-btn-danger",
+            () => ActAsync(
+                "Discarding a draft", "discard",
+                token => Executor.ExecuteAsync(
+                    ApiName, "DiscardTaxReturn", ct => TaxReportingApi.DiscardTaxReturnAsync(row.ReturnId, ct), token),
+                _ => Toasts.Show("Discarded", "The draft was discarded.", NotifySeverity.Success)));
+
+    private void AskDiscardAll()
+    {
+        if (_year is not { } year)
+        {
+            return;
+        }
+
+        _confirm = new(
+            "Discard all " + TaxFilingDisplay.Drafts(PreparedCount) + "?",
+            "They are removed from TaxBandits. Nothing has been sent.",
+            "Discard all drafts", "neba-btn-danger",
+            () => ActAsync(
+                "Discarding drafts", "discard",
+                token => Executor.ExecuteAsync(
+                    ApiName, "DiscardTaxReturnDrafts",
+                    ct => TaxReportingApi.DiscardTaxReturnDraftsAsync(year, Form, ct), token),
+                _ => Toasts.Show("Discarded", "The drafts were discarded.", NotifySeverity.Success)));
+    }
+
+    private Task ConfirmAsync()
+    {
+        var confirm = _confirm;
+
+        // Closed first, so the code prompt is not under it.
+        _confirm = null;
+        return confirm?.Run() ?? Task.CompletedTask;
+    }
+
     // The API decides whether the last two-factor code is recent enough; the gate asks only when it refuses.
     private async Task ActAsync<T>(
         string activity, string verb, Func<CancellationToken, Task<ErrorOr<T>>> send, Action<T> onDone)
@@ -517,6 +602,8 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         _watching = null;
         _summary = null;
         _notice = null;
+        _confirm = null;
+        _isFileConfirmOpen = false;
         _isBusy = false;
         _readiness = null;
         _readinessState = EarningsLoadState.Loading;

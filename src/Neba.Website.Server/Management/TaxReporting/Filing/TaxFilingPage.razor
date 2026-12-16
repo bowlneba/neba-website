@@ -125,6 +125,13 @@
                             {
                                 <section class="mgmt-sheet mgmt-state"><p>There are no drafts. Prepare returns first.</p></section>
                             }
+                            else
+                            {
+                                <DraftsSection Year="@year" Rows="@_drafts" CanAct="@_canFile" IsRunning="@IsRunning"
+                                               FileBlockedReason="@FileBlockedReason" FileCount="@PreparedCount"
+                                               OnDiscard="AskDiscard" OnDiscardAll="AskDiscardAll"
+                                               OnFile="@(() => _isFileConfirmOpen = true)" />
+                            }
                             break;
 
                         default:
@@ -139,6 +146,14 @@
         }
     }
 </div>
+
+<FileConfirmModal IsOpen="@_isFileConfirmOpen" Count="@PreparedCount" Year="@(_year ?? 0)"
+                  OnConfirm="FileAsync" OnCancel="@(() => _isFileConfirmOpen = false)" />
+
+<ConfirmActionModal IsOpen="@(_confirm is not null)" Title="@(_confirm?.Title ?? string.Empty)"
+                    Message="@(_confirm?.Message ?? string.Empty)" ConfirmLabel="@(_confirm?.Label ?? "Confirm")"
+                    BusyLabel="Working..." ConfirmButtonClass="@(_confirm?.ButtonClass ?? "neba-btn-primary")"
+                    OnConfirm="ConfirmAsync" OnCancel="@(() => _confirm = null)" />
 
 <RecentCodeGate @ref="_gate" Activity="@_activity" Verb="@_verb" />
 

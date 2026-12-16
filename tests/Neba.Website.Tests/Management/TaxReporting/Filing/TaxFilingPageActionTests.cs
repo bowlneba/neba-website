@@ -4,7 +4,10 @@ using Bunit;
 
 using Microsoft.AspNetCore.Components;
 
+
 using Neba.Api.Contracts.TaxReporting;
+using Neba.Api.Contracts.TaxReporting.FileTaxReturns;
+using Neba.Api.Contracts.TaxReporting.GetFilingReview;
 using Neba.Api.Contracts.TaxReporting.PrepareTaxReturns;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.TaxReporting;
@@ -23,10 +26,23 @@ namespace Neba.Website.Tests.Management.TaxReporting.Filing;
 [Component("Website.Management.TaxFiling")]
 public sealed class TaxFilingPageActionTests : IDisposable
 {
+    private const string DraftId = "01JSTR00000000000000000001";
+    private const string FiledId = "01JSTR00000000000000000002";
+
     private readonly TaxFilingHost _host = new();
     private readonly List<object?> _sent = [];
 
     public void Dispose() => _host.Dispose();
+
+    // Something for every action.
+    private static FilingReviewResponse Everything()
+        => Review(
+            candidates: [Candidate()],
+            returns:
+            [
+                Return(TaxReturnStatusValues.Prepared, Lee, "Drew, Dana", DraftId),
+                Return(TaxReturnStatusValues.Filed, Sam, "Fay, Finn", FiledId),
+            ]);
 
     private async Task<IApiResponse<T>> AnswerAsync<T>(HttpStatusCode status, T ok)
         where T : class
@@ -35,6 +51,14 @@ public sealed class TaxFilingPageActionTests : IDisposable
             HttpStatusCode.OK => _host.Responses.Ok(ok),
             HttpStatusCode.Forbidden => await RecentCodeRefusalAsync<T>(),
             _ => await _host.Responses.ProblemAsync<T>(status, "The number of drafts has changed."),
+        };
+
+    private async Task<IApiResponse> AnswerAsync(HttpStatusCode status)
+        => status switch
+        {
+            HttpStatusCode.OK => _host.Responses.Accepted(),
+            HttpStatusCode.Forbidden => await RecentCodeRefusalAsync<object>(),
+            _ => await _host.Responses.ProblemWriteAsync(status, "The number of drafts has changed."),
         };
 
     // Each call takes the next status, then repeats the last, and records what was sent.
@@ -51,6 +75,69 @@ public sealed class TaxFilingPageActionTests : IDisposable
             .Returns((int _, string _, PrepareTaxReturnsRequest request, CancellationToken _) => AnswerAsync(
                 Next(request),
                 PrepareTaxReturnsResponseFactory.Create() with { FilingId = FilingId, ReturnCount = 1 }));
+    }
+
+    private HttpStatusCode Next(Queue<HttpStatusCode> queue, object? sent)
+    {
+        _sent.Add(sent);
+        return queue.Count > 1 ? queue.Dequeue() : queue.Peek();
+    }
+
+    // Each call takes the next status, then repeats the last, and records what was sent.
+    private void SetupAction(string action, params HttpStatusCode[] statuses)
+    {
+        var queue = new Queue<HttpStatusCode>(statuses);
+        var api = _host.Api;
+        switch (action)
+        {
+            case "file":
+                api.Setup(x => x.FileTaxReturnsAsync(Year, TaxFormValues.Misc1099, It.IsAny<FileTaxReturnsRequest>(), It.IsAny<CancellationToken>()))
+                    .Returns((int _, string _, FileTaxReturnsRequest request, CancellationToken _) => AnswerAsync(
+                        Next(queue, request), FileTaxReturnsResponseFactory.Create() with { FilingId = FilingId }));
+                break;
+            case "discard":
+                api.Setup(x => x.DiscardTaxReturnAsync(DraftId, It.IsAny<CancellationToken>()))
+                    .Returns((string id, CancellationToken _) => AnswerAsync(Next(queue, id)));
+                break;
+            default:
+                api.Setup(x => x.DiscardTaxReturnDraftsAsync(Year, TaxFormValues.Misc1099, It.IsAny<CancellationToken>()))
+                    .Returns((int _, string _, CancellationToken _) => AnswerAsync(Next(queue, "all")));
+                break;
+        }
+    }
+
+    private static Task ConfirmAsync(IRenderedComponent<TaxFilingPage> cut)
+        => cut.Find("button.confirm-action-modal-confirm").ClickAsync(new());
+
+    private static Task ClickLabelAsync(IRenderedComponent<TaxFilingPage> cut, string label)
+        => cut.Find($"button[aria-label='{label}']").ClickAsync(new());
+
+    private static Task TypeCountAsync(IRenderedComponent<TaxFilingPage> cut, string text)
+        => cut.Find(".file-count input").InputAsync(new ChangeEventArgs { Value = text });
+
+    // Returns the click that sends, not awaited, so a code prompt can be answered while it waits.
+    private static async Task<Task> StartAsync(IRenderedComponent<TaxFilingPage> cut, string action)
+    {
+        await cut.Find("#filing-tab-" + action switch { "prepare" => 1, _ => 2 })
+            .ClickAsync(new());
+
+        switch (action)
+        {
+            case "prepare":
+                return ClickAsync(cut, "Prepare 1 return");
+            case "file":
+                await ClickAsync(cut, "File 1 return");
+                await TypeCountAsync(cut, "1");
+                break;
+            case "discard":
+                await ClickLabelAsync(cut, "Discard the draft for Drew, Dana");
+                break;
+            default:
+                await ClickAsync(cut, "Discard all drafts");
+                break;
+        }
+
+        return ConfirmAsync(cut);
     }
 
     private static Task ReasonAsync(IRenderedComponent<TaxFilingPage> cut, string name, string text)
@@ -172,5 +259,149 @@ public sealed class TaxFilingPageActionTests : IDisposable
         cut.Find(".tf [role=alert]").TextContent.ShouldContain("The number of drafts has changed.");
         cut.Find("table input.reason").GetAttribute("value").ShouldBe("Confirmed by phone.");
         _host.ReviewYears.Count.ShouldBe(2);
+    }
+
+    [Theory(DisplayName = "A refusal for an old code should ask for one, then run a draft action again")]
+    [InlineData("file", TestDisplayName = "File")]
+    [InlineData("discard", TestDisplayName = "Discard one")]
+    [InlineData("discardAll", TestDisplayName = "Discard all")]
+    public async Task DraftAction_ShouldRunAgain_WhenCodeIsAccepted(string action)
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        _host.SetupCodePrompt();
+        SetupAction(action, HttpStatusCode.Forbidden, HttpStatusCode.OK);
+        _host.SetupFilings(_host.Responses.Ok(
+            FilingResult(TaxFilingKindValues.File, TaxFilingStateValues.Running, TaxReturnStatusValues.Filing)));
+        var cut = _host.Render();
+
+        // Act
+        var sending = await StartAsync(cut, action);
+        var gate = cut.FindComponent<RecentCodeGate>();
+        await gate.WaitForAssertionAsync(() => gate.Find("#two-factor-code"));
+        await gate.Find("#two-factor-code").InputAsync(new() { Value = "123456" });
+        await gate.Find("form").SubmitAsync();
+        await sending;
+
+        // Assert
+        _sent.Count.ShouldBe(2);
+        _sent[1].ShouldBeSameAs(_sent[0]);
+        _host.ReviewYears.Count.ShouldBe(2);
+    }
+
+    [Theory(DisplayName = "Another refusal should say whether it may have gone through")]
+    [InlineData(HttpStatusCode.NotFound, "That return is no longer there.", TestDisplayName = "Not found")]
+    [InlineData(HttpStatusCode.InternalServerError, "It may or may not have gone through.", TestDisplayName = "Server error")]
+    [InlineData(HttpStatusCode.TooManyRequests, "Too many tries.", TestDisplayName = "Rate limited")]
+    public async Task Discard_ShouldExplainFailure(HttpStatusCode status, string expected)
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        SetupAction("discard", status);
+        var cut = _host.Render();
+
+        // Act
+        await await StartAsync(cut, "discard");
+
+        // Assert
+        cut.Find(".tf [role=alert]").TextContent.ShouldContain(expected);
+        _host.ReviewYears.Count.ShouldBe(2);
+    }
+
+    [Fact(DisplayName = "A permission refusal should say so and not reload")]
+    public async Task Discard_ShouldSayNoPermission_WhenRefused()
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        _host.Api.Setup(x => x.DiscardTaxReturnAsync(DraftId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_host.Responses.FailedWrite(HttpStatusCode.Forbidden));
+        var cut = _host.Render();
+
+        // Act
+        await await StartAsync(cut, "discard");
+
+        // Assert
+        cut.Find(".tf [role=alert]").TextContent.ShouldContain("You do not have permission to do this.");
+        _host.ReviewYears.Count.ShouldBe(1);
+    }
+
+    [Theory(DisplayName = "A done action should toast what happened")]
+    [InlineData("discard", "The draft was discarded.", TestDisplayName = "Discard one")]
+    [InlineData("discardAll", "The drafts were discarded.", TestDisplayName = "Discard all")]
+    public async Task Action_ShouldToast_WhenDone(string action, string message)
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        SetupAction(action, HttpStatusCode.OK);
+        var cut = _host.Render();
+
+        // Act
+        await await StartAsync(cut, action);
+
+        // Assert
+        _host.Toasts.Current.ShouldNotBeNull().Message.ShouldBe(message);
+    }
+
+    [Fact(DisplayName = "A discard should send nothing when cancelled")]
+    public async Task Confirmation_ShouldSendNothing_WhenCancelled()
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        var cut = _host.Render();
+        await cut.Find("#filing-tab-2").ClickAsync(new());
+        await ClickLabelAsync(cut, "Discard the draft for Drew, Dana");
+
+        // Act
+        await cut.Find("button.confirm-action-modal-cancel").ClickAsync(new());
+
+        // Assert
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
+        _host.ReviewYears.Count.ShouldBe(1);
+    }
+
+    [Theory(DisplayName = "File should stay off until the typed number is the draft count")]
+    [InlineData("", false, TestDisplayName = "Empty")]
+    [InlineData("1", false, TestDisplayName = "Too few")]
+    [InlineData("3", false, TestDisplayName = "Too many")]
+    [InlineData("two", false, TestDisplayName = "Words")]
+    [InlineData(" 2 ", true, TestDisplayName = "Right, with spaces")]
+    public async Task File_ShouldNeedTheCount(string typed, bool enabled)
+    {
+        // Arrange
+        _host.SetupReviews(Review(returns:
+        [
+            Return(TaxReturnStatusValues.Prepared),
+            Return(TaxReturnStatusValues.Prepared, Lee, "Lane, Lee", FiledId),
+        ]));
+        var cut = _host.Render();
+        await ClickAsync(cut, "File 2 returns");
+
+        // Act
+        await TypeCountAsync(cut, typed);
+
+        // Assert
+        cut.Find("button.confirm-action-modal-confirm").HasAttribute("disabled").ShouldBe(!enabled);
+    }
+
+    [Fact(DisplayName = "File should send the typed count, and reopening should start empty")]
+    public async Task File_ShouldSendExpectedCount()
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        SetupAction("file", HttpStatusCode.OK);
+        var cut = _host.Render();
+        await ClickAsync(cut, "File 1 return");
+        await TypeCountAsync(cut, "1");
+        await cut.Find("button.confirm-action-modal-cancel").ClickAsync(new());
+        await ClickAsync(cut, "File 1 return");
+        var reopened = cut.Find(".file-count input").GetAttribute("value");
+        await TypeCountAsync(cut, "1");
+
+        // Act
+        await ConfirmAsync(cut);
+
+        // Assert
+        reopened.ShouldBeNullOrEmpty();
+        _sent.ShouldHaveSingleItem().ShouldBeOfType<FileTaxReturnsRequest>().Transmission.ExpectedCount.ShouldBe(1);
     }
 }

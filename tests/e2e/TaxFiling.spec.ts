@@ -1,0 +1,123 @@
+import { test, expect, type Page } from '@playwright/test';
+import { gotoInteractive } from './blazor';
+import {
+  enterCode, filingPage, panel, resetFiling, rowOf, signInToFile, stage,
+} from './fixtures/tax-filing';
+import {
+  MOCK_FILING_BLOCKED, MOCK_FILING_CLEAN, MOCK_FILING_EMPTY_YEAR, MOCK_FILING_FOLLOW_UP_YEAR, MOCK_FILING_LEFT_OUT,
+  MOCK_FILING_NEEDS_REASON, MOCK_FILING_STALE, MOCK_FILING_YEAR,
+} from './mock-api/mock-api-server';
+import { useMockLock } from './mock-lock';
+
+const MOCK_API = 'http://localhost:5151';
+
+// These tests change the mock's filing years and Home counts.
+useMockLock('tax-filing');
+
+async function open(page: Page, year: number, permissions = 'Tax.ViewReadiness,Tax.File'): Promise<void> {
+  await page.request.post(`/__test/login?permissions=${permissions}`);
+  await gotoInteractive(page, filingPage(year));
+}
+
+const reason = (page: Page) =>
+  page.getByLabel(`Reason for filing ${MOCK_FILING_NEEDS_REASON} without a verified address`).filter({ visible: true });
+const prompt = (page: Page) => page.locator('.neba-modal-backdrop').filter({ hasText: 'Discard unsaved changes?' });
+
+test.describe('1099 Filing', () => {
+  test('review, prepare, file, then the returns show as filed', async ({ page }, info) => {
+    await resetFiling(page, info, MOCK_FILING_YEAR);
+    await signInToFile(page, info, filingPage(MOCK_FILING_YEAR));
+    await expect(stage(page, 'Prepare')).toHaveAttribute('aria-selected', 'true');
+    await expect(rowOf(page, MOCK_FILING_BLOCKED)).toContainText('SSN is not verified');
+    await page.getByText('1 bowler is left out').click();
+    await expect(page.getByRole('listitem').filter({ hasText: MOCK_FILING_LEFT_OUT })).toContainText('Deceased');
+
+    await reason(page).fill('Confirmed by phone.');
+    await page.getByRole('button', { name: 'Prepare 2 returns' }).click();
+    await enterCode(page);
+
+    await expect(page.getByRole('status').filter({ hasText: '2 prepared.' })).toBeVisible({ timeout: 15_000 });
+    await expect(stage(page, 'Check and file')).toHaveAttribute('aria-selected', 'true');
+    await expect(rowOf(page, MOCK_FILING_CLEAN)).toContainText('Prepared');
+
+    await page.getByRole('button', { name: 'File 2 returns' }).click();
+    const dialog = page.getByRole('dialog');
+    const confirm = dialog.getByRole('button', { name: 'File 2 returns' });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole('textbox').fill('2');
+    await confirm.click();
+
+    // The code is recent now, so File asks for none.
+    await expect(page.getByRole('status').filter({ hasText: '2 filed.' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(stage(page, 'Follow up')).toContainText('2 sent');
+  });
+
+  test('a typed reason survives a stage switch and a new tab, and leaving asks first', async ({ page }) => {
+    await page.request.post(`${MOCK_API}/__mock/tax-filing/reset?year=${MOCK_FILING_YEAR}`);
+    await open(page, MOCK_FILING_YEAR);
+    await reason(page).fill('Keep me');
+
+    await stage(page, 'Follow up').click();
+    await stage(page, 'Prepare').click();
+    await expect(reason(page)).toHaveValue('Keep me');
+
+    const popup = page.waitForEvent('popup');
+    await panel(page).getByRole('link', { name: /^Tax record for/ }).first().click();
+    await (await popup).close();
+    await expect(prompt(page)).toHaveCount(0);
+
+    await panel(page).getByRole('link', { name: MOCK_FILING_CLEAN, exact: true }).click();
+    await expect(prompt(page)).toBeVisible();
+    await page.locator('.confirm-action-modal-cancel').click();
+    await expect(reason(page)).toHaveValue('Keep me');
+
+    await panel(page).getByRole('link', { name: MOCK_FILING_CLEAN, exact: true }).click();
+    await page.locator('.confirm-action-modal-confirm').click();
+    await expect(page).toHaveURL(/\/tax-record\/.*from=filing/);
+  });
+
+  test('a viewer sees the returns and no actions', async ({ page }) => {
+    await page.request.post(`${MOCK_API}/__mock/tax-filing/reset?year=${MOCK_FILING_FOLLOW_UP_YEAR}`);
+    await open(page, MOCK_FILING_FOLLOW_UP_YEAR, 'Tax.ViewReadiness');
+
+    await expect(rowOf(page, MOCK_FILING_STALE)).toContainText('Out of date');
+    await expect(panel(page).getByRole('button', { name: /File|Discard/ })).toHaveCount(0);
+  });
+
+  test('a year with nobody to file says so', async ({ page }) => {
+    await open(page, MOCK_FILING_EMPTY_YEAR);
+
+    await expect(page.getByRole('heading', { name: `Nobody needs a 1099 for ${MOCK_FILING_EMPTY_YEAR}` })).toBeVisible();
+  });
+});
+
+test.describe('1099 Filing from the portal', () => {
+  test.use({ viewport: { width: 1200, height: 800 } });
+
+  test('the sidebar opens Filing under Tax Reporting', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=Tax.ViewReadiness');
+    await gotoInteractive(page, '/management');
+    const menu = page.getByRole('navigation', { name: 'Management' });
+
+    await expect(menu.getByRole('link')).toHaveText([/Home/, /Earnings/, /1099 Filing/]);
+    await menu.getByRole('link', { name: '1099 Filing' }).click();
+
+    await expect(page.getByRole('heading', { name: '1099 Filing', level: 1 })).toBeVisible();
+  });
+});
+
+test.describe('1099 Filing with the keyboard', () => {
+  test('arrow keys should move between the stages and select them', async ({ page }, info) => {
+    await resetFiling(page, info, MOCK_FILING_YEAR);
+    await signInToFile(page, info, filingPage(MOCK_FILING_YEAR));
+    await stage(page, 'Prepare').click();
+
+    await page.keyboard.press('ArrowRight');
+
+    await expect(stage(page, 'Check and file')).toBeFocused();
+    await expect(stage(page, 'Check and file')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('End');
+    await expect(stage(page, 'Follow up')).toHaveAttribute('aria-selected', 'true');
+  });
+});
