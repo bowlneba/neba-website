@@ -1,4 +1,5 @@
 using Neba.Api.BackgroundJobs;
+using Neba.Api.Features.TaxReporting.CheckFiledEarnings;
 using Neba.Api.Features.TaxReporting.OrderRequiredMail;
 using Neba.Api.Features.TaxReporting.PollConsent;
 
@@ -42,6 +43,8 @@ internal static class TaxReportingFeatureConfiguration
             scheduler.AddOrUpdateRecurring(PollConsentJob.RecurringJobId, new PollConsentJob(), PollConsentJob.Cron);
             scheduler.AddOrUpdateRecurring(
                 OrderRequiredMailJob.RecurringJobId, new OrderRequiredMailJob(), OrderRequiredMailJob.Cron);
+            scheduler.AddOrUpdateRecurring(
+                CheckFiledEarningsJob.RecurringJobId, new CheckFiledEarningsJob(), CheckFiledEarningsJob.Cron);
         }
     }
 }

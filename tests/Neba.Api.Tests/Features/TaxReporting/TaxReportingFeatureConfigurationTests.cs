@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.CheckFiledEarnings;
 using Neba.Api.Features.TaxReporting.OrderRequiredMail;
 using Neba.Api.Features.TaxReporting.PollConsent;
 using Neba.TestFactory.Attributes;
@@ -64,6 +65,9 @@ public sealed class TaxReportingFeatureConfigurationTests
             .Verifiable();
         scheduler
             .Setup(s => s.AddOrUpdateRecurring("tax-required-mail", It.IsAny<OrderRequiredMailJob>(), "0 14 * * *"))
+            .Verifiable();
+        scheduler
+            .Setup(s => s.AddOrUpdateRecurring("tax-filed-earnings", It.IsAny<CheckFiledEarningsJob>(), "0 9 * * *"))
             .Verifiable();
         var builder = WebApplication.CreateSlimBuilder();
         builder.Services.AddSingleton(scheduler.Object);
