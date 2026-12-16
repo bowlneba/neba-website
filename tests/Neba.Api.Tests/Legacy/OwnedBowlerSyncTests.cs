@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
+using Hangfire.Common;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -148,6 +150,30 @@ public sealed class OwnedBowlerSyncTests(AppDbContextFixture fixture, LegacySqlS
         text.ShouldContain("lastName");
         SsnLeakAssertions.ShouldHoldNone(alert,
             [.. SsnLeakAssertions.SecretsFor(SsnFactory.ValidSsn), "David", "Dave", "Smith-Jones", "Smyth"]);
+    }
+
+    [Fact(DisplayName = "An alert that fails to post should not hold back the SSN sync")]
+    public async Task Sync_ShouldQueueSsnSync_WhenAlertFails()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(websiteOwned: true);
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        notifier.Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("made-up"));
+        List<Job> queued = [];
+        await using var db = fixture.CreateDbContext();
+        var job = new UpdateBowlerSyncJob(
+            db, _legacy.Connection, LegacyJobClientMocks.Accepting(queued).Object,
+            _services.GetRequiredService<IFusionCache>(), notifier.Object, NullLogger<UpdateBowlerSyncJob>.Instance,
+            TinTestServices.Profiles(db), TinTestServices.Alerts(db, notifier.Object), TimeProvider.System);
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => job.SyncAsync(LegacyId, ct));
+
+        // Assert
+        exception.ShouldBeOfType<HttpRequestException>();
+        queued.ShouldHaveSingleItem().Type.ShouldBe(typeof(BowlerSsnSyncJob));
     }
 
     [Fact(DisplayName = "The weekly sync should copy nothing else from an owned row outside the window")]

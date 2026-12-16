@@ -278,11 +278,12 @@ internal sealed class UpdateBowlerSyncJob(
         // Cleared even when nothing changed: a retry after a save that never reached this line finds nothing to change.
         await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
 
-        // Sends what is owed, including anything an earlier failed run left.
-        await differenceAlerts.SendOwedAsync(ct);
-
         // Queued even when nothing changed: the Software save may have changed only the SSN.
         QueueSsnSync(legacyBowlerId);
+
+        // Sends what is owed, including anything an earlier failed run left. Last, so a failed post holds back
+        // nothing else.
+        await differenceAlerts.SendOwedAsync(ct);
     }
 
     private void QueueSsnSync(int legacyBowlerId)
