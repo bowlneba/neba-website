@@ -109,6 +109,10 @@ Mutation testing (Stryker) is **not currently in the CI pipeline** — removed M
 
 Detailed write-ups live in `docs/learnings/`. Read the matching file before working in that area. The one-line rules below always apply.
 
+### Releases
+
+- A release with a `docs/go-live/vX.Y.Z.md` checklist: review all of it in the PR from `release/vX.Y.Z` to `main`, and add each PR's deploy steps to it.
+
 ### API route conventions
 
 - **No `/api` prefix** — the API is served from `api.bowlneba.com`, so routes start directly with the resource (e.g. `/documents/{DocumentName}`, not `/api/documents/{DocumentName}`)
