@@ -449,7 +449,7 @@ internal sealed class TaxBanditsReturnFiler(
         }
 
         var exchange = await ExchangeAsync(
-            "Tokenize", HttpMethod.Post, new Uri(hosts.FilingApi, "Utility/TINTokenization"), body, ct);
+            "Tokenize", HttpMethod.Post, new Uri(hosts.FilingApi, "utility/tintokenization"), body, ct);
 
         if (exchange.Outcome != FilerCallOutcome.Completed
             && !(exchange.Outcome == FilerCallOutcome.Refused && exchange.Records.Count > 0))

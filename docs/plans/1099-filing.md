@@ -27,7 +27,7 @@ In headings, `TR/` is `src/Neba.Api/Features/TaxReporting/`, `T/` is `tests/Neba
 - Response factories in the UI tests are assumed to be `<ResponseType>Factory.Create()`; the contract and DTO factories are named, not written.
 - Vendor shapes never seen: accepted, rejected, `CONSENTED`, 402, 429, postal status after an order, where a 207 transmit puts errors. See "Adapter notes". The tests for these pin a guess; the sandbox run is where they are proved.
 - Commit 8 is the first proof of the EF mapping ("Database notes"). Commit 10 is the first proof of the adapter.
-- TIN tokenization is built and switched off (`TaxBandits:TinPublicKey` blank). The sandbox endpoint returns 404.
+- TIN tokenization is built and switched off (`TaxBandits:TinPublicKey` blank). The endpoint works with a lowercase path (see the sandbox findings).
 
 ### For each commit
 
@@ -328,11 +328,11 @@ Tried with made-up names and SSNs against `https://testapi.taxbandits.com/v2.0.0
 
 ### TIN tokenization
 
-- `POST Utility/TINTokenization` returns 404 on 2.0.0, 1.7.3 and with no version, with a valid token and a body built from the sandbox public key (AES-256-GCM, tag appended, key wrapped RSA-OAEP SHA-256). Probably not enabled for the account. Ask TaxBandits.
+- `POST utility/tintokenization` (2.0.0) returns 200 and a `TKN_` token (2026-12-17; made-up SSN, sandbox public key, nine digits with no dashes). **The path is case-sensitive:** `Utility/TINTokenization` returns 404, which is what the 2026-12-16 attempts sent. A 1099-MISC create through `TaxBanditsReturnFiler` took the token (2026-12-17). `form1099misc/get` then shows the token, not the SSN, but the sandbox console shows the recipient's SSN with the last four digits that were sent (checked by the product owner, 2026-12-17).
 
 ### Not verified
 
-- A tokenized TIN in a create call; token expiry.
+- Token expiry.
 - Insufficient credit (402) could not be forced. `FormUtility/GetBalance` path returned 404.
 - How `CONSENTED`, an IRS rejection and an acceptance look.
 - The last time a mailed copy can be ordered after transmission.

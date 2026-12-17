@@ -110,7 +110,7 @@ internal sealed class TaxBanditsServer : IDisposable
         => Reply(Filing("form1099/list").UsingPost(), status, body);
 
     public TaxBanditsServer Tokenize(int status, string body = "")
-        => Reply(Filing("Utility/TINTokenization").UsingPost(), status, body);
+        => Reply(Filing("utility/tintokenization").UsingPost(), status, body);
 
     public TaxBanditsServer Consent(int status, string body = "")
         => Reply(Request.Create().WithPath($"{ApiPath}OnlineAccess/Status").UsingPost(), status, body);
