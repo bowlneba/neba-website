@@ -52,14 +52,12 @@ internal static partial class TaxBanditsFilingStatus
         };
 
     public static string Distribution(DeliveryMethod delivery)
-    {
-        if (delivery == DeliveryMethod.OnlineAccess)
+        => delivery switch
         {
-            return "ONLINE_ACCESS";
-        }
-
-        return delivery == DeliveryMethod.PostalOnly ? "POSTAL_ONLY" : "POSTAL_AND_ONLINE";
-    }
+            _ when delivery == DeliveryMethod.OnlineAccess => "ONLINE_ACCESS",
+            _ when delivery == DeliveryMethod.PostalOnly => "POSTAL_ONLY",
+            _ => "POSTAL_AND_ONLINE",
+        };
 
     // The only field names kept. A shape check would let a person's name through.
     private static readonly FrozenSet<string> Fields = new[]
