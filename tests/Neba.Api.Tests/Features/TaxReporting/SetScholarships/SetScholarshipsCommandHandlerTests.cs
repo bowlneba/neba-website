@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Neba.Api.Caching;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.TaxReporting;
@@ -154,5 +155,20 @@ public sealed class SetScholarshipsCommandHandlerTests(AppDbContextFixture fixtu
         // Assert
         result.FirstError.ShouldBe(TournamentResultErrors.NotFound);
         (await ReadMarkAsync(tournament.Id)).ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "A save should drop the season's cached stats")]
+    public async Task HandleAsync_ShouldEvictSeasonStats()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (bowler, tournament) = await SeedAsync(new DateOnly(2010, 3, 1));
+        await _cache.SetAsync("season-stats", 1, tags: [CacheDescriptors.Stats.SeasonTag(_season.Id)], token: ct);
+
+        // Act
+        await SetAsync(bowler.Id, tournament.Id, isScholarship: true);
+
+        // Assert
+        (await _cache.TryGetAsync<int>("season-stats", token: ct)).HasValue.ShouldBeFalse();
     }
 }

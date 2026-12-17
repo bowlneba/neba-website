@@ -85,4 +85,21 @@ public sealed class SetScholarshipsEndpointTests
         endpoint.ValidationFailures.ShouldHaveSingleItem()
             .ErrorMessage.ShouldBe(TournamentResultErrors.ScholarshipNotAllowed.Description);
     }
+
+    [Fact(DisplayName = "A tournament that is not found should get 404")]
+    public async Task HandleAsync_ShouldSendNotFound()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(It.IsAny<SetScholarshipsCommand>(), ct))
+            .ReturnsAsync((ErrorOr<Updated>)TournamentResultErrors.NotFound);
+        var endpoint = Factory.Create<SetScholarshipsEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(Request(), ct);
+
+        // Assert
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
+    }
 }

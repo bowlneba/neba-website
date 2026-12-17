@@ -4,5 +4,6 @@ namespace Neba.Api.Contracts.TaxReporting.SetScholarships;
 public sealed record SetScholarshipsInput
 {
     /// <summary>One entry per tournament that changes.</summary>
+    /// <example>[ { "tournamentId": "01JSTX1234567890ABCDEFGHIJ", "isScholarship": true } ]</example>
     public required IReadOnlyCollection<ScholarshipMarkInput> Marks { get; init; }
 }

@@ -52,7 +52,7 @@ internal sealed class SetScholarshipsEndpoint(Messaging.ICommandHandler<SetSchol
 
         if (result.IsError)
         {
-            await TinMatchingResultSender.SendAsync(
+            await TaxFilingResultSender.SendAsync(
                 result.Errors, error => AddError(error), Send.ErrorsAsync, Send.NotFoundAsync, ct);
             // Stryker disable once Statement
             return;

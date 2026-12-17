@@ -3,6 +3,7 @@ using FastEndpoints;
 using FluentValidation;
 
 using Neba.Api.Contracts.TaxReporting.SetScholarships;
+using Neba.Api.Features.Bowlers.Domain;
 
 namespace Neba.Api.Features.TaxReporting.SetScholarships;
 
@@ -23,15 +24,19 @@ internal sealed class SetScholarshipsRequestValidator
         When(r => r.Scholarships is not null, () =>
         {
             RuleFor(r => r.Scholarships.Marks)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty()
                 .WithErrorCode("SetScholarshipsRequest.MarksRequired")
                 .WithMessage("At least one change is required.")
-                .Must(marks => marks is null || marks.Select(mark => mark.TournamentId).Distinct(StringComparer.Ordinal).Count() == marks.Count)
+                .Must(marks => marks.All(mark => mark is not null))
+                .WithErrorCode("SetScholarshipsRequest.MarkRequired")
+                .WithMessage("A change cannot be empty.")
+                .Must(marks => marks.Select(mark => mark.TournamentId).Distinct(StringComparer.OrdinalIgnoreCase).Count() == marks.Count)
                 .WithErrorCode("SetScholarshipsRequest.TournamentRepeated")
                 .WithMessage("A tournament may appear only once.");
 
             RuleForEach(r => r.Scholarships.Marks)
-                .Must(mark => Ulid.TryParse(mark.TournamentId, out _))
+                .Must(mark => mark is null || BowlerIdFormat.IsUlid(mark.TournamentId))
                 .WithErrorCode("SetScholarshipsRequest.TournamentIdInvalid")
                 .WithMessage("Tournament ID must be a 26-character ULID.");
         });

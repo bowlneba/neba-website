@@ -56,7 +56,8 @@ internal sealed class SetScholarshipsCommandHandler(
         // The season's stats show how much of its prize money was scholarship.
         foreach (var seasonId in tournaments.Select(tournament => tournament.SeasonId).Distinct())
         {
-            await cache.RemoveByTagAsync(CacheDescriptors.Stats.SeasonTag(seasonId), token: cancellationToken);
+            // The marks are saved, so a cancelled request must not leave the old figures.
+            await cache.RemoveByTagAsync(CacheDescriptors.Stats.SeasonTag(seasonId), token: CancellationToken.None);
         }
 
         logger.LogScholarshipsSet(command.BowlerId, command.Year, command.Marks.Count);
