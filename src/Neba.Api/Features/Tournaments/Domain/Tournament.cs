@@ -740,7 +740,8 @@ public sealed class Tournament
     /// <see cref="Status"/> — this guard exists to enforce that ordering on the website side too, not
     /// to support results trickling in before finalization the way the Software's manual entry does.
     /// </remarks>
-    public ErrorOr<Success> AddResult(BowlerId bowlerId, int place, decimal prizeMoney, int points)
+    public ErrorOr<Success> AddResult(
+        BowlerId bowlerId, int place, decimal prizeMoney, int points, DateOnly? dateOfBirth = null)
     {
         if (Status == TournamentStatus.Scheduled || Status == TournamentStatus.Cancelled)
         {
@@ -758,6 +759,7 @@ public sealed class Tournament
             return result.Errors;
         }
 
+        result.Value.StartAsScholarshipIfMinor(dateOfBirth, EndDate);
         _results.Add(result.Value);
 
         return Result.Success;
@@ -767,18 +769,31 @@ public sealed class Tournament
     /// Records a bowler's result, or updates it in place when the bowler already has one. Used by the legacy
     /// sync, where a corrected place, prize or points value in the Software must overwrite the stored result.
     /// </summary>
-    public ErrorOr<Success> UpsertResult(BowlerId bowlerId, int place, decimal prizeMoney, int points)
+    public ErrorOr<Success> UpsertResult(
+        BowlerId bowlerId, int place, decimal prizeMoney, int points, DateOnly? dateOfBirth = null)
     {
         var existing = _results.FirstOrDefault(result => result.BowlerId == bowlerId);
 
         if (existing is null)
         {
-            return AddResult(bowlerId, place, prizeMoney, points);
+            return AddResult(bowlerId, place, prizeMoney, points, dateOfBirth);
         }
 
         return Status == TournamentStatus.Scheduled || Status == TournamentStatus.Cancelled
             ? TournamentErrors.TournamentNotFinalized
             : existing.Update(place, prizeMoney, points);
+    }
+
+    /// <summary>
+    /// Marks or clears a result's prize money as scholarship (SMART). The tax year is the year the tournament ends.
+    /// </summary>
+    public ErrorOr<Success> SetResultScholarship(BowlerId bowlerId, bool isScholarship, DateOnly? dateOfBirth)
+    {
+        var result = _results.FirstOrDefault(entry => entry.BowlerId == bowlerId);
+
+        return result is null
+            ? TournamentResultErrors.NotFound
+            : result.SetScholarship(isScholarship, dateOfBirth, EndDate.Year);
     }
 
     /// <summary>

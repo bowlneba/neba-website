@@ -13,7 +13,7 @@ namespace Neba.Api.Features.TaxReporting;
 
 /// <summary>
 /// Per-bowler earnings for a tax year, summed in SQL: tournament prize money plus Series payouts, each counted only
-/// when above zero. Read fresh on every request; never cached.
+/// when above zero. Scholarship prize money counts as zero, so its bowler stays listed and the mark can be undone. Read fresh on every request; never cached.
 /// </summary>
 internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile ssnOnFile)
 {
@@ -143,12 +143,12 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
     /// <summary>Null for an unknown bowler; empty lists for a known bowler with no earnings. Lists sorted by date.</summary>
     public async Task<BowlerYearlyEarnings?> ReadBowlerAsync(int year, BowlerId bowlerId, CancellationToken cancellationToken)
     {
-        var name = await appDbContext.Bowlers.AsNoTracking()
+        var found = await appDbContext.Bowlers.AsNoTracking()
             .Where(bowler => bowler.Id == bowlerId)
-            .Select(bowler => bowler.Name)
+            .Select(bowler => new { bowler.Name, bowler.DateOfBirth })
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (name is null)
+        if (found is null)
         {
             return null;
         }
@@ -170,9 +170,10 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         return new BowlerYearlyEarnings
         {
             BowlerId = bowlerId,
-            Name = name,
+            Name = found.Name,
+            CanTakeScholarship = TournamentResult.AllowsScholarship(found.DateOfBirth, year),
             Tournaments = [.. tournaments.Select(source => new TournamentEarningRow(
-                source.TournamentId, source.TournamentName, source.EndDate, source.Place, source.Amount))],
+                source.TournamentId, source.TournamentName, source.EndDate, source.Place, source.Amount, source.IsScholarship))],
             // PayoutSources keeps only dates inside the window, so none is null here.
             SeriesPayouts = [.. payouts.Select(source => new SeriesPayoutEarningRow(
                 source.SeriesId, source.SeriesName, source.PayoutDate!.Value, source.Position, source.Amount))],
@@ -228,7 +229,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
 
         // Each side sets the other's column to a constant, so no column mixes numeric(6,2) and numeric(7,2).
         var parts = TournamentSources(window)
-            .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.Amount, SeriesPayouts = 0m })
+            .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.IsScholarship ? 0m : source.Amount, SeriesPayouts = 0m })
             .Concat(PayoutSources(window)
                 .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = 0m, SeriesPayouts = source.Amount }));
 
@@ -296,6 +297,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                     EndDate = tournament.EndDate,
                     Place = result.Place,
                     Amount = result.PrizeMoney,
+                    IsScholarship = result.IsScholarship,
                 }));
     }
 
@@ -364,6 +366,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         public required DateOnly EndDate { get; init; }
         public required int Place { get; init; }
         public required decimal Amount { get; init; }
+        public required bool IsScholarship { get; init; }
     }
 
     private sealed record PayoutSource

@@ -352,6 +352,40 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         cutResult.Points.ShouldBe(50);
     }
 
+    [Fact(DisplayName = "SyncAsync should start a youth bowler's new result as scholarship and keep a later unmark")]
+    public async Task SyncAsync_ShouldMarkYouthResultOnce()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        var youth = BowlerFactory.Create(legacyId: 100, dateOfBirth: new DateOnly(2015, 1, 1));
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.Bowlers.Add(youth);
+            await db.SaveChangesAsync(ct);
+        }
+
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+
+        // Act
+        await CreateJob().SyncAsync(42, ct);
+        var first = (await ReloadTournamentAsync(42, ct)).Results.Single().IsScholarship;
+
+        await using (var db = fixture.CreateDbContext())
+        {
+            var stored = await db.Tournaments.Include(t => t.Results).SingleAsync(t => t.LegacyId == 42, ct);
+            stored.SetResultScholarship(youth.Id, false, youth.DateOfBirth);
+            await db.SaveChangesAsync(ct);
+        }
+
+        await CreateJob().SyncAsync(42, ct);
+
+        // Assert
+        first.ShouldBeTrue();
+        (await ReloadTournamentAsync(42, ct)).Results.Single().IsScholarship.ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "SyncAsync should evict the tournament, champions and Hall of Fame points cache tags after saving")]
     public async Task SyncAsync_ShouldEvictTournamentAndChampionsCacheTags_AfterSaving()
     {

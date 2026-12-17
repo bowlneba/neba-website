@@ -16,6 +16,7 @@ using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Contracts.TaxReporting.PrepareTaxReturns;
 using Neba.Api.Contracts.TaxReporting.ReturnToSoftware;
+using Neba.Api.Contracts.TaxReporting.SetScholarships;
 using Neba.Api.Contracts.TaxReporting.VerifyTinManually;
 
 using Refit;
@@ -51,6 +52,11 @@ public interface ITaxReportingApi
     [Get("/tax-years/{year}/earnings/{bowlerId}")]
     Task<IApiResponse<BowlerYearlyEarningsResponse>> GetBowlerYearlyEarningsAsync(
         int year, string bowlerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks or clears a bowler's prizes as scholarship money. Requires Tax.File.</summary>
+    [Put("/tax-years/{year}/earnings/{bowlerId}/scholarships")]
+    Task<IApiResponse> SetScholarshipsAsync(
+        int year, string bowlerId, SetScholarshipsRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Checks whether a year is ready to file.</summary>
     [Get("/tax-years/{year}/readiness")]

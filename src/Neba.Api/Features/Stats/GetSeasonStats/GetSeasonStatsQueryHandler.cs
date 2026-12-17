@@ -201,8 +201,16 @@ internal sealed class GetSeasonStatsQueryHandler(
         var seasonSummary = _seasonStatsCalculator.CalculateSeasonStatsSummary(
             bowlerStats, numberOfGames, numberOfTournaments, numberOfEntries);
 
+        var scholarshipPrizeMoney = await _tournaments
+            .Where(tournament => tournament.SeasonId == seasonId
+                && (tournament.Status == TournamentStatus.Completed || tournament.Status == TournamentStatus.Truncated))
+            .SelectMany(tournament => tournament.Results)
+            .Where(result => result.IsScholarship)
+            .SumAsync(result => result.PrizeMoney, cancellationToken);
+
         return new SeasonStatsDto
         {
+            ScholarshipPrizeMoney = scholarshipPrizeMoney,
             Season = season,
             SeasonsWithStats = [.. seasonsWithStats.OrderByDescending(s => s.EndDate)],
             BowlerStats = bowlerStats,

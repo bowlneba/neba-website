@@ -364,6 +364,7 @@
   app | Neba.Api.Features.Tournaments.Domain.TournamentResult | bowler_id | Public,
   app | Neba.Api.Features.Tournaments.Domain.TournamentResult | domain_id | Public,
   app | Neba.Api.Features.Tournaments.Domain.TournamentResult | id | Public,
+  app | Neba.Api.Features.Tournaments.Domain.TournamentResult | is_scholarship | Public,
   app | Neba.Api.Features.Tournaments.Domain.TournamentResult | place | Public,
   app | Neba.Api.Features.Tournaments.Domain.TournamentResult | points | Public,
   app | Neba.Api.Features.Tournaments.Domain.TournamentResult | prize_money | Public,

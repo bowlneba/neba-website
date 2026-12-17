@@ -9,11 +9,13 @@ public static class SeasonAtAGlanceViewModelFactory
 
     public static SeasonAtAGlanceViewModel Create(
         int? totalEntries = null,
-        decimal? totalPrizeMoney = null)
+        decimal? totalPrizeMoney = null,
+        decimal? scholarshipPrizeMoney = null)
         => new()
         {
             TotalEntries = totalEntries ?? ValidTotalEntries,
             TotalPrizeMoney = totalPrizeMoney ?? ValidTotalPrizeMoney,
+            ScholarshipPrizeMoney = scholarshipPrizeMoney ?? 0m,
         };
 
     internal static IReadOnlyCollection<SeasonAtAGlanceViewModel> Bogus(int count, Faker faker)
@@ -23,6 +25,7 @@ public static class SeasonAtAGlanceViewModelFactory
         {
             TotalEntries = faker.Random.Int(0, 200),
             TotalPrizeMoney = faker.Random.Decimal(0, 10000),
+            ScholarshipPrizeMoney = 0m,
         })];
     }
 

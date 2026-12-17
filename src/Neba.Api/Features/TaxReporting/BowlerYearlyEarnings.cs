@@ -9,6 +9,9 @@ internal sealed record BowlerYearlyEarnings
 
     public required Name Name { get; init; }
 
+    /// <summary>Under 18 on January 1 of the year, so a tournament prize may be scholarship money.</summary>
+    public required bool CanTakeScholarship { get; init; }
+
     public required IReadOnlyCollection<TournamentEarningRow> Tournaments { get; init; }
 
     public required IReadOnlyCollection<SeriesPayoutEarningRow> SeriesPayouts { get; init; }

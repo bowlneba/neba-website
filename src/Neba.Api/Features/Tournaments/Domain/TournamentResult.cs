@@ -47,6 +47,20 @@ public sealed class TournamentResult
     /// </summary>
     public int Points { get; private set; }
 
+    /// <summary>
+    /// Gets whether the prize money went to scholarship (SMART). Scholarship money is not 1099 earnings.
+    /// A new result of a bowler under 18 when the tournament ends starts as scholarship; no later write changes it.
+    /// </summary>
+    public bool IsScholarship { get; private set; }
+
+    /// <summary>Only a bowler under 18 on January 1 of the tax year may take a prize as scholarship.</summary>
+    internal static bool AllowsScholarship(DateOnly? dateOfBirth, int taxYear)
+        => dateOfBirth is { } born && born.AddYears(18) > new DateOnly(taxYear, 1, 1);
+
+    /// <summary>For a new result only, so a later sync never undoes what staff chose.</summary>
+    internal void StartAsScholarshipIfMinor(DateOnly? dateOfBirth, DateOnly tournamentEndDate)
+        => IsScholarship = dateOfBirth is { } born && born.AddYears(18) > tournamentEndDate;
+
     internal static ErrorOr<TournamentResult> Create(
         BowlerId bowlerId, int place, decimal prizeMoney, int points)
     {
@@ -74,6 +88,24 @@ public sealed class TournamentResult
         Place = place;
         PrizeMoney = prizeMoney;
         Points = points;
+
+        return Result.Success;
+    }
+
+    internal ErrorOr<Success> SetScholarship(bool isScholarship, DateOnly? dateOfBirth, int taxYear)
+    {
+        // Clearing is always allowed, so a wrong mark can be undone after a birth date is corrected.
+        if (isScholarship && PrizeMoney <= 0)
+        {
+            return TournamentResultErrors.NoPrizeMoney;
+        }
+
+        if (isScholarship && !AllowsScholarship(dateOfBirth, taxYear))
+        {
+            return TournamentResultErrors.ScholarshipNotAllowed;
+        }
+
+        IsScholarship = isScholarship;
 
         return Result.Success;
     }

@@ -12,8 +12,8 @@ internal static class TournamentEarningRowFactory
     public const decimal ValidAmount = 1_200m;
 
     public static TournamentEarningRow Create(
-        TournamentId? tournamentId = null, string? tournamentName = null, DateOnly? endDate = null, int? place = null, decimal? amount = null)
-        => new(tournamentId ?? TournamentId.New(), tournamentName ?? ValidTournamentName, endDate ?? ValidEndDate, place ?? ValidPlace, amount ?? ValidAmount);
+        TournamentId? tournamentId = null, string? tournamentName = null, DateOnly? endDate = null, int? place = null, decimal? amount = null, bool? isScholarship = null)
+        => new(tournamentId ?? TournamentId.New(), tournamentName ?? ValidTournamentName, endDate ?? ValidEndDate, place ?? ValidPlace, amount ?? ValidAmount, isScholarship ?? false);
 
     // Correlation: end dates ascending through 2026 (the read's order).
     internal static IReadOnlyCollection<TournamentEarningRow> Bogus(int count, Faker faker)

@@ -136,6 +136,10 @@
                                         <tr @key="detailId" id="@detailId" class="earn-detail">
                                             <td colspan="6">
                                                 <BowlerEarningsSources Sources="@sources"
+                                                                       CanEdit="@CanEditScholarship" IsSaving="@IsSavingScholarship"
+                                                                       OnScholarshipChanged="OnScholarshipChanged"
+                                                                       Pending="@PendingFor(item.BowlerId)"
+                                                                       OnSave="OnSaveScholarships" OnDiscard="OnDiscardScholarships"
                                                                        OnRetry="@(() => OnRetrySources.InvokeAsync(item.BowlerId))" />
                                             </td>
                                         </tr>
@@ -216,6 +220,28 @@
 
     [Parameter, EditorRequired]
     public EventCallback<string> OnRetrySources { get; set; }
+
+    [Parameter]
+    public bool CanEditScholarship { get; set; }
+
+    [Parameter]
+    public bool IsSavingScholarship { get; set; }
+
+    [Parameter]
+    public EventCallback<ScholarshipChange> OnScholarshipChanged { get; set; }
+
+    /// <summary>Unsaved ticks by bowler id, then tournament id.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, Dictionary<string, bool>> Pending { get; set; } = new Dictionary<string, Dictionary<string, bool>>();
+
+    [Parameter]
+    public EventCallback<string> OnSaveScholarships { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDiscardScholarships { get; set; }
+
+    private IReadOnlyDictionary<string, bool> PendingFor(string bowlerId)
+        => Pending.TryGetValue(bowlerId, out var marks) ? marks : new Dictionary<string, bool>();
 
     // The sentence names the line only when this page draws one.
     private bool ShowsLine => _lineIndex is not null;

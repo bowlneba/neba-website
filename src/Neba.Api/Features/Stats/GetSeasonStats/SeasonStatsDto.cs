@@ -31,6 +31,12 @@ public sealed record SeasonStatsDto
     public required SeasonStatsSummaryDto Summary { get; init; }
 
     /// <summary>
+    /// Gets how much of the season's prize money was paid as scholarship (SMART). Part of the total, not added to it.
+    /// Not required, so an entry cached before it existed still reads.
+    /// </summary>
+    public decimal ScholarshipPrizeMoney { get; init; }
+
+    /// <summary>
     /// Gets the minimum thresholds for a bowler's statistics to be included in the season's statistics, such as the minimum number of games, tournaments, and squads participated in. These thresholds ensure that the statistics reflect a meaningful level of participation and performance, allowing for accurate representation of the season's competitive landscape and ensuring that the data is relevant and significant for analysis and comparison.
     /// </summary>
     public required int MinimumNumberOfGames { get; init; }

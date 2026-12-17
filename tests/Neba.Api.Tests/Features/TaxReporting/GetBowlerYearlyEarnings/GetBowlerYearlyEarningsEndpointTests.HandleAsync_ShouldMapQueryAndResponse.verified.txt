@@ -2,13 +2,15 @@
   BowlerId: 01F3GDPPWZJA3VF68WFB0SEJ7W,
   BowlerName: Augusta Schmidt,
   Year: 2026,
+  CanTakeScholarship: false,
   TournamentEarnings: [
     {
       TournamentId: 01HK9ZG2GBHPWP2AB2CYRB8K3D,
       TournamentName: Producer Books,
       EndDate: Date_1,
       Place: 20,
-      Amount: 244.34
+      Amount: 244.34,
+      IsScholarship: false
     }
   ],
   SeriesPayoutEarnings: [

@@ -16,14 +16,16 @@ public static class TournamentEarningResponseFactory
         string? tournamentName = null,
         DateOnly? endDate = null,
         int? place = null,
-        decimal? amount = null)
+        decimal? amount = null,
+        bool? isScholarship = null)
         => new()
         {
             TournamentId = (tournamentId ?? TournamentId.New()).Value.ToString(),
             TournamentName = tournamentName ?? ValidTournamentName,
             EndDate = endDate ?? ValidEndDate,
             Place = place ?? ValidPlace,
-            Amount = amount ?? ValidAmount
+            Amount = amount ?? ValidAmount,
+            IsScholarship = isScholarship ?? false
         };
 
     // Correlation: end dates ascending through 2026, two weeks apart, as the API orders them.

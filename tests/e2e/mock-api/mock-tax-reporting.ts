@@ -201,7 +201,7 @@ function tournamentEarnings(year: number, e: Earner): object[] {
     const t = (e.index + k * 3) % TOURNAMENTS.length;
     const [name, monthDay] = TOURNAMENTS[t];
     return { tournamentId: tournamentId(year, t), tournamentName: name, endDate: `${year}-${monthDay}`,
-      place: 1 + ((e.index + k) % 9), amount };
+      place: 1 + ((e.index + k) % 9), amount, isScholarship: false };
   }).sort((a, b) => a.endDate.localeCompare(b.endDate));
 }
 
@@ -211,7 +211,7 @@ function bowlerSources(year: number, id: string): object | null {
   // A known bowler with nothing in the year gets empty lists, as the API does.
   const found = yearData(year).earners.find((e) => e.index === index);
   return {
-    bowlerId: id, bowlerName: NAMES[index], year,
+    bowlerId: id, bowlerName: NAMES[index], year, canTakeScholarship: false,
     tournamentEarnings: found ? tournamentEarnings(year, found) : [],
     seriesPayoutEarnings: found && found.seriesPayouts > 0
       ? [{ seriesId: seriesId(year), seriesName: mockTaxSeriesName(year), payoutDate: `${year}-11-15`,

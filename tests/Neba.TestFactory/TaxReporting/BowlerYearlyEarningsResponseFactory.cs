@@ -13,12 +13,14 @@ public static class BowlerYearlyEarningsResponseFactory
         string? bowlerName = null,
         int? year = null,
         IReadOnlyCollection<TournamentEarningResponse>? tournamentEarnings = null,
-        IReadOnlyCollection<SeriesPayoutEarningResponse>? seriesPayoutEarnings = null)
+        IReadOnlyCollection<SeriesPayoutEarningResponse>? seriesPayoutEarnings = null,
+        bool? canTakeScholarship = null)
         => new()
         {
             BowlerId = (bowlerId ?? BowlerId.New()).Value.ToString(),
             BowlerName = bowlerName ?? ValidBowlerName,
             Year = year ?? ValidYear,
+            CanTakeScholarship = canTakeScholarship ?? false,
             TournamentEarnings = tournamentEarnings ?? [TournamentEarningResponseFactory.Create()],
             SeriesPayoutEarnings = seriesPayoutEarnings ?? [SeriesPayoutEarningResponseFactory.Create()]
         };

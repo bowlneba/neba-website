@@ -15,6 +15,10 @@ public sealed record BowlerYearlyEarningsResponse
     /// <example>2026</example>
     public required int Year { get; init; }
 
+    /// <summary>Whether this bowler may take a tournament prize of this year as scholarship (under 18 on January 1).</summary>
+    /// <example>false</example>
+    public required bool CanTakeScholarship { get; init; }
+
     /// <summary>Tournament prizes that ended in the year, by end date.</summary>
     public required IReadOnlyCollection<TournamentEarningResponse> TournamentEarnings { get; init; }
 

@@ -21,6 +21,22 @@ You need the `Tax.ViewReadiness` permission. Admin, Webmaster and Manager hold i
 5. The **TIN** column shows the status of the name and SSN, or **No SSN**. The page never shows the number or any part of it.
 6. The bar above the list says how many bowlers over the threshold are not checked yet. See [check all](tin-matching.md#check-all). The **Differs from the Software** tab lists bowlers whose Software values differ.
 
+## Scholarship (SMART) money
+
+Prize money that went to a youth bowler's SMART scholarship is not earnings. Mark it, and it no longer counts toward the year's total or the filing threshold.
+
+1. Click the arrow beside the bowler's name.
+2. Tick **Scholarship (SMART)** beside each tournament prize that went to scholarship. Untick one to count it again.
+3. Click **Save**. Every tick is saved together and the total updates, which can move the bowler down the list. **Undo changes** puts the boxes back.
+
+If you leave the page before saving, it asks first.
+
+When results come from the Software, a prize for a bowler under 18 on the tournament's end date is ticked for you. You can untick it, and a later sync leaves your choice alone. Results that were already on the website are not ticked; mark those yourself.
+
+The box shows only for a bowler who was under 18 on January 1 of the tax year, and only to staff with `Tax.File`. If it is missing for a youth bowler, check that their birth date is on file. Series payouts cannot be marked.
+
+A bowler whose money is all scholarship stays on the list with a $0.00 total, so you can undo the mark. If you already prepared or sent a return for them, check it on [File 1099 returns](1099-filing.md).
+
 ## Readiness
 
 The button beside **Tax year** says whether the year is ready to file. Click it to see each check.

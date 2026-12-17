@@ -13,12 +13,14 @@ internal static class BowlerYearlyEarningsDtoFactory
         Name? name = null,
         int? year = null,
         IReadOnlyCollection<TournamentEarningDto>? tournaments = null,
-        IReadOnlyCollection<SeriesPayoutEarningDto>? seriesPayouts = null)
+        IReadOnlyCollection<SeriesPayoutEarningDto>? seriesPayouts = null,
+        bool? canTakeScholarship = null)
         => new()
         {
             BowlerId = bowlerId ?? BowlerId.New(),
             Name = name ?? NameFactory.Create(),
             Year = year ?? ValidYear,
+            CanTakeScholarship = canTakeScholarship ?? false,
             Tournaments = tournaments ?? [TournamentEarningDtoFactory.Create()],
             SeriesPayouts = seriesPayouts ?? [SeriesPayoutEarningDtoFactory.Create()]
         };

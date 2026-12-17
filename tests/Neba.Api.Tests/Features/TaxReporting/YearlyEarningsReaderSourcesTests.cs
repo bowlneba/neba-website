@@ -137,6 +137,44 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         in2027.Items.ShouldHaveSingleItem().Earnings.TournamentPrizeMoney.ShouldBe(40m);
     }
 
+    [Fact(DisplayName = "A scholarship prize should count as zero, keep its bowler listed and stay in their sources")]
+    public async Task Reader_ShouldExcludeScholarshipPrize()
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(
+            dateOfBirth: new DateOnly(2010, 3, 1),
+            address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates));
+        await SaveBowlersAsync(bowler);
+        var tournament = await SaveTournamentAsync("Youth Open", new DateOnly(2026, 5, 3), TournamentStatus.Completed, (bowler, 2_100m));
+        await SaveTournamentAsync("Cash Open", new DateOnly(2026, 6, 7), TournamentStatus.Completed, (bowler, 50m));
+        await using (var setup = fixture.CreateDbContext())
+        {
+            var stored = await setup.Tournaments
+                .Include(t => t.Results)
+                .SingleAsync(t => t.Id == tournament.Id, TestContext.Current.CancellationToken);
+            stored.SetResultScholarship(bowler.Id, true, bowler.DateOfBirth).IsError.ShouldBeFalse();
+            await setup.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var db = fixture.CreateDbContext();
+        var reader = new YearlyEarningsReader(db, new SsnOnFile(db));
+        var threshold = await reader.ReadThresholdAsync(Year, TestContext.Current.CancellationToken);
+
+        // Act
+        var page = await ListAllAsync(Year, threshold);
+        var atOrOver = await reader.ListAtOrOverAsync(Year, threshold, TestContext.Current.CancellationToken);
+        var sources = await reader.ReadBowlerAsync(Year, bowler.Id, TestContext.Current.CancellationToken);
+
+        // Assert
+        var row = page.Items.ShouldHaveSingleItem();
+        row.Earnings.TournamentPrizeMoney.ShouldBe(50m);
+        row.IsAtOrOverThreshold.ShouldBeFalse();
+        atOrOver.ShouldBeEmpty();
+        var found = sources.ShouldNotBeNull();
+        found.CanTakeScholarship.ShouldBeTrue();
+        found.Tournaments.Select(t => (t.Amount, t.IsScholarship)).ShouldBe([(2_100m, true), (50m, false)]);
+    }
+
     [Theory(DisplayName = "ListAsync should count only Completed and Truncated tournaments")]
     [InlineData("Completed", true, TestDisplayName = "Completed")]
     [InlineData("Truncated", true, TestDisplayName = "Truncated")]

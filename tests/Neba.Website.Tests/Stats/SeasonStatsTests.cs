@@ -469,6 +469,26 @@ public sealed class SeasonStatsTests : IDisposable
             openPointsRace: PointsRaceSeriesViewModelFactory.Bogus(3, seed: 1103));
     }
 
+    [Theory(DisplayName = "Scholarship money should show under Prize Money only when some was paid")]
+    [InlineData(0, false, TestDisplayName = "None")]
+    [InlineData(1200, true, TestDisplayName = "Some")]
+    public void Render_ShouldShowScholarshipMoney_OnlyWhenPaid(int amount, bool shown)
+    {
+        // Arrange
+        var model = CreateStatsModel(firstRowName: "Alpha Bowler") with
+        {
+            SeasonAtAGlance = SeasonAtAGlanceViewModelFactory.Create(scholarshipPrizeMoney: amount)
+        };
+        _statsApi.EnqueueResult(model);
+
+        // Act
+        var cut = _ctx.Render<SeasonStatsPage>();
+
+        // Assert
+        cut.FindAll(".stats-glance-note").Select(note => note.TextContent)
+            .ShouldBe(shown ? ["includes $1,200 in scholarships"] : []);
+    }
+
     [Fact(DisplayName = "Should mark every stats section collapsible with a collapsible header as its first child")]
     public void Render_ShouldMarkSectionsCollapsible_WhenStatsLoaded()
     {

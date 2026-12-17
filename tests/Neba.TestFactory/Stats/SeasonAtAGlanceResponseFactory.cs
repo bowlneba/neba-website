@@ -9,11 +9,13 @@ public static class SeasonAtAGlanceResponseFactory
 
     public static SeasonAtAGlanceResponse Create(
         int? totalEntries = null,
-        decimal? totalPrizeMoney = null)
+        decimal? totalPrizeMoney = null,
+        decimal? scholarshipPrizeMoney = null)
         => new()
         {
             TotalEntries = totalEntries ?? ValidTotalEntries,
-            TotalPrizeMoney = totalPrizeMoney ?? ValidTotalPrizeMoney
+            TotalPrizeMoney = totalPrizeMoney ?? ValidTotalPrizeMoney,
+            ScholarshipPrizeMoney = scholarshipPrizeMoney ?? 0m
         };
 
     internal static IReadOnlyCollection<SeasonAtAGlanceResponse> Bogus(int count, Faker faker)
@@ -22,7 +24,8 @@ public static class SeasonAtAGlanceResponseFactory
         return [.. Enumerable.Range(0, count).Select(_ => new SeasonAtAGlanceResponse
         {
             TotalEntries = faker.Random.Int(50, 500),
-            TotalPrizeMoney = faker.Random.Decimal(5000, 50000)
+            TotalPrizeMoney = faker.Random.Decimal(5000, 50000),
+            ScholarshipPrizeMoney = 0m
         })];
     }
 

@@ -933,14 +933,14 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 - One Tournament Result per bowler per Tournament — enforced both by the aggregate (`Tournament.AddResult`) and a DB-level alternate key.
 - Tournament Results may only be recorded once the owning Tournament is finalized as Completed or Truncated (see `### Tournament Status`) — not Scheduled, and not Cancelled.
 - No user input creates these records. Two population paths, both machine-driven: the legacy backdoor sync (migration window, tournaments already run in nebamgmt-v3) and, going forward, a background job that derives results from match play when a tournament completes (match play itself is not yet a domain concept — future work).
-- No edit capability exists. A correction scenario, if one arises, is designed around the real case rather than speculatively now.
+- The one edit staff can make is the [Scholarship Prize](#scholarship-prize) mark. Place, prize money and points come only from the two population paths.
 
 **In Code**:
 
 - Namespace: `Neba.Api.Features.Tournaments.Domain`
 - Type: `TournamentResult` (child entity of `Tournament`)
 - Identity type: `TournamentResultId` (ULID-backed strongly-typed ID)
-- Properties: `BowlerId`, `Place` (`int`), `PrizeMoney` (`decimal`), `Points` (`int`)
+- Properties: `BowlerId`, `Place` (`int`), `PrizeMoney` (`decimal`), `Points` (`int`), `IsScholarship` (`bool`)
 - Property: `Tournament.Results` (`IReadOnlyCollection<TournamentResult>`)
 - Operation: `Tournament.AddResult(BowlerId, place, prizeMoney, points)`
 - Table: `app.tournament_results`
@@ -2944,10 +2944,28 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 - **Tournament prize money**: the prize money of the bowler's [Tournament Results](#tournament-result) in tournaments that ended in the year and are Completed or Truncated. Scheduled and Cancelled tournaments pay nothing
 - **Series payouts**: each [Series Payout](#series-payout) dated in the year by its [Series Payout Date](#series-payout-date)
 - Results and payouts of zero are left out of the totals and the bowler's sources
+- A [Scholarship Prize](#scholarship-prize) counts as zero in the totals and stays in the bowler's sources
 - The total includes [Left Out](#left-out) bowlers; the at-or-over counts do not
 - Highest total first, then by bowler id
 
 **In Code**: `YearlyEarningsTotal` (`TournamentPrizeMoney`, `SeriesPayouts`, `Total`), `TournamentEarningsRules.Counts`, `YearlyEarningsReader`
+
+---
+
+### Scholarship Prize
+
+**Definition**: Tournament prize money paid into a youth bowler's SMART scholarship instead of to the bowler. It is not 1099 earnings.
+
+**Rules**:
+
+- Only a [Bowler](#bowler) under 18 on January 1 of the [Tax Year](#tax-year), with a birth date on file, can have a prize marked
+- The result must have paid prize money
+- Clearing a mark is always allowed
+- A new result of a bowler under 18 on the tournament's end date starts marked
+- A later sync never changes the mark
+- Series payouts cannot be marked
+
+**In Code**: `TournamentResult.IsScholarship`, `TournamentResult.AllowsScholarship`, `Tournament.SetResultScholarship`; `PUT /tax-years/{year}/earnings/{bowlerId}/scholarships`
 
 ---
 

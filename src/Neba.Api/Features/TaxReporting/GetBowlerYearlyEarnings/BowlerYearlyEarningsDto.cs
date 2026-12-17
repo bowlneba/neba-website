@@ -12,6 +12,8 @@ internal sealed record BowlerYearlyEarningsDto
 
     public required int Year { get; init; }
 
+    public required bool CanTakeScholarship { get; init; }
+
     public required IReadOnlyCollection<TournamentEarningDto> Tournaments { get; init; }
 
     public required IReadOnlyCollection<SeriesPayoutEarningDto> SeriesPayouts { get; init; }
@@ -28,6 +30,8 @@ internal sealed record TournamentEarningDto
     public required int Place { get; init; }
 
     public required decimal Amount { get; init; }
+
+    public required bool IsScholarship { get; init; }
 }
 
 internal sealed record SeriesPayoutEarningDto

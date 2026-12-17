@@ -18,6 +18,9 @@ public enum EarningsLoadState
     Failed,
 }
 
+/// <summary>A scholarship tick that differs from what is saved, or returns to it.</summary>
+public sealed record ScholarshipChange(string BowlerId, string TournamentId, bool IsScholarship);
+
 /// <summary>An expanded row: its load state and, once loaded, the bowler's sources.</summary>
 public sealed record OpenBowlerSources(EarningsLoadState State, BowlerYearlyEarningsResponse? Earnings = null)
 {

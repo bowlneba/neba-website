@@ -25,4 +25,8 @@ public sealed record TournamentEarningResponse
     /// <example>1200.00</example>
     [PrivateData]
     public required decimal Amount { get; init; }
+
+    /// <summary>Whether the prize went to scholarship (SMART), which keeps it out of the year's totals.</summary>
+    /// <example>false</example>
+    public required bool IsScholarship { get; init; }
 }

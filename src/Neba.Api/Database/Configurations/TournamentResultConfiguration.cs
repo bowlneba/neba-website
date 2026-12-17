@@ -55,6 +55,10 @@ internal sealed class TournamentResultConfiguration : IEntityTypeConfiguration<T
             .HasPrecision(6, 2)
             .IsRequired();
 
+        builder.Property(result => result.IsScholarship)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         builder.Property(result => result.Points)
             .IsRequired();
 

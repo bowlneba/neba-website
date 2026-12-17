@@ -14,4 +14,9 @@ public sealed record SeasonAtAGlanceViewModel
     /// The total prize money for the season.
     /// </summary>
     public required decimal TotalPrizeMoney { get; init; }
+
+    /// <summary>
+    /// How much of the total was paid as scholarship.
+    /// </summary>
+    public required decimal ScholarshipPrizeMoney { get; init; }
 }

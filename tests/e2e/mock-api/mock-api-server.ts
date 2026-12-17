@@ -2589,7 +2589,7 @@ function createStatsResponse(selectedYear: number): object {
     averageFinishes: [
       { bowlerId: PRIMARY_BOWLER_ID, bowlerName: s.leaderName, averageFinish: 6.4, finals: 5, winnings: s.winnings },
     ],
-    seasonAtAGlance: { totalEntries: s.totalEntries, totalPrizeMoney: s.totalPrizeMoney },
+    seasonAtAGlance: { totalEntries: s.totalEntries, totalPrizeMoney: s.totalPrizeMoney, scholarshipPrizeMoney: 0 },
     seasonsBests: {
       highGame: s.seasonHighGame,
       highGameBowlers: { [PRIMARY_BOWLER_ID]: s.leaderName },
