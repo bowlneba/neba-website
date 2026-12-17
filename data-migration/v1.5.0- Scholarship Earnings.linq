@@ -49,14 +49,14 @@ void Main()
 	var results = App_TournamentResults
 		.Include(r => r.Bowler)
 		.Include(r => r.Tournament)
-		.Where(r => r.PrizeMoney > 0 && r.Tournament.StartDate >= from && r.Tournament.StartDate <= to)
-		.OrderBy(r => r.Tournament.StartDate)
+		.Where(r => r.PrizeMoney > 0 && r.Tournament.EndDate >= from && r.Tournament.EndDate <= to)
+		.OrderBy(r => r.Tournament.EndDate)
 		.ThenBy(r => r.Bowler.LastName)
 		.ThenBy(r => r.Bowler.FirstName)
 		.ToList();
 
 	var minors = results
-		.Where(r => r.Bowler.DateOfBirth is { } born && AgeOn(born, r.Tournament.StartDate) < AdultAge)
+		.Where(r => r.Bowler.DateOfBirth is { } born && AgeOn(born, r.Tournament.EndDate) < AdultAge)
 		.ToList();
 
 	var toMark = minors.Where(r => !r.IsScholarship).ToList();
@@ -76,7 +76,7 @@ void Main()
 	// Not marked, but worth a look: the website would allow these (under 18 on January 1).
 	var turned18 = results
 		.Where(r => r.Bowler.DateOfBirth is { } born
-			&& AgeOn(born, r.Tournament.StartDate) >= AdultAge
+			&& AgeOn(born, r.Tournament.EndDate) >= AdultAge
 			&& born.AddYears(AdultAge) > new DateOnly(r.Tournament.EndDate.Year, 1, 1))
 		.Select(Describe)
 		.ToList();
@@ -127,9 +127,9 @@ object Describe(App_TournamentResults r) => new
 {
 	Bowler = FullName(r.Bowler),
 	Tournament = r.Tournament.Name,
-	Date = r.Tournament.StartDate,
+	Date = r.Tournament.EndDate,
 	Amount = r.PrizeMoney,
-	Age = r.Bowler.DateOfBirth is { } born ? AgeOn(born, r.Tournament.StartDate) : (int?)null,
+	Age = r.Bowler.DateOfBirth is { } born ? AgeOn(born, r.Tournament.EndDate) : (int?)null,
 	r.Bowler.DateOfBirth
 };
 
