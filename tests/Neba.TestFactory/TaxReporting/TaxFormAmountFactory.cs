@@ -10,7 +10,7 @@ internal static class TaxFormAmountFactory
 
     public static TaxFormAmount Create(
         BowlerId? bowlerId = null, Name? name = null, decimal? amount = null, bool? hasSsnOnFile = null)
-        => new(bowlerId ?? BowlerId.New(), name ?? NameFactory.Create(), amount ?? ValidAmount, hasSsnOnFile ?? true);
+        => new(bowlerId ?? BowlerId.New(), name ?? NameFactory.Create(), YearlyEarningsTotalFactory.Create(amount ?? ValidAmount, 0m), hasSsnOnFile ?? true);
 
     public static IReadOnlyCollection<TaxFormAmount> Bogus(int count, int? seed = null)
     {

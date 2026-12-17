@@ -13,7 +13,7 @@ namespace Neba.Api.Features.TaxReporting;
 
 /// <summary>
 /// Per-bowler earnings for a tax year, summed in SQL: tournament prize money plus Series payouts, each counted only
-/// when above zero. Read fresh on every request; never cached.
+/// when above zero. Scholarship prize money counts as zero, so its bowler stays listed and the mark can be undone. Read fresh on every request; never cached.
 /// </summary>
 internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile ssnOnFile)
 {
@@ -80,6 +80,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                 IsAtOrOverThreshold = state.IsAtOrOverThreshold,
                 HasSsnOnFile = state.HasSsnOnFile,
                 LeftOutReasons = LeftOutRules.ReasonsFor(state.IsDeceased, state.Country),
+                IsEighteenOrUnder = state.IsEighteenOrUnder,
             })],
             totalItems);
     }
@@ -87,11 +88,42 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
     /// <summary>Every bowler at or over the threshold and not left out.</summary>
     public async Task<IReadOnlyList<TaxFormAmount>> ListAtOrOverAsync(
         int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
-    {
-        var states = await Matching(Classify(year, threshold), YearlyEarningsFilter.AtOrOver).ToListAsync(cancellationToken);
+        => ToAmounts(await Matching(Classify(year, threshold), YearlyEarningsFilter.AtOrOver).ToListAsync(cancellationToken));
 
-        return [.. states.Select(state => new TaxFormAmount(state.BowlerId, state.Name, state.Total, state.HasSsnOnFile))];
+    /// <summary>Every bowler at or over the threshold, reportable and left out, from one query.</summary>
+    public async Task<AtOrOverAmounts> ListAllAtOrOverAsync(
+        int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
+    {
+        var states = await Classify(year, threshold)
+            .Where(state => state.IsAtOrOverThreshold)
+            .ToListAsync(cancellationToken);
+
+        return new AtOrOverAmounts(
+            ToAmounts(states.Where(state => !state.IsLeftOut)),
+            ToAmounts(states.Where(state => state.IsLeftOut)));
     }
+
+    /// <summary>These bowlers' totals, ignoring the threshold and left-out rules. A bowler with none is absent.</summary>
+    public async Task<IReadOnlyDictionary<BowlerId, YearlyEarningsTotal>> ReadTotalsAsync(
+        int year, IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken cancellationToken)
+    {
+        var ids = bowlerIds.ToList();
+
+        var states = await Classify(year, threshold: null)
+            .Where(state => ids.Contains(state.BowlerId))
+            .ToListAsync(cancellationToken);
+
+        return states.ToDictionary(
+            state => state.BowlerId,
+            state => new YearlyEarningsTotal(state.TournamentPrizeMoney, state.SeriesPayouts));
+    }
+
+    private static IReadOnlyList<TaxFormAmount> ToAmounts(IEnumerable<EarningsState> states)
+        => [.. states.Select(state => new TaxFormAmount(
+            state.BowlerId,
+            state.Name,
+            new YearlyEarningsTotal(state.TournamentPrizeMoney, state.SeriesPayouts),
+            state.HasSsnOnFile))];
 
     /// <summary>One command. YearlyEarningsOverview.None when nobody earned.</summary>
     public async Task<YearlyEarningsOverview> SummarizeAsync(
@@ -118,12 +150,12 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
     /// <summary>Null for an unknown bowler; empty lists for a known bowler with no earnings. Lists sorted by date.</summary>
     public async Task<BowlerYearlyEarnings?> ReadBowlerAsync(int year, BowlerId bowlerId, CancellationToken cancellationToken)
     {
-        var name = await appDbContext.Bowlers.AsNoTracking()
+        var found = await appDbContext.Bowlers.AsNoTracking()
             .Where(bowler => bowler.Id == bowlerId)
-            .Select(bowler => bowler.Name)
+            .Select(bowler => new { bowler.Name, bowler.DateOfBirth })
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (name is null)
+        if (found is null)
         {
             return null;
         }
@@ -145,9 +177,10 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         return new BowlerYearlyEarnings
         {
             BowlerId = bowlerId,
-            Name = name,
+            Name = found.Name,
+            CanTakeScholarship = TournamentResult.AllowsScholarship(found.DateOfBirth, year),
             Tournaments = [.. tournaments.Select(source => new TournamentEarningRow(
-                source.TournamentId, source.TournamentName, source.EndDate, source.Place, source.Amount))],
+                source.TournamentId, source.TournamentName, source.EndDate, source.Place, source.Amount, source.IsScholarship))],
             // PayoutSources keeps only dates inside the window, so none is null here.
             SeriesPayouts = [.. payouts.Select(source => new SeriesPayoutEarningRow(
                 source.SeriesId, source.SeriesName, source.PayoutDate!.Value, source.Position, source.Amount))],
@@ -163,7 +196,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                 => states.Where(state => state.IsAtOrOverThreshold && !state.IsLeftOut && !state.HasSsnOnFile),
             _ when filter == YearlyEarningsFilter.LeftOut
                 => states.Where(state => state.IsLeftOut),
-            // All: every bowler with a total above zero (the sources hold amounts above zero only).
+            // All: every bowler with earnings, including one whose money is all scholarship, at a total of zero.
             _ => states,
         };
 
@@ -201,9 +234,12 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         var thresholdAmount = threshold?.Amount ?? 0m;
         var ssnBowlerIds = ssnOnFile.BowlerIds;
 
+        // Born after this day means 18 or under on December 31 of the year.
+        var adultBornBy = new DateOnly(year - 19, 12, 31);
+
         // Each side sets the other's column to a constant, so no column mixes numeric(6,2) and numeric(7,2).
         var parts = TournamentSources(window)
-            .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.Amount, SeriesPayouts = 0m })
+            .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.IsScholarship ? 0m : source.Amount, SeriesPayouts = 0m })
             .Concat(PayoutSources(window)
                 .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = 0m, SeriesPayouts = source.Amount }));
 
@@ -230,6 +266,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                     Total = total.TournamentPrizeMoney + total.SeriesPayouts,
                     HasSsnOnFile = ssnBowlerIds.Contains(bowler.Id),
                     bowler.IsDeceased,
+                    IsEighteenOrUnder = bowler.DateOfBirth != null && bowler.DateOfBirth > adultBornBy,
                     // Copies LeftOutRules (country not null and not US). No address is not left out. LeftOutRulesPinTests.
                     IsOutsideUnitedStates = bowler.Address != null && bowler.Address.Country != Country.UnitedStates,
                 })
@@ -245,6 +282,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                 IsAtOrOverThreshold = hasThreshold && row.Total >= thresholdAmount,
                 HasSsnOnFile = row.HasSsnOnFile,
                 IsDeceased = row.IsDeceased,
+                IsEighteenOrUnder = row.IsEighteenOrUnder,
                 // Copies LeftOutRules.IsLeftOut.
                 IsLeftOut = row.IsDeceased || row.IsOutsideUnitedStates,
             });
@@ -271,6 +309,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                     EndDate = tournament.EndDate,
                     Place = result.Place,
                     Amount = result.PrizeMoney,
+                    IsScholarship = result.IsScholarship,
                 }));
     }
 
@@ -328,6 +367,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         public required bool IsAtOrOverThreshold { get; init; }
         public required bool HasSsnOnFile { get; init; }
         public required bool IsDeceased { get; init; }
+        public required bool IsEighteenOrUnder { get; init; }
         public required bool IsLeftOut { get; init; }
     }
 
@@ -339,6 +379,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         public required DateOnly EndDate { get; init; }
         public required int Place { get; init; }
         public required decimal Amount { get; init; }
+        public required bool IsScholarship { get; init; }
     }
 
     private sealed record PayoutSource

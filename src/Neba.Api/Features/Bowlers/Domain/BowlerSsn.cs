@@ -6,7 +6,7 @@ namespace Neba.Api.Features.Bowlers.Domain;
 /// A bowler's SSN, encrypted with <see cref="BowlerPii"/>. Kept apart from <see cref="Bowler"/> with no navigation,
 /// so loading it is a deliberate act. Written only through <see cref="BowlerSsnStore"/>. Two other readers are allowed:
 /// <c>Neba.Api.Features.TaxReporting.SsnOnFile</c> reads which bowlers have a row (ids only), and
-/// <c>Neba.Api.Features.TaxReporting.TinSsnReader</c> reads the hash and ciphertext for a TIN check.
+/// <c>Neba.Api.Features.TaxReporting.TinSsnReader</c> reads the hash and ciphertext for a TIN check or a return.
 /// </summary>
 internal sealed class BowlerSsn
 {

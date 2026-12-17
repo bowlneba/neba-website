@@ -52,4 +52,8 @@ public sealed record YearlyEarningsListItemResponse
     /// <summary>Whether the Software differs from what the website holds.</summary>
     /// <example>false</example>
     public bool DiffersFromSoftware { get; init; }
+
+    /// <summary>Whether the bowler is 18 or under on December 31 of the year.</summary>
+    /// <example>false</example>
+    public bool IsEighteenOrUnder { get; init; }
 }

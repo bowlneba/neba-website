@@ -210,7 +210,7 @@ public sealed class TaxBanditsTinMatcherTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var server = new TaxBanditsServer().Token();
-        var hosts = new TaxBanditsHosts(server.Hosts.Token, new("http://unreachable.invalid/v1.7.3/"));
+        var hosts = new TaxBanditsHosts(server.Hosts.Token, new("http://unreachable.invalid/v1.7.3/"), server.Hosts.FilingApi);
         await using var harness = new TaxBanditsHarness(server, hosts: hosts);
 
         // Act

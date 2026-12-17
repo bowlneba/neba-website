@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Security.Password.ForgotPassword;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class SendPasswordResetEmailJobIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

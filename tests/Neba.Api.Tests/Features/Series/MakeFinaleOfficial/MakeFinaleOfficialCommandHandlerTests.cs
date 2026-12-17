@@ -11,7 +11,6 @@ namespace Neba.Api.Tests.Features.Series.MakeFinaleOfficial;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class MakeFinaleOfficialCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

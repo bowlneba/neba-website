@@ -12,14 +12,16 @@ internal static class TournamentEarningDtoFactory
     public const decimal ValidAmount = 1_200m;
 
     public static TournamentEarningDto Create(
-        TournamentId? tournamentId = null, string? tournamentName = null, DateOnly? endDate = null, int? place = null, decimal? amount = null)
+        TournamentId? tournamentId = null, string? tournamentName = null, DateOnly? endDate = null, int? place = null, decimal? amount = null,
+        bool? isScholarship = null)
         => new()
         {
             TournamentId = tournamentId ?? TournamentId.New(),
             TournamentName = tournamentName ?? ValidTournamentName,
             EndDate = endDate ?? ValidEndDate,
             Place = place ?? ValidPlace,
-            Amount = amount ?? ValidAmount
+            Amount = amount ?? ValidAmount,
+            IsScholarship = isScholarship ?? false
         };
 
     // Correlation: end dates ascending through 2026, like the read's order.

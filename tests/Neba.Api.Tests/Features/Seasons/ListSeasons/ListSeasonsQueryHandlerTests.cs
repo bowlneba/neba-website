@@ -8,7 +8,6 @@ namespace Neba.Api.Tests.Features.Seasons.ListSeasons;
 
 [IntegrationTest]
 [Component("Seasons")]
-[Collection<AppDbContextFixture>]
 public sealed class ListSeasonsQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

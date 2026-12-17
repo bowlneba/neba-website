@@ -24,7 +24,6 @@ namespace Neba.Api.Tests.Security.RefreshToken;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class RefreshTokenCommandHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

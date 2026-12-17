@@ -35,11 +35,9 @@ namespace Neba.Api.Tests.Auditing;
 // change's audit trail is an add/delete pair for the owned Name value with nothing to tie it back
 // to a specific bowler.
 //
-// Not part of UpdateBowlerSyncJobTests/LegacyDatabasesTestScope: that collection runs concurrently
-// with other test collections, and Audit.Core/Audit.EntityFramework's configuration is process-wide
-// static state - mutating it outside the "AuditConfigurationSequential" collection would race
-// against every other audit-config test in the suite (see CLAUDE.md's "Process-Wide Static State
-// Leaks" learning). This class pays for its own LegacySqlServerFixture instance instead.
+// Not part of UpdateBowlerSyncJobTests: Audit.Core/Audit.EntityFramework's configuration is process-wide static
+// state, so changing it outside the "AuditConfigurationSequential" collection would race against every other
+// audit-config test in the suite (see CLAUDE.md's "Process-Wide Static State Leaks" learning).
 [IntegrationTest]
 [Component("Auditing")]
 [Collection("AuditConfigurationSequential")]
@@ -54,7 +52,7 @@ public sealed class BowlerNameChangeAuditIntegrationTests(
     private readonly PooledAuditSaveChangesInterceptor _auditInterceptor = new();
 
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _legacyDatabase = null!;
     private ServiceProvider _serviceProvider = null!;
     private TableClient _tableClient = null!;

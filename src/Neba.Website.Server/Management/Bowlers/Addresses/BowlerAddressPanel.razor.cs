@@ -23,6 +23,8 @@ public sealed partial class BowlerAddressPanel : ComponentBase, IDisposable
     private bool _cannotBeVerified;
     private bool _warnUnit;
 
+    /// <summary>Replaces the bowler's name as the heading, on a page already titled with it.</summary>
+    [Parameter] public string? Heading { get; set; }
     /// <summary>The bowler as loaded.</summary>
     [Parameter, EditorRequired] public BowlerAddressResponse Bowler { get; set; } = default!;
     /// <summary>Whether the person may change the address.</summary>
@@ -53,8 +55,8 @@ public sealed partial class BowlerAddressPanel : ComponentBase, IDisposable
     [Parameter, EditorRequired] public EventCallback OnLookupCleared { get; set; }
     /// <summary>Save the choice.</summary>
     [Parameter, EditorRequired] public EventCallback<SaveBowlerAddressInput> OnSave { get; set; }
-    /// <summary>Move to the next bowler.</summary>
-    [Parameter, EditorRequired] public EventCallback OnSkip { get; set; }
+    /// <summary>Move to the next bowler. Without it there is no Skip button.</summary>
+    [Parameter] public EventCallback OnSkip { get; set; }
     /// <summary>Send the address to the software again.</summary>
     [Parameter, EditorRequired] public EventCallback OnResend { get; set; }
     /// <summary>Load the bowler again.</summary>

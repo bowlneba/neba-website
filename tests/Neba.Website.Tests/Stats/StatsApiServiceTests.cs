@@ -41,13 +41,15 @@ public sealed class StatsApiServiceTests
     public async Task GetStatsAsync_ShouldReturnMappedViewModel_WhenApiSucceeds()
     {
         // Arrange
-        var response = GetSeasonStatsResponseFactory.Create();
+        var created = GetSeasonStatsResponseFactory.Create();
+        var response = created with { SeasonAtAGlance = created.SeasonAtAGlance with { ScholarshipPrizeMoney = 750m } };
         SetupSuccess(response);
 
         // Act
         var result = await _service.GetStatsAsync(ct: TestContext.Current.CancellationToken);
 
         // Assert
+        result.SeasonAtAGlance.ScholarshipPrizeMoney.ShouldBe(750m);
         result.SelectedSeason.ShouldBe(response.SelectedSeason);
         result.AvailableSeasons.ShouldBe(response.AvailableSeasons);
         result.MinimumNumberOfGames.ShouldBe(response.MinimumNumberOfGames);

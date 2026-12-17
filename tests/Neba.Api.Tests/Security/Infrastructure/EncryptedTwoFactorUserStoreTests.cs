@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Security.Infrastructure;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class EncryptedTwoFactorUserStoreTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

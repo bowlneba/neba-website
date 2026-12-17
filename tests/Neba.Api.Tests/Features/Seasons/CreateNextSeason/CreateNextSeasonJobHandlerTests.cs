@@ -13,7 +13,6 @@ namespace Neba.Api.Tests.Features.Seasons.CreateNextSeason;
 
 [IntegrationTest]
 [Component("Seasons")]
-[Collection<AppDbContextFixture>]
 public sealed class CreateNextSeasonJobHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

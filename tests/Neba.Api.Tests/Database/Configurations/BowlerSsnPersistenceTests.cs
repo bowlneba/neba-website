@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Database.Configurations;
 
 [IntegrationTest]
 [Component("Bowlers")]
-[Collection<AppDbContextFixture>]
 public sealed class BowlerSsnPersistenceTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

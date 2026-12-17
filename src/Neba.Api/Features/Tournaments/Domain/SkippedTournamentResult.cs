@@ -29,6 +29,11 @@ public sealed class SkippedTournamentResult
     /// <summary>The refusing error's code, for <see cref="SkippedResultReason.Rejected"/> only. Never the description.</summary>
     public string? ErrorCode { get; private set; }
 
+    /// <summary>
+    /// The scholarship mark of the result this skip removed, so a later sync can put it back. Null when none was removed.
+    /// </summary>
+    public bool? RemovedScholarship { get; private set; }
+
     private SkippedTournamentResult()
     { }
 
@@ -65,6 +70,8 @@ public sealed class SkippedTournamentResult
 
         return Result.Updated;
     }
+
+    internal void KeepScholarship(bool isScholarship) => RemovedScholarship = isScholarship;
 
     private static List<Error> Problems(
         int legacyBowlerId, SkippedResultReason reason, int rowCount, decimal softwarePrizeMoney, string? errorCode)

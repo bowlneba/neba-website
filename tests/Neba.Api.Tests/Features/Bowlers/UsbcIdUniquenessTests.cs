@@ -9,7 +9,6 @@ namespace Neba.Api.Tests.Features.Bowlers;
 
 [IntegrationTest]
 [Component("Bowlers")]
-[Collection<AppDbContextFixture>]
 public sealed class UsbcIdUniquenessTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

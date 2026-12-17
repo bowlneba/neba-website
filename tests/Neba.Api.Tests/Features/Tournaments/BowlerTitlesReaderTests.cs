@@ -12,7 +12,6 @@ namespace Neba.Api.Tests.Features.Tournaments;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class BowlerTitlesReaderTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

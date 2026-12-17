@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Database.Configurations;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class SeriesPositionConfigurationTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

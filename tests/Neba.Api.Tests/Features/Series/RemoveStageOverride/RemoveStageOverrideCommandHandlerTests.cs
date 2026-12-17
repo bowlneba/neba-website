@@ -12,7 +12,6 @@ namespace Neba.Api.Tests.Features.Series.RemoveStageOverride;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class RemoveStageOverrideCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

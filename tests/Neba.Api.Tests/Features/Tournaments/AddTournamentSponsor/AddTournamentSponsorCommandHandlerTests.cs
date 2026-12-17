@@ -19,7 +19,6 @@ namespace Neba.Api.Tests.Features.Tournaments.AddTournamentSponsor;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class AddTournamentSponsorCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

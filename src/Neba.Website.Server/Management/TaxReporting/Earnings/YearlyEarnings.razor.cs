@@ -17,13 +17,14 @@ using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
 using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
+using Neba.Api.Contracts.TaxReporting.SetScholarships;
 using Neba.Website.Server.Management.TaxReporting.TinMatching;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Management.TaxReporting.Earnings;
 
-/// <summary>Tax Reporting &gt; 1099 Earnings: a year's earners, whether the year is ready to file, and each bowler's sources.</summary>
+/// <summary>Tax Reporting &gt; Earnings: a year's earners, whether the year is ready to file, and each bowler's sources.</summary>
 public sealed partial class YearlyEarnings : ComponentBase, IDisposable
 {
     private const int PageSize = 25;
@@ -56,6 +57,12 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     private string? _tinStatus;
     private bool _isDiffersView;
     private bool _canVerify;
+    private bool _canFile;
+    private bool _isSavingScholarship;
+
+    // Unsaved ticks by bowler id, then tournament id; they last until saved, undone or the address changes.
+    private readonly Dictionary<string, Dictionary<string, bool>> _marks = [with(StringComparer.Ordinal)];
+    private string? _marksAddress;
     private YearlyEarningsCountsResponse? _counts;
     private bool _countsFailed;
     private int? _differsCount;
@@ -138,6 +145,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
     {
         var state = await AuthenticationState;
         _canVerify = (await Authorization.AuthorizeAsync(state.User, Permissions.VerifyTin.PolicyName)).Succeeded;
+        _canFile = (await Authorization.AuthorizeAsync(state.User, Permissions.FileTaxReturns.PolicyName)).Succeeded;
     }
 
     /// <inheritdoc />
@@ -145,8 +153,15 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         // On the way to another portal page, this one still hears the new address, with no parameters in it.
         => IsAtThisPage() ? LoadForAddressAsync() : Task.CompletedTask;
 
-    private async Task LoadForAddressAsync()
+    private void ReadAddress()
     {
+        // An address change that reached here was let through by the guard, so its ticks are given up.
+        if (!string.Equals(_marksAddress, Navigation.Uri, StringComparison.Ordinal))
+        {
+            _marksAddress = Navigation.Uri;
+            _marks.Clear();
+        }
+
         _isDiffersView = string.Equals(Filter, TaxEarningsModule.DiffersView, StringComparison.Ordinal);
         _filter = Filter is not null && TaxEarningsDisplay.Filters.Contains(Filter, StringComparer.Ordinal)
             ? Filter
@@ -154,6 +169,11 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         _tinStatus = TinStatus is not null && TinStatusValues.All.Contains(TinStatus, StringComparer.Ordinal) ? TinStatus : null;
         _pageNumber = Page is > 0 ? Page.Value : 1;
         _noCurrentYear = false;
+    }
+
+    private async Task LoadForAddressAsync()
+    {
+        ReadAddress();
 
         if (Year is { } requested && !TaxEarningsDisplay.IsTaxYear(requested))
         {
@@ -647,6 +667,109 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
             _open[bowlerId] = new OpenBowlerSources(EarningsLoadState.Loaded, result.Value);
         }
 
+        ShowChanges();
+    }
+
+    private void ChangeScholarship(ScholarshipChange change)
+    {
+        var saved = _open.TryGetValue(change.BowlerId, out var sources)
+            && sources.Earnings?.TournamentEarnings.Any(tournament =>
+                tournament.TournamentId == change.TournamentId && tournament.IsScholarship) == true;
+
+        if (!_marks.TryGetValue(change.BowlerId, out var marks))
+        {
+            marks = [with(StringComparer.Ordinal)];
+            _marks[change.BowlerId] = marks;
+        }
+
+        // A tick put back to what is saved is no longer a change.
+        if (change.IsScholarship == saved)
+        {
+            marks.Remove(change.TournamentId);
+        }
+        else
+        {
+            marks[change.TournamentId] = change.IsScholarship;
+        }
+
+        if (marks.Count == 0)
+        {
+            _marks.Remove(change.BowlerId);
+        }
+    }
+
+    private void DiscardScholarships(string bowlerId) => _marks.Remove(bowlerId);
+
+    private async Task SaveScholarshipsAsync(string bowlerId)
+    {
+        if (_year is not { } year || _isSavingScholarship || !_marks.TryGetValue(bowlerId, out var marks))
+        {
+            return;
+        }
+
+        _isSavingScholarship = true;
+
+        var request = new SetScholarshipsRequest
+        {
+            Year = year,
+            BowlerId = bowlerId,
+            Scholarships = new SetScholarshipsInput
+            {
+                Marks = [.. marks.Select(mark => new ScholarshipMarkInput { TournamentId = mark.Key, IsScholarship = mark.Value })]
+            }
+        };
+
+        var result = await Executor.ExecuteAsync(
+            ApiName, "SetScholarships",
+            ct => TaxReportingApi.SetScholarshipsAsync(year, bowlerId, request, ct),
+            CancellationToken.None);
+
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isSavingScholarship = false;
+
+        if (result.IsError)
+        {
+            Toasts.Show("Not saved", TinMatchingDisplay.ErrorText(result.FirstError), NotifySeverity.Error);
+            return;
+        }
+
+        _marks.Remove(bowlerId);
+
+        if (_year == year)
+        {
+            await ShowNewTotalsAsync(year, bowlerId);
+        }
+    }
+
+    // Replaces the changed figures without a skeleton, so the open row stays where it is.
+    private async Task ShowNewTotalsAsync(int year, string bowlerId)
+    {
+        var sources = await Executor.ExecuteAsync(
+            ApiName, "GetBowlerYearlyEarnings",
+            ct => TaxReportingApi.GetBowlerYearlyEarningsAsync(year, bowlerId, ct), CancellationToken.None);
+
+        if (_isDisposed || _year != year)
+        {
+            return;
+        }
+
+        if (_open.ContainsKey(bowlerId))
+        {
+            _open[bowlerId] = sources.IsError
+                ? new OpenBowlerSources(EarningsLoadState.Failed)
+                : new OpenBowlerSources(EarningsLoadState.Loaded, sources.Value);
+        }
+
+        if (_listLoadedFor is { } key)
+        {
+            await RefreshListAsync(key, CancellationToken.None);
+        }
+
+        await Task.WhenAll(LoadSummaryAsync(), LoadCountsAsync());
         ShowChanges();
     }
 

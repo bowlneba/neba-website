@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +19,6 @@ namespace Neba.Api.Tests.Security.TwoFactor.SignInWithTwoFactor;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class TwoFactorSignInEndpointIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {
@@ -93,6 +93,10 @@ public sealed class TwoFactorSignInEndpointIntegrationTests(SecurityDbContextFix
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        body.ShouldContain("\"errors\":{\"signIn.code\":[\"Code is required.\"]}");
+        using var problem = JsonDocument.Parse(body);
+        var error = problem.RootElement.GetProperty("errors").EnumerateArray().ShouldHaveSingleItem();
+        // Test hosts turn off FluentValidation camel-casing for the whole process, so only the casing differs from production.
+        error.GetProperty("name").GetString().ShouldBe("signIn.code", StringCompareShould.IgnoreCase);
+        error.GetProperty("reason").GetString().ShouldBe("Code is required.");
     }
 }

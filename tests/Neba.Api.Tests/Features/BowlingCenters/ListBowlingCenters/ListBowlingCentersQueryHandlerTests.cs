@@ -10,7 +10,6 @@ namespace Neba.Api.Tests.Features.BowlingCenters.ListBowlingCenters;
 
 [IntegrationTest]
 [Component("BowlingCenters")]
-[Collection<AppDbContextFixture>]
 public sealed class ListBowlingCentersQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

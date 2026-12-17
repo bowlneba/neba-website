@@ -1,0 +1,39 @@
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+
+<ol class="dates" aria-label="@("Deadlines for tax year " + TaxEarningsDisplay.YearText(Year))">
+    <li class="@MailClass">
+        <b>@TaxEarningsDisplay.Date(AutomaticMailOn)</b>
+        <span>Copies are mailed to anyone who has not consented</span>
+    </li>
+    <li class="@(HasSent && !HasDrafts ? "done" : "next")">
+        <b>@(TaxEarningsDisplay.Date(SendBy) + ", 10:00 AM EST")</b>
+        <span>Send to TaxBandits by this time</span>
+    </li>
+    <li>
+        <b>@TaxEarningsDisplay.Date(IrsDeadline)</b>
+        <span>IRS filing deadline</span>
+    </li>
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public DateOnly SendBy { get; set; }
+    [Parameter, EditorRequired] public DateOnly IrsDeadline { get; set; }
+    [Parameter, EditorRequired] public DateOnly AutomaticMailOn { get; set; }
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+    [Parameter, EditorRequired] public bool HasSent { get; set; }
+    [Parameter, EditorRequired] public bool HasDrafts { get; set; }
+
+    private string? MailClass
+    {
+        get
+        {
+            if (Today > AutomaticMailOn)
+            {
+                return "done";
+            }
+
+            return HasSent ? "next" : null;
+        }
+    }
+}

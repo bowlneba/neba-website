@@ -16,7 +16,7 @@ async function signIn(page: Page): Promise<void> {
 
 const earnings = (page: Page) => page.getByRole('region', { name: 'Earnings' });
 
-test.describe('1099 Earnings failures', () => {
+test.describe('Earnings failures', () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
   });

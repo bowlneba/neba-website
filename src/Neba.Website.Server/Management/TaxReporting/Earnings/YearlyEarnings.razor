@@ -6,9 +6,9 @@
 @attribute [Authorize(Policy = TaxEarningsModule.Policy)]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
-<PageTitle>1099 Earnings - BowlNEBA</PageTitle>
+<PageTitle>Earnings - BowlNEBA</PageTitle>
 
-<ManagementPageHeader Title="1099 Earnings" Description="@HeaderText" HelpDocName="1099-earnings">
+<ManagementPageHeader Title="Earnings" Description="@HeaderText" HelpDocName="1099-earnings">
     <Actions>
         @if (_year is { } year)
         {
@@ -85,11 +85,16 @@ else
                              ThresholdAmount="@ThresholdAmount" HasNoThreshold="@HasNoThreshold"
                              Result="@_list" IsLoading="@_listLoading" LoadFailed="@_listFailed" Open="@_open"
                              PageHref="@PageHref" OnFilterChanged="ChangeFilter" OnTinStatusChanged="ChangeTinStatus"
-                             OnRetry="LoadListAsync" OnToggle="ToggleSourcesAsync" OnRetrySources="LoadSourcesAsync">
+                             OnRetry="LoadListAsync" OnToggle="ToggleSourcesAsync" OnRetrySources="LoadSourcesAsync"
+                             CanEditScholarship="@_canFile" IsSavingScholarship="@_isSavingScholarship"
+                             OnScholarshipChanged="ChangeScholarship" Pending="@_marks"
+                             OnSaveScholarships="SaveScholarshipsAsync" OnDiscardScholarships="DiscardScholarships">
             <Search><TinBowlerSearch /></Search>
         </YearlyEarningsTable>
     }
 }
+
+<DirtyFormGuard IsDirty="@(_marks.Count > 0)" />
 
 <ConfirmActionModal IsOpen="@(_confirmingYear is not null)" Title="Check unverified bowlers over the threshold?"
                     Message="@CheckAllMessage"

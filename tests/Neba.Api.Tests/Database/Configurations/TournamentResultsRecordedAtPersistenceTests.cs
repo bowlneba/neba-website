@@ -11,7 +11,6 @@ namespace Neba.Api.Tests.Database.Configurations;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class TournamentResultsRecordedAtPersistenceTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

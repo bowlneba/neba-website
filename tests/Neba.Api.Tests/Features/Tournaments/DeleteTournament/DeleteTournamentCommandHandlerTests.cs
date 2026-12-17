@@ -24,7 +24,6 @@ namespace Neba.Api.Tests.Features.Tournaments.DeleteTournament;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

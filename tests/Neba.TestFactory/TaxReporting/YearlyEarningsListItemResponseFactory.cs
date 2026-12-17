@@ -23,7 +23,8 @@ public static class YearlyEarningsListItemResponseFactory
         bool? hasSsnOnFile = null,
         IReadOnlyCollection<string>? leftOutReasons = null,
         string? tinStatus = null,
-        bool? differsFromSoftware = null)
+        bool? differsFromSoftware = null,
+        bool? isEighteenOrUnder = null)
     {
         var id = bowlerId ?? BowlerId.New();
         var prizeMoney = tournamentPrizeMoney ?? ValidTournamentPrizeMoney;
@@ -41,7 +42,8 @@ public static class YearlyEarningsListItemResponseFactory
             HasSsnOnFile = hasSsnOnFile ?? ValidHasSsnOnFile,
             LeftOutReasons = leftOutReasons ?? [],
             TinStatus = tinStatus ?? TinStatusValues.Unverified,
-            DiffersFromSoftware = differsFromSoftware ?? false
+            DiffersFromSoftware = differsFromSoftware ?? false,
+            IsEighteenOrUnder = isEighteenOrUnder ?? false
         };
     }
 

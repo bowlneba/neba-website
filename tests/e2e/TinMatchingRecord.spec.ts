@@ -143,7 +143,7 @@ test.describe('Bowler tax record', () => {
     await page.getByLabel(/^Reason/).fill('Half');
     await page.getByLabel(/^Reason/).press('Tab');
 
-    await page.getByRole('link', { name: 'Back to 1099 Earnings' }).click();
+    await page.getByRole('link', { name: 'Back to Earnings' }).click();
     await page.locator('.confirm-action-modal-cancel').click();
     await page.goBack();
     await page.locator('.confirm-action-modal-cancel').click();

@@ -13,7 +13,6 @@ namespace Neba.Api.Tests.Security.Logout;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class LogoutCommandHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

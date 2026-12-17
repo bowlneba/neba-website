@@ -11,6 +11,8 @@ namespace Neba.Api.Tests;
 
 [UnitTest]
 [Component("Api.InfrastructureConfiguration")]
+// AddInfrastructure replaces Audit.Core's process-wide provider.
+[Collection("AuditConfigurationSequential")]
 public sealed class InfrastructureConfigurationTests
 {
     [Fact(DisplayName = "AddInfrastructure should register an encryptor and hasher for each key")]

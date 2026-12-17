@@ -19,7 +19,6 @@ namespace Neba.Api.Tests.Legacy.Seasons.Complete;
 
 [IntegrationTest]
 [Component("Legacy")]
-[Collection<AppDbContextFixture>]
 public sealed class AssignHighBlockAwardJobTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

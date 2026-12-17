@@ -24,11 +24,12 @@ internal sealed class TaxBanditsHarness : IAsyncDisposable
     private readonly WebApplication _app;
     private readonly AsyncServiceScope _scope;
 
-    public TaxBanditsHarness(TaxBanditsServer server, DelegatingHandler? apiHandler = null, TaxBanditsHosts? hosts = null)
+    public TaxBanditsHarness(TaxBanditsServer server, DelegatingHandler? apiHandler = null, TaxBanditsHosts? hosts = null,
+        TaxBanditsSettings? settings = null, DelegatingHandler? filingHandler = null)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.Configuration.Sources.Clear();
-        var settings = TaxBanditsSettingsFactory.Create();
+        settings ??= TaxBanditsSettingsFactory.Create();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["TaxBandits:ClientId"] = settings.ClientId,
@@ -36,6 +37,12 @@ internal sealed class TaxBanditsHarness : IAsyncDisposable
             ["TaxBandits:UserToken"] = settings.UserToken,
             ["TaxBandits:ReferenceId"] = settings.ReferenceId,
             ["TaxBandits:Environment"] = settings.Environment,
+            ["TaxBandits:PayerBusinessId"] = settings.PayerBusinessId,
+            ["TaxBandits:PayerContactFirstName"] = settings.PayerContactFirstName,
+            ["TaxBandits:PayerContactLastName"] = settings.PayerContactLastName,
+            ["TaxBandits:PayerContactPhone"] = settings.PayerContactPhone,
+            ["TaxBandits:PayerContactEmail"] = settings.PayerContactEmail,
+            ["TaxBandits:TinPublicKey"] = settings.TinPublicKey,
         });
         builder.Logging.ClearProviders().SetMinimumLevel(LogLevel.Trace).AddFakeLogging();
 
@@ -50,6 +57,11 @@ internal sealed class TaxBanditsHarness : IAsyncDisposable
             builder.Services.AddHttpClient(TaxBanditsConfiguration.ApiClient).AddHttpMessageHandler(() => apiHandler);
         }
 
+        if (filingHandler is not null)
+        {
+            builder.Services.AddHttpClient(TaxBanditsConfiguration.FilingClient).AddHttpMessageHandler(() => filingHandler);
+        }
+
         _app = builder.Build();
         _scope = _app.Services.CreateAsyncScope();
     }
@@ -57,6 +69,8 @@ internal sealed class TaxBanditsHarness : IAsyncDisposable
     public FakeTimeProvider Clock { get; } = new(Now);
 
     public ITinMatcher Matcher => _scope.ServiceProvider.GetRequiredService<ITinMatcher>();
+
+    public IInformationReturnFiler Filer => _scope.ServiceProvider.GetRequiredService<IInformationReturnFiler>();
 
     public TaxBanditsTokenProvider Tokens => _app.Services.GetRequiredService<TaxBanditsTokenProvider>();
 

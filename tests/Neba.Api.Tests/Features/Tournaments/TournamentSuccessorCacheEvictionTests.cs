@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Features.Tournaments;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class TournamentSuccessorCacheEvictionTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

@@ -11,7 +11,6 @@ namespace Neba.Api.Tests.Features.Series.MakePointsListOfficial;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class MakePointsListOfficialCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

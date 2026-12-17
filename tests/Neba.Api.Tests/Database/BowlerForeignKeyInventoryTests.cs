@@ -8,7 +8,6 @@ namespace Neba.Api.Tests.Database;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class BowlerForeignKeyInventoryTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>
 {

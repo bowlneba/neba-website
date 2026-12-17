@@ -20,7 +20,6 @@ namespace Neba.Api.Tests.Features.Bowlers.ResendBowlerAddress;
 
 [IntegrationTest]
 [Component("Bowlers")]
-[Collection<AppDbContextFixture>]
 public sealed class ResendBowlerAddressCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

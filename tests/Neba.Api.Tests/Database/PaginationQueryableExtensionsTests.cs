@@ -13,7 +13,6 @@ namespace Neba.Api.Tests.Database;
 
 [IntegrationTest]
 [Component("Infrastructure")]
-[Collection<SecurityDbContextFixture>]
 public sealed class PaginationQueryableExtensionsTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Features.Series.AdvanceOnSquadsChanged;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class AdvanceOnSquadsChangedTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

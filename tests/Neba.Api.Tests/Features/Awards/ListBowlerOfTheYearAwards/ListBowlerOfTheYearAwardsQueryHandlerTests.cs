@@ -10,7 +10,6 @@ namespace Neba.Api.Tests.Features.Awards.ListBowlerOfTheYearAwards;
 
 [IntegrationTest]
 [Component("Awards")]
-[Collection<AppDbContextFixture>]
 public sealed class ListBowlerOfTheYearAwardsQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

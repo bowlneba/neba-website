@@ -933,14 +933,14 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 - One Tournament Result per bowler per Tournament — enforced both by the aggregate (`Tournament.AddResult`) and a DB-level alternate key.
 - Tournament Results may only be recorded once the owning Tournament is finalized as Completed or Truncated (see `### Tournament Status`) — not Scheduled, and not Cancelled.
 - No user input creates these records. Two population paths, both machine-driven: the legacy backdoor sync (migration window, tournaments already run in nebamgmt-v3) and, going forward, a background job that derives results from match play when a tournament completes (match play itself is not yet a domain concept — future work).
-- No edit capability exists. A correction scenario, if one arises, is designed around the real case rather than speculatively now.
+- The one edit staff can make is the [Scholarship Prize](#scholarship-prize) mark. Place, prize money and points come only from the two population paths.
 
 **In Code**:
 
 - Namespace: `Neba.Api.Features.Tournaments.Domain`
 - Type: `TournamentResult` (child entity of `Tournament`)
 - Identity type: `TournamentResultId` (ULID-backed strongly-typed ID)
-- Properties: `BowlerId`, `Place` (`int`), `PrizeMoney` (`decimal`), `Points` (`int`)
+- Properties: `BowlerId`, `Place` (`int`), `PrizeMoney` (`decimal`), `Points` (`int`), `IsScholarship` (`bool`)
 - Property: `Tournament.Results` (`IReadOnlyCollection<TournamentResult>`)
 - Operation: `Tournament.AddResult(BowlerId, place, prizeMoney, points)`
 - Table: `app.tournament_results`
@@ -2907,7 +2907,7 @@ Not the Vincent Hall Memorial Series (formerly the Paul Forry Memorial Cup). Cup
 
 ## Tax Reporting
 
-The 1099 earnings view for staff: what each bowler was paid in a calendar year, who is over the reporting threshold, whether the year is ready to file, and whether each bowler's name and SSN are verified. It reads the website's own tables, never the management software.
+The Earnings view for staff: what each bowler was paid in a calendar year, who is over the reporting threshold, whether the year is ready to file, and whether each bowler's name and SSN are verified. It reads the website's own tables, never the management software.
 
 ### Tax Year
 
@@ -2944,10 +2944,28 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 - **Tournament prize money**: the prize money of the bowler's [Tournament Results](#tournament-result) in tournaments that ended in the year and are Completed or Truncated. Scheduled and Cancelled tournaments pay nothing
 - **Series payouts**: each [Series Payout](#series-payout) dated in the year by its [Series Payout Date](#series-payout-date)
 - Results and payouts of zero are left out of the totals and the bowler's sources
+- A [Scholarship Prize](#scholarship-prize) counts as zero in the totals and stays in the bowler's sources
 - The total includes [Left Out](#left-out) bowlers; the at-or-over counts do not
 - Highest total first, then by bowler id
 
 **In Code**: `YearlyEarningsTotal` (`TournamentPrizeMoney`, `SeriesPayouts`, `Total`), `TournamentEarningsRules.Counts`, `YearlyEarningsReader`
+
+---
+
+### Scholarship Prize
+
+**Definition**: Tournament prize money paid into a youth bowler's SMART scholarship instead of to the bowler. It is not 1099 earnings.
+
+**Rules**:
+
+- Only a [Bowler](#bowler) under 18 on January 1 of the [Tax Year](#tax-year), with a birth date on file, can have a prize marked
+- The result must have paid prize money
+- Clearing a mark is always allowed
+- A new result of a bowler under 18 on the tournament's end date starts marked
+- A later sync never changes the mark
+- Series payouts cannot be marked
+
+**In Code**: `TournamentResult.IsScholarship`, `TournamentResult.AllowsScholarship`, `Tournament.SetResultScholarship`; `PUT /tax-years/{year}/earnings/{bowlerId}/scholarships`
 
 ---
 
@@ -3110,6 +3128,148 @@ The 1099 earnings view for staff: what each bowler was paid in a calendar year, 
 **Rules**: It goes away when the Software matches again, or the bowler is returned to the Software.
 
 **In Code**: `BowlerTaxDifference` (table `bowler_tax_differences`), `OwnedField`
+
+---
+
+### Tax Return
+
+**Definition**: One IRS information return for one [Bowler](#bowler), form and [Tax Year](#tax-year). The only form today is 1099-MISC, with the bowler's [Yearly Earnings](#yearly-earnings) in box 3.
+
+**Statuses**: Preparing, Prepared, Filing, Filed, Accepted, Rejected, Error, Discarded. A [Draft](#draft) is a Prepared return. Filing means the send result is not known yet.
+
+**Rules**:
+
+- At most one return per bowler, form and year that is not Discarded or Rejected, and at most one per SSN
+- The amounts, name and address are kept as filed, even if earnings change later
+- A later change of earnings flags a sent return for correction by hand in TaxBandits. A staff member then marks it corrected
+- Holds no SSN, only the hash the draft was prepared with
+
+**In Code**: `TaxReturn`, `TaxReturnStatus`, `TaxForm` (`Neba.Api.Features.TaxReporting.Domain`)
+
+---
+
+### Tax Filing
+
+**Definition**: One action on [Tax Returns](#tax-return): Prepare, File, Discard or Mail. It records who did it, when, the two-factor proof, how it ended and how many returns it covered.
+
+**Rules**:
+
+- States: Queued, Running, Completed, Failed
+- Not a fixed batch: the returns of one Prepare can be sent in several Files
+
+**In Code**: `TaxFiling`, `TaxFilingKind`, `TaxFilingState` (`Neba.Api.Features.TaxReporting.Domain`)
+
+---
+
+### Filing Candidate
+
+**Definition**: The current facts about one [Bowler](#bowler) that decide whether a [Tax Return](#tax-return) can be prepared or sent.
+
+**Rules**: Read fresh for the filing review, Prepare and File, and never stored.
+
+**In Code**: `FilingCandidate`
+
+---
+
+### Filing Block
+
+**Definition**: Why a [Filing Candidate](#filing-candidate) cannot have a return prepared.
+
+**Rules**: No SSN, TIN not verified, no address, name too long, name not sendable, address too long, or an SSN shared with another bowler.
+
+**In Code**: `FilingBlockReason`
+
+---
+
+### Recipient Name
+
+**Definition**: The first name, last name and suffix of the [Recipient](#recipient), exactly as sent on a return.
+
+**Rules**: First and last names are required, of up to 20 characters each.
+
+**In Code**: `RecipientName`
+
+---
+
+### Recipient Address
+
+**Definition**: The mailing address of the [Recipient](#recipient), exactly as sent on a return.
+
+**Rules**: It must be a complete United States address within the field lengths TaxBandits accepts.
+
+**In Code**: `RecipientAddress`
+
+---
+
+### Return Amounts
+
+**Definition**: The money on a [Tax Return](#tax-return): tournament prize money, series payouts and their total.
+
+**Rules**: Whole cents, and a total above zero.
+
+**In Code**: `ReturnAmounts`
+
+---
+
+### Filing Failure
+
+**Definition**: Why a [Tax Filing](#tax-filing) failed.
+
+**Rules**: Our own codes only, never text from TaxBandits.
+
+**In Code**: `TaxFilingFailure`
+
+---
+
+### Draft
+
+**Definition**: A [Tax Return](#tax-return) created at TaxBandits but not sent. It can be discarded.
+
+**Rules**: A draft is **out of date** when the bowler's earnings, name, SSN, address or email no longer match it, or the bowler may no longer be filed. It must be discarded and prepared again before anything is sent.
+
+---
+
+### Transmit
+
+**Definition**: Sending a [Draft](#draft) to the IRS through TaxBandits. It cannot be undone. The page calls this **File**.
+
+---
+
+### Payer
+
+**Definition**: The organization that paid the money and files the return: NEBA.
+
+**In Code**: the `TaxBandits:Payer*` settings
+
+---
+
+### Recipient
+
+**Definition**: The person a [Tax Return](#tax-return) is about: a [Bowler](#bowler), with the legal name, [Bowler SSN](#bowler-ssn) and address sent to the IRS.
+
+---
+
+### Online Access Consent
+
+**Definition**: The [Recipient](#recipient)'s agreement to get their copy of the return online instead of on paper. TaxBandits collects it by email.
+
+**Rules**: TaxBandits reports no refusal, so a bowler who says no looks like one who has not answered.
+
+**In Code**: `ConsentStatus` (Not yet consented, Consented)
+
+---
+
+### Mailed Copy
+
+**Definition**: A paper copy of a sent return that TaxBandits mails to the [Recipient](#recipient).
+
+**Rules**:
+
+- A bowler with no email gets one with the send
+- On January 25 (Eastern) after the [Tax Year](#tax-year), one is ordered for every sent return without [Online Access Consent](#online-access-consent)
+- Staff may order one earlier
+
+**In Code**: `DeliveryMethod`, `MailingStatus`
 
 ---
 

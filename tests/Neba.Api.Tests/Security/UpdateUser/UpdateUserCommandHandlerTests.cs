@@ -18,7 +18,6 @@ namespace Neba.Api.Tests.Security.UpdateUser;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class UpdateUserCommandHandlerTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

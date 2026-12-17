@@ -12,6 +12,7 @@ internal static class TaxBanditsConfiguration
 {
     internal const string TokenClient = "taxbandits-token";
     internal const string ApiClient = "taxbandits-api";
+    internal const string FilingClient = "taxbandits-filing";
 
     extension(WebApplicationBuilder builder)
     {
@@ -29,12 +30,16 @@ internal static class TaxBanditsConfiguration
 
             AddClient(builder.Services, TokenClient, TimeSpan.FromSeconds(10));
             AddClient(builder.Services, ApiClient, TimeSpan.FromSeconds(30));
+            // Longer: one request holds up to 250 returns. A timeout is an unknown result and is never resent.
+            AddClient(builder.Services, FilingClient, TimeSpan.FromSeconds(100));
 
             // From DI so a test can point both at a stand-in server. Not bindable from configuration.
             builder.Services.AddSingleton(services => TaxBanditsHosts.For(
                 services.GetRequiredService<IOptions<TaxBanditsSettings>>().Value.Environment)!);
             builder.Services.AddSingleton<TaxBanditsTokenProvider>();
             builder.Services.AddScoped<ITinMatcher, TaxBanditsTinMatcher>();
+            builder.Services.AddSingleton<TaxBanditsTinTokenizer>();
+            builder.Services.AddScoped<IInformationReturnFiler, TaxBanditsReturnFiler>();
 
             return builder;
         }

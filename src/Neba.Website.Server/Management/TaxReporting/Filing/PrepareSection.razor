@@ -1,0 +1,152 @@
+@using Neba.Api.Contracts.TaxReporting
+@using Neba.Api.Contracts.TaxReporting.GetFilingReview
+@using Neba.Website.Server.Management.Bowlers.Addresses
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.TinMatching
+
+<section class="mgmt-sheet" aria-labelledby="h-prepare">
+    <div class="tf-head">
+        <h2 id="h-prepare">Ready to prepare <span class="tf-count">@Candidates.Count</span></h2>
+        <p>Preparing makes a draft in TaxBandits. Nothing goes to the IRS or the bowler yet.</p>
+    </div>
+
+    @if (Candidates.Count > 0)
+    {
+        <div class="tf-scroll">
+            <table class="neba-table neba-data-table tf-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Bowler</th>
+                        <th scope="col" class="tf-num">Total</th>
+                        <th scope="col">SSN</th>
+                        <th scope="col">Address</th>
+                        <th scope="col" class="reason-cell">
+                            Reason@(CanAct && Candidates.Any(row => row.NeedsReason) ? " (required where asked)" : null)
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Candidates)
+                    {
+                        var failed = Failed(row.BowlerId);
+
+                        <tr @key="row.BowlerId" class="@(failed is null ? null : "tf-flag")">
+                            <td>
+                                <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a>
+                                @if (failed is not null)
+                                {
+                                    <span class="tf-sub tf-sub-bad">
+                                        @TaxFilingDisplay.ProblemText(failed)
+                                        @if (CanAct)
+                                        {
+                                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                        }
+                                    </span>
+                                }
+                                else if (row.VerifyFirst)
+                                {
+                                    <span class="tf-sub tf-sub-warn">
+                                        Address not verified.
+                                        @if (CanAct && CanOpenAddresses)
+                                        {
+                                            <a class="neba-link" href="@BowlerAddressesModule.Href(bowlerId: row.BowlerId)" target="_blank">Verify it first?<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                        }
+                                    </span>
+                                }
+                            </td>
+                            <td class="tf-num">@TaxEarningsDisplay.Money(row.TotalAmount)</td>
+                            <td><TinStatusPill Status="@row.TinStatus" /></td>
+                            <td>
+                                <span>
+                                    @TaxFilingDisplay.MailingCheck(row.MailingCheck)
+                                    @if (row.Delivery == DeliveryMethodValues.PostalOnly)
+                                    {
+                                        <span class="tf-sub">No email: copy goes by mail</span>
+                                    }
+                                </span>
+                            </td>
+                            <td class="reason-cell">
+                                @if (row.NeedsReason && CanAct)
+                                {
+                                    <input type="text" class="neba-input reason" maxlength="500" placeholder="Why use this address?"
+                                           aria-label="@ReasonLabel(row)" aria-invalid="@(Invalid(row))"
+                                           @bind:get="Reason(row.BowlerId)" @bind:set="value => SetAsync(row.BowlerId, value)"
+                                           @bind:event="oninput" />
+                                    @if (ReasonErrors.Contains(row.BowlerId))
+                                    {
+                                        <span class="tf-sub tf-sub-bad" role="alert">Enter a reason.</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="mgmt-muted">@(row.NeedsReason ? "Needed to prepare" : "Not needed")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        if (CanAct && Candidates.Any(row => row.NeedsReason))
+        {
+            <ul class="phone-reasons">
+                @foreach (var row in Candidates.Where(row => row.NeedsReason))
+                {
+                    <li @key="row.BowlerId">
+                        <div class="mgmt-small">
+                            <FormLabel TValue="string" TargetId="@("reason-" + row.BowlerId)" Required="true">@ReasonLabel(row)</FormLabel>
+                            <input id="@("reason-" + row.BowlerId)" type="text" class="neba-input" maxlength="500" aria-invalid="@(Invalid(row))"
+                                   @bind:get="Reason(row.BowlerId)" @bind:set="value => SetAsync(row.BowlerId, value)"
+                                   @bind:event="oninput" />
+                        </div>
+                        @if (ReasonErrors.Contains(row.BowlerId))
+                        {
+                            <span class="tf-sub tf-sub-bad" role="alert">Enter a reason.</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    }
+
+    @if (CanAct)
+    {
+        <div class="tf-foot">
+            <span class="tf-foot-end">
+                <BlockableButton BlockedReason="@BlockedReason" IsBusy="@IsBusy" OnClick="OnPrepare">
+                    @("Prepare " + TaxFilingDisplay.Returns(Candidates.Count))
+                </BlockableButton>
+            </span>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyCollection<FilingCandidateResponse> Candidates { get; set; } = [];
+
+    /// <summary>Each bowler's latest return, by bowler id.</summary>
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, FilingReturnResponse> Latest { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Reasons { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyCollection<string> ReasonErrors { get; set; } = [];
+    [Parameter, EditorRequired] public bool CanAct { get; set; }
+    [Parameter, EditorRequired] public bool CanOpenAddresses { get; set; }
+    [Parameter, EditorRequired] public string? BlockedReason { get; set; }
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
+    [Parameter, EditorRequired] public EventCallback<ReasonChange> OnReason { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnPrepare { get; set; }
+
+    private FilingReturnResponse? Failed(string bowlerId)
+        => Latest.TryGetValue(bowlerId, out var row) && TaxFilingDisplay.IsFailed(row.Status) ? row : null;
+
+    private static string ReasonLabel(FilingCandidateResponse row)
+        => "Reason for filing " + row.BowlerName + " without a verified address";
+
+    private string Reason(string bowlerId) => Reasons.TryGetValue(bowlerId, out var text) ? text : string.Empty;
+
+    private string? Invalid(FilingCandidateResponse row) => ReasonErrors.Contains(row.BowlerId) ? "true" : null;
+
+    private Task SetAsync(string bowlerId, string text) => OnReason.InvokeAsync(new ReasonChange(bowlerId, text));
+}

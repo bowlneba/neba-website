@@ -65,12 +65,15 @@ internal sealed class SyncTournamentResultsJob(
 
         // Every row's bowler, duplicates included, so a skipped bowler's old result can be removed.
         var legacyBowlerIds = resultRows.Select(r => r.BowlerId).Distinct().ToList();
-        var bowlerIdsByLegacyId = await db.Bowlers
+        var bowlers = await db.Bowlers
             .Where(bowler => bowler.LegacyId != null && legacyBowlerIds.Contains(bowler.LegacyId.Value))
-            .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, bowler => bowler.Id, ct);
+            .Select(bowler => new { LegacyId = bowler.LegacyId!.Value, bowler.Id, bowler.DateOfBirth })
+            .ToListAsync(ct);
+        var bowlerIdsByLegacyId = bowlers.ToDictionary(bowler => bowler.LegacyId, bowler => bowler.Id);
+        var datesOfBirth = bowlers.ToDictionary(bowler => bowler.Id, bowler => bowler.DateOfBirth);
 
         var skipped = AddResults(
-            tournament, singleResultRows, bowlerIdsByLegacyId, placeByLegacyBowlerId, legacyTournamentId);
+            tournament, singleResultRows, bowlerIdsByLegacyId, datesOfBirth, placeByLegacyBowlerId, legacyTournamentId);
         skipped.AddRange(DuplicateSkips(resultRows, duplicateBowlerIds, bowlerIdsByLegacyId));
 
         // Replaced on every sync, so a fixed row drops off. Also removes each skipped bowler's old result.
@@ -289,6 +292,7 @@ internal sealed class SyncTournamentResultsJob(
         Tournament tournament,
         List<LegacyResultRow> singleResultRows,
         Dictionary<int, BowlerId> bowlerIdsByLegacyId,
+        Dictionary<BowlerId, DateOnly?> datesOfBirth,
         Dictionary<int, int> placeByLegacyBowlerId,
         int legacyTournamentId)
     {
@@ -314,7 +318,8 @@ internal sealed class SyncTournamentResultsJob(
             }
 
             // Upsert, not add: a re-sync must overwrite a result the Software has since corrected.
-            var recorded = tournament.UpsertResult(bowlerId, place, row.PrizeMoney, row.Points);
+            var recorded = tournament.UpsertResult(
+                bowlerId, place, row.PrizeMoney, row.Points, datesOfBirth[bowlerId], row.BowlerId);
             if (recorded.IsError)
             {
                 logger.LogLegacyResultSyncSkipped(row.BowlerId, legacyTournamentId, recorded.FirstError.Description);

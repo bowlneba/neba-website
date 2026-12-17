@@ -24,7 +24,6 @@ namespace Neba.Api.Tests.Features.Sponsors.EditSponsor;
 
 [IntegrationTest]
 [Component("Sponsors")]
-[Collection<AppDbContextFixture>]
 public sealed class EditSponsorCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

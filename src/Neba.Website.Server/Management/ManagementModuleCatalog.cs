@@ -5,6 +5,7 @@ using Neba.Website.Server.Management.Bowlers.Addresses;
 using Neba.Website.Server.Management.Bowlers.Membership;
 using Neba.Website.Server.Management.BowlingCenters;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
+using Neba.Website.Server.Management.TaxReporting.Filing;
 using Neba.Website.Server.Management.Users;
 
 namespace Neba.Website.Server.Management;
@@ -19,6 +20,7 @@ internal sealed class ManagementModuleCatalog(
     private static readonly IReadOnlyCollection<ManagementModule> Registered =
         [
             BowlerAddressesModule.Module, MembershipModule.Module, BowlingCentersModule.Module, TaxEarningsModule.Module,
+            TaxFilingModule.Module,
             UsersModule.Module
         ];
 

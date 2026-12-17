@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Features.Tournaments.CreateOilPattern;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class CreateOilPatternCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

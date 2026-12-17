@@ -18,7 +18,6 @@ namespace Neba.Api.Tests.Features.Tournaments.CheckTeamEligibility;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class CheckTeamEligibilityQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

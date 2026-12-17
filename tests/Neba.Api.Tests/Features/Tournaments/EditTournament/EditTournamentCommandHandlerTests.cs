@@ -34,7 +34,6 @@ namespace Neba.Api.Tests.Features.Tournaments.EditTournament;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

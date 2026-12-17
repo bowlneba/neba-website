@@ -24,7 +24,6 @@ namespace Neba.Api.Tests.Security;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class SecurityConfigurationTests(SecurityDbContextFixture fixture) : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {
     public async ValueTask InitializeAsync()

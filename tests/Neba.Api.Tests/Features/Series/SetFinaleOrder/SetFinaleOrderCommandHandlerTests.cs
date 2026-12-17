@@ -10,7 +10,6 @@ namespace Neba.Api.Tests.Features.Series.SetFinaleOrder;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class SetFinaleOrderCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

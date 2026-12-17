@@ -34,6 +34,7 @@ internal sealed class ListYearlyEarningsSummary
                         IsAtOrOverThreshold = true,
                         HasSsnOnFile = true,
                         LeftOutReasons = [],
+                        IsEighteenOrUnder = false,
                         TinStatus = TinStatusValues.Unverified
                     }
                 ],

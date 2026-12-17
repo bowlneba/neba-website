@@ -7,34 +7,34 @@
     <PackageVersion Include="Ardalis.SmartEnum" Version="9.0.0" />
     <PackageVersion Include="Ardalis.SmartEnum.EFCore" Version="9.0.0" />
     <PackageVersion Include="Ardalis.SmartEnum.SystemTextJson" Version="9.0.0" />
-    <PackageVersion Include="Aspire.Azure.Data.Tables" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Azure.Npgsql" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Data.Tables" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Azure.Npgsql" Version="17.0.2" />
     <!-- No stable 17.0.0 yet: NuGet has only 17.0.0-preview.1.26567.5 (checked 2026-11-22). Move to 17.0.0 when it ships. -->
-    <PackageVersion Include="Aspire.Azure.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Azure.Security.KeyVault" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.AppContainers" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.KeyVault" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.PostgreSQL" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Azure.Security.KeyVault" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.AppContainers" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.KeyVault" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.PostgreSQL" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
     <!-- Preview only: the package has never had a stable release, and this is the newest build (checked 2026-11-22). -->
-    <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.1-preview.1.26602.2" />
+    <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.2-preview.1.26615.6" />
     <PackageVersion Include="AspNetCore.HealthChecks.Hangfire" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
     <!-- v33 reviewed against Verify.XunitV3's v33 paid-tier precedent: unlike Verify, Audit.NET's
          v33 stayed MIT-licensed with no pricing change. Its one breaking change (EfEntitySettings
          override callbacks gaining a PropertyOverrideContext argument) has no call site in this
          repo, so 33.x is safe to track. -->
-    <PackageVersion Include="Audit.EntityFramework.Core" Version="33.0.0" />
-    <PackageVersion Include="Audit.Hangfire" Version="33.0.0" />
-    <PackageVersion Include="Audit.NET" Version="33.0.0" />
-    <PackageVersion Include="Audit.NET.AzureStorageTables" Version="33.0.0" />
-    <PackageVersion Include="Audit.WebApi.Core" Version="33.0.0" />
+    <PackageVersion Include="Audit.EntityFramework.Core" Version="33.1.0" />
+    <PackageVersion Include="Audit.Hangfire" Version="33.1.0" />
+    <PackageVersion Include="Audit.NET" Version="33.1.0" />
+    <PackageVersion Include="Audit.NET.AzureStorageTables" Version="33.1.0" />
+    <PackageVersion Include="Audit.WebApi.Core" Version="33.1.0" />
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" Version="1.5.5" />
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
     <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.11.0" />
@@ -53,19 +53,19 @@
     <PackageVersion Include="FastEndpoints" Version="9.0.0" />
     <PackageVersion Include="FastEndpoints.AspVersioning" Version="9.0.0" />
     <PackageVersion Include="FastEndpoints.Swagger" Version="9.0.0" />
-    <PackageVersion Include="Google.Apis.Auth" Version="1.79.0" />
-    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.79.0.4344" />
+    <PackageVersion Include="Google.Apis.Auth" Version="1.80.0" />
+    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.79.0.4357" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.Community.Dashboard.JobsInsights" Version="1.0.1" />
     <PackageVersion Include="Hangfire.Console" Version="1.4.3" />
     <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <PackageVersion Include="HtmlAgilityPack" Version="1.13.1" />
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.88" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.90" />
     <!-- Humanizer is referenced only to lift the copy WireMock.Net brings up to Humanizer.Core's version. -->
     <PackageVersion Include="Humanizer" Version="3.0.10" />
     <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
-    <PackageVersion Include="MailKit" Version="5.1.0" />
+    <PackageVersion Include="MailKit" Version="5.1.1" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <!-- MessagePack stays below 4.x: StreamJsonRpc (used by Aspire.Hosting) throws MissingMethodException
          against 4.0.0, and the build does not catch it. Revisit with the .NET 11 work (#132). -->
@@ -113,7 +113,7 @@
     <PackageVersion Include="Refit.HttpClientFactory" Version="18.2.1" />
     <PackageVersion Include="Refit.Testing" Version="18.2.1" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.2" />
     <PackageVersion Include="Scrutor.AspNetCore" Version="3.3.0" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.4" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />

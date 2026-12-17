@@ -9,7 +9,6 @@ namespace Neba.Api.Tests.Features.Bowlers.SearchBowlers;
 
 [IntegrationTest]
 [Component("Bowlers")]
-[Collection<AppDbContextFixture>]
 public sealed class SearchBowlersQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

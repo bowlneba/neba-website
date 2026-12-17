@@ -17,7 +17,6 @@ namespace Neba.Api.Tests.Features.Series;
 /// <summary>What a run logs about payouts, and how it reaches every Series a tournament belongs to.</summary>
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class SeriesAdvancementLoggingTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

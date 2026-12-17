@@ -1,0 +1,112 @@
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+@inject IJSRuntime JsRuntime
+@inject ILogger<FilingStages> Logger
+@implements IAsyncDisposable
+
+<div class="stages" role="tablist" aria-label="Filing stages" @ref="_list">
+    @foreach (var stage in Stages)
+    {
+        <button type="button" role="tab" id="@("filing-tab-" + (int)stage)" aria-controls="filing-stage"
+                aria-selected="@(stage == Selected ? "true" : "false")" tabindex="@(stage == Selected ? "0" : "-1")"
+                @onclick="() => OnSelect.InvokeAsync(stage)">
+            <span class="corner" aria-hidden="true">@((int)stage)</span>
+            <b>@Label(stage)</b>
+            <span class="summary">@Summary(stage)</span>
+        </button>
+    }
+</div>
+
+@code {
+    private static readonly FilingStage[] Stages = [FilingStage.Prepare, FilingStage.CheckAndFile, FilingStage.FollowUp];
+
+    private ElementReference _list;
+    private IJSObjectReference? _module;
+
+    [Parameter, EditorRequired] public FilingStage Selected { get; set; }
+    [Parameter, EditorRequired] public int ReadyCount { get; set; }
+    [Parameter, EditorRequired] public int FailedCount { get; set; }
+    [Parameter, EditorRequired] public int BlockedCount { get; set; }
+    [Parameter, EditorRequired] public int LeftOutCount { get; set; }
+    [Parameter, EditorRequired] public int DraftCount { get; set; }
+    [Parameter, EditorRequired] public int OutOfDateCount { get; set; }
+    [Parameter, EditorRequired] public int SentCount { get; set; }
+    [Parameter, EditorRequired] public EventCallback<FilingStage> OnSelect { get; set; }
+
+    private static string Label(FilingStage stage)
+        => stage switch
+        {
+            FilingStage.Prepare => "Prepare",
+            FilingStage.CheckAndFile => "Check and file",
+            _ => "Follow up",
+        };
+
+    private string Summary(FilingStage stage)
+        => stage switch
+        {
+            FilingStage.Prepare => PrepareSummary(),
+            FilingStage.CheckAndFile => DraftSummary(),
+            _ => SentCount == 0 ? "Nothing sent" : TaxEarningsDisplay.Number(SentCount) + " sent",
+        };
+
+    private string DraftSummary()
+    {
+        if (DraftCount == 0)
+        {
+            return "No drafts";
+        }
+
+        var outOfDate = OutOfDateCount > 0 ? ", " + TaxEarningsDisplay.Number(OutOfDateCount) + " out of date" : string.Empty;
+
+        return TaxFilingDisplay.Drafts(DraftCount) + outOfDate;
+    }
+
+    private string PrepareSummary()
+    {
+        if (ReadyCount + BlockedCount + LeftOutCount == 0)
+        {
+            return "Nothing waiting";
+        }
+
+        var failed = FailedCount > 0 ? " (" + TaxEarningsDisplay.Number(FailedCount) + " failed)" : string.Empty;
+        var leftOut = LeftOutCount > 0 ? ", " + TaxEarningsDisplay.Number(LeftOutCount) + " left out" : string.Empty;
+
+        return TaxEarningsDisplay.Number(ReadyCount) + " ready" + failed + ", "
+            + TaxEarningsDisplay.Number(BlockedCount) + " blocked" + leftOut;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _module = await JsRuntime.InvokeAsync<IJSObjectReference>(
+                "import", "./Management/TaxReporting/Filing/FilingStages.razor.js");
+            await _module.InvokeVoidAsync("initialize", _list);
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogInformation(ex, "[FilingStages] Arrow key setup skipped because the circuit disconnected.");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogInformation(ex, "[FilingStages] Module disposal skipped because the circuit disconnected.");
+        }
+    }
+}

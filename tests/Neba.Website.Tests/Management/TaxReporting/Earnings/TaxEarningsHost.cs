@@ -31,7 +31,7 @@ using Refit;
 namespace Neba.Website.Tests.Management.TaxReporting.Earnings;
 
 /// <summary>
-/// Renders the 1099 Earnings page against a strict ITaxReportingApi. ApiExecutor turns a call with no setup into a
+/// Renders the Earnings page against a strict ITaxReportingApi. ApiExecutor turns a call with no setup into a
 /// Failure, so every call the page makes has a default: 2026 (current) and 2025, each year's figures, a ready year and
 /// an empty list. Tests replace what they need.
 /// </summary>

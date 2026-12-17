@@ -16,20 +16,21 @@ namespace Neba.TestFactory.Infrastructure;
 // Postgres-backed test can pass on SQL text that fails against the real database. This fixture
 // exists so legacy-connection integration tests exercise the same engine production talks to.
 //
-// One container for the whole run (mirroring AppDbContextFixture/PostgreSqlFixture), but unlike
-// that pair there's no single shared schema every test can reuse - each Legacy*SyncJobTests class
-// stands up its own ad hoc slice of neba-fwk's schema (different tables, and the same table name
-// with different columns across classes, e.g. "Tournaments" in NewTournamentTests vs.
-// GenerateSeasonStatsJobTests). So isolation happens one level down: one persistent database per
-// test class (created once, schema included) rather than one shared database for every class.
-// Respawn then resets that database's data between the class's individual test methods, the same
-// role it plays for AppDbContextFixture's single Postgres database.
+// One container for the whole test process, shared by every fixture instance. Unlike Postgres there is no
+// single schema every test can reuse - each Legacy*SyncJobTests class stands up its own ad hoc slice of
+// neba-fwk's schema (different tables, and the same table name with different columns across classes,
+// e.g. "Tournaments" in NewTournamentTests vs. GenerateSeasonStatsJobTests). So each class gets its own
+// database (created once, schema included), which lets the classes run in parallel. Respawn resets that
+// database's data between the class's individual test methods.
 public sealed class LegacySqlServerFixture : IAsyncLifetime
 {
-    private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    private static readonly SemaphoreSlim StartLock = new(1, 1);
+    private static MsSqlContainer? _sharedContainer;
+
+    private string _serverConnectionString = null!;
     private readonly ConcurrentDictionary<string, Task<LegacySqlServerDatabase>> _databases = new();
 
-    public async ValueTask InitializeAsync() => await _container.StartAsync();
+    public async ValueTask InitializeAsync() => _serverConnectionString = (await GetSharedContainerAsync()).GetConnectionString();
 
     public async ValueTask DisposeAsync()
     {
@@ -48,30 +49,40 @@ public sealed class LegacySqlServerFixture : IAsyncLifetime
             }
         }
 
-        try
-        {
-            await _container.DisposeAsync();
-        }
-        catch (Exception ex)
-        {
-            (exceptions ??= []).Add(ex);
-        }
-
         if (exceptions is { Count: > 0 })
         {
             throw new AggregateException(exceptions);
         }
     }
 
-    // `name` scopes the persistent database to one test class (pass nameof(YourTestClass)) so
-    // schema created by one class's ad hoc tables never collides with another's. The schema
-    // delegate only runs once per name, on first use - subsequent calls return the same database
-    // and connection, with data reset expected to happen via LegacySqlServerDatabase.ResetAsync().
-    // Every Legacy*SyncJobTests class shares this one collection fixture but its test methods (and
-    // the other test classes in the same collection) run sequentially by xunit's default collection
-    // behavior, so GetOrAdd's factory racing itself for the same name is not a practical concern.
+    // `name` scopes the persistent database to one test class (pass nameof(YourTestClass)). The schema
+    // delegate only runs once per name, on first use - subsequent calls return the same database and
+    // connection, with data reset expected to happen via LegacySqlServerDatabase.ResetAsync().
     public Task<LegacySqlServerDatabase> GetOrCreateDatabaseAsync(string name, Func<SqlConnection, Task> createSchemaAsync)
         => _databases.GetOrAdd(name, key => CreateDatabaseAsync(key, createSchemaAsync));
+
+    // The container is never disposed here: other fixtures are still using it. Testcontainers removes it
+    // when the test process ends.
+    private static async Task<MsSqlContainer> GetSharedContainerAsync()
+    {
+        await StartLock.WaitAsync();
+
+        try
+        {
+            if (_sharedContainer is null)
+            {
+                var container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+                await container.StartAsync();
+                _sharedContainer = container;
+            }
+
+            return _sharedContainer;
+        }
+        finally
+        {
+            StartLock.Release();
+        }
+    }
 
     [SuppressMessage("Design", "CA2000:Dispose objects before losing scope",
         Justification = "Ownership of the connection transfers to the returned LegacySqlServerDatabase, which disposes it.")]
@@ -80,7 +91,7 @@ public sealed class LegacySqlServerFixture : IAsyncLifetime
     private async Task<LegacySqlServerDatabase> CreateDatabaseAsync(string name, Func<SqlConnection, Task> createSchemaAsync)
     {
         var databaseName = $"legacy_{name}_{Guid.NewGuid():N}";
-        var masterConnectionString = _container.GetConnectionString();
+        var masterConnectionString = _serverConnectionString;
 
         await using (var master = new SqlConnection(masterConnectionString))
         {

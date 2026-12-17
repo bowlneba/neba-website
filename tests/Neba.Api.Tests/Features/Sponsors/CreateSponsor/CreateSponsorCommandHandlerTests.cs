@@ -23,7 +23,6 @@ namespace Neba.Api.Tests.Features.Sponsors.CreateSponsor;
 
 [IntegrationTest]
 [Component("Sponsors")]
-[Collection<AppDbContextFixture>]
 public sealed class CreateSponsorCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

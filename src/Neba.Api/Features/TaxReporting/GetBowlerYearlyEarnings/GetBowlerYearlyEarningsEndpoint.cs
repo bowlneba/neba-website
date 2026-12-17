@@ -59,13 +59,15 @@ internal sealed class GetBowlerYearlyEarningsEndpoint(
             BowlerId = dto.BowlerId.Value.ToString(),
             BowlerName = dto.Name.ToLegalName(),
             Year = dto.Year,
+            CanTakeScholarship = dto.CanTakeScholarship,
             TournamentEarnings = [.. dto.Tournaments.Select(tournament => new TournamentEarningResponse
             {
                 TournamentId = tournament.TournamentId.Value.ToString(),
                 TournamentName = tournament.TournamentName,
                 EndDate = tournament.EndDate,
                 Place = tournament.Place,
-                Amount = tournament.Amount
+                Amount = tournament.Amount,
+                IsScholarship = tournament.IsScholarship
             })],
             SeriesPayoutEarnings = [.. dto.SeriesPayouts.Select(payout => new SeriesPayoutEarningResponse
             {

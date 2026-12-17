@@ -145,17 +145,17 @@ test.describe('Management Portal access', () => {
     await expect(menu(page).locator('hr')).toHaveCount(1);
   });
 
-  test('someone with 1099 Earnings sees it under Tax Reporting and can open it', async ({ page }) => {
+  test('someone with Earnings sees it under Tax Reporting and can open it', async ({ page }) => {
     await signIn(page, TAX);
     await gotoInteractive(page, '/management');
 
     await showMenu(page);
-    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /1099 Earnings/]);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Earnings/, /1099 Filing/]);
     await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Tax Reporting']);
-    await menu(page).getByRole('link', { name: '1099 Earnings' }).click();
+    await menu(page).getByRole('link', { name: 'Earnings' }).click();
 
     await expect(page).toHaveURL(TAX_PAGE);
-    await expect(page.getByRole('heading', { name: '1099 Earnings', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Earnings', level: 1 })).toBeVisible();
   });
 
   test('Membership comes under Bowlers, after Addresses and before Bowling Centers', async ({ page }) => {
@@ -172,7 +172,7 @@ test.describe('Management Portal access', () => {
     await gotoInteractive(page, '/management');
 
     await showMenu(page);
-    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Addresses/, /Bowling Centers/, /1099 Earnings/]);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Addresses/, /Bowling Centers/, /Earnings/, /1099 Filing/]);
     await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Bowlers', 'Tax Reporting']);
   });
 

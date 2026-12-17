@@ -136,7 +136,8 @@ internal sealed class StatsApiService(ApiExecutor executor, IStatsApi statsApi) 
             SeasonAtAGlance = new SeasonAtAGlanceViewModel
             {
                 TotalEntries = response.SeasonAtAGlance.TotalEntries,
-                TotalPrizeMoney = response.SeasonAtAGlance.TotalPrizeMoney
+                TotalPrizeMoney = response.SeasonAtAGlance.TotalPrizeMoney,
+                ScholarshipPrizeMoney = response.SeasonAtAGlance.ScholarshipPrizeMoney
             },
             SeasonsBests = new SeasonBestsViewModel
             {
@@ -367,7 +368,7 @@ internal sealed class StatsApiService(ApiExecutor executor, IStatsApi statsApi) 
             PointsPerTournament = [],
             FinalsPerEntry = [],
             AverageFinishes = [],
-            SeasonAtAGlance = new SeasonAtAGlanceViewModel { TotalEntries = 0, TotalPrizeMoney = 0 },
+            SeasonAtAGlance = new SeasonAtAGlanceViewModel { TotalEntries = 0, TotalPrizeMoney = 0, ScholarshipPrizeMoney = 0 },
             SeasonsBests = new SeasonBestsViewModel
             {
                 HighGame = 0,

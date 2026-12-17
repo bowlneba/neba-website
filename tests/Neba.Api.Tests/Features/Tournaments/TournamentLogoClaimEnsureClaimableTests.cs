@@ -10,7 +10,6 @@ namespace Neba.Api.Tests.Features.Tournaments;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class TournamentLogoClaimEnsureClaimableTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

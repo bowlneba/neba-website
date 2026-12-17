@@ -594,6 +594,10 @@
                                                                                         <div class="stats-glance-tile">
                                                                                             <span class="stats-glance-value">@_model.SeasonAtAGlance.TotalPrizeMoney.ToString("C0", CurrencyCulture)</span>
                                                                                             <span class="stats-glance-label">Prize Money</span>
+                                                                                            @if (_model.SeasonAtAGlance.ScholarshipPrizeMoney > 0)
+                                                                                            {
+                                                                                                <span class="stats-glance-note">includes @_model.SeasonAtAGlance.ScholarshipPrizeMoney.ToString("C0", CurrencyCulture) in scholarships</span>
+                                                                                            }
                                                                                         </div>
                                                                                     </div>
                                                                                 </div>

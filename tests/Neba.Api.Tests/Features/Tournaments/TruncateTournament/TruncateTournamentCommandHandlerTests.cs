@@ -16,7 +16,6 @@ namespace Neba.Api.Tests.Features.Tournaments.TruncateTournament;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class TruncateTournamentCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

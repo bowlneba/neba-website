@@ -1,16 +1,22 @@
 using Neba.Api.Contracts.TaxReporting.ChangeLegalName;
 using Neba.Api.Contracts.TaxReporting.CheckAllUnverifiedTins;
 using Neba.Api.Contracts.TaxReporting.CheckTin;
+using Neba.Api.Contracts.TaxReporting.FileTaxReturns;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
+using Neba.Api.Contracts.TaxReporting.GetFilingReview;
+using Neba.Api.Contracts.TaxReporting.GetTaxFiling;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfileCounts;
+using Neba.Api.Contracts.TaxReporting.GetTaxReturnCounts;
 using Neba.Api.Contracts.TaxReporting.GetTaxYear;
 using Neba.Api.Contracts.TaxReporting.GetTaxYearReadiness;
 using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
 using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
+using Neba.Api.Contracts.TaxReporting.PrepareTaxReturns;
 using Neba.Api.Contracts.TaxReporting.ReturnToSoftware;
+using Neba.Api.Contracts.TaxReporting.SetScholarships;
 using Neba.Api.Contracts.TaxReporting.VerifyTinManually;
 
 using Refit;
@@ -47,6 +53,11 @@ public interface ITaxReportingApi
     Task<IApiResponse<BowlerYearlyEarningsResponse>> GetBowlerYearlyEarningsAsync(
         int year, string bowlerId, CancellationToken cancellationToken = default);
 
+    /// <summary>Marks or clears a bowler's prizes as scholarship money. Requires Tax.File.</summary>
+    [Put("/tax-years/{year}/earnings/{bowlerId}/scholarships")]
+    Task<IApiResponse> SetScholarshipsAsync(
+        int year, string bowlerId, SetScholarshipsRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Checks whether a year is ready to file.</summary>
     [Get("/tax-years/{year}/readiness")]
     Task<IApiResponse<TaxYearReadinessResponse>> GetTaxYearReadinessAsync(int year, CancellationToken cancellationToken = default);
@@ -82,4 +93,42 @@ public interface ITaxReportingApi
     /// <summary>Gives a bowler back to the Software. Requires Tax.VerifyTin and a recent two-factor code.</summary>
     [Put("/tax-profiles/{bowlerId}/name-owner")]
     Task<IApiResponse> ReturnToSoftwareAsync(string bowlerId, ReturnToSoftwareRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Everything the filing page shows.</summary>
+    [Get("/tax-years/{year}/forms/{form}/returns")]
+    Task<IApiResponse<FilingReviewResponse>> GetFilingReviewAsync(int year, string form, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns that need attention, numbers only.</summary>
+    [Get("/tax-years/{year}/forms/{form}/returns/counts")]
+    Task<IApiResponse<TaxReturnCountsResponse>> GetTaxReturnCountsAsync(int year, string form, CancellationToken cancellationToken = default);
+
+    /// <summary>Discards every unsent draft. Requires Tax.File and a recent two-factor code.</summary>
+    [Delete("/tax-years/{year}/forms/{form}/drafts")]
+    Task<IApiResponse> DiscardTaxReturnDraftsAsync(int year, string form, CancellationToken cancellationToken = default);
+
+    /// <summary>Discards one unsent draft. Requires Tax.File and a recent two-factor code.</summary>
+    [Delete("/tax-returns/{id}")]
+    Task<IApiResponse> DiscardTaxReturnAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>Prepares drafts. Requires Tax.File and a recent two-factor code.</summary>
+    [Post("/tax-years/{year}/forms/{form}/returns")]
+    Task<IApiResponse<PrepareTaxReturnsResponse>> PrepareTaxReturnsAsync(
+        int year, string form, PrepareTaxReturnsRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>A filing action and its results.</summary>
+    [Get("/tax-filings/{id}")]
+    Task<IApiResponse<TaxFilingResponse>> GetTaxFilingAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>Sends the drafts. Requires Tax.File and a recent two-factor code.</summary>
+    [Post("/tax-years/{year}/forms/{form}/transmissions")]
+    Task<IApiResponse<FileTaxReturnsResponse>> FileTaxReturnsAsync(
+        int year, string form, FileTaxReturnsRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Orders a mailed copy. Requires Tax.File and a recent two-factor code.</summary>
+    [Post("/tax-returns/{id}/mailed-copy")]
+    Task<IApiResponse> OrderMailedCopyAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>Records that a return was corrected in TaxBandits. Requires Tax.File and a recent two-factor code.</summary>
+    [Put("/tax-returns/{id}/correction")]
+    Task<IApiResponse> MarkTaxReturnCorrectedAsync(string id, CancellationToken cancellationToken = default);
 }

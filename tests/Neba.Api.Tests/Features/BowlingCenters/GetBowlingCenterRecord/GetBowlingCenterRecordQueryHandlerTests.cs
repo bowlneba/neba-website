@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Features.BowlingCenters.GetBowlingCenterRecord;
 
 [IntegrationTest]
 [Component("BowlingCenters")]
-[Collection<AppDbContextFixture>]
 public sealed class GetBowlingCenterRecordQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

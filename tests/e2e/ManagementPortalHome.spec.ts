@@ -83,7 +83,7 @@ test.describe('Management Portal home: invitations', () => {
   });
 });
 
-test.describe('Management Portal home: 1099 earnings', () => {
+test.describe('Management Portal home: earnings', () => {
   test('links the bowlers at or over the threshold with no SSN on file to that filter', async ({ page }) => {
     await page.request.post('/__test/login?permissions=Tax.ViewReadiness');
     await page.goto('/management');

@@ -17,7 +17,6 @@ namespace Neba.Api.Tests.Features.News.DeleteArticle;
 
 [IntegrationTest]
 [Component("News")]
-[Collection<AppDbContextFixture>]
 public sealed class DeleteArticleCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

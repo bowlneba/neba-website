@@ -29,10 +29,37 @@
                         {
                             <li @key="tournament.TournamentId">
                                 <span>@tournament.TournamentName<span class="mgmt-muted mgmt-small">@TournamentNote(tournament)</span></span>
-                                <b class="src-amount">@TaxEarningsDisplay.Money(tournament.Amount)</b>
+                                <span class="src-end">
+                                    @if (CanEdit && (Sources.Earnings.CanTakeScholarship || tournament.IsScholarship))
+                                    {
+                                        <label class="src-smart">
+                                            <input type="checkbox" disabled="@IsSaving"
+                                                   aria-label="@("Scholarship (SMART): " + tournament.TournamentName)"
+                                                   @bind:get="IsTicked(tournament)"
+                                                   @bind:set="@(value => ChangeAsync(tournament.TournamentId, value))" />
+                                            Scholarship (SMART)
+                                        </label>
+                                    }
+                                    <b class="src-amount">@TaxEarningsDisplay.Money(tournament.Amount)</b>
+                                </span>
                             </li>
                         }
                     </ul>
+
+                    if (CanEdit && Pending.Count > 0)
+                    {
+                        <div class="src-save">
+                            <button type="button" class="neba-btn neba-btn-sm neba-btn-primary" disabled="@IsSaving"
+                                    @onclick="() => OnSave.InvokeAsync(Sources.Earnings.BowlerId)">
+                                @(IsSaving ? "Saving..." : "Save")
+                            </button>
+                            <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@IsSaving"
+                                    @onclick="() => OnDiscard.InvokeAsync(Sources.Earnings.BowlerId)">
+                                Undo changes
+                            </button>
+                            <span class="mgmt-muted mgmt-small" role="status">Not saved yet.</span>
+                        </div>
+                    }
                 }
 
                 if (Sources.Earnings.SeriesPayoutEarnings.Count > 0)
@@ -60,8 +87,39 @@
     [Parameter, EditorRequired]
     public EventCallback OnRetry { get; set; }
 
+    /// <summary>Whether this person may mark prizes as scholarship money.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    /// <summary>True while a mark is being saved.</summary>
+    [Parameter]
+    public bool IsSaving { get; set; }
+
+    [Parameter]
+    public EventCallback<ScholarshipChange> OnScholarshipChanged { get; set; }
+
+    /// <summary>Ticks not saved yet, by tournament id.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, bool> Pending { get; set; } = NoChanges;
+
+    [Parameter]
+    public EventCallback<string> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDiscard { get; set; }
+
+    private static readonly IReadOnlyDictionary<string, bool> NoChanges = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+    private bool IsTicked(TournamentEarningResponse tournament)
+        => Pending.TryGetValue(tournament.TournamentId, out var ticked) ? ticked : tournament.IsScholarship;
+
+    private Task ChangeAsync(string tournamentId, bool isScholarship)
+        => OnScholarshipChanged.InvokeAsync(
+            new ScholarshipChange(Sources.Earnings!.BowlerId, tournamentId, isScholarship));
+
     private static string TournamentNote(TournamentEarningResponse tournament)
-        => " ended " + TaxEarningsDisplay.Date(tournament.EndDate) + ", " + tournament.Place.ToOrdinal() + " place";
+        => " ended " + TaxEarningsDisplay.Date(tournament.EndDate) + ", " + tournament.Place.ToOrdinal() + " place"
+            + (tournament.IsScholarship ? ", scholarship, not counted" : string.Empty);
 
     private static string PayoutNote(SeriesPayoutEarningResponse payout)
         => " paid " + TaxEarningsDisplay.Date(payout.PayoutDate) + ", " + payout.Position.ToOrdinal() + " position";

@@ -17,6 +17,7 @@ using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.GetBowlerAddress;
 using Neba.Api.Features.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Features.Bowlers.ListBowlerAddresses;
+using Neba.Api.Features.TaxReporting.GetFilingReview;
 using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
@@ -285,7 +286,10 @@ public sealed partial class BowlerContactExposureTests
             .ToList();
 
         // Assert
-        serving.ShouldBe([typeof(ListYearlyEarningsEndpoint)]);
+        serving.ShouldBe([typeof(GetFilingReviewEndpoint), typeof(ListYearlyEarningsEndpoint)], ignoreOrder: true);
+        var review = Factory.Create<GetFilingReviewEndpoint>(
+            new Mock<IQueryHandler<GetFilingReviewQuery, FilingReviewDto>>(MockBehavior.Strict).Object);
+        review.Definition.PreBuiltUserPolicies.ShouldBe([Permissions.ViewTaxReadiness.PolicyName]);
         guarded.Definition.PreBuiltUserPolicies.ShouldBe([Permissions.ViewTaxReadiness.PolicyName]);
     }
 

@@ -20,7 +20,6 @@ namespace Neba.Api.Tests.Legacy.Seasons.Complete;
 
 [IntegrationTest]
 [Component("Legacy")]
-[Collection<AppDbContextFixture>]
 public sealed class AssignHighAverageAwardJobTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

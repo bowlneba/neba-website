@@ -3,13 +3,14 @@
 @using Neba.Api.Contracts.TaxReporting
 @using Neba.Website.Server.Account.TwoFactor
 @using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.Filing
 @using Neba.Website.Server.Management.TaxReporting.TinMatching
 @attribute [Authorize(Policy = TaxEarningsModule.Policy)]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
 <PageTitle>@((_profile is null ? "Tax Record" : TinMatchingDisplay.LegalName(_profile)) + " - BowlNEBA")</PageTitle>
 
-<p class="mgmt-small tax-back"><a class="neba-link" href="@TaxEarningsModule.Route">Back to 1099 Earnings</a></p>
+<p class="mgmt-small tax-back"><a class="neba-link" href="@BackHref">@BackText</a></p>
 
 <ManagementPageHeader Title="@(_profile is null ? "Tax record" : TinMatchingDisplay.LegalName(_profile))"
                       Description="Name and SSN check" HelpDocName="tin-matching" />
@@ -98,6 +99,13 @@
                         </section>
                     }
 
+                    @if (_canViewAddress)
+                    {
+                        <TaxRecordAddress @key="profile.BowlerId" BowlerId="@profile.BowlerId" RecordVersion="@profile.Version"
+                                          CanVerify="@_canVerifyAddress" OnSaved="RefreshAsync"
+                                          OnDirtyChanged="@(dirty => _isAddressDirty = dirty)" />
+                    }
+
                     @if (profile.Differences.Count > 0)
                     {
                         <section class="mgmt-sheet mgmt-pad">
@@ -177,7 +185,7 @@
 
 <RecentCodeGate @ref="_gate" Activity="@_activity" Verb="@_verb" />
 
-<DirtyFormGuard IsDirty="@_isDirty" />
+<DirtyFormGuard IsDirty="@(_isDirty || _isAddressDirty)" />
 
 <ConfirmActionModal IsOpen="@_isConfirmingCancel" Title="Discard unsaved changes?" Message="What you typed will be lost."
                     ConfirmLabel="Discard" CancelLabel="Keep editing" OnConfirm="CloseForm"

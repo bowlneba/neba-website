@@ -19,7 +19,7 @@ public sealed class GetSeasonStatsEndpointTests
     public async Task HandleAsync_ShouldReturnOkWithMappedSeasonStats_WhenQuerySucceedsWithoutYear()
     {
         // Arrange
-        var dto = SeasonStatsDtoFactory.Bogus(count: 1, seed: 100).Single();
+        var dto = SeasonStatsDtoFactory.Bogus(count: 1, seed: 100).Single() with { ScholarshipPrizeMoney = 750m };
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var queryHandlerMock = new Mock<IQueryHandler<GetSeasonStatsQuery, ErrorOr<SeasonStatsDto>>>(MockBehavior.Strict);
@@ -40,7 +40,7 @@ public sealed class GetSeasonStatsEndpointTests
     public async Task HandleAsync_ShouldReturnOkWithMappedSeasonStats_WhenQuerySucceedsWithYear()
     {
         // Arrange
-        var dto = SeasonStatsDtoFactory.Bogus(count: 1, seed: 200).Single();
+        var dto = SeasonStatsDtoFactory.Bogus(count: 1, seed: 200).Single() with { ScholarshipPrizeMoney = 750m };
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var queryHandlerMock = new Mock<IQueryHandler<GetSeasonStatsQuery, ErrorOr<SeasonStatsDto>>>(MockBehavior.Strict);

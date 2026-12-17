@@ -1,0 +1,35 @@
+@using System.Globalization
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+
+<ConfirmActionModal IsOpen="@IsOpen" Title="@("File " + TaxFilingDisplay.Returns(Count) + " for " + TaxEarningsDisplay.YearText(Year) + "?")"
+                    Message="This sends them to the IRS. Bowlers with an email get one; the rest are mailed a copy. It cannot be undone here."
+                    ConfirmLabel="@("File " + TaxFilingDisplay.Returns(Count))" BusyLabel="Filing..."
+                    ConfirmDisabled="@(!Matches)" OnConfirm="ConfirmAsync" OnCancel="OnCancel">
+    <label class="file-count">
+        Type @Count to confirm
+        <input type="text" inputmode="numeric" autocomplete="off" class="neba-input"
+               @bind:get="_typed" @bind:set="value => _typed = value ?? string.Empty" @bind:event="oninput" />
+    </label>
+</ConfirmActionModal>
+
+@code {
+    private string _typed = string.Empty;
+
+    [Parameter, EditorRequired] public bool IsOpen { get; set; }
+    [Parameter, EditorRequired] public int Count { get; set; }
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnConfirm { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnCancel { get; set; }
+
+    private bool Matches => Count > 0 && _typed.Trim() == Count.ToString(CultureInfo.InvariantCulture);
+
+    protected override void OnParametersSet()
+    {
+        if (!IsOpen)
+        {
+            _typed = string.Empty;
+        }
+    }
+
+    private Task ConfirmAsync() => Matches ? OnConfirm.InvokeAsync() : Task.CompletedTask;
+}

@@ -16,7 +16,6 @@ namespace Neba.Api.Tests.Features.Series;
 /// <summary>The payout and Finale endpoints through a real host with the real handlers and JWT pipeline.</summary>
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class SeriesPayoutEndpointsTests(AppDbContextFixture fixture, SecurityDbContextFixture securityFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

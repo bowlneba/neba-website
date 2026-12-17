@@ -112,6 +112,7 @@ public static class InfrastructureConfiguration
             app.UseSeriesRemoveMakeOfficialJob();
             app.UseEncryptionSelfCheckJob();
             app.UseTaxBanditsConnectionCheckJob();
+            app.UseTaxFilingJobs();
             app.UseLegacyWeeklySync();
             app.UseLegacySsnBackfillJobs();
             app.UseApiAuditMiddleware();

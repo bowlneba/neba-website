@@ -21,6 +21,7 @@ using Neba.Api.Features.News.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Sponsors.Domain;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Identity;
 using Neba.Api.Security.Domain;
@@ -66,7 +67,8 @@ internal static class AuditingConfiguration
         typeof(HighBlockAward), typeof(BowlerOfTheYearAward), typeof(BowlingCenter),
         typeof(LaneConfiguration), typeof(LaneRange), typeof(Sponsor), typeof(ContactInfo),
         typeof(PhoneNumber), typeof(EmailAddress), typeof(Article), typeof(ArticleAttachment),
-        typeof(PendingUpload), typeof(Squad), typeof(SquadScore), typeof(TournamentResult)
+        typeof(PendingUpload), typeof(Squad), typeof(SquadScore), typeof(TournamentResult),
+        typeof(TaxReturn), typeof(TaxFiling)
     ];
 
     internal static readonly IReadOnlyList<Type> SecurityDbContextAuditedTypes =
@@ -147,6 +149,7 @@ internal static class AuditingConfiguration
             builder.Services.AddSingleton<ApiAuditPayloadScrubbingAction>();
             builder.Services.TryAddSingleton<IAuditScopeFactory, AuditScopeFactory>();
             builder.Services.AddSingleton<IBowlerSsnAuditLog, BowlerSsnAuditLog>();
+            builder.Services.AddSingleton<ITaxFilingAuditLog, TaxFilingAuditLog>();
 
             var defaultProvider = new AzureTableDataProvider(config => config
                 .ConfigureConnection(builder.Configuration.GetConnectionString("tables"))

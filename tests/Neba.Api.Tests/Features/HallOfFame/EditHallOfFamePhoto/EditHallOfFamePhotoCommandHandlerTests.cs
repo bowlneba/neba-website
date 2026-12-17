@@ -26,7 +26,6 @@ namespace Neba.Api.Tests.Features.HallOfFame.EditHallOfFamePhoto;
 
 [IntegrationTest]
 [Component("HallOfFame")]
-[Collection<AppDbContextFixture>]
 public sealed class EditHallOfFamePhotoCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

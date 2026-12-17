@@ -1,0 +1,93 @@
+@using Neba.Api.Contracts.TaxReporting
+@using Neba.Api.Contracts.TaxReporting.GetFilingReview
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+
+<section class="mgmt-sheet" aria-labelledby="h-sent">
+    <div class="tf-head">
+        <h2 id="h-sent">Sent <span class="tf-count">@Rows.Count</span></h2>
+        <p>Bowlers who have not consented to online delivery by January 25 are mailed a copy.</p>
+        @if (CanAct && (IsRunning || IsBusy))
+        {
+            <p>Wait for the current action to finish.</p>
+        }
+    </div>
+    <div class="tf-scroll">
+        <table class="neba-table neba-data-table tf-table">
+            <thead>
+                <tr>
+                    <th scope="col">Bowler</th>
+                    <th scope="col" class="tf-num">Total</th>
+                    <th scope="col">Status</th>
+                    @if (CanAct)
+                    {
+                        <th scope="col"><span class="sr-only">Actions</span></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Rows)
+                {
+                    <tr @key="row.ReturnId">
+                        <td><a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a></td>
+                        <td class="tf-num">@TaxEarningsDisplay.Money(row.TotalAmount)</td>
+                        <td>
+                            <span>
+                                <span class="mgmt-pill @TaxFilingDisplay.StatusPillClass(row.Status)">@TaxFilingDisplay.StatusLabel(row.Status)</span>
+                                <span class="@SubClass(row)">@TaxFilingDisplay.SentDetail(row)</span>
+                                @if (CanAct && row.NeedsCorrection)
+                                {
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary"
+                                            disabled="@IsBusy"
+                                            aria-label="@("Marked corrected: " + row.BowlerName)" @onclick="() => OnCorrected.InvokeAsync(row)">Marked corrected</button>
+                                }
+                            </span>
+                        </td>
+                        @if (CanAct)
+                        {
+                            <td class="tf-acts">
+                                @if (row.CanOrderMail)
+                                {
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary"
+                                            disabled="@(IsRunning || IsBusy)"
+                                            aria-label="@("Mail a copy to " + row.BowlerName)" @onclick="() => OnMail.InvokeAsync(row)">Mail a copy</button>
+                                }
+                                @if (TaxFilingDisplay.IsFailed(row.Status))
+                                {
+                                    <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">Tax record</a>
+                                }
+                                @if (row.CanDiscard)
+                                {
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@(IsRunning || IsBusy)"
+                                            aria-label="@("Discard the return for " + row.BowlerName)" @onclick="() => OnDiscard.InvokeAsync(row)">Discard</button>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyCollection<FilingReturnResponse> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public bool CanAct { get; set; }
+    [Parameter, EditorRequired] public bool IsRunning { get; set; }
+
+    /// <summary>An action started here has not answered yet.</summary>
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
+    [Parameter, EditorRequired] public EventCallback<FilingReturnResponse> OnMail { get; set; }
+    [Parameter, EditorRequired] public EventCallback<FilingReturnResponse> OnCorrected { get; set; }
+    [Parameter, EditorRequired] public EventCallback<FilingReturnResponse> OnDiscard { get; set; }
+
+    private static string SubClass(FilingReturnResponse row)
+    {
+        if (TaxFilingDisplay.IsFailed(row.Status))
+        {
+            return "tf-sub tf-sub-bad";
+        }
+
+        return row.NeedsCorrection ? "tf-sub tf-sub-warn" : "tf-sub";
+    }
+}

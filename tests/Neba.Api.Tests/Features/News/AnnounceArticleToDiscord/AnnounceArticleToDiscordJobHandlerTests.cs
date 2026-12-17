@@ -21,7 +21,6 @@ namespace Neba.Api.Tests.Features.News.AnnounceArticleToDiscord;
 
 [IntegrationTest]
 [Component("News")]
-[Collection<AppDbContextFixture>]
 public sealed class AnnounceArticleToDiscordJobHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

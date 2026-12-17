@@ -1,6 +1,7 @@
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.Tournaments.Domain;
 
@@ -136,5 +137,66 @@ public sealed class TournamentResultTests
         result.FirstError.Metadata.ShouldNotBeNull();
         result.FirstError.Metadata.ShouldContainKey("Points");
         result.FirstError.Metadata["Points"].ShouldBe(points);
+    }
+
+    [Theory(DisplayName = "Only a bowler under 18 on January 1 of the tax year may take scholarship money")]
+    [InlineData("2008-01-02", true, TestDisplayName = "Turns 18 on January 2")]
+    [InlineData("2008-01-01", false, TestDisplayName = "Turns 18 on January 1")]
+    [InlineData(null, false, TestDisplayName = "No birth date")]
+    public void AllowsScholarship_ShouldUseAgeOnJanuaryFirst(string? born, bool expected)
+    {
+        // Arrange
+        DateOnly? dateOfBirth = born is null ? null : DateOnly.Parse(born, System.Globalization.CultureInfo.InvariantCulture);
+
+        // Act
+        var allowed = TournamentResult.AllowsScholarship(dateOfBirth, 2026);
+
+        // Assert
+        allowed.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "A result that paid nothing should not be marked as scholarship")]
+    public void SetScholarship_ShouldRefuse_WhenNoPrizeMoney()
+    {
+        // Arrange
+        var result = TournamentResultFactory.Create(prizeMoney: 0m);
+
+        // Act
+        var set = result.SetScholarship(true, new DateOnly(2010, 1, 1), 2026);
+
+        // Assert
+        set.FirstError.ShouldBe(TournamentResultErrors.NoPrizeMoney);
+        result.IsScholarship.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "A sync update should keep the scholarship mark")]
+    public void Update_ShouldKeepScholarshipMark()
+    {
+        // Arrange
+        var result = TournamentResultFactory.Create(prizeMoney: 100m);
+        result.SetScholarship(true, new DateOnly(2010, 1, 1), 2026);
+
+        // Act
+        result.Update(2, 150m, 10);
+
+        // Assert
+        result.IsScholarship.ShouldBeTrue();
+    }
+
+    [Theory(DisplayName = "A new result should start as scholarship only for a bowler under 18 on the end date")]
+    [InlineData("2008-06-08", true, TestDisplayName = "Turns 18 the day after")]
+    [InlineData("2008-06-07", false, TestDisplayName = "Turns 18 on the end date")]
+    [InlineData(null, false, TestDisplayName = "No birth date")]
+    public void StartAsScholarshipIfMinor_ShouldUseAgeOnEndDate(string? born, bool expected)
+    {
+        // Arrange
+        DateOnly? dateOfBirth = born is null ? null : DateOnly.Parse(born, System.Globalization.CultureInfo.InvariantCulture);
+        var result = TournamentResultFactory.Create();
+
+        // Act
+        result.StartAsScholarshipIfMinor(dateOfBirth, new DateOnly(2026, 6, 7));
+
+        // Assert
+        result.IsScholarship.ShouldBe(expected);
     }
 }

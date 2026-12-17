@@ -32,7 +32,6 @@ namespace Neba.Api.Tests.Features.Tournaments.EditTournamentLogo;
 [IntegrationTest]
 [Component("Tournaments")]
 [SuppressMessage("Design", "CA2213:Disposable fields should be disposed", Justification = "_app is intentionally never disposed - see DisposeAsync.")]
-[Collection<SecurityDbContextFixture>]
 public sealed class EditTournamentLogoEndpointAuthorizationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

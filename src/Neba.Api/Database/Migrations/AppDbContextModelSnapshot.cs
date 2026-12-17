@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213154921_AddTinMatching";
+    public override string LastMigrationId => "20261217154036_AddSkippedResultScholarship";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1963,6 +1963,98 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxFiling", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<DateTimeOffset?>("AlertedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("alerted_at_utc");
+
+                b.Property<DateTimeOffset?>("CompletedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at_utc");
+
+                b.Property<int?>("FailureCode")
+                    .HasColumnType("integer")
+                    .HasColumnName("failure_code");
+
+                b.Property<int>("Form")
+                    .HasColumnType("integer")
+                    .HasColumnName("form");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer")
+                    .HasColumnName("kind");
+
+                b.Property<DateTimeOffset>("RequestedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at_utc");
+
+                b.Property<string>("RequestedBy")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("requested_by");
+
+                b.Property<string>("RequestedByName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("requested_by_name");
+
+                b.Property<int>("ReturnCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("return_count");
+
+                b.Property<DateTimeOffset?>("StartedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at_utc");
+
+                b.Property<int>("State")
+                    .HasColumnType("integer")
+                    .HasColumnName("state");
+
+                b.Property<int>("TaxYear")
+                    .HasColumnType("integer")
+                    .HasColumnName("tax_year");
+
+                b.Property<decimal>("TotalAmount")
+                    .HasPrecision(11, 2)
+                    .HasColumnType("numeric(11,2)")
+                    .HasColumnName("total_amount");
+
+                b.Property<DateTimeOffset>("TwoFactorAcceptedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("two_factor_accepted_at_utc");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("db_id")
+                    .HasName("pk_tax_filings");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_tax_filings_domain_id");
+
+                b.ToTable("tax_filings", "financial");
+            });
+
         modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxReportingThreshold", b =>
             {
                 b.Property<int>("TaxYear")
@@ -1994,6 +2086,328 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         TaxYear = 2026,
                         Amount = 2000m
+                    });
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxReturn", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<string>("AddressOverrideReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("address_override_reason");
+
+                b.Property<string>("BowlerId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_id")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset?>("ConsentCheckedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("consent_checked_at_utc");
+
+                b.Property<int?>("ConsentStatus")
+                    .HasColumnType("integer")
+                    .HasColumnName("consent_status");
+
+                b.Property<DateTimeOffset?>("CorrectedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("corrected_at_utc");
+
+                b.Property<string>("CorrectedBy")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("corrected_by");
+
+                b.Property<decimal?>("CorrectedTotal")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)")
+                    .HasColumnName("corrected_total");
+
+                b.Property<int>("DeliveryMethod")
+                    .HasColumnType("integer")
+                    .HasColumnName("delivery_method");
+
+                b.Property<string>("DiscardedFilingId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("discarded_filing_id")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset?>("EarningsChangedAlertedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("earnings_changed_alerted_at_utc");
+
+                b.Property<DateTimeOffset?>("EarningsChangedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("earnings_changed_at_utc");
+
+                b.Property<string>("ErrorCode")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("error_code");
+
+                b.Property<string>("ErrorField")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("error_field");
+
+                b.Property<string>("FiledFilingId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("filed_filing_id")
+                    .IsFixedLength();
+
+                b.Property<int>("Form")
+                    .HasColumnType("integer")
+                    .HasColumnName("form");
+
+                b.Property<DateTimeOffset?>("FoundSentAlertedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("found_sent_alerted_at_utc");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset?>("MailFailedAlertedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("mail_failed_alerted_at_utc");
+
+                b.Property<string>("MailFilingId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("mail_filing_id")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset?>("MailOrderedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("mail_ordered_at_utc");
+
+                b.Property<DateTimeOffset?>("MailRequestedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("mail_requested_at_utc");
+
+                b.Property<int?>("MailingStatus")
+                    .HasColumnType("integer")
+                    .HasColumnName("mailing_status");
+
+                b.Property<int?>("OnlineAccessStatus")
+                    .HasColumnType("integer")
+                    .HasColumnName("online_access_status");
+
+                b.Property<string>("PreparedFilingId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("prepared_filing_id")
+                    .IsFixedLength();
+
+                b.Property<string>("RecipientEmail")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("recipient_email");
+
+                b.Property<string>("RecordId")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("record_id");
+
+                b.Property<DateTimeOffset?>("RejectedAlertedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("rejected_alerted_at_utc");
+
+                b.Property<DateTimeOffset?>("ResetAlertedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("reset_alerted_at_utc");
+
+                b.Property<DateTimeOffset?>("ResetAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("reset_at_utc");
+
+                b.Property<DateTimeOffset?>("SentOutsideAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sent_outside_at_utc");
+
+                b.Property<string>("SsnHash")
+                    .IsRequired()
+                    .HasMaxLength(44)
+                    .HasColumnType("character(44)")
+                    .HasColumnName("ssn_hash")
+                    .IsFixedLength();
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer")
+                    .HasColumnName("status");
+
+                b.Property<DateTimeOffset>("StatusChangedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("status_changed_at_utc");
+
+                b.Property<DateTimeOffset?>("StatusCheckedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("status_checked_at_utc");
+
+                b.Property<DateTimeOffset?>("StuckAlertedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("stuck_alerted_at_utc");
+
+                b.Property<string>("SubmissionId")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("submission_id");
+
+                b.Property<int>("TaxYear")
+                    .HasColumnType("integer")
+                    .HasColumnName("tax_year");
+
+                b.Property<DateTimeOffset?>("UnknownStatusAlertedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("unknown_status_alerted_at_utc");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Amounts", "Neba.Api.Features.TaxReporting.Domain.TaxReturn.Amounts#ReturnAmounts", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<decimal>("SeriesPayouts")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("numeric(9,2)")
+                            .HasColumnName("series_payouts");
+
+                        b1.Property<decimal>("Total")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("numeric(9,2)")
+                            .HasColumnName("total_amount");
+
+                        b1.Property<decimal>("TournamentPrizeMoney")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("numeric(9,2)")
+                            .HasColumnName("tournament_prize_money");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "RecipientAddress", "Neba.Api.Features.TaxReporting.Domain.TaxReturn.RecipientAddress#RecipientAddress", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("City")
+                            .IsRequired()
+                            .HasMaxLength(50)
+                            .HasColumnType("character varying(50)")
+                            .HasColumnName("recipient_city");
+
+                        b1.Property<string>("PostalCode")
+                            .IsRequired()
+                            .HasMaxLength(10)
+                            .HasColumnType("character varying(10)")
+                            .HasColumnName("recipient_postal_code");
+
+                        b1.Property<string>("Region")
+                            .IsRequired()
+                            .HasMaxLength(2)
+                            .HasColumnType("character(2)")
+                            .HasColumnName("recipient_region")
+                            .IsFixedLength();
+
+                        b1.Property<string>("Street")
+                            .IsRequired()
+                            .HasMaxLength(46)
+                            .HasColumnType("character varying(46)")
+                            .HasColumnName("recipient_street");
+
+                        b1.Property<string>("Unit")
+                            .HasMaxLength(46)
+                            .HasColumnType("character varying(46)")
+                            .HasColumnName("recipient_unit");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "RecipientName", "Neba.Api.Features.TaxReporting.Domain.TaxReturn.RecipientName#RecipientName", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("FirstName")
+                            .IsRequired()
+                            .HasMaxLength(20)
+                            .HasColumnType("character varying(20)")
+                            .HasColumnName("recipient_first_name");
+
+                        b1.Property<string>("LastName")
+                            .IsRequired()
+                            .HasMaxLength(20)
+                            .HasColumnType("character varying(20)")
+                            .HasColumnName("recipient_last_name");
+
+                        b1.Property<string>("Suffix")
+                            .HasMaxLength(7)
+                            .HasColumnType("character varying(7)")
+                            .HasColumnName("recipient_suffix");
+                    });
+
+                b.HasKey("db_id")
+                    .HasName("pk_tax_returns");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_tax_returns_domain_id");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_tax_returns_bowler_id");
+
+                b.HasIndex("DiscardedFilingId")
+                    .HasDatabaseName("ix_tax_returns_discarded_filing_id");
+
+                b.HasIndex("FiledFilingId")
+                    .HasDatabaseName("ix_tax_returns_filed_filing_id");
+
+                b.HasIndex("MailFilingId")
+                    .HasDatabaseName("ix_tax_returns_mail_filing_id");
+
+                b.HasIndex("PreparedFilingId")
+                    .HasDatabaseName("ix_tax_returns_prepared_filing_id");
+
+                b.HasIndex("RecordId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tax_returns_record_id")
+                    .HasFilter("record_id IS NOT NULL");
+
+                b.HasIndex("SubmissionId")
+                    .HasDatabaseName("ix_tax_returns_submission_id");
+
+                b.HasIndex("Form", "TaxYear", "BowlerId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tax_returns_form_tax_year_bowler_id")
+                    .HasFilter("status NOT IN (6, 8)");
+
+                b.HasIndex("Form", "TaxYear", "SsnHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tax_returns_form_tax_year_ssn_hash")
+                    .HasFilter("status NOT IN (6, 8)");
+
+                b.HasIndex("Form", "TaxYear", "Status")
+                    .HasDatabaseName("ix_tax_returns_form_tax_year_status");
+
+                b.ToTable("tax_returns", "financial", t =>
+                    {
+                        t.HasCheckConstraint("ck_tax_returns_amounts", "total_amount > 0 AND total_amount = tournament_prize_money + series_payouts");
+
+                        t.HasCheckConstraint("ck_tax_returns_filed_by", "status NOT IN (3, 4, 5, 6) OR filed_filing_id IS NOT NULL OR sent_outside_at_utc IS NOT NULL");
+
+                        t.HasCheckConstraint("ck_tax_returns_vendor_ids", "status NOT IN (2, 3, 4, 5, 6) OR (submission_id IS NOT NULL AND record_id IS NOT NULL)");
                     });
             });
 
@@ -2198,6 +2612,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Reason")
                     .HasColumnType("integer")
                     .HasColumnName("reason");
+
+                b.Property<bool?>("RemovedScholarship")
+                    .HasColumnType("boolean")
+                    .HasColumnName("removed_scholarship");
 
                 b.Property<int>("RowCount")
                     .HasColumnType("integer")
@@ -2520,6 +2938,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character(26)")
                     .HasColumnName("domain_id")
                     .IsFixedLength();
+
+                b.Property<bool>("IsScholarship")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_scholarship");
 
                 b.Property<int>("Place")
                     .HasColumnType("integer")
@@ -3447,6 +3871,46 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_bowler_tax_profiles_bowlers_bowler_id");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxReturn", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", null)
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_tax_returns_bowlers_bowler_id");
+
+                b.HasOne("Neba.Api.Features.TaxReporting.Domain.TaxFiling", null)
+                    .WithMany()
+                    .HasForeignKey("DiscardedFilingId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_tax_returns_tax_filings_discarded_filing_id");
+
+                b.HasOne("Neba.Api.Features.TaxReporting.Domain.TaxFiling", null)
+                    .WithMany()
+                    .HasForeignKey("FiledFilingId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_tax_returns_tax_filings_filed_filing_id");
+
+                b.HasOne("Neba.Api.Features.TaxReporting.Domain.TaxFiling", null)
+                    .WithMany()
+                    .HasForeignKey("MailFilingId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_tax_returns_tax_filings_mail_filing_id");
+
+                b.HasOne("Neba.Api.Features.TaxReporting.Domain.TaxFiling", null)
+                    .WithMany()
+                    .HasForeignKey("PreparedFilingId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_tax_returns_tax_filings_prepared_filing_id");
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.SideCutCriteria", b =>

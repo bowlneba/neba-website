@@ -14,6 +14,8 @@ using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
 using Neba.Api.Contracts.TaxReporting.ReturnToSoftware;
 using Neba.Api.Contracts.TaxReporting.VerifyTinManually;
 using Neba.Website.Server.Account.TwoFactor;
+using Neba.Website.Server.Management.TaxReporting.Earnings;
+using Neba.Website.Server.Management.TaxReporting.Filing;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Time;
@@ -45,6 +47,9 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     private TaxProfileResponse? _profile;
     private RecordStatus _status;
     private bool _canVerify;
+    private bool _canViewAddress;
+    private bool _canVerifyAddress;
+    private bool _isAddressDirty;
     private bool _isBusy;
     private bool _isDirty;
     private bool _isConfirmingCancel;
@@ -71,6 +76,20 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
     [Inject] private TimeProvider TimeProvider { get; set; } = default!;
 
+    /// <summary>"filing" when opened from 1099 Filing.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    /// <summary>The year to go back to.</summary>
+    [SupplyParameterFromQuery(Name = "year")]
+    public int? Year { get; set; }
+
+    private bool IsFromFiling => From == TaxFilingModule.Origin;
+
+    private string BackHref => IsFromFiling ? TaxFilingModule.Href(Year) : TaxEarningsModule.Route;
+
+    private string BackText => IsFromFiling ? "Back to 1099 Filing" : "Back to Earnings";
+
     /// <summary>The bowler to show.</summary>
     [Parameter]
     public string BowlerId { get; set; } = string.Empty;
@@ -82,6 +101,8 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     {
         var state = await AuthenticationState;
         _canVerify = (await Authorization.AuthorizeAsync(state.User, Permissions.VerifyTin.PolicyName)).Succeeded;
+        _canViewAddress = (await Authorization.AuthorizeAsync(state.User, Permissions.ViewBowlerAddresses.PolicyName)).Succeeded;
+        _canVerifyAddress = (await Authorization.AuthorizeAsync(state.User, Permissions.VerifyBowlerAddresses.PolicyName)).Succeeded;
     }
 
     /// <inheritdoc />
@@ -96,6 +117,7 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
         CloseForm();
         _profile = null;
         _notice = null;
+        _isAddressDirty = false;
         return LoadAsync();
     }
 

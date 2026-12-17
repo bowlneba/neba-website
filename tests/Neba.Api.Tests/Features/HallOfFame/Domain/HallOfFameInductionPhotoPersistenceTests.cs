@@ -11,7 +11,6 @@ namespace Neba.Api.Tests.Features.HallOfFame.Domain;
 
 [IntegrationTest]
 [Component("HallOfFame")]
-[Collection<AppDbContextFixture>]
 public sealed class HallOfFameInductionPhotoPersistenceTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

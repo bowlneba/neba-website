@@ -19,13 +19,15 @@ internal sealed class GetBowlerYearlyEarningsQueryHandler(YearlyEarningsReader r
                 BowlerId = earnings.BowlerId,
                 Name = earnings.Name,
                 Year = query.Year,
+                CanTakeScholarship = earnings.CanTakeScholarship,
                 Tournaments = [.. earnings.Tournaments.Select(tournament => new TournamentEarningDto
                 {
                     TournamentId = tournament.TournamentId,
                     TournamentName = tournament.TournamentName,
                     EndDate = tournament.EndDate,
                     Place = tournament.Place,
-                    Amount = tournament.Amount
+                    Amount = tournament.Amount,
+                    IsScholarship = tournament.IsScholarship
                 })],
                 SeriesPayouts = [.. earnings.SeriesPayouts.Select(payout => new SeriesPayoutEarningDto
                 {

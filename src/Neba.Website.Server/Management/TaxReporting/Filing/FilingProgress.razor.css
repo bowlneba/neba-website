@@ -1,0 +1,2 @@
+.progress { margin-bottom: 1rem; }
+.progress progress { width: 100%; height: 0.5rem; accent-color: var(--neba-blue-700); }

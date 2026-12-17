@@ -228,7 +228,7 @@ The website relies on these today, so build its own version before deleting.
 - **Season completion:** season stats and the season awards run from jobs in `Legacy/`.
 - **Placement play source:** `LegacyPlacementPlaySource` implements `IPlacementPlaySource`; read the website's own tables instead.
 - **SSN entry:** SSNs reach the website only from the Software. TIN matching (#298) cannot take a new bowler's SSN, and its "No SSN" state tells staff to add it in the Software.
-- **Unresolved skipped results:** settle every row in `skipped_tournament_results` before dropping the table.
+- **Unresolved skipped results:** settle every row in `skipped_tournament_results` before dropping the table. A row with `removed_scholarship` set holds a mark to put back on the result by hand.
 
 ### Code
 
@@ -237,6 +237,7 @@ The website relies on these today, so build its own version before deleting.
 - **Address write-back:** `ISoftwareAddressWriteBack`, `SoftwareAddressStatus`, the "send again" endpoint and the "Not sent to the management software" filter, counts and marks.
 - **Legacy factories and ids:** `BowlerMembership.CreateFromLegacy`, `Bowler.AddLegacyMembership`, `MembershipType.FromLegacyId`, the `LegacyId` errors, `BowlerSsnStore.FindLegacyIdsWithoutSsnAsync`, and `legacyId` parameters on `Tournament` and `Squad`.
 - **Skipped results:** `SkippedTournamentResult` and its readiness checks, contracts and Earnings page text.
+- **Kept scholarship marks:** only a sync removes and re-adds a result, so once the website is the source of truth nothing needs to keep the mark. Delete `RemovedScholarship`, `KeepScholarship`, `TournamentResult.RestoreScholarship` and the `legacyBowlerId` parameter on `UpsertResult` and `AddResult`.
 - **Tests:** `tests/Neba.Api.Tests/Legacy/`, `tests/Neba.TestFactory/Legacy/`, and the e2e mock data for anything above.
 
 ### TIN matching (#298)

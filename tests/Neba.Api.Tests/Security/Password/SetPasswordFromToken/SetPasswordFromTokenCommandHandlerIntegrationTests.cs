@@ -18,7 +18,6 @@ namespace Neba.Api.Tests.Security.Password.SetPasswordFromToken;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class SetPasswordFromTokenCommandHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

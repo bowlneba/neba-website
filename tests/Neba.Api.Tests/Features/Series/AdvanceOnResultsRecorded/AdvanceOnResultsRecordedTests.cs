@@ -12,7 +12,6 @@ namespace Neba.Api.Tests.Features.Series.AdvanceOnResultsRecorded;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class AdvanceOnResultsRecordedTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

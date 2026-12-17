@@ -20,7 +20,6 @@ namespace Neba.Api.Tests.Legacy.Tournaments;
 
 [IntegrationTest]
 [Component("Legacy")]
-[Collection(nameof(LegacyDatabasesTestScope))]
 public sealed class LegacyPlacementPlaySourceTests(AppDbContextFixture fixture, LegacySqlServerFixture legacyFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
@@ -30,7 +29,7 @@ public sealed class LegacyPlacementPlaySourceTests(AppDbContextFixture fixture, 
     private readonly FakeLogger<LegacyPlacementPlaySource> _logger = new();
 
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _legacy = null!;
     private int _nextStatsId = 1;
 

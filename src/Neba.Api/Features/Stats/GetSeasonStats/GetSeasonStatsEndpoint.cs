@@ -155,7 +155,8 @@ internal sealed class GetSeasonStatsEndpoint(IQueryHandler<GetSeasonStatsQuery, 
         SeasonAtAGlance = new SeasonAtAGlanceResponse
         {
             TotalEntries = dto.Summary.TotalEntries,
-            TotalPrizeMoney = dto.Summary.TotalPrizeMoney
+            TotalPrizeMoney = dto.Summary.TotalPrizeMoney,
+            ScholarshipPrizeMoney = dto.ScholarshipPrizeMoney
         },
         SeasonsBests = new SeasonBestsResponse
         {

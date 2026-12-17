@@ -23,6 +23,7 @@ internal sealed class GetBowlerYearlyEarningsSummary
                 BowlerId = "01000000000000000000000001",
                 BowlerName = "Sample, Pat",
                 Year = 2026,
+                CanTakeScholarship = false,
                 TournamentEarnings =
                 [
                     new TournamentEarningResponse
@@ -31,7 +32,8 @@ internal sealed class GetBowlerYearlyEarningsSummary
                         TournamentName = "Sample Open",
                         EndDate = new DateOnly(2026, 6, 7),
                         Place = 1,
-                        Amount = 1200m
+                        Amount = 1200m,
+                        IsScholarship = false
                     }
                 ],
                 SeriesPayoutEarnings =

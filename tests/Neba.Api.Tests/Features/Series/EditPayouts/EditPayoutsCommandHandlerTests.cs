@@ -8,7 +8,6 @@ namespace Neba.Api.Tests.Features.Series.EditPayouts;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class EditPayoutsCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

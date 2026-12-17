@@ -206,6 +206,12 @@ if (builder.ExecutionContext.IsPublishMode)
         ("TaxBandits--ClientSecret", "taxBanditsClientSecret"),
         ("TaxBandits--UserToken", "taxBanditsUserToken"),
         ("TaxBandits--ReferenceId", "taxBanditsReferenceId"),
+        // Who files the 1099s with TaxBandits.
+        ("TaxBandits--PayerBusinessId", "taxBanditsPayerBusinessId"),
+        ("TaxBandits--PayerContactFirstName", "taxBanditsPayerContactFirstName"),
+        ("TaxBandits--PayerContactLastName", "taxBanditsPayerContactLastName"),
+        ("TaxBandits--PayerContactPhone", "taxBanditsPayerContactPhone"),
+        ("TaxBandits--PayerContactEmail", "taxBanditsPayerContactEmail"),
     ];
 
     foreach (var (secretName, parameterName) in piiSecrets)
@@ -293,6 +299,15 @@ if (builder.ExecutionContext.IsPublishMode)
             "Encryption__Keys__AuthenticatorSecrets__KeyVaultKeyUri", authenticatorKey.GetOutput("keyUriWithVersion"))
         // Staging holds the sandbox keys, so only production calls the live host.
         .WithEnvironment("TaxBandits__Environment", builder.Environment.IsProduction() ? "Live" : "Sandbox");
+
+    // TaxBandits' public key, not a secret. A plain value because a secret parameter refuses a blank one, and blank
+    // means tokenization is off.
+    var tinPublicKey = builder.Configuration["TaxBandits:TinPublicKey"];
+
+    if (!string.IsNullOrWhiteSpace(tinPublicKey))
+    {
+        api.WithEnvironment("TaxBandits__TinPublicKey", tinPublicKey);
+    }
 
     // No Aspire.Hosting.Azure.Maps / Azure.Provisioning.Maps package exists, so the Maps
     // account is provisioned via a handwritten Bicep template. The website uses the subscription

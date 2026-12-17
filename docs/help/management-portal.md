@@ -42,7 +42,8 @@ Home lists the work waiting for you, such as "12 bowler addresses are not verifi
 
 **Tax Reporting** holds the tax year tools. Staff with the **Tax.ViewReadiness** permission see it.
 
-- **1099 Earnings**: see what each bowler [won in a tax year](1099-earnings.md), whether the year is ready to file, and [whether names and SSNs are verified](tin-matching.md).
+- **Earnings**: see what each bowler [won in a tax year](1099-earnings.md), whether the year is ready to file, and [whether names and SSNs are verified](tin-matching.md).
+- **1099 Filing**: [prepare, file and follow up 1099-MISC returns](1099-filing.md).
 
 ## Buttons that are grayed out
 

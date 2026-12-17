@@ -33,7 +33,9 @@ public sealed class ListYearlyEarningsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var items = YearlyEarningsListItemDtoFactory.Bogus(3, 2973);
+        var items = YearlyEarningsListItemDtoFactory.Bogus(3, 2973)
+            .Select((item, index) => item with { IsEighteenOrUnder = index == 0 })
+            .ToList();
         ListYearlyEarningsQuery? captured = null;
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<ListYearlyEarningsQuery>(), ct))

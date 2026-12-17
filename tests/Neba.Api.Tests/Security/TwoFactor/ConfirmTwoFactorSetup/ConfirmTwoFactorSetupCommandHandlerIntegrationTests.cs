@@ -24,7 +24,6 @@ namespace Neba.Api.Tests.Security.TwoFactor.ConfirmTwoFactorSetup;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class ConfirmTwoFactorSetupCommandHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

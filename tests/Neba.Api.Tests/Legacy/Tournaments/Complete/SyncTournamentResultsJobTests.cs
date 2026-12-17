@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
+using Dapper;
+
 using Hangfire;
 using Hangfire.Common;
 using Hangfire.States;
@@ -37,7 +39,6 @@ namespace Neba.Api.Tests.Legacy.Tournaments.Complete;
 // elsewhere) expects, and covers the idempotency contract this backdoor action requires.
 [IntegrationTest]
 [Component("Legacy")]
-[Collection(nameof(LegacyDatabasesTestScope))]
 public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, LegacySqlServerFixture legacyFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
@@ -46,7 +47,7 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
     // Owned by LegacySqlServerFixture, not this class - it's one persistent database reused across
     // this class's tests and disposed once by the fixture at the end of the run, not per test.
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _legacyDatabase = null!;
     private ServiceProvider _serviceProvider = null!;
     private int _nextStatsId = 1;
@@ -352,6 +353,53 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         cutResult.Points.ShouldBe(50);
     }
 
+    [Fact(DisplayName = "SyncAsync should start a youth bowler's new result as scholarship and keep a later unmark")]
+    public async Task SyncAsync_ShouldMarkYouthResultOnce()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        var youth = BowlerFactory.Create(legacyId: 100, dateOfBirth: new DateOnly(2015, 1, 1));
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.Bowlers.Add(youth);
+            await db.SaveChangesAsync(ct);
+        }
+
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+
+        // Act: a fresh context for each step, so nothing is read from an earlier step's tracked copy.
+        await SyncAsync();
+        var first = await ReadMarkAsync();
+
+        await using (var db = fixture.CreateDbContext())
+        {
+            var stored = await db.Tournaments.Include(t => t.Results).SingleAsync(t => t.LegacyId == 42, ct);
+            stored.SetResultScholarship(youth.Id, false, youth.DateOfBirth);
+            await db.SaveChangesAsync(ct);
+        }
+
+        await SyncAsync();
+
+        // Assert
+        first.ShouldBeTrue();
+        (await ReadMarkAsync()).ShouldBeFalse();
+
+        async Task SyncAsync()
+        {
+            await using var db = fixture.CreateDbContext();
+            await CreateJob(db: db).SyncAsync(42, ct);
+        }
+
+        async Task<bool> ReadMarkAsync()
+        {
+            await using var db = fixture.CreateDbContext();
+            var stored = await db.Tournaments.Include(t => t.Results).SingleAsync(t => t.LegacyId == 42, ct);
+            return stored.Results.Single().IsScholarship;
+        }
+    }
+
     [Fact(DisplayName = "SyncAsync should evict the tournament, champions and Hall of Fame points cache tags after saving")]
     public async Task SyncAsync_ShouldEvictTournamentAndChampionsCacheTags_AfterSaving()
     {
@@ -449,6 +497,38 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
 
         // Assert
         (await cache.GetOrSetAsync(titles.Key, _ => Task.FromResult("fresh-value"), token: ct)).ShouldBe("fresh-value");
+    }
+
+    [Fact(DisplayName = "SyncAsync should restore a skipped bowler's scholarship mark once the Software row is fixed")]
+    public async Task SyncAsync_ShouldRestoreScholarshipMark_AfterSkip()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        await CreateBowlerAsync(100, ct);
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+        await CreateJob().SyncAsync(42, ct);
+        // No birth date, so only a kept mark can bring this back as true.
+        await _dbContext.Database.ExecuteSqlRawAsync("UPDATE app.tournament_results SET is_scholarship = true", ct);
+        _dbContext.ChangeTracker.Clear();
+
+        var secondStatsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(secondStatsId, place: 2, payout: 300m, points: 90);
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier()).SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+#pragma warning disable DAP005
+        await _legacyConnection.ExecuteAsync(
+            "DELETE FROM Stats_ResultsStats WHERE Id = @Id", new { Id = secondStatsId });
+        await _legacyConnection.ExecuteAsync("DELETE FROM Stats WHERE Id = @Id", new { Id = secondStatsId });
+#pragma warning restore DAP005
+
+        // Act
+        await CreateJob().SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+
+        // Assert
+        (await ReloadTournamentAsync(42, ct)).Results.ShouldHaveSingleItem().IsScholarship.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "SyncAsync should evict the cached reads of the next tournament, which show these winners as defenders")]

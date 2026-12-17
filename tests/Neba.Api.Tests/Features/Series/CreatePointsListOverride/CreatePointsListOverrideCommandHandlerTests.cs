@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Features.Series.CreatePointsListOverride;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class CreatePointsListOverrideCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

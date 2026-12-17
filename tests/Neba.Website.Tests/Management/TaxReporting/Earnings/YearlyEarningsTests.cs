@@ -377,8 +377,8 @@ public sealed class YearlyEarningsTests : IDisposable
         // Assert
         cut.WaitForAssertion(() => cut.Find("table"));
         var title = cut.FindComponent<PageTitle>().Instance.ChildContent!;
-        _host.Ctx.Render(title).Markup.Trim().ShouldBe("1099 Earnings - BowlNEBA");
-        cut.Find("h1").TextContent.ShouldBe("1099 Earnings");
+        _host.Ctx.Render(title).Markup.Trim().ShouldBe("Earnings - BowlNEBA");
+        cut.Find("h1").TextContent.ShouldBe("Earnings");
         cut.FindComponent<ManagementPageHeader>().Instance.HelpDocName.ShouldBe("1099-earnings");
         cut.Find("table").ClassList.ShouldContain("neba-data-table");
         cut.FindAll("table thead th").Select(header => header.TextContent).ShouldBe(

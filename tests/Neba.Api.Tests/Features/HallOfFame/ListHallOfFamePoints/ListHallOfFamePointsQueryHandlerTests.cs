@@ -17,7 +17,6 @@ namespace Neba.Api.Tests.Features.HallOfFame.ListHallOfFamePoints;
 
 [IntegrationTest]
 [Component("HallOfFame")]
-[Collection<AppDbContextFixture>]
 public sealed class ListHallOfFamePointsQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

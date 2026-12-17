@@ -20,7 +20,6 @@ namespace Neba.Api.Tests.Features.Tournaments.AnnounceOilPatternToDiscord;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class AnnounceOilPatternToDiscordJobHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

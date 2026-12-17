@@ -11,14 +11,27 @@ A bowler's tax record shows whether the IRS agrees that the name and SSN belong 
 
 Marking as verified needs a two-factor code from the last 15 minutes. So do changing the legal name of a verified bowler and returning a verified bowler to the Software. Turn on [two-factor sign-in](two-factor-sign-in.md) first.
 
+| `Bowlers.ViewAddresses` | Admin, Webmaster, Manager, Tournament Director | See an unverified address on a record. |
+| `Bowlers.VerifyAddresses` | Admin, Webmaster, Manager, Tournament Director | Verify it there. |
+
 No screen shows any part of an SSN.
 
 ## Open a record
 
-1. Open **1099 Earnings**.
+1. Open **Earnings**.
 2. Click a bowler's name. For someone not on the list, use **Find a bowler by name**.
 
 ![A tax record with a failed check](images/tin-matching/record.png)
+
+## Verify the address
+
+A record shows an **Address** box when the bowler's address is not verified.
+
+1. Check the fields and click **Look up**.
+2. Pick the right match, or **Keep what I typed**.
+3. Click **Save**.
+
+It works as on [Addresses](verify-bowler-address.md).
 
 ## Statuses
 
@@ -42,7 +55,7 @@ Each check uses one try. Results can take hours.
 
 ## Check all
 
-1. Open **1099 Earnings** and pick the year.
+1. Open **Earnings** and pick the year.
 2. Above the earnings list, click **Check {n} bowlers**.
 3. Confirm.
 
@@ -105,7 +118,7 @@ Used tries still count.
 
 Once the website owns a name and SSN, a different value in the Software is not copied.
 
-1. Open **1099 Earnings**.
+1. Open **Earnings**.
 2. Click the **Differs from the Software** tab. It lists those bowlers and fields, for all years.
 3. Fix the value in the Software, or return the bowler to it.
 
@@ -127,5 +140,5 @@ When a second check of a **Failed** bowler does not happen, for any reason below
 
 ## Related
 
-- [1099 Earnings](1099-earnings.md)
+- [Earnings](1099-earnings.md)
 - [`docs/policies/README.md`](../policies/README.md)

@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mockTinRow } from './mock-tin-matching';
 
-// 1099 Earnings (#297). Fixed data: nothing here reads the clock, and no spec writes to it. 2026 is the current year.
+// Earnings (#297). Fixed data: nothing here reads the clock, and no spec writes to it. 2026 is the current year.
 // 2026: 30 earners (two pages of 25), the threshold falls inside page 1, not ready. 2025: $600 threshold, ready.
 // 2024: TaxEarningsErrors.spec.ts fails its list through /__mock/fail, so no other spec may read it.
 // 2023: readiness answers after 3 s. 2022: readiness always answers 400. Any other year: no threshold, no earners.
@@ -19,6 +19,11 @@ const bowlerId = (index: number) => ulid(50000 + index);
 const tournamentId = (year: number, index: number) => ulid(60000 + (year - 2000) * 10 + index);
 const seriesId = (year: number) => ulid(70000 + (year - 2000));
 const round2 = (value: number) => Math.round(value * 100) / 100;
+
+// Two 2025 earners can take scholarship money. A save for the first works; for the second it is refused.
+const SCHOLARSHIP_SAVES = 4;
+const SCHOLARSHIP_REFUSED = 5;
+export const MOCK_TAX_SCHOLARSHIP_REFUSAL = 'This bowler was over 18 when the tournament ended.';
 
 // Made-up names, from the mockup: the help page's screenshots show them.
 const NAMES = [
@@ -81,6 +86,8 @@ export const MOCK_TAX_TOP_EARNER_TOURNAMENT = TOURNAMENTS[0][0];
 export const MOCK_TAX_SECOND_EARNER = NAMES[1];
 export const MOCK_TAX_LAST_AT_OR_OVER = NAMES[11];
 export const MOCK_TAX_FIRST_UNDER = NAMES[12];
+export const MOCK_TAX_SCHOLARSHIP_EARNER = NAMES[SCHOLARSHIP_SAVES];
+export const MOCK_TAX_SCHOLARSHIP_REFUSED_EARNER = NAMES[SCHOLARSHIP_REFUSED];
 
 interface ReadinessDetail {
   legacyBowlerId: number | null; bowlerId: string | null; bowlerName: string | null; step: string | null;
@@ -187,6 +194,7 @@ function earningsPage(year: number, params: URLSearchParams): object {
     hasSsnOnFile: e.hasSsnOnFile,
     ...mockTinRow(e.index, e.hasSsnOnFile),
     leftOutReasons: e.leftOutReasons,
+    isEighteenOrUnder: false,
   }));
   const pageNumber = Number(params.get('page') ?? '1');
   const pageSize = Number(params.get('pageSize') ?? '25');
@@ -201,7 +209,7 @@ function tournamentEarnings(year: number, e: Earner): object[] {
     const t = (e.index + k * 3) % TOURNAMENTS.length;
     const [name, monthDay] = TOURNAMENTS[t];
     return { tournamentId: tournamentId(year, t), tournamentName: name, endDate: `${year}-${monthDay}`,
-      place: 1 + ((e.index + k) % 9), amount };
+      place: 1 + ((e.index + k) % 9), amount, isScholarship: false };
   }).sort((a, b) => a.endDate.localeCompare(b.endDate));
 }
 
@@ -212,6 +220,7 @@ function bowlerSources(year: number, id: string): object | null {
   const found = yearData(year).earners.find((e) => e.index === index);
   return {
     bowlerId: id, bowlerName: NAMES[index], year,
+    canTakeScholarship: year === MOCK_TAX_READY_YEAR && (index === SCHOLARSHIP_SAVES || index === SCHOLARSHIP_REFUSED),
     tournamentEarnings: found ? tournamentEarnings(year, found) : [],
     seriesPayoutEarnings: found && found.seriesPayouts > 0
       ? [{ seriesId: seriesId(year), seriesName: mockTaxSeriesName(year), payoutDate: `${year}-11-15`,
@@ -252,10 +261,24 @@ export interface TaxReportingMockServer {
   sendOverride(res: ServerResponse, pathname: string): boolean;
 }
 
-/** The two readiness answers fixed per year: slow (2023) and refused (2022). Returns false for anything else. */
+/**
+ * The scholarship save, which keeps nothing, and the two readiness answers fixed per year: slow (2023) and refused
+ * (2022). Returns false for anything else.
+ */
 export async function handleTaxReportingRequest(
   req: IncomingMessage, res: ServerResponse, url: URL, server: TaxReportingMockServer): Promise<boolean> {
   const { pathname } = url;
+  const marks = /^\/tax-years\/\d{4}\/earnings\/([^/]+)\/scholarships$/.exec(pathname);
+  if (req.method === 'PUT' && marks) {
+    if (marks[1] === bowlerId(SCHOLARSHIP_REFUSED)) {
+      res.writeHead(409, { 'Content-Type': 'application/problem+json' });
+      res.end(JSON.stringify({ status: 409, errors: [{ name: 'generalErrors', reason: MOCK_TAX_SCHOLARSHIP_REFUSAL }] }));
+      return true;
+    }
+    res.writeHead(204);
+    res.end();
+    return true;
+  }
   const slow = pathname === `/tax-years/${MOCK_TAX_SLOW_READINESS_YEAR}/readiness`;
   const refused = pathname === `/tax-years/${MOCK_TAX_READINESS_FAILS_YEAR}/readiness`;
   if (req.method !== 'GET' || (!slow && !refused)) return false;

@@ -23,4 +23,6 @@ internal sealed record YearlyEarningsListItemDto
     public required string TinStatus { get; init; }
 
     public required bool DiffersFromSoftware { get; init; }
+
+    public required bool IsEighteenOrUnder { get; init; }
 }

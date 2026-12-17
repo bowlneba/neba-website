@@ -57,6 +57,82 @@ public sealed class BowlerEarningsSourcesTests : IDisposable
         items[1].QuerySelector(".src-amount")!.TextContent.ShouldBe("$750.50");
     }
 
+    [Theory(DisplayName = "The scholarship box should show only to staff who can file, for a bowler who may take it")]
+    [InlineData(true, true, 1, TestDisplayName = "Editor, youth bowler")]
+    [InlineData(true, false, 0, TestDisplayName = "Editor, adult bowler")]
+    [InlineData(false, true, 0, TestDisplayName = "Viewer, youth bowler")]
+    public void Sources_ShouldShowScholarshipBox_WhenAllowed(bool canEdit, bool canTake, int boxes)
+    {
+        // Arrange
+        var earnings = BowlerYearlyEarningsResponseFactory.Create(canTakeScholarship: canTake);
+
+        // Act
+        var cut = _host.Ctx.Render<BowlerEarningsSources>(parameters => parameters
+            .Add(p => p.Sources, Loaded(earnings))
+            .Add(p => p.OnRetry, () => { })
+            .Add(p => p.CanEdit, canEdit));
+
+        // Assert
+        cut.FindAll("input[type=checkbox]").Count.ShouldBe(boxes);
+    }
+
+    [Fact(DisplayName = "Checking the box should ask to mark that tournament, and a marked prize should say it is not counted")]
+    public async Task Sources_ShouldReportChange_WhenBoxChecked()
+    {
+        // Arrange
+        ScholarshipChange? change = null;
+        var tournament = TournamentEarningResponseFactory.Create();
+        var earnings = BowlerYearlyEarningsResponseFactory.Create(
+            tournamentEarnings: [tournament, TournamentEarningResponseFactory.Create(isScholarship: true)],
+            canTakeScholarship: true);
+        var cut = _host.Ctx.Render<BowlerEarningsSources>(parameters => parameters
+            .Add(p => p.Sources, Loaded(earnings))
+            .Add(p => p.OnRetry, () => { })
+            .Add(p => p.CanEdit, true)
+            .Add(p => p.OnScholarshipChanged, asked => change = asked));
+
+        // Act
+        await cut.FindAll("input[type=checkbox]")[0].ChangeAsync(new ChangeEventArgs { Value = true });
+
+        // Assert
+        change.ShouldBe(new ScholarshipChange(earnings.BowlerId, tournament.TournamentId, true));
+        cut.FindAll(".src-list li")[1].TextContent.ShouldContain("scholarship, not counted");
+    }
+
+    [Theory(DisplayName = "Save should show only while a tick is not saved, and should name the bowler")]
+    [InlineData(true, TestDisplayName = "A change")]
+    [InlineData(false, TestDisplayName = "No change")]
+    public async Task Sources_ShouldOfferSave_WhenPending(bool hasChange)
+    {
+        // Arrange
+        string? saved = null;
+        var tournament = TournamentEarningResponseFactory.Create();
+        var earnings = BowlerYearlyEarningsResponseFactory.Create(
+            tournamentEarnings: [tournament], canTakeScholarship: true);
+        var pending = new Dictionary<string, bool>(StringComparer.Ordinal);
+        if (hasChange)
+        {
+            pending[tournament.TournamentId] = true;
+        }
+
+        // Act
+        var cut = _host.Ctx.Render<BowlerEarningsSources>(parameters => parameters
+            .Add(p => p.Sources, Loaded(earnings))
+            .Add(p => p.OnRetry, () => { })
+            .Add(p => p.CanEdit, true)
+            .Add(p => p.Pending, pending)
+            .Add(p => p.OnSave, bowlerId => saved = bowlerId));
+        if (hasChange)
+        {
+            await cut.Find(".src-save .neba-btn-primary").ClickAsync(new MouseEventArgs());
+        }
+
+        // Assert
+        cut.FindAll(".src-save").Count.ShouldBe(hasChange ? 1 : 0);
+        cut.Find("input[type=checkbox]").HasAttribute("checked").ShouldBe(hasChange);
+        saved.ShouldBe(hasChange ? earnings.BowlerId : null);
+    }
+
     [Theory(DisplayName = "Place should read as an ordinal")]
     [InlineData(1, "1st", TestDisplayName = "1st")]
     [InlineData(2, "2nd", TestDisplayName = "2nd")]

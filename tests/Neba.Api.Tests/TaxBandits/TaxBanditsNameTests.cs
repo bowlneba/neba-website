@@ -59,4 +59,35 @@ public sealed class TaxBanditsNameTests
         formatted.ShouldBeFalse();
         result.ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "The parts of a name should be written apart, however long")]
+    public void TryFormatParts_ShouldSplit()
+    {
+        // Arrange
+        var name = NameFactory.Create("José", new string('b', 45));
+
+        // Act
+        var formatted = TaxBanditsName.TryFormatParts(name, out var first, out var last);
+
+        // Assert
+        formatted.ShouldBeTrue();
+        first.ShouldBe("Jose");
+        last.ShouldBe(new string('b', 45));
+    }
+
+    [Theory(DisplayName = "A name TaxBandits cannot take should be refused, never cut")]
+    [InlineData("R2", "Sample", TestDisplayName = "Digit in first")]
+    [InlineData("Testy", "Sample3", TestDisplayName = "Digit in last")]
+    [InlineData("...", "Sample", TestDisplayName = "Nothing left")]
+    public void TryFormatParts_ShouldRefuse(string firstName, string lastName)
+    {
+        // Arrange
+        var name = NameFactory.Create(firstName, lastName);
+
+        // Act
+        var formatted = TaxBanditsName.TryFormatParts(name, out _, out _);
+
+        // Assert
+        formatted.ShouldBeFalse();
+    }
 }

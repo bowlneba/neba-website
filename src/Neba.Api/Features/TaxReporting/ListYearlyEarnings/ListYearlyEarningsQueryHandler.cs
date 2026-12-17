@@ -31,6 +31,7 @@ internal sealed class ListYearlyEarningsQueryHandler(YearlyEarningsReader reader
                 HasSsnOnFile = row.HasSsnOnFile,
                 LeftOutReasons = [.. row.LeftOutReasons.Select(reason => reason.Name)],
                 TinStatus = TinStatusLabel.For(profiles.GetValueOrDefault(row.BowlerId), row.HasSsnOnFile),
+                IsEighteenOrUnder = row.IsEighteenOrUnder,
                 DiffersFromSoftware = profiles.GetValueOrDefault(row.BowlerId) is { Differences.Count: > 0 }
             })],
             page.TotalItems);
