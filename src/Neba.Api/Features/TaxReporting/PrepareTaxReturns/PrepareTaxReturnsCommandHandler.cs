@@ -159,7 +159,9 @@ internal sealed class PrepareTaxReturnsCommandHandler(
             return TaxFilingRequestErrors.Running;
         }
 
-        return (await readinessReader.ReadAsync(key.TaxYear, ct)).IsReady ? null : TaxFilingRequestErrors.NotReady;
+        var readiness = await readinessReader.ReadAsync(key.TaxYear, ct);
+
+        return readiness.IsReady ? null : TaxFilingRequestErrors.NotReady;
     }
 
     private async Task<VendorDraftCheck> RemoveErrorRowsAsync(

@@ -187,9 +187,9 @@ internal sealed class TaxBanditsReturnFiler(
             return stopped;
         }
 
-        return new(
-            FilerCallOutcome.Completed,
-            gone.Count == 0 ? results : await ConfirmGoneAsync(form, taxYear, returns, results, gone, ct));
+        var confirmed = gone.Count == 0 ? results : await ConfirmGoneAsync(form, taxYear, returns, results, gone, ct);
+
+        return new(FilerCallOutcome.Completed, confirmed);
     }
 
     private static FilerReturnResult<FilerDone> ReadDeleted(
@@ -389,8 +389,10 @@ internal sealed class TaxBanditsReturnFiler(
             return Done(id);
         }
 
-        return IsNotTransmitted(record.Info)
-            || (record.Errors?.Any(error => IsNotTransmitted(error.Message)) ?? false)
+        var isNotYetSent = IsNotTransmitted(record.Info)
+            || (record.Errors?.Any(error => IsNotTransmitted(error.Message)) ?? false);
+
+        return isNotYetSent
                 ? new(id, FilerReturnOutcome.NotYetAllowed)
                 : Refused<FilerDone>(id, record);
     }

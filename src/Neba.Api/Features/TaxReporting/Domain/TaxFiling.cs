@@ -69,7 +69,9 @@ internal sealed class TaxFiling
             return TaxFilingErrors.NotAuthorized;
         }
 
-        return returnCount <= 0 ? TaxFilingErrors.NoReturns : new TaxFiling
+        var hasNoReturns = returnCount <= 0;
+
+        return hasNoReturns ? TaxFilingErrors.NoReturns : new TaxFiling
         {
             Id = TaxFilingId.New(),
             Kind = kind,

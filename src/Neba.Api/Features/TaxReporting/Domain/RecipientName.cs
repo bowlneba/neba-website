@@ -26,7 +26,9 @@ internal sealed record RecipientName
             return TaxReturnErrors.NameRequired;
         }
 
-        return firstName.Length > MaxPartLength || lastName.Length > MaxPartLength
+        var isTooLong = firstName.Length > MaxPartLength || lastName.Length > MaxPartLength;
+
+        return isTooLong
             ? TaxReturnErrors.NameTooLong
             : new RecipientName { FirstName = firstName, LastName = lastName, Suffix = suffix?.Value };
     }

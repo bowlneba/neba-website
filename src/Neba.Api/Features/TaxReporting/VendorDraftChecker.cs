@@ -24,15 +24,23 @@ internal sealed class VendorDraftChecker(IInformationReturnFiler filer)
 
             foreach (var row in submission)
             {
-                var bucket = VendorStatus(status, row) switch
+                // Add to each list by name: Sonar (S2583) loses track of a list picked by a switch expression.
+                switch (VendorStatus(status, row))
                 {
-                    VendorFilingStatus.Draft => drafts,
+                    case VendorFilingStatus.Draft:
+                        drafts.Add(row);
+                        break;
                     // Counted gone only once the list agrees, below.
-                    VendorFilingStatus.Deleted => saidGone,
-                    VendorFilingStatus.Transmitted or VendorFilingStatus.Accepted or VendorFilingStatus.Rejected => sent,
-                    _ => unconfirmed,
-                };
-                bucket.Add(row);
+                    case VendorFilingStatus.Deleted:
+                        saidGone.Add(row);
+                        break;
+                    case VendorFilingStatus.Transmitted or VendorFilingStatus.Accepted or VendorFilingStatus.Rejected:
+                        sent.Add(row);
+                        break;
+                    default:
+                        unconfirmed.Add(row);
+                        break;
+                }
             }
 
             // Never call delete with no record ids: that could mean the whole submission.

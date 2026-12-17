@@ -175,7 +175,9 @@ internal sealed class TaxReturn
             return TaxReturnErrors.AddressReasonTooLong;
         }
 
-        return delivery.IncludesEmail && string.IsNullOrWhiteSpace(input.Email) ? TaxReturnErrors.EmailRequired : new TaxReturn
+        var isEmailMissing = delivery.IncludesEmail && string.IsNullOrWhiteSpace(input.Email);
+
+        return isEmailMissing ? TaxReturnErrors.EmailRequired : new TaxReturn
         {
             Id = TaxReturnId.New(),
             Form = filing.Form,
