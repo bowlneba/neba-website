@@ -9,9 +9,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
+using Neba.Api.Contracts.AddressLookups;
+using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
+using Neba.TestFactory.ReferenceData;
 using Neba.TestFactory.Security;
 using Neba.TestFactory.TaxReporting;
 using Neba.Website.Server.Account.Session;
@@ -19,6 +22,7 @@ using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Management.TaxReporting.TinMatching;
 using Neba.Website.Server.Notifications;
+using Neba.Website.Server.ReferenceData;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Time;
 using Neba.Website.Tests.TestSupport;
@@ -32,12 +36,16 @@ internal sealed class BowlerTaxRecordHost : IDisposable
 {
     public const string BowlerId = "01JSTX1234567890ABCDEFGHJK";
 
-    public BowlerTaxRecordHost(bool canVerify = true)
+    public BowlerTaxRecordHost(bool canVerify = true, bool canVerifyAddresses = false)
     {
         Ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var auth = Ctx.AddAuthorization();
         auth.SetAuthorized("staff");
-        auth.SetPolicies(canVerify ? [Permissions.VerifyTin.PolicyName] : []);
+        string[] tin = canVerify ? [Permissions.VerifyTin.PolicyName] : [];
+        string[] address = canVerifyAddresses
+            ? [Permissions.ViewBowlerAddresses.PolicyName, Permissions.VerifyBowlerAddresses.PolicyName]
+            : [];
+        auth.SetPolicies([.. tin, .. address]);
 
         var stopwatch = new Mock<IStopwatchProvider>(MockBehavior.Strict);
         stopwatch.Setup(x => x.GetTimestamp()).Returns(0L);
@@ -48,7 +56,15 @@ internal sealed class BowlerTaxRecordHost : IDisposable
 
         CookieSync.Setup(x => x.PersistAsync(It.IsAny<SessionTokens>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
+        ReferenceData.Setup(x => x.GetUsStatesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(UsStateResponseFactory.CreateAll().ToList());
+        ReferenceData.Setup(x => x.GetCanadianProvincesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CanadianProvinceResponseFactory.CreateAll().ToList());
+
         Ctx.Services.AddSingleton(Api.Object);
+        Ctx.Services.AddSingleton(Bowlers.Object);
+        Ctx.Services.AddSingleton(Lookups.Object);
+        Ctx.Services.AddSingleton(ReferenceData.Object);
         Ctx.Services.AddSingleton(Security.Object);
         Ctx.Services.AddSingleton(CookieSync.Object);
         Ctx.Services.AddSingleton(new SessionTokenCache());
@@ -63,6 +79,9 @@ internal sealed class BowlerTaxRecordHost : IDisposable
 
     public BunitContext Ctx { get; } = new();
     public Mock<ITaxReportingApi> Api { get; } = new(MockBehavior.Strict);
+    public Mock<IBowlersApi> Bowlers { get; } = new(MockBehavior.Strict);
+    public Mock<IAddressLookupsApi> Lookups { get; } = new(MockBehavior.Strict);
+    public Mock<IReferenceDataService> ReferenceData { get; } = new(MockBehavior.Strict);
     public Mock<ISecurityApi> Security { get; } = new(MockBehavior.Strict);
     public Mock<ISessionCookieSync> CookieSync { get; } = new(MockBehavior.Strict);
     public FakeTimeProvider Time { get; } = new();

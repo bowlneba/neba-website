@@ -99,6 +99,13 @@
                         </section>
                     }
 
+                    @if (_canViewAddress)
+                    {
+                        <TaxRecordAddress @key="profile.BowlerId" BowlerId="@profile.BowlerId" RecordVersion="@profile.Version"
+                                          CanVerify="@_canVerifyAddress" OnSaved="RefreshAsync"
+                                          OnDirtyChanged="@(dirty => _isAddressDirty = dirty)" />
+                    }
+
                     @if (profile.Differences.Count > 0)
                     {
                         <section class="mgmt-sheet mgmt-pad">
@@ -178,7 +185,7 @@
 
 <RecentCodeGate @ref="_gate" Activity="@_activity" Verb="@_verb" />
 
-<DirtyFormGuard IsDirty="@_isDirty" />
+<DirtyFormGuard IsDirty="@(_isDirty || _isAddressDirty)" />
 
 <ConfirmActionModal IsOpen="@_isConfirmingCancel" Title="Discard unsaved changes?" Message="What you typed will be lost."
                     ConfirmLabel="Discard" CancelLabel="Keep editing" OnConfirm="CloseForm"

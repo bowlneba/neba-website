@@ -47,6 +47,9 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     private TaxProfileResponse? _profile;
     private RecordStatus _status;
     private bool _canVerify;
+    private bool _canViewAddress;
+    private bool _canVerifyAddress;
+    private bool _isAddressDirty;
     private bool _isBusy;
     private bool _isDirty;
     private bool _isConfirmingCancel;
@@ -98,6 +101,8 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     {
         var state = await AuthenticationState;
         _canVerify = (await Authorization.AuthorizeAsync(state.User, Permissions.VerifyTin.PolicyName)).Succeeded;
+        _canViewAddress = (await Authorization.AuthorizeAsync(state.User, Permissions.ViewBowlerAddresses.PolicyName)).Succeeded;
+        _canVerifyAddress = (await Authorization.AuthorizeAsync(state.User, Permissions.VerifyBowlerAddresses.PolicyName)).Succeeded;
     }
 
     /// <inheritdoc />
@@ -112,6 +117,7 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
         CloseForm();
         _profile = null;
         _notice = null;
+        _isAddressDirty = false;
         return LoadAsync();
     }
 

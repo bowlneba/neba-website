@@ -11,6 +11,9 @@ A bowler's tax record shows whether the IRS agrees that the name and SSN belong 
 
 Marking as verified needs a two-factor code from the last 15 minutes. So do changing the legal name of a verified bowler and returning a verified bowler to the Software. Turn on [two-factor sign-in](two-factor-sign-in.md) first.
 
+| `Bowlers.ViewAddresses` | Admin, Webmaster, Manager, Tournament Director | See an unverified address on a record. |
+| `Bowlers.VerifyAddresses` | Admin, Webmaster, Manager, Tournament Director | Verify it there. |
+
 No screen shows any part of an SSN.
 
 ## Open a record
@@ -19,6 +22,16 @@ No screen shows any part of an SSN.
 2. Click a bowler's name. For someone not on the list, use **Find a bowler by name**.
 
 ![A tax record with a failed check](images/tin-matching/record.png)
+
+## Verify the address
+
+A record shows an **Address** box when the bowler's address is not verified.
+
+1. Check the fields and click **Look up**.
+2. Pick the right match, or **Keep what I typed**.
+3. Click **Save**.
+
+It works as on [Addresses](verify-bowler-address.md).
 
 ## Statuses
 
