@@ -11,7 +11,8 @@ failures=0
 
 # Real keys: the script reads the key's size.
 public_key() {
-  openssl genpkey -algorithm RSA -pkeyopt "rsa_keygen_bits:$1" 2>/dev/null \
+  local bits="$1"
+  openssl genpkey -algorithm RSA -pkeyopt "rsa_keygen_bits:$bits" 2>/dev/null \
     | openssl pkey -pubout -outform DER 2>/dev/null | openssl base64 -A
 }
 key="$(public_key 2048)"
