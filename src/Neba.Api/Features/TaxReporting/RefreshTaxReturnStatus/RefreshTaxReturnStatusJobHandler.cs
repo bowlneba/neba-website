@@ -57,7 +57,7 @@ internal sealed class RefreshTaxReturnStatusJobHandler(
 
         if (await db.HasStatusWorkAsync(cancellationToken)
             || await db.HasUnsettledFilingAsync(cancellationToken)
-            || (await db.ListOwedAlertsAsync(cancellationToken)).Count > 0)
+            || await db.HasOwedAlertsAsync(cancellationToken))
         {
             scheduler.WatchTaxReturnStatus();
         }

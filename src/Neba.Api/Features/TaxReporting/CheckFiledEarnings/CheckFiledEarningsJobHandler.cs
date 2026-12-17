@@ -16,10 +16,7 @@ internal sealed class CheckFiledEarningsJobHandler(
     {
         using var actor = AmbientActorContext.SetActor(TaxFilingActors.Automatic);
 
-        var keys = (await db.ListSentAsync(cancellationToken))
-            .Select(row => new TaxFilingKey(row.Form, row.TaxYear))
-            .Distinct()
-            .ToList();
+        var keys = await db.ListSentKeysAsync(cancellationToken);
 
         foreach (var key in keys)
         {
@@ -31,9 +28,7 @@ internal sealed class CheckFiledEarningsJobHandler(
             }
 
             db.ChangeTracker.Clear();
-            var rows = (await db.ListSentAsync(cancellationToken))
-                .Where(row => row.Form == key.Form && row.TaxYear == key.TaxYear)
-                .ToList();
+            var rows = await db.ListSentAsync(key, cancellationToken);
             var totals = await sources.ReadTotalsAsync(key.TaxYear, [.. rows.Select(row => row.BowlerId)], cancellationToken);
 
             foreach (var row in rows)

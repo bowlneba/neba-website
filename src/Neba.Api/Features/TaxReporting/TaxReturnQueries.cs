@@ -48,10 +48,7 @@ internal static class TaxReturnQueries
                 .ToListAsync(ct);
 
         public Task<List<TaxFilingKey>> ListStatusKeysAsync(CancellationToken ct)
-            => db.NeedingStatus()
-                .Select(taxReturn => new TaxFilingKey(taxReturn.Form, taxReturn.TaxYear))
-                .Distinct()
-                .ToListAsync(ct);
+            => db.NeedingStatus().ToKeysAsync(ct);
 
         public Task<List<TaxReturn>> ListNeedingStatusAsync(TaxFilingKey key, CancellationToken ct)
             => db.NeedingStatus()
@@ -68,29 +65,32 @@ internal static class TaxReturnQueries
                 .Select(taxReturn => taxReturn.RecordId!)
                 .ToHashSetAsync(StringComparer.Ordinal, ct);
 
-        public Task<List<TaxReturn>> ListAwaitingConsentAsync(CancellationToken ct)
-            => db.AwaitingConsent().ToListAsync(ct);
+        public Task<List<TaxFilingKey>> ListAwaitingConsentKeysAsync(CancellationToken ct)
+            => db.AwaitingConsent().ToKeysAsync(ct);
+
+        public Task<List<TaxReturn>> ListAwaitingConsentAsync(TaxFilingKey key, CancellationToken ct)
+            => db.AwaitingConsent().InKey(key).ToListAsync(ct);
+
+        public Task<List<TaxFilingKey>> ListNeedingMailKeysAsync(int latestDueTaxYear, CancellationToken ct)
+            => db.NeedingMail(latestDueTaxYear).ToKeysAsync(ct);
 
         /// <summary>For the automatic order, through <paramref name="latestDueTaxYear"/>. Never an unclear one again.</summary>
-        public Task<List<TaxReturn>> ListNeedingMailAsync(int latestDueTaxYear, CancellationToken ct)
-            => db.AwaitingConsent()
-                .Where(taxReturn => taxReturn.TaxYear <= latestDueTaxYear && taxReturn.MailRequestedAtUtc == null)
-                .ToListAsync(ct);
+        public Task<List<TaxReturn>> ListNeedingMailAsync(TaxFilingKey key, int latestDueTaxYear, CancellationToken ct)
+            => db.NeedingMail(latestDueTaxYear).InKey(key).ToListAsync(ct);
 
-        /// <summary>Sent returns, for the daily earnings check and its unsent alerts.</summary>
-        public Task<List<TaxReturn>> ListSentAsync(CancellationToken ct)
-            => db.TaxReturns
-                .Where(taxReturn => taxReturn.Status == TaxReturnStatus.Filed || taxReturn.Status == TaxReturnStatus.Accepted)
-                .ToListAsync(ct);
+        public Task<List<TaxFilingKey>> ListSentKeysAsync(CancellationToken ct)
+            => db.Sent().ToKeysAsync(ct);
+
+        /// <summary>Sent returns, for the daily earnings check.</summary>
+        public Task<List<TaxReturn>> ListSentAsync(TaxFilingKey key, CancellationToken ct)
+            => db.Sent().InKey(key).ToListAsync(ct);
 
         /// <summary>Rows that left the polled set, or changed, with an alert still owed.</summary>
         public Task<List<TaxReturn>> ListOwedAlertsAsync(CancellationToken ct)
-            => db.TaxReturns
-                .Where(taxReturn =>
-                    (taxReturn.Status == TaxReturnStatus.Rejected && taxReturn.RejectedAlertedAtUtc == null)
-                    || (taxReturn.SentOutsideAtUtc != null && taxReturn.FoundSentAlertedAtUtc == null)
-                    || (taxReturn.ResetAtUtc != null && taxReturn.ResetAlertedAtUtc == null))
-                .ToListAsync(ct);
+            => db.OwedAlerts().ToListAsync(ct);
+
+        public Task<bool> HasOwedAlertsAsync(CancellationToken ct)
+            => db.OwedAlerts().AnyAsync(ct);
 
         /// <summary>Untracked. A Rejected row stops counting once the bowler has a newer one.</summary>
         public async Task<TaxReturnCounts> CountNeedingAttentionAsync(TaxFilingKey key, CancellationToken ct)
@@ -166,7 +166,21 @@ internal static class TaxReturnQueries
                 .ToListAsync(ct);
 
         private IQueryable<TaxReturn> InKey(TaxFilingKey key)
-            => db.TaxReturns.Where(taxReturn => taxReturn.Form == key.Form && taxReturn.TaxYear == key.TaxYear);
+            => db.TaxReturns.InKey(key);
+
+        private IQueryable<TaxReturn> Sent()
+            => db.TaxReturns.Where(taxReturn =>
+                taxReturn.Status == TaxReturnStatus.Filed || taxReturn.Status == TaxReturnStatus.Accepted);
+
+        private IQueryable<TaxReturn> NeedingMail(int latestDueTaxYear)
+            => db.AwaitingConsent()
+                .Where(taxReturn => taxReturn.TaxYear <= latestDueTaxYear && taxReturn.MailRequestedAtUtc == null);
+
+        private IQueryable<TaxReturn> OwedAlerts()
+            => db.TaxReturns.Where(taxReturn =>
+                (taxReturn.Status == TaxReturnStatus.Rejected && taxReturn.RejectedAlertedAtUtc == null)
+                || (taxReturn.SentOutsideAtUtc != null && taxReturn.FoundSentAlertedAtUtc == null)
+                || (taxReturn.ResetAtUtc != null && taxReturn.ResetAlertedAtUtc == null));
 
         // Accepted rows stay while a mail order is unclear: only postal status settles it.
         private IQueryable<TaxReturn> NeedingStatus()
@@ -184,5 +198,17 @@ internal static class TaxReturnQueries
                 && taxReturn.DeliveryMethod == DeliveryMethod.OnlineAccess
                 && taxReturn.ConsentStatus != ConsentStatus.Consented
                 && taxReturn.MailOrderedAtUtc == null);
+    }
+
+    extension(IQueryable<TaxReturn> returns)
+    {
+        private IQueryable<TaxReturn> InKey(TaxFilingKey key)
+            => returns.Where(taxReturn => taxReturn.Form == key.Form && taxReturn.TaxYear == key.TaxYear);
+
+        private Task<List<TaxFilingKey>> ToKeysAsync(CancellationToken ct)
+            => returns
+                .Select(taxReturn => new TaxFilingKey(taxReturn.Form, taxReturn.TaxYear))
+                .Distinct()
+                .ToListAsync(ct);
     }
 }

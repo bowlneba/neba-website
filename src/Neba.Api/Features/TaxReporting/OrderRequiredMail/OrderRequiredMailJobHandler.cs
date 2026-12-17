@@ -32,10 +32,7 @@ internal sealed class OrderRequiredMailJobHandler(
         using var actor = AmbientActorContext.SetActor(TaxFilingActors.Automatic);
 
         var latestDue = LatestDueTaxYear(clock.GetUtcNow());
-        var keys = (await db.ListNeedingMailAsync(latestDue, cancellationToken))
-            .Select(row => new TaxFilingKey(row.Form, row.TaxYear))
-            .Distinct()
-            .ToList();
+        var keys = await db.ListNeedingMailKeysAsync(latestDue, cancellationToken);
 
         foreach (var key in keys)
         {
@@ -63,9 +60,7 @@ internal sealed class OrderRequiredMailJobHandler(
         }
 
         db.ChangeTracker.Clear();
-        var rows = (await db.ListNeedingMailAsync(latestDue, ct))
-            .Where(row => row.Form == key.Form && row.TaxYear == key.TaxYear)
-            .ToList();
+        var rows = await db.ListNeedingMailAsync(key, latestDue, ct);
 
         // Consent first. A failed read leaves the stored "not consented", and mail is still ordered.
         await orderer.RefreshConsentAsync(rows, ct);

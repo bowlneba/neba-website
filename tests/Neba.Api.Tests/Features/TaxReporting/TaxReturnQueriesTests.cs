@@ -156,10 +156,14 @@ public sealed class TaxReturnQueriesTests(AppDbContextFixture fixture)
         var toCreate = await db.ListToCreateAsync(seeded.Prepare.Id, ct);
         var toTransmit = await db.ListToTransmitAsync(seeded.File.Id, ct);
         var status = await db.ListNeedingStatusAsync(Key, ct);
-        var awaitingConsent = await db.ListAwaitingConsentAsync(ct);
-        var needingMail = await db.ListNeedingMailAsync(Key.TaxYear, ct);
-        var sent = await db.ListSentAsync(ct);
+        var awaitingConsent = await db.ListAwaitingConsentAsync(Key, ct);
+        var needingMail = await db.ListNeedingMailAsync(Key, Key.TaxYear, ct);
+        var sent = await db.ListSentAsync(Key, ct);
         var owed = await db.ListOwedAlertsAsync(ct);
+        var consentKeys = await db.ListAwaitingConsentKeysAsync(ct);
+        var mailKeys = await db.ListNeedingMailKeysAsync(Key.TaxYear, ct);
+        var sentKeys = await db.ListSentKeysAsync(ct);
+        var hasOwed = await db.HasOwedAlertsAsync(ct);
 
         // Assert
         Named(seeded, discardable).ShouldBe(["error", "prepared", "stamped"]);
@@ -171,6 +175,10 @@ public sealed class TaxReturnQueriesTests(AppDbContextFixture fixture)
         Named(seeded, needingMail).ShouldBe(["email"]);
         Named(seeded, sent).ShouldBe(["accepted", "acceptedUnclear", "consented", "email", "filed", "unclearMail"]);
         Named(seeded, owed).ShouldBe(["rejected", "replaced"]);
+        consentKeys.ShouldBe([Key]);
+        mailKeys.ShouldBe([Key]);
+        sentKeys.ShouldBe([Key]);
+        hasOwed.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "A rejection should stop counting once the bowler has a newer return")]

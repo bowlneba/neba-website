@@ -11,10 +11,7 @@ internal sealed class PollConsentJobHandler(AppDbContext db, FilingLock filingLo
     {
         using var actor = AmbientActorContext.SetActor(TaxFilingActors.Automatic);
 
-        var keys = (await db.ListAwaitingConsentAsync(cancellationToken))
-            .Select(row => new TaxFilingKey(row.Form, row.TaxYear))
-            .Distinct()
-            .ToList();
+        var keys = await db.ListAwaitingConsentKeysAsync(cancellationToken);
 
         foreach (var key in keys)
         {
@@ -27,9 +24,7 @@ internal sealed class PollConsentJobHandler(AppDbContext db, FilingLock filingLo
 
             // Loaded again under the lock.
             db.ChangeTracker.Clear();
-            var rows = (await db.ListAwaitingConsentAsync(cancellationToken))
-                .Where(row => row.Form == key.Form && row.TaxYear == key.TaxYear)
-                .ToList();
+            var rows = await db.ListAwaitingConsentAsync(key, cancellationToken);
 
             await orderer.RefreshConsentAsync(rows, cancellationToken);
             await db.SaveOrConflictAsync(cancellationToken);
