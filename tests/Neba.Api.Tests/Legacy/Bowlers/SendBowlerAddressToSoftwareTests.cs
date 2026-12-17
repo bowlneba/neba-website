@@ -26,7 +26,6 @@ namespace Neba.Api.Tests.Legacy.Bowlers;
 // The job signs in with exactly the grants in the script the product owner runs.
 [IntegrationTest]
 [Component("Legacy")]
-[Collection(nameof(LegacyDatabasesTestScope))]
 public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture, LegacySqlServerFixture legacyFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
@@ -46,9 +45,9 @@ public sealed class SendBowlerAddressToSoftwareTests(AppDbContextFixture fixture
     private readonly FakeLogger<SendBowlerAddressToSoftware> _logger = new();
     private readonly List<DiscordAlert> _alerts = [];
 
-    // Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.
+    // Ownership stays with LegacySqlServerFixture, which disposes it with the class.
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _legacyDatabase = null!;
     private LegacyRestrictedLogin _login = null!;
 

@@ -13,7 +13,6 @@ namespace Neba.Api.Tests.Features.Sponsors.GetSponsorDetail;
 
 [IntegrationTest]
 [Component("Sponsors")]
-[Collection<AppDbContextFixture>]
 public sealed class GetSponsorDetailQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

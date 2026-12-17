@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Features.News.GetArticle;
 
 [IntegrationTest]
 [Component("News")]
-[Collection<AppDbContextFixture>]
 public sealed class GetArticleQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

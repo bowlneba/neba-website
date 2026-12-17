@@ -9,7 +9,6 @@ namespace Neba.Api.Tests.Features.Bowlers.GetBowlerAddressCounts;
 
 [IntegrationTest]
 [Component("Bowlers")]
-[Collection<AppDbContextFixture>]
 public sealed class GetBowlerAddressCountsQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

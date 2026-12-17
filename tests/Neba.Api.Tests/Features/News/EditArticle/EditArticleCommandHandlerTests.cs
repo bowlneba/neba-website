@@ -28,7 +28,6 @@ namespace Neba.Api.Tests.Features.News.EditArticle;
 
 [IntegrationTest]
 [Component("News")]
-[Collection<AppDbContextFixture>]
 public sealed class EditArticleCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

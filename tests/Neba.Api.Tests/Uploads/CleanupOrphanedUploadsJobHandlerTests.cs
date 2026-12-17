@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Uploads;
 
 [IntegrationTest]
 [Component("Uploads")]
-[Collection<AppDbContextFixture>]
 public sealed class CleanupOrphanedUploadsJobHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

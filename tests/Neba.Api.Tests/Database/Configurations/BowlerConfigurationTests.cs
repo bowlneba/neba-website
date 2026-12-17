@@ -263,7 +263,6 @@ public sealed class BowlerConfigurationTests
 
 [IntegrationTest]
 [Component("Bowlers")]
-[Collection<AppDbContextFixture>]
 public sealed class BowlerAddressStatePersistenceTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

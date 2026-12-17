@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Security;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class SingleUseAuthenticatorTokenProviderTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

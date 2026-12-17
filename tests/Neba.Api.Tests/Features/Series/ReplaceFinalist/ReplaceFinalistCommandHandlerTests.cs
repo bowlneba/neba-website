@@ -16,7 +16,6 @@ namespace Neba.Api.Tests.Features.Series.ReplaceFinalist;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class ReplaceFinalistCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

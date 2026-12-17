@@ -11,7 +11,6 @@ namespace Neba.Api.Tests.Features.Series.RecomputeSeriesAdvancement;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class RecomputeSeriesAdvancementCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

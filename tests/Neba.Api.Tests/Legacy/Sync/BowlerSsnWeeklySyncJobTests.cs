@@ -26,7 +26,6 @@ namespace Neba.Api.Tests.Legacy.Sync;
 
 [IntegrationTest]
 [Component("Legacy")]
-[Collection(nameof(LegacyDatabasesTestScope))]
 public sealed class BowlerSsnWeeklySyncJobTests(AppDbContextFixture fixture, LegacySqlServerFixture legacyFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
@@ -37,9 +36,9 @@ public sealed class BowlerSsnWeeklySyncJobTests(AppDbContextFixture fixture, Leg
     private readonly RecordingBowlerSsnAuditLog _auditLog = new();
     private readonly CountingKeyWrapper _keyWrapper = new(TestBowlerPii.CreateKeyWrapper());
 
-    // Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.
+    // Ownership stays with LegacySqlServerFixture, which disposes it with the class.
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _legacyDatabase = null!;
 
     private SqlConnection _legacyConnection => _legacyDatabase.Connection;

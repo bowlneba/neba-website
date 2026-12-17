@@ -24,7 +24,6 @@ namespace Neba.Api.Tests.Features.Series;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class SeriesEndpointsTests(AppDbContextFixture fixture, SecurityDbContextFixture securityFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

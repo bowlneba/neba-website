@@ -13,7 +13,6 @@ namespace Neba.Api.Tests.Features.Series;
 /// <summary>Posts the 2025 reference configuration from #258 and reads it back.</summary>
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class Series2025ReferenceTests(AppDbContextFixture fixture, SecurityDbContextFixture securityFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

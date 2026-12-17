@@ -12,7 +12,6 @@ namespace Neba.Api.Tests.Security.TwoFactor.GetTwoFactorStatus;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class GetTwoFactorStatusQueryHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

@@ -12,7 +12,6 @@ namespace Neba.Api.Tests.Features.Series.PickStageSquad;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class PickStageSquadCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

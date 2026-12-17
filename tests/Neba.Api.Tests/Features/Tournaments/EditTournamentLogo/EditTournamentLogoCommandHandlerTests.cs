@@ -23,7 +23,6 @@ namespace Neba.Api.Tests.Features.Tournaments.EditTournamentLogo;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class EditTournamentLogoCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

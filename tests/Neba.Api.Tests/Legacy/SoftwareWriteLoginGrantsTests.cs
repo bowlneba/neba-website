@@ -12,13 +12,12 @@ namespace Neba.Api.Tests.Legacy;
 // under the same grants.
 [IntegrationTest]
 [Component("Legacy")]
-[Collection(nameof(LegacyDatabasesTestScope))]
 public sealed class SoftwareWriteLoginGrantsTests(LegacySqlServerFixture legacyFixture)
     : IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
-    // Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.
+    // Ownership stays with LegacySqlServerFixture, which disposes it with the class.
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _database = null!;
     private LegacyRestrictedLogin _login = null!;
 

@@ -13,7 +13,6 @@ namespace Neba.Api.Tests.Features.Tournaments;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class DefendingTeamsReaderTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

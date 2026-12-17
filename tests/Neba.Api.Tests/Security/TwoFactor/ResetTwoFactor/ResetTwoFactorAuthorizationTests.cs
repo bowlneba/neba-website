@@ -16,7 +16,6 @@ namespace Neba.Api.Tests.Security.TwoFactor.ResetTwoFactor;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class ResetTwoFactorAuthorizationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

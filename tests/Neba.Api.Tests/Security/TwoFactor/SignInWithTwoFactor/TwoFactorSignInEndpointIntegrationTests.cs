@@ -18,7 +18,6 @@ namespace Neba.Api.Tests.Security.TwoFactor.SignInWithTwoFactor;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class TwoFactorSignInEndpointIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

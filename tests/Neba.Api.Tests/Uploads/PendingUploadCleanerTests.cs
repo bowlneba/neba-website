@@ -11,7 +11,6 @@ namespace Neba.Api.Tests.Uploads;
 
 [IntegrationTest]
 [Component("Uploads")]
-[Collection<AppDbContextFixture>]
 public sealed class PendingUploadCleanerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Security.GetUser;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class GetUserQueryHandlerTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

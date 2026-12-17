@@ -17,7 +17,6 @@ namespace Neba.Api.Tests.Features.Tournaments.RemoveTournamentSponsor;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class RemoveTournamentSponsorCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

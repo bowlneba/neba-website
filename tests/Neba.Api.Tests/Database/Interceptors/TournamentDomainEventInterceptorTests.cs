@@ -21,7 +21,6 @@ namespace Neba.Api.Tests.Database.Interceptors;
 // mock IBackgroundJobClient: proves a tournament's squad events become Hangfire jobs through a save.
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class TournamentDomainEventInterceptorTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

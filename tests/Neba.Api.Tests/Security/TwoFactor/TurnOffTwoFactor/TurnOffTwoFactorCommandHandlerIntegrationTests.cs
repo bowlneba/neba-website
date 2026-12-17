@@ -23,7 +23,6 @@ namespace Neba.Api.Tests.Security.TwoFactor.TurnOffTwoFactor;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class TurnOffTwoFactorCommandHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

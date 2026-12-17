@@ -18,7 +18,6 @@ namespace Neba.Api.Tests.Security.TwoFactor.StartTwoFactorSetup;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class StartTwoFactorSetupCommandHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

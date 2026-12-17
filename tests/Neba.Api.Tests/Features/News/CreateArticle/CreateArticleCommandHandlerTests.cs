@@ -27,7 +27,6 @@ namespace Neba.Api.Tests.Features.News.CreateArticle;
 
 [IntegrationTest]
 [Component("News")]
-[Collection<AppDbContextFixture>]
 public sealed class CreateArticleCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

@@ -31,7 +31,6 @@ namespace Neba.Api.Tests.Legacy.Tournaments.Complete;
 // TitleEligible - same rationale as SyncTournamentResultsJobTests.
 [IntegrationTest]
 [Component("Legacy")]
-[Collection(nameof(LegacyDatabasesTestScope))]
 public sealed class CompleteTournamentSyncJobTests(AppDbContextFixture fixture, LegacySqlServerFixture legacyFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
@@ -40,7 +39,7 @@ public sealed class CompleteTournamentSyncJobTests(AppDbContextFixture fixture, 
     // Owned by LegacySqlServerFixture, not this class - it's one persistent database reused across
     // this class's tests and disposed once by the fixture at the end of the run, not per test.
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _legacyDatabase = null!;
     private ServiceProvider _serviceProvider = null!;
     private int _nextStatsId = 1;

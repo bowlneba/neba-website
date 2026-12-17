@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Features.Series.CreateStageOverride;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class CreateStageOverrideCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

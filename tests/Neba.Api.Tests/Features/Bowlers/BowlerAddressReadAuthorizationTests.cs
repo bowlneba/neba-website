@@ -31,7 +31,6 @@ namespace Neba.Api.Tests.Features.Bowlers;
 [IntegrationTest]
 [Component("Bowlers")]
 [SuppressMessage("Design", "CA2213:Disposable fields should be disposed", Justification = "_app is intentionally never disposed - see DisposeAsync.")]
-[Collection<SecurityDbContextFixture>]
 public sealed class BowlerAddressReadAuthorizationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

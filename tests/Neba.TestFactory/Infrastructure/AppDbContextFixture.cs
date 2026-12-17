@@ -16,7 +16,9 @@ namespace Neba.TestFactory.Infrastructure;
 
 public sealed class AppDbContextFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlFixture _postgres = new();
+    private static readonly PostgreSqlTemplate Template = new("app_template", MigrateTemplateAsync);
+
+    private readonly PostgreSqlFixture _postgres = new(Template);
     private Respawner _respawner = null!;
 
     public string ConnectionString => _postgres.ConnectionString;
@@ -24,9 +26,6 @@ public sealed class AppDbContextFixture : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
-
-        await using var context = new AppDbContext(CreateDbContextOptions());
-        await context.Database.MigrateAsync();
 
         await using var connection = await _postgres.OpenConnectionAsync();
         _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
@@ -40,6 +39,17 @@ public sealed class AppDbContextFixture : IAsyncLifetime
                 new Table(AppDbContext.FinancialSchema, TaxReportingThresholdConfiguration.TableName)
             ]
         });
+    }
+
+    private static async Task MigrateTemplateAsync(string connectionString)
+    {
+        await using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connectionString, npgsql => npgsql
+                .MigrationsHistoryTable(AppDbContext.MigrationsHistoryTableName, AppDbContext.DefaultSchema))
+            .UseSnakeCaseNamingConvention()
+            .Options);
+
+        await context.Database.MigrateAsync();
     }
 
     public async Task ResetAsync()

@@ -11,7 +11,6 @@ namespace Neba.Api.Tests.Features.Series.RemovePointsListOverride;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class RemovePointsListOverrideCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

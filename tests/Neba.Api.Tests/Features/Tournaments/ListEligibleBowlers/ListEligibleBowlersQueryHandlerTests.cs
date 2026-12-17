@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Features.Tournaments.ListEligibleBowlers;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class ListEligibleBowlersQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

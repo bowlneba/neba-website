@@ -67,7 +67,6 @@ public sealed class BowlerMembershipWeeklySyncScheduleTests
 
 [IntegrationTest]
 [Component("Legacy")]
-[Collection(nameof(LegacyDatabasesTestScope))]
 public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixture, LegacySqlServerFixture legacyFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
@@ -77,9 +76,9 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
 
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
 
-    // Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.
+    // Ownership stays with LegacySqlServerFixture, which disposes it with the class.
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _legacyDatabase = null!;
     private ServiceProvider _serviceProvider = null!;
 

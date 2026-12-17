@@ -13,7 +13,6 @@ namespace Neba.Api.Tests.Features.Series.DeleteSeries;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class DeleteSeriesCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

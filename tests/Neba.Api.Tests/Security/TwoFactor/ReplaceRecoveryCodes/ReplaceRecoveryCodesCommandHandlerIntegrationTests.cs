@@ -23,7 +23,6 @@ namespace Neba.Api.Tests.Security.TwoFactor.ReplaceRecoveryCodes;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class ReplaceRecoveryCodesCommandHandlerIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

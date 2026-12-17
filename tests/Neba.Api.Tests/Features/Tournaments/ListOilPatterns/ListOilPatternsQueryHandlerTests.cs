@@ -9,7 +9,6 @@ namespace Neba.Api.Tests.Features.Tournaments.ListOilPatterns;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class ListOilPatternsQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

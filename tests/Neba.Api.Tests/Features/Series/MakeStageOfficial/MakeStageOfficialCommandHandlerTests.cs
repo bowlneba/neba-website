@@ -12,7 +12,6 @@ namespace Neba.Api.Tests.Features.Series.MakeStageOfficial;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class MakeStageOfficialCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

@@ -18,7 +18,6 @@ namespace Neba.Api.Tests.Security.UpdateUser;
 [IntegrationTest]
 [Component("Security")]
 [SuppressMessage("Design", "CA2213:Disposable fields should be disposed", Justification = "The host is stopped, never disposed - see SecurityApiHost.StopAsync.")]
-[Collection<SecurityDbContextFixture>]
 public sealed class UpdateUserEndpointIntegrationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

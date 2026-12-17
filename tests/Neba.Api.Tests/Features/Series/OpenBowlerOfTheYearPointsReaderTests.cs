@@ -10,7 +10,6 @@ namespace Neba.Api.Tests.Features.Series;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

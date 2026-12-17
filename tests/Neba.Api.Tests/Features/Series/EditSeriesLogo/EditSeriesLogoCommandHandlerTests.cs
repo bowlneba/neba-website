@@ -16,7 +16,6 @@ namespace Neba.Api.Tests.Features.Series.EditSeriesLogo;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class EditSeriesLogoCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

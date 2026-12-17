@@ -23,7 +23,6 @@ namespace Neba.Api.Tests.Features.Series.BackfillOnSeasonStatsGenerated;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class BackfillOnSeasonStatsGeneratedTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

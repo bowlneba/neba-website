@@ -9,7 +9,6 @@ namespace Neba.Api.Tests.Features.Awards.ListHighBlockAwards;
 
 [IntegrationTest]
 [Component("Awards")]
-[Collection<AppDbContextFixture>]
 public sealed class ListHighBlockAwardsQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

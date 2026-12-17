@@ -15,7 +15,9 @@ namespace Neba.TestFactory.Infrastructure;
 
 public sealed class SecurityDbContextFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlFixture _postgres = new();
+    private static readonly PostgreSqlTemplate Template = new("security_template", MigrateTemplateAsync);
+
+    private readonly PostgreSqlFixture _postgres = new(Template);
     private Respawner _respawner = null!;
     private ServiceProvider _serviceProvider = null!;
 
@@ -55,9 +57,6 @@ public sealed class SecurityDbContextFixture : IAsyncLifetime
 
         _serviceProvider = services.BuildServiceProvider();
 
-        await using var context = _serviceProvider.GetRequiredService<SecurityDbContext>();
-        await context.Database.MigrateAsync();
-
         await using var connection = await _postgres.OpenConnectionAsync();
         _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
@@ -65,6 +64,17 @@ public sealed class SecurityDbContextFixture : IAsyncLifetime
             SchemasToInclude = [SecurityDbContext.Schema],
             TablesToIgnore = [new Table(SecurityDbContext.Schema, SecurityDbContext.MigrationsHistoryTableName)]
         });
+    }
+
+    private static async Task MigrateTemplateAsync(string connectionString)
+    {
+        await using var context = new SecurityDbContext(new DbContextOptionsBuilder<SecurityDbContext>()
+            .UseNpgsql(connectionString, npgsql => npgsql
+                .MigrationsHistoryTable(SecurityDbContext.MigrationsHistoryTableName, SecurityDbContext.Schema))
+            .UseSnakeCaseNamingConvention()
+            .Options);
+
+        await context.Database.MigrateAsync();
     }
 
     public async Task ResetAsync()

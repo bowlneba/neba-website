@@ -10,7 +10,6 @@ namespace Neba.Api.Tests.Database.Configurations;
 
 [IntegrationTest]
 [Component("TaxReporting")]
-[Collection<AppDbContextFixture>]
 public sealed class TaxReportingThresholdConfigurationTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

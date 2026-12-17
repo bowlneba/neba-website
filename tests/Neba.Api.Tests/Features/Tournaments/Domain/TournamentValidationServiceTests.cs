@@ -10,7 +10,6 @@ namespace Neba.Api.Tests.Features.Tournaments.Domain;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class TournamentValidationServiceTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

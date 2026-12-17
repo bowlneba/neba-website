@@ -32,7 +32,6 @@ namespace Neba.Api.Tests.Features.HallOfFame.EditHallOfFamePhoto;
 [IntegrationTest]
 [Component("HallOfFame")]
 [SuppressMessage("Design", "CA2213:Disposable fields should be disposed", Justification = "_app is intentionally never disposed - see DisposeAsync.")]
-[Collection<SecurityDbContextFixture>]
 public sealed class EditHallOfFamePhotoEndpointAuthorizationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

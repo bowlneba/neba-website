@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Security.Infrastructure.Authorization;
 
 [IntegrationTest]
 [Component("Security")]
-[Collection<SecurityDbContextFixture>]
 public sealed class PermissionResolverTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {

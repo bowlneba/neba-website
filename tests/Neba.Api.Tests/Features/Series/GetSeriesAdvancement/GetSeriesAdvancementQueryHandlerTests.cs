@@ -19,7 +19,6 @@ namespace Neba.Api.Tests.Features.Series.GetSeriesAdvancement;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class GetSeriesAdvancementQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

@@ -9,7 +9,6 @@ namespace Neba.Api.Tests.Features.Series.GetPrizeFund;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class GetPrizeFundQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

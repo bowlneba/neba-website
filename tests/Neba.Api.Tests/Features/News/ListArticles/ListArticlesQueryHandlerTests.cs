@@ -13,7 +13,6 @@ namespace Neba.Api.Tests.Features.News.ListArticles;
 
 [IntegrationTest]
 [Component("News")]
-[Collection<AppDbContextFixture>]
 public sealed class ListArticlesQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

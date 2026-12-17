@@ -45,7 +45,6 @@ namespace Neba.Api.Tests.Features.TaxReporting;
 
 [IntegrationTest]
 [Component("TaxReporting")]
-[Collection<SecurityDbContextFixture>]
 [SuppressMessage("Reliability", "CA2213", Justification = "The app is stopped, never disposed.")]
 public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime

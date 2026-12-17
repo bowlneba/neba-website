@@ -21,7 +21,6 @@ namespace Neba.Api.Tests.Features.Tournaments.GetTournament;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class GetTournamentQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

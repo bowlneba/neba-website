@@ -19,7 +19,6 @@ namespace Neba.Api.Tests.Legacy.Seasons.Complete;
 
 [IntegrationTest]
 [Component("Legacy")]
-[Collection<AppDbContextFixture>]
 public sealed class AssignYouthBowlerOfTheYearAwardJobTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

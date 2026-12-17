@@ -19,7 +19,6 @@ namespace Neba.Api.Tests.Features.Series;
 // statements, so the loop is checked by reading only.
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class SeriesAdvancementReaderTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

@@ -16,7 +16,6 @@ namespace Neba.Api.Tests.Features.Tournaments.CancelTournament;
 
 [IntegrationTest]
 [Component("Tournaments")]
-[Collection<AppDbContextFixture>]
 public sealed class CancelTournamentCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

@@ -15,7 +15,6 @@ namespace Neba.Api.Tests.Features.Series.EditPrizeFund;
 
 [IntegrationTest]
 [Component("Series")]
-[Collection<AppDbContextFixture>]
 public sealed class EditPrizeFundCommandHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

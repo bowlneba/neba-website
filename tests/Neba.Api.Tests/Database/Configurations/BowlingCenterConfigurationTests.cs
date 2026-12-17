@@ -274,7 +274,6 @@ public sealed class BowlingCenterConfigurationTests
 
 [IntegrationTest]
 [Component("BowlingCenters")]
-[Collection<AppDbContextFixture>]
 public sealed class BowlingCenterAddressPersistenceTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

@@ -14,7 +14,6 @@ namespace Neba.Api.Tests.Features.Bowlers.GetBowlerAddress;
 
 [IntegrationTest]
 [Component("Bowlers")]
-[Collection<AppDbContextFixture>]
 public sealed class GetBowlerAddressQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {

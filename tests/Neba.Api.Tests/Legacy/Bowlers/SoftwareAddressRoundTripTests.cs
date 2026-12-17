@@ -27,7 +27,6 @@ namespace Neba.Api.Tests.Legacy.Bowlers;
 // save in the Software must not leave the website claiming a verified address the Software no longer holds.
 [IntegrationTest]
 [Component("Legacy")]
-[Collection(nameof(LegacyDatabasesTestScope))]
 public sealed class SoftwareAddressRoundTripTests(AppDbContextFixture fixture, LegacySqlServerFixture legacyFixture)
     : IClassFixture<AppDbContextFixture>, IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
@@ -42,9 +41,9 @@ public sealed class SoftwareAddressRoundTripTests(AppDbContextFixture fixture, L
 
     private readonly Mock<IManualInterventionNotifier> _notifier = new(MockBehavior.Strict);
 
-    // Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.
+    // Ownership stays with LegacySqlServerFixture, which disposes it with the class.
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it once for the whole run.")]
+        Justification = "Ownership stays with LegacySqlServerFixture, which disposes it with the class.")]
     private LegacySqlServerDatabase _legacyDatabase = null!;
     private LegacyRestrictedLogin _login = null!;
     private ServiceProvider _serviceProvider = null!;

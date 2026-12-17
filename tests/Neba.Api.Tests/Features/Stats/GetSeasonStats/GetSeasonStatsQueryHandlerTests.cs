@@ -21,7 +21,6 @@ namespace Neba.Api.Tests.Features.Stats.GetSeasonStats;
 
 [IntegrationTest]
 [Component("Stats")]
-[Collection<AppDbContextFixture>]
 public sealed class GetSeasonStatsQueryHandlerTests(AppDbContextFixture fixture)
     : IClassFixture<AppDbContextFixture>, IAsyncLifetime
 {
