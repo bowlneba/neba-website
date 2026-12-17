@@ -153,7 +153,7 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         // On the way to another portal page, this one still hears the new address, with no parameters in it.
         => IsAtThisPage() ? LoadForAddressAsync() : Task.CompletedTask;
 
-    private async Task LoadForAddressAsync()
+    private void ReadAddress()
     {
         // An address change that reached here was let through by the guard, so its ticks are given up.
         if (!string.Equals(_marksAddress, Navigation.Uri, StringComparison.Ordinal))
@@ -169,6 +169,11 @@ public sealed partial class YearlyEarnings : ComponentBase, IDisposable
         _tinStatus = TinStatus is not null && TinStatusValues.All.Contains(TinStatus, StringComparer.Ordinal) ? TinStatus : null;
         _pageNumber = Page is > 0 ? Page.Value : 1;
         _noCurrentYear = false;
+    }
+
+    private async Task LoadForAddressAsync()
+    {
+        ReadAddress();
 
         if (Year is { } requested && !TaxEarningsDisplay.IsTaxYear(requested))
         {
