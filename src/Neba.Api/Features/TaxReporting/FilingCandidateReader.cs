@@ -37,8 +37,8 @@ internal sealed class FilingCandidateReader(
     }
 
     // Oldest first, so the last row for a bowler is the latest.
-    private async Task<List<TaxReturn>> ReadReturnsAsync(TaxForm form, int taxYear, CancellationToken ct)
-        => await db.TaxReturns
+    private Task<List<TaxReturn>> ReadReturnsAsync(TaxForm form, int taxYear, CancellationToken ct)
+        => db.TaxReturns
             .AsNoTracking()
             .Where(taxReturn => taxReturn.Form == form && taxReturn.TaxYear == taxYear)
             .OrderBy(taxReturn => EF.Property<int>(taxReturn, ShadowIdConfiguration.DefaultPropertyName))
