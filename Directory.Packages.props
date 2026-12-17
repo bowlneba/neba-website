@@ -30,11 +30,11 @@
          v33 stayed MIT-licensed with no pricing change. Its one breaking change (EfEntitySettings
          override callbacks gaining a PropertyOverrideContext argument) has no call site in this
          repo, so 33.x is safe to track. -->
-    <PackageVersion Include="Audit.EntityFramework.Core" Version="33.0.0" />
-    <PackageVersion Include="Audit.Hangfire" Version="33.0.0" />
-    <PackageVersion Include="Audit.NET" Version="33.0.0" />
-    <PackageVersion Include="Audit.NET.AzureStorageTables" Version="33.0.0" />
-    <PackageVersion Include="Audit.WebApi.Core" Version="33.0.0" />
+    <PackageVersion Include="Audit.EntityFramework.Core" Version="33.1.0" />
+    <PackageVersion Include="Audit.Hangfire" Version="33.1.0" />
+    <PackageVersion Include="Audit.NET" Version="33.1.0" />
+    <PackageVersion Include="Audit.NET.AzureStorageTables" Version="33.1.0" />
+    <PackageVersion Include="Audit.WebApi.Core" Version="33.1.0" />
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" Version="1.5.5" />
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
     <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.11.0" />
