@@ -228,6 +228,24 @@ const FORM_ROUTE = /^\/tax-years\/(\d{4})\/forms\/1099-misc\/(returns\/counts|re
 const RETURN_ROUTE = /^\/tax-returns\/([^/]+?)(\/mailed-copy|\/correction)?$/;
 const FILING_ROUTE = /^\/tax-filings\/([^/]+)$/;
 
+async function prepareReturns(
+  req: IncomingMessage, res: ServerResponse, year: number, pathname: string,
+  deps: TaxFilingMockDeps): Promise<boolean> {
+  const state = stateOf(year);
+  const body = await deps.readBody(req);
+  if (year === MOCK_FILING_PROBLEM_YEAR) return conflict(res, 'Another filing action is in progress.');
+  deps.record(`POST ${pathname}`, body);
+
+  const rows = state.candidates.map((c) => taxReturn(Number(c.bowlerId.slice(-3)), 'preparing', {
+    totalAmount: c.totalAmount, delivery: c.delivery, canDiscard: false,
+  }));
+  state.returns = [...state.returns.filter((r) => !rows.some((n) => n.bowlerId === r.bowlerId)), ...rows];
+  state.candidates = [];
+  const filing = start(year, 'prepare', rows);
+  deps.sendJson(res, { filingId: filing.filingId, returnCount: rows.length });
+  return true;
+}
+
 async function handleForm(
   req: IncomingMessage, res: ServerResponse, year: number, action: string, pathname: string,
   deps: TaxFilingMockDeps): Promise<boolean> {
@@ -254,20 +272,7 @@ async function handleForm(
   const prepared = state.returns.filter((r) => r.status === 'prepared');
 
   // 3. prepare
-  if (route === 'POST returns') {
-    const body = await deps.readBody(req);
-    if (year === MOCK_FILING_PROBLEM_YEAR) return conflict(res, 'Another filing action is in progress.');
-    deps.record(`POST ${pathname}`, body);
-
-    const rows = state.candidates.map((c) => taxReturn(Number(c.bowlerId.slice(-3)), 'preparing', {
-      totalAmount: c.totalAmount, delivery: c.delivery, canDiscard: false,
-    }));
-    state.returns = [...state.returns.filter((r) => !rows.some((n) => n.bowlerId === r.bowlerId)), ...rows];
-    state.candidates = [];
-    const filing = start(year, 'prepare', rows);
-    deps.sendJson(res, { filingId: filing.filingId, returnCount: rows.length });
-    return true;
-  }
+  if (route === 'POST returns') return prepareReturns(req, res, year, pathname, deps);
 
   // 4. file
   if (route === 'POST transmissions') {
