@@ -62,24 +62,9 @@ internal sealed class OrderMailedCopyCommandHandler(
 
         var wasUnclear = row.MailRequestedAtUtc is not null;
 
-        // An earlier order with no readable reply: ask for postal status before ordering again.
-        if (wasUnclear)
+        if (wasUnclear && await SettleEarlierOrderAsync(row, cancellationToken) is { } answer)
         {
-            var status = await filer.GetStatusAsync(row.SubmissionId!, [new VendorReturn(row.Id, row.RecordId!)], cancellationToken);
-
-            if (status.Outcome != FilerCallOutcome.Completed
-                || status.For(row.Id) is not { Outcome: FilerReturnOutcome.Done, Value: { } value })
-            {
-                return TaxReturnErrors.MailResultUnknown;
-            }
-
-            if (value.Mailing == MailingStatus.Initiated)
-            {
-                row.RecordMailingStatus(value.Mailing, clock.GetUtcNow());
-                var settled = await db.SaveOrConflictAsync(cancellationToken);
-
-                return settled.IsError ? settled.Errors : new MailOrderDto(AlreadyOrdered: true);
-            }
+            return answer;
         }
 
         await orderer.RefreshConsentAsync([row], cancellationToken);
@@ -118,16 +103,7 @@ internal sealed class OrderMailedCopyCommandHandler(
 
         await audit.RecordFilingAsync(filing, CancellationToken.None);
 
-        var (failure, error) = sent switch
-        {
-            { Ordered.Count: > 0 } => ((TaxFilingFailure?)null, (Error?)null),
-            { Unknown.Count: > 0 } => (TaxFilingFailure.ResultUnknown, TaxReturnErrors.MailResultUnknown),
-            { Outcome: FilerCallOutcome.NoCredit } => (TaxFilingFailure.NoCredit, TaxFilingRequestErrors.MailNoCredit),
-            { Outcome: FilerCallOutcome.RateLimited } => (TaxFilingFailure.RateLimited, TaxFilingRequestErrors.MailNotSent),
-            { Outcome: FilerCallOutcome.NotSent } => (TaxFilingFailure.NotSent, TaxFilingRequestErrors.MailNotSent),
-            { NotYetAllowed.Count: > 0 } => (TaxFilingFailure.Refused, TaxFilingRequestErrors.MailNotYetAllowed),
-            _ => (TaxFilingFailure.Refused, TaxFilingRequestErrors.MailNotSent),
-        };
+        var (failure, error) = Judge(sent);
 
         if (failure is null)
         {
@@ -146,4 +122,39 @@ internal sealed class OrderMailedCopyCommandHandler(
 
         return error is { } refused ? refused : new MailOrderDto(AlreadyOrdered: false);
     }
+
+    // An earlier order with no readable reply: ask for postal status before ordering again.
+    // Null means it did not go through, so order again.
+    private async Task<ErrorOr<MailOrderDto>?> SettleEarlierOrderAsync(TaxReturn row, CancellationToken ct)
+    {
+        var status = await filer.GetStatusAsync(row.SubmissionId!, [new VendorReturn(row.Id, row.RecordId!)], ct);
+
+        if (status.Outcome != FilerCallOutcome.Completed
+            || status.For(row.Id) is not { Outcome: FilerReturnOutcome.Done, Value: { } value })
+        {
+            return (ErrorOr<MailOrderDto>)TaxReturnErrors.MailResultUnknown;
+        }
+
+        if (value.Mailing != MailingStatus.Initiated)
+        {
+            return null;
+        }
+
+        row.RecordMailingStatus(value.Mailing, clock.GetUtcNow());
+        var settled = await db.SaveOrConflictAsync(ct);
+
+        return settled.IsError ? (ErrorOr<MailOrderDto>)settled.Errors : new MailOrderDto(AlreadyOrdered: true);
+    }
+
+    private static (TaxFilingFailure? Failure, Error? Error) Judge(MailOrderResult sent)
+        => sent switch
+        {
+            { Ordered.Count: > 0 } => (null, null),
+            { Unknown.Count: > 0 } => (TaxFilingFailure.ResultUnknown, TaxReturnErrors.MailResultUnknown),
+            { Outcome: FilerCallOutcome.NoCredit } => (TaxFilingFailure.NoCredit, TaxFilingRequestErrors.MailNoCredit),
+            { Outcome: FilerCallOutcome.RateLimited } => (TaxFilingFailure.RateLimited, TaxFilingRequestErrors.MailNotSent),
+            { Outcome: FilerCallOutcome.NotSent } => (TaxFilingFailure.NotSent, TaxFilingRequestErrors.MailNotSent),
+            { NotYetAllowed.Count: > 0 } => (TaxFilingFailure.Refused, TaxFilingRequestErrors.MailNotYetAllowed),
+            _ => (TaxFilingFailure.Refused, TaxFilingRequestErrors.MailNotSent),
+        };
 }
