@@ -161,7 +161,7 @@ public sealed class TaxFilingPagePollingTests : IDisposable
     [Theory(DisplayName = "The summary should count only returns that were filed or prepared")]
     [InlineData(TaxFilingKindValues.File, TaxReturnStatusValues.Filed, TaxReturnStatusValues.Prepared, "1 filed, 1 not filed.", TestDisplayName = "File")]
     [InlineData(TaxFilingKindValues.Prepare, TaxReturnStatusValues.Prepared, TaxReturnStatusValues.Discarded, "1 prepared, 1 not prepared.", TestDisplayName = "Prepare")]
-    public async Task Poll_ShouldNotCountUnfinishedReturns(string kind, string done, string left, string expected)
+    public Task Poll_ShouldNotCountUnfinishedReturns(string kind, string done, string left, string expected)
     {
         // Arrange
         _host.SetupReviews(
@@ -174,6 +174,6 @@ public sealed class TaxFilingPagePollingTests : IDisposable
         _host.Time.Advance(Tick);
 
         // Assert
-        await cut.WaitForAssertionAsync(() => cut.Find("p.mgmt-note[role=status]").TextContent.ShouldBe(expected));
+        return cut.WaitForAssertionAsync(() => cut.Find("p.mgmt-note[role=status]").TextContent.ShouldBe(expected));
     }
 }
