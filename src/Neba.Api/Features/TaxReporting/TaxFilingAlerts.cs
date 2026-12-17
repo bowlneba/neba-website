@@ -138,44 +138,11 @@ internal sealed class TaxFilingAlerts(
             .ToList();
 
         // A clean Prepare needs no post, only the stamp.
-        if (filing.Kind == TaxFilingKind.File || filing.State == TaxFilingState.Failed || refused.Count > 0)
+        var isOwed = filing.Kind == TaxFilingKind.File || filing.State == TaxFilingState.Failed || refused.Count > 0;
+
+        if (isOwed && !await TryPostAsync(FilingAlert(filing, refused), ct))
         {
-            var failed = filing.State == TaxFilingState.Failed;
-            var fields = new Dictionary<string, string>
-            {
-                ["FilingId"] = filing.Id.ToString(),
-                ["Form"] = filing.Form.Name,
-                ["TaxYear"] = filing.TaxYear.ToString(CultureInfo.InvariantCulture),
-                ["Returns"] = filing.ReturnCount.ToString(CultureInfo.InvariantCulture),
-                ["By"] = filing.RequestedBy,
-            };
-
-            if (failed)
-            {
-                fields["Failure"] = filing.FailureCode!.Name;
-            }
-
-            if (refused.Count > 0)
-            {
-                fields["Refused"] = DiscordFieldFormatter.JoinLines(
-                    [.. refused.Select(row => $"{row.BowlerId}: {row.ErrorCode} {row.ErrorField}")]);
-            }
-
-            var alert = new DiscordAlert(
-                failed || refused.Count > 0 ? DiscordAlertSeverity.Warning : DiscordAlertSeverity.Info,
-                (failed, filing.Kind == TaxFilingKind.File) switch
-                {
-                    (true, _) => "1099 filing action failed",
-                    (false, true) => "1099 returns sent",
-                    _ => "TaxBandits refused 1099 drafts",
-                },
-                filing.FailureCode == TaxFilingFailure.NoCredit ? "Add TaxBandits credit and try again." : "See the 1099 Filing page.",
-                fields);
-
-            if (!await TryPostAsync(alert, ct))
-            {
-                return;
-            }
+            return;
         }
 
         filing.MarkAlerted(clock.GetUtcNow());
@@ -185,6 +152,41 @@ internal sealed class TaxFilingAlerts(
             // Still tracked as changed, it would fail every later save in this run.
             db.Entry(filing).State = EntityState.Detached;
         }
+    }
+
+    private static DiscordAlert FilingAlert(TaxFiling filing, List<TaxReturn> refused)
+    {
+        var failed = filing.State == TaxFilingState.Failed;
+        var fields = new Dictionary<string, string>
+        {
+            ["FilingId"] = filing.Id.ToString(),
+            ["Form"] = filing.Form.Name,
+            ["TaxYear"] = filing.TaxYear.ToString(CultureInfo.InvariantCulture),
+            ["Returns"] = filing.ReturnCount.ToString(CultureInfo.InvariantCulture),
+            ["By"] = filing.RequestedBy,
+        };
+
+        if (failed)
+        {
+            fields["Failure"] = filing.FailureCode!.Name;
+        }
+
+        if (refused.Count > 0)
+        {
+            fields["Refused"] = DiscordFieldFormatter.JoinLines(
+                [.. refused.Select(row => $"{row.BowlerId}: {row.ErrorCode} {row.ErrorField}")]);
+        }
+
+        return new DiscordAlert(
+            failed || refused.Count > 0 ? DiscordAlertSeverity.Warning : DiscordAlertSeverity.Info,
+            (failed, filing.Kind == TaxFilingKind.File) switch
+            {
+                (true, _) => "1099 filing action failed",
+                (false, true) => "1099 returns sent",
+                _ => "TaxBandits refused 1099 drafts",
+            },
+            filing.FailureCode == TaxFilingFailure.NoCredit ? "Add TaxBandits credit and try again." : "See the 1099 Filing page.",
+            fields);
     }
 
     private async Task SendRowsAsync(
