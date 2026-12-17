@@ -132,12 +132,12 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             var failing = _readiness is null ? 0 : TaxEarningsDisplay.BlockingCount(_readiness);
             var start = TaxEarningsDisplay.YearText(year) + " is not ready";
 
-            if (failing == 0)
+            return failing switch
             {
-                return start + " to file.";
-            }
-
-            return start + ": " + TaxEarningsDisplay.Number(failing) + (failing == 1 ? " check fails." : " checks fail.");
+                0 => start + " to file.",
+                1 => start + ": 1 check fails.",
+                _ => start + ": " + TaxEarningsDisplay.Number(failing) + " checks fail.",
+            };
         }
     }
 
@@ -153,17 +153,20 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
     {
         get
         {
-            var stale = OutOfDateCount;
-
-            if (stale > 0)
-            {
-                return TaxFilingDisplay.Drafts(stale) + (stale == 1 ? " is" : " are")
-                    + " out of date. Discard " + (stale == 1 ? "it" : "them") + " and prepare again.";
-            }
-
-            return NotReadyReason ?? RunningReason ?? (PreparedCount == 0 ? "There are no drafts to send." : null);
+            return OutOfDateReason(OutOfDateCount)
+                ?? NotReadyReason
+                ?? RunningReason
+                ?? (PreparedCount == 0 ? "There are no drafts to send." : null);
         }
     }
+
+    private static string? OutOfDateReason(int stale)
+        => stale switch
+        {
+            0 => null,
+            1 => TaxFilingDisplay.Drafts(stale) + " is out of date. Discard it and prepare again.",
+            _ => TaxFilingDisplay.Drafts(stale) + " are out of date. Discard them and prepare again.",
+        };
 
     /// <inheritdoc />
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks",
@@ -316,12 +319,12 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 
     private FilingStage DefaultStage(FilingReviewResponse review)
     {
-        if (PreparedCount > 0)
+        return review switch
         {
-            return FilingStage.CheckAndFile;
-        }
-
-        return _sent.Count > 0 && !IsRunning && review.Candidates.Count == 0 ? FilingStage.FollowUp : FilingStage.Prepare;
+            _ when PreparedCount > 0 => FilingStage.CheckAndFile,
+            { Candidates.Count: 0 } when _sent.Count > 0 && !IsRunning => FilingStage.FollowUp,
+            _ => FilingStage.Prepare,
+        };
     }
 
     private void Watch(string filingId, string kind, int total)
@@ -393,7 +396,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             ? row.Status is not (TaxReturnStatusValues.Prepared or TaxReturnStatusValues.Filing)
             : row.Status != TaxReturnStatusValues.Preparing);
 
-    private async Task FinishWatchingAsync(TaxFilingResponse? filing)
+    private Task FinishWatchingAsync(TaxFilingResponse? filing)
     {
         _watching = null;
         Stop(ref _poll);
@@ -419,7 +422,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         }
 
         _chosenStage = null;
-        await LoadReviewAsync();
+        return LoadReviewAsync();
     }
 
     private void SetReason(ReasonChange change)
@@ -599,21 +602,14 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         => error.Metadata?.ContainsKey(ApiExecutor.PermissionRefusalKey) == true;
 
     private static string ErrorText(Error error)
-    {
-        if (error.IsRecentCodeRequired || error.IsTooManyRequests || error.Type is ErrorType.Conflict or ErrorType.Validation)
+        => error.Type switch
         {
-            return error.Description;
-        }
-
-        if (error.Type == ErrorType.NotFound)
-        {
-            return "That return is no longer there.";
-        }
-
-        return IsPermissionRefusal(error)
-            ? "You do not have permission to do this."
-            : "It may or may not have gone through. Check the list before you try again.";
-    }
+            _ when error.IsRecentCodeRequired || error.IsTooManyRequests => error.Description,
+            ErrorType.Conflict or ErrorType.Validation => error.Description,
+            ErrorType.NotFound => "That return is no longer there.",
+            _ when IsPermissionRefusal(error) => "You do not have permission to do this.",
+            _ => "It may or may not have gone through. Check the list before you try again.",
+        };
 
     private void ClearYear()
     {

@@ -144,47 +144,20 @@ internal static class TaxFilingDisplay
 
     /// <summary>The line under a sent return's status.</summary>
     public static string SentDetail(FilingReturnResponse row)
-    {
-        if (IsFailed(row.Status))
+        => row switch
         {
-            return ProblemText(row);
-        }
-
-        if (row.NeedsCorrection)
-        {
-            return "Correct in TaxBandits: earnings changed"
-                + (row.CurrentTotalAmount is { } total ? " to " + TaxEarningsDisplay.Money(total) : string.Empty);
-        }
-
-        if (row.Status == TaxReturnStatusValues.Filing)
-        {
-            return "Sent; no answer yet";
-        }
-
-        if (row.MailOrderedAtUtc is { } ordered)
-        {
-            return "Mail ordered " + ShortDate(ordered);
-        }
-
-        if (row.MailRequestedAtUtc is not null)
-        {
-            return "Mail asked for; waiting for TaxBandits to confirm";
-        }
-
-        if (row.ConsentStatus == ConsentStatusValues.Consented)
-        {
-            return "Consented online";
-        }
-
-        return row.Delivery switch
-        {
-            DeliveryMethodValues.PostalOnly => "Goes by mail",
-            DeliveryMethodValues.PostalAndOnline => "Goes by email and mail",
-            _ => row.OnlineAccessStatus == OnlineAccessStatusValues.EmailSent
-                ? "Email sent; waiting for consent"
-                : "Email not sent yet",
+            _ when IsFailed(row.Status) => ProblemText(row),
+            { NeedsCorrection: true } => "Correct in TaxBandits: earnings changed"
+                + (row.CurrentTotalAmount is { } total ? " to " + TaxEarningsDisplay.Money(total) : string.Empty),
+            { Status: TaxReturnStatusValues.Filing } => "Sent; no answer yet",
+            { MailOrderedAtUtc: { } ordered } => "Mail ordered " + ShortDate(ordered),
+            { MailRequestedAtUtc: not null } => "Mail asked for; waiting for TaxBandits to confirm",
+            { ConsentStatus: ConsentStatusValues.Consented } => "Consented online",
+            { Delivery: DeliveryMethodValues.PostalOnly } => "Goes by mail",
+            { Delivery: DeliveryMethodValues.PostalAndOnline } => "Goes by email and mail",
+            { OnlineAccessStatus: OnlineAccessStatusValues.EmailSent } => "Email sent; waiting for consent",
+            _ => "Email not sent yet",
         };
-    }
 
     // The names are the adapter's allow list; anything else reads as "the return".
     private static string? FieldLabel(string? field)
