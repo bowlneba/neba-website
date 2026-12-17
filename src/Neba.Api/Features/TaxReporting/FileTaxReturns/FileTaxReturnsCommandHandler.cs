@@ -99,10 +99,12 @@ internal sealed class FileTaxReturnsCommandHandler(
             return saved.Errors;
         }
 
-        await audit.RecordFilingAsync(filing, CancellationToken.None);
-
+        // Watch first: if a later step fails, the refresh job fails the filing.
         scheduler.WatchTaxReturnStatus();
         scheduler.ScheduleStatusFollowUps();
+
+        await audit.RecordFilingAsync(filing, CancellationToken.None);
+
         scheduler.Enqueue(new FileTaxReturnsJob(filing.Id));
 
         return new QueuedFilingDto(filing.Id);

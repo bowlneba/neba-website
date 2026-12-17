@@ -201,6 +201,10 @@ internal sealed class PrepareTaxReturnsCommandHandler(
             return second.Errors;
         }
 
+        // Watch first: if a later step fails, the refresh job fails the filing.
+        scheduler.WatchTaxReturnStatus();
+        scheduler.ScheduleStatusFollowUps();
+
         await audit.RecordFilingAsync(filing, CancellationToken.None);
 
         foreach (var taxReturn in returns.Where(row => row.AddressOverrideReason is not null))
@@ -208,9 +212,6 @@ internal sealed class PrepareTaxReturnsCommandHandler(
             await audit.RecordWarningOverrideAsync(filing, taxReturn.BowlerId, CancellationToken.None);
         }
 
-        // Watch first: if the enqueue is lost, the refresh job fails the filing.
-        scheduler.WatchTaxReturnStatus();
-        scheduler.ScheduleStatusFollowUps();
         scheduler.Enqueue(new PrepareTaxReturnsJob(filing.Id));
 
         return new PreparedFilingDto(filing.Id, returns.Count);

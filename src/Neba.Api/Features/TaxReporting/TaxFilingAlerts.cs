@@ -179,7 +179,12 @@ internal sealed class TaxFilingAlerts(
         }
 
         filing.MarkAlerted(clock.GetUtcNow());
-        await db.SaveOrConflictAsync(ct);
+
+        if ((await db.SaveOrConflictAsync(ct)).IsError)
+        {
+            // Still tracked as changed, it would fail every later save in this run.
+            db.Entry(filing).State = EntityState.Detached;
+        }
     }
 
     private async Task SendRowsAsync(
@@ -207,7 +212,14 @@ internal sealed class TaxFilingAlerts(
             }
 
             // A lost stamp means the post repeats, which is the safe side.
-            await db.SaveOrConflictAsync(ct);
+            if ((await db.SaveOrConflictAsync(ct)).IsError)
+            {
+                // Still tracked as changed, these would fail every later save in this run.
+                foreach (var row in batch)
+                {
+                    db.Entry(row).State = EntityState.Detached;
+                }
+            }
         }
     }
 
