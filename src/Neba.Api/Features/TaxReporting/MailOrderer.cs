@@ -63,11 +63,7 @@ internal sealed class MailOrderer(AppDbContext db, IInformationReturnFiler filer
             // Nothing reached TaxBandits, so this is not a refusal: no list, and the next run tries again.
             if (reply.Outcome is FilerCallOutcome.NotSent or FilerCallOutcome.RateLimited)
             {
-                if (!wasUnclear.Contains(row.Id))
-                {
-                    row.ClearMailRequest();
-                }
-
+                ClearUnlessUnclear(row, wasUnclear);
                 continue;
             }
 
@@ -90,15 +86,20 @@ internal sealed class MailOrderer(AppDbContext db, IInformationReturnFiler filer
                     continue;
             }
 
-            if (!wasUnclear.Contains(row.Id))
-            {
-                row.ClearMailRequest();
-            }
+            ClearUnlessUnclear(row, wasUnclear);
         }
 
         // The vendor has answered. A conflict here leaves the marker set, which is the safe side.
         await db.SaveOrConflictAsync(CancellationToken.None);
 
         return new MailOrderResult(reply.Outcome, ordered, notYet, refused, unknown);
+    }
+
+    private static void ClearUnlessUnclear(TaxReturn row, IReadOnlySet<TaxReturnId> wasUnclear)
+    {
+        if (!wasUnclear.Contains(row.Id))
+        {
+            row.ClearMailRequest();
+        }
     }
 }
