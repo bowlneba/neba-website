@@ -4,11 +4,11 @@ using FastEndpoints;
 
 using Microsoft.AspNetCore.Http;
 
-using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.GetTaxFiling;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Features.TaxReporting.GetTaxFiling;
 
@@ -38,13 +38,10 @@ public sealed class GetTaxFilingEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var row = new TaxFilingResultDto(
-            new TaxReturnId("01000000000000000000000003"), new BowlerId("01000000000000000000000001"),
-            "Smith, Pat", "error", "F00-000001", "TIN");
+        var row = TaxFilingResultDtoFactory.Create(status: "error", errorCode: "F00-000001", errorField: "TIN");
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(new GetTaxFilingQuery(new TaxFilingId(Id)), ct))
-            .ReturnsAsync((ErrorOr<TaxFilingDto>)new TaxFilingDto(
-                new TaxFilingId(Id), "prepare", "completed", null, 1, [row]));
+            .ReturnsAsync((ErrorOr<TaxFilingDto>)TaxFilingDtoFactory.Create(new TaxFilingId(Id), returns: [row]));
         var endpoint = Factory.Create<GetTaxFilingEndpoint>(handler.Object);
 
         // Act

@@ -3161,6 +3161,66 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 ---
 
+### Filing Candidate
+
+**Definition**: The current facts about one [Bowler](#bowler) that decide whether a [Tax Return](#tax-return) can be prepared or sent.
+
+**Rules**: Read fresh for the filing review, Prepare and File, and never stored.
+
+**In Code**: `FilingCandidate`
+
+---
+
+### Filing Block
+
+**Definition**: Why a [Filing Candidate](#filing-candidate) cannot have a return prepared.
+
+**Rules**: No SSN, TIN not verified, no address, name too long, name not sendable, address too long, or an SSN shared with another bowler.
+
+**In Code**: `FilingBlockReason`
+
+---
+
+### Recipient Name
+
+**Definition**: The first name, last name and suffix of the [Recipient](#recipient), exactly as sent on a return.
+
+**Rules**: First and last names are required, of up to 20 characters each.
+
+**In Code**: `RecipientName`
+
+---
+
+### Recipient Address
+
+**Definition**: The mailing address of the [Recipient](#recipient), exactly as sent on a return.
+
+**Rules**: It must be a complete United States address within the field lengths TaxBandits accepts.
+
+**In Code**: `RecipientAddress`
+
+---
+
+### Return Amounts
+
+**Definition**: The money on a [Tax Return](#tax-return): tournament prize money, series payouts and their total.
+
+**Rules**: Whole cents, and a total above zero.
+
+**In Code**: `ReturnAmounts`
+
+---
+
+### Filing Failure
+
+**Definition**: Why a [Tax Filing](#tax-filing) failed.
+
+**Rules**: Our own codes only, never text from TaxBandits.
+
+**In Code**: `TaxFilingFailure`
+
+---
+
 ### Draft
 
 **Definition**: A [Tax Return](#tax-return) created at TaxBandits but not sent. It can be discarded.

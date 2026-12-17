@@ -31,7 +31,7 @@ internal sealed record FilingCandidate
 
     public required string? SsnHash { get; init; }
 
-    /// <summary>True when another bowler with the same SSN hash has a live return or is also a candidate.</summary>
+    /// <summary>True when another bowler with the same SSN hash has a live return.</summary>
     public required bool SharesSsn { get; init; }
 
     public override string ToString() => BowlerId.ToString();

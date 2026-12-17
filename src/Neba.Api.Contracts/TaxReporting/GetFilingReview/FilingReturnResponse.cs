@@ -1,3 +1,6 @@
+using Neba.Api.Contracts.Compliance;
+using Neba.Api.Contracts.OpenApi;
+
 namespace Neba.Api.Contracts.TaxReporting.GetFilingReview;
 
 /// <summary>A bowler's latest return.</summary>
@@ -21,6 +24,7 @@ public sealed record FilingReturnResponse
 
     /// <summary>The amount on the return.</summary>
     /// <example>2500.00</example>
+    [PrivateData]
     public required decimal TotalAmount { get; init; }
 
     /// <summary>How the bowler gets their copy.</summary>
@@ -53,14 +57,17 @@ public sealed record FilingReturnResponse
 
     /// <summary>Earnings now. Set when the draft or sent return no longer matches them.</summary>
     /// <example>2750.00</example>
+    [PrivateData]
     public decimal? CurrentTotalAmount { get; init; }
 
     /// <summary>Tournament prize money now, with <see cref="CurrentTotalAmount"/>.</summary>
     /// <example>2250.00</example>
+    [PrivateData]
     public decimal? CurrentTournamentPrizeMoney { get; init; }
 
     /// <summary>Series payouts now, with <see cref="CurrentTotalAmount"/>.</summary>
     /// <example>500.00</example>
+    [PrivateData]
     public decimal? CurrentSeriesPayouts { get; init; }
 
     /// <summary>When a mailed copy was last asked for, confirmed or not.</summary>

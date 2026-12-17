@@ -25,13 +25,17 @@ internal sealed class GetTaxFilingQueryHandler(AppDbContext db)
             return TaxFilingErrors.NotFound(query.Id);
         }
 
-        var rows = await db.ListByFilingAsync(filing.Id, cancellationToken);
+        var id = filing.Id;
 
         // A Prepare also discards old Error rows; they are not its results.
-        if (filing.Kind == TaxFilingKind.Prepare)
-        {
-            rows = [.. rows.Where(row => row.PreparedFilingId == filing.Id)];
-        }
+        var matching = filing.Kind == TaxFilingKind.Prepare
+            ? db.TaxReturns.Where(row => row.PreparedFilingId == id)
+            : db.TaxReturns.Where(row => row.PreparedFilingId == id || row.FiledFilingId == id
+                || row.DiscardedFilingId == id || row.MailFilingId == id);
+
+        var rows = await matching.AsNoTracking()
+            .Select(row => new { row.Id, row.BowlerId, row.Status, row.ErrorCode, row.ErrorField })
+            .ToListAsync(cancellationToken);
 
         var ids = rows.ConvertAll(row => row.BowlerId);
         var names = await db.Bowlers.AsNoTracking()

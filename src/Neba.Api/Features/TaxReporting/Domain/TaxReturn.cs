@@ -417,6 +417,10 @@ internal sealed class TaxReturn
         }
     }
 
+    /// <summary>Whether staff may order a mailed copy now.</summary>
+    public bool CanOrderMail(DateTimeOffset now)
+        => NeedsMail && (MailRequestedAtUtc is not { } requestedAt || now - requestedAt >= MailResultWait);
+
     /// <summary>Saves the intent to order mail. <paramref name="filing"/> is null for the automatic order.</summary>
     public ErrorOr<Success> RequestMail(TaxFiling? filing, DateTimeOffset now)
     {

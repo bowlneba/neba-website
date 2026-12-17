@@ -362,4 +362,25 @@ public sealed class TaxReturnTests
         // Assert
         row.IsAlerted(TaxReturnAlert.Stuck).ShouldBeFalse();
     }
+
+    [Theory(DisplayName = "CanOrderMail should wait a day after an order with no answer")]
+    [InlineData(null, true, TestDisplayName = "Never asked")]
+    [InlineData(1, false, TestDisplayName = "Asked an hour ago")]
+    [InlineData(25, true, TestDisplayName = "Asked a day ago")]
+    public void CanOrderMail_ShouldWaitAfterAnUnclearOrder(int? hoursSinceAsked, bool expected)
+    {
+        // Arrange
+        var row = TaxReturnFactory.CreateFiled(delivery: DeliveryMethod.OnlineAccess);
+        var now = TaxReturnFactory.ValidAt.AddDays(10);
+        if (hoursSinceAsked is { } hours)
+        {
+            row.RequestMail(null, now.AddHours(-hours)).IsError.ShouldBeFalse();
+        }
+
+        // Act
+        var result = row.CanOrderMail(now);
+
+        // Assert
+        result.ShouldBe(expected);
+    }
 }

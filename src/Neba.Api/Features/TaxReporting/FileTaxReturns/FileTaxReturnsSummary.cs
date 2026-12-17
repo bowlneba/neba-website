@@ -24,7 +24,7 @@ internal sealed class FileTaxReturnsSummary
             Form = "1099-misc",
             Transmission = new FileTaxReturnsInput { ExpectedCount = 30 },
         };
-        Response(202, "Queued.");
+        Response<FileTaxReturnsResponse>(202, "Queued.");
         Response(400, "The request is not well formed.");
         Response(401, "No valid bearer token provided.");
         Response(403, "Missing Tax.File, or no recent two-factor code.");

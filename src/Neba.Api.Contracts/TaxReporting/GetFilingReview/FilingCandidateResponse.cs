@@ -1,3 +1,6 @@
+using Neba.Api.Contracts.Compliance;
+using Neba.Api.Contracts.OpenApi;
+
 namespace Neba.Api.Contracts.TaxReporting.GetFilingReview;
 
 /// <summary>A bowler with no live return.</summary>
@@ -13,18 +16,22 @@ public sealed record FilingCandidateResponse
 
     /// <summary>Tournament prize money.</summary>
     /// <example>2100.00</example>
+    [PrivateData]
     public required decimal TournamentPrizeMoney { get; init; }
 
     /// <summary>Series payouts.</summary>
     /// <example>400.00</example>
+    [PrivateData]
     public required decimal SeriesPayouts { get; init; }
 
     /// <summary>The amount to report.</summary>
     /// <example>2500.00</example>
+    [PrivateData]
     public required decimal TotalAmount { get; init; }
 
     /// <summary>Where the name and SSN check stands.</summary>
     /// <example>verified</example>
+    [PrivateData]
     public required string TinStatus { get; init; }
 
     /// <summary>Whether mail can be trusted to reach them.</summary>

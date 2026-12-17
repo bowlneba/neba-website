@@ -1,3 +1,6 @@
+using Neba.Api.Contracts.Compliance;
+using Neba.Api.Contracts.OpenApi;
+
 namespace Neba.Api.Contracts.TaxReporting.GetFilingReview;
 
 /// <summary>A bowler left out of filing.</summary>
@@ -13,6 +16,7 @@ public sealed record LeftOutBowlerResponse
 
     /// <summary>What they earned.</summary>
     /// <example>2500.00</example>
+    [PrivateData]
     public required decimal TotalAmount { get; init; }
 
     /// <summary>Why they are left out.</summary>

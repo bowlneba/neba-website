@@ -110,8 +110,7 @@ internal sealed class GetFilingReviewQueryHandler(
             MailRequestedAtUtc = latest.MailRequestedAtUtc,
             NeedsCorrection = latest.NeedsCorrection,
             CanDiscard = latest.CanDiscard,
-            CanOrderMail = latest.NeedsMail
-                && (latest.MailRequestedAtUtc is null || now - latest.MailRequestedAtUtc >= TaxReturn.MailResultWait),
+            CanOrderMail = latest.CanOrderMail(now),
             ErrorCode = latest.ErrorCode,
             ErrorField = latest.ErrorField,
         };

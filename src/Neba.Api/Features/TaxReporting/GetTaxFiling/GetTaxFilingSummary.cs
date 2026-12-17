@@ -24,7 +24,7 @@ internal sealed class GetTaxFilingSummary
     {
         Summary = "Gets a filing action and its results.";
         Description = "State, failure code and each return. Requires Tax.ViewReadiness.";
-        Response(200, "The filing.");
+        Response<TaxFilingResponse>(200, "The filing.");
         Response(400, "The ID is not valid.");
         Response(401, "No valid bearer token provided.");
         Response(403, "Missing Tax.ViewReadiness.");

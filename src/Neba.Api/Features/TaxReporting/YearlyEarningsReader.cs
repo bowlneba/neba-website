@@ -190,7 +190,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                 => states.Where(state => state.IsAtOrOverThreshold && !state.IsLeftOut && !state.HasSsnOnFile),
             _ when filter == YearlyEarningsFilter.LeftOut
                 => states.Where(state => state.IsLeftOut),
-            // All: every bowler with a total above zero (the sources hold amounts above zero only).
+            // All: every bowler with earnings, including one whose money is all scholarship, at a total of zero.
             _ => states,
         };
 
