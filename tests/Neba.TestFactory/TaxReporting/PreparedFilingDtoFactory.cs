@@ -1,5 +1,5 @@
-using Neba.Api.Features.TaxReporting.PrepareTaxReturns;
 using Neba.Api.Features.TaxReporting.Domain;
+using Neba.Api.Features.TaxReporting.PrepareTaxReturns;
 
 namespace Neba.TestFactory.TaxReporting;
 
