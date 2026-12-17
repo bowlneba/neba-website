@@ -42,26 +42,35 @@ interface TwoFactorUser {
 
 const users = new Map<string, TwoFactorUser>();
 
+const KINDS = ['on', 'off', 'tin', 'file'] as const;
+
+// Kinds with no entry have no permissions of their own.
+const KIND_PERMISSIONS: Partial<Record<MockTwoFactorKind, string[]>> = {
+  tin: ['Tax.ViewReadiness', 'Tax.VerifyTin'],
+  file: ['Tax.ViewReadiness', 'Tax.File'],
+};
+
+function resetUser(kind: MockTwoFactorKind, projectName: string, userId: string | null): void {
+  const id = mockTwoFactorUserId(kind, projectName);
+  if (userId && userId !== id) return;
+
+  users.set(id, {
+    userId: id,
+    email: mockTwoFactorEmail(kind, projectName),
+    enabled: kind !== 'off',
+    pendingKey: false,
+    recoveryCodesRemaining: kind === 'off' ? 0 : 10,
+    permissions: KIND_PERMISSIONS[kind],
+    signInCodeCalls: 0,
+    refusals: new Map(),
+    statusDelayMs: 0,
+  });
+}
+
 // An empty userId restores every user.
 function resetUsers(userId: string | null): void {
   for (const projectName of E2E_PROJECT_NAMES) {
-    for (const kind of ['on', 'off', 'tin', 'file'] as const) {
-      const id = mockTwoFactorUserId(kind, projectName);
-      if (userId && userId !== id) continue;
-
-      users.set(id, {
-        userId: id,
-        email: mockTwoFactorEmail(kind, projectName),
-        enabled: kind !== 'off',
-        pendingKey: false,
-        recoveryCodesRemaining: kind === 'off' ? 0 : 10,
-        permissions: kind === 'tin' ? ['Tax.ViewReadiness', 'Tax.VerifyTin']
-          : kind === 'file' ? ['Tax.ViewReadiness', 'Tax.File'] : undefined,
-        signInCodeCalls: 0,
-        refusals: new Map(),
-        statusDelayMs: 0,
-      });
-    }
+    for (const kind of KINDS) resetUser(kind, projectName, userId);
   }
 }
 
