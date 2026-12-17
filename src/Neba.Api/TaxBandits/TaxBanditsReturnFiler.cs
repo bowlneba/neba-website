@@ -325,6 +325,12 @@ internal sealed class TaxBanditsReturnFiler(
                 return new(exchange.Outcome, []);
             }
 
+            // "{}" is not an empty list: that answers 404 above.
+            if (!exchange.HasRecordList)
+            {
+                return new(FilerCallOutcome.Unknown, []);
+            }
+
             foreach (var (record, _) in exchange.Records)
             {
                 // A row we cannot read means the list is not whole.
@@ -399,6 +405,7 @@ internal sealed class TaxBanditsReturnFiler(
     }
 
     // The SSNs are decrypted here and nowhere else, one batch at a time, just before the send.
+    // Null means the read failed and nothing may be sent; empty means every row was refused.
     [SuppressMessage("Design", "CA1031", Justification = "Any failure means nothing was sent; no request data may travel.")]
     private async Task<List<(NewReturn Return, string Digits)>?> ReadTinsAsync(
         IReadOnlyList<NewReturn> returns, List<FilerReturnResult<CreatedReturn>> refused, CancellationToken ct)
@@ -638,6 +645,7 @@ internal sealed class TaxBanditsReturnFiler(
 
         WireReply? reply = null;
         IReadOnlyList<(WireRecord Record, bool Failed)> records = [];
+        var unreadable = false;
 
         try
         {
@@ -646,6 +654,8 @@ internal sealed class TaxBanditsReturnFiler(
         }
         catch (JsonException)
         {
+            unreadable = true;
+
             // Not the exception: its message can quote the body.
             logger.LogTaxBanditsCallFailed(operation, nameof(JsonException));
         }
@@ -686,7 +696,8 @@ internal sealed class TaxBanditsReturnFiler(
             };
         }
 
-        return reply is null
+        // A 2xx we cannot read in full is no answer: an empty record list would pass for "none".
+        return reply is null || unreadable
             ? new(FilerCallOutcome.Unknown)
             : new(FilerCallOutcome.Completed)
             {
@@ -694,6 +705,7 @@ internal sealed class TaxBanditsReturnFiler(
                 Records = records,
                 Errors = errors,
                 TotalPages = reply.TotalPages,
+                HasRecordList = reply.HasRecordList,
             };
     }
 
@@ -792,6 +804,8 @@ internal sealed class TaxBanditsReturnFiler(
         public WireError[] Errors { get; init; } = [];
 
         public int TotalPages { get; init; }
+
+        public bool HasRecordList { get; init; }
 
         public FilerError? FirstError => TaxBanditsFilingStatus.Error(Errors.Length > 0 ? Errors[0] : null);
 

@@ -259,6 +259,14 @@ internal sealed class WireReply
 
     public int TotalPages { get; init; }
 
+    /// <summary>Whether the reply holds a record list at all, empty or not.</summary>
+    public bool HasRecordList
+        => SuccessRecords is not null || ErrorRecords is not null
+            || Form1099Records.ValueKind == JsonValueKind.Array
+            || (Form1099Records.ValueKind == JsonValueKind.Object
+                && (Form1099Records.TryGetProperty(nameof(SuccessRecords), out _)
+                    || Form1099Records.TryGetProperty(nameof(ErrorRecords), out _)));
+
     /// <summary>Every record, and whether TaxBandits refused it. Throws <see cref="JsonException"/>.</summary>
     public IReadOnlyList<(WireRecord Record, bool Failed)> ReadRecords()
     {

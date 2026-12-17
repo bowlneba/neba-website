@@ -279,4 +279,22 @@ public sealed class TaxBanditsReturnFilerTests : IDisposable
         // Assert
         reply.For(First).Outcome.ShouldBe(FilerReturnOutcome.NotYetAllowed);
     }
+
+    [Theory(DisplayName = "A 200 list without a readable record list should be unknown, never empty")]
+    [InlineData("{}", TestDisplayName = "No record list")]
+    [InlineData("""{"Form1099Records":{"Other":[]}}""", TestDisplayName = "Another kind of set")]
+    [InlineData("""{"Form1099Records":[{"RecordId":5}],"TotalPages":1}""", TestDisplayName = "Unreadable records")]
+    public async Task ListAsync_ShouldBeUnknown_WhenTheReplyHoldsNoList(string body)
+    {
+        // Arrange
+        _server.Token().List(200, body);
+        await using var harness = new TaxBanditsHarness(_server);
+
+        // Act
+        var list = await harness.Filer.ListAsync(TaxForm.Misc1099, 2026, TestContext.Current.CancellationToken);
+
+        // Assert
+        list.Outcome.ShouldBe(FilerCallOutcome.Unknown);
+        list.Returns.ShouldBeEmpty();
+    }
 }
