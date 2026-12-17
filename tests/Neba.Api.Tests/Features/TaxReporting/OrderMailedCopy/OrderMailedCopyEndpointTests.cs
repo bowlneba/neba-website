@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.OrderMailedCopy;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Features.TaxReporting.OrderMailedCopy;
 
@@ -40,7 +41,7 @@ public sealed class OrderMailedCopyEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<OrderMailedCopyCommand>(), ct))
-            .ReturnsAsync((ErrorOr<MailOrderDto>)new MailOrderDto(already));
+            .ReturnsAsync((ErrorOr<MailOrderDto>)MailOrderDtoFactory.Create(already));
         var endpoint = Factory.Create<OrderMailedCopyEndpoint>(
             context => context.Response.Body = new MemoryStream(), handler.Object);
 

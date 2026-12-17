@@ -9,6 +9,7 @@ using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.FileTaxReturns;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Features.TaxReporting.FileTaxReturns;
 
@@ -44,7 +45,7 @@ public sealed class FileTaxReturnsEndpointTests
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<FileTaxReturnsCommand>(), ct))
             .Callback((FileTaxReturnsCommand command, CancellationToken _) => captured = command)
-            .ReturnsAsync((ErrorOr<QueuedFilingDto>)new QueuedFilingDto(filingId));
+            .ReturnsAsync((ErrorOr<QueuedFilingDto>)QueuedFilingDtoFactory.Create(filingId));
         var endpoint = Factory.Create<FileTaxReturnsEndpoint>(handler.Object);
 
         // Act

@@ -28,6 +28,7 @@ using Neba.Api.Features.TaxReporting.GetTaxReturnCounts;
 using Neba.Api.Features.TaxReporting.MarkTaxReturnCorrected;
 using Neba.Api.Features.TaxReporting.OrderMailedCopy;
 using Neba.Api.Features.TaxReporting.PrepareTaxReturns;
+using Neba.Api.Features.TaxReporting.SetScholarships;
 using Neba.Api.Messaging;
 using Neba.Api.Security;
 using Neba.Api.Security.Infrastructure.Authorization;
@@ -89,12 +90,13 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
         builder.Services.AddSingleton(new NpgsqlDataSourceBuilder(fixture.ConnectionString).Build());
 
         Command<PrepareTaxReturnsCommand, PreparedFilingDto>(
-            builder.Services, new PreparedFilingDto(TaxFilingId.New(), 1));
-        Command<FileTaxReturnsCommand, QueuedFilingDto>(builder.Services, new QueuedFilingDto(TaxFilingId.New()));
+            builder.Services, PreparedFilingDtoFactory.Create());
+        Command<FileTaxReturnsCommand, QueuedFilingDto>(builder.Services, QueuedFilingDtoFactory.Create());
         Command<DiscardTaxReturnDraftsCommand, Deleted>(builder.Services, Result.Deleted);
         Command<DiscardTaxReturnCommand, Deleted>(builder.Services, Result.Deleted);
-        Command<OrderMailedCopyCommand, MailOrderDto>(builder.Services, new MailOrderDto(false));
+        Command<OrderMailedCopyCommand, MailOrderDto>(builder.Services, MailOrderDtoFactory.Create());
         Command<MarkTaxReturnCorrectedCommand, Updated>(builder.Services, Result.Updated);
+        Command<SetScholarshipsCommand, Updated>(builder.Services, Result.Updated);
         Query<GetFilingReviewQuery, FilingReviewDto>(builder.Services, FilingReviewDtoFactory.Create());
         Query<GetTaxReturnCountsQuery, TaxReturnCountsDto>(builder.Services, TaxReturnCountsDtoFactory.Create());
         Query<GetTaxFilingQuery, ErrorOr<TaxFilingDto>>(builder.Services, TaxFilingDtoFactory.Create());
@@ -104,7 +106,7 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
             typeof(GetFilingReviewEndpoint), typeof(GetTaxReturnCountsEndpoint), typeof(GetTaxFilingEndpoint),
             typeof(PrepareTaxReturnsEndpoint), typeof(FileTaxReturnsEndpoint), typeof(DiscardTaxReturnDraftsEndpoint),
             typeof(DiscardTaxReturnEndpoint), typeof(OrderMailedCopyEndpoint),
-            typeof(MarkTaxReturnCorrectedEndpoint),
+            typeof(MarkTaxReturnCorrectedEndpoint), typeof(SetScholarshipsEndpoint),
         ];
 
         builder.Services
@@ -277,5 +279,27 @@ public sealed class TaxFilingAuthorizationTests(SecurityDbContextFixture fixture
         allowed.ShouldBe(HttpStatusCode.OK);
         refused.ShouldBe(HttpStatusCode.Forbidden);
         anonymous.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory(DisplayName = "Setting scholarships should need Tax.File and no two-factor code")]
+    [InlineData(null, HttpStatusCode.Unauthorized, TestDisplayName = "Anonymous")]
+    [InlineData(false, HttpStatusCode.Forbidden, TestDisplayName = "View only")]
+    [InlineData(true, HttpStatusCode.NoContent, TestDisplayName = "Tax.File without a code")]
+    public async Task SetScholarships_ShouldNeedFilePermission(bool? canFile, HttpStatusCode expected)
+    {
+        // Arrange
+        StoreCode(null);
+        var permission = canFile is true ? Permissions.FileTaxReturns : Permissions.ViewTaxReadiness;
+        var token = canFile is null ? null : Token(permission, null);
+
+        // Act
+        var status = await SendAsync(
+            "PUT",
+            "/tax-years/2026/earnings/01JSTX1234567890ABCDEFGHJK/scholarships",
+            """{"year":2026,"bowlerId":"01JSTX1234567890ABCDEFGHJK","scholarships":{"marks":[{"tournamentId":"01JSTX1234567890ABCDEFGHJM","isScholarship":true}]}}""",
+            token);
+
+        // Assert
+        status.ShouldBe(expected);
     }
 }

@@ -9,6 +9,7 @@ using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.PrepareTaxReturns;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Features.TaxReporting.PrepareTaxReturns;
 
@@ -49,7 +50,7 @@ public sealed class PrepareTaxReturnsEndpointTests
         var handler = Handler();
         handler.Setup(h => h.HandleAsync(It.IsAny<PrepareTaxReturnsCommand>(), ct))
             .Callback((PrepareTaxReturnsCommand command, CancellationToken _) => captured = command)
-            .ReturnsAsync((ErrorOr<PreparedFilingDto>)new PreparedFilingDto(filingId, 3));
+            .ReturnsAsync((ErrorOr<PreparedFilingDto>)PreparedFilingDtoFactory.Create(filingId, 3));
         var endpoint = Factory.Create<PrepareTaxReturnsEndpoint>(handler.Object);
 
         // Act
@@ -73,7 +74,7 @@ public sealed class PrepareTaxReturnsEndpointTests
         handler.Setup(h => h.HandleAsync(It.IsAny<PrepareTaxReturnsCommand>(), ct))
             .ReturnsAsync((ErrorOr<PreparedFilingDto>)(conflict
                 ? TaxFilingRequestErrors.Busy
-                : TaxReturnErrors.AddressReasonRequired));
+                : TaxReturnErrors.NameTooLong));
         var endpoint = Factory.Create<PrepareTaxReturnsEndpoint>(handler.Object);
 
         // Act
