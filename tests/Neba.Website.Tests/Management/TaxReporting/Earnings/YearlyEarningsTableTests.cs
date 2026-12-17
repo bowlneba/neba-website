@@ -79,6 +79,21 @@ public sealed class YearlyEarningsTableTests : IDisposable
         rows[1].QuerySelector(".mgmt-pill-bad").ShouldBeNull();
     }
 
+    [Theory(DisplayName = "A bowler 18 or under should be tagged beside the name")]
+    [InlineData(true, 1, TestDisplayName = "Under 18")]
+    [InlineData(false, 0, TestDisplayName = "Adult")]
+    public void Row_ShouldTagEighteenOrUnder(bool isEighteenOrUnder, int tags)
+    {
+        // Arrange
+        var row = YearlyEarningsListItemResponseFactory.Create(isEighteenOrUnder: isEighteenOrUnder);
+
+        // Act
+        var cut = Render(new Table([row]));
+
+        // Assert
+        cut.FindAll(".earn-minor").Count.ShouldBe(tags);
+    }
+
     [Fact(DisplayName = "A left-out bowler should carry each reason under the name and Left out in the threshold column")]
     public void Row_ShouldShowLeftOutReasons_WhenBowlerIsLeftOut()
     {

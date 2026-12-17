@@ -21,6 +21,10 @@ You need the `Tax.ViewReadiness` permission. Admin, Webmaster and Manager hold i
 5. The **TIN** column shows the status of the name and SSN, or **No SSN**. The page never shows the number or any part of it.
 6. The bar above the list says how many bowlers over the threshold are not checked yet. See [check all](tin-matching.md#check-all). The **Differs from the Software** tab lists bowlers whose Software values differ.
 
+## 18 or under
+
+A bowler who is 18 or under on December 31 of the year is tagged **18 or under** beside their name, since some of their money may be scholarship. Check whether their prize money was [scholarship money](#scholarship-smart-money). A bowler with no birth date on file is not tagged.
+
 ## Scholarship (SMART) money
 
 Prize money that went to a youth bowler's SMART scholarship is not earnings. Mark it, and it no longer counts toward the year's total or the filing threshold.

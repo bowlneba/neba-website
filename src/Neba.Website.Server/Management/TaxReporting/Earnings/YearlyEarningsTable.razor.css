@@ -22,6 +22,7 @@
 .earn-toolbar ::deep .tin-search { min-width: 18rem; }
 .earn-who-text { display: grid; }
 .earn-out { font-weight: 400; font-size: 0.78125rem; color: var(--neba-text-muted); }
+.earn-minor { justify-self: start; font-size: 0.78125rem; font-weight: 700; color: #b45309; }
 .earn-over { background: #e6e9fb; color: #2f3fbf; }
 
 .earn-left > td { background: #fafbfc; }

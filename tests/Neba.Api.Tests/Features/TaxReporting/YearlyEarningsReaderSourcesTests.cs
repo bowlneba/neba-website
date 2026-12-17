@@ -175,6 +175,25 @@ public sealed class YearlyEarningsReaderSourcesTests(AppDbContextFixture fixture
         found.Tournaments.Select(t => (t.Amount, t.IsScholarship)).ShouldBe([(2_100m, true), (50m, false)]);
     }
 
+    [Theory(DisplayName = "ListAsync should flag a bowler who is 18 or under on December 31 of the year")]
+    [InlineData(2008, 1, 1, true, TestDisplayName = "Turned 18 during the year")]
+    [InlineData(2007, 12, 31, false, TestDisplayName = "Turned 19 on December 31")]
+    public async Task ListAsync_ShouldFlagEighteenOrUnder(int born, int month, int day, bool expected)
+    {
+        // Arrange
+        var bowler = BowlerFactory.Create(
+            dateOfBirth: new DateOnly(born, month, day),
+            address: AddressFactory.CreateUsAddress(coordinates: AddressFactory.ValidCoordinates));
+        await SaveBowlersAsync(bowler);
+        await SaveTournamentAsync("Age Open", new DateOnly(2026, 5, 3), TournamentStatus.Completed, (bowler, 100m));
+
+        // Act
+        var page = await ListAllAsync(Year, threshold: null);
+
+        // Assert
+        page.Items.ShouldHaveSingleItem().IsEighteenOrUnder.ShouldBe(expected);
+    }
+
     [Theory(DisplayName = "ListAsync should count only Completed and Truncated tournaments")]
     [InlineData("Completed", true, TestDisplayName = "Completed")]
     [InlineData("Truncated", true, TestDisplayName = "Truncated")]

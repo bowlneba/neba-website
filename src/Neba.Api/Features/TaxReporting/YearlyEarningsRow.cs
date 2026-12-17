@@ -17,4 +17,7 @@ internal sealed record YearlyEarningsRow
     public required bool HasSsnOnFile { get; init; }
 
     public required IReadOnlyCollection<LeftOutReason> LeftOutReasons { get; init; }
+
+    /// <summary>18 or under on December 31 of the year. False with no birth date on file.</summary>
+    public required bool IsEighteenOrUnder { get; init; }
 }

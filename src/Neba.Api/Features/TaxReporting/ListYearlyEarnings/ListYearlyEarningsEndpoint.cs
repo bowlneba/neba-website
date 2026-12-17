@@ -62,7 +62,8 @@ internal sealed class ListYearlyEarningsEndpoint(
                 HasSsnOnFile = item.HasSsnOnFile,
                 LeftOutReasons = item.LeftOutReasons,
                 TinStatus = item.TinStatus,
-                DiffersFromSoftware = item.DiffersFromSoftware
+                DiffersFromSoftware = item.DiffersFromSoftware,
+                IsEighteenOrUnder = item.IsEighteenOrUnder
             })],
             TotalItems = result.TotalItems,
             PageNumber = req.Page,

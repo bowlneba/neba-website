@@ -80,6 +80,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                 IsAtOrOverThreshold = state.IsAtOrOverThreshold,
                 HasSsnOnFile = state.HasSsnOnFile,
                 LeftOutReasons = LeftOutRules.ReasonsFor(state.IsDeceased, state.Country),
+                IsEighteenOrUnder = state.IsEighteenOrUnder,
             })],
             totalItems);
     }
@@ -227,6 +228,9 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         var thresholdAmount = threshold?.Amount ?? 0m;
         var ssnBowlerIds = ssnOnFile.BowlerIds;
 
+        // Born after this day means 18 or under on December 31 of the year.
+        var adultBornBy = new DateOnly(year - 19, 12, 31);
+
         // Each side sets the other's column to a constant, so no column mixes numeric(6,2) and numeric(7,2).
         var parts = TournamentSources(window)
             .Select(source => new EarningsPart { BowlerId = source.BowlerId, TournamentPrizeMoney = source.IsScholarship ? 0m : source.Amount, SeriesPayouts = 0m })
@@ -256,6 +260,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                     Total = total.TournamentPrizeMoney + total.SeriesPayouts,
                     HasSsnOnFile = ssnBowlerIds.Contains(bowler.Id),
                     bowler.IsDeceased,
+                    IsEighteenOrUnder = bowler.DateOfBirth != null && bowler.DateOfBirth > adultBornBy,
                     // Copies LeftOutRules (country not null and not US). No address is not left out. LeftOutRulesPinTests.
                     IsOutsideUnitedStates = bowler.Address != null && bowler.Address.Country != Country.UnitedStates,
                 })
@@ -271,6 +276,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
                 IsAtOrOverThreshold = hasThreshold && row.Total >= thresholdAmount,
                 HasSsnOnFile = row.HasSsnOnFile,
                 IsDeceased = row.IsDeceased,
+                IsEighteenOrUnder = row.IsEighteenOrUnder,
                 // Copies LeftOutRules.IsLeftOut.
                 IsLeftOut = row.IsDeceased || row.IsOutsideUnitedStates,
             });
@@ -355,6 +361,7 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         public required bool IsAtOrOverThreshold { get; init; }
         public required bool HasSsnOnFile { get; init; }
         public required bool IsDeceased { get; init; }
+        public required bool IsEighteenOrUnder { get; init; }
         public required bool IsLeftOut { get; init; }
     }
 

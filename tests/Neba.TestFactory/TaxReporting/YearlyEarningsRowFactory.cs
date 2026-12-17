@@ -16,7 +16,8 @@ internal static class YearlyEarningsRowFactory
         YearlyEarningsTotal? earnings = null,
         bool? isAtOrOverThreshold = null,
         bool? hasSsnOnFile = null,
-        IReadOnlyCollection<LeftOutReason>? leftOutReasons = null)
+        IReadOnlyCollection<LeftOutReason>? leftOutReasons = null,
+        bool? isEighteenOrUnder = null)
         => new()
         {
             BowlerId = bowlerId ?? BowlerId.New(),
@@ -24,6 +25,7 @@ internal static class YearlyEarningsRowFactory
             Earnings = earnings ?? YearlyEarningsTotalFactory.Create(),
             IsAtOrOverThreshold = isAtOrOverThreshold ?? ValidIsAtOrOverThreshold,
             HasSsnOnFile = hasSsnOnFile ?? ValidHasSsnOnFile,
+            IsEighteenOrUnder = isEighteenOrUnder ?? false,
             LeftOutReasons = leftOutReasons ?? []
         };
 

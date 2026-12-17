@@ -187,6 +187,7 @@ function earningsPage(year: number, params: URLSearchParams): object {
     hasSsnOnFile: e.hasSsnOnFile,
     ...mockTinRow(e.index, e.hasSsnOnFile),
     leftOutReasons: e.leftOutReasons,
+    isEighteenOrUnder: false,
   }));
   const pageNumber = Number(params.get('page') ?? '1');
   const pageSize = Number(params.get('pageSize') ?? '25');

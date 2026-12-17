@@ -24,7 +24,8 @@ internal static class YearlyEarningsListItemDtoFactory
         bool? hasSsnOnFile = null,
         IReadOnlyCollection<LeftOutReason>? leftOutReasons = null,
         string? tinStatus = null,
-        bool? differsFromSoftware = null)
+        bool? differsFromSoftware = null,
+        bool? isEighteenOrUnder = null)
     {
         var prizeMoney = tournamentPrizeMoney ?? ValidTournamentPrizeMoney;
         var payouts = seriesPayouts ?? ValidSeriesPayouts;
@@ -40,7 +41,8 @@ internal static class YearlyEarningsListItemDtoFactory
             HasSsnOnFile = hasSsnOnFile ?? ValidHasSsnOnFile,
             LeftOutReasons = [.. (leftOutReasons ?? []).Select(reason => reason.Name)],
             TinStatus = tinStatus ?? TinStatusValues.Unverified,
-            DiffersFromSoftware = differsFromSoftware ?? false
+            DiffersFromSoftware = differsFromSoftware ?? false,
+            IsEighteenOrUnder = isEighteenOrUnder ?? false
         };
     }
 

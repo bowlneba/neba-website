@@ -77,6 +77,10 @@
                                                 </button>
                                                 <span class="earn-who-text">
                                                     <a class="earn-who" href="@TaxEarningsModule.TaxRecordHref(item.BowlerId)">@item.BowlerName</a>
+                                                    @if (item.IsEighteenOrUnder)
+                                                    {
+                                                        <span class="earn-minor">18 or under</span>
+                                                    }
                                                     @foreach (var reason in item.LeftOutReasons)
                                                     {
                                                         <span class="earn-out">@TaxEarningsDisplay.LeftOutLabel(reason)</span>
