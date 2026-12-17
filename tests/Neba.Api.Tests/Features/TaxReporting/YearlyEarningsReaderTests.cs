@@ -76,6 +76,23 @@ public sealed class YearlyEarningsReaderTests(AppDbContextFixture fixture)
             [(ids["A"], 2_500m, true), (ids["B"], 2_000m, false)], ignoreOrder: true);
     }
 
+    [Fact(DisplayName = "The prize source should split those at or over the threshold into reportable and left out")]
+    public async Task ListAtOrOverAsync_ShouldSplitReportableAndLeftOut()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var ids = await SeedFourBowlersAsync(ct);
+        await using var db = fixture.CreateDbContext();
+        var source = new PrizeAmountSource(new YearlyEarningsReader(db, new SsnOnFile(db)));
+
+        // Act
+        var amounts = await source.ListAtOrOverAsync(2026, ct);
+
+        // Assert
+        amounts.Reportable.Select(amount => amount.BowlerId).ShouldBe([ids["A"], ids["B"]], ignoreOrder: true);
+        amounts.LeftOut.Select(amount => (amount.BowlerId, amount.Amount)).ShouldBe([(ids["D"], 3_000m)]);
+    }
+
     [Theory(DisplayName = "ListAsync should return the rows whose TIN label is the one asked for")]
     [InlineData("noSsn", "B,C", TestDisplayName = "No SSN")]
     [InlineData("unverified", "D", TestDisplayName = "Unverified")]

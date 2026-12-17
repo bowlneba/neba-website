@@ -9,8 +9,8 @@ internal interface ITaxFormAmountSource
     /// <summary>Bowlers at or over the year's threshold for this form, not left out.</summary>
     Task<IReadOnlyList<TaxFormAmount>> ListReportableAsync(int year, CancellationToken ct);
 
-    /// <summary>Bowlers at or over the threshold who are left out.</summary>
-    Task<IReadOnlyList<TaxFormAmount>> ListLeftOutAsync(int year, CancellationToken ct);
+    /// <summary>Reportable and left-out bowlers at or over the threshold, in one read.</summary>
+    Task<AtOrOverAmounts> ListAtOrOverAsync(int year, CancellationToken ct);
 
     /// <summary>These bowlers' earnings, whatever the threshold or left-out rules. A bowler with none is absent.</summary>
     Task<IReadOnlyDictionary<BowlerId, YearlyEarningsTotal>> ReadTotalsAsync(

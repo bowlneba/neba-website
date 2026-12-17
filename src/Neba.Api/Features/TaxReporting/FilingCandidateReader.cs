@@ -17,8 +17,7 @@ internal sealed class FilingCandidateReader(
     /// <summary>Reportable bowlers, left-out bowlers at or over the threshold, and anyone with a return.</summary>
     public async Task<IReadOnlyList<FilingCandidateRow>> ReadAsync(TaxForm form, int taxYear, CancellationToken ct)
     {
-        var reportable = await sources.ReadReportableAsync(taxYear, ct);
-        var leftOut = await sources.ReadLeftOutAsync(taxYear, ct);
+        var (reportable, leftOut) = await sources.ReadAtOrOverAsync(taxYear, ct);
         var returns = await ReadReturnsAsync(form, taxYear, ct);
 
         BowlerId[] ids = [.. reportable.Keys.Union(leftOut.Keys).Union(returns.Select(taxReturn => taxReturn.BowlerId))];
@@ -30,8 +29,7 @@ internal sealed class FilingCandidateReader(
     public async Task<IReadOnlyList<FilingCandidateRow>> ReadAsync(
         TaxForm form, int taxYear, IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken ct)
     {
-        var reportable = await sources.ReadReportableAsync(taxYear, ct);
-        var leftOut = await sources.ReadLeftOutAsync(taxYear, ct);
+        var (reportable, leftOut) = await sources.ReadAtOrOverAsync(taxYear, ct);
         // Every return for the year: another bowler's live return decides SharesSsn.
         var returns = await ReadReturnsAsync(form, taxYear, ct);
 

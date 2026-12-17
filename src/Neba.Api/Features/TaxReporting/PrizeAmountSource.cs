@@ -10,8 +10,8 @@ internal sealed class PrizeAmountSource(YearlyEarningsReader reader)
     public async Task<IReadOnlyList<TaxFormAmount>> ListReportableAsync(int year, CancellationToken ct)
         => await reader.ListAtOrOverAsync(year, await reader.ReadThresholdAsync(year, ct), ct);
 
-    public async Task<IReadOnlyList<TaxFormAmount>> ListLeftOutAsync(int year, CancellationToken ct)
-        => await reader.ListLeftOutAtOrOverAsync(year, await reader.ReadThresholdAsync(year, ct), ct);
+    public async Task<AtOrOverAmounts> ListAtOrOverAsync(int year, CancellationToken ct)
+        => await reader.ListAllAtOrOverAsync(year, await reader.ReadThresholdAsync(year, ct), ct);
 
     public Task<IReadOnlyDictionary<BowlerId, YearlyEarningsTotal>> ReadTotalsAsync(
         int year, IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken ct)

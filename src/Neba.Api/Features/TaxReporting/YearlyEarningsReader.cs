@@ -90,12 +90,18 @@ internal sealed class YearlyEarningsReader(AppDbContext appDbContext, SsnOnFile 
         int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
         => ToAmounts(await Matching(Classify(year, threshold), YearlyEarningsFilter.AtOrOver).ToListAsync(cancellationToken));
 
-    /// <summary>Every left-out bowler at or over the threshold.</summary>
-    public async Task<IReadOnlyList<TaxFormAmount>> ListLeftOutAtOrOverAsync(
+    /// <summary>Every bowler at or over the threshold, reportable and left out, from one query.</summary>
+    public async Task<AtOrOverAmounts> ListAllAtOrOverAsync(
         int year, TaxReportingThreshold? threshold, CancellationToken cancellationToken)
-        => ToAmounts(await Matching(Classify(year, threshold), YearlyEarningsFilter.LeftOut)
+    {
+        var states = await Classify(year, threshold)
             .Where(state => state.IsAtOrOverThreshold)
-            .ToListAsync(cancellationToken));
+            .ToListAsync(cancellationToken);
+
+        return new AtOrOverAmounts(
+            ToAmounts(states.Where(state => !state.IsLeftOut)),
+            ToAmounts(states.Where(state => state.IsLeftOut)));
+    }
 
     /// <summary>These bowlers' totals, ignoring the threshold and left-out rules. A bowler with none is absent.</summary>
     public async Task<IReadOnlyDictionary<BowlerId, YearlyEarningsTotal>> ReadTotalsAsync(

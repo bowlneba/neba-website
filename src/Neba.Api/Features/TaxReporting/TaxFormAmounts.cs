@@ -21,17 +21,21 @@ internal static class TaxFormAmounts
             return Merge(all);
         }
 
-        /// <summary>One row per left-out bowler at or over the threshold.</summary>
-        public async Task<IReadOnlyDictionary<BowlerId, TaxFormAmount>> ReadLeftOutAsync(int year, CancellationToken ct)
+        /// <summary>Reportable and left-out bowlers, each one row, amounts from every source added.</summary>
+        public async Task<(IReadOnlyDictionary<BowlerId, TaxFormAmount> Reportable,
+            IReadOnlyDictionary<BowlerId, TaxFormAmount> LeftOut)> ReadAtOrOverAsync(int year, CancellationToken ct)
         {
-            List<TaxFormAmount> all = [];
+            List<TaxFormAmount> reportable = [];
+            List<TaxFormAmount> leftOut = [];
 
             foreach (var source in sources)
             {
-                all.AddRange(await source.ListLeftOutAsync(year, ct));
+                var amounts = await source.ListAtOrOverAsync(year, ct);
+                reportable.AddRange(amounts.Reportable);
+                leftOut.AddRange(amounts.LeftOut);
             }
 
-            return Merge(all);
+            return (Merge(reportable), Merge(leftOut));
         }
 
         /// <summary>Every bowler asked for, with zero for one who earned nothing.</summary>

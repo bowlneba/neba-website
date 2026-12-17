@@ -25,8 +25,8 @@ public sealed class TaxFormAmountsTests
     private static ITaxFormAmountSource LeftOut(BowlerId bowlerId, decimal amount)
     {
         var source = new Mock<ITaxFormAmountSource>(MockBehavior.Strict);
-        source.Setup(s => s.ListLeftOutAsync(Year, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([TaxFormAmountFactory.Create(bowlerId, amount: amount)]);
+        source.Setup(s => s.ListAtOrOverAsync(Year, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AtOrOverAmounts([], [TaxFormAmountFactory.Create(bowlerId, amount: amount)]));
 
         return source.Object;
     }
@@ -66,7 +66,7 @@ public sealed class TaxFormAmountsTests
     }
 
     [Fact(DisplayName = "Left-out amounts from two sources should become one row per bowler")]
-    public async Task ReadLeftOutAsync_ShouldMergeByBowler()
+    public async Task ReadAtOrOverAsync_ShouldMergeByBowler()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -74,9 +74,10 @@ public sealed class TaxFormAmountsTests
         ITaxFormAmountSource[] sources = [LeftOut(bowlerId, 100m), LeftOut(bowlerId, 50m)];
 
         // Act
-        var amounts = await sources.ReadLeftOutAsync(Year, ct);
+        var (reportable, leftOut) = await sources.ReadAtOrOverAsync(Year, ct);
 
         // Assert
-        amounts.ShouldHaveSingleItem().Value.Amount.ShouldBe(150m);
+        reportable.ShouldBeEmpty();
+        leftOut.ShouldHaveSingleItem().Value.Amount.ShouldBe(150m);
     }
 }
