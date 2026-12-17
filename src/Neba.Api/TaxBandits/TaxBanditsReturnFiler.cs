@@ -81,17 +81,17 @@ internal sealed class TaxBanditsReturnFiler(
 
         if (tokenizer.IsOn)
         {
-            var tokenized = await TokenizeAsync(tins, refused, ct);
+            var (tokenizeOutcome, tokenizeError, tokenizedReady) = await TokenizeAsync(tins, refused, ct);
 
             // No draft was asked for, so even an unreadable tokenize reply leaves nothing to check.
-            if (tokenized.Outcome != FilerCallOutcome.Completed)
+            if (tokenizeOutcome != FilerCallOutcome.Completed)
             {
-                var outcome = tokenized.Outcome == FilerCallOutcome.Unknown ? FilerCallOutcome.NotSent : tokenized.Outcome;
+                var outcome = tokenizeOutcome == FilerCallOutcome.Unknown ? FilerCallOutcome.NotSent : tokenizeOutcome;
 
-                return new(outcome, refused, tokenized.Error);
+                return new(outcome, refused, tokenizeError);
             }
 
-            ready = tokenized.Ready;
+            ready = tokenizedReady;
         }
         else
         {
@@ -130,28 +130,19 @@ internal sealed class TaxBanditsReturnFiler(
             new SubmissionRecordsRequest { SubmissionId = submissionId, RecordIds = RecordIds(returns) }, ct);
 
         // Said of the whole request, this is not proof about any one record. Only status settles it.
-        if (exchange.Outcome == FilerCallOutcome.Refused && exchange.Records.Count == 0
-            && exchange.Has(AlreadyTransmittedError))
-        {
-            return new(FilerCallOutcome.Unknown, []);
-        }
-
-        return ReadReply<FilerDone>(
-            exchange,
-            Keys(returns),
-            record => record.RecordId,
-            (id, record, failed) =>
-            {
-                if (!failed)
-                {
-                    return new(id, FilerReturnOutcome.Done, new FilerDone());
-                }
-
-                return HasError(record, AlreadyTransmittedError)
-                    ? new(id, FilerReturnOutcome.AlreadyTransmitted)
-                    : Refused<FilerDone>(id, record);
-            });
+        return exchange.Outcome == FilerCallOutcome.Refused && exchange.Records.Count == 0
+            && exchange.Has(AlreadyTransmittedError)
+                ? new(FilerCallOutcome.Unknown, [])
+                : ReadReply<FilerDone>(exchange, Keys(returns), record => record.RecordId, ReadTransmitted);
     }
+
+    private static FilerReturnResult<FilerDone> ReadTransmitted(TaxReturnId id, WireRecord record, bool failed)
+        => failed switch
+        {
+            false => new(id, FilerReturnOutcome.Done, new FilerDone()),
+            true when HasError(record, AlreadyTransmittedError) => new(id, FilerReturnOutcome.AlreadyTransmitted),
+            true => Refused<FilerDone>(id, record),
+        };
 
     public async Task<FilerReply<FilerDone>> DeleteAsync(
         TaxForm form, int taxYear, string submissionId, IReadOnlyList<VendorReturn> returns, CancellationToken ct)
@@ -178,22 +169,7 @@ internal sealed class TaxBanditsReturnFiler(
                 exchange,
                 Keys(chunk),
                 record => record.RecordId,
-                (id, record, failed) =>
-                {
-                    if (!failed)
-                    {
-                        return Done(id);
-                    }
-
-                    if (HasError(record, DeletedRecordError) || HasError(record, EmptySubmissionError))
-                    {
-                        gone.Add(id);
-
-                        return Done(id);
-                    }
-
-                    return Refused<FilerDone>(id, record);
-                });
+                (id, record, failed) => ReadDeleted(id, record, failed, gone));
 
             if (reply.Outcome != FilerCallOutcome.Completed)
             {
@@ -211,12 +187,34 @@ internal sealed class TaxBanditsReturnFiler(
             return stopped;
         }
 
-        if (gone.Count == 0)
+        return new(
+            FilerCallOutcome.Completed,
+            gone.Count == 0 ? results : await ConfirmGoneAsync(form, taxYear, returns, results, gone, ct));
+    }
+
+    private static FilerReturnResult<FilerDone> ReadDeleted(
+        TaxReturnId id, WireRecord record, bool failed, HashSet<TaxReturnId> gone)
+    {
+        if (!failed)
         {
-            return new(FilerCallOutcome.Completed, results);
+            return Done(id);
         }
 
-        // "Gone" counts only when the list agrees.
+        if (!SaysGone(record))
+        {
+            return Refused<FilerDone>(id, record);
+        }
+
+        gone.Add(id);
+
+        return Done(id);
+    }
+
+    // "Gone" counts only when the list agrees.
+    private async Task<List<FilerReturnResult<FilerDone>>> ConfirmGoneAsync(
+        TaxForm form, int taxYear, IReadOnlyList<VendorReturn> returns,
+        List<FilerReturnResult<FilerDone>> results, HashSet<TaxReturnId> gone, CancellationToken ct)
+    {
         var list = await ListAsync(form, taxYear, ct);
         var listed = list.Returns
             .Where(found => found.Filing != VendorFilingStatus.Deleted)
@@ -228,12 +226,16 @@ internal sealed class TaxBanditsReturnFiler(
             .Select(item => item.Id)
             .ToHashSet();
 
-        return new(
-            FilerCallOutcome.Completed,
-            [.. results.Select(result => unconfirmed.Contains(result.Id)
+        return
+        [
+            .. results.Select(result => unconfirmed.Contains(result.Id)
                 ? new FilerReturnResult<FilerDone>(result.Id, FilerReturnOutcome.Unknown)
-                : result)]);
+                : result),
+        ];
     }
+
+    private static bool SaysGone(WireRecord record)
+        => HasError(record, DeletedRecordError) || HasError(record, EmptySubmissionError);
 
     public async Task<FilerReply<VendorReturnStatus>> GetStatusAsync(
         string submissionId, IReadOnlyList<VendorReturn> returns, CancellationToken ct)
@@ -262,21 +264,7 @@ internal sealed class TaxBanditsReturnFiler(
                 ? new FilerReply<VendorReturnStatus>(
                     FilerCallOutcome.Completed,
                     [.. chunk.Select(item => Gone(item.Id))])
-                : ReadReply<VendorReturnStatus>(
-                    exchange,
-                    Keys(chunk),
-                    record => record.RecordId,
-                    (id, record, failed) =>
-                    {
-                        if (failed)
-                        {
-                            return HasError(record, DeletedRecordError) || HasError(record, EmptySubmissionError)
-                                ? Gone(id)
-                                : Refused<VendorReturnStatus>(id, record);
-                        }
-
-                        return new(id, FilerReturnOutcome.Done, ReadStatus(record));
-                    });
+                : ReadReply<VendorReturnStatus>(exchange, Keys(chunk), record => record.RecordId, ReadReturnStatus);
 
             if (reply.Outcome != FilerCallOutcome.Completed)
             {
@@ -288,6 +276,14 @@ internal sealed class TaxBanditsReturnFiler(
 
         return new(FilerCallOutcome.Completed, results);
     }
+
+    private static FilerReturnResult<VendorReturnStatus> ReadReturnStatus(TaxReturnId id, WireRecord record, bool failed)
+        => failed switch
+        {
+            false => new(id, FilerReturnOutcome.Done, ReadStatus(record)),
+            true when SaysGone(record) => Gone(id),
+            true => Refused<VendorReturnStatus>(id, record),
+        };
 
     public async Task<FilerList> ListAsync(TaxForm form, int taxYear, CancellationToken ct)
     {
@@ -378,30 +374,25 @@ internal sealed class TaxBanditsReturnFiler(
             new RecordIdsRequest { RecordIds = RecordIds(returns) }, ct);
 
         // Seen for a few minutes after a send: the whole request answers "not transmitted".
-        if (exchange.Outcome == FilerCallOutcome.Refused && exchange.Records.Count == 0
-            && exchange.Errors.Any(error => IsNotTransmitted(error.Message)))
+        return exchange.Outcome == FilerCallOutcome.Refused && exchange.Records.Count == 0
+            && exchange.Errors.Any(error => IsNotTransmitted(error.Message))
+                ? new(
+                    FilerCallOutcome.Completed,
+                    [.. returns.Select(item => new FilerReturnResult<FilerDone>(item.Id, FilerReturnOutcome.NotYetAllowed))])
+                : ReadReply<FilerDone>(exchange, Keys(returns), record => record.RecordId, ReadMailed);
+    }
+
+    private static FilerReturnResult<FilerDone> ReadMailed(TaxReturnId id, WireRecord record, bool failed)
+    {
+        if (!failed)
         {
-            return new(
-                FilerCallOutcome.Completed,
-                [.. returns.Select(item => new FilerReturnResult<FilerDone>(item.Id, FilerReturnOutcome.NotYetAllowed))]);
+            return Done(id);
         }
 
-        return ReadReply<FilerDone>(
-            exchange,
-            Keys(returns),
-            record => record.RecordId,
-            (id, record, failed) =>
-            {
-                if (!failed)
-                {
-                    return Done(id);
-                }
-
-                return IsNotTransmitted(record.Info)
-                    || (record.Errors?.Any(error => IsNotTransmitted(error.Message)) ?? false)
-                    ? new(id, FilerReturnOutcome.NotYetAllowed)
-                    : Refused<FilerDone>(id, record);
-            });
+        return IsNotTransmitted(record.Info)
+            || (record.Errors?.Any(error => IsNotTransmitted(error.Message)) ?? false)
+                ? new(id, FilerReturnOutcome.NotYetAllowed)
+                : Refused<FilerDone>(id, record);
     }
 
     // The SSNs are decrypted here and nowhere else, one batch at a time, just before the send.
