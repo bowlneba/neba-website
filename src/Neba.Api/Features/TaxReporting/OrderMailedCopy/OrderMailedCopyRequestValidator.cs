@@ -1,5 +1,7 @@
 using ErrorOr;
+
 using FastEndpoints;
+
 using Neba.Api.Auditing;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;

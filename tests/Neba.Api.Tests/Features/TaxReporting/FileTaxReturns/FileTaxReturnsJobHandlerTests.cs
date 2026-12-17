@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
@@ -13,8 +14,6 @@ using Neba.Api.Tests.TaxBandits;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.TaxReporting;
-
-using Microsoft.EntityFrameworkCore;
 
 namespace Neba.Api.Tests.Features.TaxReporting.FileTaxReturns;
 
