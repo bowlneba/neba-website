@@ -33,6 +33,8 @@ Prize money that went to a youth bowler's SMART scholarship is not earnings. Mar
 2. Tick **Scholarship (SMART)** beside each tournament prize that went to scholarship. Untick one to count it again.
 3. Click **Save**. Every tick is saved together and the total updates, which can move the bowler down the list. **Undo changes** puts the boxes back.
 
+   ![A scholarship tick waiting to be saved](images/1099-earnings/scholarship.png)
+
 If you leave the page before saving, it asks first.
 
 When results come from the Software, a prize for a bowler under 18 on the tournament's end date is ticked for you. You can untick it, and a later sync leaves your choice alone. Results that were already on the website are not ticked; mark those yourself.

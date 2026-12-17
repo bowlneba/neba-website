@@ -2,7 +2,8 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
 import {
   MOCK_TAX_CURRENT_YEAR, MOCK_TAX_FIRST_UNDER, MOCK_TAX_LAST_AT_OR_OVER, MOCK_TAX_NEXT_YEAR,
-  MOCK_TAX_READINESS_FAILS_YEAR, MOCK_TAX_READY_YEAR, MOCK_TAX_SECOND_EARNER, MOCK_TAX_SLOW_READINESS_MS,
+  MOCK_TAX_READINESS_FAILS_YEAR, MOCK_TAX_READY_YEAR, MOCK_TAX_SCHOLARSHIP_EARNER,
+  MOCK_TAX_SCHOLARSHIP_REFUSAL, MOCK_TAX_SCHOLARSHIP_REFUSED_EARNER, MOCK_TAX_SECOND_EARNER, MOCK_TAX_SLOW_READINESS_MS,
   MOCK_TAX_SLOW_READINESS_YEAR, MOCK_TAX_TOP_EARNER, MOCK_TAX_TOP_EARNER_TOURNAMENT, mockTaxSeriesName,
 } from './mock-api/mock-api-server';
 
@@ -211,5 +212,55 @@ test.describe('Earnings on a phone', () => {
     await expect(row).toHaveAttribute('aria-expanded', 'true');
     await expect(row.getByRole('cell').nth(4)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('Earnings scholarship marks', () => {
+  const ticks = (page: Page) => page.getByRole('checkbox', { name: /^Scholarship \(SMART\)/ });
+  const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
+  const prompt = (page: Page) => page.locator('.neba-modal-backdrop').filter({ hasText: 'Discard unsaved changes?' });
+
+  async function openBowler(page: Page, name: string, permissions = 'Tax.ViewReadiness,Tax.File'): Promise<void> {
+    await page.request.post(`/__test/login?permissions=${permissions}`);
+    await open(page, `?year=${MOCK_TAX_READY_YEAR}`);
+    await bowler(page, name).click();
+    await expect(page.locator('tr.earn-detail .srcs').first()).toBeVisible();
+  }
+
+  test('a tick is saved and leaves nothing to save', async ({ page }) => {
+    await openBowler(page, MOCK_TAX_SCHOLARSHIP_EARNER);
+    await ticks(page).first().check();
+
+    await save(page).click();
+
+    await expect(save(page)).toBeHidden();
+  });
+
+  test('a refused save says why and keeps the tick', async ({ page }) => {
+    await openBowler(page, MOCK_TAX_SCHOLARSHIP_REFUSED_EARNER);
+    await ticks(page).first().check();
+
+    await save(page).click();
+
+    await expect(page.getByText(MOCK_TAX_SCHOLARSHIP_REFUSAL)).toBeVisible();
+    await expect(ticks(page).first()).toBeChecked();
+    await expect(save(page)).toBeVisible();
+  });
+
+  test('leaving with an unsaved tick asks first', async ({ page }) => {
+    await openBowler(page, MOCK_TAX_SCHOLARSHIP_EARNER);
+    await ticks(page).first().check();
+
+    await table(page).getByRole('link').first().click();
+
+    await expect(prompt(page)).toBeVisible();
+    await prompt(page).getByRole('button', { name: 'Stay' }).click();
+    await expect(ticks(page).first()).toBeChecked();
+  });
+
+  test('without Tax.File there is nothing to tick', async ({ page }) => {
+    await openBowler(page, MOCK_TAX_SCHOLARSHIP_EARNER, 'Tax.ViewReadiness');
+
+    await expect(ticks(page)).toHaveCount(0);
   });
 });

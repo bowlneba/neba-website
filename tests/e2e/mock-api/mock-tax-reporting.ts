@@ -20,6 +20,11 @@ const tournamentId = (year: number, index: number) => ulid(60000 + (year - 2000)
 const seriesId = (year: number) => ulid(70000 + (year - 2000));
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
+// Two 2025 earners can take scholarship money. A save for the first works; for the second it is refused.
+const SCHOLARSHIP_SAVES = 4;
+const SCHOLARSHIP_REFUSED = 5;
+export const MOCK_TAX_SCHOLARSHIP_REFUSAL = 'This bowler was over 18 when the tournament ended.';
+
 // Made-up names, from the mockup: the help page's screenshots show them.
 const NAMES = [
   'Avery Lindqvist', 'Jordan Pelletier', 'Morgan Okafor', 'Casey Brannigan', 'Riley Santangelo', 'Taylor Whitcombe',
@@ -81,6 +86,8 @@ export const MOCK_TAX_TOP_EARNER_TOURNAMENT = TOURNAMENTS[0][0];
 export const MOCK_TAX_SECOND_EARNER = NAMES[1];
 export const MOCK_TAX_LAST_AT_OR_OVER = NAMES[11];
 export const MOCK_TAX_FIRST_UNDER = NAMES[12];
+export const MOCK_TAX_SCHOLARSHIP_EARNER = NAMES[SCHOLARSHIP_SAVES];
+export const MOCK_TAX_SCHOLARSHIP_REFUSED_EARNER = NAMES[SCHOLARSHIP_REFUSED];
 
 interface ReadinessDetail {
   legacyBowlerId: number | null; bowlerId: string | null; bowlerName: string | null; step: string | null;
@@ -212,7 +219,8 @@ function bowlerSources(year: number, id: string): object | null {
   // A known bowler with nothing in the year gets empty lists, as the API does.
   const found = yearData(year).earners.find((e) => e.index === index);
   return {
-    bowlerId: id, bowlerName: NAMES[index], year, canTakeScholarship: false,
+    bowlerId: id, bowlerName: NAMES[index], year,
+    canTakeScholarship: year === MOCK_TAX_READY_YEAR && (index === SCHOLARSHIP_SAVES || index === SCHOLARSHIP_REFUSED),
     tournamentEarnings: found ? tournamentEarnings(year, found) : [],
     seriesPayoutEarnings: found && found.seriesPayouts > 0
       ? [{ seriesId: seriesId(year), seriesName: mockTaxSeriesName(year), payoutDate: `${year}-11-15`,
@@ -253,10 +261,24 @@ export interface TaxReportingMockServer {
   sendOverride(res: ServerResponse, pathname: string): boolean;
 }
 
-/** The two readiness answers fixed per year: slow (2023) and refused (2022). Returns false for anything else. */
+/**
+ * The scholarship save, which keeps nothing, and the two readiness answers fixed per year: slow (2023) and refused
+ * (2022). Returns false for anything else.
+ */
 export async function handleTaxReportingRequest(
   req: IncomingMessage, res: ServerResponse, url: URL, server: TaxReportingMockServer): Promise<boolean> {
   const { pathname } = url;
+  const marks = /^\/tax-years\/\d{4}\/earnings\/([^/]+)\/scholarships$/.exec(pathname);
+  if (req.method === 'PUT' && marks) {
+    if (marks[1] === bowlerId(SCHOLARSHIP_REFUSED)) {
+      res.writeHead(409, { 'Content-Type': 'application/problem+json' });
+      res.end(JSON.stringify({ status: 409, errors: [{ name: 'generalErrors', reason: MOCK_TAX_SCHOLARSHIP_REFUSAL }] }));
+      return true;
+    }
+    res.writeHead(204);
+    res.end();
+    return true;
+  }
   const slow = pathname === `/tax-years/${MOCK_TAX_SLOW_READINESS_YEAR}/readiness`;
   const refused = pathname === `/tax-years/${MOCK_TAX_READINESS_FAILS_YEAR}/readiness`;
   if (req.method !== 'GET' || (!slow && !refused)) return false;
