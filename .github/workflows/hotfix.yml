@@ -121,7 +121,7 @@ jobs:
       - name: Pre-pull test container images
         if: matrix.needs-integration
         run: |
-          docker pull postgres:17.6
+          docker pull postgres:17
           docker pull mcr.microsoft.com/azure-storage/azurite:latest
 
       - name: Cache NuGet packages
