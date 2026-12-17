@@ -65,7 +65,7 @@
     <!-- Humanizer is referenced only to lift the copy WireMock.Net brings up to Humanizer.Core's version. -->
     <PackageVersion Include="Humanizer" Version="3.0.10" />
     <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
-    <PackageVersion Include="MailKit" Version="5.1.0" />
+    <PackageVersion Include="MailKit" Version="5.1.1" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <!-- MessagePack stays below 4.x: StreamJsonRpc (used by Aspire.Hosting) throws MissingMethodException
          against 4.0.0, and the build does not catch it. Revisit with the .NET 11 work (#132). -->
