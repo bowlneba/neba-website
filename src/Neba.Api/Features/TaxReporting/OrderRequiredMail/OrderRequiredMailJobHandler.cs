@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using Neba.Api.Auditing;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
@@ -7,6 +9,8 @@ using Neba.Api.Identity;
 
 namespace Neba.Api.Features.TaxReporting.OrderRequiredMail;
 
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Constructor parameters are injected services.")]
 internal sealed class OrderRequiredMailJobHandler(
     AppDbContext db,
     FilingLock filingLock,

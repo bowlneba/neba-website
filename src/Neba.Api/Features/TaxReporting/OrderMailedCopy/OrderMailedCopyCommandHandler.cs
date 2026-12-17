@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Neba.Api.Auditing;
@@ -9,6 +11,8 @@ using Neba.Api.Messaging;
 
 namespace Neba.Api.Features.TaxReporting.OrderMailedCopy;
 
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Constructor parameters are injected services.")]
 internal sealed class OrderMailedCopyCommandHandler(
     AppDbContext db,
     FilingLock filingLock,
