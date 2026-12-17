@@ -22,20 +22,17 @@ internal sealed record ReturnAmounts
     {
         ArgumentNullException.ThrowIfNull(earnings);
 
-        if (!IsWholeCents(earnings.TournamentPrizeMoney)
+        return !IsWholeCents(earnings.TournamentPrizeMoney)
             || !IsWholeCents(earnings.SeriesPayouts)
             || earnings.Total <= 0
-            || earnings.Total > Max)
-        {
-            return TaxReturnErrors.AmountsInvalid;
-        }
-
-        return new ReturnAmounts
-        {
-            TournamentPrizeMoney = earnings.TournamentPrizeMoney,
-            SeriesPayouts = earnings.SeriesPayouts,
-            Total = earnings.Total,
-        };
+            || earnings.Total > Max
+                ? TaxReturnErrors.AmountsInvalid
+                : new ReturnAmounts
+                {
+                    TournamentPrizeMoney = earnings.TournamentPrizeMoney,
+                    SeriesPayouts = earnings.SeriesPayouts,
+                    Total = earnings.Total,
+                };
     }
 
     public override string ToString() => "[REDACTED]";

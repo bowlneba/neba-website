@@ -175,12 +175,7 @@ internal sealed class TaxReturn
             return TaxReturnErrors.AddressReasonTooLong;
         }
 
-        if (delivery.IncludesEmail && string.IsNullOrWhiteSpace(input.Email))
-        {
-            return TaxReturnErrors.EmailRequired;
-        }
-
-        return new TaxReturn
+        return delivery.IncludesEmail && string.IsNullOrWhiteSpace(input.Email) ? TaxReturnErrors.EmailRequired : new TaxReturn
         {
             Id = TaxReturnId.New(),
             Form = filing.Form,
@@ -536,29 +531,15 @@ internal sealed class TaxReturn
     {
         ArgumentNullException.ThrowIfNull(alert);
 
-        if (alert == TaxReturnAlert.Rejected)
+        return alert switch
         {
-            return RejectedAlertedAtUtc is not null;
-        }
-
-        if (alert == TaxReturnAlert.Stuck)
-        {
-            return StuckAlertedAtUtc is not null;
-        }
-
-        if (alert == TaxReturnAlert.UnknownStatus)
-        {
-            return UnknownStatusAlertedAtUtc is not null;
-        }
-
-        if (alert == TaxReturnAlert.Reset)
-        {
-            return ResetAlertedAtUtc is not null;
-        }
-
-        return alert == TaxReturnAlert.MailFailed
-            ? MailFailedAlertedAtUtc is not null
-            : FoundSentAlertedAtUtc is not null;
+            _ when alert == TaxReturnAlert.Rejected => RejectedAlertedAtUtc is not null,
+            _ when alert == TaxReturnAlert.Stuck => StuckAlertedAtUtc is not null,
+            _ when alert == TaxReturnAlert.UnknownStatus => UnknownStatusAlertedAtUtc is not null,
+            _ when alert == TaxReturnAlert.Reset => ResetAlertedAtUtc is not null,
+            _ when alert == TaxReturnAlert.MailFailed => MailFailedAlertedAtUtc is not null,
+            _ => FoundSentAlertedAtUtc is not null,
+        };
     }
 
     public void MarkAlerted(TaxReturnAlert alert, DateTimeOffset now)

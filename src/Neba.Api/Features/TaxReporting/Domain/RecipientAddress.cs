@@ -49,19 +49,16 @@ internal sealed record RecipientAddress
 
         var unit = string.IsNullOrWhiteSpace(address.Unit) ? null : address.Unit.Trim();
 
-        if (street.Length > MaxStreetLength || city.Length > MaxCityLength || unit?.Length > MaxUnitLength)
-        {
-            return TaxReturnErrors.AddressTooLong;
-        }
-
-        return new RecipientAddress
-        {
-            Street = street,
-            Unit = unit,
-            City = city,
-            Region = address.Region,
-            PostalCode = address.PostalCode,
-        };
+        return street.Length > MaxStreetLength || city.Length > MaxCityLength || unit?.Length > MaxUnitLength
+            ? TaxReturnErrors.AddressTooLong
+            : new RecipientAddress
+            {
+                Street = street,
+                Unit = unit,
+                City = city,
+                Region = address.Region,
+                PostalCode = address.PostalCode,
+            };
     }
 
     public override string ToString() => "[REDACTED]";

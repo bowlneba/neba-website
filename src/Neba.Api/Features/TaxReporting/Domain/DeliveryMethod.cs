@@ -23,11 +23,11 @@ internal sealed class DeliveryMethod
 
     public static DeliveryMethod For(bool hasEmail, int taxYear, DateTimeOffset now)
     {
-        if (!hasEmail)
+        return (hasEmail, TaxFilingCalendar.IsAutomaticMailDue(taxYear, now)) switch
         {
-            return PostalOnly;
-        }
-
-        return TaxFilingCalendar.IsAutomaticMailDue(taxYear, now) ? PostalAndOnline : OnlineAccess;
+            (false, _) => PostalOnly,
+            (_, true) => PostalAndOnline,
+            _ => OnlineAccess,
+        };
     }
 }

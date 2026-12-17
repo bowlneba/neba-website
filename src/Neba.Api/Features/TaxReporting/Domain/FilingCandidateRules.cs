@@ -61,7 +61,7 @@ internal static class FilingCandidateRules
 
     /// <summary>True when the bowler's latest return does not stop a new one. An Error row is discarded first.</summary>
     public static bool IsOpenToPrepare(TaxReturn? latest)
-        => latest is null || !latest.Status.IsLive || latest.Status == TaxReturnStatus.Error;
+        => latest?.Status.IsLive != true || latest.Status == TaxReturnStatus.Error;
 
     public static bool NeedsAddressReason(FilingCandidate candidate)
     {
