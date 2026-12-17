@@ -191,4 +191,22 @@ public sealed class FileTaxReturnsJobHandlerTests(AppDbContextFixture fixture)
         row.Status.ShouldBe(TaxReturnStatus.Prepared);
         file.FailureCode.ShouldBe(TaxFilingFailure.OutOfDate);
     }
+
+    [Fact(DisplayName = "A completed transmit reply that leaves a return out should fail the filing as unknown")]
+    public async Task ExecuteAsync_ShouldFailAsUnknown_WhenReplyLeavesReturnOut()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (filing, _) = await QueueAsync(ct);
+        Transmits(new(FilerCallOutcome.Completed, []));
+
+        // Act
+        await RunAsync(filing, ct);
+
+        // Assert
+        var (row, file) = await ReadAsync(ct);
+        row.Status.ShouldBe(TaxReturnStatus.Filing);
+        file.State.ShouldBe(TaxFilingState.Failed);
+        file.FailureCode.ShouldBe(TaxFilingFailure.ResultUnknown);
+    }
 }

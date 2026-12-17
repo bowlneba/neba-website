@@ -61,6 +61,9 @@ public sealed class TournamentResult
     internal void StartAsScholarshipIfMinor(DateOnly? dateOfBirth, DateOnly tournamentEndDate)
         => IsScholarship = dateOfBirth is { } born && born.AddYears(18) > tournamentEndDate;
 
+    /// <summary>Puts back the mark a removed result had. It passed the rules when it was first set.</summary>
+    internal void RestoreScholarship(bool isScholarship) => IsScholarship = isScholarship;
+
     internal static ErrorOr<TournamentResult> Create(
         BowlerId bowlerId, int place, decimal prizeMoney, int points)
     {

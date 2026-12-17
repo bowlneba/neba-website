@@ -716,11 +716,18 @@ public sealed class Tournament
             }
         }
 
-        var skippedBowlerIds = skipped
-            .Where(row => row.BowlerId is not null)
-            .Select(row => row.BowlerId!.Value)
-            .ToHashSet();
-        _results.RemoveAll(result => skippedBowlerIds.Contains(result.BowlerId));
+        foreach (var row in skipped.Where(row => row.BowlerId is not null))
+        {
+            var removed = _results.Find(result => result.BowlerId == row.BowlerId);
+            if (removed is null)
+            {
+                continue;
+            }
+
+            _skippedResults.Find(entry => entry.LegacyBowlerId == row.LegacyBowlerId)!
+                .KeepScholarship(removed.IsScholarship);
+            _results.Remove(removed);
+        }
 
         return Result.Success;
     }
@@ -741,7 +748,7 @@ public sealed class Tournament
     /// to support results trickling in before finalization the way the Software's manual entry does.
     /// </remarks>
     public ErrorOr<Success> AddResult(
-        BowlerId bowlerId, int place, decimal prizeMoney, int points, DateOnly? dateOfBirth = null)
+        BowlerId bowlerId, int place, decimal prizeMoney, int points, DateOnly? dateOfBirth = null, int? legacyBowlerId = null)
     {
         if (Status == TournamentStatus.Scheduled || Status == TournamentStatus.Cancelled)
         {
@@ -760,6 +767,14 @@ public sealed class Tournament
         }
 
         result.Value.StartAsScholarshipIfMinor(dateOfBirth, EndDate);
+
+        // A result an earlier sync skipped comes back with the mark it had.
+        var kept = _skippedResults.Find(row => row.LegacyBowlerId == legacyBowlerId)?.RemovedScholarship;
+        if (kept is { } mark)
+        {
+            result.Value.RestoreScholarship(mark);
+        }
+
         _results.Add(result.Value);
 
         return Result.Success;
@@ -770,13 +785,13 @@ public sealed class Tournament
     /// sync, where a corrected place, prize or points value in the Software must overwrite the stored result.
     /// </summary>
     public ErrorOr<Success> UpsertResult(
-        BowlerId bowlerId, int place, decimal prizeMoney, int points, DateOnly? dateOfBirth = null)
+        BowlerId bowlerId, int place, decimal prizeMoney, int points, DateOnly? dateOfBirth = null, int? legacyBowlerId = null)
     {
         var existing = _results.FirstOrDefault(result => result.BowlerId == bowlerId);
 
         if (existing is null)
         {
-            return AddResult(bowlerId, place, prizeMoney, points, dateOfBirth);
+            return AddResult(bowlerId, place, prizeMoney, points, dateOfBirth, legacyBowlerId);
         }
 
         return Status == TournamentStatus.Scheduled || Status == TournamentStatus.Cancelled

@@ -7,5 +7,5 @@
     .tf-table td.reason-cell { display: none !important; }
 
     .phone-reasons { display: grid; gap: 0.75rem; margin: 0; padding: 0.75rem 1rem; list-style: none; }
-    .phone-reasons label { display: grid; gap: 0.25rem; }
+    .phone-reasons .mgmt-small { display: grid; gap: 0.25rem; }
 }

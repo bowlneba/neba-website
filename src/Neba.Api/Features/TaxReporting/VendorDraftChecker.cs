@@ -14,13 +14,13 @@ internal sealed class VendorDraftChecker(IInformationReturnFiler filer)
         List<TaxReturn> removed = [.. rows.Where(row => row.CanDiscard && row.RecordId is null)];
         List<TaxReturn> sent = [];
         List<TaxReturn> unconfirmed = [];
+        List<TaxReturn> saidGone = [];
 
         foreach (var submission in rows.Where(row => row.CanDiscard && row.RecordId is not null)
                      .GroupBy(row => row.SubmissionId!, StringComparer.Ordinal))
         {
             var status = await filer.GetStatusAsync(submission.Key, ToVendor(submission), ct);
             List<TaxReturn> drafts = [];
-            List<TaxReturn> saidGone = [];
 
             foreach (var row in submission)
             {
@@ -36,7 +36,7 @@ internal sealed class VendorDraftChecker(IInformationReturnFiler filer)
                 }
                 else if (value.Filing == VendorFilingStatus.Deleted)
                 {
-                    // Still put through delete, which counts it gone only once the list agrees.
+                    // Counted gone only once the list agrees, below.
                     saidGone.Add(row);
                 }
                 else if (value.Filing is VendorFilingStatus.Transmitted
@@ -50,25 +50,38 @@ internal sealed class VendorDraftChecker(IInformationReturnFiler filer)
                 }
             }
 
-            // A record said to be gone goes alone: a call naming one can be refused as a whole.
-            foreach (var call in saidGone.Select(row => new List<TaxReturn> { row }).Prepend(drafts))
+            // Never call delete with no record ids: that could mean the whole submission.
+            if (drafts.Count == 0)
             {
-                // Never call delete with no record ids: that could mean the whole submission.
-                if (call.Count == 0)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                var reply = await filer.DeleteAsync(
-                    call[0].Form, call[0].TaxYear, submission.Key, ToVendor(call), ct);
+            var reply = await filer.DeleteAsync(
+                drafts[0].Form, drafts[0].TaxYear, submission.Key, ToVendor(drafts), ct);
 
-                foreach (var row in call)
-                {
-                    var done = reply.Outcome == FilerCallOutcome.Completed
-                        && reply.For(row.Id).Outcome == FilerReturnOutcome.Done;
+            foreach (var row in drafts)
+            {
+                var done = reply.Outcome == FilerCallOutcome.Completed
+                    && reply.For(row.Id).Outcome == FilerReturnOutcome.Done;
 
-                    (done ? removed : unconfirmed).Add(row);
-                }
+                (done ? removed : unconfirmed).Add(row);
+            }
+        }
+
+        // One list read covers them all: a call for each record would outlast the request.
+        if (saidGone.Count > 0)
+        {
+            var list = await filer.ListAsync(saidGone[0].Form, saidGone[0].TaxYear, ct);
+            var listed = list.Returns
+                .Where(found => found.Filing != VendorFilingStatus.Deleted)
+                .Select(found => found.RecordId)
+                .ToHashSet(StringComparer.Ordinal);
+
+            foreach (var row in saidGone)
+            {
+                var gone = list.Outcome == FilerCallOutcome.Completed && !listed.Contains(row.RecordId!);
+
+                (gone ? removed : unconfirmed).Add(row);
             }
         }
 

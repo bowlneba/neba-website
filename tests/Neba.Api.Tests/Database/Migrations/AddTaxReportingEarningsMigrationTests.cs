@@ -37,7 +37,7 @@ public sealed class AddTaxReportingEarningsMigrationTests(AppDbContextFixture fi
         await migrator.MigrateAsync(PreviousMigration, ct);
 
         // Act
-        await migrator.MigrateAsync(cancellationToken: ct);
+        await migrator.MigrateAsync("20261210001241_AddTaxReportingEarnings", ct);
 
         // Assert
         var recordedAt = await context.Database

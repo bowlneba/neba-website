@@ -189,4 +189,28 @@ public sealed class TournamentSkippedResultsTests
         // Act & Assert - a fixed-size array throws NotSupportedException here instead
         Should.NotThrow(() => mutable.Add(SkippedTournamentResultFactory.Create()));
     }
+
+    [Theory(DisplayName = "A result removed by a skip should come back with the scholarship mark it had")]
+    [InlineData(2009, false, TestDisplayName = "Minor's mark cleared by staff")]
+    [InlineData(2007, true, TestDisplayName = "Mark set by staff on a bowler 18 by the tournament")]
+    public void UpsertResult_ShouldKeepScholarshipMark_WhenResultWasRemovedBySkip(int birthYear, bool mark)
+    {
+        // Arrange
+        var bowler = BowlerId.New();
+        var born = new DateOnly(birthYear, 6, 1);
+        var tournament = TournamentFactory.Create(status: TournamentStatus.Completed);
+        tournament.UpsertResult(bowler, 1, 500m, 10, born, legacyBowlerId: 200_001);
+        tournament.SetResultScholarship(bowler, mark, born);
+        var skip = SkippedResultDefinitionFactory.Create(
+            legacyBowlerId: 200_001, bowlerId: bowler, reason: SkippedResultReason.DuplicateRows, rowCount: 2);
+        tournament.ReplaceSkippedResults([skip]);
+        tournament.ReplaceSkippedResults([skip]);
+
+        // Act - the Software row is fixed; the sync adds results before it replaces the skipped rows.
+        tournament.UpsertResult(bowler, 1, 500m, 10, born, legacyBowlerId: 200_001);
+        tournament.ReplaceSkippedResults([]);
+
+        // Assert
+        tournament.Results.ShouldHaveSingleItem().IsScholarship.ShouldBe(mark);
+    }
 }

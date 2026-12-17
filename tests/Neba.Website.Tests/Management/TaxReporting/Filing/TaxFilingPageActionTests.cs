@@ -444,4 +444,19 @@ public sealed class TaxFilingPageActionTests : IDisposable
         reopened.ShouldBeNullOrEmpty();
         _sent.ShouldHaveSingleItem().ShouldBeOfType<FileTaxReturnsRequest>().Transmission.ExpectedCount.ShouldBe(1);
     }
+
+    [Fact(DisplayName = "A required reason in the phone list should be marked required")]
+    public void PhoneReason_ShouldBeMarkedRequired()
+    {
+        // Arrange
+        _host.SetupReviews(Review(candidates: [Candidate(needsReason: true)]));
+
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        var label = cut.Find(".phone-reasons label");
+        label.TextContent.ShouldContain("(required)");
+        cut.Find("#" + label.GetAttribute("for")).TagName.ShouldBe("INPUT");
+    }
 }

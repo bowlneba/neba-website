@@ -28,7 +28,8 @@ public sealed class TaxFilingDisplayTests
     }
 
     [Theory(DisplayName = "Each filing failure should have its own wording")]
-    [InlineData(TaxFilingFailureValues.NotSent, TaxFilingKindValues.File, "Nothing was sent. Try again.", TestDisplayName = "Not sent")]
+    [InlineData(TaxFilingFailureValues.NotSent, TaxFilingKindValues.File, "Some may already have been sent.", TestDisplayName = "Not sent, File")]
+    [InlineData(TaxFilingFailureValues.NotSent, TaxFilingKindValues.Prepare, "Nothing was sent to the IRS.", TestDisplayName = "Not sent, Prepare")]
     [InlineData(TaxFilingFailureValues.NoCredit, TaxFilingKindValues.File, "Some may already have been sent.", TestDisplayName = "No credit, File")]
     [InlineData(TaxFilingFailureValues.NoCredit, TaxFilingKindValues.Prepare, "credit ran out. Add credit in TaxBandits, then try again.", TestDisplayName = "No credit, Prepare")]
     [InlineData(TaxFilingFailureValues.RateLimited, TaxFilingKindValues.File, "limiting requests", TestDisplayName = "Rate limited")]

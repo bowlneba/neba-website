@@ -151,9 +151,9 @@ Corrections are the one thing you do in TaxBandits.
 | --- | --- |
 | "… is not ready" | Open the readiness button beside **Tax year** and fix what it names. See [Earnings](1099-earnings.md). |
 | "Preparing opens January 1." | Wait until the tax year is over. |
-| "TaxBandits could not be reached. Nothing was sent." | Try again in a few minutes. |
+| "TaxBandits could not be reached." | Wait a few minutes, check the list, then try again. When filing, some returns may already have been sent: file only the drafts that are left. |
 | "TaxBandits credit ran out." | Add credit in TaxBandits, then try again. When filing, some returns may already have been sent: file only the drafts that are left. |
-| "TaxBandits did not answer." | Wait. The website checks what happened. Do not send again. |
+| "TaxBandits did not confirm every return." | Wait. The website checks what happened. Do not send again. |
 | "A draft changed after you pressed File" | Discard that draft and prepare it again. |
 | "The number of drafts has changed." | Someone else changed the list. Read it again, then file. |
 | "Another filing action is in progress." | Wait, then try again. |

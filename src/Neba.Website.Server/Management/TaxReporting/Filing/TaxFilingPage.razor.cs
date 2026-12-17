@@ -402,11 +402,20 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         if (filing is { State: TaxFilingStateValues.Completed })
         {
             var errors = filing.Returns.Count(row => TaxFilingDisplay.IsFailed(row.Status));
-            var verb = filing.Kind == TaxFilingKindValues.File ? " filed" : " prepared";
+            var isFile = filing.Kind == TaxFilingKindValues.File;
+            var verb = isFile ? "filed" : "prepared";
 
-            _summaryHasErrors = errors > 0;
-            _summary = TaxEarningsDisplay.Number(filing.ReturnCount - errors) + verb
-                + (errors > 0 ? ", " + TaxEarningsDisplay.Number(errors) + " had errors." : ".");
+            // A draft dropped before it was sent, or one not yet allowed to go, is neither done nor in error.
+            var done = filing.Returns.Count(row => isFile
+                ? row.Status is TaxReturnStatusValues.Filed or TaxReturnStatusValues.Accepted
+                : row.Status == TaxReturnStatusValues.Prepared);
+            var left = filing.ReturnCount - done - errors;
+
+            _summaryHasErrors = errors > 0 || left > 0;
+            _summary = TaxEarningsDisplay.Number(done) + " " + verb
+                + (errors > 0 ? ", " + TaxEarningsDisplay.Number(errors) + " had errors" : string.Empty)
+                + (left > 0 ? ", " + TaxEarningsDisplay.Number(left) + " not " + verb : string.Empty)
+                + ".";
         }
 
         _chosenStage = null;

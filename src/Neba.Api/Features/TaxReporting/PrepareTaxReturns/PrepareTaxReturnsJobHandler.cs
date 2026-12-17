@@ -79,6 +79,7 @@ internal sealed class PrepareTaxReturnsJobHandler(
         }
 
         TaxFilingFailure? failure = null;
+        var unconfirmed = false;
 
         foreach (var batch in rows.Where(row => ssns.ContainsKey(row.BowlerId)).Chunk(CreateReturnsRequest.MaxReturns))
         {
@@ -114,8 +115,19 @@ internal sealed class PrepareTaxReturnsJobHandler(
                 Abandon(batch.Where(row => row.Status == TaxReturnStatus.Preparing));
             }
 
+            else
+            {
+                // A row the reply left out stays Preparing for the status job.
+                unconfirmed |= batch.Any(row => row.Status == TaxReturnStatus.Preparing);
+            }
+
             // The vendor has acted: store its ids even if the server is stopping.
             await db.SaveChangesAsync(CancellationToken.None);
+        }
+
+        if (unconfirmed)
+        {
+            failure = TaxFilingFailure.ResultUnknown;
         }
 
         if (failure is null)

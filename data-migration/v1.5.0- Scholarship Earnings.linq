@@ -23,10 +23,11 @@
 // v1.5.0: marks prize money won by a bowler under 18 as scholarship (app.tournament_results.is_scholarship).
 //
 // - Tournaments from the 2019 through 2026 seasons.
-// - Under 18 on the tournament's start date. (The website's own rule, TournamentResult.AllowsScholarship, is
+// - Under 18 on the tournament's end date. (The website's own rule, TournamentResult.AllowsScholarship, is
 //   "under 18 on January 1 of the tax year". Anyone who passes this script's rule also passes that one.)
 // - Only results with prize money: the website refuses a scholarship mark on a prize of zero.
-// - Only ever sets the flag to true; never clears it. Safe to run twice.
+// - Only ever sets the flag to true; never clears it.
+// - Do not run again after staff start unticking marks: a rerun marks those prizes again.
 // - 2019-2025 results held only in historical.tournament_results cannot be marked: that table has no flag.
 // - Commit = false is a dry run: everything is listed, nothing is written.
 //   Single SaveChanges, so a commit is all-or-nothing.

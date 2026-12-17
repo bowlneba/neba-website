@@ -40,6 +40,8 @@ internal sealed class SkippedTournamentResultConfiguration
             .HasPrecision(9, 2)
             .IsRequired();
 
+        builder.Property(skipped => skipped.RemovedScholarship);
+
         builder.Property(skipped => skipped.ErrorCode)
             .HasMaxLength(SkippedTournamentResult.ErrorCodeMaxLength);
     }

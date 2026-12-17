@@ -319,7 +319,7 @@ internal sealed class SyncTournamentResultsJob(
 
             // Upsert, not add: a re-sync must overwrite a result the Software has since corrected.
             var recorded = tournament.UpsertResult(
-                bowlerId, place, row.PrizeMoney, row.Points, datesOfBirth[bowlerId]);
+                bowlerId, place, row.PrizeMoney, row.Points, datesOfBirth[bowlerId], row.BowlerId);
             if (recorded.IsError)
             {
                 logger.LogLegacyResultSyncSkipped(row.BowlerId, legacyTournamentId, recorded.FirstError.Description);

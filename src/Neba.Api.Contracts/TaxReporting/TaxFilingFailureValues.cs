@@ -3,7 +3,7 @@ namespace Neba.Api.Contracts.TaxReporting;
 /// <summary>Why a filing action failed.</summary>
 public static class TaxFilingFailureValues
 {
-    /// <summary>TaxBandits could not be reached. Nothing was sent.</summary>
+    /// <summary>TaxBandits could not be reached. Earlier calls of the same action may have gone through.</summary>
     public const string NotSent = "notSent";
 
     /// <summary>Not enough TaxBandits credit.</summary>

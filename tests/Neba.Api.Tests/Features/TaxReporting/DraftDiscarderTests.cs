@@ -24,7 +24,7 @@ public sealed class DraftDiscarderTests(AppDbContextFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         var ids = await TaxFilingSeed.DraftsAsync(fixture, await TaxFilingSeed.OneBowlerAsync(fixture, ct), ct);
         var filer = TaxFilingSeed.Filer();
-        filer.Setup(f => f.GetStatusAsync("submission-1", It.IsAny<IReadOnlyList<VendorReturn>>(), ct))
+        filer.Setup(f => f.GetStatusAsync("submission-1", It.IsAny<IReadOnlyList<VendorReturn>>(), CancellationToken.None))
             .ReturnsAsync(new FilerReply<VendorReturnStatus>(FilerCallOutcome.Completed,
                 [new(ids[0], FilerReturnOutcome.Done, new VendorReturnStatus(VendorFilingStatus.Transmitted))]));
         var scheduler = new RecordingBackgroundJobScheduler();
@@ -32,7 +32,7 @@ public sealed class DraftDiscarderTests(AppDbContextFixture fixture)
         var discarder = new DraftDiscarder(
             db, new VendorDraftChecker(filer.Object), new RecordingTaxFilingAuditLog(), scheduler, TaxFilingSeed.Clock());
 
-        // Act
+        // Act (the vendor calls run on no token, so a website that stops waiting cannot cancel them)
         var result = await discarder.DiscardAsync(
             TaxFilingSeed.Key, await db.ListDiscardableAsync(TaxFilingSeed.Key, ct), FilingActorFactory.Create(), ct);
 

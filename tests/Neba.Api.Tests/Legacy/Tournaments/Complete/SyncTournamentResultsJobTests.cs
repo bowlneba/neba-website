@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
+using Dapper;
+
 using Hangfire;
 using Hangfire.Common;
 using Hangfire.States;
@@ -496,6 +498,38 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
 
         // Assert
         (await cache.GetOrSetAsync(titles.Key, _ => Task.FromResult("fresh-value"), token: ct)).ShouldBe("fresh-value");
+    }
+
+    [Fact(DisplayName = "SyncAsync should restore a skipped bowler's scholarship mark once the Software row is fixed")]
+    public async Task SyncAsync_ShouldRestoreScholarshipMark_AfterSkip()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await CreateTournamentAsync(42, TournamentType.Singles, complete: true, ct);
+        await CreateBowlerAsync(100, ct);
+        var statsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
+        await CreateJob().SyncAsync(42, ct);
+        // No birth date, so only a kept mark can bring this back as true.
+        await _dbContext.Database.ExecuteSqlRawAsync("UPDATE app.tournament_results SET is_scholarship = true", ct);
+        _dbContext.ChangeTracker.Clear();
+
+        var secondStatsId = await InsertStatsAsync(100, 42);
+        await InsertResultsStatsAsync(secondStatsId, place: 2, payout: 300m, points: 90);
+        await CreateJob(manualInterventionNotifier: AcceptingNotifier()).SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+#pragma warning disable DAP005
+        await _legacyConnection.ExecuteAsync(
+            "DELETE FROM Stats_ResultsStats WHERE Id = @Id", new { Id = secondStatsId });
+        await _legacyConnection.ExecuteAsync("DELETE FROM Stats WHERE Id = @Id", new { Id = secondStatsId });
+#pragma warning restore DAP005
+
+        // Act
+        await CreateJob().SyncAsync(42, ct);
+        _dbContext.ChangeTracker.Clear();
+
+        // Assert
+        (await ReloadTournamentAsync(42, ct)).Results.ShouldHaveSingleItem().IsScholarship.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "SyncAsync should evict the cached reads of the next tournament, which show these winners as defenders")]

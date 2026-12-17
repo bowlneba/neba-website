@@ -56,27 +56,52 @@ public sealed class VendorDraftCheckerTests
         result.Removed.ShouldBeEmpty();
     }
 
-    [Theory(DisplayName = "A record the vendor calls deleted should be removed only when delete confirms it")]
-    [InlineData("Done", true, TestDisplayName = "Confirmed")]
-    [InlineData("Unknown", false, TestDisplayName = "Still listed")]
-    public async Task RemoveAsync_ShouldConfirmDeleted(string outcome, bool removed)
+    [Theory(DisplayName = "A record the vendor calls deleted should be removed only when the list agrees")]
+    [InlineData("Completed", false, true, TestDisplayName = "Not listed")]
+    [InlineData("Completed", true, false, TestDisplayName = "Still listed")]
+    [InlineData("Unknown", false, false, TestDisplayName = "List not read")]
+    public async Task RemoveAsync_ShouldConfirmDeleted(string outcome, bool listed, bool removed)
     {
         // Arrange
         var row = TaxReturnFactory.CreatePrepared();
         Says(row.Id, VendorFilingStatus.Deleted);
-        _filer.Setup(f => f.DeleteAsync(
-                TaxForm.Misc1099, TaxFilingFactory.ValidTaxYear, "submission-1",
-                It.Is<IReadOnlyList<VendorReturn>>(list => list.Count == 1 && list[0].RecordId == row.RecordId),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new FilerReply<FilerDone>(
-                FilerCallOutcome.Completed, [new(row.Id, Enum.Parse<FilerReturnOutcome>(outcome))]));
+        _filer.Setup(f => f.ListAsync(TaxForm.Misc1099, TaxFilingFactory.ValidTaxYear, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FilerList(
+                Enum.Parse<FilerCallOutcome>(outcome),
+                listed ? [new FoundReturn("submission-1", row.RecordId!, null, VendorFilingStatus.Draft)] : []));
 
-        // Act
+        // Act (DeleteAsync has no setup, so a delete throws)
         var result = await new VendorDraftChecker(_filer.Object).RemoveAsync([row], TestContext.Current.CancellationToken);
 
         // Assert
         result.Removed.Count.ShouldBe(removed ? 1 : 0);
         result.Unconfirmed.Count.ShouldBe(removed ? 0 : 1);
+    }
+
+    [Fact(DisplayName = "Many records the vendor calls deleted should be confirmed with one list read")]
+    public async Task RemoveAsync_ShouldReadListOnce()
+    {
+        // Arrange
+        var prepare = TaxFilingFactory.Create(returnCount: 2);
+        var first = TaxReturnFactory.CreatePrepared(prepare);
+        var second = TaxReturnFactory.CreatePrepared(prepare);
+        _filer.Setup(f => f.GetStatusAsync("submission-1", It.IsAny<IReadOnlyList<VendorReturn>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FilerReply<VendorReturnStatus>(FilerCallOutcome.Completed,
+            [
+                new(first.Id, FilerReturnOutcome.Done, new VendorReturnStatus(VendorFilingStatus.Deleted)),
+                new(second.Id, FilerReturnOutcome.Done, new VendorReturnStatus(VendorFilingStatus.Deleted)),
+            ]));
+        _filer.Setup(f => f.ListAsync(TaxForm.Misc1099, TaxFilingFactory.ValidTaxYear, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FilerList(FilerCallOutcome.Completed, []));
+
+        // Act
+        var result = await new VendorDraftChecker(_filer.Object)
+            .RemoveAsync([first, second], TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Removed.Count.ShouldBe(2);
+        _filer.Verify(
+            f => f.ListAsync(It.IsAny<TaxForm>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact(DisplayName = "RemoveAsync should ignore a sent row and call nothing")]

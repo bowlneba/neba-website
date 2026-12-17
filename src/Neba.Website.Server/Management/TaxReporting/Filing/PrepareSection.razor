@@ -94,12 +94,12 @@
                 @foreach (var row in Candidates.Where(row => row.NeedsReason))
                 {
                     <li @key="row.BowlerId">
-                        <label class="mgmt-small">
-                            @ReasonLabel(row)
-                            <input type="text" class="neba-input" maxlength="500" aria-invalid="@(Invalid(row))"
+                        <div class="mgmt-small">
+                            <FormLabel TValue="string" TargetId="@("reason-" + row.BowlerId)" Required="true">@ReasonLabel(row)</FormLabel>
+                            <input id="@("reason-" + row.BowlerId)" type="text" class="neba-input" maxlength="500" aria-invalid="@(Invalid(row))"
                                    @bind:get="Reason(row.BowlerId)" @bind:set="value => SetAsync(row.BowlerId, value)"
                                    @bind:event="oninput" />
-                        </label>
+                        </div>
                         @if (ReasonErrors.Contains(row.BowlerId))
                         {
                             <span class="tf-sub tf-sub-bad" role="alert">Enter a reason.</span>

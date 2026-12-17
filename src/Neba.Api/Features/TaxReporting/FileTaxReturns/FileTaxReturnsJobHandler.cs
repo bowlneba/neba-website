@@ -80,6 +80,7 @@ internal sealed class FileTaxReturnsJobHandler(
         }
 
         TaxFilingFailure? failure = null;
+        var unconfirmed = false;
 
         foreach (var submission in rows.GroupBy(row => row.SubmissionId!, StringComparer.Ordinal))
         {
@@ -103,6 +104,8 @@ internal sealed class FileTaxReturnsJobHandler(
             {
                 case FilerCallOutcome.Completed:
                     Apply(batch, reply);
+                    // A row the reply left out stays Filing, so the filing cannot be called done.
+                    unconfirmed |= batch.Exists(row => row.Status == TaxReturnStatus.Filing);
                     break;
                 case FilerCallOutcome.Unknown:
                     // Rows stay Filing. Only a status check moves them.
@@ -139,6 +142,12 @@ internal sealed class FileTaxReturnsJobHandler(
             {
                 break;
             }
+        }
+
+        // Outranks a later failure, whose text could say that nothing was sent.
+        if (unconfirmed)
+        {
+            failure = TaxFilingFailure.ResultUnknown;
         }
 
         if (failure is null)

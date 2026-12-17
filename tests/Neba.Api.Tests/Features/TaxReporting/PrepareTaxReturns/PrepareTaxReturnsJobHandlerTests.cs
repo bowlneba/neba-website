@@ -207,4 +207,22 @@ public sealed class PrepareTaxReturnsJobHandlerTests(AppDbContextFixture fixture
         _scheduler.Scheduled.ShouldHaveSingleItem().Delay.ShouldBe(TimeSpan.FromMinutes(1));
         (await TaxFilingSeed.FilingsAsync(fixture, ct)).ShouldHaveSingleItem().State.ShouldBe(TaxFilingState.Queued);
     }
+
+    [Fact(DisplayName = "A completed create reply that leaves a return out should fail the filing as unknown")]
+    public async Task ExecuteAsync_ShouldFailAsUnknown_WhenReplyLeavesReturnOut()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (filing, _) = await QueueAsync(ct);
+        _filer.Setup(f => f.CreateAsync(It.IsAny<CreateReturnsRequest>(), ct))
+            .ReturnsAsync(new FilerReply<CreatedReturn>(FilerCallOutcome.Completed, []));
+
+        // Act
+        await RunAsync(filing.Id, ct);
+
+        // Assert
+        (await TaxFilingSeed.ReturnsAsync(fixture, ct)).ShouldHaveSingleItem().Status.ShouldBe(TaxReturnStatus.Preparing);
+        (await TaxFilingSeed.FilingsAsync(fixture, ct)).ShouldHaveSingleItem()
+            .FailureCode.ShouldBe(TaxFilingFailure.ResultUnknown);
+    }
 }

@@ -111,13 +111,16 @@ internal static class TaxFilingDisplay
 
         return code switch
         {
-            TaxFilingFailureValues.NotSent => "TaxBandits could not be reached. Nothing was sent. Try again.",
+            // Returns go in several calls, so some may have gone before the one that failed.
+            TaxFilingFailureValues.NotSent => "TaxBandits could not be reached. "
+                + (isFile ? "Some may already have been sent." : "Nothing was sent to the IRS.")
+                + " Check the list, then try again.",
             TaxFilingFailureValues.NoCredit => isFile
                 ? "TaxBandits credit ran out. Some may already have been sent. Add credit in TaxBandits, then file the drafts that are left."
                 : "TaxBandits credit ran out. Add credit in TaxBandits, then try again.",
             TaxFilingFailureValues.RateLimited => "TaxBandits was limiting requests. Wait a few minutes, then try again.",
             TaxFilingFailureValues.Refused => "TaxBandits refused the request. Try again. If it keeps happening, email website@bowlneba.com.",
-            TaxFilingFailureValues.ResultUnknown => "TaxBandits did not answer. The website is checking what "
+            TaxFilingFailureValues.ResultUnknown => "TaxBandits did not confirm every return. The website is checking what "
                 + (isFile ? "was sent. Do not send again; " : "was created. ") + "you do not need to do anything.",
             TaxFilingFailureValues.TimedOut => "The action did not finish in time. Check the list before you try again.",
             TaxFilingFailureValues.NotAuthorized => "The action had no two-factor proof, so nothing was done. Try again.",
