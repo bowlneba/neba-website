@@ -25,11 +25,11 @@ internal sealed class PrepareTaxReturnsSummary
             Form = "1099-misc",
             Preparation = new PrepareTaxReturnsInput { OverrideReasons = [] },
         };
-        Response(202, "Queued.");
+        Response<PrepareTaxReturnsResponse>(202, "Queued.");
         Response(400, "The request is not well formed.");
         Response(401, "No valid bearer token provided.");
         Response(403, "Missing Tax.File, or no recent two-factor code.");
-        Response(409, "Too early, not ready, nothing to prepare, running, busy, or not configured.");
-        Response(422, "A reason is missing or unwanted, or names an unknown bowler.");
+        Response(409, "Too early, not ready, nothing to prepare, running, busy, not configured, a reason missing or unwanted, or an unknown bowler.");
+        Response(422, "A stored name, address, email or amount cannot go on a return.");
     }
 }

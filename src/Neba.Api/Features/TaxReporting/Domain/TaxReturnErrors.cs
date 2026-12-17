@@ -26,10 +26,10 @@ internal static class TaxReturnErrors
 
     public static readonly Error FilingMismatch = Conflict("FilingMismatch", "This action does not apply to this return.");
 
-    public static readonly Error AddressReasonRequired = Validation(
+    public static readonly Error AddressReasonRequired = Conflict(
         "AddressReasonRequired", "A reason is required for an address that is not verified.");
 
-    public static readonly Error AddressReasonNotWanted = Validation(
+    public static readonly Error AddressReasonNotWanted = Conflict(
         "AddressReasonNotWanted", "This address is verified and takes no reason.");
 
     public static readonly Error AddressReasonTooLong = Validation("AddressReasonTooLong", "The reason is too long.");

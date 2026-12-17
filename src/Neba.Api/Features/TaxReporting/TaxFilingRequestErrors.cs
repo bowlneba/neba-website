@@ -26,7 +26,7 @@ internal static class TaxFilingRequestErrors
     public static readonly Error MailNotSent = Conflict("MailNotSent", "The order was not placed. Try again.");
 
     public static Error UnknownBowler(BowlerId bowlerId)
-        => Error.Validation(
+        => Error.Conflict(
             Prefix + "UnknownBowler",
             "A reason names a bowler who is not being prepared.",
             new Dictionary<string, object> { ["BowlerId"] = bowlerId.ToString() });

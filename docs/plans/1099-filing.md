@@ -427,7 +427,7 @@ Rejected and Discarded are final. `TaxFiling` goes Queued, Running, then Complet
 | --- | --- | --- | --- | --- |
 | `GetFilingReview` | `GET {f}/returns` | ViewReadiness | 200: deadlines, ready, candidates, blocked, left out, returns, latest filing | 400 |
 | `GetTaxReturnCounts` | `GET {f}/returns/counts` | ViewReadiness | 200: rejected, error, changed | 400 |
-| `PrepareTaxReturns` | `POST {f}/returns` | Mfa File | 202 filing id, count | 422 reason missing or unwanted, unknown bowler; 409 too early, not ready, nothing to prepare, running, busy, not configured |
+| `PrepareTaxReturns` | `POST {f}/returns` | Mfa File | 202 filing id, count | 409 too early, not ready, nothing to prepare, running, busy, not configured, reason missing or unwanted, unknown bowler; 422 a stored value cannot go on a return |
 | `FileTaxReturns` | `POST {f}/transmissions` | Mfa File | 202 filing id | 409 no drafts, out of date, not ready, count differs, busy |
 | `DiscardTaxReturnDrafts` | `DELETE {f}/drafts` | Mfa File | 204 | 409 busy, not confirmed, already sent |
 | `DiscardTaxReturn` | `DELETE tax-returns/{id}` | Mfa File | 204, also when gone | 409 not a draft, not confirmed |
