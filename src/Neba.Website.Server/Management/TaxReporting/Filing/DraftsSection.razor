@@ -47,7 +47,7 @@
                             <td class="tf-acts">
                                 @if (row.CanDiscard)
                                 {
-                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@IsRunning"
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@(IsRunning || IsBusy)"
                                             aria-label="@("Discard the draft for " + row.BowlerName)" @onclick="() => OnDiscard.InvokeAsync(row)">Discard</button>
                                 }
                             </td>
@@ -61,10 +61,10 @@
     @if (CanAct)
     {
         <div class="tf-foot">
-            <button type="button" class="neba-btn neba-btn-secondary" disabled="@(IsRunning || !Rows.Any(row => row.CanDiscard))"
+            <button type="button" class="neba-btn neba-btn-secondary" disabled="@(IsRunning || IsBusy || !Rows.Any(row => row.CanDiscard))"
                     @onclick="OnDiscardAll">Discard all drafts</button>
             <span class="tf-foot-end">
-                <BlockableButton BlockedReason="@FileBlockedReason" OnClick="OnFile">
+                <BlockableButton BlockedReason="@FileBlockedReason" IsBusy="@IsBusy" OnClick="OnFile">
                     @("File " + TaxFilingDisplay.Returns(FileCount))
                 </BlockableButton>
             </span>
@@ -77,6 +77,9 @@
     [Parameter, EditorRequired] public IReadOnlyCollection<FilingReturnResponse> Rows { get; set; } = [];
     [Parameter, EditorRequired] public bool CanAct { get; set; }
     [Parameter, EditorRequired] public bool IsRunning { get; set; }
+
+    /// <summary>An action started here has not answered yet.</summary>
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
     [Parameter, EditorRequired] public string? FileBlockedReason { get; set; }
 
     /// <summary>Drafts File would send; rows still being prepared are not counted.</summary>

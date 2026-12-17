@@ -62,6 +62,10 @@
             {
                 <p class="mgmt-note mgmt-note-bad" role="alert">@failure</p>
             }
+            if (_isBusy)
+            {
+                <p class="mgmt-note" role="status">Working. Please wait.</p>
+            }
             if (_summary is not null)
             {
                 <p class="mgmt-note @(_summaryHasErrors ? "mgmt-note-warn" : null)" role="status">@_summary</p>
@@ -127,7 +131,7 @@
                             }
                             else
                             {
-                                <DraftsSection Year="@year" Rows="@_drafts" CanAct="@_canFile" IsRunning="@IsRunning"
+                                <DraftsSection Year="@year" Rows="@_drafts" CanAct="@_canFile" IsRunning="@IsRunning" IsBusy="@_isBusy"
                                                FileBlockedReason="@FileBlockedReason" FileCount="@PreparedCount"
                                                OnDiscard="AskDiscard" OnDiscardAll="AskDiscardAll"
                                                OnFile="@(() => _isFileConfirmOpen = true)" />
@@ -141,7 +145,7 @@
                             }
                             else
                             {
-                                <FiledReturnsTable Year="@year" Rows="@_sent" CanAct="@_canFile" IsRunning="@IsRunning"
+                                <FiledReturnsTable Year="@year" Rows="@_sent" CanAct="@_canFile" IsRunning="@IsRunning" IsBusy="@_isBusy"
                                                    OnMail="AskMail" OnCorrected="AskCorrected" OnDiscard="AskDiscard" />
                             }
                             break;

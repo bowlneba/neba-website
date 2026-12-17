@@ -307,6 +307,26 @@ public sealed class TaxFilingPageActionTests : IDisposable
         _host.ReviewYears.Count.ShouldBe(2);
     }
 
+    [Fact(DisplayName = "While an action runs, the other actions should be disabled and the page say so")]
+    public async Task Actions_ShouldBeDisabled_WhileOneRuns()
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        var answer = new TaskCompletionSource<IApiResponse>();
+        _host.Api.Setup(x => x.OrderMailedCopyAsync(FiledId, It.IsAny<CancellationToken>())).Returns(answer.Task);
+        var cut = _host.Render();
+
+        // Act
+        var sending = await StartAsync(cut, "mail");
+
+        // Assert
+        cut.Find("button[aria-label='Mail a copy to Fay, Finn']").HasAttribute("disabled").ShouldBeTrue();
+        cut.Find("button[aria-label='Marked corrected: Gale, Gus']").HasAttribute("disabled").ShouldBeTrue();
+        cut.Markup.ShouldContain("Working. Please wait.");
+        answer.SetResult(_host.Responses.Accepted());
+        await sending;
+    }
+
     [Theory(DisplayName = "Another refusal should say whether it may have gone through")]
     [InlineData(HttpStatusCode.NotFound, "That return is no longer there.", TestDisplayName = "Not found")]
     [InlineData(HttpStatusCode.InternalServerError, "It may or may not have gone through.", TestDisplayName = "Server error")]

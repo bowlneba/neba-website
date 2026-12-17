@@ -20,7 +20,9 @@
                         <th scope="col" class="tf-num">Total</th>
                         <th scope="col">SSN</th>
                         <th scope="col">Address</th>
-                        <th scope="col" class="reason-cell">Reason</th>
+                        <th scope="col" class="reason-cell">
+                            Reason@(CanAct && Candidates.Any(row => row.NeedsReason) ? " (required where asked)" : null)
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
