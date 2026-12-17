@@ -17,6 +17,7 @@ namespace Neba.Api.Features.TaxReporting.MarkTaxReturnCorrected;
 internal sealed class MarkTaxReturnCorrectedCommandHandler(
     AppDbContext db,
     FilingLock filingLock,
+    FilingActorReader actors,
     IEnumerable<ITaxFormAmountSource> sources,
     ITaxFilingAuditLog audit,
     TimeProvider clock)
@@ -24,6 +25,12 @@ internal sealed class MarkTaxReturnCorrectedCommandHandler(
 {
     public async Task<ErrorOr<Updated>> HandleAsync(MarkTaxReturnCorrectedCommand command, CancellationToken cancellationToken)
     {
+        var actor = await actors.ReadAsync(command.Caller, cancellationToken);
+        if (actor.IsError)
+        {
+            return actor.Errors;
+        }
+
         var found = await db.FindTaxReturnAsync(command.Id, cancellationToken);
 
         if (found is null)
@@ -49,7 +56,7 @@ internal sealed class MarkTaxReturnCorrectedCommandHandler(
 
         var totals = await sources.ReadTotalsAsync(row.TaxYear, [row.BowlerId], cancellationToken);
         var wasFlagged = row.NeedsCorrection;
-        var marked = row.MarkCorrected(totals[row.BowlerId].Total, command.ActorId, clock.GetUtcNow());
+        var marked = row.MarkCorrected(totals[row.BowlerId].Total, actor.Value.Id, clock.GetUtcNow());
 
         if (marked.IsError)
         {

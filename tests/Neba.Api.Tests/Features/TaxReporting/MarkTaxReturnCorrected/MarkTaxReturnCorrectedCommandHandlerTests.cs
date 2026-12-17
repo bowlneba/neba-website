@@ -1,9 +1,12 @@
+using Neba.Api.Contracts.Security;
 using Neba.Api.Database;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.MarkTaxReturnCorrected;
+using Neba.Api.Tests.Security.TwoFactor;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Security;
 using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.Features.TaxReporting.MarkTaxReturnCorrected;
@@ -19,8 +22,18 @@ public sealed class MarkTaxReturnCorrectedCommandHandlerTests(AppDbContextFixtur
 
     public async ValueTask DisposeAsync() => await fixture.ResetAsync();
 
+    private static readonly Ulid StaffId = Ulid.NewUlid();
+
     private MarkTaxReturnCorrectedCommandHandler Handler(AppDbContext db)
-        => new(db, TaxFilingSeed.Lock(), TaxFilingSeed.Sources(db), _audit, TaxFilingSeed.Clock());
+        => new(
+            db, TaxFilingSeed.Lock(),
+            new FilingActorReader(new StubStoredSessionReader
+            {
+                Record = StoredRefreshTokenFactory.Create(
+                    authenticationMethods: AuthenticationMethods.TwoFactor,
+                    twoFactorCodeAcceptedAt: TaxFilingSeed.Now)
+            }),
+            TaxFilingSeed.Sources(db), _audit, TaxFilingSeed.Clock());
 
     private async Task<TaxReturnId> SeedAsync(CancellationToken ct, Action<TaxReturn>? change = null, bool sent = true)
     {
@@ -40,7 +53,7 @@ public sealed class MarkTaxReturnCorrectedCommandHandlerTests(AppDbContextFixtur
     {
         await using var db = fixture.CreateDbContext();
 
-        return await Handler(db).HandleAsync(new MarkTaxReturnCorrectedCommand(id, "staff"), ct);
+        return await Handler(db).HandleAsync(new MarkTaxReturnCorrectedCommand(id, new FilingCaller(StaffId, "staff@example.com")), ct);
     }
 
     private static void Flag(TaxReturn row) => row.CheckEarnings(row.Amounts.Total + 1m, TaxFilingSeed.Now);
@@ -60,6 +73,7 @@ public sealed class MarkTaxReturnCorrectedCommandHandlerTests(AppDbContextFixtur
         var saved = (await TaxFilingSeed.ReturnsAsync(fixture, ct)).Single();
         saved.NeedsCorrection.ShouldBeFalse();
         saved.CorrectedTotal.ShouldBe(2_500m);
+        saved.CorrectedBy.ShouldBe(StaffId.ToString());
         _audit.Corrected.ShouldBe([id]);
     }
 

@@ -14,4 +14,4 @@ using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
 
 namespace Neba.Api.Features.TaxReporting.MarkTaxReturnCorrected;
 
-internal sealed record MarkTaxReturnCorrectedCommand(TaxReturnId Id, string ActorId) : ICommand<Updated>;
+internal sealed record MarkTaxReturnCorrectedCommand(TaxReturnId Id, FilingCaller Caller) : ICommand<Updated>;

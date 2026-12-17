@@ -48,7 +48,7 @@ internal sealed class MarkTaxReturnCorrectedEndpoint(Messaging.ICommandHandler<M
     public override async Task HandleAsync(MarkTaxReturnCorrectedRequest req, CancellationToken ct)
     {
         var result = await commandHandler.HandleAsync(new MarkTaxReturnCorrectedCommand(
-            new TaxReturnId(req.Id), User.CallerUserId?.ToString() ?? User.CallerDisplayName), ct);
+            new TaxReturnId(req.Id), new FilingCaller(User.CallerUserId, User.CallerDisplayName)), ct);
 
         if (result.IsError)
         {
