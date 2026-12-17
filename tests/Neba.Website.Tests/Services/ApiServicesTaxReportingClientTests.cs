@@ -93,6 +93,9 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
                 Year, TaxFormValues.Misc1099,
                 new() { Year = Year, Form = TaxFormValues.Misc1099, Transmission = new() { ExpectedCount = 1 } }, ct),
             "OrderMailedCopy" => await Api.OrderMailedCopyAsync(BowlerId, ct),
+            "SetScholarships" => await Api.SetScholarshipsAsync(
+                Year, BowlerId,
+                new() { Year = Year, BowlerId = BowlerId, Scholarships = new() { Marks = [] } }, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(call), call, "Unknown call.")
         };
     }
@@ -126,6 +129,7 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
     [InlineData("PrepareTaxReturns", TestDisplayName = "Prepare returns")]
     [InlineData("FileTaxReturns", TestDisplayName = "File returns")]
     [InlineData("OrderMailedCopy", TestDisplayName = "Mail a copy")]
+    [InlineData("SetScholarships", TestDisplayName = "Scholarships")]
     public async Task UnsafeCall_ShouldBeSentOnce(string call)
     {
         // Arrange
@@ -146,6 +150,7 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
     [InlineData("GetYearlyEarningsCounts", "/tax-years/2026/earnings/counts", TestDisplayName = "Counts")]
     [InlineData("GetBowlerYearlyEarnings", "/tax-years/2026/earnings/" + BowlerId, TestDisplayName = "A bowler's earnings")]
     [InlineData("GetTaxYearReadiness", "/tax-years/2026/readiness", TestDisplayName = "Readiness")]
+    [InlineData("SetScholarships", "/tax-years/2026/earnings/" + BowlerId + "/scholarships", TestDisplayName = "Scholarships")]
     public async Task Call_ShouldReachItsAddress(string call, string expected)
     {
         // Arrange

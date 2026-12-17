@@ -1067,7 +1067,8 @@
   ],
   SeasonAtAGlance: {
     TotalEntries: 373,
-    TotalPrizeMoney: 27629.352901889638882693134291
+    TotalPrizeMoney: 27629.352901889638882693134291,
+    ScholarshipPrizeMoney: 750.0
   },
   SeasonsBests: {
     HighGame: 287,

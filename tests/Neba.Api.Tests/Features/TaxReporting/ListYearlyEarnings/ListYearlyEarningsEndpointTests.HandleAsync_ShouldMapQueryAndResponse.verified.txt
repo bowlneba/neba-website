@@ -10,7 +10,7 @@
       HasSsnOnFile: true,
       TinStatus: unverified,
       DiffersFromSoftware: false,
-      IsEighteenOrUnder: false
+      IsEighteenOrUnder: true
     },
     {
       BowlerId: 01H7RPRTEC8E977B5AX9Q5S9KK,

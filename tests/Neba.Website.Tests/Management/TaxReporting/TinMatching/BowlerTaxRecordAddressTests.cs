@@ -1,3 +1,5 @@
+using System.Net;
+
 using Bunit;
 
 using Neba.Api.Contracts.AddressLookups.LookUpAddress;
@@ -95,5 +97,112 @@ public sealed class BowlerTaxRecordAddressTests : IDisposable
 
         // Assert
         cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeTrue();
+    }
+
+    private static BowlerAddressResponse SendFailed()
+        => Unverified() with { SoftwareSendStatus = "Failed", CanRetrySend = true, IsInSoftware = true };
+
+    private void SetupLookUpAndSave(HttpStatusCode status)
+    {
+        var lookup = _host.Responses.Ok(LookUpAddressResponseFactory.Create());
+        _host.Lookups.Setup(x => x.LookUpAddressAsync(It.IsAny<LookUpAddressRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(lookup);
+        _host.Bowlers.Setup(x => x.SaveBowlerAddressAsync(BowlerId, It.IsAny<SaveBowlerAddressRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(async () => await _host.Responses.ProblemWriteAsync(status, "The address was refused."));
+    }
+
+    [Theory(DisplayName = "A refused save should say what happened")]
+    [InlineData(HttpStatusCode.Conflict, "Someone else changed this bowler first.", TestDisplayName = "Conflict")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, "The address was refused.", TestDisplayName = "Validation")]
+    [InlineData(HttpStatusCode.InternalServerError, "The save may or may not have gone through.", TestDisplayName = "Unknown")]
+    public async Task Save_ShouldExplainRefusal(HttpStatusCode status, string expected)
+    {
+        // Arrange
+        _host.SetupProfiles(Profile(TinStatusValues.Verified));
+        SetupAddresses(Unverified());
+        SetupLookUpAndSave(status);
+        var cut = _host.Render();
+        await cut.WaitForAssertionAsync(() => Button(cut, "Look up"));
+        await LookUpAsync(cut);
+        await cut.WaitForAssertionAsync(() => Button(cut, "Save"));
+        await PickMatchAsync(cut);
+
+        // Act
+        await ClickAsync(cut, "Save");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find("section[aria-label=Address]").TextContent.ShouldContain(expected));
+    }
+
+    [Theory(DisplayName = "An address that cannot be loaded should offer to try again, and a missing one show nothing")]
+    [InlineData(HttpStatusCode.InternalServerError, 1, TestDisplayName = "Failed")]
+    [InlineData(HttpStatusCode.NotFound, 0, TestDisplayName = "Not found")]
+    public async Task Load_ShouldHandleFailure(HttpStatusCode status, int alerts)
+    {
+        // Arrange
+        _host.SetupProfiles(Profile(TinStatusValues.Verified));
+        var failed = _host.Responses.Failed<BowlerAddressResponse>(status);
+        _host.Bowlers.Setup(x => x.GetBowlerAddressAsync(BowlerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(failed);
+
+        // Act
+        var cut = _host.Render();
+        await cut.WaitForAssertionAsync(() => _host.Bowlers.Verify(
+            x => x.GetBowlerAddressAsync(BowlerId, It.IsAny<CancellationToken>()), Times.Once));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".mgmt-note-bad[role=alert]")
+            .Count(note => note.TextContent.Contains("The address could not be loaded.", StringComparison.Ordinal))
+            .ShouldBe(alerts));
+        cut.FindAll("section[aria-label=Address]").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Trying a send again should say when it was queued or why it was not")]
+    [InlineData(HttpStatusCode.NoContent, null, TestDisplayName = "Queued")]
+    [InlineData(HttpStatusCode.Conflict, "Already queued.", TestDisplayName = "Conflict")]
+    [InlineData(HttpStatusCode.InternalServerError, "may or may not have been queued", TestDisplayName = "Unknown")]
+    public async Task Resend_ShouldReport(HttpStatusCode status, string? expected)
+    {
+        // Arrange
+        _host.SetupProfiles(Profile(TinStatusValues.Verified));
+        SetupAddresses(SendFailed(), Verified());
+        _host.Bowlers.Setup(x => x.ResendBowlerAddressAsync(BowlerId, It.IsAny<CancellationToken>()))
+            .Returns(async () => status == HttpStatusCode.NoContent
+                ? _host.Responses.Accepted()
+                : await _host.Responses.ProblemWriteAsync(status, "Already queued."));
+        var cut = _host.Render();
+        await cut.WaitForAssertionAsync(() => Button(cut, "Try again"));
+
+        // Act
+        await ClickAsync(cut, "Try again");
+
+        // Assert
+        if (expected is null)
+        {
+            await cut.WaitForAssertionAsync(() => _host.Toasts.Current.ShouldNotBeNull().Title.ShouldBe("Send queued"));
+        }
+        else
+        {
+            await cut.WaitForAssertionAsync(() => cut.Find("section[aria-label=Address]").TextContent.ShouldContain(expected));
+        }
+    }
+
+    [Fact(DisplayName = "The box should be headed Address and offer no Skip")]
+    public async Task Panel_ShouldShowHeadingAndNoSkip()
+    {
+        // Arrange
+        _host.SetupProfiles(Profile(TinStatusValues.Verified));
+        SetupAddresses(Unverified());
+        SetupLookUpAndSave(HttpStatusCode.Conflict);
+        var cut = _host.Render();
+        await cut.WaitForAssertionAsync(() => Button(cut, "Look up"));
+
+        // Act
+        await LookUpAsync(cut);
+        await cut.WaitForAssertionAsync(() => Button(cut, "Save"));
+
+        // Assert
+        cut.Find("section[aria-label=Address] h2").TextContent.ShouldBe("Address");
+        cut.FindAll("button").ShouldNotContain(button => button.TextContent.Trim() == "Skip");
     }
 }

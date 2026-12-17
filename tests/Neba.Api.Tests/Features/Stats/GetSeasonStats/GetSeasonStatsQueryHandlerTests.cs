@@ -442,4 +442,47 @@ statsEligible: true, seasonId: season.Id);
             """,
             ct);
     }
+
+    [Fact(DisplayName = "Scholarship prize money should sum marked results of completed and truncated tournaments")]
+    public async Task HandleAsync_ShouldSumScholarshipPrizeMoney()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = BowlerFactory.Bogus(2, 3111).ToList();
+        var season = SeasonFactory.Create(
+            startDate: new DateOnly(2025, 1, 1),
+            endDate: new DateOnly(2025, 12, 31));
+        var youth = new DateOnly(2010, 3, 1);
+
+        Tournament With(TournamentStatus status)
+        {
+            var tournament = TournamentFactory.Create(
+                startDate: new DateOnly(2025, 6, 6),
+                endDate: new DateOnly(2025, 6, 7),
+                seasonId: season.Id,
+                status: status,
+                results:
+                [
+                    TournamentResultFactory.Create(bowlerId: bowlers[0].Id, prizeMoney: 300m),
+                    TournamentResultFactory.Create(bowlerId: bowlers[1].Id, prizeMoney: 1_000m),
+                ]);
+            tournament.SetResultScholarship(bowlers[0].Id, isScholarship: true, youth).IsError.ShouldBeFalse();
+
+            return tournament;
+        }
+
+        await _dbContext.Bowlers.AddRangeAsync(bowlers, ct);
+        await _dbContext.Seasons.AddAsync(season, ct);
+        await _dbContext.BowlerSeasonStats.AddAsync(
+            BowlerSeasonStatsFactory.Create(seasonId: season.Id, bowlerId: bowlers[0].Id), ct);
+        await _dbContext.Tournaments.AddRangeAsync(
+            [With(TournamentStatus.Completed), With(TournamentStatus.Truncated)], ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Act
+        var result = await CreateHandler().HandleAsync(new GetSeasonStatsQuery { SeasonYear = 2025 }, ct);
+
+        // Assert
+        result.Value.ScholarshipPrizeMoney.ShouldBe(600m);
+    }
 }

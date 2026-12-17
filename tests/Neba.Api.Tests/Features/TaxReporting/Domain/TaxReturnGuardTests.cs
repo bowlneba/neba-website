@@ -25,8 +25,8 @@ public sealed class TaxReturnGuardTests
         var marked = row.MarkFiling(file.Id, At);
 
         // Assert
-        stamped.IsError.ShouldBeTrue();
-        marked.IsError.ShouldBeTrue();
+        stamped.FirstError.ShouldBe(TaxReturnErrors.InvalidTransition(TaxReturnStatus.Filed));
+        marked.FirstError.ShouldBe(TaxReturnErrors.InvalidTransition(TaxReturnStatus.Filed));
         row.Status.ShouldBe(TaxReturnStatus.Filed);
         row.FiledFilingId.ShouldBe(file.Id);
     }
@@ -165,7 +165,7 @@ public sealed class TaxReturnGuardTests
         var result = row.ReturnToPrepared(At.AddDays(30));
 
         // Assert
-        result.IsError.ShouldBeTrue();
+        result.FirstError.ShouldBe(TaxReturnErrors.InvalidTransition(row.Status));
     }
 
     [Fact(DisplayName = "A second reset should owe a new alert")]
