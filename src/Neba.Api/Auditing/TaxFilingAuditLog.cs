@@ -76,19 +76,13 @@ internal sealed class TaxFilingAuditLog(IAuditScopeFactory auditScopeFactory, Ti
             cancellationToken);
 
     private static string EventTypeOf(TaxFilingKind kind)
-    {
-        if (kind == TaxFilingKind.Prepare)
+        => kind switch
         {
-            return "Tax:Prepare";
-        }
-
-        if (kind == TaxFilingKind.File)
-        {
-            return "Tax:File";
-        }
-
-        return kind == TaxFilingKind.Discard ? "Tax:Discard" : "Tax:Mail";
-    }
+            _ when kind == TaxFilingKind.Prepare => "Tax:Prepare",
+            _ when kind == TaxFilingKind.File => "Tax:File",
+            _ when kind == TaxFilingKind.Discard => "Tax:Discard",
+            _ => "Tax:Mail",
+        };
 
     private async Task WriteAsync(string eventType, object fields, CancellationToken ct)
     {
