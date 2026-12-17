@@ -39,6 +39,6 @@ internal sealed class DiscardTaxReturnDraftsCommandHandler(
 
         return rows.Count == 0
             ? Result.Deleted
-            : await discarder.DiscardAsync(key, rows, actor.Value, cancellationToken);
+            : await discarder.DiscardAsync(key, rows, actor.Value);
     }
 }

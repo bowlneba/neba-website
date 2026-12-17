@@ -34,7 +34,7 @@ public sealed class DraftDiscarderTests(AppDbContextFixture fixture)
 
         // Act (the vendor calls run on no token, so a website that stops waiting cannot cancel them)
         var result = await discarder.DiscardAsync(
-            TaxFilingSeed.Key, await db.ListDiscardableAsync(TaxFilingSeed.Key, ct), FilingActorFactory.Create(), ct);
+            TaxFilingSeed.Key, await db.ListDiscardableAsync(TaxFilingSeed.Key, ct), FilingActorFactory.Create());
 
         // Assert
         result.FirstError.ShouldBe(TaxFilingRequestErrors.AlreadySent);

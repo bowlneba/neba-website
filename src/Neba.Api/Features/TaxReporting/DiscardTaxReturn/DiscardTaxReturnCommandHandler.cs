@@ -45,13 +45,13 @@ internal sealed class DiscardTaxReturnCommandHandler(
             return Result.Deleted;
         }
 
-        if (await db.FindUnfinishedFilingAsync(key, cancellationToken) is not null)
-        {
-            return TaxFilingRequestErrors.Running;
-        }
+        var isRunning = await db.FindUnfinishedFilingAsync(key, cancellationToken) is not null;
 
-        return row.CanDiscard
-            ? await discarder.DiscardAsync(key, [row], actor.Value, cancellationToken)
-            : TaxReturnErrors.NotDraft;
+        return row switch
+        {
+            _ when isRunning => TaxFilingRequestErrors.Running,
+            { CanDiscard: true } => await discarder.DiscardAsync(key, [row], actor.Value),
+            _ => TaxReturnErrors.NotDraft,
+        };
     }
 }

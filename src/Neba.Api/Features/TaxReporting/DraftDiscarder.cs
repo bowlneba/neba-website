@@ -17,7 +17,7 @@ internal sealed class DraftDiscarder(
     TimeProvider clock)
 {
     public async Task<ErrorOr<Deleted>> DiscardAsync(
-        TaxFilingKey key, IReadOnlyList<TaxReturn> rows, FilingActor actor, CancellationToken ct)
+        TaxFilingKey key, IReadOnlyList<TaxReturn> rows, FilingActor actor)
     {
         // Not the request's token: a delete the vendor took must be saved even if the website has stopped waiting.
         var check = await checker.RemoveAsync(rows, CancellationToken.None);
