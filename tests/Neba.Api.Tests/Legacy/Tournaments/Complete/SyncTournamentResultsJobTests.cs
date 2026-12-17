@@ -368,9 +368,9 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
         var statsId = await InsertStatsAsync(100, 42);
         await InsertResultsStatsAsync(statsId, place: 1, payout: 500m, points: 100);
 
-        // Act
-        await CreateJob().SyncAsync(42, ct);
-        var first = (await ReloadTournamentAsync(42, ct)).Results.Single().IsScholarship;
+        // Act: a fresh context for each step, so nothing is read from an earlier step's tracked copy.
+        await SyncAsync();
+        var first = await ReadMarkAsync();
 
         await using (var db = fixture.CreateDbContext())
         {
@@ -379,11 +379,24 @@ public sealed class SyncTournamentResultsJobTests(AppDbContextFixture fixture, L
             await db.SaveChangesAsync(ct);
         }
 
-        await CreateJob().SyncAsync(42, ct);
+        await SyncAsync();
 
         // Assert
         first.ShouldBeTrue();
-        (await ReloadTournamentAsync(42, ct)).Results.Single().IsScholarship.ShouldBeFalse();
+        (await ReadMarkAsync()).ShouldBeFalse();
+
+        async Task SyncAsync()
+        {
+            await using var db = fixture.CreateDbContext();
+            await CreateJob(db: db).SyncAsync(42, ct);
+        }
+
+        async Task<bool> ReadMarkAsync()
+        {
+            await using var db = fixture.CreateDbContext();
+            var stored = await db.Tournaments.Include(t => t.Results).SingleAsync(t => t.LegacyId == 42, ct);
+            return stored.Results.Single().IsScholarship;
+        }
     }
 
     [Fact(DisplayName = "SyncAsync should evict the tournament, champions and Hall of Fame points cache tags after saving")]
