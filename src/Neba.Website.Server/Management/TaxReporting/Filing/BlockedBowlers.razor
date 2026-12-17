@@ -30,17 +30,19 @@
                                 <td class="tf-num">@TaxEarningsDisplay.Money(row.TotalAmount)</td>
                                 <td>
                                     @(string.Join(". ", row.BlockReasons.Select(TaxFilingDisplay.BlockReason)) + ". ")
-                                    @if (CanAct)
-                                    {
-                                        if (row.BlockReasons.Any(reason => !TaxFilingDisplay.IsAddressReason(reason)))
+                                    <span class="blocked-links">
+                                        @if (CanAct)
                                         {
-                                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                            if (row.BlockReasons.Any(reason => !TaxFilingDisplay.IsAddressReason(reason)))
+                                            {
+                                                <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                            }
+                                            if (CanOpenAddresses && row.BlockReasons.Any(TaxFilingDisplay.IsAddressReason))
+                                            {
+                                                <a class="neba-link" href="@BowlerAddressesModule.Href(bowlerId: row.BowlerId)" target="_blank">Fix address<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                            }
                                         }
-                                        if (CanOpenAddresses && row.BlockReasons.Any(TaxFilingDisplay.IsAddressReason))
-                                        {
-                                            <a class="neba-link" href="@BowlerAddressesModule.Href(bowlerId: row.BowlerId)" target="_blank">Fix address<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
-                                        }
-                                    }
+                                    </span>
                                 </td>
                             </tr>
                         }

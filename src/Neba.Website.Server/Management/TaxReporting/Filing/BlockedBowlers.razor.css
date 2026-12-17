@@ -1,3 +1,4 @@
+.blocked-links { display: inline-flex; flex-wrap: wrap; gap: 0 1rem; }
 .left-out { padding: 0.625rem 1.125rem; border-top: 1px solid var(--neba-border); font-size: 0.875rem; }
 .left-out summary { color: var(--neba-blue-700); cursor: pointer; }
 .left-out ul { margin: 0.5rem 0 0; padding-left: 1.125rem; color: var(--neba-text-muted); }
