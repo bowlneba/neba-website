@@ -9,6 +9,14 @@ spaced=(TAXBANDITS_PAYER_CONTACT_FIRST_NAME TAXBANDITS_PAYER_CONTACT_LAST_NAME)
 optional=TAXBANDITS_TIN_PUBLIC_KEY
 failures=0
 
+# Real keys: the script reads the key's size.
+public_key() {
+  openssl genpkey -algorithm RSA -pkeyopt "rsa_keygen_bits:$1" 2>/dev/null \
+    | openssl pkey -pubout -outform DER 2>/dev/null | openssl base64 -A
+}
+key="$(public_key 2048)"
+short_key="$(public_key 1024)"
+
 fail() {
   local message="$1"
   echo "FAIL: $message" >&2
@@ -24,7 +32,11 @@ run_with() {
     if [[ "$name" == "$changed" ]]; then
       settings+=("$name=$value")
     else
-      settings+=("$name=made-up")
+      if [[ "$name" == "$optional" ]]; then
+        settings+=("$name=$key")
+      else
+        settings+=("$name=made-up")
+      fi
     fi
   done
 
@@ -45,6 +57,9 @@ expect_failure() {
 run_with none "" > /dev/null || fail "all set: expected success"
 run_with "$optional" "" > /dev/null || fail "no public key: expected success"
 expect_failure "inner space" "$optional" "secret value"
+expect_failure "not a key" "$optional" "secret"
+expect_failure "truncated" "$optional" "${key:0:100}"
+expect_failure "too short a key" "$optional" "$short_key"
 
 for name in "${unspaced[@]}"; do
   expect_failure "empty" "$name" ""
