@@ -65,7 +65,7 @@ public sealed class FilingCandidateRulesTests
     public void DraftInput_ShouldBeNull(bool leftOut, bool atOrOver)
     {
         // Arrange
-        var candidate = FilingCandidateFactory.Create(isLeftOut: leftOut, isAtOrOverThreshold: atOrOver);
+        var candidate = FilingCandidateFactory.Create(isAtOrOverThreshold: atOrOver, isLeftOut: leftOut);
 
         // Act
         var draft = FilingCandidateRules.DraftInput(candidate);

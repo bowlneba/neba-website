@@ -10,7 +10,7 @@ internal static class QueuedFilingDtoFactory
 
     public static IReadOnlyCollection<QueuedFilingDto> Bogus(int count, int? seed = null)
     {
-        var faker = new Faker<QueuedFilingDto>().CustomInstantiator(f => Create(TaxFilingId.New()));
+        var faker = new Faker<QueuedFilingDto>().CustomInstantiator(_ => Create(TaxFilingId.New()));
 
         if (seed.HasValue)
         {

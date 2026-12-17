@@ -71,9 +71,9 @@ internal static class TaxFilingSeed
             endDate: new DateOnly(Year, 6, 7),
             seasonId: season.Id,
             status: TournamentStatus.Completed,
-            resultsRecordedAt: new DateTimeOffset(Year, 6, 8, 0, 0, 0, TimeSpan.Zero),
             results: [.. bowlers.Select((bowler, index) => TournamentResultFactory.Create(
-                bowlerId: bowler.Id, place: index + 1, prizeMoney: people[index].Prize))]);
+                bowlerId: bowler.Id, place: index + 1, prizeMoney: people[index].Prize))],
+            resultsRecordedAt: new DateTimeOffset(Year, 6, 8, 0, 0, 0, TimeSpan.Zero));
 
         await using var db = fixture.CreateDbContext();
         db.Seasons.Add(season);
@@ -111,7 +111,7 @@ internal static class TaxFilingSeed
         prepare.MarkAlerted(Now);
 
         var drafts = rows.Select(row => TaxReturnFactory.CreatePrepared(
-            prepare, row.Candidate.BowlerId, FilingCandidateRules.DraftInput(row.Candidate)!)).ToList();
+            prepare, row.Candidate.BowlerId, FilingCandidateRules.DraftInput(row.Candidate))).ToList();
 
         db.TaxFilings.Add(prepare);
         db.TaxReturns.AddRange(drafts);

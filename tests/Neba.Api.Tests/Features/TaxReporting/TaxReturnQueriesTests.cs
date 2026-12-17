@@ -31,7 +31,7 @@ public sealed class TaxReturnQueriesTests(AppDbContextFixture fixture)
         ];
         var bowlers = await TaxFilingSeed.BowlersAsync(
             fixture,
-            [.. names.Select((name, index) => ("Ann", $"Archer{index}", $"5234567{index:00}", 2_500m))],
+            [.. names.Select((_, index) => ("Ann", $"Archer{index}", $"5234567{index:00}", 2_500m))],
             ct);
         var prepare = TaxFilingFactory.CreateCompleted(returnCount: names.Length);
         var file = TaxFilingFactory.Create(kind: TaxFilingKind.File);
