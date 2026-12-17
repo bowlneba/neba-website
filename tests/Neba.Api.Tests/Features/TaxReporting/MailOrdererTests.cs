@@ -19,6 +19,7 @@ public sealed class MailOrdererTests(AppDbContextFixture fixture) : IClassFixtur
     [Theory(DisplayName = "SendAsync should keep the marker unless the vendor certainly took no order, now or before")]
     [InlineData("Unknown", false, true, TestDisplayName = "Reply lost")]
     [InlineData("NotSent", false, false, TestDisplayName = "Not sent")]
+    [InlineData("RateLimited", false, false, TestDisplayName = "Rate limited")]
     [InlineData("NotSent", true, true, TestDisplayName = "Failed re-order of an unclear one")]
     public async Task SendAsync_ShouldGuardTheMarker(string outcome, bool wasUnclear, bool keeps)
     {
@@ -30,7 +31,8 @@ public sealed class MailOrdererTests(AppDbContextFixture fixture) : IClassFixtur
         var seeded = TaxReturnFactory.CreateFiled(file, prepare, bowlers[0].Id, delivery: DeliveryMethod.OnlineAccess);
         await TaxFilingSeed.SaveAsync(fixture, [prepare, file], [seeded], ct);
         var filer = TaxFilingSeed.Filer();
-        filer.Setup(f => f.OrderMailAsync(It.IsAny<IReadOnlyList<VendorReturn>>(), ct))
+        // The send must not take the request token.
+        filer.Setup(f => f.OrderMailAsync(It.IsAny<IReadOnlyList<VendorReturn>>(), CancellationToken.None))
             .ReturnsAsync(new FilerReply<FilerDone>(Enum.Parse<FilerCallOutcome>(outcome), []));
         await using var db = fixture.CreateDbContext();
         var row = (await db.FindTaxReturnAsync(seeded.Id, ct))!;

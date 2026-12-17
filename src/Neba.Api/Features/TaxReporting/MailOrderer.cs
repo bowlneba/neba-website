@@ -43,8 +43,9 @@ internal sealed class MailOrderer(AppDbContext db, IInformationReturnFiler filer
             return null;
         }
 
+        // Not the request token: a closed browser must not cancel an order mid-send.
         var reply = await filer.OrderMailAsync(
-            [.. requested.Select(row => new VendorReturn(row.Id, row.RecordId!))], ct);
+            [.. requested.Select(row => new VendorReturn(row.Id, row.RecordId!))], CancellationToken.None);
 
         List<TaxReturn> ordered = [];
         List<TaxReturn> notYet = [];
@@ -56,6 +57,17 @@ internal sealed class MailOrderer(AppDbContext db, IInformationReturnFiler filer
             if (reply.Outcome == FilerCallOutcome.Unknown)
             {
                 unknown.Add(row);
+                continue;
+            }
+
+            // Nothing reached TaxBandits, so this is not a refusal: no list, and the next run tries again.
+            if (reply.Outcome is FilerCallOutcome.NotSent or FilerCallOutcome.RateLimited)
+            {
+                if (!wasUnclear.Contains(row.Id))
+                {
+                    row.ClearMailRequest();
+                }
+
                 continue;
             }
 

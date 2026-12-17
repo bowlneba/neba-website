@@ -181,4 +181,24 @@ public sealed class OrderRequiredMailJobHandlerTests(AppDbContextFixture fixture
         _audit.AutomaticMail.ShouldBeEmpty();
         _alerts.ShouldHaveSingleItem();
     }
+
+    [Theory(DisplayName = "An order that never reached TaxBandits should not alert")]
+    [InlineData("NotSent", TestDisplayName = "Not sent")]
+    [InlineData("RateLimited", TestDisplayName = "Rate limited")]
+    public async Task ExecuteAsync_ShouldNotAlert_WhenNothingWasSent(string outcome)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var id = await FiledAsync(ct);
+        Consent(FilerCallOutcome.Completed, id);
+        _filer.Setup(f => f.OrderMailAsync(It.IsAny<IReadOnlyList<VendorReturn>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FilerReply<FilerDone>(Enum.Parse<FilerCallOutcome>(outcome), []));
+
+        // Act
+        await RunAsync(ct);
+
+        // Assert
+        (await SavedAsync(ct)).MailRequestedAtUtc.ShouldBeNull();
+        _alerts.ShouldBeEmpty();
+    }
 }
