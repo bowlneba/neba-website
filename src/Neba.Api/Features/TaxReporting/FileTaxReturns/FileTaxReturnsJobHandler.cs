@@ -85,57 +85,9 @@ internal sealed class FileTaxReturnsJobHandler(
         foreach (var submission in rows.GroupBy(row => row.SubmissionId!, StringComparer.Ordinal))
         {
             List<TaxReturn> batch = [.. submission];
-
-            foreach (var row in batch)
-            {
-                if (row.MarkFiling(filing.Id, clock.GetUtcNow()).IsError)
-                {
-                    throw new InvalidOperationException($"Return {row.Id} cannot be marked for sending.");
-                }
-            }
-
-            // Filing is saved before transmit. If this save fails, nothing is sent.
-            await db.SaveChangesAsync(ct);
-
-            var reply = await filer.TransmitAsync(
-                submission.Key, [.. batch.Select(row => new VendorReturn(row.Id, row.RecordId!))], ct);
-
-            switch (reply.Outcome)
-            {
-                case FilerCallOutcome.Completed:
-                    Apply(batch, reply);
-                    // A row the reply left out stays Filing, so the filing cannot be called done.
-                    unconfirmed |= batch.Exists(row => row.Status == TaxReturnStatus.Filing);
-                    break;
-                case FilerCallOutcome.Unknown:
-                    // Rows stay Filing. Only a status check moves them.
-                    failure = TaxFilingFailure.ResultUnknown;
-                    break;
-                default:
-                    failure = reply.Outcome switch
-                    {
-                        FilerCallOutcome.NoCredit => TaxFilingFailure.NoCredit,
-                        FilerCallOutcome.RateLimited => TaxFilingFailure.RateLimited,
-                        FilerCallOutcome.Refused => TaxFilingFailure.Refused,
-                        _ => TaxFilingFailure.NotSent,
-                    };
-                    // A refused row stays Error even when the whole call also failed.
-                    foreach (var row in batch)
-                    {
-                        if (reply.For(row.Id) is { Outcome: FilerReturnOutcome.Refused } refused)
-                        {
-                            row.RefuseTransmit(refused.Error?.Code, refused.Error?.Field, clock.GetUtcNow());
-                        }
-                        else
-                        {
-                            row.RevertToPrepared(clock.GetUtcNow());
-                        }
-                    }
-
-                    break;
-            }
-
-            await db.SaveChangesAsync(CancellationToken.None);
+            failure = await TransmitAsync(filing, submission.Key, batch, ct);
+            // A row the reply left out stays Filing, so the filing cannot be called done.
+            unconfirmed |= failure is null && batch.Exists(row => row.Status == TaxReturnStatus.Filing);
 
             // Later submissions stay Prepared and are not sent.
             if (failure is not null)
@@ -167,6 +119,70 @@ internal sealed class FileTaxReturnsJobHandler(
         if (TaxFilingCalendar.IsAutomaticMailDue(filing.TaxYear, clock.GetUtcNow()))
         {
             scheduler.ScheduleRequiredMail();
+        }
+    }
+
+    // Why the submission failed, or null when the vendor answered it.
+    private async Task<TaxFilingFailure?> TransmitAsync(
+        TaxFiling filing, string submissionId, List<TaxReturn> batch, CancellationToken ct)
+    {
+        foreach (var row in batch)
+        {
+            if (row.MarkFiling(filing.Id, clock.GetUtcNow()).IsError)
+            {
+                throw new InvalidOperationException($"Return {row.Id} cannot be marked for sending.");
+            }
+        }
+
+        // Filing is saved before transmit. If this save fails, nothing is sent.
+        await db.SaveChangesAsync(ct);
+
+        var reply = await filer.TransmitAsync(
+            submissionId, [.. batch.Select(row => new VendorReturn(row.Id, row.RecordId!))], ct);
+        TaxFilingFailure? failure = null;
+
+        switch (reply.Outcome)
+        {
+            case FilerCallOutcome.Completed:
+                Apply(batch, reply);
+                break;
+            case FilerCallOutcome.Unknown:
+                // Rows stay Filing. Only a status check moves them.
+                failure = TaxFilingFailure.ResultUnknown;
+                break;
+            default:
+                failure = FailureFor(reply.Outcome);
+                ReturnUnsent(batch, reply);
+                break;
+        }
+
+        await db.SaveChangesAsync(CancellationToken.None);
+
+        return failure;
+    }
+
+    private static TaxFilingFailure FailureFor(FilerCallOutcome outcome)
+        => outcome switch
+        {
+            FilerCallOutcome.NoCredit => TaxFilingFailure.NoCredit,
+            FilerCallOutcome.RateLimited => TaxFilingFailure.RateLimited,
+            FilerCallOutcome.Refused => TaxFilingFailure.Refused,
+            _ => TaxFilingFailure.NotSent,
+        };
+
+    // A refused row stays Error even when the whole call also failed.
+    private void ReturnUnsent(List<TaxReturn> batch, FilerReply<FilerDone> reply)
+    {
+        foreach (var row in batch)
+        {
+            if (reply.For(row.Id) is { Outcome: FilerReturnOutcome.Refused } refused)
+            {
+                row.RefuseTransmit(refused.Error?.Code, refused.Error?.Field, clock.GetUtcNow());
+            }
+            else
+            {
+                row.RevertToPrepared(clock.GetUtcNow());
+            }
         }
     }
 
