@@ -5,6 +5,7 @@ using ErrorOr;
 using Neba.Api.Auditing;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.RefreshTaxReturnStatus;
 using Neba.Api.Messaging;
@@ -53,14 +54,9 @@ internal sealed class PrepareTaxReturnsCommandHandler(
             return TaxFilingRequestErrors.Busy;
         }
 
-        if (await db.FindUnfinishedFilingAsync(key, cancellationToken) is not null)
+        if (await CheckKeyIsOpenAsync(key, cancellationToken) is { } closed)
         {
-            return TaxFilingRequestErrors.Running;
-        }
-
-        if (!(await readinessReader.ReadAsync(command.TaxYear, cancellationToken)).IsReady)
-        {
-            return TaxFilingRequestErrors.NotReady;
+            return closed;
         }
 
         var rows = await reader.ReadAsync(command.Form, command.TaxYear, cancellationToken);
@@ -72,24 +68,11 @@ internal sealed class PrepareTaxReturnsCommandHandler(
             .ToList();
 
         // All reasons are judged before anything is deleted or saved.
-        var chosenIds = chosen.Select(pair => pair.Row.Candidate.BowlerId).ToHashSet();
+        var reasonError = CheckAddressReasons([.. chosen.Select(pair => pair.Row)], command.OverrideReasons);
 
-        var unknown = command.OverrideReasons.Keys.Where(id => !chosenIds.Contains(id)).ToList();
-
-        if (unknown.Count > 0)
+        if (reasonError is { } invalid)
         {
-            return TaxFilingRequestErrors.UnknownBowler(unknown[0]);
-        }
-
-        foreach (var (row, _) in chosen)
-        {
-            var needs = FilingCandidateRules.NeedsAddressReason(row.Candidate);
-            var given = command.OverrideReasons.ContainsKey(row.Candidate.BowlerId);
-
-            if (needs != given)
-            {
-                return needs ? TaxReturnErrors.AddressReasonRequired : TaxReturnErrors.AddressReasonNotWanted;
-            }
+            return invalid;
         }
 
         if (chosen.Count == 0)
@@ -103,29 +86,15 @@ internal sealed class PrepareTaxReturnsCommandHandler(
             .Select(pair => pair.Row.Latest!.Id)
             .ToHashSet();
 
-        var check = new VendorDraftCheck([], [], []);
-
-        if (errorIds.Count > 0)
-        {
-            var errorRows = (await db.ListDiscardableAsync(key, cancellationToken))
-                .Where(row => errorIds.Contains(row.Id))
-                .ToList();
-
-            check = await draftChecker.RemoveAsync(errorRows, cancellationToken);
-
-            var kept = check.Sent.Concat(check.Unconfirmed).Select(row => row.BowlerId).ToHashSet();
-            chosen = [.. chosen.Where(pair => !kept.Contains(pair.Row.Candidate.BowlerId))];
-        }
+        var check = await RemoveErrorRowsAsync(key, errorIds, cancellationToken);
+        var keptIds = check.Sent.Concat(check.Unconfirmed).Select(row => row.BowlerId).ToHashSet();
+        chosen = [.. chosen.Where(pair => !keptIds.Contains(pair.Row.Candidate.BowlerId))];
 
         var now = clock.GetUtcNow();
 
-        foreach (var sent in check.Sent)
+        if (MarkSentOutside(check.Sent, now) is { } failed)
         {
-            var marked = sent.MarkSentOutside(now);
-            if (marked.IsError)
-            {
-                return marked.Errors;
-            }
+            return failed;
         }
 
         if (chosen.Count == 0)
@@ -151,15 +120,7 @@ internal sealed class PrepareTaxReturnsCommandHandler(
 
         foreach (var (row, draft) in chosen)
         {
-            var candidate = row.Candidate;
-            var taxReturn = TaxReturn.Create(
-                filing,
-                candidate.BowlerId,
-                draft!,
-                DeliveryMethod.For(draft!.Email is not null, command.TaxYear, now),
-                !FilingCandidateRules.NeedsAddressReason(candidate),
-                command.OverrideReasons.GetValueOrDefault(candidate.BowlerId),
-                now);
+            var taxReturn = CreateReturn(filing, row.Candidate, draft!, command, now);
 
             if (taxReturn.IsError)
             {
@@ -169,9 +130,60 @@ internal sealed class PrepareTaxReturnsCommandHandler(
             returns.Add(taxReturn.Value);
         }
 
+        var saved = await SaveAsync(filing, check.Removed, returns, now);
+        if (saved.IsError)
+        {
+            return saved.Errors;
+        }
+
+        // Watch first: if a later step fails, the refresh job fails the filing.
+        scheduler.WatchTaxReturnStatus();
+        scheduler.ScheduleStatusFollowUps();
+
+        await audit.RecordFilingAsync(filing, CancellationToken.None);
+
+        foreach (var taxReturn in returns.Where(row => row.AddressOverrideReason is not null))
+        {
+            await audit.RecordWarningOverrideAsync(filing, taxReturn.BowlerId, CancellationToken.None);
+        }
+
+        scheduler.Enqueue(new PrepareTaxReturnsJob(filing.Id));
+
+        return new PreparedFilingDto(filing.Id, returns.Count);
+    }
+
+    private async Task<Error?> CheckKeyIsOpenAsync(TaxFilingKey key, CancellationToken ct)
+    {
+        if (await db.FindUnfinishedFilingAsync(key, ct) is not null)
+        {
+            return TaxFilingRequestErrors.Running;
+        }
+
+        return (await readinessReader.ReadAsync(key.TaxYear, ct)).IsReady ? null : TaxFilingRequestErrors.NotReady;
+    }
+
+    private async Task<VendorDraftCheck> RemoveErrorRowsAsync(
+        TaxFilingKey key, HashSet<TaxReturnId> errorIds, CancellationToken ct)
+    {
+        if (errorIds.Count == 0)
+        {
+            return new VendorDraftCheck([], [], []);
+        }
+
+        var errorRows = (await db.ListDiscardableAsync(key, ct))
+            .Where(row => errorIds.Contains(row.Id))
+            .ToList();
+
+        return await draftChecker.RemoveAsync(errorRows, ct);
+    }
+
+    // Takes no token: the vendor has already acted on the removed rows.
+    private async Task<ErrorOr<Success>> SaveAsync(
+        TaxFiling filing, IReadOnlyList<TaxReturn> removed, List<TaxReturn> returns, DateTimeOffset now)
+    {
         db.TaxFilings.Add(filing);
 
-        foreach (var row in check.Removed)
+        foreach (var row in removed)
         {
             // A removed row whose bowler is no longer chosen is still discarded: the vendor record is gone.
             var discarded = row.Discard(filing, now);
@@ -201,19 +213,56 @@ internal sealed class PrepareTaxReturnsCommandHandler(
             return second.Errors;
         }
 
-        // Watch first: if a later step fails, the refresh job fails the filing.
-        scheduler.WatchTaxReturnStatus();
-        scheduler.ScheduleStatusFollowUps();
+        return Result.Success;
+    }
 
-        await audit.RecordFilingAsync(filing, CancellationToken.None);
-
-        foreach (var taxReturn in returns.Where(row => row.AddressOverrideReason is not null))
+    private static List<Error>? MarkSentOutside(IReadOnlyList<TaxReturn> sent, DateTimeOffset now)
+    {
+        foreach (var row in sent)
         {
-            await audit.RecordWarningOverrideAsync(filing, taxReturn.BowlerId, CancellationToken.None);
+            var marked = row.MarkSentOutside(now);
+            if (marked.IsError)
+            {
+                return marked.Errors;
+            }
         }
 
-        scheduler.Enqueue(new PrepareTaxReturnsJob(filing.Id));
-
-        return new PreparedFilingDto(filing.Id, returns.Count);
+        return null;
     }
+
+    private static Error? CheckAddressReasons<TReason>(
+        List<FilingCandidateRow> chosen, IReadOnlyDictionary<BowlerId, TReason> reasons)
+    {
+        var chosenIds = chosen.Select(row => row.Candidate.BowlerId).ToHashSet();
+        var unknown = reasons.Keys.Where(id => !chosenIds.Contains(id)).ToList();
+
+        if (unknown.Count > 0)
+        {
+            return TaxFilingRequestErrors.UnknownBowler(unknown[0]);
+        }
+
+        foreach (var candidate in chosen.Select(row => row.Candidate))
+        {
+            var needs = FilingCandidateRules.NeedsAddressReason(candidate);
+
+            if (needs != reasons.ContainsKey(candidate.BowlerId))
+            {
+                return needs ? TaxReturnErrors.AddressReasonRequired : TaxReturnErrors.AddressReasonNotWanted;
+            }
+        }
+
+        return null;
+    }
+
+    private static ErrorOr<TaxReturn> CreateReturn(
+        TaxFiling filing, FilingCandidate candidate, TaxReturnDraftInput draft,
+        PrepareTaxReturnsCommand command, DateTimeOffset now)
+        => TaxReturn.Create(
+            filing,
+            candidate.BowlerId,
+            draft,
+            DeliveryMethod.For(draft.Email is not null, command.TaxYear, now),
+            !FilingCandidateRules.NeedsAddressReason(candidate),
+            command.OverrideReasons.GetValueOrDefault(candidate.BowlerId),
+            now);
 }
