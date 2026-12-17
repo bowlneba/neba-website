@@ -22,10 +22,10 @@ public sealed class DatabaseTestParallelismTests
             .Where(type => type.GetInterfaces().Any(i => i.IsGenericType
                     && i.GetGenericTypeDefinition() == typeof(IClassFixture<>)
                     && databaseFixtures.Contains(i.GetGenericArguments()[0]))
-                && type.GetCustomAttributes().OfType<ICollectionAttribute>().Any())
-            // These change process-wide audit or Hangfire settings, so they must run one at a time.
-            .Where(type => !type.GetCustomAttributes().OfType<ICollectionAttribute>()
-                .Any(collection => collection.Name is "AuditConfigurationSequential" or "HangfireSequential"))
+                && type.GetCustomAttributes().OfType<ICollectionAttribute>().Any()
+                // These change process-wide audit or Hangfire settings, so they must run one at a time.
+                && !type.GetCustomAttributes().OfType<ICollectionAttribute>()
+                    .Any(collection => collection.Name is "AuditConfigurationSequential" or "HangfireSequential"))
             .Select(type => type.FullName)
             .ToList();
 
