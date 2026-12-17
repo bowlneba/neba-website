@@ -50,6 +50,29 @@ jobs:
       - name: Build
         run: dotnet build --configuration Release --no-restore
 
+      # The xunit jobs run these outputs instead of building again. The artifact names must not start with
+      # "coverage-", which SonarCloud downloads.
+      - name: Package test builds
+        run: |
+          tar -czf test-build-website.tar.gz tests/Neba.Website.Tests/bin/Release/net11.0
+          tar -czf test-build-api.tar.gz tests/Neba.Api.Tests/bin/Release/net11.0
+
+      - name: Upload Website Tests build
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-build-website
+          path: test-build-website.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+      - name: Upload API Tests build
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-build-api
+          path: test-build-api.tar.gz
+          compression-level: 0
+          retention-days: 1
+
   jest:
     name: JavaScript Tests (Jest)
     needs: build
@@ -94,12 +117,14 @@ jobs:
     strategy:
       matrix:
         include:
-          - test-project: tests/Neba.Website.Tests/Neba.Website.Tests.csproj
+          - test-assembly: tests/Neba.Website.Tests/bin/Release/net11.0/Neba.Website.Tests.dll
+            build-artifact: test-build-website
             test-name: Website Tests
             results-dir: TestResults-website
             needs-integration: false
             collect_coverage: true
-          - test-project: tests/Neba.Api.Tests/Neba.Api.Tests.csproj
+          - test-assembly: tests/Neba.Api.Tests/bin/Release/net11.0/Neba.Api.Tests.dll
+            build-artifact: test-build-api
             test-name: API Tests
             results-dir: TestResults-api
             needs-integration: true
@@ -132,11 +157,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
+      # The built tests still read some files from the NuGet package folder.
       - name: Restore dependencies
         run: dotnet restore
 
-      - name: Build projects
-        run: dotnet build --configuration Release --no-restore
+      - name: Download test build
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.build-artifact }}
+
+      - name: Unpack test build
+        run: tar -xzf ${{ matrix.build-artifact }}.tar.gz
 
       - name: Run tests
         env:
@@ -147,9 +178,9 @@ jobs:
           Logging__LogLevel__FastEndpoints.StartupTimer: Warning
         run: |
           if [ "${{ matrix.collect_coverage }}" = "true" ]; then
-            dotnet run --project ${{ matrix.test-project }} --configuration Release --no-build -- --coverage --coverage-output-format xml --coverage-output coverage.xml --report-trx --report-trx-filename results.trx --results-directory ${{ matrix.results-dir }}
+            dotnet ${{ matrix.test-assembly }} --coverage --coverage-output-format xml --coverage-output coverage.xml --report-trx --report-trx-filename results.trx --results-directory ${{ matrix.results-dir }}
           else
-            dotnet run --project ${{ matrix.test-project }} --configuration Release --no-build -- --report-trx --report-trx-filename results.trx --results-directory ${{ matrix.results-dir }}
+            dotnet ${{ matrix.test-assembly }} --report-trx --report-trx-filename results.trx --results-directory ${{ matrix.results-dir }}
           fi
 
       - name: Upload test results
