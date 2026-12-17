@@ -122,6 +122,24 @@ internal sealed class RefreshTaxReturnStatusJobHandler(
 
         List<TaxReturn> saidGone = [];
 
+        await ReadStatusesAsync(rows, saidGone, unrecognized, ct);
+
+        if (saidGone.Count > 0)
+        {
+            await ConfirmGoneAsync(key, saidGone, unrecognized, ct);
+        }
+
+        if ((await db.SaveOrConflictAsync(CancellationToken.None)).IsError)
+        {
+            return;
+        }
+
+        await AlertOnRowsAsync(rows, unrecognized, ct);
+    }
+
+    private async Task ReadStatusesAsync(
+        IReadOnlyList<TaxReturn> rows, List<TaxReturn> saidGone, List<TaxReturn> unrecognized, CancellationToken ct)
+    {
         foreach (var submission in rows
                      .Where(row => row.Status != TaxReturnStatus.Preparing && row.RecordId is not null)
                      .GroupBy(row => row.SubmissionId!, StringComparer.Ordinal))
@@ -152,17 +170,11 @@ internal sealed class RefreshTaxReturnStatusJobHandler(
                 }
             }
         }
+    }
 
-        if (saidGone.Count > 0)
-        {
-            await ConfirmGoneAsync(key, saidGone, unrecognized, ct);
-        }
-
-        if ((await db.SaveOrConflictAsync(CancellationToken.None)).IsError)
-        {
-            return;
-        }
-
+    private async Task AlertOnRowsAsync(
+        IReadOnlyList<TaxReturn> rows, List<TaxReturn> unrecognized, CancellationToken ct)
+    {
         var now = clock.GetUtcNow();
 
         await alerts.SendReturnAlertAsync(
