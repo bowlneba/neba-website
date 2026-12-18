@@ -5,6 +5,8 @@ using Neba.Api.Contracts.TaxReporting.FileTaxReturns;
 using Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 using Neba.Api.Contracts.TaxReporting.GetFilingReview;
 using Neba.Api.Contracts.TaxReporting.GetTaxFiling;
+using Neba.Api.Contracts.TaxReporting.GetTaxPay;
+using Neba.Api.Contracts.TaxReporting.GetTaxPayEntryCount;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfile;
 using Neba.Api.Contracts.TaxReporting.GetTaxProfileCounts;
 using Neba.Api.Contracts.TaxReporting.GetTaxReturnCounts;
@@ -14,9 +16,11 @@ using Neba.Api.Contracts.TaxReporting.GetYearlyEarningsCounts;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
 using Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
+using Neba.Api.Contracts.TaxReporting.MarkTaxPayComplete;
 using Neba.Api.Contracts.TaxReporting.PrepareTaxReturns;
 using Neba.Api.Contracts.TaxReporting.ReturnToSoftware;
 using Neba.Api.Contracts.TaxReporting.SetScholarships;
+using Neba.Api.Contracts.TaxReporting.SetTaxPayAmount;
 using Neba.Api.Contracts.TaxReporting.VerifyTinManually;
 
 using Refit;
@@ -131,4 +135,26 @@ public interface ITaxReportingApi
     /// <summary>Records that a return was corrected in TaxBandits. Requires Tax.File and a recent two-factor code.</summary>
     [Put("/tax-returns/{id}/correction")]
     Task<IApiResponse> MarkTaxReturnCorrectedAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>Gets a year's pay amounts and whether pay is complete.</summary>
+    [Get("/tax-years/{year}/pay")]
+    Task<IApiResponse<TaxPayResponse>> GetTaxPayAsync(int year, CancellationToken cancellationToken = default);
+
+    /// <summary>Gets a year's entry count, tournament by tournament.</summary>
+    [Get("/tax-years/{year}/pay/entry-count")]
+    Task<IApiResponse<TaxPayEntryCountResponse>> GetTaxPayEntryCountAsync(int year, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds or changes a bowler's pay for the year. Requires Tax.EnterPay.</summary>
+    [Put("/tax-years/{year}/pay/amounts/{bowlerId}")]
+    Task<IApiResponse<SetTaxPayAmountResponse>> SetTaxPayAmountAsync(
+        int year, string bowlerId, SetTaxPayAmountRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes a bowler's pay for the year. Requires Tax.EnterPay.</summary>
+    [Delete("/tax-years/{year}/pay/amounts/{bowlerId}")]
+    Task<IApiResponse> RemoveTaxPayAmountAsync(int year, string bowlerId, uint version, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks the year's pay complete. Requires Tax.EnterPay.</summary>
+    [Put("/tax-years/{year}/pay/completion")]
+    Task<IApiResponse<MarkTaxPayCompleteResponse>> MarkTaxPayCompleteAsync(
+        int year, MarkTaxPayCompleteRequest request, CancellationToken cancellationToken = default);
 }
