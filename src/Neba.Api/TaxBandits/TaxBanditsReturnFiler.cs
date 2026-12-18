@@ -571,7 +571,6 @@ internal sealed class TaxBanditsReturnFiler(
             : throw new ArgumentOutOfRangeException(nameof(form), form.Name, "No TaxBandits create path.");
     }
 
-    // FORM1099NEC is not yet proven in the sandbox.
     private static string FormTypeOf(TaxForm form)
     {
         if (form == TaxForm.Misc1099)
