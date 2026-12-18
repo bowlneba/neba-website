@@ -29,6 +29,32 @@ public sealed class ContractValuesTests
         names.ShouldBe(values, ignoreOrder: true);
     }
 
+    [Fact(DisplayName = "TaxPayEntrySourceValues should match TaxPayEntrySource's names")]
+    public void TaxPayEntrySourceValues_ShouldMatchTaxPayEntrySourceNames()
+    {
+        // Arrange
+        string[] values = [TaxPayEntrySourceValues.SquadScores, TaxPayEntrySourceValues.SoftwareCheckIns];
+
+        // Act
+        var names = TaxPayEntrySource.List.Select(source => source.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "TaxPayCountGapValues should match TaxPayCountGap's names")]
+    public void TaxPayCountGapValues_ShouldMatchTaxPayCountGapNames()
+    {
+        // Arrange
+        string[] values = [TaxPayCountGapValues.Unfinished, TaxPayCountGapValues.NoResults, TaxPayCountGapValues.CountMissing];
+
+        // Act
+        var names = TaxPayCountGap.List.Select(gap => gap.Name);
+
+        // Assert
+        names.ShouldBe(values, ignoreOrder: true);
+    }
+
     [Fact(DisplayName = "LeftOutReasonValues should match LeftOutReason's names")]
     public void LeftOutReasonValues_ShouldMatchLeftOutReasonNames()
     {

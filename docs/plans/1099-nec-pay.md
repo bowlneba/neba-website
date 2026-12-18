@@ -93,7 +93,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 
 - [x] 1. Add the 1099-NEC pay plan and mockups
 - [x] 2. Add the Tax.EnterPay permission
-- [ ] 3. Add the pay domain types
+- [x] 3. Add the pay domain types
 - [ ] 4. Add the pay tables and the temporary Baker entry count column
 - [ ] 5. Read pay and entry counts
 - [ ] 6. Add the pay contracts and Refit methods
@@ -1090,6 +1090,8 @@ internal static class TaxPayRequestRules
     }
 }
 ```
+
+Added in commit 10, not 3: it needs `TaxPayReader` (commit 5) and `TaxForm.Nec1099` (commit 10). Commits 8 and 9 build the handlers without it, and their tests for the alert come in commit 10.
 
 ```csharp
 // PayAlerts.cs: shared by Set and Remove
@@ -9654,7 +9656,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
    - Why: a permission change stands alone; Admin gets it through `Permissions.List`, Webmaster and Manager are seeded.
 
 3. **Add the pay domain types**
-   - Files: `Features/TaxReporting/Domain/` new types (`TaxPayAmount`, `TaxPayAmountChange`, `TaxPayYear`, `TaxPayAmountId`, `TaxPayCountRules`, `TaxPayErrors`, `TaxPayTournamentFacts`, `TaxPayEntrySource`, `TaxPayCountGap`), factories under `tests/Neba.TestFactory/TaxReporting/`, domain unit tests.
+   - Files: `Features/TaxReporting/Domain/` new types (`TaxPayAmount`, `TaxPayAmountChange`, `TaxPayYear`, `TaxPayAmountId`, `TaxPayCountRules`, `TaxPayErrors`, `TaxPayTournamentFacts`, `TaxPayEntrySource`, `TaxPayCountGap`), factories under `tests/Neba.TestFactory/TaxReporting/`, domain unit tests, `TaxPaySaves`, `TaxPayRequestRules`, and `TaxPayEntrySourceValues` and `TaxPayCountGapValues` in Contracts (the SmartEnums need them) with their `ContractValuesTests` facts.
    - Sections: "Domain", "Feature-root helpers", "Factories", "Domain, unit".
    - Why: pure types with no database mapping yet; the invariants get tested before anything stores them.
 
@@ -9671,7 +9673,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
 
 6. **Add the pay contracts and Refit methods**
    - Files: `src/Neba.Api.Contracts/TaxReporting/` new request and response types, the five methods on `ITaxReportingApi`, `PermissionTests`/contract-values tests that enumerate contracts.
-   - Sections: "Contracts". Do not add `TaxFormValues.Nec1099` here (commit 10).
+   - Sections: "Contracts". Do not add `TaxFormValues.Nec1099` here (commit 10). The two `*Values` classes already exist (commit 3).
    - Why: contracts first so endpoints and the Website both compile against them. If a contract test needs a Website mock change for a required field, there is none: these types are new.
 
 7. **Add the pay read endpoints**
@@ -9690,7 +9692,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
    - Why: needs the amount and entry-count readers from earlier commits.
 
 10. **Count pay as a third part of earnings and read amounts by form**
-    - Files: `ITaxFormAmountSource.Form`, `PrizeAmountSource`, `YearlyEarningsTotal.Pay`, `PayAmountSource`, `TaxFormAmounts`, `FormReadinessReader`, `FilingCandidateReader` and the other readers that take the new signatures, `TaxForm.Nec1099`, the `TaxFormValues.Nec1099` constant (not yet in `All`), and the edits to existing tests for the new signatures.
+    - Files: `ITaxFormAmountSource.Form`, `PrizeAmountSource`, `YearlyEarningsTotal.Pay`, `PayAmountSource`, `TaxFormAmounts`, `FormReadinessReader`, `FilingCandidateReader` and the other readers that take the new signatures, `TaxForm.Nec1099`, the `TaxFormValues.Nec1099` constant (not yet in `All`), `PayAlerts` and the calls to it in `SetTaxPayAmount` and `RemoveTaxPayAmount` (it needs `TaxForm.Nec1099`), and the edits to existing tests for the new signatures.
     - Sections: "Filing the 1099-NEC through #299" (Form values except `All`, Amount sources, PayAmountSource, FormReadinessReader), "Filing (existing TaxReporting tests, edits and additions)".
     - Why: MISC behavior must stay unchanged; the existing MISC tests are the proof.
 
