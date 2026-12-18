@@ -16,6 +16,8 @@ internal sealed record ReturnAmounts
 
     public decimal SeriesPayouts { get; private init; }
 
+    public decimal Pay { get; private init; }
+
     public decimal Total { get; private init; }
 
     public static ErrorOr<ReturnAmounts> Create(YearlyEarningsTotal earnings)
@@ -24,6 +26,7 @@ internal sealed record ReturnAmounts
 
         return !IsWholeCents(earnings.TournamentPrizeMoney)
             || !IsWholeCents(earnings.SeriesPayouts)
+            || !IsWholeCents(earnings.Pay)
             || earnings.Total <= 0
             || earnings.Total > Max
                 ? TaxReturnErrors.AmountsInvalid
@@ -31,6 +34,7 @@ internal sealed record ReturnAmounts
                 {
                     TournamentPrizeMoney = earnings.TournamentPrizeMoney,
                     SeriesPayouts = earnings.SeriesPayouts,
+                    Pay = earnings.Pay,
                     Total = earnings.Total,
                 };
     }

@@ -68,7 +68,7 @@ internal static class AuditingConfiguration
         typeof(LaneConfiguration), typeof(LaneRange), typeof(Sponsor), typeof(ContactInfo),
         typeof(PhoneNumber), typeof(EmailAddress), typeof(Article), typeof(ArticleAttachment),
         typeof(PendingUpload), typeof(Squad), typeof(SquadScore), typeof(TournamentResult),
-        typeof(TaxReturn), typeof(TaxFiling)
+        typeof(TaxReturn), typeof(TaxFiling), typeof(TaxPayAmount), typeof(TaxPayYear)
     ];
 
     internal static readonly IReadOnlyList<Type> SecurityDbContextAuditedTypes =

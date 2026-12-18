@@ -30,4 +30,29 @@ public sealed class YearlyEarningsTotalTests
         // Assert
         total.ShouldBe(0m);
     }
+
+    [Fact(DisplayName = "Total should add prize money, payouts and pay")]
+    public void Total_ShouldAddPay()
+    {
+        // Arrange
+        var earnings = YearlyEarningsTotalFactory.Create(tournamentPrizeMoney: 1_000m, seriesPayouts: 250m, pay: 500.25m);
+
+        // Act
+        var total = earnings.Total;
+
+        // Assert
+        total.ShouldBe(1_750.25m);
+    }
+
+    [Fact(DisplayName = "Pay should default to 0")]
+    public void Pay_ShouldDefaultToZero()
+    {
+        // Arrange
+
+        // Act
+        var earnings = new YearlyEarningsTotal(1_000m, 250m);
+
+        // Assert
+        earnings.Pay.ShouldBe(0m);
+    }
 }

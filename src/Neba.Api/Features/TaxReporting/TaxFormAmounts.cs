@@ -71,5 +71,6 @@ internal static class TaxFormAmounts
                 });
 
     private static YearlyEarningsTotal Add(YearlyEarningsTotal left, YearlyEarningsTotal right)
-        => new(left.TournamentPrizeMoney + right.TournamentPrizeMoney, left.SeriesPayouts + right.SeriesPayouts);
+        => new(left.TournamentPrizeMoney + right.TournamentPrizeMoney, left.SeriesPayouts + right.SeriesPayouts,
+            left.Pay + right.Pay);
 }

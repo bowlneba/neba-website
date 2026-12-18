@@ -12,7 +12,12 @@ internal sealed class TournamentConfiguration
 
     public void Configure(EntityTypeBuilder<Tournament> builder)
     {
-        builder.ToTable("tournaments", AppDbContext.DefaultSchema);
+        builder.ToTable("tournaments", AppDbContext.DefaultSchema, table =>
+            // TEMPORARY: remove when registrations move to the website.
+            // See docs/plans/1099-nec-pay.md "Removing the temporary Baker count".
+            table.HasCheckConstraint(
+                "ck_tournaments_paid_entry_count_nonnegative",
+                "paid_entry_count IS NULL OR paid_entry_count >= 0"));
 
         builder.ConfigureShadowId();
 
@@ -125,6 +130,15 @@ internal sealed class TournamentConfiguration
         // Set by every results sync; null until results are recorded. Backfilled by AddTaxReportingEarnings.
         builder.Property(tournament => tournament.ResultsRecordedAt)
             .HasColumnName("results_recorded_at_utc");
+
+        // TEMPORARY: remove when registrations move to the website. The Baker's paid check-ins in the Software,
+        // copied by SyncPaidEntryCountJob. Null until copied; always null for a non-Baker.
+        builder.Property(tournament => tournament.PaidEntryCount)
+            .HasColumnName("paid_entry_count");
+
+        // TEMPORARY: remove when registrations move to the website.
+        builder.Property(tournament => tournament.PaidEntryCountCopiedAtUtc)
+            .HasColumnName("paid_entry_count_copied_at_utc");
 
         builder.HasMany(tournament => tournament.SkippedResults)
             .WithOne()

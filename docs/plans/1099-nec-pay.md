@@ -94,7 +94,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 1. Add the 1099-NEC pay plan and mockups
 - [x] 2. Add the Tax.EnterPay permission
 - [x] 3. Add the pay domain types
-- [ ] 4. Add the pay tables and the temporary Baker entry count column
+- [x] 4. Add the pay tables and the temporary Baker entry count column
 - [ ] 5. Read pay and entry counts
 - [ ] 6. Add the pay contracts and Refit methods
 - [ ] 7. Add the pay read endpoints
@@ -381,7 +381,7 @@ configurationBuilder.Properties<TaxPayAmountId>()
 
 #### Migration `AddTaxPay` (`Database/Migrations/<stamp>_AddTaxPay.cs`)
 
-Written as the generated file should look after the hand reorder. Run `dotnet ef migrations add AddTaxPay --context AppDbContext --output-dir Database/Migrations`, then compare. The tool writes the `.Designer.cs` and `AppDbContextModelSnapshot.cs`; never edit those by hand. The latest migration today is `20261217154036_AddSkippedResultScholarship`; if another migration merges first, update `PreviousMigration` in the test. A hotfix cannot carry this migration. Replace `<MinYear>` and `<MaxYear>` with the literals of `TaxYear.MinYear` and `TaxYear.MaxYear` (the tool interpolates them).
+Written as the generated file should look after the hand reorder. Run `dotnet ef migrations add AddTaxPay --context AppDbContext --output-dir Database/Migrations`, then compare. The tool writes the `.Designer.cs` and `AppDbContextModelSnapshot.cs`; never edit those by hand. The migration is `20261218040204_AddTaxPay` (the tool named its class with the stamp; renamed to `AddTaxPay`). Before it the latest was `20261217154036_AddSkippedResultScholarship`; if another migration merges first, update `PreviousMigration` in the test. A hotfix cannot carry this migration. Replace `<MinYear>` and `<MaxYear>` with the literals of `TaxYear.MinYear` and `TaxYear.MaxYear` (the tool interpolates them).
 
 ```csharp
 using System;
@@ -9661,7 +9661,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
    - Why: pure types with no database mapping yet; the invariants get tested before anything stores them.
 
 4. **Add the pay tables and the temporary Baker entry count column**
-   - Files: the three `Database/Configurations/TaxPay*Configuration.cs`, edits to `TournamentConfiguration.cs`, `TaxReturnConfiguration.cs`, `AppDbContext.cs`, `Auditing/AuditingConfiguration.cs`, the `AddTaxPay` migration and snapshot, the `Tournament` property and `RecordPaidEntryCount`, the `TaxReturn` pay amount and its factory edits (`TournamentFactory`), the migration test, the bowler foreign key inventory snapshot.
+   - Files: the three `Database/Configurations/TaxPay*Configuration.cs`, edits to `TournamentConfiguration.cs`, `TaxReturnConfiguration.cs`, `AppDbContext.cs`, `Auditing/AuditingConfiguration.cs`, the `AddTaxPay` migration and snapshot, the `Tournament` property and `RecordPaidEntryCount`, `YearlyEarningsTotal.Pay`, `ReturnAmounts.Pay` and the pay sum in `TaxFormAmounts` (the column mapping needs them), their factory edits (`TournamentFactory`, `YearlyEarningsTotalFactory`, `ReturnAmountsFactory`), the migration test, the bowler foreign key inventory snapshot.
    - Sections: "Database layer" (all of it, including "Edits to existing database files", "Migration", "Migration test", "Bowler foreign key inventory snapshot"), the Tournament parts of "Baker paid entry count" and "Domain".
    - Why: domain types, their mapping and the migration must land together or the model snapshot test fails. Order the new migration's columns by meaning (`.claude/skills/add-ef-migration`).
    - Proves: "Version read-back" and the client original value on `xmin`, in the migration test and the integration test in commit 7 (see "Before specific commits").
@@ -9692,7 +9692,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
    - Why: needs the amount and entry-count readers from earlier commits.
 
 10. **Count pay as a third part of earnings and read amounts by form**
-    - Files: `ITaxFormAmountSource.Form`, `PrizeAmountSource`, `YearlyEarningsTotal.Pay`, `PayAmountSource`, `TaxFormAmounts`, `FormReadinessReader`, `FilingCandidateReader` and the other readers that take the new signatures, `TaxForm.Nec1099`, the `TaxFormValues.Nec1099` constant (not yet in `All`), `PayAlerts` and the calls to it in `SetTaxPayAmount` and `RemoveTaxPayAmount` (it needs `TaxForm.Nec1099`), and the edits to existing tests for the new signatures.
+    - Files: `ITaxFormAmountSource.Form`, `PrizeAmountSource`, `PayAmountSource` (`YearlyEarningsTotal.Pay` exists from commit 4), `TaxFormAmounts`, `FormReadinessReader`, `FilingCandidateReader` and the other readers that take the new signatures, `TaxForm.Nec1099`, the `TaxFormValues.Nec1099` constant (not yet in `All`), `PayAlerts` and the calls to it in `SetTaxPayAmount` and `RemoveTaxPayAmount` (it needs `TaxForm.Nec1099`), and the edits to existing tests for the new signatures.
     - Sections: "Filing the 1099-NEC through #299" (Form values except `All`, Amount sources, PayAmountSource, FormReadinessReader), "Filing (existing TaxReporting tests, edits and additions)".
     - Why: MISC behavior must stay unchanged; the existing MISC tests are the proof.
 

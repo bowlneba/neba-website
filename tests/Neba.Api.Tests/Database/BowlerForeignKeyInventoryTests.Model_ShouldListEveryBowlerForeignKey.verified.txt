@@ -14,6 +14,8 @@
   series_stage_overrides.bowler_id (StageOverride),
   series_survivor_outcomes.bowler_id (SurvivorOutcome),
   squad_scores.bowler_id (SquadScore),
+  tax_pay_amount_changes.bowler_id (TaxPayAmountChange),
+  tax_pay_amounts.bowler_id (TaxPayAmount),
   tax_returns.bowler_id (TaxReturn),
   tournament_champions.bowler_id (HistoricalTournamentChampion),
   tournament_results.bowler_id (HistoricalTournamentResult),
