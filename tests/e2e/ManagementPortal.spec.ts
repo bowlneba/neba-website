@@ -150,7 +150,7 @@ test.describe('Management Portal access', () => {
     await gotoInteractive(page, '/management');
 
     await showMenu(page);
-    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Earnings/, /1099 Filing/]);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Earnings/, /Pay/, /1099 Filing/]);
     await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Tax Reporting']);
     await menu(page).getByRole('link', { name: 'Earnings' }).click();
 
@@ -172,7 +172,7 @@ test.describe('Management Portal access', () => {
     await gotoInteractive(page, '/management');
 
     await showMenu(page);
-    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Addresses/, /Bowling Centers/, /Earnings/, /1099 Filing/]);
+    await expect(menu(page).getByRole('link')).toHaveText([/Home/, /Addresses/, /Bowling Centers/, /Earnings/, /Pay/, /1099 Filing/]);
     await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Bowlers', 'Tax Reporting']);
   });
 

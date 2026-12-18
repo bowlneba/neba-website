@@ -205,7 +205,7 @@ public sealed class ManagementSidebarTests : IDisposable
         cut.Markup.ShouldNotContain("System");
     }
 
-    [Fact(DisplayName = "Someone who may view tax readiness should see Tax Reporting with Earnings, before System")]
+    [Fact(DisplayName = "Someone who may view tax readiness should see Tax Reporting with Earnings, Pay and 1099 Filing, before System")]
     public void Render_ShouldShowTaxReporting_WhenPersonMayViewTaxReadiness()
     {
         // Arrange
@@ -217,7 +217,7 @@ public sealed class ManagementSidebarTests : IDisposable
         // Assert
         cut.FindAll("h2").Select(heading => heading.TextContent).ShouldBe(["Tax Reporting", "System"]);
         cut.FindAll("a").Select(link => link.GetAttribute("href"))
-            .ShouldBe(["management", "management/tax/earnings", "management/tax/filing", "management/users"]);
+            .ShouldBe(["management", "management/tax/earnings", "management/tax/pay", "management/tax/filing", "management/users"]);
         cut.Find("a[href='management/tax/earnings']").TextContent.ShouldContain("Earnings");
     }
 

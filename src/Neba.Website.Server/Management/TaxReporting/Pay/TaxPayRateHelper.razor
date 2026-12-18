@@ -1,0 +1,32 @@
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+
+<section class="mgmt-sheet pr-box" aria-labelledby="h-rate">
+    <h2 id="h-rate">Pay per entry</h2>
+    <label for="pay-rate">Rate</label>
+    <input id="pay-rate" type="text" inputmode="decimal" class="neba-input pr-input" placeholder="for example 5.50" autocomplete="off"
+           @bind:get="Rate" @bind:set="SetRateAsync" @bind:event="oninput" />
+    <p class="pr-out" aria-live="polite">
+        @if (_suggested is { } total)
+        {
+            @("Suggested total: " + Rate.Trim() + " x " + TaxPayDisplay.EntryCount(TotalEntries) + " = ")<b>@TaxEarningsDisplay.Money(total)</b>
+        }
+        else
+        {
+            <span class="mgmt-muted">Type a rate to see a suggested total. It is not saved.</span>
+        }
+    </p>
+</section>
+
+@code {
+    private decimal? _suggested;
+
+    /// <summary>The rate as typed. The page owns it; it is never saved and never counts as unsaved input.</summary>
+    [Parameter, EditorRequired] public string Rate { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public int TotalEntries { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> OnRate { get; set; }
+
+    private Task SetRateAsync(string? text) => OnRate.InvokeAsync(text ?? string.Empty);
+
+    protected override void OnParametersSet()
+        => _suggested = TaxPayDisplay.ParseRate(Rate) is { } rate ? TaxPayDisplay.Suggested(rate, TotalEntries) : null;
+}

@@ -30,6 +30,19 @@ public sealed class ManagementPortalPolicyTests
             permissions.Select(permission => new Claim(Permissions.ClaimType, permission.Value)),
             signedIn ? "Test" : null));
 
+    [Fact(DisplayName = "A person with only Tax.EnterPay should be refused: entering pay opens no module")]
+    public async Task AccessPolicy_ShouldRefuse_WhenOnlyEnterTaxPay()
+    {
+        // Arrange
+        var user = User([Permissions.EnterTaxPay]);
+
+        // Act
+        var passed = await AuthorizeAsync(ManagementPortal.AccessPolicy, user);
+
+        // Assert
+        passed.ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "The portal should register each Home waiting work source, one per request")]
     public void AddManagementPortal_ShouldRegisterWaitingWorkSources_WhenCalled()
     {

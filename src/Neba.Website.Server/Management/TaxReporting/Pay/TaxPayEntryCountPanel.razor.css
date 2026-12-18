@@ -1,0 +1,14 @@
+.pc-notice { margin: 0.875rem 1.125rem 0; }
+.pc-empty { margin: 0; padding: 1rem 1.125rem; }
+
+/* About 20 tournaments a year: the list scrolls up and down, the heading row and the Total row stay in view, never sideways. */
+.pc-scroll { max-height: 340px; overflow-y: auto; overflow-x: hidden; }
+.pc-scroll:focus-visible { outline: 2px solid var(--neba-blue-500); outline-offset: -2px; }
+
+/* Separate borders, so the sticky rows keep their lines. */
+.pc-table { width: 100%; table-layout: auto; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+.pc-table td { overflow-wrap: anywhere; }
+.pc-table thead th { position: sticky; top: 0; z-index: 1; background: var(--neba-surface); box-shadow: 0 1px 0 var(--neba-border); border-bottom: 0; }
+.pc-table tfoot td { position: sticky; bottom: 0; background: var(--neba-surface); padding: 0.75rem; font-weight: 700; border-top: 2px solid var(--neba-gray-400, var(--neba-border)); }
+.pc-nw { white-space: nowrap; }
+.pc-gap { display: block; font-size: 0.78125rem; font-weight: 400; color: #b45309; }

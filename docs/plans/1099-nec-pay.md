@@ -108,7 +108,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 15. Test the pay calls on the Refit client
 - [x] 16. Teach the e2e mock about pay and the NEC form
 - [x] 17. Extract the bowler picker from TIN matching
-- [ ] 18. Add the Pay page with the entry count
+- [x] 18. Add the Pay page with the entry count
 - [ ] 19. Add, edit and remove pay amounts
 - [ ] 20. Start the year's pay list from last year
 - [ ] 21. Mark pay complete

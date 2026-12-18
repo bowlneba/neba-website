@@ -1,0 +1,71 @@
+@page "/management/tax/pay"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.Pay
+@attribute [Authorize(Policy = TaxPayModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Pay - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Pay" Description="@HeaderText" HelpDocName="1099-pay">
+    <Actions>
+        @if (_year is { } year)
+        {
+            if (_yearsState == EarningsLoadState.Failed)
+            {
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadYearsAsync">Reload years</button>
+            }
+            if (_payState == EarningsLoadState.Failed || _countState == EarningsLoadState.Failed)
+            {
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="ReloadAsync">Reload</button>
+            }
+            if (_pay is { } status)
+            {
+                <span class="mgmt-pill @TaxPayDisplay.StatusPillClass(status.IsComplete)">
+                    <span class="sr-only">Pay: </span>@TaxPayDisplay.StatusLabel(status.IsComplete)
+                </span>
+            }
+            <TaxYearPicker Years="@_years" Selected="@year" OnChange="ChangeYear" />
+        }
+    </Actions>
+</ManagementPageHeader>
+
+<div class="tp">
+    @if (_outOfRangeYear is { } missing)
+    {
+        <div class="mgmt-sheet mgmt-state" role="status">
+            <p>There is no tax year @missing.</p>
+            <a class="neba-btn neba-btn-secondary" href="@TaxPayModule.Href(null)">Go to the current year</a>
+        </div>
+    }
+    else if (_year is { } year)
+    {
+        <div class="tp-cols">
+            <div class="tp-main">
+                @if (_pay is null && _payState == EarningsLoadState.Failed)
+                {
+                    <section class="mgmt-sheet mgmt-state" role="alert">
+                        <h2>The pay page did not load</h2>
+                        <p>Nothing was changed. Try again.</p>
+                        <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadPayAsync">Try again</button>
+                    </section>
+                }
+                else if (_pay is null)
+                {
+                    <DelayedSkeleton IsLoading="@true" Label="Loading pay">
+                        <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="6" /></div></Skeleton>
+                        <ChildContent></ChildContent>
+                    </DelayedSkeleton>
+                }
+            </div>
+
+            <div class="tp-side">
+                @if (_canEnter && _count is { TotalEntries: > 0 } counted)
+                {
+                    <TaxPayRateHelper Rate="@_rate" TotalEntries="@counted.TotalEntries" OnRate="SetRate" />
+                }
+                <TaxPayEntryCountPanel Year="@year" State="@_countState" Count="@_count" OnRetry="LoadCountAsync" />
+            </div>
+        </div>
+    }
+</div>

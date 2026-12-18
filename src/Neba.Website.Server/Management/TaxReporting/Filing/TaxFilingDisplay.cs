@@ -16,6 +16,9 @@ internal static class TaxFilingDisplay
     public static DateOnly EasternDate(DateTimeOffset utc)
         => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, Eastern).DateTime);
 
+    /// <summary>Eastern wall-clock time, for stamps with a time of day.</summary>
+    public static DateTime EasternDateTime(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, Eastern).DateTime;
+
     /// <summary>January to April opens on the year just ended.</summary>
     public static int DefaultYear(DateTimeOffset utcNow)
     {
