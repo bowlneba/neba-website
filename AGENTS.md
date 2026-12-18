@@ -65,7 +65,6 @@ A new `required` field on a Contracts DTO also needs an update in `tests/e2e/moc
 | Check changes against repo conventions | `convention-review` |
 | Review for performance | `performance-review` |
 | Prepare, describe and open a PR | `pull-request-prep`, `write-pr`, `create-pull-request` |
-| Address PR review comments | `pull-request-comments` |
 | Review a major dependency upgrade | `dependency-upgrade-review` |
 | Ship a hotfix | `hotfix` |
 | Write user help or policy docs | `help-documentation`, `policy-documentation` |
