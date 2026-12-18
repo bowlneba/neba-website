@@ -86,7 +86,7 @@ public sealed class TaxBanditsReturnFilerTests : IDisposable
         item = item with
         {
             Draft = TaxReturnDraftInputFactory.Create(
-                ssnHash: item.Ssn.Hash.Value, amounts: ReturnAmountsFactory.Create(0m, 0m, pay: 750m)),
+                amounts: ReturnAmountsFactory.Create(0m, 0m, pay: 750m), ssnHash: item.Ssn.Hash.Value),
         };
 
         // Act

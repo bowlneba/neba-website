@@ -560,28 +560,20 @@ internal sealed class TaxBanditsReturnFiler(
 
     // Lowercase, as the path the sandbox accepted for the MISC.
     private static string CreatePath(TaxForm form)
-    {
-        if (form == TaxForm.Misc1099)
+        => form switch
         {
-            return "form1099misc/create";
-        }
-
-        return form == TaxForm.Nec1099
-            ? "form1099nec/create"
-            : throw new ArgumentOutOfRangeException(nameof(form), form.Name, "No TaxBandits create path.");
-    }
+            _ when form == TaxForm.Misc1099 => "form1099misc/create",
+            _ when form == TaxForm.Nec1099 => "form1099nec/create",
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form.Name, "No TaxBandits create path."),
+        };
 
     private static string FormTypeOf(TaxForm form)
-    {
-        if (form == TaxForm.Misc1099)
+        => form switch
         {
-            return "FORM1099MISC";
-        }
-
-        return form == TaxForm.Nec1099
-            ? "FORM1099NEC"
-            : throw new ArgumentOutOfRangeException(nameof(form), form.Name, "No TaxBandits form type.");
-    }
+            _ when form == TaxForm.Misc1099 => "FORM1099MISC",
+            _ when form == TaxForm.Nec1099 => "FORM1099NEC",
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form.Name, "No TaxBandits form type."),
+        };
 
     [SuppressMessage("Design", "CA1031", Justification = "Every failure becomes our own outcome; no vendor text or request data may travel.")]
     private async Task<Exchange> ExchangeAsync(
