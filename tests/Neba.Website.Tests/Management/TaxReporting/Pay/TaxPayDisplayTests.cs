@@ -104,6 +104,9 @@ public sealed class TaxPayDisplayTests
     [InlineData("abc", TestDisplayName = "Letters")]
     [InlineData("1e3", TestDisplayName = "Exponent")]
     [InlineData("1.2.3", TestDisplayName = "Two points")]
+    [InlineData("1250,00", TestDisplayName = "Comma for the decimal point")]
+    [InlineData("12,5", TestDisplayName = "Comma before one digit")]
+    [InlineData("1,23,456", TestDisplayName = "Group of two")]
     public void TryParseAmount_ShouldRefuse_WhenInvalid(string text)
     {
         // Arrange
@@ -145,6 +148,8 @@ public sealed class TaxPayDisplayTests
     [InlineData("0", TestDisplayName = "Zero")]
     [InlineData("-1", TestDisplayName = "Negative")]
     [InlineData("abc", TestDisplayName = "Letters")]
+    [InlineData("5,5", TestDisplayName = "Misplaced comma")]
+    [InlineData("792281625142643375935439503", TestDisplayName = "Large enough to overflow the total")]
     public void ParseRate_ShouldReturnNull_WhenInvalid(string text)
     {
         // Arrange

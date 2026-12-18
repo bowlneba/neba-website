@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 using ErrorOr;
 
@@ -13,7 +14,7 @@ using Neba.Website.Server.Services;
 namespace Neba.Website.Server.Management.TaxReporting.Pay;
 
 /// <summary>Text and parsing for the Pay page. Unknown API values fall back to the raw string.</summary>
-internal static class TaxPayDisplay
+internal static partial class TaxPayDisplay
 {
     public const decimal MaxAmount = TaxPayLimits.MaxAmount;
 
@@ -92,9 +93,9 @@ internal static class TaxPayDisplay
     /// <summary>What goes in an amount box for a saved amount: "4800.00".</summary>
     public static string AmountText(decimal amount) => amount.ToString("F2", CultureInfo.InvariantCulture);
 
-    /// <summary>The rate as typed, or null when it is empty, not a number, or not above zero.</summary>
+    /// <summary>The rate as typed, or null when it is empty, not a number, not above zero, or above the maximum.</summary>
     public static decimal? ParseRate(string? text)
-        => decimal.TryParse(text, AmountStyles, CultureInfo.InvariantCulture, out var value) && value > 0m ? value : null;
+        => TryParseNumber(text, out var value) && value is > 0m and <= MaxAmount ? value : null;
 
     /// <summary>Rate x entries, half up to the cent.</summary>
     public static decimal Suggested(decimal rate, int entries)
@@ -105,7 +106,7 @@ internal static class TaxPayDisplay
     {
         amount = 0m;
 
-        if (!decimal.TryParse(text, AmountStyles, CultureInfo.InvariantCulture, out var value) || value <= 0m)
+        if (!TryParseNumber(text, out var value) || value <= 0m)
         {
             problem = "Enter an amount above $0.00.";
             return false;
@@ -127,6 +128,19 @@ internal static class TaxPayDisplay
         problem = null;
         return true;
     }
+
+    // AllowThousands takes a comma anywhere, so "12,5" would read as 125.
+    private static bool TryParseNumber(string? text, out decimal value)
+    {
+        value = 0m;
+
+        return text is not null
+            && (!text.Contains(',', StringComparison.Ordinal) || GroupedNumber().IsMatch(text))
+            && decimal.TryParse(text, AmountStyles, CultureInfo.InvariantCulture, out value);
+    }
+
+    [GeneratedRegex(@"^\s*[0-9]{1,3}(,[0-9]{3})+(\.[0-9]*)?\s*$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex GroupedNumber();
 
     /// <summary>Same meaning as the API's "sent": filed or accepted.</summary>
     public static bool IsSent(string? returnStatus)
