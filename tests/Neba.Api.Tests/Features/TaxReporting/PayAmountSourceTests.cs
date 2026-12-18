@@ -5,6 +5,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Contact;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.TaxReporting;
 
@@ -160,5 +161,29 @@ public sealed class PayAmountSourceTests(AppDbContextFixture fixture)
         necRows.Count.ShouldBe(nec ? 1 : 0);
         miscRows.ShouldAllBe(row => row.Candidate.Earnings.Total == prizes);
         necRows.ShouldAllBe(row => row.Candidate.Earnings.Total == pay);
+    }
+
+    [Fact(DisplayName = "A payee outside the United States should be left out")]
+    public async Task ListAtOrOverAsync_ShouldLeaveOutForeignAddress()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await SeedBowlersAsync(ct);
+        await PayAsync(bowlers[0].Id, 3_000m, ct);
+        await using (var change = fixture.CreateDbContext())
+        {
+            var bowler = await change.Bowlers.SingleAsync(b => b.Id == bowlers[0].Id, ct);
+            bowler.ChangeAddress(AddressFactory.CreateCanadianAddress());
+            await change.SaveChangesAsync(ct);
+        }
+
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var amounts = await Source(db).ListAtOrOverAsync(TaxFilingSeed.Year, ct);
+
+        // Assert
+        amounts.Reportable.ShouldBeEmpty();
+        amounts.LeftOut.ShouldHaveSingleItem().BowlerId.ShouldBe(bowlers[0].Id);
     }
 }

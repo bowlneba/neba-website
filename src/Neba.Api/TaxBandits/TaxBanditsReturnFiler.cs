@@ -558,7 +558,7 @@ internal sealed class TaxBanditsReturnFiler(
         };
     }
 
-    // Not yet proven in the sandbox. Lowercase, as the path the sandbox accepted for the MISC.
+    // Lowercase, as the path the sandbox accepted for the MISC.
     private static string CreatePath(TaxForm form)
     {
         if (form == TaxForm.Misc1099)

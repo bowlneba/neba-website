@@ -6,6 +6,8 @@ namespace Neba.TestFactory.TaxReporting;
 
 internal static class FilingReturnDtoFactory
 {
+    public const decimal ValidPay = 0m;
+
     public const string ValidReturnId = "01000000000000000000000003";
 
     public static ReturnDto Create(
@@ -30,7 +32,7 @@ internal static class FilingReturnDtoFactory
             BowlerName = bowlerName ?? FilingCandidateDtoFactory.ValidBowlerName,
             Status = status ?? "filed",
             TotalAmount = totalAmount ?? 2_500m,
-            Pay = pay ?? 0m,
+            Pay = pay ?? ValidPay,
             Delivery = delivery ?? "onlineAccess",
             OnlineAccessStatus = onlineAccessStatus ?? "emailSent",
             IsOutOfDate = isOutOfDate ?? false,

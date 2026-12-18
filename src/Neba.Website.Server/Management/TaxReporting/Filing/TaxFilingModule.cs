@@ -42,7 +42,13 @@ internal static class TaxFilingModule
         return query.Count == 0 ? Route : Route + "?" + string.Join('&', query);
     }
 
-    /// <summary>A bowler's tax record, with a way back here.</summary>
-    public static string TaxRecordHref(string bowlerId, int year)
-        => TaxEarningsModule.TaxRecordHref(bowlerId) + "?from=" + Origin + "&year=" + year.ToString(CultureInfo.InvariantCulture);
+    /// <summary>A bowler's tax record, with a way back here to the same year and form.</summary>
+    public static string TaxRecordHref(string bowlerId, int year, string form)
+    {
+        var href = TaxEarningsModule.TaxRecordHref(bowlerId) + "?from=" + Origin + "&year=" + year.ToString(CultureInfo.InvariantCulture);
+
+        return string.Equals(form, TaxFormValues.Misc1099, StringComparison.Ordinal)
+            ? href
+            : href + "&form=" + Uri.EscapeDataString(form);
+    }
 }

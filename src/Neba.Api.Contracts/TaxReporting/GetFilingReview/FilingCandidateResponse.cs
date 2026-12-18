@@ -27,7 +27,7 @@ public sealed record FilingCandidateResponse
     /// <summary>Pay for work. Zero on a 1099-MISC.</summary>
     /// <example>0.00</example>
     [PrivateData]
-    public decimal Pay { get; init; }
+    public required decimal Pay { get; init; }
 
     /// <summary>The amount to report.</summary>
     /// <example>2500.00</example>

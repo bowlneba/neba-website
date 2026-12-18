@@ -1,3 +1,4 @@
+@using Neba.Api.Contracts.TaxReporting
 @using Neba.Api.Contracts.TaxReporting.GetFilingReview
 @using Neba.Website.Server.Management.Bowlers.Addresses
 @using Neba.Website.Server.Management.TaxReporting.Earnings
@@ -21,7 +22,7 @@
                         {
                             <tr @key="row.BowlerId">
                                 <td>
-                                    <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a>
+                                    <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)">@row.BowlerName</a>
                                     @if (Latest.TryGetValue(row.BowlerId, out var latest) && TaxFilingDisplay.IsFailed(latest.Status))
                                     {
                                         <span class="tf-sub tf-sub-bad">@TaxFilingDisplay.ProblemText(latest)</span>
@@ -35,7 +36,7 @@
                                         {
                                             if (row.BlockReasons.Any(reason => !TaxFilingDisplay.IsAddressReason(reason)))
                                             {
-                                                <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                                <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
                                             }
                                             if (CanOpenAddresses && row.BlockReasons.Any(TaxFilingDisplay.IsAddressReason))
                                             {
@@ -59,7 +60,7 @@
                     @foreach (var row in LeftOut)
                     {
                         <li @key="row.BowlerId">
-                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a>@(", " + TaxEarningsDisplay.Money(row.TotalAmount) + ": " + string.Join(", ", row.LeftOutReasons.Select(TaxFilingDisplay.LeftOutReason)))
+                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)">@row.BowlerName</a>@(", " + TaxEarningsDisplay.Money(row.TotalAmount) + ": " + string.Join(", ", row.LeftOutReasons.Select(TaxFilingDisplay.LeftOutReason)))
                         </li>
                     }
                 </ul>
@@ -69,6 +70,7 @@
 }
 
 @code {
+    [Parameter, EditorRequired] public string Form { get; set; } = TaxFormValues.Misc1099;
     [Parameter, EditorRequired] public int Year { get; set; }
     [Parameter, EditorRequired] public IReadOnlyCollection<FilingCandidateResponse> Blocked { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlyCollection<LeftOutBowlerResponse> LeftOut { get; set; } = [];

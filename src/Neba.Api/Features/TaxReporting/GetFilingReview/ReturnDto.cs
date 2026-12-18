@@ -10,7 +10,7 @@ internal sealed record ReturnDto
     public required string BowlerName { get; init; }
     public required string Status { get; init; }
     public required decimal TotalAmount { get; init; }
-    public decimal Pay { get; init; }
+    public required decimal Pay { get; init; }
     public required string Delivery { get; init; }
     public string? OnlineAccessStatus { get; init; }
     public string? ConsentStatus { get; init; }

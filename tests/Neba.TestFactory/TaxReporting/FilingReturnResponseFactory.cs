@@ -5,7 +5,7 @@ namespace Neba.TestFactory.TaxReporting;
 
 public static class FilingReturnResponseFactory
 {
-    public static FilingReturnResponse Create(string? returnId = null, string? bowlerId = null, string? bowlerName = null)
+    public static FilingReturnResponse Create(string? returnId = null, string? bowlerId = null, string? bowlerName = null, decimal? pay = null)
         => new()
         {
             ReturnId = returnId ?? "01000000000000000000000006",
@@ -13,6 +13,7 @@ public static class FilingReturnResponseFactory
             BowlerName = bowlerName ?? "Smith, Pat",
             Status = TaxReturnStatusValues.Prepared,
             TotalAmount = 2_500m,
+            Pay = pay ?? 0m,
             Delivery = DeliveryMethodValues.OnlineAccess,
             IsOutOfDate = false,
             OutOfDateReasons = [],

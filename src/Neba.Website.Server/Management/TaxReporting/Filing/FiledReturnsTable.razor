@@ -28,7 +28,7 @@
                 @foreach (var row in Rows)
                 {
                     <tr @key="row.ReturnId">
-                        <td><a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a></td>
+                        <td><a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)">@row.BowlerName</a></td>
                         <td class="tf-num">@TaxEarningsDisplay.Money(row.TotalAmount)</td>
                         <td>
                             <span>
@@ -53,7 +53,7 @@
                                 }
                                 @if (TaxFilingDisplay.IsFailed(row.Status))
                                 {
-                                    <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">Tax record</a>
+                                    <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)">Tax record</a>
                                 }
                                 @if (row.CanDiscard)
                                 {

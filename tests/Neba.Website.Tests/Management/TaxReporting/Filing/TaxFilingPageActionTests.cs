@@ -531,4 +531,25 @@ public sealed class TaxFilingPageActionTests : IDisposable
         _sent.ShouldBe([TaxFormValues.Nec1099, TaxFormValues.Nec1099]);
         _host.ReadinessYears.ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "An answer that arrives after the form changed should change nothing")]
+    public async Task Action_ShouldIgnoreAnswer_WhenFormChanged()
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        _host.SetupReviews(TaxFormValues.Nec1099, Review(form: TaxFormValues.Nec1099));
+        var answer = new TaskCompletionSource<IApiResponse>();
+        _host.Api.Setup(x => x.DiscardTaxReturnAsync(DraftId, It.IsAny<CancellationToken>())).Returns(answer.Task);
+        var cut = _host.Render();
+        var sending = await StartAsync(cut, "discard");
+
+        // Act
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo("/management/tax/filing?year=2026&form=1099-nec"));
+        answer.SetResult(_host.Responses.FailedWrite(HttpStatusCode.InternalServerError));
+        await sending;
+
+        // Assert
+        _host.ReviewForms.ShouldBe([TaxFormValues.Misc1099, TaxFormValues.Nec1099]);
+        cut.FindAll(".mgmt-note-bad").ShouldBeEmpty();
+    }
 }

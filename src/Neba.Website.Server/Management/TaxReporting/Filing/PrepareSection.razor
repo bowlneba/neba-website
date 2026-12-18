@@ -32,14 +32,14 @@
 
                         <tr @key="row.BowlerId" class="@(failed is null ? null : "tf-flag")">
                             <td>
-                                <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a>
+                                <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)">@row.BowlerName</a>
                                 @if (failed is not null)
                                 {
                                     <span class="tf-sub tf-sub-bad">
                                         @TaxFilingDisplay.ProblemText(failed)
                                         @if (CanAct)
                                         {
-                                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                            <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
                                         }
                                     </span>
                                 }

@@ -50,9 +50,20 @@ public sealed class TaxFilingModuleTests
     {
         // Arrange
         // Act
-        var href = TaxFilingModule.TaxRecordHref(TaxFilingHost.Pat, 2026);
+        var href = TaxFilingModule.TaxRecordHref(TaxFilingHost.Pat, 2026, TaxFormValues.Misc1099);
 
         // Assert
         href.ShouldBe("/management/tax/earnings/tax-record/" + TaxFilingHost.Pat + "?from=filing&year=2026");
+    }
+
+    [Fact(DisplayName = "A tax record opened from the 1099-NEC view should carry the form back")]
+    public void TaxRecordHref_ShouldCarryForm_WhenNec()
+    {
+        // Arrange
+        // Act
+        var href = TaxFilingModule.TaxRecordHref(TaxFilingHost.Pat, 2026, TaxFormValues.Nec1099);
+
+        // Assert
+        href.ShouldBe("/management/tax/earnings/tax-record/" + TaxFilingHost.Pat + "?from=filing&year=2026&form=1099-nec");
     }
 }

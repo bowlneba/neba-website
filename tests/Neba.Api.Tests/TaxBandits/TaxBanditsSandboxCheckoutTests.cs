@@ -16,6 +16,7 @@ using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Contact;
 using Neba.TestFactory.Encryption;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.TaxBandits;
 
@@ -146,7 +147,7 @@ public sealed class TaxBanditsSandboxCheckoutTests
                     RecipientName.Create("Testy", lastName, null).Value,
                     RecipientAddress.Create(AddressFactory.CreateUsAddress()).Value,
                     email,
-                    ReturnAmounts.Create(new YearlyEarningsTotal(0m, 0m, 2500m)).Value,
+                    ReturnAmounts.Create(YearlyEarningsTotalFactory.Create(0m, 0m, 2500m)).Value,
                     hash.Value),
                 Delivery = delivery,
                 Ssn = new TinSsn(await encryptor.EncryptAsync(digits, ct), hash),

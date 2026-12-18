@@ -19,6 +19,7 @@ public sealed class TaxRecordBackLinkTests : IDisposable
 
     [Theory(DisplayName = "The tax record's back link should return where it was opened from")]
     [InlineData("?from=filing&year=2025", "/management/tax/filing?year=2025", "Back to 1099 Filing", TestDisplayName = "Filing")]
+    [InlineData("?from=filing&year=2025&form=1099-nec", "/management/tax/filing?year=2025&form=1099-nec", "Back to 1099 Filing", TestDisplayName = "Filing, NEC")]
     [InlineData("?from=filing", "/management/tax/filing", "Back to 1099 Filing", TestDisplayName = "Filing, no year")]
     [InlineData("", "/management/tax/earnings", "Back to Earnings", TestDisplayName = "Earnings")]
     [InlineData("?from=elsewhere", "/management/tax/earnings", "Back to Earnings", TestDisplayName = "Unknown origin")]

@@ -24,7 +24,7 @@
                 @foreach (var row in Rows)
                 {
                     <tr @key="row.ReturnId" class="@(row.IsOutOfDate ? "tf-flag" : null)">
-                        <td><a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year)">@row.BowlerName</a></td>
+                        <td><a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)">@row.BowlerName</a></td>
                         <td class="tf-num">@TaxEarningsDisplay.Money(row.TotalAmount)</td>
                         <td>
                             <span>

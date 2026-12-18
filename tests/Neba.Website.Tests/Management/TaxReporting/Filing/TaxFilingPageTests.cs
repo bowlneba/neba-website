@@ -182,7 +182,7 @@ public sealed class TaxFilingPageTests : IDisposable
         link.TextContent.ShouldStartWith(isAddress ? "Fix address" : "Tax record");
         link.GetAttribute("href").ShouldBe(isAddress
             ? BowlerAddressesModule.Href(bowlerId: Pat)
-            : TaxFilingModule.TaxRecordHref(Pat, Year));
+            : TaxFilingModule.TaxRecordHref(Pat, Year, TaxFormValues.Misc1099));
     }
 
     [Fact(DisplayName = "Without the address permission an address problem should have no fix link")]
@@ -358,7 +358,7 @@ public sealed class TaxFilingPageTests : IDisposable
 
         // Assert
         prepare.ShouldContain("Rejected: the IRS did not accept the SSN (F00-1).");
-        recordLink.ShouldBe(TaxFilingModule.TaxRecordHref(Pat, Year));
+        recordLink.ShouldBe(TaxFilingModule.TaxRecordHref(Pat, Year, TaxFormValues.Misc1099));
         var sent = cut.Find("[role=tabpanel] tbody").TextContent;
         sent.ShouldContain("Lane, Lee");
         sent.ShouldNotContain("Smith, Pat");
@@ -566,5 +566,21 @@ public sealed class TaxFilingPageTests : IDisposable
         // Assert
         cut.FindAll("ol.dates b").Select(date => date.TextContent)
             .ShouldBe(["Jan 25, 2027", "Jan 31, 2027, 10:00 AM EST", "Feb 1, 2027"]);
+    }
+
+    [Theory(DisplayName = "The NEC header should say whether pay is complete")]
+    [InlineData(true, "Pay complete", TestDisplayName = "Complete")]
+    [InlineData(false, "Pay not complete", TestDisplayName = "Not complete")]
+    public void Header_ShouldShowPayStatus_ForNec(bool isReady, string expected)
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Nec, Review(form: Nec, isReady: isReady));
+
+        // Act
+        var cut = host.Render("?year=2026&form=1099-nec");
+
+        // Assert
+        cut.FindAll(".mgmt-pill").ShouldContain(pill => pill.TextContent == expected);
     }
 }

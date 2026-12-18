@@ -30,7 +30,7 @@ public sealed record FilingReturnResponse
     /// <summary>Pay for work. Zero on a 1099-MISC.</summary>
     /// <example>0.00</example>
     [PrivateData]
-    public decimal Pay { get; init; }
+    public required decimal Pay { get; init; }
 
     /// <summary>How the bowler gets their copy.</summary>
     /// <example>onlineAccess</example>

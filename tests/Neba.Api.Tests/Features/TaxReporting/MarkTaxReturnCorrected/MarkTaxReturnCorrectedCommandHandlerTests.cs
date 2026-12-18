@@ -122,4 +122,32 @@ public sealed class MarkTaxReturnCorrectedCommandHandlerTests(AppDbContextFixtur
         // Assert
         result.FirstError.Type.ShouldBe(ErrorOr.ErrorType.NotFound);
     }
+
+    [Fact(DisplayName = "Marking a flagged 1099-NEC return should record the pay only, not the prize money")]
+    public async Task HandleAsync_ShouldRecordPayOnly_ForNec()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await TaxFilingSeed.OneBowlerAsync(fixture, ct);
+        var prepare = TaxFilingFactory.CreateCompleted(form: TaxForm.Nec1099);
+        var file = TaxFilingFactory.CreateCompleted(TaxFilingKind.File, form: TaxForm.Nec1099);
+        var row = TaxReturnFactory.CreateFiled(
+            file, prepare, bowlers[0].Id,
+            TaxReturnDraftInputFactory.Create(amounts: ReturnAmountsFactory.Create(0m, pay: 2_500m)));
+        row.CheckEarnings(3_000m, TaxFilingSeed.Now);
+        await TaxFilingSeed.SaveAsync(fixture, [prepare, file], [row], ct);
+
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.TaxPayAmounts.Add(TaxPayAmountFactory.Create(bowlerId: bowlers[0].Id, amount: 3_100m));
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Act
+        var result = await RunAsync(row.Id, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await TaxFilingSeed.ReturnsAsync(fixture, ct)).Single().CorrectedTotal.ShouldBe(3_100m);
+    }
 }

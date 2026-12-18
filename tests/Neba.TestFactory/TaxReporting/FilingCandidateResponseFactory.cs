@@ -5,13 +5,14 @@ namespace Neba.TestFactory.TaxReporting;
 
 public static class FilingCandidateResponseFactory
 {
-    public static FilingCandidateResponse Create(string? bowlerId = null, string? bowlerName = null, decimal? totalAmount = null)
+    public static FilingCandidateResponse Create(string? bowlerId = null, string? bowlerName = null, decimal? totalAmount = null, decimal? pay = null)
         => new()
         {
             BowlerId = bowlerId ?? "01000000000000000000000001",
             BowlerName = bowlerName ?? "Smith, Pat",
             TournamentPrizeMoney = totalAmount ?? 2_500m,
             SeriesPayouts = 0m,
+            Pay = pay ?? 0m,
             TotalAmount = totalAmount ?? 2_500m,
             TinStatus = TinStatusValues.Verified,
             MailingCheck = MailingCheckValues.Verified,
