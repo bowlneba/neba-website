@@ -443,7 +443,7 @@ public sealed class TaxFilingPageTests : IDisposable
     {
         // Arrange
         var host = Host();
-        host.SetupReviews(Nec, Review(form: Nec, candidates: [NecCandidate()]));
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], form: Nec));
 
         // Act
         var cut = host.Render("?year=2026&form=1099-nec");
@@ -494,7 +494,7 @@ public sealed class TaxFilingPageTests : IDisposable
     {
         // Arrange
         var host = Host();
-        host.SetupReviews(Nec, Review(form: Nec, candidates: [NecCandidate()]));
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], form: Nec));
         var cut = host.Render("?year=2026&form=1099-nec");
 
         // Act
@@ -509,7 +509,7 @@ public sealed class TaxFilingPageTests : IDisposable
     {
         // Arrange
         var host = Host();
-        host.SetupReviews(Nec, Review(form: Nec, candidates: [NecCandidate()]));
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], form: Nec));
 
         // Act
         var cut = host.Render("?year=2026&form=1099-nec");
@@ -524,7 +524,7 @@ public sealed class TaxFilingPageTests : IDisposable
     {
         // Arrange
         var host = Host();
-        host.SetupReviews(Nec, Review(form: Nec, candidates: [NecCandidate()], isReady: false));
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], isReady: false, form: Nec));
         var cut = host.Render("?year=2026&form=1099-nec");
 
         // Act
@@ -558,7 +558,7 @@ public sealed class TaxFilingPageTests : IDisposable
     {
         // Arrange
         var host = Host();
-        host.SetupReviews(Nec, Review(form: Nec, candidates: [NecCandidate()]));
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], form: Nec));
 
         // Act
         var cut = host.Render("?year=2026&form=1099-nec");
@@ -575,7 +575,7 @@ public sealed class TaxFilingPageTests : IDisposable
     {
         // Arrange
         var host = Host();
-        host.SetupReviews(Nec, Review(form: Nec, isReady: isReady));
+        host.SetupReviews(Nec, Review(isReady: isReady, form: Nec));
 
         // Act
         var cut = host.Render("?year=2026&form=1099-nec");

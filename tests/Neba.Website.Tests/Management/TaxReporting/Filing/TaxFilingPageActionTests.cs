@@ -464,7 +464,7 @@ public sealed class TaxFilingPageActionTests : IDisposable
     public async Task Prepare_ShouldCallNecRoute_WhenFormIsNec()
     {
         // Arrange
-        _host.SetupReviews(TaxFormValues.Nec1099, Review(form: TaxFormValues.Nec1099, candidates: [NecCandidate()]));
+        _host.SetupReviews(TaxFormValues.Nec1099, Review(candidates: [NecCandidate()], form: TaxFormValues.Nec1099));
         _host.Api.Setup(x => x.PrepareTaxReturnsAsync(Year, TaxFormValues.Nec1099, It.IsAny<PrepareTaxReturnsRequest>(), It.IsAny<CancellationToken>()))
             .Returns((int _, string _, PrepareTaxReturnsRequest request, CancellationToken _) =>
             {
@@ -486,7 +486,7 @@ public sealed class TaxFilingPageActionTests : IDisposable
     public async Task File_ShouldNameForm_InDialog()
     {
         // Arrange
-        _host.SetupReviews(TaxFormValues.Nec1099, Review(form: TaxFormValues.Nec1099, returns: [NecReturn(TaxReturnStatusValues.Prepared)]));
+        _host.SetupReviews(TaxFormValues.Nec1099, Review(returns: [NecReturn(TaxReturnStatusValues.Prepared)], form: TaxFormValues.Nec1099));
         var cut = _host.Render("?year=2026&form=1099-nec");
         await cut.Find("#filing-tab-2").ClickAsync(new());
 
@@ -501,7 +501,7 @@ public sealed class TaxFilingPageActionTests : IDisposable
     public async Task FileAndDiscardAll_ShouldCallNecRoutes_WhenFormIsNec()
     {
         // Arrange
-        _host.SetupReviews(TaxFormValues.Nec1099, Review(form: TaxFormValues.Nec1099, returns: [NecReturn(TaxReturnStatusValues.Prepared)]));
+        _host.SetupReviews(TaxFormValues.Nec1099, Review(returns: [NecReturn(TaxReturnStatusValues.Prepared)], form: TaxFormValues.Nec1099));
         _host.Api.Setup(x => x.DiscardTaxReturnDraftsAsync(Year, TaxFormValues.Nec1099, It.IsAny<CancellationToken>()))
             .Returns((int _, string form, CancellationToken _) =>
             {
