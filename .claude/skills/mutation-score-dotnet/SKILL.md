@@ -28,7 +28,7 @@ The user wants to review and fix surviving mutations for a specific .NET source 
    - **"covered, survived"** → sharpen the existing assertion to be specific enough that the mutant would fail it
 
 5. **Follow project .NET testing rules** (from CLAUDE.md):
-   - Per CLAUDE.md: display proposed test changes in the response for review rather than inserting directly (the "show, don't insert" workflow preference). Ask the user if they want you to apply them.
+   - Display proposed test changes in the response for review rather than inserting them directly. Ask the user if they want you to apply them.
    - All tests need `[UnitTest]` or `[IntegrationTest]` trait and `[Component("FeatureName")]` trait
    - All Facts/Theories need `DisplayName`
    - Use `MockBehavior.Strict` for mocks; `NullLogger<T>.Instance` for loggers
@@ -43,7 +43,7 @@ The user wants to review and fix surviving mutations for a specific .NET source 
    ```
 
 ## Notes
-- To choose which file to target next, the `dotnet-test` plugin's `coverage-analysis` and `crap-score` skills (if installed) rank code by coverage and complexity. Use them only for picking files; the Stryker report stays the source for what to fix.
+- To choose which file to target next, the `dotnet-test:dotnet-test-runner` skill (if installed) can rank code by coverage and complexity. Use it only for picking files; the Stryker report stays the source for what to fix.
 - The report is read from the latest run in `tests/Neba.<Layer>.Tests/StrykerOutput/`. No need to re-run Stryker unless the user asks.
 - If the report is missing, tell the user to run `cd tests/Neba.<Layer>.Tests && dotnet stryker` first.
 - Keep fixes minimal — kill the mutation, don't refactor surrounding code.

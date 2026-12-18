@@ -68,9 +68,9 @@ Write the file to the repo root using the format below. Overwrite if it already 
 
 ## Test Plan
 
-- [ ] `dotnet test --filter "Category=Unit"` — all unit tests pass
-- [ ] `dotnet test --filter "Category=Integration"` — all integration tests pass
-- [ ] `dotnet test --filter "Component=<Feature>"` — component tests pass
+- [ ] `dotnet test --filter-trait "Category=Unit"` — all unit tests pass
+- [ ] `dotnet test --filter-trait "Category=Integration"` — all integration tests pass
+- [ ] `dotnet test --filter-trait "Component=<Feature>"` — component tests pass
 - [ ] [any specific test class or scenario worth calling out]
 - [ ] Navigate to `/<route>` in the running app and verify [behaviour]
 

@@ -22,7 +22,7 @@ The user wants to review and fix surviving mutations for a specific JavaScript f
    - **"covered, survived"** → sharpen the existing assertion to be specific enough that the mutant would fail it
 
 5. **Follow project testing rules** (from CLAUDE.md — the user has already configured these):
-   - Per CLAUDE.md: display proposed test changes in the response for review rather than inserting directly (the "show, don't insert" workflow preference). Ask the user if they want you to apply them.
+   - Display proposed test changes in the response for review rather than inserting them directly. Ask the user if they want you to apply them.
    - Pragmatic priorities: `BlockStatement` > `EqualityOperator`/`LogicalOperator` > `ConditionalExpression`; deprioritize `StringLiteral` in console calls
    - Arithmetic with `0` as operand: ensure test data uses non-zero values so `a-0 ≠ a+0` ambiguity doesn't cause false survivors
 

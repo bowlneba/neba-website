@@ -42,7 +42,7 @@ If a command fails (offline, plugin not installed), note it under **💡 Suggest
 Run `npm audit` at the repo root. This check always runs, regardless of whether `package.json`/`package-lock.json` changed on this branch — a failing JS test can be caused by an advisory that landed upstream since the lockfile was last touched, not just by a diff on this branch.
 
 - If `npm audit` reports no vulnerabilities, note that in the **✅ Looks Good** section (step 6) and move on.
-- If it reports vulnerabilities, record each one (package, severity, advisory) for the **🚫 Blockers** or **⚠️ Should Fix** section (step 6) — severity `high`/`critical` is a 🚫 Blocker, `moderate`/`low` is ⚠️ Should Fix. State whether `npm audit fix` resolves it without a breaking major-version bump; if it does, apply the fix and note that it was applied. If a fix requires `--force` (a breaking upgrade), do not apply it — flag it instead and let the user decide, since `feedback_npm_lockfile_linux_ci.md`'s constraint (lockfile changes must be regenerated on Linux, not macOS) applies to any `npm install`/`npm audit fix` run here too.
+- If it reports vulnerabilities, record each one (package, severity, advisory) for the **🚫 Blockers** or **⚠️ Should Fix** section (step 6) — severity `high`/`critical` is a 🚫 Blocker, `moderate`/`low` is ⚠️ Should Fix. State whether `npm audit fix` resolves it without a breaking major-version bump; if it does, apply the fix and note that it was applied. If a fix requires `--force` (a breaking upgrade), do not apply it — flag it instead and let the user decide, Lockfile changes must be regenerated on Linux, so run any `npm install` or `npm audit fix` in a `node:24-slim` container, not directly on macOS.
 
 ### 3. Check for plans/mockups (main only)
 
@@ -107,7 +107,7 @@ These stay in the skill because they are not layer work: `npm audit` (step 2), t
 `code-review`, `security-review` and `performance-review` are separate slash commands. This skill only recommends them. Decide each on its own; a PR can warrant several or none. Triggers and skip rules: `references/follow-up-reviews.md`.
 
 **Test quality (when the diff changes tests)**
-- If the `dotnet-test` plugin is installed, apply its `test-anti-patterns` and `assertion-quality` skills to the changed test files. Report findings under **⚠️ Should Fix** or **💡 Suggestions**. Ignore any MSTest-specific advice (this repo uses xUnit v3 and Shouldly) and any advice that conflicts with the Testing Requirements in CLAUDE.md. If the plugin is not installed, skip this check.
+- If the `dotnet-test` plugin is installed, apply its `test-review` skill to the changed test files. Report findings under **⚠️ Should Fix** or **💡 Suggestions**. Ignore any MSTest-specific advice (this repo uses xUnit v3 and Shouldly) and any advice that conflicts with the Testing Requirements in CLAUDE.md. If the plugin is not installed, skip this check.
 
 **README**
 - [ ] `README.md`'s Project Structure reflects any new/removed top-level `Features/{Feature}` folders, projects, or render-mode changes

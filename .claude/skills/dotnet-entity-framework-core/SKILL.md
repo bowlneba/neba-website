@@ -31,22 +31,7 @@ Generic EF Core guidance. Repo-specific rules live in `CLAUDE.md` and `docs/lear
 
 ## DbContext and configuration
 
-Put each entity's mapping in an `IEntityTypeConfiguration<T>` class and load them together:
-
-```csharp
-protected override void OnModelCreating(ModelBuilder modelBuilder)
-    => modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-
-public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
-{
-    public void Configure(EntityTypeBuilder<Product> builder)
-    {
-        builder.HasKey(p => p.Id);
-        builder.Property(p => p.Name).HasMaxLength(200).IsRequired();
-        builder.HasIndex(p => p.Sku).IsUnique();
-    }
-}
-```
+Put each entity's mapping in an `IEntityTypeConfiguration<T>` class and load them with `ApplyConfigurationsFromAssembly`.
 
 Register with the provider package for your database (`UseNpgsql` for PostgreSQL). Enable `EnableSensitiveDataLogging` and `EnableDetailedErrors` in development only. `AddDbContextPool` helps when the context holds no per-request state.
 
@@ -55,8 +40,8 @@ Do not wrap `DbContext` in a generic repository. It hides query composition and 
 ## Migrations
 
 ```bash
-dotnet ef migrations add <Name>
-dotnet ef database update
+# Use the `add-ef-migration` skill: it names the context and output folder.
+# `Neba.MigrationService` applies migrations.
 dotnet ef migrations script --idempotent -o migrate.sql
 ```
 

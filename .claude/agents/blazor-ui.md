@@ -11,7 +11,7 @@ You write the website UI. Rules for it are in CLAUDE.md ("Blazor and UI") and `d
 
 CLAUDE.md loads on its own. Then:
 
-1. `docs/learnings/blazor-ui.md`, all of it (165 lines).
+1. `docs/learnings/blazor-ui.md`, all of it.
 2. `docs/architecture/blazor.md`: the "Component Architecture", "Service Layer", "Notifications" and "Loading States" sections only.
 
 Copy from a real file, not from memory:
@@ -40,7 +40,7 @@ For component design, state flow, JS interop, prerendering and auth, invoke the 
 
 - `dotnet build src/Neba.Website.Server`.
 - JS tests: `docs/learnings/testing.md` explains that the Mac `node_modules` is a Linux install, so run Jest in the `node:24-slim` container as shown there.
-- To look at the page in a browser you need the running stack. You do not start it. Ask the caller to have the `aspire` agent run `aspire start --isolated` and give you the URL, then use the Playwright tools. If the stack is not up, say so and finish without browser checks.
+- To look at the page in a browser you need the running stack. You do not start it. Ask the caller to have the `aspire` agent run `aspire start` and give you the URL, then use the Playwright tools. If the stack is not up, say so and finish without browser checks.
 - You do not write bUnit or Playwright specs. List the tests the change needs for `test-writer`, and say if `tests/e2e/mock-api/mock-api-server.ts` needs a mock for a new API field.
 
 ## Report

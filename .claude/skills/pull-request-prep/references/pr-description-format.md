@@ -27,7 +27,7 @@ After the user confirms (or asks to proceed), infer the PR description format fr
 ## Test Plan
 
 [Checkbox list. Include component filter commands where applicable:]
-- [ ] `dotnet test --filter "Component=<Feature>"` — all unit and integration tests pass
+- [ ] `dotnet test --filter-trait "Component=<Feature>"` — all unit and integration tests pass
 - [ ] [specific test class or scenario worth calling out]
 - [ ] Navigate to `/<route>` in the running app and verify [behaviour]
 

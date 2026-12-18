@@ -72,7 +72,7 @@ Add `npm test` when JS changed. The MTP runner exits 8 ("Zero tests ran") for a 
 
 Derive `<slug>` from the branch (`hotfix/2026-10-12-scoring-crash` becomes `scoring-crash`) and confirm it.
 
-1. **PR block** — `docs/bug-reports/<slug>/pr-description.md`: reason and impact (from Step 3), what changed, tests added and the red-check result, blast-radius notes, rollback command, and any waiver reason for missing tests. Note that the hotfix was deployed through `hotfix.yml` ahead of this PR. End with the repo's PR attribution line.
+1. **PR block** — `docs/bug-reports/<slug>/pr-description.md`: reason and impact (from Step 3), what changed, tests added and the red-check result, blast-radius notes, rollback command, and any waiver reason for missing tests. Note that the hotfix was deployed through `hotfix.yml` ahead of this PR.
 2. **Bug report** — run the `bug-report` skill with the slug. It writes `issue.md` and the closing comment. Feed it the Step 3 answers so the symptom is not re-guessed.
 
 ## Step 9 — Verdict and commands
