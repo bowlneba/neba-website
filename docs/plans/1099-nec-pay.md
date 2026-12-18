@@ -99,7 +99,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 6. Add the pay contracts and Refit methods
 - [x] 7. Add the pay read endpoints
 - [x] 8. Add the pay write endpoints
-- [ ] 9. Add marking pay complete
+- [x] 9. Add marking pay complete
 - [ ] 10. Count pay as a third part of earnings and read amounts by form
 - [ ] 11. Add the 1099-NEC deadline and review fields
 - [ ] 12. File the 1099-NEC through TaxBandits
