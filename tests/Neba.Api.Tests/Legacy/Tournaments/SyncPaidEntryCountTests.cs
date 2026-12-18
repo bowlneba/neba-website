@@ -242,6 +242,7 @@ public sealed class SyncPaidEntryCountJobTests(AppDbContextFixture fixture, Lega
 
         // Assert
         (await ReadAsync()).ShouldBe((3, Now));
+        _logger.Collector.LatestRecord.Message.ShouldBe($"Recorded 3 paid entries for legacy tournament {TournamentId}.");
     }
 
     [Fact(DisplayName = "SyncAsync should store 0 when no paid check-in exists")]
