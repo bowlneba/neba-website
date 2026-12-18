@@ -27,6 +27,7 @@ namespace Neba.Website.Server.Management.TaxReporting.Pay;
 public sealed partial class TaxPayPage : ComponentBase, IDisposable
 {
     private const string ApiName = "TaxReporting";
+    private const string ReopenedText = "Pay is open again. Mark it complete when you are done.";
 
     private enum LastYearState { Idle, Loading, Loaded, Failed }
 
@@ -146,9 +147,14 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
                 return string.Empty;
             }
 
-            return TaxPayDisplay.IsSent(_removing.ReturnStatus)
-                ? "A 1099-NEC was already sent for this bowler. Removing the amount will mark it for correction."
-                : "The bowler will not get a 1099-NEC for this year unless you add an amount again.";
+            return _removing.ReturnStatus switch
+            {
+                var status when TaxPayDisplay.IsSent(status)
+                    => "A 1099-NEC was already sent for this bowler. Removing the amount will mark it for correction.",
+                TaxReturnStatusValues.Filing
+                    => "A 1099-NEC is being sent for this bowler. If the IRS gets it, it will be marked for correction.",
+                _ => "The bowler will not get a 1099-NEC for this year unless you add an amount again.",
+            };
         }
     }
 
@@ -587,10 +593,11 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
 
                 if (saved.YearReopened)
                 {
-                    _flash = "Pay is open again. Mark it complete when you are done.";
+                    _flash = ReopenedText;
                 }
 
-                return LoadPayAsync();
+                // The count too: the server stored the amount against today's total.
+                return ReloadAsync();
             });
     }
 
@@ -614,6 +621,9 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
             return Task.CompletedTask;
         }
 
+        // The answer to a removal says nothing about the year, so this is read before it.
+        var wasComplete = _pay is { IsComplete: true };
+
         return WriteAsync(
             ct => Executor.ExecuteAsync(
                 ApiName, "RemoveTaxPayAmount",
@@ -622,7 +632,13 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
             {
                 DropEditor(row.BowlerId);
                 Toasts.Show("Removed", "The amount was removed.", NotifySeverity.Success);
-                return LoadPayAsync();
+
+                if (wasComplete)
+                {
+                    _flash = ReopenedText;
+                }
+
+                return ReloadAsync();
             });
     }
 

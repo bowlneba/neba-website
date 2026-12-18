@@ -51,7 +51,7 @@ public sealed class TaxPayEditRemoveTests : IDisposable
         _host.Saves.ShouldBeEmpty();
     }
 
-    [Fact(DisplayName = "Saving an edit should send the row's version and the new amount, reload pay and say Saved")]
+    [Fact(DisplayName = "Saving an edit should send the row's version and the new amount, reload pay and the count and say Saved")]
     public async Task Edit_ShouldSendVersion_ThenReload()
     {
         // Arrange
@@ -72,7 +72,7 @@ public sealed class TaxPayEditRemoveTests : IDisposable
         request.Pay.Amount.ShouldBe(5_000m);
         request.Pay.ExpectedVersion.ShouldBe(3u);
         _host.PayCalls.ShouldBe([Year, Year]);
-        _host.CountCalls.Count.ShouldBe(countReads);
+        _host.CountCalls.Count.ShouldBe(countReads + 1);
         Row(cut, PatName).TextContent.ShouldContain("$5,000.00");
         IsDirty(cut).ShouldBeFalse();
         _host.Toasts.Current.ShouldNotBeNull().Title.ShouldBe("Saved");
@@ -202,6 +202,40 @@ public sealed class TaxPayEditRemoveTests : IDisposable
         // Assert
         sent.ShouldContain("A 1099-NEC was already sent for this bowler. Removing the amount will mark it for correction.");
         notSent.ShouldNotContain("A 1099-NEC was already sent");
+    }
+
+    [Fact(DisplayName = "The remove dialog should not say there will be no 1099-NEC while one is being sent")]
+    public async Task Remove_ShouldWarn_WhenReturnIsBeingSent()
+    {
+        // Arrange
+        _host.SetupPay(Year, _host.Ok(PayOf(Payee(Pat, PatName, 4_800m, version: 3, returnStatus: TaxReturnStatusValues.Filing))));
+        var cut = _host.Render();
+
+        // Act
+        await ClickRowAsync(cut, PatName, "Remove");
+
+        // Assert
+        Text(cut).ShouldContain("A 1099-NEC is being sent for this bowler.");
+        Text(cut).ShouldNotContain("will not get a 1099-NEC");
+    }
+
+    [Fact(DisplayName = "Removing an amount from a completed year should say pay is open again")]
+    public async Task Remove_ShouldSayReopened_WhenYearWasComplete()
+    {
+        // Arrange
+        _host.SetupPay(
+            Year,
+            _host.Ok(Completed(Payee(Pat, PatName, 4_800m, version: 3))),
+            _host.Ok(PayOf()));
+        _host.SetupRemove(() => Task.FromResult(_host.Responses.Accepted()));
+        var cut = _host.Render();
+        await ClickRowAsync(cut, PatName, "Remove");
+
+        // Act
+        await ConfirmAsync(cut);
+
+        // Assert
+        Text(cut).ShouldContain(ReopenedText);
     }
 
     [Fact(DisplayName = "A failed remove should say it may or may not have gone through and keep the row")]

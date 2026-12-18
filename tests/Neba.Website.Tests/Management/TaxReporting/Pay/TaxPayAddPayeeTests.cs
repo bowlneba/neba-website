@@ -59,7 +59,7 @@ public sealed class TaxPayAddPayeeTests : IDisposable
         request.Pay.Amount.ShouldBe(2_500m);
         request.Pay.ExpectedVersion.ShouldBeNull();
         _host.PayCalls.ShouldBe([Year, Year]);
-        _host.CountCalls.Count.ShouldBe(countReads);
+        _host.CountCalls.Count.ShouldBe(countReads + 1);
         Row(cut, AlexName).TextContent.ShouldContain("$2,500.00");
         IsDirty(cut).ShouldBeFalse();
     }
