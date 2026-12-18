@@ -104,7 +104,7 @@ public sealed class RemoveTaxPayAmountCommandHandlerTests(AppDbContextFixture fi
         change.OldAmount.ShouldBe(1_000m);
         change.NewAmount.ShouldBeNull();
         change.EntryCount.ShouldBe(2);
-        scheduler.EnqueuedOnce.ShouldHaveSingleItem().Job.ShouldBeOfType<CheckFiledEarningsJob>();
+        scheduler.Enqueued.ShouldHaveSingleItem().ShouldBeOfType<CheckFiledEarningsJob>();
     }
 
     [Fact(DisplayName = "HandleAsync should succeed and change nothing when the row is already gone")]

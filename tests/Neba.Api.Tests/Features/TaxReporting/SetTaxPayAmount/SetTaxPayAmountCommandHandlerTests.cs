@@ -250,8 +250,8 @@ public sealed class SetTaxPayAmountCommandHandlerTests(AppDbContextFixture fixtu
         await HandleAsync(SetTaxPayAmountCommandFactory.Create(bowlerId: bowlers[0]), ct, scheduler);
 
         // Assert
-        scheduler.EnqueuedOnce.Count.ShouldBe(expected);
-        scheduler.EnqueuedOnce.ShouldAllBe(job => job.Job is CheckFiledEarningsJob);
+        scheduler.Enqueued.Count.ShouldBe(expected);
+        scheduler.Enqueued.ShouldAllBe(job => job is CheckFiledEarningsJob);
     }
 
     [Fact(DisplayName = "HandleAsync should log no amount or name")]
