@@ -9,7 +9,8 @@ export const peopleTable = (page: Page) =>
 export const countTable = (page: Page) =>
   page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Ended' }) });
 export const payRow = (page: Page, name: string) => peopleTable(page).getByRole('row').filter({ hasText: name });
-export const addAmount = (page: Page) => page.getByLabel('Amount (required)');
+// The label's "(required)" is spaced by CSS, so the accessible name may carry no space.
+export const addAmount = (page: Page) => page.getByRole('textbox', { name: /^Amount\s*\(required\)/ });
 export const rateBox = (page: Page) => page.getByLabel('Rate', { exact: true });
 export const menu = (page: Page) => page.getByRole('navigation', { name: 'Management' });
 
@@ -33,6 +34,12 @@ export async function pickBowler(page: Page, term: string, name: RegExp | string
   await expect(box).toBeVisible();
   await box.pressSequentially(term);
   await page.getByRole('option', { name }).click();
+}
+
+export async function startEdit(page: Page, name: string): Promise<void> {
+  const edit = payRow(page, name).getByRole('button', { name: 'Edit' });
+  await revealRow(page, payRow(page, name), edit);
+  await edit.click();
 }
 
 // On a phone a row's fourth column, which holds Edit and Remove, is hidden until the row is opened.

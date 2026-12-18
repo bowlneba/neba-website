@@ -128,6 +128,9 @@ function stateOf(year: number): YearState {
 
 const total = (state: YearState) => state.tournaments.reduce((sum, t) => sum + (t.entries ?? 0), 0);
 const isFinal = (state: YearState) => state.tournaments.every((t) => !t.gap);
+// A starting-list bowler is not in the picker's results, but last year's list names them.
+const knownName = (id: string) =>
+  [...years.values()].flatMap((state) => state.amounts).find((a) => a.bowlerId === id)?.bowlerName;
 const byName = (left: PayRow, right: PayRow) => left.bowlerName.localeCompare(right.bowlerName);
 
 function payResponse(year: number): object {
@@ -255,7 +258,7 @@ async function putAmount(
     });
   } else {
     saved = {
-      bowlerId: id, bowlerName: deps.bowlerName(id) ?? 'Added Bowler', amount, entryCountWhenSet: current,
+      bowlerId: id, bowlerName: deps.bowlerName(id) ?? knownName(id) ?? 'Added Bowler', amount, entryCountWhenSet: current,
       enteredByName: STAFF, enteredAtUtc: NOW, version: ++versions, canBeChosen: true, returnStatus: null,
       needsCorrection: false,
     };

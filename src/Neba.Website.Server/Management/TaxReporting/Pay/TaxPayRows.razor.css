@@ -15,4 +15,9 @@
         --neba-data-table-detail-left: 1 / 3;
         --neba-data-table-detail-inset: 1rem;
     }
+
+    /* Status is a sentence here, not a short value: without a width it takes the row and covers the amount. */
+    .pw-table th:nth-child(3),
+    .pw-table td:nth-child(3) { width: 9.5rem; }
+    .pw-table td .mgmt-pill { width: fit-content; white-space: normal; line-height: 1.25; }
 }
