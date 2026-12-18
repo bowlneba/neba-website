@@ -78,14 +78,14 @@
             </div>
         </div>
         <p class="section-text mt-4">
-            1 in 4.5 to 1 in 5 entries qualify for match play (1 in 6 entries from each squad guaranteed).
-            1 in 7 Seniors (age 50+) are guaranteed to qualify; additionally 1 in 7 Women and Super Seniors (age 60+)
-            are also guaranteed, based on at least 7 entries.
+            1 in 5 entries qualify for match play, with 1 in 6 from each squad guaranteed.
+            1 in 7 Seniors (age 50+), Super Seniors (age 60+) and women are also guaranteed, in addition to the 1 in 5,
+            based on at least 7 entries.
         </p>
         <div class="mt-4">
             <p class="section-text font-semibold mb-2">Squad times</p>
             <div class="flex gap-2 flex-wrap">
-                <span class="squad-time-badge">Saturday @@ 6:00 PM</span>
+                <span class="squad-time-badge">Saturday @@ 4:30 PM</span>
                 <span class="squad-time-badge">Sunday @@ 9:00 AM</span>
                 <span class="squad-time-badge">Sunday @@ 12:30 PM</span>
             </div>
@@ -94,33 +94,33 @@
         <p class="section-text mt-3"><strong>Lane patterns:</strong> Announced at least 7 days in advance.</p>
     </div>
 
-    <!-- Qualifying Structure table -->
+    <!-- How the finals work -->
     <div class="neba-panel">
-        <h2 class="panel-heading">Qualifying Structure</h2>
-        <div class="overflow-x-auto mt-3">
-            <table class="neba-table w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">Entries</th>
-                        <th scope="col">Qualifiers</th>
-                        <th scope="col" class="text-left">Byes</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td>20 or fewer</td><td>4</td><td>None</td></tr>
-                    <tr><td>21–30</td><td>6</td><td>1st round qualifiers 1–2</td></tr>
-                    <tr><td>31–40</td><td>8</td><td>None</td></tr>
-                    <tr><td>41–60</td><td>12</td><td>1st round qualifiers 1–4</td></tr>
-                    <tr><td>61–80</td><td>16</td><td>None</td></tr>
-                    <tr><td>81–120</td><td>24</td><td>1st round qualifiers 1–8</td></tr>
-                    <tr><td>121–160</td><td>32</td><td>None</td></tr>
-                    <tr><td>161–200</td><td>40</td><td>1st round qualifiers 1–24</td></tr>
-                    <tr><td>201–240</td><td>48</td><td>1st round qualifiers 1–16</td></tr>
-                    <tr><td>241–280</td><td>56</td><td>1st round qualifiers 1–8</td></tr>
-                    <tr><td>281 or more</td><td>64</td><td>None</td></tr>
-                </tbody>
-            </table>
+        <h2 class="panel-heading">How the Finals Work</h2>
+        <div class="flex flex-col sm:flex-row items-center gap-3 mt-1">
+            <div class="text-center">
+                <div class="text-2xl font-bold text-[var(--neba-blue-700)] font-display">1 in 5</div>
+                <div class="text-xs font-semibold uppercase tracking-wide text-[var(--neba-gray-500)] mt-0.5">Entries Make Match Play</div>
+            </div>
+            <span class="text-[var(--neba-gray-400)] text-lg" aria-hidden="true">+</span>
+            <div class="text-center">
+                <div class="text-2xl font-bold text-[var(--neba-blue-700)] font-display">1 in 7</div>
+                <div class="text-xs font-semibold uppercase tracking-wide text-[var(--neba-gray-500)] mt-0.5">Senior, Super Senior &amp; Women</div>
+            </div>
+            <span class="text-[var(--neba-gray-400)] text-lg" aria-hidden="true">→</span>
+            <div class="text-center">
+                <div class="text-lg font-bold text-[var(--neba-blue-700)] font-display">Bracket</div>
+                <div class="text-xs font-semibold uppercase tracking-wide text-[var(--neba-gray-500)] mt-0.5">64 Bowlers at Most</div>
+            </div>
         </div>
+        <ul class="criteria-list mt-4">
+            <li>1 in 5 of all entries make match play, rounded down.</li>
+            <li>1 in 6 of each squad is guaranteed. The next best scores fill the field.</li>
+            <li>Seniors, Super Seniors and women who did not already qualify are added on top of the 1 in 5.</li>
+            <li>Matches are single-game elimination. When the field is not 4, 8, 16, 32 or 64, the lowest seeds bowl a play-in game and the top seeds get byes.</li>
+            <li>Example: with 35 finalists, seeds 1–29 get a bye, seeds 30–35 bowl a play-in, and the 3 winners complete a bracket of 32.</li>
+            <li>If more than 64 bowlers qualify, seeds 65 and lower are paid a cash spot.</li>
+        </ul>
     </div>
 
     <!-- Eligibility, Entry Fees, Attire -->
@@ -184,7 +184,7 @@
             </div>
             <div class="flex items-center gap-3 py-2">
                 <span class="text-lg font-bold text-[var(--neba-blue-700)] font-display min-w-[3rem]">10</span>
-                <span class="section-text">Cash but do not qualify for match play (294 entries+)</span>
+                <span class="section-text">Cash but do not make the match play bracket</span>
             </div>
             <div class="flex items-center gap-3 py-2">
                 <span class="text-lg font-bold text-[var(--neba-blue-700)] font-display min-w-[3rem]">15</span>
@@ -208,11 +208,11 @@
             </div>
             <div class="flex items-center gap-3 py-2">
                 <span class="text-lg font-bold text-[var(--neba-blue-700)] font-display min-w-[3rem]">60</span>
-                <span class="section-text">Match play — out in the sixth round, or champion if fewer than 40 finalists</span>
+                <span class="section-text">Match play — out in the sixth round, or champion if 32 or fewer finalists</span>
             </div>
             <div class="flex items-center gap-3 py-2">
                 <span class="text-lg font-bold text-[var(--neba-blue-700)] font-display min-w-[3rem]">72</span>
-                <span class="section-text">Match play champion (40 or more finalists)</span>
+                <span class="section-text">Match play champion (more than 32 finalists)</span>
             </div>
             <div class="flex items-center gap-3 py-2">
                 <span class="text-lg font-bold text-[var(--neba-blue-700)] font-display min-w-[3rem]">+5</span>
