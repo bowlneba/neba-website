@@ -29,23 +29,29 @@ internal sealed class TaxFilingWaitingWork(ApiExecutor executor, ITaxReportingAp
 
         List<WaitingWork> lines = [];
 
-        foreach (var year in new[] { current.Year - 1, current.Year })
+        // Up to four lines: each form, previous year and current year. MISC keeps its existing wording.
+        foreach (var form in TaxFormValues.All)
         {
-            var counts = await executor.ExecuteAsync(
-                ApiName, "GetTaxReturnCounts",
-                ct => taxReportingApi.GetTaxReturnCountsAsync(year, TaxFormValues.Misc1099, ct), cancellationToken);
+            var noun = TaxFilingDisplay.IsNec(form) ? "1099-NEC" : "1099";
 
-            if (counts.IsError)
+            foreach (var year in new[] { current.Year - 1, current.Year })
             {
-                return counts.Errors;
-            }
+                var counts = await executor.ExecuteAsync(
+                    ApiName, "GetTaxReturnCounts",
+                    ct => taxReportingApi.GetTaxReturnCountsAsync(year, form, ct), cancellationToken);
 
-            var text = TaxEarningsDisplay.YearText(year);
-            lines.Add(new(
-                counts.Value.RejectedCount + counts.Value.ErrorCount + counts.Value.ChangedCount,
-                "1099 return for " + text + " needs attention",
-                "1099 returns for " + text + " need attention",
-                TaxFilingModule.Href(year)));
+                if (counts.IsError)
+                {
+                    return counts.Errors;
+                }
+
+                var text = TaxEarningsDisplay.YearText(year);
+                lines.Add(new(
+                    counts.Value.RejectedCount + counts.Value.ErrorCount + counts.Value.ChangedCount,
+                    noun + " return for " + text + " needs attention",
+                    noun + " returns for " + text + " need attention",
+                    TaxFilingModule.Href(year, form)));
+            }
         }
 
         IReadOnlyCollection<WaitingWork> found = lines;
