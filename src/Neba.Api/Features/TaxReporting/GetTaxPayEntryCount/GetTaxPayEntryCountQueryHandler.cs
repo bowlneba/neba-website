@@ -12,7 +12,9 @@ internal sealed class GetTaxPayEntryCountQueryHandler(TaxPayEntryCountReader rea
 
         return new TaxPayEntryCountDto
         {
-            Year = query.Year, TotalEntries = TaxPayCountRules.Total(facts), IsFinal = TaxPayCountRules.IsFinal(facts),
+            Year = query.Year,
+            TotalEntries = TaxPayCountRules.Total(facts),
+            IsFinal = TaxPayCountRules.IsFinal(facts),
             Tournaments = [.. facts.OrderBy(f => f.EndDate).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(f => new TaxPayTournamentEntryDto(
                     f.Id, f.Name, f.EndDate, f.Type.Name, f.Entries, f.Source.Name, TaxPayCountRules.Gap(f)?.Name))],

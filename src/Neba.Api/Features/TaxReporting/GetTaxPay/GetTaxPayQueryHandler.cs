@@ -23,20 +23,28 @@ internal sealed class GetTaxPayQueryHandler(
         var amounts = rows
             .Select(row => new TaxPayAmountDto
             {
-                BowlerId = row.BowlerId, BowlerName = row.Name.ToListName(), Amount = row.Amount,
+                BowlerId = row.BowlerId,
+                BowlerName = row.Name.ToListName(),
+                Amount = row.Amount,
                 EntryCountWhenSet = row.EntryCountWhenSet,
                 IsCountChanged = TaxPayCountRules.IsMarked(row.EntryCountWhenSet, total),
-                EnteredByName = row.EnteredByName, EnteredAtUtc = row.EnteredAtUtc, Version = row.Version,
-                CanBeChosen = !row.IsDeceased, ReturnStatus = row.NecStatus?.Name, NeedsCorrection = row.NeedsCorrection,
+                EnteredByName = row.EnteredByName,
+                EnteredAtUtc = row.EnteredAtUtc,
+                Version = row.Version,
+                CanBeChosen = !row.IsDeceased,
+                ReturnStatus = row.NecStatus?.Name,
+                NeedsCorrection = row.NeedsCorrection,
             })
             .OrderBy(amount => amount.BowlerName, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         return new TaxPayDto
         {
-            Year = query.Year, Threshold = threshold?.Amount,
+            Year = query.Year,
+            Threshold = threshold?.Amount,
             Completion = completion is null ? null : new TaxPayCompletionDto(completion.CompletedByName, completion.CompletedAtUtc),
-            HasMarkedAmounts = amounts.Any(amount => amount.IsCountChanged), Amounts = amounts,
+            HasMarkedAmounts = amounts.Any(amount => amount.IsCountChanged),
+            Amounts = amounts,
         };
     }
 }
