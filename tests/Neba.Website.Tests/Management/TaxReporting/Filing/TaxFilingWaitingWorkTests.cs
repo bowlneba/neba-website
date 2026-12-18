@@ -13,6 +13,8 @@ using Neba.Website.Server.Management.TaxReporting.Filing;
 using Neba.Website.Server.Services;
 using Neba.Website.Tests.TestSupport;
 
+using Refit;
+
 namespace Neba.Website.Tests.Management.TaxReporting.Filing;
 
 [UnitTest]
@@ -125,6 +127,25 @@ public sealed class TaxFilingWaitingWorkTests : IDisposable
         // Assert
         result.IsError.ShouldBeTrue();
         _api.Verify(x => x.GetTaxReturnCountsAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "Home should ask for every count before waiting for any answer")]
+    public async Task GetAsync_ShouldAskForAllCountsTogether()
+    {
+        // Arrange
+        SetupYears();
+        var answer = new TaskCompletionSource<IApiResponse<TaxReturnCountsResponse>>();
+        _api.Setup(x => x.GetTaxReturnCountsAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(answer.Task);
+
+        // Act
+        var work = _source.GetAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        _api.Verify(x => x.GetTaxReturnCountsAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Exactly(4));
+
+        answer.SetResult(_responses.Ok(TaxReturnCountsResponseFactory.Create()));
+        (await work).IsError.ShouldBeFalse();
     }
 
     [Fact(DisplayName = "A failed year list should be an error")]

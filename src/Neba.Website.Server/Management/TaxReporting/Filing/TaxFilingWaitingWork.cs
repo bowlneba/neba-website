@@ -27,31 +27,34 @@ internal sealed class TaxFilingWaitingWork(ApiExecutor executor, ITaxReportingAp
             return Error.Failure("TaxReporting.NoCurrentYear", "The API listed no current tax year.");
         }
 
+        // Up to four lines: each form, previous year and current year.
+        var keys = (
+            from form in TaxFormValues.All
+            from year in new[] { current.Year - 1, current.Year }
+            select (Form: form, Year: year)).ToList();
+
+        // Asked together: the counts do not depend on each other, and all share Home's one time limit.
+        var answers = await Task.WhenAll(keys.Select(key => executor.ExecuteAsync(
+            ApiName, "GetTaxReturnCounts",
+            ct => taxReportingApi.GetTaxReturnCountsAsync(key.Year, key.Form, ct), cancellationToken)));
+
         List<WaitingWork> lines = [];
 
-        // Up to four lines: each form, previous year and current year. MISC keeps its existing wording.
-        foreach (var form in TaxFormValues.All)
+        foreach (var (key, counts) in keys.Zip(answers))
         {
-            var noun = TaxFilingDisplay.IsNec(form) ? "1099-NEC" : "1099";
-
-            foreach (var year in new[] { current.Year - 1, current.Year })
+            if (counts.IsError)
             {
-                var counts = await executor.ExecuteAsync(
-                    ApiName, "GetTaxReturnCounts",
-                    ct => taxReportingApi.GetTaxReturnCountsAsync(year, form, ct), cancellationToken);
-
-                if (counts.IsError)
-                {
-                    return counts.Errors;
-                }
-
-                var text = TaxEarningsDisplay.YearText(year);
-                lines.Add(new(
-                    counts.Value.RejectedCount + counts.Value.ErrorCount + counts.Value.ChangedCount,
-                    noun + " return for " + text + " needs attention",
-                    noun + " returns for " + text + " need attention",
-                    TaxFilingModule.Href(year, form)));
+                return counts.Errors;
             }
+
+            // MISC keeps its existing wording.
+            var noun = TaxFilingDisplay.IsNec(key.Form) ? "1099-NEC" : "1099";
+            var text = TaxEarningsDisplay.YearText(key.Year);
+            lines.Add(new(
+                counts.Value.RejectedCount + counts.Value.ErrorCount + counts.Value.ChangedCount,
+                noun + " return for " + text + " needs attention",
+                noun + " returns for " + text + " need attention",
+                TaxFilingModule.Href(key.Year, key.Form)));
         }
 
         IReadOnlyCollection<WaitingWork> found = lines;
