@@ -57,16 +57,13 @@ internal sealed class SetTaxPayAmountCommandHandler(
     }
 
     private static Error? VersionRefusal(TaxPayAmount? existing, uint? expectedVersion)
-    {
-        if (existing is null)
+        => (existing, expectedVersion) switch
         {
-            return expectedVersion is null ? null : TaxPayErrors.AmountConcurrentChange;
-        }
-
-        if (expectedVersion is null) { return TaxPayErrors.AmountAlreadyExists; }
-
-        return existing.Version == expectedVersion ? null : TaxPayErrors.AmountConcurrentChange;
-    }
+            (null, null) => null,
+            (null, _) => TaxPayErrors.AmountConcurrentChange,
+            (_, null) => TaxPayErrors.AmountAlreadyExists,
+            _ => existing.Version == expectedVersion ? null : TaxPayErrors.AmountConcurrentChange,
+        };
 
     // Adds or changes the row. Old is null for an add, which always counts as a changed value.
     private ErrorOr<(TaxPayAmount Row, decimal? Old, bool ValueChanged)> Apply(
@@ -86,9 +83,8 @@ internal sealed class SetTaxPayAmountCommandHandler(
         db.Entry(existing).Property(r => r.Version).OriginalValue = command.ExpectedVersion!.Value;
         var old = existing.Amount;
         var changed = existing.ChangeAmount(command.Amount, actor, total, now);
-        if (changed.IsError) { return changed.Errors; }
 
-        return (existing, old, changed.Value);
+        return changed.IsError ? changed.Errors : (existing, old, changed.Value);
     }
 }
 

@@ -314,13 +314,10 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     // Read once for an empty year, so the page can say how many bowlers were paid before anyone presses Start.
     private Task LoadLastYearIfNeededAsync()
     {
-        if (!_canEnter || _year is not { } year || _pay is not { Amounts.Count: 0 }
-            || _lastYearFor == year || year - 1 < TaxYearBounds.MinYear)
-        {
-            return Task.CompletedTask;
-        }
-
-        return LoadLastYearAsync();
+        return !_canEnter || _year is not { } year || _pay is not { Amounts.Count: 0 }
+            || _lastYearFor == year || year - 1 < TaxYearBounds.MinYear
+                ? Task.CompletedTask
+                : LoadLastYearAsync();
     }
 
     private async Task LoadLastYearAsync()

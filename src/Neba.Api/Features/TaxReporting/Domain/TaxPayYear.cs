@@ -26,19 +26,17 @@ internal sealed class TaxPayYear
     {
         ArgumentNullException.ThrowIfNull(actor);
 
-        if (taxYear is < Domain.TaxYear.MinYear or > Domain.TaxYear.MaxYear)
+        return taxYear switch
         {
-            return TaxPayErrors.YearInvalid;
-        }
-
-        return hasWarnings && !acknowledged
-            ? TaxPayErrors.YearWarningsNotAcknowledged
-            : new TaxPayYear
+            < Domain.TaxYear.MinYear or > Domain.TaxYear.MaxYear => TaxPayErrors.YearInvalid,
+            _ when hasWarnings && !acknowledged => TaxPayErrors.YearWarningsNotAcknowledged,
+            _ => new TaxPayYear
             {
                 TaxYear = taxYear,
                 CompletedBy = actor.Id,
                 CompletedByName = actor.Name,
                 CompletedAtUtc = now,
-            };
+            },
+        };
     }
 }

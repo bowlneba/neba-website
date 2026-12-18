@@ -49,18 +49,12 @@ internal sealed class TaxPayAmount
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegative(entryCount);
 
-        if (isDeceased)
+        return taxYear switch
         {
-            return TaxPayErrors.BowlerNotSelectable(bowlerId);
-        }
-
-        if (taxYear is < Domain.TaxYear.MinYear or > Domain.TaxYear.MaxYear)
-        {
-            return TaxPayErrors.YearInvalid;
-        }
-
-        return IsValid(amount)
-            ? new TaxPayAmount
+            _ when isDeceased => TaxPayErrors.BowlerNotSelectable(bowlerId),
+            < Domain.TaxYear.MinYear or > Domain.TaxYear.MaxYear => TaxPayErrors.YearInvalid,
+            _ when !IsValid(amount) => TaxPayErrors.AmountInvalid,
+            _ => new TaxPayAmount
             {
                 Id = TaxPayAmountId.New(),
                 BowlerId = bowlerId,
@@ -70,8 +64,8 @@ internal sealed class TaxPayAmount
                 EnteredBy = actor.Id,
                 EnteredByName = actor.Name,
                 EnteredAtUtc = now,
-            }
-            : TaxPayErrors.AmountInvalid;
+            },
+        };
     }
 
     /// <summary>True when the value changed. Saving the same value still refreshes the count and stamps.</summary>
