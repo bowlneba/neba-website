@@ -97,7 +97,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 4. Add the pay tables and the temporary Baker entry count column
 - [x] 5. Read pay and entry counts
 - [x] 6. Add the pay contracts and Refit methods
-- [ ] 7. Add the pay read endpoints
+- [x] 7. Add the pay read endpoints
 - [ ] 8. Add the pay write endpoints
 - [ ] 9. Add marking pay complete
 - [ ] 10. Count pay as a third part of earnings and read amounts by form

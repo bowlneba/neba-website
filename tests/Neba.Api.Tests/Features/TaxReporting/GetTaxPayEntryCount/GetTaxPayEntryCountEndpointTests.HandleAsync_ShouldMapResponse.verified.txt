@@ -1,0 +1,23 @@
+﻿{
+  Year: 2026,
+  TotalEntries: 28,
+  IsFinal: false,
+  Tournaments: [
+    {
+      TournamentId: 01EW8RD020X9P7AQ9HJNPRXMK3,
+      Name: Vandervort and Sons,
+      EndDate: Date_1,
+      Type: Singles,
+      Entries: 28,
+      Source: squadScores
+    },
+    {
+      TournamentId: 01HPB6VP7JNC83SHSFGEKAQQNC,
+      Name: Conroy, Effertz and Rodriguez,
+      EndDate: Date_2,
+      Type: Baker,
+      Source: softwareCheckIns,
+      Gap: countMissing
+    }
+  ]
+}
