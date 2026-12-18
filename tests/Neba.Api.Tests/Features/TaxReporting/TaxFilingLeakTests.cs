@@ -80,7 +80,7 @@ public sealed class TaxFilingLeakTests(AppDbContextFixture fixture)
         {
             await new PrepareTaxReturnsCommandHandler(
                     db, TaxFilingSeed.Lock(), actors, TaxFilingSeed.Reader(db, harness.Filer),
-                    new TaxYearReadinessReader(db, TaxFilingSeed.Sources(db)), new VendorDraftChecker(harness.Filer),
+                    TaxFilingSeed.Readiness(db), new VendorDraftChecker(harness.Filer),
                     harness.Filer, _audit, _scheduler, clock)
                 .HandleAsync(new PrepareTaxReturnsCommand
                 {
@@ -102,7 +102,7 @@ public sealed class TaxFilingLeakTests(AppDbContextFixture fixture)
         {
             await new FileTaxReturnsCommandHandler(
                     db, TaxFilingSeed.Lock(), actors, TaxFilingSeed.Reader(db, harness.Filer),
-                    new TaxYearReadinessReader(db, TaxFilingSeed.Sources(db)), _audit, _scheduler, clock)
+                    TaxFilingSeed.Readiness(db), _audit, _scheduler, clock)
                 .HandleAsync(new FileTaxReturnsCommand(TaxForm.Misc1099, TaxFilingSeed.Year, 1, caller), ct);
         }
 
@@ -110,7 +110,7 @@ public sealed class TaxFilingLeakTests(AppDbContextFixture fixture)
         {
             await new FileTaxReturnsJobHandler(
                     db, TaxFilingSeed.Lock(), TaxFilingSeed.Reader(db, harness.Filer),
-                    new TaxYearReadinessReader(db, TaxFilingSeed.Sources(db)), harness.Filer, Alerts(db), _scheduler, clock)
+                    TaxFilingSeed.Readiness(db), harness.Filer, Alerts(db), _scheduler, clock)
                 .ExecuteAsync(_scheduler.Enqueued.OfType<FileTaxReturnsJob>().Single(), ct);
         }
 

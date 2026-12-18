@@ -5,10 +5,11 @@ namespace Neba.TestFactory.TaxReporting;
 internal static class ReturnAmountsFactory
 {
     public const decimal ValidPrizeMoney = 2_500m;
+    public const decimal ValidPay = 0m;
 
-    public static ReturnAmounts Create(decimal? prizeMoney = null, decimal? seriesPayouts = null)
+    public static ReturnAmounts Create(decimal? prizeMoney = null, decimal? seriesPayouts = null, decimal? pay = null)
         => ReturnAmounts.Create(YearlyEarningsTotalFactory.Create(
-            prizeMoney ?? ValidPrizeMoney, seriesPayouts ?? 0m)).Value;
+            prizeMoney ?? ValidPrizeMoney, seriesPayouts ?? 0m, pay ?? ValidPay)).Value;
 
     public static IReadOnlyCollection<ReturnAmounts> Bogus(int count, int? seed = null)
     {

@@ -208,4 +208,28 @@ public sealed class ApiAuditPayloadScrubbingActionTests
         exception.ShouldBeNull();
         auditEvent.Action.RequestBody.ShouldBeNull();
     }
+
+    [Fact(DisplayName = "Scrub drops an empty string body instead of trying to read it as the DTO")]
+    public void Scrub_ShouldDropBody_WhenEmptyString()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.SetEndpoint(new Microsoft.AspNetCore.Http.Endpoint(
+            _ => Task.CompletedTask,
+            new EndpointMetadataCollection(new EndpointDefinition(typeof(object), typeof(SampleRequest), typeof(SampleResponse))),
+            "test"));
+        var logger = new FakeLogger<ApiAuditPayloadScrubbingAction>();
+        var sut = new ApiAuditPayloadScrubbingAction(new HttpContextAccessor { HttpContext = httpContext }, logger);
+        var auditEvent = new AuditEventWebApi
+        {
+            Action = new AuditApiAction { RequestBody = new BodyContent { Value = "" } }
+        };
+
+        // Act
+        sut.Scrub(auditEvent);
+
+        // Assert
+        auditEvent.Action.RequestBody!.Value.ShouldBeNull();
+        logger.Collector.Count.ShouldBe(0);
+    }
 }

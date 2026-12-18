@@ -75,6 +75,48 @@ public sealed class TaxBanditsReturnFilerTests : IDisposable
         sent["MISCFormData"]!["OtherIncome"]!.GetValue<decimal>().ShouldBe(item.Draft.Amounts.Total);
     }
 
+    [Fact(DisplayName = "An NEC create should use the NEC path and send the pay in box 1, with no MISC body")]
+    public async Task CreateAsync_ShouldBuildNecRequest()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        _server.Token().CreateSucceeds(path: "form1099nec/create");
+        await using var harness = new TaxBanditsHarness(_server);
+        var item = await NewReturnAsync(harness, First, ct);
+        item = item with
+        {
+            Draft = TaxReturnDraftInputFactory.Create(
+                amounts: ReturnAmountsFactory.Create(0m, 0m, pay: 750m), ssnHash: item.Ssn.Hash.Value),
+        };
+
+        // Act
+        var reply = await harness.Filer.CreateAsync(new CreateReturnsRequest(TaxForm.Nec1099, 2026, [item]), ct);
+
+        // Assert
+        reply.For(First).Value.ShouldBe(new CreatedReturn("submission-1", $"record-{First}"));
+        var sent = JsonNode.Parse(_server.RequestsTo("/form1099nec/create").ShouldHaveSingleItem().Body!)!["ReturnData"]![0]!;
+        sent["NECFormData"]!["NEC"]!.GetValue<decimal>().ShouldBe(750m);
+        sent.AsObject().ContainsKey("MISCFormData").ShouldBeFalse();
+    }
+
+    [Theory(DisplayName = "ListAsync should ask for the form type of the form listed")]
+    [InlineData("1099-misc", "FORM1099MISC", TestDisplayName = "1099-MISC")]
+    [InlineData("1099-nec", "FORM1099NEC", TestDisplayName = "1099-NEC")]
+    public async Task ListAsync_ShouldSendFormType(string form, string formType)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        _server.Token().List(404, """{"Errors":[{"Id":"C00-000007","Name":"Records","Message":"No records found"}]}""");
+        await using var harness = new TaxBanditsHarness(_server);
+
+        // Act
+        await harness.Filer.ListAsync(TaxForm.FromName(form), 2026, ct);
+
+        // Assert
+        var body = JsonNode.Parse(_server.RequestsTo("/list").ShouldHaveSingleItem().Body!)!;
+        body["FormTypes"]![0]!.GetValue<string>().ShouldBe(formType);
+    }
+
     [Fact(DisplayName = "A changed SSN should be refused and not sent")]
     public async Task CreateAsync_ShouldRefuseChangedSsn()
     {

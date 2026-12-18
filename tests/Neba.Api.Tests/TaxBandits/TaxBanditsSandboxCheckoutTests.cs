@@ -8,12 +8,15 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Database;
 using Neba.Api.Encryption;
+using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.TaxBandits;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.Contact;
 using Neba.TestFactory.Encryption;
+using Neba.TestFactory.TaxReporting;
 
 namespace Neba.Api.Tests.TaxBandits;
 
@@ -119,6 +122,142 @@ public sealed class TaxBanditsSandboxCheckoutTests
         result.Outcome.ShouldNotBe(TinSubmitOutcome.Accepted);
     }
 
+    [Fact(DisplayName = "Sandbox should take an NEC through draft, delete, transmit, consent and mail", Explicit = true)]
+    public async Task Sandbox_ShouldFileAnNec()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var output = TestContext.Current.TestOutputHelper!;
+        var recorder = new ReplyRecorder(output);
+        await using var app = BuildApp(recorder);
+        await using var scope = app.Services.CreateAsyncScope();
+        var filer = scope.ServiceProvider.GetRequiredService<IInformationReturnFiler>();
+        var encryptor = scope.ServiceProvider.GetRequiredService<IEncryptor<BowlerPii>>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IHasher<BowlerPii>>();
+
+        async Task<NewReturn> MadeUpAsync(string lastName, string digits, string? email, DeliveryMethod delivery)
+        {
+            var hash = hasher.Hash(digits);
+
+            return new NewReturn
+            {
+                Id = TaxReturnId.New(),
+                BowlerId = BowlerId.New(),
+                Draft = new TaxReturnDraftInput(
+                    RecipientName.Create("Testy", lastName, null).Value,
+                    RecipientAddress.Create(AddressFactory.CreateUsAddress()).Value,
+                    email,
+                    ReturnAmounts.Create(YearlyEarningsTotalFactory.Create(0m, 0m, 2500m)).Value,
+                    hash.Value),
+                Delivery = delivery,
+                Ssn = new TinSsn(await encryptor.EncryptAsync(digits, ct), hash),
+            };
+        }
+
+        static string Show<T>(FilerReply<T> reply)
+            where T : class
+            => $"{reply.Outcome} {reply.Error} | {string.Join("; ", reply.Returns)}";
+
+        // New numbers each run, so TaxBandits' duplicate check never sees an earlier run.
+        var stem = $"1234{RandomNumberGenerator.GetInt32(0, 10)}{RandomNumberGenerator.GetInt32(1, 10)}";
+        var sentSsn = $"{stem}421";
+        // Email only is what the app sends before January 25, and it leaves a mail order to make.
+        var sent = await MadeUpAsync("Necsent", sentSsn, "nec.sandbox@example.com", DeliveryMethod.OnlineAccess);
+        // Online delivery with no email is refused, so one create shows both a success and an NEC error record.
+        var noEmail = await MadeUpAsync("Necnoemail", $"{stem}532", email: null, DeliveryMethod.PostalAndOnline);
+        var deleted = await MadeUpAsync("Necdeleted", $"{stem}643", "nec.delete@example.com", DeliveryMethod.OnlineAccess);
+        var misc1099 = await MadeUpAsync("Miscsent", $"{stem}754", "misc.sandbox@example.com", DeliveryMethod.OnlineAccess);
+
+        // Act
+        recorder.Label = "nec-create-partial";
+        var created = await filer.CreateAsync(new CreateReturnsRequest(TaxForm.Nec1099, 2026, [sent, noEmail]), ct);
+        output.WriteLine($"create partial: {Show(created)}");
+        var first = created.For(sent.Id).Value.ShouldNotBeNull();
+        VendorReturn[] firstReturns = [new(sent.Id, first.RecordId)];
+
+        recorder.Label = "nec-list";
+        var list = await filer.ListAsync(TaxForm.Nec1099, 2026, ct);
+        output.WriteLine($"list: {list.Outcome} count {list.Returns.Count} "
+            + string.Join("; ", list.Returns.Where(found => found.RecordId == first.RecordId)));
+
+        recorder.Label = "nec-duplicate-misc";
+        var misc = await filer.CreateAsync(new CreateReturnsRequest(TaxForm.Misc1099, 2026, [sent]), ct);
+        output.WriteLine($"MISC, same person and amount as the NEC draft: {Show(misc)}");
+
+        recorder.Label = "nec-duplicate-nec";
+        var again = await filer.CreateAsync(new CreateReturnsRequest(TaxForm.Nec1099, 2026, [sent]), ct);
+        output.WriteLine($"second NEC, same person and amount: {Show(again)}");
+
+        if (misc.For(sent.Id).Value is { } miscDraft)
+        {
+            recorder.Label = "nec-duplicate-misc-delete";
+            var removed = await filer.DeleteAsync(
+                TaxForm.Misc1099, 2026, miscDraft.SubmissionId, [new(sent.Id, miscDraft.RecordId)], ct);
+            output.WriteLine($"delete the MISC copy: {Show(removed)}");
+        }
+
+        recorder.Label = "nec-create-to-delete";
+        var toDelete = await filer.CreateAsync(new CreateReturnsRequest(TaxForm.Nec1099, 2026, [deleted]), ct);
+        var draft = toDelete.For(deleted.Id).Value.ShouldNotBeNull();
+        VendorReturn[] draftReturns = [new(deleted.Id, draft.RecordId)];
+
+        recorder.Label = "nec-status-draft";
+        output.WriteLine($"status of draft: {Show(await filer.GetStatusAsync(draft.SubmissionId, draftReturns, ct))}");
+        recorder.Label = "nec-delete";
+        var delete = await filer.DeleteAsync(TaxForm.Nec1099, 2026, draft.SubmissionId, draftReturns, ct);
+        output.WriteLine($"delete: {Show(delete)}");
+        recorder.Label = "nec-status-deleted";
+        output.WriteLine($"status of deleted: {Show(await filer.GetStatusAsync(draft.SubmissionId, draftReturns, ct))}");
+
+        recorder.Label = "nec-transmit";
+        var transmit = await filer.TransmitAsync(first.SubmissionId, firstReturns, ct);
+        output.WriteLine($"transmit: {Show(transmit)}");
+        recorder.Label = "nec-status-transmitted";
+        output.WriteLine($"status sent: {Show(await filer.GetStatusAsync(first.SubmissionId, firstReturns, ct))}");
+        recorder.Label = "misc-create";
+        var miscCreated = await filer.CreateAsync(new CreateReturnsRequest(TaxForm.Misc1099, 2026, [misc1099]), ct);
+        var miscSent = miscCreated.For(misc1099.Id).Value.ShouldNotBeNull();
+        VendorReturn[] miscReturns = [new(misc1099.Id, miscSent.RecordId)];
+        recorder.Label = "misc-transmit";
+        output.WriteLine($"transmit MISC: {Show(await filer.TransmitAsync(miscSent.SubmissionId, miscReturns, ct))}");
+        recorder.Label = "misc-consent";
+        output.WriteLine($"consent MISC, at once: {Show(await filer.GetConsentAsync(miscSent.SubmissionId, miscReturns, ct))}");
+        recorder.Label = "nec-consent";
+        var consent = await filer.GetConsentAsync(first.SubmissionId, firstReturns, ct);
+        output.WriteLine($"consent: {Show(consent)}");
+
+        // A mail order is refused for some minutes after transmit.
+        recorder.Label = "nec-mail";
+        var mail = await filer.OrderMailAsync(firstReturns, ct);
+        output.WriteLine($"mail: {Show(mail)}");
+
+        for (var i = 0; i < 20 && mail.For(sent.Id).Outcome == FilerReturnOutcome.NotYetAllowed; i++)
+        {
+            await Task.Delay(TimeSpan.FromMinutes(1), ct);
+            recorder.Label = "nec-mail-retry";
+            mail = await filer.OrderMailAsync(firstReturns, ct);
+            output.WriteLine($"mail, after {i + 1} min: {Show(mail)}");
+        }
+
+        recorder.Label = "nec-consent-later";
+        consent = await filer.GetConsentAsync(first.SubmissionId, firstReturns, ct);
+        output.WriteLine($"consent later: {Show(consent)}");
+        recorder.Label = "misc-consent-later";
+        output.WriteLine($"consent MISC later: {Show(await filer.GetConsentAsync(miscSent.SubmissionId, miscReturns, ct))}");
+
+        recorder.Label = "nec-status-after-mail";
+        output.WriteLine($"status after mail: {Show(await filer.GetStatusAsync(first.SubmissionId, firstReturns, ct))}");
+        output.WriteLine($"sent SSN ends {sentSsn[^4..]}");
+
+        // Assert
+        created.For(noEmail.Id).Outcome.ShouldBe(FilerReturnOutcome.Refused);
+        list.Returns.ShouldContain(found => found.RecordId == first.RecordId);
+        delete.For(deleted.Id).Outcome.ShouldBe(FilerReturnOutcome.Done);
+        transmit.For(sent.Id).Outcome.ShouldBe(FilerReturnOutcome.Done);
+        consent.For(sent.Id).Outcome.ShouldBe(FilerReturnOutcome.Done);
+        mail.For(sent.Id).Outcome.ShouldBe(FilerReturnOutcome.Done);
+    }
+
     private static WebApplication BuildApp(ReplyRecorder recorder, string? referenceId = null)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
@@ -143,7 +282,12 @@ public sealed class TaxBanditsSandboxCheckoutTests
         builder.AddTaxBandits();
         builder.Services.AddSingleton(TimeProvider.System).AddTestBowlerPii();
 
-        string[] clients = [TaxBanditsConfiguration.TokenClient, TaxBanditsConfiguration.ApiClient];
+        string[] clients =
+        [
+            TaxBanditsConfiguration.TokenClient,
+            TaxBanditsConfiguration.ApiClient,
+            TaxBanditsConfiguration.FilingClient,
+        ];
 
         foreach (var client in clients)
         {

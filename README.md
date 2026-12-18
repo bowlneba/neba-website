@@ -130,7 +130,7 @@ src/
 | **Background Jobs** | Hangfire |
 | **Field Encryption** | AES-256-GCM envelope encryption for sensitive values, with RSA keys in a second Key Vault that only the API can reach ([ADR-0011](docs/adr/0011-envelope-encryption-for-sensitive-values.md)) |
 | **Two-Factor Sign-In** | ASP.NET Core Identity authenticator app codes and recovery codes; Net.Codecrete.QrCodeGenerator draws the setup QR code |
-| **TIN Matching and 1099 Filing** | TaxBandits API (checks a bowler's name and SSN with the IRS, and files 1099-MISC returns) |
+| **TIN Matching and 1099 Filing** | TaxBandits API (checks a bowler's name and SSN with the IRS, and files 1099-MISC and 1099-NEC returns) |
 | **Image Processing** | SixLabors ImageSharp (Hall of Fame photo resize; commercial license) |
 | **Caching** | FusionCache |
 | **API Documentation** | Scalar |
@@ -222,6 +222,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] 1099 earnings by calendar year
   - [x] TIN matching and name ownership
   - [x] 1099-MISC review and filing
+  - [x] 1099-NEC pay entry and filing
 
 ### Platform & Operational
 

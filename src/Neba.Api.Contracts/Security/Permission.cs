@@ -302,6 +302,11 @@ public sealed class Permissions
     /// </summary>
     public static readonly Permissions FileTaxReturns = new("Tax.File", "File Tax Returns");
 
+    /// <summary>
+    /// Permission to enter and change pay for work and to mark a tax year's pay complete. Held by Admin, Webmaster and Manager.
+    /// </summary>
+    public static readonly Permissions EnterTaxPay = new("Tax.EnterPay", "Enter Tax Pay");
+
     #endregion
 
     #region Memberships

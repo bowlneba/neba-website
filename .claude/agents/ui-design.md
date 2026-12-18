@@ -27,7 +27,7 @@ The site uses plain CSS: `wwwroot/neba_theme.css`, `app.css`, `neba-data-table.c
 ## Method
 
 1. Read the page or component and its `.razor.css`.
-2. If the page is running, look at it with the Playwright tools at phone width (about 390 px) and desktop width, in light and dark mode. You do not start the stack: ask the caller to have the `aspire` agent run `aspire start --isolated` and give you the URL. Without a running page, review the source and say you did not see it rendered.
+2. If the page is running, look at it with the Playwright tools at phone width (about 390 px) and desktop width, in light and dark mode. You do not start the stack: ask the caller to have the `aspire` agent run `aspire start` and give you the URL. Without a running page, review the source and say you did not see it rendered.
 3. For visual direction on a new design, invoke the `frontend-design:frontend-design` skill through the Skill tool. Where it disagrees with the theme tokens or a repo rule, the repo wins.
 
 ## Check

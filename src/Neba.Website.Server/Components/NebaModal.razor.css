@@ -144,6 +144,11 @@
         max-height: 100vh;
     }
 
+    /* A compact dialog keeps its content's height, which leaves backdrop to tap. */
+    .neba-modal-container--compact {
+        height: auto;
+    }
+
     .neba-modal-content {
         border-radius: 0;
         height: 100%;

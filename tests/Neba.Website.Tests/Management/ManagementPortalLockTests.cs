@@ -68,6 +68,19 @@ public sealed class ManagementPortalLockTests
         attributes.ShouldHaveSingleItem().Policy.ShouldBe(ManagementPortal.RefuseAllPolicy);
     }
 
+    [Fact(DisplayName = "The Pay page should get the Tax.ViewReadiness policy, and a page below it too")]
+    public void Lock_ShouldGivePayThePolicy_WhenRealCatalogOwnsIt()
+    {
+        // Arrange
+        // Act
+        var page = Lock("/management/tax/pay", RealCatalog);
+        var below = Lock("/management/tax/pay/{Id}", RealCatalog);
+
+        // Assert
+        page.ShouldHaveSingleItem().Policy.ShouldBe(Permissions.ViewTaxReadiness.PolicyName);
+        below.ShouldHaveSingleItem().Policy.ShouldBe(Permissions.ViewTaxReadiness.PolicyName);
+    }
+
     [Fact(DisplayName = "Home should get the portal policy")]
     public void Lock_ShouldAddPortalPolicy_WhenPageIsHome()
     {

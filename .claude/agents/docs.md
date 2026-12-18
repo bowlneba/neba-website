@@ -27,7 +27,7 @@ Invoke them through the Skill tool.
 
 ## Rules
 
-- **Help docs** speak to the user of the page: what they can do and how, in plain words, no implementation detail. Public-facing rendering of help docs is deferred; do not build it.
+- **Help docs** speak to the user of the page: what they can do and how, in plain words, no implementation detail. The website already renders them through `HelpButton`; the `help-documentation` skill adds it to a page.
 - **Policy docs**: the code is the source of truth. List who satisfies a policy and where it is enforced from `Permission.cs`, `Roles.cs`, `SecurityConfiguration.cs` and the endpoints. Update the `docs/policies/README.md` row whenever a policy or its members change.
 - **Glossary**: use the exact term in code and docs. A new aggregate, entity or value object needs an entry in the existing format (Definition, Properties, Business Rules, In Code). XML summaries stay short; the full definition lives here.
 - **Screenshots** come from `npm run docs:screenshots`, not by hand. On this Mac `node_modules` is the Linux install, so run it in the container form `docs/learnings/testing.md` shows. If you cannot, leave the screenshot and say so.

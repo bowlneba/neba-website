@@ -20,7 +20,7 @@ Document (or, on re-run, validate and update) a single authorization policy per 
 
 **Do not assume a plausibly-named constant is wired up.** Grep for the ground truth:
 
-1. **Registration**: `grep -rn "AddPolicy(" src/Neba.Api/Security/SecurityConfiguration.cs src/Neba.Website.Server/Account/AccountConfiguration.cs` — look for `AddPolicy({resolved-name}, ...)`. Read the lambda to determine the check kind:
+1. **Registration**: `grep -rn "AddPolicy(" src/Neba.Api.Contracts/Security/PolicyExtensions.cs src/Neba.Api/Security/SecurityConfiguration.cs src/Neba.Website.Server/Account/AccountConfiguration.cs` — look for `AddPolicy({resolved-name}, ...)`. Read the lambda to determine the check kind:
    - `RequireAuthenticatedUser()` → any signed-in user.
    - `RequireAssertion(ctx => ctx.User.HasAnyPermission(X))` (or similar OR-of-many helper) → OR-of-many permissions — this is "real nuance," gets a dedicated file.
    - `RequireClaim(...)` / `RequireRole(...)` / a single straightforward check → trivial, README row only.
@@ -65,6 +65,6 @@ Summarize:
 
 ## Rules
 
-- Ground every claim in a grep result from `SecurityConfiguration.cs`, `AccountConfiguration.cs`, or an actual `.Policies(...)`/`AuthorizeView` call site — never infer enforcement from a constant's existence or name alone.
+- Ground every claim in a grep result from `PolicyExtensions.cs`, `SecurityConfiguration.cs`, `AccountConfiguration.cs`, or an actual `.Policies(...)`/`AuthorizeView` call site — never infer enforcement from a constant's existence or name alone.
 - A policy that's defined but unregistered, or registered but unused, is a normal, reportable state — document it as such rather than assuming it must be wired up somewhere you haven't found yet.
 - Don't create a dedicated file for a trivial single-permission/single-role policy just because one was requested — a README row is the correct output for those; explain why in the report if you decline to create a file.

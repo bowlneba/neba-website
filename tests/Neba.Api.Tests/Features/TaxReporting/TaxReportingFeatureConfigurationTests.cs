@@ -27,7 +27,10 @@ public sealed class TaxReportingFeatureConfigurationTests
     [InlineData(typeof(TinDifferenceAlerts), TestDisplayName = "Difference alerts")]
     [InlineData(typeof(TinCheckSubmitter), TestDisplayName = "Submitter")]
     [InlineData(typeof(TinCheckCandidates), TestDisplayName = "Candidates")]
-    [InlineData(typeof(ITaxFormAmountSource), TestDisplayName = "Form amounts")]
+    [InlineData(typeof(FormReadinessReader), TestDisplayName = "Form readiness")]
+    [InlineData(typeof(TaxPayReader), TestDisplayName = "Pay reader")]
+    [InlineData(typeof(TaxPayLock), TestDisplayName = "Pay lock")]
+    [InlineData(typeof(TaxPayEntryCountReader), TestDisplayName = "Pay entry count reader")]
     public void AddTaxReporting_ShouldRegisterTinServicesAsScoped(Type serviceType)
     {
         // Arrange
@@ -53,6 +56,21 @@ public sealed class TaxReportingFeatureConfigurationTests
         services.Single(d => d.ServiceType == typeof(YearlyEarningsReader)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
         services.Single(d => d.ServiceType == typeof(TaxYearReadinessReader)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
         services.Single(d => d.ServiceType == typeof(SsnOnFile)).Lifetime.ShouldBe(ServiceLifetime.Scoped);
+    }
+
+    [Fact(DisplayName = "AddTaxReporting should register one scoped amount source for each form")]
+    public void AddTaxReporting_ShouldRegisterBothAmountSources()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddTaxReporting();
+
+        // Assert
+        var sources = services.Where(d => d.ServiceType == typeof(ITaxFormAmountSource)).ToList();
+        sources.ShouldAllBe(d => d.Lifetime == ServiceLifetime.Scoped);
+        sources.Select(d => d.ImplementationType).ShouldBe([typeof(PrizeAmountSource), typeof(PayAmountSource)]);
     }
 
     [Fact(DisplayName = "UseTaxFilingJobs should add the recurring jobs with their schedules")]

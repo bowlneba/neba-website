@@ -22,7 +22,7 @@ internal sealed class TaxReturnConfiguration : IEntityTypeConfiguration<TaxRetur
         {
             table.HasCheckConstraint(
                 "ck_tax_returns_amounts",
-                "total_amount > 0 AND total_amount = tournament_prize_money + series_payouts");
+                "total_amount > 0 AND total_amount = tournament_prize_money + series_payouts + pay");
 
             table.HasCheckConstraint(
                 "ck_tax_returns_vendor_ids",
@@ -162,6 +162,8 @@ internal sealed class TaxReturnConfiguration : IEntityTypeConfiguration<TaxRetur
                 .HasColumnName("tournament_prize_money").HasPrecision(9, 2).IsRequired();
             amounts.Property(a => a.SeriesPayouts)
                 .HasColumnName("series_payouts").HasPrecision(9, 2).IsRequired();
+            amounts.Property(a => a.Pay)
+                .HasColumnName("pay").HasPrecision(9, 2).IsRequired();
             amounts.Property(a => a.Total)
                 .HasColumnName("total_amount").HasPrecision(9, 2).IsRequired();
         });

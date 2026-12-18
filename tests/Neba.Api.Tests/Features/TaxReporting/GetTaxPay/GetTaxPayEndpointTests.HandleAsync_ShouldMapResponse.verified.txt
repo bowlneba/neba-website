@@ -1,0 +1,46 @@
+﻿{
+  Year: 2026,
+  Threshold: 2000.0,
+  IsComplete: true,
+  CompletedByName: Geovanny20@yahoo.com,
+  CompletedAtUtc: DateTimeOffset_1,
+  HasMarkedAmounts: true,
+  Amounts: [
+    {
+      BowlerId: 01GW27BJDYM6KPKJ9DXRZC29HN,
+      BowlerName: Monahan, Stuart,
+      Amount: 8578.11,
+      EntryCountWhenSet: 264,
+      IsCountChanged: false,
+      EnteredByName: Ava_Rippin@hotmail.com,
+      EnteredAtUtc: DateTimeOffset_2,
+      Version: 1251,
+      CanBeChosen: true,
+      NeedsCorrection: false
+    },
+    {
+      BowlerId: 01H0WWK8X2B1T1ZRQVHM8M7CJE,
+      BowlerName: Jacobson, Tillman,
+      Amount: 9148.07,
+      EntryCountWhenSet: 434,
+      IsCountChanged: true,
+      EnteredByName: Rowland24@hotmail.com,
+      EnteredAtUtc: DateTimeOffset_2,
+      Version: 7007,
+      CanBeChosen: true,
+      NeedsCorrection: false
+    },
+    {
+      BowlerId: 01FE1HAGZ9C4WHRRY0RCV4J986,
+      BowlerName: Kertzmann, Willis,
+      Amount: 425.62,
+      EntryCountWhenSet: 775,
+      IsCountChanged: false,
+      EnteredByName: Anais.Vandervort@yahoo.com,
+      EnteredAtUtc: DateTimeOffset_2,
+      Version: 6420,
+      CanBeChosen: true,
+      NeedsCorrection: false
+    }
+  ]
+}

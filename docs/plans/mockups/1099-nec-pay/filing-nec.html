@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1099 Filing with a form selector (NEC) - BowlNEBA mockup (#301)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../../../design/management-portal/portal.css">
+<link rel="stylesheet" href="pay.css">
+</head>
+<body data-shell="a">
+<div class="shell">
+  <nav class="side" aria-label="Management">
+    <div class="brand"><img src="../../../../src/Neba.Website.Server/wwwroot/images/neba-logo.png" alt="">Management</div>
+    <a class="nav" href="#" style="margin-top:12px"><span class="ms" aria-hidden="true">home</span>Home</a>
+    <h2>Tax Reporting</h2>
+    <a class="nav" href="#"><span class="ms" aria-hidden="true">receipt_long</span>Earnings</a>
+    <a class="nav" href="#"><span class="ms" aria-hidden="true">payments</span>Pay</a>
+    <a class="nav" href="#" aria-current="page"><span class="ms" aria-hidden="true">send</span>1099 Filing</a>
+  </nav>
+  <header class="bar"><span class="name brandlet">Management</span><a class="back push" href="#"><span class="ms" aria-hidden="true">arrow_back</span><span>Back to BowlNEBA</span></a><button class="who" type="button" aria-label="Account menu"><span class="ms" aria-hidden="true">account_circle</span></button></header>
+  <main class="main">
+    <div class="head"><div><h1>1099 Filing</h1><p id="sub"></p></div><div class="actions">
+      <span id="ready"></span>
+      <select class="in" id="form" aria-label="Form"><option value="misc">1099-MISC</option><option value="nec">1099-NEC</option></select>
+      <select class="in" aria-label="Tax year"><option>2026</option><option>2027 (current)</option></select><button class="help" type="button" aria-label="Help">?</button></div></div>
+    <div id="page"></div>
+  </main>
+  <footer class="foot">v1.5.0</footer>
+</div>
+<div class="review">
+  <strong>Mockup controls (not part of the page)</strong>
+  <label>Form <select id="pick"><option value="misc">1099-MISC (unchanged)</option><option value="nec-blocked">1099-NEC, pay not complete</option><option value="nec" selected>1099-NEC, pay complete</option><option value="nec-empty">1099-NEC, nobody at threshold</option><option value="nec-sent">1099-NEC, sent, one needs a correction</option></select></label>
+  <span>Sample date: Jan 12, 2027. Home lines: "2 1099-NEC returns need attention" appears only in the last state.</span>
+</div>
+<script>
+/* Mockup only. */
+const $ = s => document.querySelector(s), money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+const nec = [['Kowalski, Pat', 4800, 'Address verified'], ['Nguyen, Tri', 3150, 'Address verified'], ['Larose, Devon', 2400, 'Address not verified']];
+const dates = (k, a, b, c) => `<ol class="dates"><li class="next"><b>${a}</b><span>${k === 'nec' ? 'Copies are mailed to anyone who has not consented' : 'Copies are mailed to anyone who has not consented'}</span></li><li><b>${b}</b><span>Send to TaxBandits by this time</span></li><li><b>${c}</b><span>IRS filing deadline</span></li></ol>`;
+const necDates = dates('nec', 'Jan 25, 2027', 'Feb 1, 2027, 10:00 AM EST', 'Feb 1, 2027');
+function prepare(rows, head) {
+  return `<section class="sheet"><div class="sec-head"><h2>Ready to prepare <span class="count">${rows.length}</span></h2><p>Preparing makes a draft in TaxBandits. Nothing goes to the IRS or the bowler yet.</p></div>
+  <div class="scroll"><table class="t"><thead><tr><th>Bowler</th><th class="amt">${head}</th><th>SSN</th><th class="wide">Address</th></tr></thead><tbody>${rows.map(r => `<tr><td><a href="#">${r[0]}</a></td><td class="amt">${money(r[1])}</td><td><span class="pill good">Verified</span></td><td class="wide">${r[2]}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sec-foot"><span class="acts"><button class="btn pri" type="button">Prepare ${rows.length} returns</button></span></div></section>`;
+}
+const S = {
+  misc: () => ({ sub: '1099-MISC for tax year 2026', ready: '<span class="pill good">Ready</span>', html: dates('misc', 'Jan 25, 2027', 'Jan 31, 2027, 10:00 AM EST', 'Mar 31, 2027') + prepare([['Alvarez, Maria', 6420, 'Address verified'], ['Bennett, Chris', 5180, 'Address verified']], 'Total') }),
+  nec: () => ({ sub: '1099-NEC for tax year 2026', ready: '<span class="pill good">Pay complete</span>', html: necDates + prepare(nec, 'Pay') }),
+  'nec-blocked': () => ({ sub: '1099-NEC for tax year 2026', ready: '<span class="pill warn">Pay not complete</span>', html: necDates + `<div class="note warn" role="status" style="margin-bottom:16px">Pay for 2026 is not marked complete. Mark it complete before preparing or filing 1099-NEC returns. <a href="#">Go to Pay</a></div>` + prepare(nec, 'Pay').replace('<button class="btn pri" type="button">', '<span class="why">Pay is not marked complete.</span><button class="btn pri" type="button" aria-disabled="true">') }),
+  'nec-empty': () => ({ sub: '1099-NEC for tax year 2026', ready: '<span class="pill good">Pay complete</span>', html: necDates + `<section class="sheet empty"><h2>Nobody needs a 1099-NEC for 2026</h2><p>No pay at or over the threshold for 2026. <a href="#">See Pay</a>.</p></section>` }),
+  'nec-sent': () => ({ sub: '1099-NEC for tax year 2026', ready: '<span class="pill good">Pay complete</span>', html: necDates + `<section class="sheet"><div class="sec-head"><h2>Sent <span class="count">3</span></h2><p>Bowlers who have not consented to online delivery by January 25 are mailed a copy.</p></div><div class="scroll"><table class="t"><thead><tr><th>Bowler</th><th class="amt">Pay</th><th>Status</th><th class="wide"><span class="sr">Actions</span></th></tr></thead><tbody>
+    <tr><td><a href="#">Kowalski, Pat</a></td><td class="amt">${money(4800)}</td><td><span class="pill good">Accepted</span><span class="sub">Consented online</span></td><td class="wide"></td></tr>
+    <tr><td><a href="#">Nguyen, Tri</a></td><td class="amt">${money(3150)}</td><td><span class="pill good">Accepted</span><span class="sub warn">Correct in TaxBandits: pay changed to $3,300.00</span></td><td class="acts wide"><button class="btn rowbtn" type="button">Marked corrected</button></td></tr>
+    <tr><td><a href="#">Larose, Devon</a></td><td class="amt">${money(2400)}</td><td><span class="pill info">Filed</span><span class="sub">Mail ordered Jan 25</span></td><td class="wide"></td></tr></tbody></table></div></section>` })
+};
+function render() { const k = $('#pick').value, s = S[k](); $('#sub').textContent = s.sub; $('#ready').innerHTML = s.ready; $('#page').innerHTML = s.html; $('#form').value = k.startsWith('nec') ? 'nec' : 'misc'; }
+$('#pick').addEventListener('change', render);
+$('#form').addEventListener('change', e => { $('#pick').value = e.target.value === 'nec' ? 'nec' : 'misc'; render(); });
+document.addEventListener('click', e => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
+render();
+</script>
+</body>
+</html>

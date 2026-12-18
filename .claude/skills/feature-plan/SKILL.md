@@ -25,7 +25,7 @@ Turn a feature description into `docs/plans/{feature-name}.md` — a plan detail
   10. Implementation guide and handoff check (Step 13)
   Do not start a stage until the user has confirmed the previous one. "Confirmed" means an explicit yes/approval — proceeding on silence or an unrelated reply is not a confirmation.
 - **Permissions/roles are decided before any route is drafted, and UI flow is sketched before any route is drafted.** Phase 1's routes exist to serve real screens/actions and a settled authorization model — not the other way around. This does not relax the API/UI phase order below: the *plan document* still presents Phase 1 (API) before Phase 2 (UI); only the lightweight flow/permission discovery happens early, ahead of both phases' drafts.
-- **Pragmatism guardrail**: the UI flow sketch determines *which* endpoints exist and what each returns — never their shape. Every endpoint still has to stand on its own as a coherent REST resource per CLAUDE.md's API conventions. No UI-specific response DTOs, no one-endpoint-per-screen-widget. If a screen wants data from multiple resources, prefer multiple calls or reuse-and-project-down (per CLAUDE.md's "Lightweight Collection Projections" convention) over a bespoke aggregate endpoint built just for that screen. If screen convenience and REST cleanliness genuinely pull in different directions, flag the tension to the user rather than silently resolving it either way.
+- **Pragmatism guardrail**: the UI flow sketch determines *which* endpoints exist and what each returns — never their shape. Every endpoint still has to stand on its own as a coherent REST resource per CLAUDE.md's API conventions. No UI-specific response DTOs, no one-endpoint-per-screen-widget. If a screen wants data from multiple resources, prefer multiple calls or reuse-and-project-down (per the "Lightweight Collection Projections" convention in `docs/learnings/backend.md`) over a bespoke aggregate endpoint built just for that screen. If screen convenience and REST cleanliness genuinely pull in different directions, flag the tension to the user rather than silently resolving it either way.
 - **A "functional" draft describes changes at the level of: what files get created/edited, what each does, and why** — no method bodies, no full class listings. Think PR-description depth, not diff depth.
 - **A "code" draft shows the actual code changes** — real class/method signatures, real field names, real routes, close enough to paste into the editor and adjust. It replaces the functional bullets for that phase in the markdown file, it doesn't just append below them.
 - **The plan file's full skeleton — both phase headings, all four stage placeholders — is written on first creation** (Step 5, before any content is drafted), not built up heading-by-heading as stages are confirmed. From then on the file is updated incrementally in place: each stage replaces its own section's placeholder/prior content, so `docs/plans/{feature-name}.md` always reflects the latest confirmed + in-progress state if the session is interrupted, and the reader can see the shape of the whole plan (including not-yet-drafted phases) from the first write onward.
@@ -79,7 +79,7 @@ Scope the review to what this feature plausibly touches — do not scan the whol
 
 - The specific `Features/{Domain}/` folder(s) implicated by the feature, if they exist — read the domain model, existing commands/queries, and endpoint group.
 - One or two **similar existing features** as a structural reference (e.g. a feature with a similar CRUD shape, similar authorization pattern, or similar UI list/detail/create flow) — pick by resemblance to what's being built, not by proximity in the folder tree.
-- `src/Neba.Api.Contracts/` for existing response/request shapes that might be reused per the "Lightweight Collection Projections" convention in CLAUDE.md (reuse-and-project-down over a parallel endpoint).
+- `src/Neba.Api.Contracts/` for existing response/request shapes that might be reused per the "Lightweight Collection Projections" convention in `docs/learnings/backend.md` (reuse-and-project-down over a parallel endpoint).
 - `src/Neba.Website.Server/` for existing pages/components in the same area, if Phase 2 is expected to extend an existing page rather than create a new one.
 - `docs/policies/README.md` if the feature implies a new or existing authorization policy.
 
@@ -145,7 +145,7 @@ If Step 1/Step 2 (if run)/Step 3/Step 4/Step 5 surfaced decisions, assumptions, 
 Draft, at functional level:
 - New files to create (path + one-line purpose each), following the use-case folder structure (Endpoint + Summary + Validator + Command/Query + Handler) per CLAUDE.md's API Endpoint Checklist.
 - Existing files to edit (path + what changes and why).
-- Domain layer changes, if any — new aggregate/entity/value object, or a new method on an existing aggregate — framed per CLAUDE.md's "Always-Valid Entities and Aggregate Assignment" and "Aggregate Invariants Requiring Cross-Aggregate Data" sections (call out explicitly whether a new invariant needs cross-aggregate data passed in as a parameter).
+- Domain layer changes, if any — new aggregate/entity/value object, or a new method on an existing aggregate — framed per the "Always-Valid Entities and Aggregate Assignment" and "Aggregate Invariants Requiring Cross-Aggregate Data" sections of `docs/learnings/domain-design.md` (call out explicitly whether a new invariant needs cross-aggregate data passed in as a parameter).
 - Database schema changes, if any (table/column additions, migration needed).
 - Authorization approach (policy name, new or existing).
 - Test factories needed (new types always need one, per CLAUDE.md).
@@ -178,9 +178,9 @@ Same shape as Step 7, but for the Blazor side. The screens/actions/data needs we
 - New pages/components to create (path, route if a page, one-line purpose).
 - Existing pages/components to edit.
 - New `I{Domain}Api` Refit method(s) needed (should already exist from Phase 1's Contracts work — reference, don't redesign).
-- State/dirty-tracking needs — call out explicitly if `DirtyFormGuard` applies (per CLAUDE.md's "Dirty Form Guard" learning) for any new data-entry form.
-- `<PageTitle>` requirement and render mode, per CLAUDE.md's "Page Titles" learning.
-- Any FAB / list-page entry point needed, per CLAUDE.md's "List Page Add New Pattern", if this feature adds a creatable list. For a page under `/management`, Create goes in the page header instead (`docs/architecture/management-portal.md`).
+- State/dirty-tracking needs — call out explicitly if `DirtyFormGuard` applies (per "Dirty Form Guard" in `docs/learnings/blazor-ui.md`) for any new data-entry form.
+- `<PageTitle>` requirement and render mode, per "Page Titles" in `docs/learnings/blazor-ui.md`.
+- Any FAB / list-page entry point needed, per "List Page Add New Pattern" in `docs/learnings/blazor-ui.md`, if this feature adds a creatable list. For a page under `/management`, Create goes in the page header instead (`docs/architecture/management-portal.md`).
 - Playwright/bUnit test needs, using the decision table in `docs/learnings/testing.md` ("E2E: when to add a Playwright spec"): bUnit for internal component logic, Playwright for real browser + HTTP flows.
 - If the feature has no UI surface at all, state that explicitly here rather than fabricating one.
 

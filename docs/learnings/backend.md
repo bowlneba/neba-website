@@ -136,7 +136,7 @@ Confirmed and fixed for `Sponsor.PhoneNumbers`, `Sponsor.TournamentsSponsored`, 
 
 ### Deceased bowlers
 
-`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it, and applies it even when it rejects the row's name (`ApplyLegacyDeceasedMark`). The website returns no email or deceased mark from any endpoint, and no bowler address except from the address endpoints behind `Bowlers.ViewAddresses` (`BowlerContactExposureTests` lists the allowed type and property pairs). One named exception: the 1099 earnings list's `LeftOutReasons` (`deceased`, `outsideUnitedStates`), served only by endpoints behind `Tax.ViewReadiness`; a test pins that no other endpoint reaches the property. A staff-only read may say that a bowler cannot be chosen, without the reason.
+`Bowler.IsDeceased` is set once by `Bowler.MarkDeceased()` and never cleared. Marking drops the email, cuts the address down to region and country, and clears `LegacyAddressText`. The sync sets the mark from the Software and never clears it, and applies it even when it rejects the row's name (`ApplyLegacyDeceasedMark`). The website returns no email or deceased mark from any endpoint, and no bowler address except from the address endpoints behind `Bowlers.ViewAddresses` (`BowlerContactExposureTests` lists the allowed type and property pairs). One named exception: the 1099 earnings list's `LeftOutReasons` (`deceased`, `outsideUnitedStates`), served only by endpoints behind `Tax.ViewReadiness`; a test pins that no other endpoint reaches the property. A staff-only read may say that a bowler cannot be chosen, without the reason. One exception (decided 2026-12-17): the Pay page, behind `Tax.ViewReadiness`, tags a payee who cannot be chosen "Deceased"; its response still carries only `CanBeChosen`. Pay writes of one tax year share `TaxPayLock`.
 
 Every new bowler search or picker must decide whether deceased bowlers come back. Filter by name in the query (`.Where(bowler => !bowler.IsDeceased)`). Do not add a global EF query filter: it would drop deceased bowlers from results, titles and the Hall of Fame. Do not add an `includeDeceased` option to a public endpoint: it would let anyone learn who has died. A future admin search that must show them gets its own protected route.
 
@@ -266,6 +266,12 @@ Sign-in, sign-out, a failed password and any token write give a user a new `Conc
 - Tax reporting never caches (no `ICachedQuery`): names beside amounts and TIN statuses are private financial data, and every response is `no-store`.
 - A TIN check is never resent: no retry in `TaxBandits` or in the website's client. A lost reply stays Pending until `RefreshPendingTinChecks` settles it, because a second send can spend a try. That job recurs only while a check waits: the send turns it on and a run with nothing left turns it off. TaxBandits counts tries by SSN, so `BowlerTaxProfile` does too.
 - Once the website owns a name and SSN, the Software sync records the differing field names and copies neither (`UpdateBowlerSyncJob`, the SSN import). Staff actions, TIN checks and the SSN import take that bowler's TIN lock before writing. The Software sync jobs don't: row versions catch those races, so a write that may verify tracks or touches the bowler and a sync already in flight fails and retries.
+
+## 1099-NEC pay (#301)
+
+- `tournaments.paid_entry_count` and `paid_entry_count_copied_at_utc`, and everything marked `TEMPORARY: remove when registrations move to the website`, go when check-ins move to the website (`docs/plans/1099-nec-pay.md`, "Removing the temporary Baker count"). The registrations plan must list their removal.
+- A deceased bowler cannot be given a new pay amount (422). Changing or removing one already saved is allowed: it is history. The picker is `GET /bowlers`.
+- The audit store redacts private columns, so it cannot show what an amount was. Amount history needs its own table (`tax_pay_amount_changes`).
 
 ## .NET 11: `double` to `decimal` conversion keeps full precision
 

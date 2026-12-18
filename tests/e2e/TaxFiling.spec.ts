@@ -173,7 +173,7 @@ test.describe('1099 Filing from the portal', () => {
     await gotoInteractive(page, '/management');
     const menu = page.getByRole('navigation', { name: 'Management' });
 
-    await expect(menu.getByRole('link')).toHaveText([/Home/, /Earnings/, /1099 Filing/]);
+    await expect(menu.getByRole('link')).toHaveText([/Home/, /Earnings/, /Pay/, /1099 Filing/]);
     await menu.getByRole('link', { name: '1099 Filing' }).click();
 
     await expect(page.getByRole('heading', { name: '1099 Filing', level: 1 })).toBeVisible();

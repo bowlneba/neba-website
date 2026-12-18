@@ -41,12 +41,14 @@ internal sealed class ApiAuditPayloadScrubbingAction(IHttpContextAccessor httpCo
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Audit scrubbing must never fail the request; an unscrubbable body is dropped, not stored raw.")]
     private void ScrubBody(BodyContent? body, Type? dtoType)
     {
-        if (body is null)
+        // An event is saved when the request starts and again when it ends, so this runs twice on one request body.
+        // A scrubbed body has lost its private values and cannot be read as the DTO again.
+        if (body is null || body.Value is ScrubbedBody)
         {
             return;
         }
 
-        if (dtoType is null || body.Value is null)
+        if (dtoType is null || body.Value is null or "")
         {
             body.Value = null;
             return;
@@ -59,7 +61,7 @@ internal sealed class ApiAuditPayloadScrubbingAction(IHttpContextAccessor httpCo
             // through JSON so both shapes bind onto the endpoint's actual request/response DTO type.
             var json = body.Value as string ?? JsonSerializer.Serialize(body.Value);
             var instance = JsonSerializer.Deserialize(json, dtoType, DeserializationOptions);
-            body.Value = instance is null ? null : AuditPayloadScrubber.Scrub(instance);
+            body.Value = instance is null ? null : new ScrubbedBody(AuditPayloadScrubber.Scrub(instance));
         }
         catch (Exception exception)
         {
@@ -67,6 +69,10 @@ internal sealed class ApiAuditPayloadScrubbingAction(IHttpContextAccessor httpCo
             body.Value = null;
         }
     }
+
+    // Marks a body as already scrubbed.
+    private sealed class ScrubbedBody(IReadOnlyDictionary<string, object?> values)
+        : Dictionary<string, object?>(values, StringComparer.Ordinal);
 }
 
 internal static partial class ApiAuditPayloadScrubbingActionLogMessages

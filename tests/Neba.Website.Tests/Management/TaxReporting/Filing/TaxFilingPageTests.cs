@@ -182,7 +182,7 @@ public sealed class TaxFilingPageTests : IDisposable
         link.TextContent.ShouldStartWith(isAddress ? "Fix address" : "Tax record");
         link.GetAttribute("href").ShouldBe(isAddress
             ? BowlerAddressesModule.Href(bowlerId: Pat)
-            : TaxFilingModule.TaxRecordHref(Pat, Year));
+            : TaxFilingModule.TaxRecordHref(Pat, Year, TaxFormValues.Misc1099));
     }
 
     [Fact(DisplayName = "Without the address permission an address problem should have no fix link")]
@@ -358,7 +358,7 @@ public sealed class TaxFilingPageTests : IDisposable
 
         // Assert
         prepare.ShouldContain("Rejected: the IRS did not accept the SSN (F00-1).");
-        recordLink.ShouldBe(TaxFilingModule.TaxRecordHref(Pat, Year));
+        recordLink.ShouldBe(TaxFilingModule.TaxRecordHref(Pat, Year, TaxFormValues.Misc1099));
         var sent = cut.Find("[role=tabpanel] tbody").TextContent;
         sent.ShouldContain("Lane, Lee");
         sent.ShouldNotContain("Smith, Pat");
@@ -434,5 +434,153 @@ public sealed class TaxFilingPageTests : IDisposable
         var rows = cut.FindAll("[role=tabpanel] tbody tr").Select(row => string.Join(
             ",", row.QuerySelectorAll("button, td.tf-acts a").Select(action => action.TextContent.Trim())));
         rows.ShouldBe(["Mail a copy", "Marked corrected", "", "Tax record,Discard"]);
+    }
+
+    private const string Nec = TaxFormValues.Nec1099;
+
+    [Fact(DisplayName = "With form 1099-nec in the address the page should read only the NEC review and ask for no readiness")]
+    public void Render_ShouldReadOnlyNecReview_WhenFormIsNec()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], form: Nec));
+
+        // Act
+        var cut = host.Render("?year=2026&form=1099-nec");
+
+        // Assert
+        host.ReviewForms.ShouldBe([Nec]);
+        host.ReadinessYears.ShouldBeEmpty();
+        Body(cut).ShouldContain("Smith, Pat");
+        cut.Find(".page-head").TextContent.ShouldContain("1099-NEC for tax year 2026");
+    }
+
+    [Theory(DisplayName = "An absent or unknown form should open 1099-MISC")]
+    [InlineData("?year=2026", TestDisplayName = "Absent")]
+    [InlineData("?year=2026&form=1099-xyz", TestDisplayName = "Unknown")]
+    public void Render_ShouldOpenMisc_WhenFormIsAbsentOrUnknown(string query)
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(candidates: [Candidate()]));
+
+        // Act
+        host.Render(query);
+
+        // Assert
+        host.ReviewForms.ShouldBe([TaxFormValues.Misc1099]);
+        host.ReadinessYears.ShouldBe([2026]);
+    }
+
+    [Fact(DisplayName = "The form picker should offer both forms, show the open one, and change the address keeping the year")]
+    public async Task FormPicker_ShouldSwitchForm_KeepingYear()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Review(candidates: [Candidate()]));
+        var cut = host.Render();
+        var picker = cut.Find("select[aria-label='Form']");
+
+        // Act
+        await picker.ChangeAsync(new() { Value = Nec });
+
+        // Assert
+        picker.QuerySelectorAll("option").Select(option => option.TextContent).ShouldBe(["1099-MISC", "1099-NEC"]);
+        host.Navigation.Uri.ShouldEndWith("/management/tax/filing?year=2026&form=1099-nec");
+    }
+
+    [Fact(DisplayName = "Changing the year on the NEC page should keep the form")]
+    public async Task YearPicker_ShouldKeepForm_OnNecPage()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], form: Nec));
+        var cut = host.Render("?year=2026&form=1099-nec");
+
+        // Act
+        await cut.Find("select[aria-label='Tax year']").ChangeAsync(new() { Value = "2025" });
+
+        // Assert
+        host.Navigation.Uri.ShouldEndWith("/management/tax/filing?year=2025&form=1099-nec");
+    }
+
+    [Fact(DisplayName = "NEC tables should call the amount column Pay")]
+    public void Render_ShouldNameAmountColumnPay_ForNec()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], form: Nec));
+
+        // Act
+        var cut = host.Render("?year=2026&form=1099-nec");
+
+        // Assert
+        cut.FindAll("thead th").Select(th => th.TextContent.Trim()).ShouldContain("Pay");
+        cut.FindAll("thead th").Select(th => th.TextContent.Trim()).ShouldNotContain("Total");
+    }
+
+    [Fact(DisplayName = "An NEC year whose pay is not complete should say so with a link to Pay and keep Prepare off")]
+    public async Task Render_ShouldBlockPrepare_WhenPayIsNotComplete()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], isReady: false, form: Nec));
+        var cut = host.Render("?year=2026&form=1099-nec");
+
+        // Act
+        var button = cut.FindAll("button").Single(b => b.TextContent.Trim() == "Prepare 1 return");
+        await button.ClickAsync(new());
+
+        // Assert
+        Body(cut).ShouldContain("Pay for 2026 is not marked complete. Mark it complete before preparing or filing 1099-NEC returns.");
+        cut.Find(".tf a[href='/management/tax/pay?year=2026']").ShouldNotBeNull();
+        button.GetAttribute("aria-disabled").ShouldBe("true");
+        cut.Find(".blockable-reason").TextContent.ShouldContain("Pay is not marked complete.");
+    }
+
+    [Fact(DisplayName = "An NEC year with nobody at the threshold should say so and link to Pay")]
+    public void Render_ShouldSayNoPay_WhenNecHasNobody()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Nec, Review(form: Nec));
+
+        // Act
+        var cut = host.Render("?year=2026&form=1099-nec");
+
+        // Assert
+        Body(cut).ShouldContain("No pay at or over the threshold for 2026. See Pay.");
+        cut.Find(".tf a[href='/management/tax/pay?year=2026']").ShouldNotBeNull();
+    }
+
+    [Fact(DisplayName = "The NEC deadline should show as the API gives it, February 1, 2027")]
+    public void Render_ShouldShowNecDeadlineFromApi()
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Nec, Review(candidates: [NecCandidate()], form: Nec));
+
+        // Act
+        var cut = host.Render("?year=2026&form=1099-nec");
+
+        // Assert
+        cut.FindAll("ol.dates b").Select(date => date.TextContent)
+            .ShouldBe(["Jan 25, 2027", "Jan 31, 2027, 10:00 AM EST", "Feb 1, 2027"]);
+    }
+
+    [Theory(DisplayName = "The NEC header should say whether pay is complete")]
+    [InlineData(true, "Pay complete", TestDisplayName = "Complete")]
+    [InlineData(false, "Pay not complete", TestDisplayName = "Not complete")]
+    public void Header_ShouldShowPayStatus_ForNec(bool isReady, string expected)
+    {
+        // Arrange
+        var host = Host();
+        host.SetupReviews(Nec, Review(isReady: isReady, form: Nec));
+
+        // Act
+        var cut = host.Render("?year=2026&form=1099-nec");
+
+        // Assert
+        cut.FindAll(".mgmt-pill").ShouldContain(pill => pill.TextContent == expected);
     }
 }

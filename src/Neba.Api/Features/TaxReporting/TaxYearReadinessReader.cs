@@ -86,7 +86,7 @@ internal sealed class TaxYearReadinessReader(AppDbContext appDbContext, IEnumera
 
     private async Task<IReadOnlyCollection<LinkedBowler>> ReadUnverifiedAsync(int year, CancellationToken cancellationToken)
     {
-        var reportable = await sources.ReadReportableAsync(year, cancellationToken);
+        var reportable = await sources.ReadReportableAsync(TaxForm.Misc1099, year, cancellationToken);
 
         if (reportable.Count == 0)
         {

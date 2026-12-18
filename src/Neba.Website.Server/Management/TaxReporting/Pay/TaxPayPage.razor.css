@@ -1,0 +1,24 @@
+.tp-cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1rem; align-items: start; }
+/* Without the column rule a wide table sizes the column to itself and slides under the side panel. */
+.tp-main, .tp-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.tp-side { position: sticky; top: 0.75rem; }
+.tp-note-good { border-color: #a9d8b8; border-left-color: #15803d; background: #f1faf4; color: #1f2937; }
+.tp-note { margin: 0.875rem 1.125rem 0; }
+
+/* Narrower than this, the payee table does not fit beside the 380px panel. */
+@media (max-width: 1279px) {
+    .tp-cols { grid-template-columns: minmax(0, 1fr); }
+    .tp-side { position: static; }
+}
+
+/* Shared by the section components, so scoped from the page (as the Filing page does). */
+.tp ::deep .tp-head { display: flex; flex-wrap: wrap; gap: 0.625rem 1rem; align-items: center; padding: 0.875rem 1.125rem; border-bottom: 1px solid var(--neba-border); }
+.tp ::deep .tp-head h2 { margin: 0; }
+.tp ::deep .tp-head p { margin: 0; font-size: 0.84375rem; color: var(--neba-text-muted); }
+.tp ::deep .tp-count { display: inline-block; min-width: 1.25rem; margin-left: 0.375rem; padding: 0 0.375rem; border-radius: 99px; background: #eceff4; font-size: 0.75rem; line-height: 1.25rem; text-align: center; }
+.tp ::deep .tp-num { text-align: right; font-variant-numeric: tabular-nums; }
+.tp ::deep .tp-sub { display: block; font-size: 0.78125rem; font-weight: 400; color: var(--neba-text-muted); }
+.tp ::deep .tp-sub-bad { color: #b00608; }
+.tp ::deep .tp-sub-warn { color: #b45309; }
+.tp ::deep .tp-tag { display: inline-block; margin-left: 0.375rem; padding: 1px 7px; border-radius: 4px; background: #eceff4; color: #3f4857; font-size: 0.75rem; }
+.tp ::deep .tp-linkbtn { padding: 0; border: 0; background: none; color: var(--neba-blue-700); text-decoration: underline; cursor: pointer; font: inherit; }

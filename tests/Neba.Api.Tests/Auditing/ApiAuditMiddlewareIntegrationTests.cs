@@ -148,6 +148,44 @@ public sealed class ApiAuditMiddlewareIntegrationTests : IAsyncLifetime
         responseBody[nameof(CreateWidgetResponse.Id)].ShouldBe("widget-1");
     }
 
+    [Fact(DisplayName = "A request with a required private value keeps its audit body and never stores the value")]
+    public async Task Post_ShouldKeepRequestBody_WhenRequiredValueIsPrivate()
+    {
+        // Arrange
+        using var client = _app.GetTestClient();
+        using var payload = JsonContent.Create(new { email = "pat@example.com", password = "hunter2" });
+
+        // Act
+        var response = await client.PostAsync(new Uri("/sign-ins", UriKind.Relative), payload, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.EnsureSuccessStatusCode();
+        var auditEvent = Provider.GetAllEvents().ShouldHaveSingleItem().ShouldBeOfType<Audit.WebApi.AuditEventWebApi>();
+        var requestBody = auditEvent.Action.RequestBody!.Value.ShouldBeAssignableTo<IReadOnlyDictionary<string, object?>>()!;
+        requestBody.Keys.ShouldBe([nameof(SignInRequest.Email)]);
+    }
+
+    public sealed class SignInRequest
+    {
+        [PersonalData]
+        public required string Email { get; init; }
+
+        [PrivateData]
+        public required string Password { get; init; }
+    }
+
+    public sealed class SignInEndpoint : Endpoint<SignInRequest>
+    {
+        public override void Configure()
+        {
+            Post("/sign-ins");
+            AllowAnonymous();
+        }
+
+        public override async Task HandleAsync(SignInRequest req, CancellationToken ct)
+            => await Send.OkAsync(cancellation: ct);
+    }
+
     public sealed class CreateWidgetRequest
     {
         public string Name { get; init; } = string.Empty;

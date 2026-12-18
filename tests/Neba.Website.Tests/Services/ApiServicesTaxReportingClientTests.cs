@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json.Nodes;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -96,6 +97,14 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
             "SetScholarships" => await Api.SetScholarshipsAsync(
                 Year, BowlerId,
                 new() { Year = Year, BowlerId = BowlerId, Scholarships = new() { Marks = [] } }, ct),
+            "GetTaxPay" => await Api.GetTaxPayAsync(Year, ct),
+            "GetTaxPayEntryCount" => await Api.GetTaxPayEntryCountAsync(Year, ct),
+            "SetTaxPayAmount" => await Api.SetTaxPayAmountAsync(
+                Year, BowlerId,
+                new() { Year = Year, BowlerId = BowlerId, Pay = new() { Amount = 1500.25m, ExpectedVersion = 7 } }, ct),
+            "RemoveTaxPayAmount" => await Api.RemoveTaxPayAmountAsync(Year, BowlerId, 7, ct),
+            "MarkTaxPayComplete" => await Api.MarkTaxPayCompleteAsync(
+                Year, new() { Year = Year, Completion = new() { AcknowledgeWarnings = false } }, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(call), call, "Unknown call.")
         };
     }
@@ -107,6 +116,8 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
     [InlineData("GetYearlyEarningsCounts", TestDisplayName = "Counts")]
     [InlineData("GetBowlerYearlyEarnings", TestDisplayName = "A bowler's earnings")]
     [InlineData("GetTaxYearReadiness", TestDisplayName = "Readiness")]
+    [InlineData("GetTaxPay", TestDisplayName = "Pay")]
+    [InlineData("GetTaxPayEntryCount", TestDisplayName = "Entry count")]
     public async Task SafeCall_ShouldRetryThreeTimes(string call)
     {
         // Arrange
@@ -130,6 +141,9 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
     [InlineData("FileTaxReturns", TestDisplayName = "File returns")]
     [InlineData("OrderMailedCopy", TestDisplayName = "Mail a copy")]
     [InlineData("SetScholarships", TestDisplayName = "Scholarships")]
+    [InlineData("SetTaxPayAmount", TestDisplayName = "Save pay")]
+    [InlineData("RemoveTaxPayAmount", TestDisplayName = "Remove pay")]
+    [InlineData("MarkTaxPayComplete", TestDisplayName = "Mark pay complete")]
     public async Task UnsafeCall_ShouldBeSentOnce(string call)
     {
         // Arrange
@@ -151,6 +165,11 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
     [InlineData("GetBowlerYearlyEarnings", "/tax-years/2026/earnings/" + BowlerId, TestDisplayName = "A bowler's earnings")]
     [InlineData("GetTaxYearReadiness", "/tax-years/2026/readiness", TestDisplayName = "Readiness")]
     [InlineData("SetScholarships", "/tax-years/2026/earnings/" + BowlerId + "/scholarships", TestDisplayName = "Scholarships")]
+    [InlineData("GetTaxPay", "/tax-years/2026/pay", TestDisplayName = "Pay")]
+    [InlineData("GetTaxPayEntryCount", "/tax-years/2026/pay/entry-count", TestDisplayName = "Entry count")]
+    [InlineData("SetTaxPayAmount", "/tax-years/2026/pay/amounts/" + BowlerId, TestDisplayName = "Save pay")]
+    [InlineData("RemoveTaxPayAmount", "/tax-years/2026/pay/amounts/" + BowlerId + "?version=7", TestDisplayName = "Remove pay carries the version in the query")]
+    [InlineData("MarkTaxPayComplete", "/tax-years/2026/pay/completion", TestDisplayName = "Mark pay complete")]
     public async Task Call_ShouldReachItsAddress(string call, string expected)
     {
         // Arrange
@@ -171,6 +190,8 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
     [InlineData("GetYearlyEarningsCounts", TestDisplayName = "Counts")]
     [InlineData("GetBowlerYearlyEarnings", TestDisplayName = "A bowler's earnings")]
     [InlineData("GetTaxYearReadiness", TestDisplayName = "Readiness")]
+    [InlineData("GetTaxPay", TestDisplayName = "Pay")]
+    [InlineData("GetTaxPayEntryCount", TestDisplayName = "Entry count")]
     public async Task FailedCall_ShouldNotLeakPrivateData(string call)
     {
         // Arrange
@@ -186,6 +207,28 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
         error.ToString().ShouldNotContain(Amount);
     }
 
+    [Fact(DisplayName = "A pay save should put the expected version inside the pay input, and leave it null for an add")]
+    public async Task SetTaxPayAmount_ShouldSendExpectedVersionInsidePay()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        _network.Respond(HttpStatusCode.NotFound, "application/problem+json", "{}");
+
+        // Act
+        using var edit = await Api.SetTaxPayAmountAsync(
+            Year, BowlerId, new() { Year = Year, BowlerId = BowlerId, Pay = new() { Amount = 1500.25m, ExpectedVersion = 7 } }, ct);
+        using var add = await Api.SetTaxPayAmountAsync(
+            Year, BowlerId, new() { Year = Year, BowlerId = BowlerId, Pay = new() { Amount = 1500.25m } }, ct);
+
+        // Assert
+        var bodies = _network.Bodies.Select(body => JsonNode.Parse(body)!).ToList();
+        bodies.Count.ShouldBe(2);
+        bodies[0]["pay"]!["amount"]!.GetValue<decimal>().ShouldBe(1500.25m);
+        bodies[0]["pay"]!["expectedVersion"]!.GetValue<uint>().ShouldBe(7u);
+        bodies[1]["pay"]!["expectedVersion"].ShouldBeNull();
+        bodies[0]["year"]!.GetValue<int>().ShouldBe(Year);
+    }
+
     private sealed class NetworkStub : HttpMessageHandler
     {
         private HttpStatusCode _status = HttpStatusCode.OK;
@@ -198,13 +241,17 @@ public sealed class ApiServicesTaxReportingClientTests : IDisposable
         public void Respond(HttpStatusCode status, string mediaType, string body)
             => (_status, _mediaType, _body) = (status, mediaType, body);
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        // The body of each request sent, empty when there is none.
+        public ConcurrentQueue<string> Bodies { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Enqueue(request.RequestUri?.PathAndQuery ?? string.Empty);
+            Bodies.Enqueue(request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken));
             var content = new StringContent(_body, Encoding.UTF8);
             content.Headers.ContentType = new MediaTypeHeaderValue(_mediaType);
 
-            return Task.FromResult(new HttpResponseMessage(_status) { Content = content, RequestMessage = request });
+            return new HttpResponseMessage(_status) { Content = content, RequestMessage = request };
         }
     }
 }

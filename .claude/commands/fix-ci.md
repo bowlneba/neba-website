@@ -25,7 +25,7 @@ gh run view <run-id> --log-failed
 - Download test artifacts: `gh run download <run-id>`
 - Check for flaky tests (look at retry counts)
 - Verify test containers started (Infrastructure/API tests)
-- Run locally with same filter: `dotnet test --filter "FullyQualifiedName~<test-name>"`
+- Run locally with the same filter: `dotnet test --filter-class "*<TestClassName>"`
 
 ### Playwright E2E Failures
 

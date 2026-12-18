@@ -1,91 +1,11 @@
-@using Neba.Api.Contracts.Bowlers
 @using Neba.Api.Contracts.Bowlers.SearchBowlers
 @using Neba.Website.Server.Management.TaxReporting.Earnings
-@using Neba.Website.Server.Services
-@implements IDisposable
-@inject ApiExecutor Executor
-@inject IBowlersApi BowlersApi
 @inject NavigationManager Navigation
-@inject TimeProvider TimeProvider
 
 <div class="tin-search">
-    <label class="sr-only" for="tin-search">Find a bowler</label>
-    <NebaAutocomplete Id="tin-search" TValue="string" TItem="BowlerSearchResponse"
-                      Items="@_results" ItemsAreFiltered="true" ValueChanged="Open" FilterTextChanged="SearchAsync"
-                      DisplayText="@(bowler => bowler.UsbcId is null ? bowler.Name : bowler.Name + " (" + bowler.UsbcId + ")")"
-                      ItemValue="@(bowler => bowler.BowlerId)"
-                      Placeholder="Type at least 3 letters" EmptyLabel="Find a bowler by name" NoResultsText="@_message" />
+    <BowlerPicker Id="tin-search" Label="Find a bowler" OnPicked="Open" />
 </div>
 
 @code {
-    private const int MinimumLength = 3;
-    private const string TooShort = "Type at least 3 letters to search.";
-    private static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(300);
-
-    private IReadOnlyList<BowlerSearchResponse> _results = [];
-    private string _message = TooShort;
-    private CancellationTokenSource? _work;
-
-    private async Task SearchAsync(string text)
-    {
-        // The new search takes over before the old one is cancelled: CancelAsync yields, and a keystroke that lands
-        // then must find this search to cancel.
-        var previous = _work;
-        var work = _work = new CancellationTokenSource();
-        var token = work.Token;
-        var term = text.Trim();
-        var tooShort = term.Length < MinimumLength;
-        _results = [];
-        _message = tooShort ? TooShort : "Searching...";
-
-        if (previous is not null)
-        {
-            await previous.CancelAsync();
-            previous.Dispose();
-        }
-
-        if (tooShort)
-        {
-            return;
-        }
-
-        try
-        {
-            await Task.Delay(Wait, TimeProvider, token);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-
-        // The wait can end just before the cancel reaches it, and an outdated search must not be sent.
-        if (token.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var result = await Executor.ExecuteAsync("BowlersApi", "SearchBowlers", ct => BowlersApi.SearchBowlersAsync(term, ct), token);
-
-        if (token.IsCancellationRequested)
-        {
-            return;
-        }
-
-        _results = result.IsError ? [] : [.. result.Value.Items];
-        _message = result.IsError ? "Search is unavailable right now. Try again in a moment." : "No bowler found.";
-    }
-
-    private void Open(string? bowlerId)
-    {
-        if (bowlerId is not null)
-        {
-            Navigation.NavigateTo(TaxEarningsModule.TaxRecordHref(bowlerId));
-        }
-    }
-
-    public void Dispose()
-    {
-        _work?.Cancel();
-        _work?.Dispose();
-    }
+    private void Open(BowlerSearchResponse bowler) => Navigation.NavigateTo(TaxEarningsModule.TaxRecordHref(bowler.BowlerId));
 }

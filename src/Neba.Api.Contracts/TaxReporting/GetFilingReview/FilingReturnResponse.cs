@@ -27,6 +27,11 @@ public sealed record FilingReturnResponse
     [PrivateData]
     public required decimal TotalAmount { get; init; }
 
+    /// <summary>Pay for work. Zero on a 1099-MISC.</summary>
+    /// <example>0.00</example>
+    [PrivateData]
+    public required decimal Pay { get; init; }
+
     /// <summary>How the bowler gets their copy.</summary>
     /// <example>onlineAccess</example>
     public required string Delivery { get; init; }
@@ -69,6 +74,11 @@ public sealed record FilingReturnResponse
     /// <example>500.00</example>
     [PrivateData]
     public decimal? CurrentSeriesPayouts { get; init; }
+
+    /// <summary>Pay for work now, with <see cref="CurrentTotalAmount"/>.</summary>
+    /// <example>2500.00</example>
+    [PrivateData]
+    public decimal? CurrentPay { get; init; }
 
     /// <summary>When a mailed copy was last asked for, confirmed or not.</summary>
     /// <example>2027-01-25T14:00:00+00:00</example>

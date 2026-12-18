@@ -1,0 +1,27 @@
+@using Neba.Api.Contracts.TaxReporting.GetTaxPayEntryCount
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+
+<ConfirmActionModal IsOpen="@IsOpen" Title="Mark pay complete with warnings?" Message="@string.Empty"
+                    ConfirmLabel="Mark complete anyway" BusyLabel="Marking..." ConfirmButtonClass="neba-btn-primary"
+                    IsBusy="@IsBusy" OnConfirm="OnConfirm" OnCancel="OnCancel">
+    <ul class="pw-warn">
+        @if (Gaps.Count > 0)
+        {
+            <li>@("Count not final: " + "tournament".ToQuantity(Gaps.Count, "N0", DisplayCulture.English) + " (" + string.Join(", ", Gaps.Select(entry => entry.Name)) + ").")</li>
+        }
+        @if (MarkedCount > 0)
+        {
+            <li>@("amount".ToQuantity(MarkedCount, "N0", DisplayCulture.English) + (MarkedCount == 1 ? " is" : " are")
+                + " marked: the count changed since " + (MarkedCount == 1 ? "it was" : "they were") + " entered.")</li>
+        }
+    </ul>
+</ConfirmActionModal>
+
+@code {
+    [Parameter, EditorRequired] public bool IsOpen { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<TaxPayTournamentEntryResponse> Gaps { get; set; } = [];
+    [Parameter, EditorRequired] public int MarkedCount { get; set; }
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnConfirm { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnCancel { get; set; }
+}

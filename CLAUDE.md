@@ -4,7 +4,8 @@ Before implementing or reviewing code, read `.github/instructions/pull-request-r
 
 For detailed architectural context:
 
-- Backend: `docs/architecture/backend.md`- Blazor: `docs/architecture/blazor.md`
+- Backend: `docs/architecture/backend.md`
+- Blazor: `docs/architecture/blazor.md`
 
 ## Self-Maintenance
 
@@ -72,7 +73,7 @@ Mutation testing (Stryker) is **not currently in the CI pipeline** — removed M
 
 ### API Endpoint Checklist
 
-- Use case folder structure: Endpoint + Summary + Validator
+- Use case folder structure: Endpoint + Summary, plus a Validator when the request has rules
 - Authorization explicitly configured (never implicit) - use `AllowAnonymous()`, `Roles()`, or `Policies()`
 - `WithName()` in Description for OpenAPI
 - `Produces()`/`ProducesProblemDetails()` for all status codes
@@ -83,9 +84,9 @@ Mutation testing (Stryker) is **not currently in the CI pipeline** — removed M
 1. Write a failing test that demonstrates the bug FIRST
 2. Choose test project based on what's broken:
    - Domain entity/aggregate (in `Features/*/Domain/`) → Unit test in `Neba.Api.Tests`
-   - Handler (in `Features/*/`) → Unit test in `Neba.Api.Tests`
+   - Handler (in `Features/*/`) → Integration test in `Neba.Api.Tests` when it uses `AppDbContext`, otherwise unit test
    - EF Core / Database (in `Database/`) → Integration test in `Neba.Api.Tests`
-   - API endpoint → Integration test in `Neba.Api.Tests`
+   - API endpoint → Unit test in `Neba.Api.Tests` for `HandleAsync`; integration test for authorization
    - Blazor component → bUnit test in `Neba.Website.Tests`
    - UI interaction/flow → E2E test in `tests/e2e/`
 3. Verify the test fails (proves it catches the bug)
@@ -95,7 +96,7 @@ Mutation testing (Stryker) is **not currently in the CI pipeline** — removed M
 
 ## Workflow Commands
 
-- **Full stack**: `aspire run`
+- **Full stack**: `aspire start`
 - **Unit tests**: `dotnet test --filter-trait "Category=Unit"`
 - **Integration tests**: `dotnet test --filter-trait "Category=Integration"`
 - **Specific component**: `dotnet test --filter-trait "Component=Tournaments"`

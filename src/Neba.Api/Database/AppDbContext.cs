@@ -91,6 +91,15 @@ internal sealed class AppDbContext(
     internal DbSet<TaxFiling> TaxFilings
         => Set<TaxFiling>();
 
+    internal DbSet<TaxPayAmount> TaxPayAmounts
+        => Set<TaxPayAmount>();
+
+    internal DbSet<TaxPayYear> TaxPayYears
+        => Set<TaxPayYear>();
+
+    internal DbSet<TaxPayAmountChange> TaxPayAmountChanges
+        => Set<TaxPayAmountChange>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new BowlingCenterConfiguration());
@@ -131,6 +140,9 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new BowlerTaxDifferenceConfiguration());
         modelBuilder.ApplyConfiguration(new TaxFilingConfiguration());
         modelBuilder.ApplyConfiguration(new TaxReturnConfiguration());
+        modelBuilder.ApplyConfiguration(new TaxPayAmountConfiguration());
+        modelBuilder.ApplyConfiguration(new TaxPayAmountChangeConfiguration());
+        modelBuilder.ApplyConfiguration(new TaxPayYearConfiguration());
 
         modelBuilder.ApplyConfiguration(new HistoricalTournamentChampionConfiguration());
         modelBuilder.ApplyConfiguration(new HistoricalTournamentEntryConfiguration());
@@ -151,6 +163,9 @@ internal sealed class AppDbContext(
 
         configurationBuilder.Properties<TaxFilingId>()
             .HaveConversion<UlidTypedIdConverter<TaxFilingId>>();
+
+        configurationBuilder.Properties<TaxPayAmountId>()
+            .HaveConversion<UlidTypedIdConverter<TaxPayAmountId>>();
 
         configurationBuilder.Properties<BowlerMembershipId>()
             .HaveConversion<UlidTypedIdConverter<BowlerMembershipId>>();

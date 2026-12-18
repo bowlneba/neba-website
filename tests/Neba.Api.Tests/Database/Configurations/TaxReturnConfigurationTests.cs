@@ -76,6 +76,27 @@ public sealed class TaxReturnConfigurationTests(AppDbContextFixture fixture)
             () => saved.Version.ShouldBeGreaterThan(0u));
     }
 
+    [Fact(DisplayName = "A 1099-NEC return's form and pay should read back")]
+    public async Task Save_ShouldRoundTripNecPay()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await TaxFilingSeed.OneBowlerAsync(fixture, ct);
+        var prepare = TaxFilingFactory.Create(form: TaxForm.Nec1099);
+        var row = TaxReturnFactory.CreatePrepared(
+            prepare, bowlers[0].Id,
+            TaxReturnDraftInputFactory.Create(amounts: ReturnAmountsFactory.Create(0m, pay: 2_500.50m)));
+
+        // Act
+        await TaxFilingSeed.SaveAsync(fixture, [prepare], [row], ct);
+        var saved = (await TaxFilingSeed.ReturnsAsync(fixture, ct)).ShouldHaveSingleItem();
+
+        // Assert
+        saved.Form.ShouldBe(TaxForm.Nec1099);
+        saved.Amounts.Pay.ShouldBe(2_500.50m);
+        saved.Amounts.Total.ShouldBe(2_500.50m);
+    }
+
     [Theory(DisplayName = "The database should refuse a row that cannot be true")]
     [InlineData("UPDATE financial.tax_returns SET total_amount = total_amount + 1", "ck_tax_returns_amounts", TestDisplayName = "Total is not the sum")]
     [InlineData("UPDATE financial.tax_returns SET record_id = NULL", "ck_tax_returns_vendor_ids", TestDisplayName = "Draft with no record id")]

@@ -18,7 +18,7 @@ grep -r "class <TypeName>\|record <TypeName>" src/ --include="*.cs" -l
 Read the file and identify:
 - All public properties and their types (especially which are nullable vs required)
 - The namespace
-- Which assembly the type lives in (Domain, Application, Api.Contracts, Website.Server, etc.)
+- Which assembly the type lives in (Neba.Api, Api.Contracts, Website.Server, etc.)
 
 ## Step 2 — Determine the output location
 

@@ -79,7 +79,7 @@ public sealed class TaxFilingDisplayTests
         var row = TaxFilingHost.Return(status) with { Delivery = delivery, OnlineAccessStatus = online, ConsentStatus = consent };
 
         // Act
-        var text = TaxFilingDisplay.SentDetail(row);
+        var text = TaxFilingDisplay.SentDetail(TaxFormValues.Misc1099, row);
 
         // Assert
         text.ShouldBe(expected);
@@ -97,7 +97,7 @@ public sealed class TaxFilingDisplayTests
         var changed = ordered with { NeedsCorrection = true, CurrentTotalAmount = 2_750m };
 
         // Act
-        var texts = new[] { ordered, requested, changed }.Select(TaxFilingDisplay.SentDetail).ToList();
+        var texts = new[] { ordered, requested, changed }.Select(row => TaxFilingDisplay.SentDetail(TaxFormValues.Misc1099, row)).ToList();
 
         // Assert
         texts.ShouldBe(
@@ -119,9 +119,47 @@ public sealed class TaxFilingDisplayTests
     {
         // Arrange
         // Act
-        var text = TaxFilingDisplay.StaleReason(reason, 2_750m);
+        var text = TaxFilingDisplay.StaleReason(TaxFormValues.Misc1099, reason, 2_750m);
 
         // Assert
         text.ShouldBe(expected);
+    }
+
+    [Theory(DisplayName = "FormName should name each form as staff know it, and an unknown one as itself")]
+    [InlineData(TaxFormValues.Misc1099, "1099-MISC", TestDisplayName = "MISC")]
+    [InlineData(TaxFormValues.Nec1099, "1099-NEC", TestDisplayName = "NEC")]
+    [InlineData("1099-new", "1099-new", TestDisplayName = "Unknown")]
+    public void FormName_ShouldNameForm(string form, string expected)
+    {
+        // Arrange
+        // Act
+        var name = TaxFilingDisplay.FormName(form);
+
+        // Assert
+        name.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "An out-of-date NEC draft should say the pay changed, with the current pay")]
+    public void StaleReason_ShouldSayPayChanged_ForNec()
+    {
+        // Arrange
+        // Act
+        var text = TaxFilingDisplay.StaleReason(TaxFormValues.Nec1099, StaleDraftReasonValues.Amount, 2_750m);
+
+        // Assert
+        text.ShouldBe("Pay changed: now $2,750.00");
+    }
+
+    [Fact(DisplayName = "A sent NEC return that needs correction should say pay changed, with the current pay")]
+    public void SentDetail_ShouldSayPayChanged_ForNec()
+    {
+        // Arrange
+        var row = TaxFilingHost.NecReturn(TaxReturnStatusValues.Accepted) with { NeedsCorrection = true, CurrentPay = 2_900m };
+
+        // Act
+        var text = TaxFilingDisplay.SentDetail(TaxFormValues.Nec1099, row);
+
+        // Assert
+        text.ShouldBe("Correct in TaxBandits: pay changed to $2,900.00");
     }
 }

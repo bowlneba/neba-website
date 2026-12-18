@@ -50,18 +50,6 @@ ASP.NET Core 11 checks cross-origin form posts by itself. The website still call
 - Get clients from `IHttpClientFactory` (or typed clients). Never `new HttpClient()` per request: it exhausts sockets.
 - Do not inject scoped services into a `DelegatingHandler`. Handlers live longer than a request scope.
 
-## Async
-
-- Use `async`/`await` all the way. Never `.Result`, `.Wait()`, or `.GetAwaiter().GetResult()` in request code: it starves the thread pool.
-- Never `async void` outside event handlers.
-- Pass `CancellationToken` through every async call.
-
-## Dependency injection
-
-- Match lifetimes: a singleton must not hold a scoped service (captive dependency). Use `IServiceScopeFactory` to open a scope from a singleton.
-- `DbContext` is scoped.
-- Register in extension methods grouped by feature, not one long `Program.cs`.
-
 ## Error handling
 
 - Register an `IExceptionHandler` and return `ProblemDetails`. Do not catch and swallow exceptions without logging them.

@@ -5,6 +5,8 @@ namespace Neba.TestFactory.TaxReporting;
 
 internal static class FilingCandidateDtoFactory
 {
+    public const decimal ValidPay = 0m;
+
     public const string ValidBowlerId = "01000000000000000000000001";
     public const string ValidBowlerName = "Smith, Pat";
 
@@ -14,6 +16,7 @@ internal static class FilingCandidateDtoFactory
         decimal? tournamentPrizeMoney = null,
         decimal? seriesPayouts = null,
         decimal? totalAmount = null,
+        decimal? pay = null,
         string? tinStatus = null,
         string? mailingCheck = null,
         string? delivery = null,
@@ -27,6 +30,7 @@ internal static class FilingCandidateDtoFactory
             TournamentPrizeMoney = tournamentPrizeMoney ?? 2_100m,
             SeriesPayouts = seriesPayouts ?? 400m,
             TotalAmount = totalAmount ?? 2_500m,
+            Pay = pay ?? ValidPay,
             TinStatus = tinStatus ?? "verified",
             MailingCheck = mailingCheck ?? "verified",
             Delivery = delivery ?? "onlineAccess",

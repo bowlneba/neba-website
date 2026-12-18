@@ -6,7 +6,7 @@ using Neba.Api.Features.TaxReporting.Domain;
 namespace Neba.Api.Auditing;
 
 /// <summary>
-/// One event per filing action: form, year, count and total. The actor and correlation id are added by
+/// One event per filing action: form, year, count and, for the 1099-MISC, total. The actor and correlation id are added by
 /// AuditEnrichmentAction. Never a name, address, SSN or reason.
 /// </summary>
 internal interface ITaxFilingAuditLog
@@ -36,7 +36,7 @@ internal sealed class TaxFilingAuditLog(IAuditScopeFactory auditScopeFactory, Ti
                 Form = filing.Form.Name,
                 filing.TaxYear,
                 Count = filing.ReturnCount,
-                Total = filing.TotalAmount,
+                Total = TotalFor(filing.Form, filing.TotalAmount),
                 At = filing.RequestedAtUtc,
             },
             cancellationToken);
@@ -59,7 +59,7 @@ internal sealed class TaxFilingAuditLog(IAuditScopeFactory auditScopeFactory, Ti
         TaxForm form, int taxYear, int count, decimal total, CancellationToken cancellationToken)
         => WriteAsync(
             "Tax:Mail",
-            new { Form = form.Name, TaxYear = taxYear, Count = count, Total = total, At = clock.GetUtcNow() },
+            new { Form = form.Name, TaxYear = taxYear, Count = count, Total = TotalFor(form, total), At = clock.GetUtcNow() },
             cancellationToken);
 
     public Task RecordMarkedCorrectedAsync(TaxReturn taxReturn, CancellationToken cancellationToken)
@@ -74,6 +74,10 @@ internal sealed class TaxFilingAuditLog(IAuditScopeFactory auditScopeFactory, Ti
                 At = taxReturn.CorrectedAtUtc,
             },
             cancellationToken);
+
+    // 1099-NEC pay is private financial data: the event keeps form, year and count, never the money.
+    private static decimal? TotalFor(TaxForm form, decimal total)
+        => form == TaxForm.Nec1099 ? null : total;
 
     private static string EventTypeOf(TaxFilingKind kind)
         => kind switch

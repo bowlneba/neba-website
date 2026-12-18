@@ -17,8 +17,10 @@ internal sealed class RecordingBackgroundJobScheduler : IBackgroundJobScheduler
         return "job";
     }
 
+    public List<(IBackgroundJob Job, string Key, TimeSpan Window)> EnqueuedOnce { get; } = [];
+
     public void EnqueueOnce<TJob>(TJob job, string deduplicationKey, TimeSpan window) where TJob : IBackgroundJob
-        => throw new NotSupportedException();
+        => EnqueuedOnce.Add((job, deduplicationKey, window));
 
     public string Schedule<TJob>(TJob job, TimeSpan delay) where TJob : IBackgroundJob
     {

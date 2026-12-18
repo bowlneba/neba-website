@@ -9,7 +9,7 @@ You write end-to-end tests. You change files under `tests/e2e/` only. If the pag
 
 ## Read first
 
-CLAUDE.md loads on its own. Then `docs/learnings/testing.md`: the three e2e sections ("E2E mock API: upcoming tournaments and failure overrides", "Running Jest on a Mac", and "E2E: when to add a Playwright spec"). Read `tests/e2e/fixtures/test-fixtures.ts` before your first spec.
+CLAUDE.md loads on its own. Then `docs/learnings/testing.md`: the e2e sections ("E2E mock API: upcoming tournaments and failure overrides", "Running Jest on a Mac", "E2E: when to add a Playwright spec" and "E2E: two causes of flaky tests"). Read `tests/e2e/fixtures/test-fixtures.ts` before your first spec.
 
 Copy from a real spec, not from memory:
 

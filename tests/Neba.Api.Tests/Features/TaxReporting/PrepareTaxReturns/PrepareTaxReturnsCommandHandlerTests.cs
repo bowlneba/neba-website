@@ -42,7 +42,7 @@ public sealed class PrepareTaxReturnsCommandHandlerTests(AppDbContextFixture fix
                 Record = StoredRefreshTokenFactory.Create(twoFactorCodeAcceptedAt: TaxFilingSeed.Now),
             }),
             TaxFilingSeed.Reader(db, _filer.Object),
-            new TaxYearReadinessReader(db, TaxFilingSeed.Sources(db)),
+            TaxFilingSeed.Readiness(db),
             new VendorDraftChecker(_filer.Object), _filer.Object,
             _audit, scheduler ?? _scheduler, TaxFilingSeed.Clock());
 
@@ -70,6 +70,43 @@ public sealed class PrepareTaxReturnsCommandHandlerTests(AppDbContextFixture fix
         result.FirstError.ShouldBe(TaxFilingRequestErrors.NothingToPrepare);
         (await TaxFilingSeed.ReturnsAsync(fixture, ct)).Count.ShouldBe(1);
         _scheduler.Enqueued.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A 1099-NEC Prepare should be refused until the year's pay is marked complete")]
+    public async Task HandleAsync_ShouldRefuseNec_WhenPayNotComplete()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await TaxFilingSeed.OneBowlerAsync(fixture, ct);
+        await TaxFilingSeed.PayAsync(fixture, bowlers[0].Id, 2_500m, ct, complete: false);
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var result = await Handler(db).HandleAsync(Command() with { Form = TaxForm.Nec1099 }, ct);
+
+        // Assert
+        result.FirstError.ShouldBe(TaxFilingRequestErrors.NotReady);
+        (await TaxFilingSeed.FilingsAsync(fixture, ct)).ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A queued 1099-MISC Prepare should not block a 1099-NEC Prepare")]
+    public async Task HandleAsync_ShouldPrepareBothForms()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await TaxFilingSeed.OneBowlerAsync(fixture, ct);
+        await TaxFilingSeed.PayAsync(fixture, bowlers[0].Id, 2_500m, ct);
+        await using var first = fixture.CreateDbContext();
+        await using var second = fixture.CreateDbContext();
+        await Handler(first).HandleAsync(Command(), ct);
+
+        // Act
+        var result = await Handler(second).HandleAsync(Command() with { Form = TaxForm.Nec1099 }, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await TaxFilingSeed.FilingsAsync(fixture, ct)).Select(filing => filing.Form)
+            .ShouldBe([TaxForm.Misc1099, TaxForm.Nec1099], ignoreOrder: true);
     }
 
     [Fact(DisplayName = "A second Prepare should be refused while the first is queued")]

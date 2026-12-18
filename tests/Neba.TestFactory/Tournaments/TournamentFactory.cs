@@ -15,6 +15,7 @@ public static class TournamentFactory
     public static readonly TournamentType ValidTournamentType = TournamentType.Singles;
     public static readonly DateOnly ValidStartDate = new(2025, 10, 4);
     public static readonly DateOnly ValidEndDate = new(2025, 10, 5);
+    public static readonly DateTimeOffset ValidPaidEntryCountCopiedAt = new(2025, 10, 6, 12, 0, 0, TimeSpan.Zero);
 
     public static Tournament Create(
         TournamentId? id = null,
@@ -41,7 +42,9 @@ public static class TournamentFactory
         PreviousTournamentFacts? previousTournament = null,
         IReadOnlyCollection<TournamentResult>? results = null,
         DateTimeOffset? resultsRecordedAt = null,
-        IReadOnlyCollection<SkippedResultDefinition>? skippedResults = null)
+        IReadOnlyCollection<SkippedResultDefinition>? skippedResults = null,
+        int? paidEntryCount = null,
+        DateTimeOffset? paidEntryCountCopiedAt = null)
     {
         var result = Tournament.Create(
             name: name ?? ValidName,
@@ -138,6 +141,17 @@ public static class TournamentFactory
             if (recordResult.IsError)
             {
                 throw new InvalidOperationException($"Failed to mark results recorded: {recordResult.Errors[0].Description}");
+            }
+        }
+
+        // Valid only for a Baker that is not Scheduled.
+        if (paidEntryCount is { } count)
+        {
+            var countResult = tournament.RecordPaidEntryCount(count, paidEntryCountCopiedAt ?? ValidPaidEntryCountCopiedAt);
+
+            if (countResult.IsError)
+            {
+                throw new InvalidOperationException($"Failed to record paid entry count: {countResult.Errors[0].Description}");
             }
         }
 

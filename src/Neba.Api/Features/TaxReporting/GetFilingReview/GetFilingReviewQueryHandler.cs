@@ -8,7 +8,7 @@ namespace Neba.Api.Features.TaxReporting.GetFilingReview;
 internal sealed class GetFilingReviewQueryHandler(
     AppDbContext db,
     FilingCandidateReader reader,
-    TaxYearReadinessReader readinessReader,
+    FormReadinessReader readiness,
     IInformationReturnFiler filer,
     TimeProvider clock)
     : IQueryHandler<GetFilingReviewQuery, FilingReviewDto>
@@ -16,7 +16,7 @@ internal sealed class GetFilingReviewQueryHandler(
     public async Task<FilingReviewDto> HandleAsync(GetFilingReviewQuery query, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var readiness = await readinessReader.ReadAsync(query.TaxYear, cancellationToken);
+        var isReady = await readiness.IsReadyAsync(query.Form, query.TaxYear, cancellationToken);
         var rows = await reader.ReadAsync(query.Form, query.TaxYear, cancellationToken);
         var latestFiling = await db.FindLatestFilingAsync(new TaxFilingKey(query.Form, query.TaxYear), cancellationToken);
 
@@ -33,7 +33,7 @@ internal sealed class GetFilingReviewQueryHandler(
 
         return new FilingReviewDto
         {
-            IsReady = readiness.IsReady,
+            IsReady = isReady,
             IsPrepareOpen = TaxFilingCalendar.CanPrepare(query.TaxYear, now, filer.FilesRealReturns),
             Candidates = [.. open.Where(candidate => candidate.BlockReasons.Count == 0)],
             Blocked = [.. open.Where(candidate => candidate.BlockReasons.Count > 0)],
@@ -65,6 +65,7 @@ internal sealed class GetFilingReviewQueryHandler(
             BowlerName = row.BowlerName.ToListName(),
             TournamentPrizeMoney = candidate.Earnings.TournamentPrizeMoney,
             SeriesPayouts = candidate.Earnings.SeriesPayouts,
+            Pay = candidate.Earnings.Pay,
             TotalAmount = candidate.Earnings.Total,
             // A changed pair is no longer what was verified.
             TinStatus = candidate.TinPairChanged ? Domain.TinStatus.Unverified.Name : candidate.TinStatus.Name,
@@ -97,6 +98,7 @@ internal sealed class GetFilingReviewQueryHandler(
             BowlerName = row.BowlerName.ToListName(),
             Status = latest.Status.Name,
             TotalAmount = latest.Amounts.Total,
+            Pay = latest.Amounts.Pay,
             Delivery = latest.DeliveryMethod.Name,
             OnlineAccessStatus = latest.OnlineAccessStatus?.Name,
             ConsentStatus = latest.ConsentStatus?.Name,
@@ -107,6 +109,7 @@ internal sealed class GetFilingReviewQueryHandler(
             CurrentTotalAmount = amountDiffers ? earnings.Total : null,
             CurrentTournamentPrizeMoney = amountDiffers ? earnings.TournamentPrizeMoney : null,
             CurrentSeriesPayouts = amountDiffers ? earnings.SeriesPayouts : null,
+            CurrentPay = amountDiffers ? earnings.Pay : null,
             MailRequestedAtUtc = latest.MailRequestedAtUtc,
             NeedsCorrection = latest.NeedsCorrection,
             CanDiscard = latest.CanDiscard,

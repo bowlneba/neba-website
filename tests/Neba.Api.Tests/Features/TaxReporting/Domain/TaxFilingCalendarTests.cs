@@ -50,10 +50,25 @@ public sealed class TaxFilingCalendarTests
         DateOnly[] dates =
         [
             TaxFilingCalendar.PrepareOpensOn(taxYear), TaxFilingCalendar.AutomaticMailOn(taxYear),
-            TaxFilingCalendar.SendBy(taxYear), TaxFilingCalendar.IrsDeadline(taxYear)
+            TaxFilingCalendar.SendBy(taxYear), TaxFilingCalendar.IrsDeadline(TaxForm.Misc1099, taxYear)
         ];
 
         // Assert
         dates.ShouldBe([new(2027, 1, 1), new(2027, 1, 25), new(2027, 1, 31), new(2027, 3, 31)]);
+    }
+
+    [Theory(DisplayName = "The 1099-NEC deadline should be January 31, moved past a weekend")]
+    [InlineData(2025, "2026-02-02", TestDisplayName = "A Saturday")]
+    [InlineData(2026, "2027-02-01", TestDisplayName = "A Sunday")]
+    [InlineData(2027, "2028-01-31", TestDisplayName = "A Monday")]
+    public void IrsDeadline_ShouldRollNecPastAWeekend(int taxYear, string expected)
+    {
+        // Arrange
+
+        // Act
+        var deadline = TaxFilingCalendar.IrsDeadline(TaxForm.Nec1099, taxYear);
+
+        // Assert
+        deadline.ShouldBe(DateOnly.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
     }
 }

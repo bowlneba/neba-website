@@ -17,11 +17,16 @@ internal static class TaxReportingFeatureConfiguration
             services.AddScoped<TinDifferenceAlerts>();
             services.AddScoped<TinCheckSubmitter>();
             services.AddScoped<ITaxFormAmountSource, PrizeAmountSource>();
+            services.AddScoped<ITaxFormAmountSource, PayAmountSource>();
             services.AddScoped<TinCheckCandidates>();
             services.AddScoped<YearlyEarningsReader>();
             services.AddScoped<FilingCandidateReader>();
             services.AddScoped<TaxYearReadinessReader>();
+            services.AddScoped<FormReadinessReader>();
+            services.AddScoped<TaxPayEntryCountReader>();
+            services.AddScoped<TaxPayReader>();
             services.AddScoped<FilingLock>();
+            services.AddScoped<TaxPayLock>();
             services.AddScoped<FilingActorReader>();
             services.AddScoped<TaxFilingAlerts>();
             services.AddScoped<VendorDraftChecker>();

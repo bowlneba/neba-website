@@ -58,4 +58,31 @@ public sealed class ReturnAmountsTests
         // Assert
         text.ShouldBe("[REDACTED]");
     }
+
+    [Fact(DisplayName = "Amounts should accept pay on its own")]
+    public void Create_ShouldKeepPay()
+    {
+        // Arrange
+        var earnings = YearlyEarningsTotalFactory.Create(0m, 0m, 2_500.50m);
+
+        // Act
+        var amounts = ReturnAmounts.Create(earnings).Value;
+
+        // Assert
+        amounts.Pay.ShouldBe(2_500.50m);
+        amounts.Total.ShouldBe(2_500.50m);
+    }
+
+    [Fact(DisplayName = "Amounts should refuse pay with a part of a cent")]
+    public void Create_ShouldRefusePay_WhenFractionalCent()
+    {
+        // Arrange
+        var earnings = YearlyEarningsTotalFactory.Create(10m, 0m, 1.001m);
+
+        // Act
+        var result = ReturnAmounts.Create(earnings);
+
+        // Assert
+        result.FirstError.ShouldBe(TaxReturnErrors.AmountsInvalid);
+    }
 }

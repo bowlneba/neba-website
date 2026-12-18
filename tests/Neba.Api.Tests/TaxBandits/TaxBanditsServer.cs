@@ -76,9 +76,9 @@ internal sealed class TaxBanditsServer : IDisposable
         => Reply(Filing("form1099misc/create").UsingPost(), status, body);
 
     /// <summary>Answers each create with one success row per return sent.</summary>
-    public TaxBanditsServer CreateSucceeds(string submissionId = "submission-1")
+    public TaxBanditsServer CreateSucceeds(string submissionId = "submission-1", string path = "form1099misc/create")
     {
-        _server.Given(Filing("form1099misc/create").UsingPost()).RespondWith(
+        _server.Given(Filing(path).UsingPost()).RespondWith(
             Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json")
                 .WithBody(request =>
                 {

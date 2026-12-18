@@ -7,13 +7,15 @@ internal static class TaxFormAmounts
 {
     extension(IEnumerable<ITaxFormAmountSource> sources)
     {
-        /// <summary>One row per reportable bowler, amounts from every source added.</summary>
-        public async Task<IReadOnlyDictionary<BowlerId, TaxFormAmount>> ReadReportableAsync(int year, CancellationToken ct)
+        /// <summary>One row per reportable bowler, amounts from the sources of <paramref name="form"/> added.</summary>
+        public async Task<IReadOnlyDictionary<BowlerId, TaxFormAmount>> ReadReportableAsync(
+            TaxForm form, int year, CancellationToken ct)
         {
+            ArgumentNullException.ThrowIfNull(form);
             List<TaxFormAmount> all = [];
 
             // One at a time: the sources share a database context.
-            foreach (var source in sources)
+            foreach (var source in sources.Where(source => source.Form == form))
             {
                 all.AddRange(await source.ListReportableAsync(year, ct));
             }
@@ -21,14 +23,16 @@ internal static class TaxFormAmounts
             return Merge(all);
         }
 
-        /// <summary>Reportable and left-out bowlers, each one row, amounts from every source added.</summary>
+        /// <summary>Reportable and left-out bowlers of one form, each one row, amounts from that form's sources added.</summary>
         public async Task<(IReadOnlyDictionary<BowlerId, TaxFormAmount> Reportable,
-            IReadOnlyDictionary<BowlerId, TaxFormAmount> LeftOut)> ReadAtOrOverAsync(int year, CancellationToken ct)
+            IReadOnlyDictionary<BowlerId, TaxFormAmount> LeftOut)> ReadAtOrOverAsync(
+            TaxForm form, int year, CancellationToken ct)
         {
+            ArgumentNullException.ThrowIfNull(form);
             List<TaxFormAmount> reportable = [];
             List<TaxFormAmount> leftOut = [];
 
-            foreach (var source in sources)
+            foreach (var source in sources.Where(source => source.Form == form))
             {
                 var amounts = await source.ListAtOrOverAsync(year, ct);
                 reportable.AddRange(amounts.Reportable);
@@ -38,10 +42,11 @@ internal static class TaxFormAmounts
             return (Merge(reportable), Merge(leftOut));
         }
 
-        /// <summary>Every bowler asked for, with zero for one who earned nothing.</summary>
+        /// <summary>Every bowler asked for, with zero for one who earned nothing on this form.</summary>
         public async Task<IReadOnlyDictionary<BowlerId, YearlyEarningsTotal>> ReadTotalsAsync(
-            int year, IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken ct)
+            TaxForm form, int year, IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken ct)
         {
+            ArgumentNullException.ThrowIfNull(form);
             var totals = bowlerIds.Distinct().ToDictionary(id => id, _ => YearlyEarningsTotal.None);
 
             if (totals.Count == 0)
@@ -49,7 +54,7 @@ internal static class TaxFormAmounts
                 return totals;
             }
 
-            foreach (var source in sources)
+            foreach (var source in sources.Where(source => source.Form == form))
             {
                 foreach (var (bowlerId, part) in await source.ReadTotalsAsync(year, bowlerIds, ct))
                 {
@@ -71,5 +76,6 @@ internal static class TaxFormAmounts
                 });
 
     private static YearlyEarningsTotal Add(YearlyEarningsTotal left, YearlyEarningsTotal right)
-        => new(left.TournamentPrizeMoney + right.TournamentPrizeMoney, left.SeriesPayouts + right.SeriesPayouts);
+        => new(left.TournamentPrizeMoney + right.TournamentPrizeMoney, left.SeriesPayouts + right.SeriesPayouts,
+            left.Pay + right.Pay);
 }

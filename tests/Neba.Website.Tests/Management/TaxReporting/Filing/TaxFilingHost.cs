@@ -80,7 +80,11 @@ internal sealed class TaxFilingHost : IDisposable
                 ],
             }));
         Api.Setup(x => x.GetTaxYearReadinessAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((int year, CancellationToken _) => Responses.Ok(TaxYearReadinessResponseFactory.Create(year: year)));
+            .ReturnsAsync((int year, CancellationToken _) =>
+            {
+                ReadinessYears.Add(year);
+                return Responses.Ok(TaxYearReadinessResponseFactory.Create(year: year));
+            });
     }
 
     public BunitContext Ctx { get; } = new();
@@ -91,20 +95,29 @@ internal sealed class TaxFilingHost : IDisposable
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2027, 1, 10, 15, 0, 0, TimeSpan.Zero));
     public ApiResponses Responses { get; } = new();
     public List<int> ReviewYears { get; } = [];
+    public List<string> ReviewForms { get; } = [];
+    public List<int> ReadinessYears { get; } = [];
     public ToastService Toasts => Ctx.Services.GetRequiredService<ToastService>();
     public NavigationManager Navigation => Ctx.Services.GetRequiredService<NavigationManager>();
 
-    /// <summary>The review loads return <paramref name="reviews"/> in order, then repeat the last.</summary>
+    /// <summary>The 1099-MISC review loads return <paramref name="reviews"/> in order, then repeat the last.</summary>
     public void SetupReviews(params FilingReviewResponse[] reviews)
-        => SetupReviewAnswers([.. reviews.Select(review => Responses.Ok(review))]);
+        => SetupReviews(TaxFormValues.Misc1099, reviews);
+
+    public void SetupReviews(string form, params FilingReviewResponse[] reviews)
+        => SetupReviewAnswers(form, [.. reviews.Select(review => Responses.Ok(review))]);
 
     public void SetupReviewAnswers(params IApiResponse<FilingReviewResponse>[] responses)
+        => SetupReviewAnswers(TaxFormValues.Misc1099, responses);
+
+    public void SetupReviewAnswers(string form, params IApiResponse<FilingReviewResponse>[] responses)
     {
         var queue = new Queue<IApiResponse<FilingReviewResponse>>(responses);
-        Api.Setup(x => x.GetFilingReviewAsync(It.IsAny<int>(), TaxFormValues.Misc1099, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((int year, string _, CancellationToken _) =>
+        Api.Setup(x => x.GetFilingReviewAsync(It.IsAny<int>(), form, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((int year, string asked, CancellationToken _) =>
             {
                 ReviewYears.Add(year);
+                ReviewForms.Add(asked);
                 return queue.Count > 1 ? queue.Dequeue() : queue.Peek();
             });
     }
@@ -207,13 +220,14 @@ internal sealed class TaxFilingHost : IDisposable
         FilingReturnResponse[]? returns = null,
         LatestFilingResponse? latest = null,
         bool isReady = true,
-        bool isPrepareOpen = true)
+        bool isPrepareOpen = true,
+        string form = TaxFormValues.Misc1099)
         => FilingReviewResponseFactory.Create() with
         {
             TaxYear = Year,
-            Form = TaxFormValues.Misc1099,
+            Form = form,
             SendBy = new DateOnly(2027, 1, 31),
-            IrsDeadline = new DateOnly(2027, 3, 31),
+            IrsDeadline = form == TaxFormValues.Nec1099 ? new DateOnly(2027, 2, 1) : new DateOnly(2027, 3, 31),
             AutomaticMailOn = new DateOnly(2027, 1, 25),
             IsReady = isReady,
             IsPrepareOpen = isPrepareOpen,
@@ -223,6 +237,14 @@ internal sealed class TaxFilingHost : IDisposable
             Returns = returns ?? [],
             LatestFiling = latest,
         };
+
+    /// <summary>A 1099-NEC candidate: all pay, no prizes. The NEC total is the pay.</summary>
+    public static FilingCandidateResponse NecCandidate(string bowlerId = Pat, string name = "Smith, Pat")
+        => Candidate(bowlerId, name) with { TournamentPrizeMoney = 0m, SeriesPayouts = 0m, Pay = 2_500m };
+
+    public static FilingReturnResponse NecReturn(
+        string status, string bowlerId = Pat, string name = "Smith, Pat", string returnId = "01JSTR00000000000000000001")
+        => Return(status, bowlerId, name, returnId) with { Pay = 2_500m };
 
     public static LatestFilingResponse Latest(string kind, string state, string? failureCode = null)
         => LatestFilingResponseFactory.Create() with

@@ -6,9 +6,10 @@ internal static class YearlyEarningsTotalFactory
 {
     public const decimal ValidTournamentPrizeMoney = 1_500m;
     public const decimal ValidSeriesPayouts = 750m;
+    public const decimal ValidPay = 0m;
 
-    public static YearlyEarningsTotal Create(decimal? tournamentPrizeMoney = null, decimal? seriesPayouts = null)
-        => new(tournamentPrizeMoney ?? ValidTournamentPrizeMoney, seriesPayouts ?? ValidSeriesPayouts);
+    public static YearlyEarningsTotal Create(decimal? tournamentPrizeMoney = null, decimal? seriesPayouts = null, decimal? pay = null)
+        => new(tournamentPrizeMoney ?? ValidTournamentPrizeMoney, seriesPayouts ?? ValidSeriesPayouts, pay ?? ValidPay);
 
     internal static IReadOnlyCollection<YearlyEarningsTotal> Bogus(int count, Faker faker)
     {

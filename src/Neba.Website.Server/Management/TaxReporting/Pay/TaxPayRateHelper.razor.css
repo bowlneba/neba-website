@@ -1,0 +1,6 @@
+.pr-box { display: grid; gap: 0.5rem; padding: 0.875rem 1.125rem; }
+.pr-box h2 { margin: 0; }
+.pr-box label { font-size: 0.875rem; font-weight: 600; }
+.pr-input { max-width: 10rem; }
+.pr-out { margin: 0; font-size: 0.875rem; }
+.pr-out b { font: 700 1.125rem/1.3 var(--neba-font-display); }

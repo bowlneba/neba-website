@@ -25,7 +25,6 @@ namespace Neba.Website.Server.Management.TaxReporting.Filing;
 public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 {
     private const string ApiName = "TaxReporting";
-    private const string Form = TaxFormValues.Misc1099;
     private const string ReadinessPanelId = "filing-readiness";
     private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(3);
 
@@ -76,6 +75,8 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
     private string _verb = "continue";
     private RecentCodeGate? _gate;
 
+    private string _form = TaxFormValues.Misc1099;
+
     [Inject] private ApiExecutor Executor { get; set; } = default!;
     [Inject] private ITaxReportingApi TaxReportingApi { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -90,8 +91,16 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
     [SupplyParameterFromQuery(Name = "year")]
     public int? Year { get; set; }
 
+    /// <summary>The form, a <see cref="TaxFormValues"/> value. Absent or unknown means 1099-MISC.</summary>
+    [SupplyParameterFromQuery(Name = "form")]
+    public string? Form { get; set; }
+
+    private bool IsNec => TaxFilingDisplay.IsNec(_form);
+
     private string? HeaderText
-        => _outOfRangeYear is null && _year is { } year ? "1099-MISC for tax year " + TaxEarningsDisplay.YearText(year) : null;
+        => _outOfRangeYear is null && _year is { } year
+            ? TaxFilingDisplay.FormName(_form) + " for tax year " + TaxEarningsDisplay.YearText(year)
+            : null;
 
     private DateOnly Today => TaxFilingDisplay.EasternDate(TimeProvider.GetUtcNow());
 
@@ -127,6 +136,12 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             if (_review is not { IsReady: false } || _year is not { } year)
             {
                 return null;
+            }
+
+            // 1099-NEC is ready when the year's pay is marked complete. Year readiness is 1099-MISC only.
+            if (IsNec)
+            {
+                return "Pay is not marked complete.";
             }
 
             var failing = _readiness is null ? 0 : TaxEarningsDisplay.BlockingCount(_readiness);
@@ -190,24 +205,35 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 
         var year = Year ?? TaxFilingDisplay.DefaultYear(TimeProvider.GetUtcNow());
 
+        var form = Form is not null && TaxFormValues.All.Contains(Form, StringComparer.Ordinal) ? Form : TaxFormValues.Misc1099;
+
         if (!TaxEarningsDisplay.IsTaxYear(year))
         {
-            ClearYear();
+            ClearKey();
+            _form = form;
             _outOfRangeYear = year;
             return Task.CompletedTask;
         }
 
         _outOfRangeYear = null;
 
-        if (year == _year)
+        // The load key is (year, form).
+        if (year == _year && string.Equals(form, _form, StringComparison.Ordinal))
         {
             return Task.CompletedTask;
         }
 
-        ClearYear();
+        ClearKey();
         _year = year;
+        _form = form;
 
-        List<Task> work = [LoadReviewAsync(), LoadReadinessAsync()];
+        List<Task> work = [LoadReviewAsync()];
+
+        // Year readiness is a 1099-MISC check; NEC readiness comes with the review (IsReady).
+        if (!IsNec)
+        {
+            work.Add(LoadReadinessAsync());
+        }
 
         if (_years is null)
         {
@@ -217,7 +243,9 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         return Task.WhenAll(work);
     }
 
-    private void ChangeYear(int year) => Navigation.NavigateTo(TaxFilingModule.Href(year));
+    private void ChangeYear(int year) => Navigation.NavigateTo(TaxFilingModule.Href(year, _form));
+
+    private void ChangeForm(string form) => Navigation.NavigateTo(TaxFilingModule.Href(_year, form));
 
     private void ToggleReadiness() => _readinessOpen = !_readinessOpen;
 
@@ -240,7 +268,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 
     private async Task LoadReadinessAsync()
     {
-        if (_year is not { } year)
+        if (_year is not { } year || IsNec)
         {
             return;
         }
@@ -271,9 +299,10 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
 
         var token = Restart(ref _reviewWork);
         _loadFailed = false;
+        var form = _form;
 
         var result = await Executor.ExecuteAsync(
-            ApiName, "GetFilingReview", ct => TaxReportingApi.GetFilingReviewAsync(year, Form, ct), token);
+            ApiName, "GetFilingReview", ct => TaxReportingApi.GetFilingReviewAsync(year, form, ct), token);
 
         if (token.IsCancellationRequested)
         {
@@ -449,10 +478,11 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         }
 
         // Built once, so the run after a two-factor code sends the same request.
+        var form = _form;
         var request = new PrepareTaxReturnsRequest
         {
             Year = year,
-            Form = Form,
+            Form = form,
             Preparation = new()
             {
                 OverrideReasons = [.. needed.Select(id => new OverrideReasonInput { BowlerId = id, Reason = _reasons[id].Trim() })],
@@ -462,7 +492,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         return ActAsync(
             "Preparing returns", "prepare",
             token => Executor.ExecuteAsync(
-                ApiName, "PrepareTaxReturns", ct => TaxReportingApi.PrepareTaxReturnsAsync(year, Form, request, ct), token),
+                ApiName, "PrepareTaxReturns", ct => TaxReportingApi.PrepareTaxReturnsAsync(year, form, request, ct), token),
             response =>
             {
                 // Sent, so nothing typed is left to lose.
@@ -481,17 +511,18 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         }
 
         var count = PreparedCount;
+        var form = _form;
         var request = new FileTaxReturnsRequest
         {
             Year = year,
-            Form = Form,
+            Form = form,
             Transmission = new() { ExpectedCount = count },
         };
 
         return ActAsync(
             "Filing", "file",
             token => Executor.ExecuteAsync(
-                ApiName, "FileTaxReturns", ct => TaxReportingApi.FileTaxReturnsAsync(year, Form, request, ct), token),
+                ApiName, "FileTaxReturns", ct => TaxReportingApi.FileTaxReturnsAsync(year, form, request, ct), token),
             response => Watch(response.FilingId, TaxFilingKindValues.File, count));
     }
 
@@ -512,6 +543,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             return;
         }
 
+        var form = _form;
         _confirm = new(
             "Discard all " + TaxFilingDisplay.Drafts(PreparedCount) + "?",
             "They are removed from TaxBandits. Nothing has been sent.",
@@ -520,7 +552,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
                 "Discarding drafts", "discard",
                 token => Executor.ExecuteAsync(
                     ApiName, "DiscardTaxReturnDrafts",
-                    ct => TaxReportingApi.DiscardTaxReturnDraftsAsync(year, Form, ct), token),
+                    ct => TaxReportingApi.DiscardTaxReturnDraftsAsync(year, form, ct), token),
                 _ => Toasts.Show("Discarded", "The drafts were discarded.", NotifySeverity.Success)));
     }
 
@@ -569,11 +601,12 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
         _notice = null;
         _summary = null;
         var year = _year;
+        var form = _form;
 
         // Not cancelled: TaxBandits may already have acted when the person leaves.
         var result = await _gate.RunAsync(send, CancellationToken.None);
 
-        if (_isDisposed || _year != year)
+        if (_isDisposed || _year != year || !string.Equals(_form, form, StringComparison.Ordinal))
         {
             return;
         }
@@ -595,7 +628,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             onDone(result.Value);
         }
 
-        await Task.WhenAll(LoadReviewAsync(), LoadReadinessAsync());
+        await (IsNec ? LoadReviewAsync() : Task.WhenAll(LoadReviewAsync(), LoadReadinessAsync()));
     }
 
     private static bool IsPermissionRefusal(Error error)
@@ -611,7 +644,7 @@ public sealed partial class TaxFilingPage : ComponentBase, IDisposable
             _ => "It may or may not have gone through. Check the list before you try again.",
         };
 
-    private void ClearYear()
+    private void ClearKey()
     {
         Stop(ref _reviewWork);
         Stop(ref _readinessWork);

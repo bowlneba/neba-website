@@ -54,7 +54,7 @@ internal sealed class MarkTaxReturnCorrectedCommandHandler(
             return TaxReturnErrors.NotFound(command.Id);
         }
 
-        var totals = await sources.ReadTotalsAsync(row.TaxYear, [row.BowlerId], cancellationToken);
+        var totals = await sources.ReadTotalsAsync(row.Form, row.TaxYear, [row.BowlerId], cancellationToken);
         var wasFlagged = row.NeedsCorrection;
         var marked = row.MarkCorrected(totals[row.BowlerId].Total, actor.Value.Id, clock.GetUtcNow());
 

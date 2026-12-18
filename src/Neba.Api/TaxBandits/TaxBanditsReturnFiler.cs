@@ -14,7 +14,7 @@ using Neba.Api.Features.TaxReporting.Domain;
 namespace Neba.Api.TaxBandits;
 
 /// <summary>
-/// Files 1099-MISC returns: API 2.0.0, with consent and mailed copies on 1.7.3. Sends each request once, never
+/// Files 1099-MISC and 1099-NEC returns: API 2.0.0, with consent and mailed copies on 1.7.3. Sends each request once, never
 /// records a request or reply body, and never calls <c>form1099misc/get</c>, which returns the full TIN.
 /// </summary>
 internal sealed class TaxBanditsReturnFiler(
@@ -22,7 +22,6 @@ internal sealed class TaxBanditsReturnFiler(
     TaxBanditsTinTokenizer tokenizer, IOptions<TaxBanditsSettings> options, TaxBanditsHosts hosts,
     ILogger<TaxBanditsReturnFiler> logger) : IInformationReturnFiler
 {
-    private const string FormType = "FORM1099MISC";
     private const string ExpiredTokenError = "AUTH-100018";
     private const string NoCreditError = "CreditsNotSufficient";
     private const string AlreadyTransmittedError = "C00-000138";
@@ -109,8 +108,8 @@ internal sealed class TaxBanditsReturnFiler(
         }
 
         var exchange = await ExchangeAsync(
-            "Create", HttpMethod.Post, new Uri(hosts.FilingApi, "form1099misc/create"),
-            BuildCreate(request.TaxYear, ready), ct);
+            "Create", HttpMethod.Post, new Uri(hosts.FilingApi, CreatePath(request.Form)),
+            BuildCreate(request.Form, request.TaxYear, ready), ct);
         var reply = ReadReply<CreatedReturn>(
             exchange,
             [.. ready.Select(item => (item.Return.Id, item.Return.Id.ToString()))],
@@ -303,7 +302,7 @@ internal sealed class TaxBanditsReturnFiler(
                 new ListRequest
                 {
                     TaxYear = taxYear.ToString(CultureInfo.InvariantCulture),
-                    FormTypes = [FormType], // TaxForm has one value
+                    FormTypes = [FormTypeOf(form)],
                     Business = new ListBusiness { BusinessId = options.Value.PayerBusinessId },
                     Page = page,
                     PageSize = PageSize,
@@ -484,7 +483,7 @@ internal sealed class TaxBanditsReturnFiler(
         return (FilerCallOutcome.Completed, null, ready);
     }
 
-    private CreateRequest BuildCreate(int taxYear, List<(NewReturn Return, TinDetails Tin)> ready)
+    private CreateRequest BuildCreate(TaxForm form, int taxYear, List<(NewReturn Return, TinDetails Tin)> ready)
     {
         var settings = options.Value;
 
@@ -513,11 +512,11 @@ internal sealed class TaxBanditsReturnFiler(
                     },
                 },
             },
-            ReturnData = [.. ready.Select(item => BuildReturn(item.Return, item.Tin))],
+            ReturnData = [.. ready.Select(item => BuildReturn(form, item.Return, item.Tin))],
         };
     }
 
-    private static ReturnData BuildReturn(NewReturn item, TinDetails tin)
+    private static ReturnData BuildReturn(TaxForm form, NewReturn item, TinDetails tin)
     {
         var draft = item.Draft;
         var zip = draft.Address.PostalCode;
@@ -553,9 +552,28 @@ internal sealed class TaxBanditsReturnFiler(
                 // How a create whose reply was lost is found again.
                 PayeeRef = item.BowlerId.ToString(),
             },
-            MISCFormData = new MiscFormData { OtherIncome = draft.Amounts.Total },
+            // Box 3 for MISC, box 1 for NEC. For NEC the total is the pay: prizes and payouts are 0.
+            MISCFormData = form == TaxForm.Misc1099 ? new MiscFormData { OtherIncome = draft.Amounts.Total } : null,
+            NECFormData = form == TaxForm.Nec1099 ? new NecFormData { NEC = draft.Amounts.Pay } : null,
         };
     }
+
+    // Lowercase, as the path the sandbox accepted for the MISC.
+    private static string CreatePath(TaxForm form)
+        => form switch
+        {
+            _ when form == TaxForm.Misc1099 => "form1099misc/create",
+            _ when form == TaxForm.Nec1099 => "form1099nec/create",
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form.Name, "No TaxBandits create path."),
+        };
+
+    private static string FormTypeOf(TaxForm form)
+        => form switch
+        {
+            _ when form == TaxForm.Misc1099 => "FORM1099MISC",
+            _ when form == TaxForm.Nec1099 => "FORM1099NEC",
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form.Name, "No TaxBandits form type."),
+        };
 
     [SuppressMessage("Design", "CA1031", Justification = "Every failure becomes our own outcome; no vendor text or request data may travel.")]
     private async Task<Exchange> ExchangeAsync(

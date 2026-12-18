@@ -31,7 +31,7 @@ public sealed class FileTaxReturnsCommandHandlerTests(AppDbContextFixture fixtur
     private FileTaxReturnsCommandHandler Handler(AppDbContext db)
         => new(db, TaxFilingSeed.Lock(), new FilingActorReader(_sessions),
             TaxFilingSeed.Reader(db, TaxFilingSeed.Filer().Object),
-            new TaxYearReadinessReader(db, TaxFilingSeed.Sources(db)),
+            TaxFilingSeed.Readiness(db),
             _audit, _scheduler, TaxFilingSeed.Clock());
 
     private static FileTaxReturnsCommand Command(int expected = 1)
@@ -72,7 +72,7 @@ public sealed class FileTaxReturnsCommandHandlerTests(AppDbContextFixture fixtur
         var handler = new FileTaxReturnsCommandHandler(
             db, new FilingLock(locks.Object), new FilingActorReader(_sessions),
             TaxFilingSeed.Reader(db, TaxFilingSeed.Filer().Object),
-            new TaxYearReadinessReader(db, TaxFilingSeed.Sources(db)), _audit, _scheduler, TaxFilingSeed.Clock());
+            TaxFilingSeed.Readiness(db), _audit, _scheduler, TaxFilingSeed.Clock());
 
         // Act
         var result = await handler.HandleAsync(Command(), ct);

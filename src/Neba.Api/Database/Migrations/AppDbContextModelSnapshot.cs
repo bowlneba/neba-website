@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217154036_AddSkippedResultScholarship";
+    public override string LastMigrationId => "20261218040204_AddTaxPay";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2055,6 +2055,185 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("tax_filings", "financial");
             });
 
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxPayAmount", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)")
+                    .HasColumnName("amount");
+
+                b.Property<string>("BowlerId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_id")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset>("EnteredAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("entered_at_utc");
+
+                b.Property<string>("EnteredBy")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("entered_by");
+
+                b.Property<string>("EnteredByName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("entered_by_name");
+
+                b.Property<int>("EntryCountWhenSet")
+                    .HasColumnType("integer")
+                    .HasColumnName("entry_count_when_set");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<int>("TaxYear")
+                    .HasColumnType("integer")
+                    .HasColumnName("tax_year");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("db_id")
+                    .HasName("pk_tax_pay_amounts");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_tax_pay_amounts_domain_id");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_tax_pay_amounts_bowler_id");
+
+                b.HasIndex("TaxYear", "BowlerId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tax_pay_amounts_tax_year_bowler_id");
+
+                b.ToTable("tax_pay_amounts", "financial", t =>
+                    {
+                        t.HasCheckConstraint("ck_tax_pay_amounts_amount_positive", "amount > 0");
+
+                        t.HasCheckConstraint("ck_tax_pay_amounts_entry_count_when_set_nonnegative", "entry_count_when_set >= 0");
+
+                        t.HasCheckConstraint("ck_tax_pay_amounts_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
+                    });
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxPayAmountChange", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<string>("BowlerId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_id")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset>("ChangedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("changed_at_utc");
+
+                b.Property<string>("ChangedBy")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("changed_by");
+
+                b.Property<string>("ChangedByName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("changed_by_name");
+
+                b.Property<int>("EntryCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("entry_count");
+
+                b.Property<decimal?>("NewAmount")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)")
+                    .HasColumnName("new_amount");
+
+                b.Property<decimal?>("OldAmount")
+                    .HasPrecision(9, 2)
+                    .HasColumnType("numeric(9,2)")
+                    .HasColumnName("old_amount");
+
+                b.Property<int>("TaxYear")
+                    .HasColumnType("integer")
+                    .HasColumnName("tax_year");
+
+                b.HasKey("db_id")
+                    .HasName("pk_tax_pay_amount_changes");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_tax_pay_amount_changes_bowler_id");
+
+                b.HasIndex("TaxYear", "BowlerId", "ChangedAtUtc")
+                    .HasDatabaseName("ix_tax_pay_amount_changes_tax_year_bowler_id_changed_at_utc");
+
+                b.ToTable("tax_pay_amount_changes", "financial", t =>
+                    {
+                        t.HasCheckConstraint("ck_tax_pay_amount_changes_amount_change", "(old_amount IS NOT NULL OR new_amount IS NOT NULL) AND (old_amount IS NULL OR old_amount > 0) AND (new_amount IS NULL OR new_amount > 0)");
+
+                        t.HasCheckConstraint("ck_tax_pay_amount_changes_entry_count_nonnegative", "entry_count >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxPayYear", b =>
+            {
+                b.Property<int>("TaxYear")
+                    .HasColumnType("integer")
+                    .HasColumnName("tax_year");
+
+                b.Property<DateTimeOffset>("CompletedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at_utc");
+
+                b.Property<string>("CompletedBy")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("completed_by");
+
+                b.Property<string>("CompletedByName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("completed_by_name");
+
+                b.HasKey("TaxYear")
+                    .HasName("pk_tax_pay_years");
+
+                b.ToTable("tax_pay_years", "financial", t =>
+                    {
+                        t.HasCheckConstraint("ck_tax_pay_years_tax_year_range", "tax_year BETWEEN 2000 AND 2100");
+                    });
+            });
+
         modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxReportingThreshold", b =>
             {
                 b.Property<int>("TaxYear")
@@ -2286,6 +2465,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         b1.IsRequired();
 
+                        b1.Property<decimal>("Pay")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("numeric(9,2)")
+                            .HasColumnName("pay");
+
                         b1.Property<decimal>("SeriesPayouts")
                             .HasPrecision(9, 2)
                             .HasColumnType("numeric(9,2)")
@@ -2403,7 +2587,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("tax_returns", "financial", t =>
                     {
-                        t.HasCheckConstraint("ck_tax_returns_amounts", "total_amount > 0 AND total_amount = tournament_prize_money + series_payouts");
+                        t.HasCheckConstraint("ck_tax_returns_amounts", "total_amount > 0 AND total_amount = tournament_prize_money + series_payouts + pay");
 
                         t.HasCheckConstraint("ck_tax_returns_filed_by", "status NOT IN (3, 4, 5, 6) OR filed_filing_id IS NOT NULL OR sent_outside_at_utc IS NOT NULL");
 
@@ -2798,6 +2982,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("oil_pattern_reveal_date_utc");
 
+                b.Property<int?>("PaidEntryCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("paid_entry_count");
+
+                b.Property<DateTimeOffset?>("PaidEntryCountCopiedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("paid_entry_count_copied_at_utc");
+
                 b.Property<int?>("PatternLengthCategory")
                     .HasColumnType("integer")
                     .HasColumnName("pattern_length_category");
@@ -2890,7 +3082,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SeasonId")
                     .HasDatabaseName("ix_tournaments_season_id");
 
-                b.ToTable("tournaments", "app");
+                b.ToTable("tournaments", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_tournaments_paid_entry_count_nonnegative", "paid_entry_count IS NULL OR paid_entry_count >= 0");
+                    });
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentOilPattern", b =>
@@ -3871,6 +4066,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_bowler_tax_profiles_bowlers_bowler_id");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxPayAmount", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", null)
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_tax_pay_amounts_bowlers_bowler_id");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxPayAmountChange", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", null)
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_tax_pay_amount_changes_bowlers_bowler_id");
             });
 
         modelBuilder.Entity("Neba.Api.Features.TaxReporting.Domain.TaxReturn", b =>

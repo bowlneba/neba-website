@@ -42,7 +42,15 @@ internal static class TaxFilingSeed
     }
 
     public static ITaxFormAmountSource[] Sources(AppDbContext db)
-        => [new PrizeAmountSource(new YearlyEarningsReader(db, new SsnOnFile(db)))];
+
+    {
+        var earnings = new YearlyEarningsReader(db, new SsnOnFile(db));
+
+        return [new PrizeAmountSource(earnings), new PayAmountSource(db, new SsnOnFile(db), earnings)];
+    }
+
+    public static FormReadinessReader Readiness(AppDbContext db)
+        => new(db, new TaxYearReadinessReader(db, Sources(db)));
 
     public static FilingCandidateReader Reader(AppDbContext db, IInformationReturnFiler filer)
         => new(db, TinTestServices.Profiles(db), Sources(db), filer);
@@ -102,12 +110,12 @@ internal static class TaxFilingSeed
 
     /// <summary>Saves a finished Prepare filing and one draft per bowler, built from the same read File uses.</summary>
     public static async Task<IReadOnlyList<TaxReturnId>> DraftsAsync(
-        AppDbContextFixture fixture, IReadOnlyList<SeededBowler> bowlers, CancellationToken ct)
+        AppDbContextFixture fixture, IReadOnlyList<SeededBowler> bowlers, CancellationToken ct, TaxForm? form = null)
     {
         await using var db = fixture.CreateDbContext();
         var rows = await Reader(db, Filer().Object)
-            .ReadAsync(TaxForm.Misc1099, Year, [.. bowlers.Select(b => b.Id)], ct);
-        var prepare = TaxFilingFactory.CreateCompleted(returnCount: bowlers.Count);
+            .ReadAsync(form ?? TaxForm.Misc1099, Year, [.. bowlers.Select(b => b.Id)], ct);
+        var prepare = TaxFilingFactory.CreateCompleted(returnCount: bowlers.Count, form: form);
         prepare.MarkAlerted(Now);
 
         var drafts = rows.Select(row => TaxReturnFactory.CreatePrepared(
@@ -118,6 +126,21 @@ internal static class TaxFilingSeed
         await db.SaveChangesAsync(ct);
 
         return [.. drafts.Select(d => d.Id)];
+    }
+
+    /// <summary>Saves the bowler's pay for the year, and the mark that pay is complete unless told not to.</summary>
+    public static async Task PayAsync(
+        AppDbContextFixture fixture, BowlerId bowlerId, decimal amount, CancellationToken ct, bool complete = true)
+    {
+        await using var db = fixture.CreateDbContext();
+        db.TaxPayAmounts.Add(TaxPayAmountFactory.Create(bowlerId: bowlerId, taxYear: Year, amount: amount));
+
+        if (complete)
+        {
+            db.TaxPayYears.Add(TaxPayYearFactory.Create(taxYear: Year));
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     public static async Task SaveAsync(

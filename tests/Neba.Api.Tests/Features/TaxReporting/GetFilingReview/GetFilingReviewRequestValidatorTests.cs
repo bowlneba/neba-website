@@ -24,7 +24,7 @@ public sealed class GetFilingReviewRequestValidatorTests
 
     [Theory(DisplayName = "A bad year or form should be refused")]
     [InlineData(1900, "1099-misc", "GetFilingReviewRequest.YearInvalid", TestDisplayName = "Year")]
-    [InlineData(2026, "1099-nec", "GetFilingReviewRequest.FormInvalid", TestDisplayName = "Form")]
+    [InlineData(2026, "1099-k", "GetFilingReviewRequest.FormInvalid", TestDisplayName = "Form")]
     public void Validate_ShouldRefuse(int year, string form, string code)
     {
         // Arrange

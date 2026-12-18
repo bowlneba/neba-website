@@ -1,0 +1,8 @@
+﻿{
+  Amount: 2500.0,
+  EntryCountWhenSet: 640,
+  EnteredByName: staff@example.com,
+  EnteredAtUtc: DateTimeOffset_1,
+  Version: 1235,
+  YearReopened: true
+}

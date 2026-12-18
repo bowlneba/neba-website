@@ -7,6 +7,8 @@ namespace Neba.Api.Features.TaxReporting;
 internal sealed class PrizeAmountSource(YearlyEarningsReader reader)
     : ITaxFormAmountSource
 {
+    public TaxForm Form => TaxForm.Misc1099;
+
     public async Task<IReadOnlyList<TaxFormAmount>> ListReportableAsync(int year, CancellationToken ct)
         => await reader.ListAtOrOverAsync(year, await reader.ReadThresholdAsync(year, ct), ct);
 

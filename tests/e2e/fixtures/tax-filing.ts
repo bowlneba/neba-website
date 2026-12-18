@@ -4,13 +4,17 @@ import { enterPassword, resetTwoFactorUser, twoFactorUser } from './two-factor-s
 
 const MOCK_API = 'http://localhost:5151';
 
-export const filingPage = (year: number) => `/management/tax/filing?year=${year}`;
+export const filingPage = (year: number, form?: '1099-nec') => {
+  const formQuery = form ? `&form=${form}` : '';
+  return `/management/tax/filing?year=${year}${formQuery}`;
+};
 export const panel = (page: Page) => page.getByRole('tabpanel');
 export const stage = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) });
 export const rowOf = (page: Page, name: string) => panel(page).getByRole('row').filter({ hasText: name });
 
-export async function resetFiling(page: Page, info: TestInfo, year: number): Promise<void> {
-  await page.request.post(`${MOCK_API}/__mock/tax-filing/reset?year=${year}`);
+export async function resetFiling(
+  page: Page, info: TestInfo, year: number, form: 'misc' | 'nec' = 'misc'): Promise<void> {
+  await page.request.post(`${MOCK_API}/__mock/tax-filing/reset?year=${year}&form=${form}`);
   await resetTwoFactorUser(page, twoFactorUser('file', info).userId);
 }
 
@@ -32,7 +36,9 @@ export async function enterCode(page: Page): Promise<void> {
 // On a phone a row's fourth column is hidden until the row is opened.
 export async function reveal(page: Page, row: Locator, control: Locator): Promise<void> {
   if ((page.viewportSize()?.width ?? 0) < 768) {
-    await expect(panel(page).getByRole('table')).toHaveAttribute('data-compact', 'expandable');
+    // Wait for the row, not its table: after a stage or year change the old table can still be on screen,
+    // and a new row shows every column until the table script reaches it.
+    await expect(row).toHaveAttribute('aria-expanded', /true|false/);
     if (!(await control.isVisible())) await row.getByRole('cell').nth(1).click();
   }
 

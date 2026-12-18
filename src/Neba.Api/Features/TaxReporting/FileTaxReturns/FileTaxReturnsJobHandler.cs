@@ -15,7 +15,7 @@ internal sealed class FileTaxReturnsJobHandler(
     AppDbContext db,
     FilingLock filingLock,
     FilingCandidateReader reader,
-    TaxYearReadinessReader readinessReader,
+    FormReadinessReader readiness,
     IInformationReturnFiler filer,
     TaxFilingAlerts alerts,
     IBackgroundJobScheduler scheduler,
@@ -189,7 +189,7 @@ internal sealed class FileTaxReturnsJobHandler(
     private async Task<bool> IsStillCurrentAsync(TaxFiling filing, List<TaxReturn> rows, CancellationToken ct)
     {
         if (rows.Count != filing.ReturnCount
-            || !(await readinessReader.ReadAsync(filing.TaxYear, ct)).IsReady)
+            || !await readiness.IsReadyAsync(filing.Form, filing.TaxYear, ct))
         {
             return false;
         }

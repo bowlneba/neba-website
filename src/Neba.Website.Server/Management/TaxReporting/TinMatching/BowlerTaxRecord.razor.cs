@@ -84,9 +84,13 @@ public sealed partial class BowlerTaxRecord : ComponentBase, IDisposable
     [SupplyParameterFromQuery(Name = "year")]
     public int? Year { get; set; }
 
+    /// <summary>The form to go back to; absent means 1099-MISC.</summary>
+    [SupplyParameterFromQuery(Name = "form")]
+    public string? Form { get; set; }
+
     private bool IsFromFiling => From == TaxFilingModule.Origin;
 
-    private string BackHref => IsFromFiling ? TaxFilingModule.Href(Year) : TaxEarningsModule.Route;
+    private string BackHref => IsFromFiling ? TaxFilingModule.Href(Year, Form) : TaxEarningsModule.Route;
 
     private string BackText => IsFromFiling ? "Back to 1099 Filing" : "Back to Earnings";
 

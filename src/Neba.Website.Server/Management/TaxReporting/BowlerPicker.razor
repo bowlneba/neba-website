@@ -1,0 +1,110 @@
+@using Neba.Api.Contracts.Bowlers
+@using Neba.Api.Contracts.Bowlers.SearchBowlers
+@using Neba.Website.Server.Services
+@implements IDisposable
+@inject ApiExecutor Executor
+@inject IBowlersApi BowlersApi
+@inject TimeProvider TimeProvider
+
+@if (Label is not null)
+{
+    <label class="sr-only" for="@Id">@Label</label>
+}
+<NebaAutocomplete Id="@Id" TValue="string" TItem="BowlerSearchResponse"
+                  Items="@Visible()" ItemsAreFiltered="true" ValueChanged="PickAsync" FilterTextChanged="SearchAsync"
+                  DisplayText="@(bowler => bowler.UsbcId is null ? bowler.Name : bowler.Name + " (" + bowler.UsbcId + ")")"
+                  ItemValue="@(bowler => bowler.BowlerId)"
+                  Placeholder="@Placeholder" EmptyLabel="@EmptyLabel" NoResultsText="@_message" />
+
+@code {
+    private const int MinimumLength = 3;
+    private const string TooShort = "Type at least 3 letters to search.";
+    private static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(300);
+
+    private IReadOnlyList<BowlerSearchResponse> _results = [];
+    private string _message = TooShort;
+    private CancellationTokenSource? _work;
+
+    /// <summary>The id of the input. The caller's label points at it.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+
+    /// <summary>A screen-reader-only label. Leave null when the caller draws its own (a <c>FormLabel</c>).</summary>
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string Placeholder { get; set; } = "Type at least 3 letters";
+    [Parameter] public string EmptyLabel { get; set; } = "Find a bowler by name";
+
+    /// <summary>Bowlers to leave out of the results, by id.</summary>
+    [Parameter] public IReadOnlyCollection<string> ExcludeIds { get; set; } = [];
+
+    [Parameter, EditorRequired] public EventCallback<BowlerSearchResponse> OnPicked { get; set; }
+
+    private IReadOnlyList<BowlerSearchResponse> Visible()
+        => ExcludeIds.Count == 0 ? _results : [.. _results.Where(bowler => !ExcludeIds.Contains(bowler.BowlerId))];
+
+    private async Task SearchAsync(string text)
+    {
+        // The new search takes over before the old one is cancelled: CancelAsync yields, and a keystroke that lands
+        // then must find this search to cancel.
+        var previous = _work;
+        var work = _work = new CancellationTokenSource();
+        var token = work.Token;
+        var term = text.Trim();
+        var tooShort = term.Length < MinimumLength;
+        _results = [];
+        _message = tooShort ? TooShort : "Searching...";
+
+        if (previous is not null)
+        {
+            await previous.CancelAsync();
+            previous.Dispose();
+        }
+
+        if (tooShort)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(Wait, TimeProvider, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        // The wait can end just before the cancel reaches it, and an outdated search must not be sent.
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var result = await Executor.ExecuteAsync("BowlersApi", "SearchBowlers", ct => BowlersApi.SearchBowlersAsync(term, ct), token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _results = result.IsError ? [] : [.. result.Value.Items];
+        _message = result.IsError ? "Search is unavailable right now. Try again in a moment." : "No bowler found.";
+    }
+
+    private Task PickAsync(string? bowlerId)
+    {
+        // The clear button reports null.
+        if (bowlerId is null || _results.FirstOrDefault(bowler => bowler.BowlerId == bowlerId) is not { } picked)
+        {
+            return Task.CompletedTask;
+        }
+
+        return OnPicked.InvokeAsync(picked);
+    }
+
+    public void Dispose()
+    {
+        _work?.Cancel();
+        _work?.Dispose();
+    }
+}

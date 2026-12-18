@@ -16,6 +16,9 @@ internal static class TaxFilingDisplay
     public static DateOnly EasternDate(DateTimeOffset utc)
         => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, Eastern).DateTime);
 
+    /// <summary>Eastern wall-clock time, for stamps with a time of day.</summary>
+    public static DateTime EasternDateTime(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, Eastern).DateTime;
+
     /// <summary>January to April opens on the year just ended.</summary>
     public static int DefaultYear(DateTimeOffset utcNow)
     {
@@ -24,6 +27,27 @@ internal static class TaxFilingDisplay
     }
 
     public static string ShortDate(DateTimeOffset utc) => EasternDate(utc).ToString("MMM d", DisplayCulture.English);
+
+    public static string FormName(string form)
+        => form switch
+        {
+            TaxFormValues.Misc1099 => "1099-MISC",
+            TaxFormValues.Nec1099 => "1099-NEC",
+            _ => form,
+        };
+
+    public static bool IsNec(string form) => string.Equals(form, TaxFormValues.Nec1099, StringComparison.Ordinal);
+
+    /// <summary>The amount column's header: NEC pay is the whole total.</summary>
+    public static string AmountHeader(string form) => IsNec(form) ? "Pay" : "Total";
+
+    /// <summary>The amount a changed return would report now.</summary>
+    public static decimal? CurrentAmount(string form, FilingReturnResponse row)
+        => IsNec(form) ? row.CurrentPay : row.CurrentTotalAmount;
+
+    /// <summary>"3 1099-NEC returns".</summary>
+    public static string Returns(int count, string form)
+        => TaxEarningsDisplay.Number(count) + " " + FormName(form) + " " + "return".ToQuantity(count, ShowQuantityAs.None);
 
     public static string Returns(int count) => "return".ToQuantity(count, "N0", DisplayCulture.English);
 
@@ -80,12 +104,11 @@ internal static class TaxFilingDisplay
             _ => reason,
         };
 
-    public static string StaleReason(string reason, decimal? currentTotal)
+    public static string StaleReason(string form, string reason, decimal? currentAmount)
         => reason switch
         {
-            StaleDraftReasonValues.Amount => currentTotal is { } total
-                ? "Amount changed: now " + TaxEarningsDisplay.Money(total)
-                : "Amount changed",
+            StaleDraftReasonValues.Amount => (IsNec(form) ? "Pay changed" : "Amount changed")
+                + (currentAmount is { } total ? ": now " + TaxEarningsDisplay.Money(total) : string.Empty),
             StaleDraftReasonValues.Name => "Name changed",
             StaleDraftReasonValues.Email => "Email changed",
             StaleDraftReasonValues.Address => "Address changed",
@@ -143,12 +166,12 @@ internal static class TaxFilingDisplay
     }
 
     /// <summary>The line under a sent return's status.</summary>
-    public static string SentDetail(FilingReturnResponse row)
+    public static string SentDetail(string form, FilingReturnResponse row)
         => row switch
         {
             _ when IsFailed(row.Status) => ProblemText(row),
-            { NeedsCorrection: true } => "Correct in TaxBandits: earnings changed"
-                + (row.CurrentTotalAmount is { } total ? " to " + TaxEarningsDisplay.Money(total) : string.Empty),
+            { NeedsCorrection: true } => "Correct in TaxBandits: " + (IsNec(form) ? "pay changed" : "earnings changed")
+                + (CurrentAmount(form, row) is { } total ? " to " + TaxEarningsDisplay.Money(total) : string.Empty),
             { Status: TaxReturnStatusValues.Filing } => "Sent; no answer yet",
             { MailOrderedAtUtc: { } ordered } => "Mail ordered " + ShortDate(ordered),
             { MailRequestedAtUtc: not null } => "Mail asked for; waiting for TaxBandits to confirm",

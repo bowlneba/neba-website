@@ -49,6 +49,7 @@ public sealed class CheckAllUnverifiedTinsJobHandlerTests(AppDbContextFixture fi
             BowlerSsnFactory.Create(bowlers[1].Id, "923456782"));
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
+        _amounts.SetupGet(source => source.Form).Returns(TaxForm.Misc1099);
         _amounts
             .Setup(source => source.ListReportableAsync(2026, It.IsAny<CancellationToken>()))
             .ReturnsAsync([.. bowlers.Select(bowler => TaxFormAmountFactory.Create(bowler.Id, bowler.Name))]);

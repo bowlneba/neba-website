@@ -459,4 +459,97 @@ public sealed class TaxFilingPageActionTests : IDisposable
         label.TextContent.ShouldContain("(required)");
         cut.Find("#" + label.GetAttribute("for")).TagName.ShouldBe("INPUT");
     }
+
+    [Fact(DisplayName = "Prepare on the NEC page should call the NEC route")]
+    public async Task Prepare_ShouldCallNecRoute_WhenFormIsNec()
+    {
+        // Arrange
+        _host.SetupReviews(TaxFormValues.Nec1099, Review(candidates: [NecCandidate()], form: TaxFormValues.Nec1099));
+        _host.Api.Setup(x => x.PrepareTaxReturnsAsync(Year, TaxFormValues.Nec1099, It.IsAny<PrepareTaxReturnsRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((int _, string _, PrepareTaxReturnsRequest request, CancellationToken _) =>
+            {
+                _sent.Add(request);
+                return AnswerAsync(HttpStatusCode.OK, PrepareTaxReturnsResponseFactory.Create() with { FilingId = FilingId, ReturnCount = 1 });
+            });
+        _host.SetupFilings(_host.Responses.Ok(FilingResult(TaxFilingKindValues.Prepare, TaxFilingStateValues.Running, TaxReturnStatusValues.Preparing)));
+        var cut = _host.Render("?year=2026&form=1099-nec");
+
+        // Act
+        await ClickAsync(cut, "Prepare 1 return");
+
+        // Assert
+        _sent.ShouldHaveSingleItem().ShouldBeOfType<PrepareTaxReturnsRequest>().Form.ShouldBe(TaxFormValues.Nec1099);
+        _host.ReviewForms.ShouldAllBe(form => form == TaxFormValues.Nec1099);
+    }
+
+    [Fact(DisplayName = "The File dialog on the NEC page should name the form")]
+    public async Task File_ShouldNameForm_InDialog()
+    {
+        // Arrange
+        _host.SetupReviews(TaxFormValues.Nec1099, Review(returns: [NecReturn(TaxReturnStatusValues.Prepared)], form: TaxFormValues.Nec1099));
+        var cut = _host.Render("?year=2026&form=1099-nec");
+        await cut.Find("#filing-tab-2").ClickAsync(new());
+
+        // Act
+        await ClickAsync(cut, "File 1 return");
+
+        // Assert
+        cut.Markup.ShouldContain("File 1 1099-NEC return for 2026?");
+    }
+
+    [Fact(DisplayName = "File and Discard all on the NEC page should call the NEC routes")]
+    public async Task FileAndDiscardAll_ShouldCallNecRoutes_WhenFormIsNec()
+    {
+        // Arrange
+        _host.SetupReviews(TaxFormValues.Nec1099, Review(returns: [NecReturn(TaxReturnStatusValues.Prepared)], form: TaxFormValues.Nec1099));
+        _host.Api.Setup(x => x.DiscardTaxReturnDraftsAsync(Year, TaxFormValues.Nec1099, It.IsAny<CancellationToken>()))
+            .Returns((int _, string form, CancellationToken _) =>
+            {
+                _sent.Add(form);
+                return AnswerAsync(HttpStatusCode.OK);
+            });
+        _host.Api.Setup(x => x.FileTaxReturnsAsync(Year, TaxFormValues.Nec1099, It.IsAny<FileTaxReturnsRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((int _, string _, FileTaxReturnsRequest request, CancellationToken _) =>
+            {
+                _sent.Add(request.Form);
+                return AnswerAsync(HttpStatusCode.OK, FileTaxReturnsResponseFactory.Create() with { FilingId = FilingId });
+            });
+        _host.SetupFilings(_host.Responses.Ok(
+            FilingResult(TaxFilingKindValues.File, TaxFilingStateValues.Running, TaxReturnStatusValues.Filing)));
+        var cut = _host.Render("?year=2026&form=1099-nec");
+        await cut.Find("#filing-tab-2").ClickAsync(new());
+
+        // Act
+        await ClickAsync(cut, "Discard all drafts");
+        await ConfirmAsync(cut);
+        await cut.Find("#filing-tab-2").ClickAsync(new());
+        await ClickAsync(cut, "File 1 return");
+        await TypeCountAsync(cut, "1");
+        await ConfirmAsync(cut);
+
+        // Assert
+        _sent.ShouldBe([TaxFormValues.Nec1099, TaxFormValues.Nec1099]);
+        _host.ReadinessYears.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "An answer that arrives after the form changed should change nothing")]
+    public async Task Action_ShouldIgnoreAnswer_WhenFormChanged()
+    {
+        // Arrange
+        _host.SetupReviews(Everything());
+        _host.SetupReviews(TaxFormValues.Nec1099, Review(form: TaxFormValues.Nec1099));
+        var answer = new TaskCompletionSource<IApiResponse>();
+        _host.Api.Setup(x => x.DiscardTaxReturnAsync(DraftId, It.IsAny<CancellationToken>())).Returns(answer.Task);
+        var cut = _host.Render();
+        var sending = await StartAsync(cut, "discard");
+
+        // Act
+        await cut.InvokeAsync(() => _host.Navigation.NavigateTo("/management/tax/filing?year=2026&form=1099-nec"));
+        answer.SetResult(_host.Responses.FailedWrite(HttpStatusCode.InternalServerError));
+        await sending;
+
+        // Assert
+        _host.ReviewForms.ShouldBe([TaxFormValues.Misc1099, TaxFormValues.Nec1099]);
+        cut.FindAll(".mgmt-note-bad").ShouldBeEmpty();
+    }
 }

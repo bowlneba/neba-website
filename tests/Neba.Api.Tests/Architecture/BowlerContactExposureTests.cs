@@ -12,12 +12,14 @@ using Neba.Api.Contracts.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Contracts.Bowlers.ListBowlerAddresses;
 using Neba.Api.Contracts.Bowlers.SaveBowlerAddress;
 using Neba.Api.Contracts.Security;
+using Neba.Api.Contracts.TaxReporting.GetTaxPay;
 using Neba.Api.Contracts.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.GetBowlerAddress;
 using Neba.Api.Features.Bowlers.GetBowlerAddressCounts;
 using Neba.Api.Features.Bowlers.ListBowlerAddresses;
 using Neba.Api.Features.TaxReporting.GetFilingReview;
+using Neba.Api.Features.TaxReporting.GetTaxPay;
 using Neba.Api.Features.TaxReporting.ListYearlyEarnings;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
@@ -290,6 +292,26 @@ public sealed partial class BowlerContactExposureTests
         var review = Factory.Create<GetFilingReviewEndpoint>(
             new Mock<IQueryHandler<GetFilingReviewQuery, FilingReviewDto>>(MockBehavior.Strict).Object);
         review.Definition.PreBuiltUserPolicies.ShouldBe([Permissions.ViewTaxReadiness.PolicyName]);
+        guarded.Definition.PreBuiltUserPolicies.ShouldBe([Permissions.ViewTaxReadiness.PolicyName]);
+    }
+
+    // Names beside amounts are private financial data.
+    [Fact(DisplayName = "Only endpoints that need Tax.ViewReadiness should serve pay amounts")]
+    public void PayAmounts_ShouldBeServedOnlyBehindViewTaxReadiness()
+    {
+        // Arrange
+        var guarded = Factory.Create<GetTaxPayEndpoint>(
+            new Mock<IQueryHandler<GetTaxPayQuery, TaxPayDto>>(MockBehavior.Strict).Object);
+
+        // Act
+        var serving = EndpointsWithResponses()
+            .Where(pair => ReachesPropertyNamed(pair.Response, nameof(TaxPayResponse.HasMarkedAmounts)))
+            .Select(pair => pair.Endpoint)
+            .Distinct()
+            .ToList();
+
+        // Assert
+        serving.ShouldBe([typeof(GetTaxPayEndpoint)]);
         guarded.Definition.PreBuiltUserPolicies.ShouldBe([Permissions.ViewTaxReadiness.PolicyName]);
     }
 

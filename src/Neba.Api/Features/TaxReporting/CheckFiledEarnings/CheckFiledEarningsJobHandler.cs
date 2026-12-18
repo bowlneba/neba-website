@@ -29,7 +29,7 @@ internal sealed class CheckFiledEarningsJobHandler(
 
             db.ChangeTracker.Clear();
             var rows = await db.ListSentAsync(key, cancellationToken);
-            var totals = await sources.ReadTotalsAsync(key.TaxYear, [.. rows.Select(row => row.BowlerId)], cancellationToken);
+            var totals = await sources.ReadTotalsAsync(key.Form, key.TaxYear, [.. rows.Select(row => row.BowlerId)], cancellationToken);
 
             foreach (var row in rows)
             {

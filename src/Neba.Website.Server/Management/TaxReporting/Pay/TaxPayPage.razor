@@ -1,0 +1,150 @@
+@page "/management/tax/pay"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.TaxReporting
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.Pay
+@attribute [Authorize(Policy = TaxPayModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Pay - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Pay" Description="@HeaderText" HelpDocName="1099-pay">
+    <Actions>
+        @if (_year is { } year)
+        {
+            if (_yearsState == EarningsLoadState.Failed)
+            {
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadYearsAsync">Reload years</button>
+            }
+            if (_payState == EarningsLoadState.Failed || _countState == EarningsLoadState.Failed)
+            {
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="ReloadAsync">Reload</button>
+            }
+            if (_pay is { } status)
+            {
+                <span class="mgmt-pill @TaxPayDisplay.StatusPillClass(status.IsComplete)">
+                    <span class="sr-only">Pay: </span>@TaxPayDisplay.StatusLabel(status.IsComplete)
+                </span>
+            }
+            <TaxYearPicker Years="@_years" Selected="@year" OnChange="ChangeYear" />
+        }
+    </Actions>
+</ManagementPageHeader>
+
+<div class="tp">
+    @if (_outOfRangeYear is { } missing)
+    {
+        <div class="mgmt-sheet mgmt-state" role="status">
+            <p>There is no tax year @missing.</p>
+            <a class="neba-btn neba-btn-secondary" href="@TaxPayModule.Href(null)">Go to the current year</a>
+        </div>
+    }
+    else if (_year is { } year)
+    {
+        <div class="tp-cols">
+            <div class="tp-main">
+                @if (_pay is null && _payState == EarningsLoadState.Failed)
+                {
+                    <section class="mgmt-sheet mgmt-state" role="alert">
+                        <h2>The pay page did not load</h2>
+                        <p>Nothing was changed. Try again.</p>
+                        <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadPayAsync">Try again</button>
+                    </section>
+                }
+                else if (_pay is not { } pay)
+                {
+                    <DelayedSkeleton IsLoading="@true" Label="Loading pay">
+                        <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="6" /></div></Skeleton>
+                        <ChildContent></ChildContent>
+                    </DelayedSkeleton>
+                }
+                else
+                {
+                    <TaxPayRows Year="@year" Amounts="@pay.Amounts" Starters="@_starters" Threshold="@pay.Threshold"
+                                TotalEntries="@_count?.TotalEntries" CanEnter="@_canEnter" IsBusy="@_isSaving"
+                                Suggested="@Suggested" Now="@Now"
+                                EditTexts="@_editTexts" EditErrors="@_editErrors"
+                                StarterTexts="@_starterTexts" StarterErrors="@_starterErrors"
+                                OnEdit="StartEdit" OnEditText="SetEditText" OnUseSuggestedEdit="UseSuggestedForEdit"
+                                OnSaveEdit="SaveEditAsync" OnCancelEdit="CancelEdit" OnRemove="AskRemove"
+                                OnStarterText="SetStarterText" OnUseSuggestedStarter="UseSuggestedForStarter"
+                                OnSaveStarter="SaveStarterAsync" OnSkipStarter="SkipStarter">
+                        <Notes>
+                            @if (_notice is not null)
+                            {
+                                <div class="mgmt-note mgmt-note-bad tp-note" role="alert">
+                                    <span>@_notice</span>
+                                    @if (_notice == TaxPayDisplay.NotSavedText)
+                                    {
+                                        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="ReloadAfterFailedSaveAsync">Reload</button>
+                                    }
+                                </div>
+                            }
+                            @if (_flash is not null)
+                            {
+                                <div class="mgmt-note tp-note-good tp-note" role="status"><span>@_flash</span></div>
+                            }
+                            @if (_payState == EarningsLoadState.Failed)
+                            {
+                                <div class="mgmt-note mgmt-note-warn tp-note" role="alert">
+                                    <span>The list could not be reloaded and may be old.</span>
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadPayAsync">Reload</button>
+                                </div>
+                            }
+                        </Notes>
+                        <Offer>
+                            @if (_canEnter && year - 1 >= TaxYearBounds.MinYear)
+                            {
+                                if (_lastYearState == LastYearState.Failed)
+                                {
+                                    <p class="mgmt-muted mgmt-small">Last year's list could not be loaded.</p>
+                                    <p><button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadLastYearAsync">Try again</button></p>
+                                }
+                                else if (_lastYearState == LastYearState.Loaded && _lastYear.Count == 0)
+                                {
+                                    <p class="mgmt-muted mgmt-small">@NoStartersText</p>
+                                }
+                                else if (_lastYearState == LastYearState.Loaded)
+                                {
+                                    <p class="mgmt-muted mgmt-small">@LastYearText</p>
+                                    <p><button type="button" class="neba-btn neba-btn-secondary" @onclick="StartFromLastYear">Start from last year</button></p>
+                                }
+                            }
+                        </Offer>
+                    </TaxPayRows>
+
+                    @if (_canEnter)
+                    {
+                        <TaxPayAddPayee ExcludeIds="@ExcludedIds()" Bowler="@_addBowler" Text="@_addText" Error="@_addError"
+                                        Suggested="@Suggested" IsBusy="@_isSaving"
+                                        OnPicked="PickBowler" OnClearBowler="ClearBowler" OnText="SetAddText"
+                                        OnUseSuggested="UseSuggestedForAdd" OnAdd="AddAsync" />
+
+                        <section class="mgmt-sheet" aria-label="Mark pay complete">
+                            <TaxPayCompletion IsComplete="@pay.IsComplete" CompletedByName="@pay.CompletedByName"
+                                              CompletedAtUtc="@pay.CompletedAtUtc" Now="@Now" HasWarnings="@HasWarnings"
+                                              BlockedReason="@CompleteBlockedReason" IsBusy="@_isSaving" OnComplete="MarkCompleteAsync" />
+                        </section>
+                    }
+                }
+            </div>
+
+            <div class="tp-side">
+                @if (_canEnter && _count is { TotalEntries: > 0 } counted)
+                {
+                    <TaxPayRateHelper Rate="@_rate" TotalEntries="@counted.TotalEntries" OnRate="SetRate" />
+                }
+                <TaxPayEntryCountPanel Year="@year" State="@_countState" Count="@_count" OnRetry="LoadCountAsync" />
+            </div>
+        </div>
+    }
+</div>
+
+<TaxPayCompleteWarning IsOpen="@_warningOpen" Gaps="@Gaps()" MarkedCount="@MarkedCount" IsBusy="@_isSaving"
+                       OnConfirm="ConfirmWarningAsync" OnCancel="@(() => _warningOpen = false)" />
+
+<ConfirmActionModal IsOpen="@(_removing is not null)" Title="Remove this amount?"
+                    Message="@RemoveMessage" ConfirmLabel="Remove amount" BusyLabel="Removing..."
+                    OnConfirm="RemoveAsync" OnCancel="@(() => _removing = null)" />
+
+<DirtyFormGuard IsDirty="@IsDirty" />

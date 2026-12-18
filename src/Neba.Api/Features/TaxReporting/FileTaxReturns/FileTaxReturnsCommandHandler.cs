@@ -21,7 +21,7 @@ internal sealed class FileTaxReturnsCommandHandler(
     FilingLock filingLock,
     FilingActorReader actors,
     FilingCandidateReader reader,
-    TaxYearReadinessReader readinessReader,
+    FormReadinessReader readiness,
     ITaxFilingAuditLog audit,
     IBackgroundJobScheduler scheduler,
     TimeProvider clock)
@@ -48,7 +48,7 @@ internal sealed class FileTaxReturnsCommandHandler(
             return TaxFilingRequestErrors.Running;
         }
 
-        if (!(await readinessReader.ReadAsync(command.TaxYear, cancellationToken)).IsReady)
+        if (!await readiness.IsReadyAsync(command.Form, command.TaxYear, cancellationToken))
         {
             return TaxFilingRequestErrors.NotReady;
         }
