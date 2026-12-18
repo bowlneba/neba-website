@@ -110,7 +110,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 17. Extract the bowler picker from TIN matching
 - [x] 18. Add the Pay page with the entry count
 - [x] 19. Add, edit and remove pay amounts
-- [ ] 20. Start the year's pay list from last year
+- [x] 20. Start the year's pay list from last year
 - [ ] 21. Mark pay complete
 - [ ] 22. Prove the Pay page in the browser
 - [ ] 23. Add the form select and NEC to the 1099 Filing page
@@ -5288,6 +5288,7 @@ No edit (see findings 1 and 2). An optional one-line comment above `DisableUnsaf
     - "Last year's list could not be loaded."
     - "The entry count could not be reloaded and may be old."
     - "That bowler was not found."
+    - "Nobody was paid in 2025." and "Nobody paid in 2025 can be added now." (the start-from-last-year notes)
     - "No tournaments ended in 2026."
     - "Use whole cents, like 25.00."
     - "The most you can enter is $9,999,999.99."

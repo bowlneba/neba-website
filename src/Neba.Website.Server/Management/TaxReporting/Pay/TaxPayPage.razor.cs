@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 
 using ErrorOr;
 
+using Humanizer;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -25,10 +27,13 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
 {
     private const string ApiName = "TaxReporting";
 
+    private enum LastYearState { Idle, Loading, Loaded, Failed }
+
     // Each load owns its token: a newer load cancels the older, and a cancelled answer is dropped.
     private CancellationTokenSource? _yearsWork;
     private CancellationTokenSource? _payWork;
     private CancellationTokenSource? _countWork;
+    private CancellationTokenSource? _lastYearWork;
     private bool _isDisposed;
 
     private int? _year;
@@ -53,6 +58,15 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     private readonly Dictionary<string, string> _editTexts = [with(StringComparer.Ordinal)];
     private readonly Dictionary<string, uint> _editVersions = [with(StringComparer.Ordinal)];
     private readonly Dictionary<string, string> _editErrors = [with(StringComparer.Ordinal)];
+
+    // Last year's payees as blank rows. Page state only; nothing is stored until an amount is saved.
+    private List<TaxPayStarter> _starters = [];
+    private readonly Dictionary<string, string> _starterTexts = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, string> _starterErrors = [with(StringComparer.Ordinal)];
+    private LastYearState _lastYearState = LastYearState.Idle;
+    private int? _lastYearFor;
+    private int _lastYearPaid;
+    private IReadOnlyList<TaxPayStarter> _lastYear = [];
 
     private bool _isSaving;
     private string? _notice;
@@ -90,6 +104,7 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     private bool IsDirty
         => _addBowler is not null
             || !string.IsNullOrWhiteSpace(_addText)
+            || _starterTexts.Values.Any(text => !string.IsNullOrWhiteSpace(text))
             || _editTexts.Any(pair => EditChanged(pair.Key, pair.Value));
 
     private string RemoveMessage
@@ -106,6 +121,16 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
                 : "The bowler will not get a 1099-NEC for this year unless you add an amount again.";
         }
     }
+
+    private string LastYearText
+        => "Last year " + "bowler".ToQuantity(_lastYearPaid, "N0", DisplayCulture.English)
+            + (_lastYearPaid == 1 ? " was" : " were") + " paid.";
+
+    // Nothing to start from: nobody was paid, or nobody who was paid can be chosen now.
+    private string NoStartersText
+        => _lastYearPaid == 0
+            ? "Nobody was paid in " + TaxEarningsDisplay.YearText((_year ?? 0) - 1) + "."
+            : "Nobody paid in " + TaxEarningsDisplay.YearText((_year ?? 0) - 1) + " can be added now.";
 
     // By value: "4800" is the same amount as the "4800.00" the editor opened with.
     private bool EditChanged(string bowlerId, string text)
@@ -219,7 +244,10 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
 
         _pay = result.Value;
         _payState = EarningsLoadState.Loaded;
+        PruneStarters();
         ShowChanges();
+
+        await LoadLastYearIfNeededAsync();
     }
 
     private async Task LoadCountAsync()
@@ -254,6 +282,88 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
         _count = result.Value;
         _countState = EarningsLoadState.Loaded;
         ShowChanges();
+    }
+
+    // Read once for an empty year, so the page can say how many bowlers were paid before anyone presses Start.
+    private async Task LoadLastYearIfNeededAsync()
+    {
+        if (!_canEnter || _year is not { } year || _pay is not { Amounts.Count: 0 }
+            || _lastYearFor == year || year - 1 < TaxYearBounds.MinYear)
+        {
+            return;
+        }
+
+        await LoadLastYearAsync();
+    }
+
+    private async Task LoadLastYearAsync()
+    {
+        if (_year is not { } year)
+        {
+            return;
+        }
+
+        var token = Restart(ref _lastYearWork);
+        _lastYearFor = year;
+        _lastYearState = LastYearState.Loading;
+
+        var result = await Executor.ExecuteAsync(
+            ApiName, "GetTaxPay", ct => TaxReportingApi.GetTaxPayAsync(year - 1, ct), token);
+
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (result.IsError)
+        {
+            _lastYearState = LastYearState.Failed;
+            ShowChanges();
+            return;
+        }
+
+        // Keeps ids and names only: no amount and no version leave this method.
+        _lastYearPaid = result.Value.Amounts.Count;
+        _lastYear =
+        [
+            .. result.Value.Amounts
+                .Where(row => row.CanBeChosen)
+                .OrderBy(row => row.BowlerName, StringComparer.OrdinalIgnoreCase)
+                .Select(row => new TaxPayStarter(row.BowlerId, row.BowlerName)),
+        ];
+        _lastYearState = LastYearState.Loaded;
+        ShowChanges();
+    }
+
+    private void StartFromLastYear()
+    {
+        if (!_canEnter || _pay is null)
+        {
+            return;
+        }
+
+        var have = _pay.Amounts.Select(row => row.BowlerId).ToHashSet(StringComparer.Ordinal);
+        _starters = [.. _lastYear.Where(starter => !have.Contains(starter.BowlerId))];
+        _starterTexts.Clear();
+        _starterErrors.Clear();
+    }
+
+    // A bowler who now has an amount is no longer a starter.
+    private void PruneStarters()
+    {
+        if (_pay is null || _starters.Count == 0)
+        {
+            return;
+        }
+
+        var have = _pay.Amounts.Select(row => row.BowlerId).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var gone in _starters.Where(starter => have.Contains(starter.BowlerId)).ToList())
+        {
+            _starters.Remove(gone);
+            _starterTexts.Remove(gone.BowlerId);
+            _starterErrors.Remove(gone.BowlerId);
+        }
     }
 
     private void SetRate(string text) => _rate = text;
@@ -354,6 +464,47 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
 
         // The version the row had when the editor opened, so another person's change in between is a 409.
         return SaveAmountAsync(row.BowlerId, amount, version, () => DropEditor(row.BowlerId));
+    }
+
+    // Starter rows.
+    private void SetStarterText(AmountChange change)
+    {
+        _starterTexts[change.BowlerId] = change.Text;
+        _starterErrors.Remove(change.BowlerId);
+    }
+
+    private void UseSuggestedForStarter(string bowlerId)
+    {
+        if (Suggested is { } amount)
+        {
+            SetStarterText(new AmountChange(bowlerId, TaxPayDisplay.AmountText(amount)));
+        }
+    }
+
+    private void SkipStarter(string bowlerId)
+    {
+        _starters.RemoveAll(starter => string.Equals(starter.BowlerId, bowlerId, StringComparison.Ordinal));
+        _starterTexts.Remove(bowlerId);
+        _starterErrors.Remove(bowlerId);
+    }
+
+    private Task SaveStarterAsync(TaxPayStarter starter)
+    {
+        if (_isSaving)
+        {
+            return Task.CompletedTask;
+        }
+
+        _starterTexts.TryGetValue(starter.BowlerId, out var text);
+
+        if (!TaxPayDisplay.TryParseAmount(text, out var amount, out var problem))
+        {
+            _starterErrors[starter.BowlerId] = problem ?? string.Empty;
+            return Task.CompletedTask;
+        }
+
+        // A starter becomes a payee only now, so this save is an add.
+        return SaveAmountAsync(starter.BowlerId, amount, null, () => SkipStarter(starter.BowlerId));
     }
 
     private Task SaveAmountAsync(string bowlerId, decimal amount, uint? version, Action onSaved)
@@ -483,11 +634,19 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     {
         Stop(ref _payWork);
         Stop(ref _countWork);
+        Stop(ref _lastYearWork);
         _year = null;
         _pay = null;
         _payState = EarningsLoadState.Loading;
         _count = null;
         _countState = EarningsLoadState.Loading;
+        _lastYearFor = null;
+        _lastYear = [];
+        _lastYearPaid = 0;
+        _lastYearState = LastYearState.Idle;
+        _starters = [];
+        _starterTexts.Clear();
+        _starterErrors.Clear();
         ClearEditors();
         _rate = string.Empty;
         _notice = null;
@@ -525,5 +684,6 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
         Stop(ref _yearsWork);
         Stop(ref _payWork);
         Stop(ref _countWork);
+        Stop(ref _lastYearWork);
     }
 }

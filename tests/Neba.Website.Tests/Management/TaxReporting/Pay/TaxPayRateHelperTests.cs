@@ -92,7 +92,7 @@ public sealed class TaxPayRateHelperTests : IDisposable
         await TypeAsync(cut, RateInput, "5.5");
 
         // Assert
-        _host.PayCalls.ShouldBe([Year]);
+        _host.PayCalls.ShouldBe([Year, LastYear]);
         _host.CountCalls.ShouldBe([Year]);
         _host.Saves.ShouldBeEmpty();
     }

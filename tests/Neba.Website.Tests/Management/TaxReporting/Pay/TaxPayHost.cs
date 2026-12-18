@@ -292,7 +292,7 @@ internal sealed class TaxPayHost : IDisposable
         => PeopleTable(cut).QuerySelectorAll("tbody tr").Single(row => row.TextContent.Contains(name, StringComparison.Ordinal));
 
     public static IReadOnlyList<string> RowNames(IRenderedComponent<TaxPayPage> cut)
-        => [.. PeopleTable(cut).QuerySelectorAll("tbody tr").Select(row => row.QuerySelector("td")!.TextContent.Trim())];
+        => [.. PeopleTable(cut).QuerySelectorAll("tbody tr").Select(row => row.QuerySelector("td")!.TextContent.Replace(NotSavedYet, string.Empty, StringComparison.Ordinal).Trim())];
 
     public static IElement AmountInput(IRenderedComponent<TaxPayPage> cut, string name)
         => cut.Find($"input[aria-label='Amount for {name}']");

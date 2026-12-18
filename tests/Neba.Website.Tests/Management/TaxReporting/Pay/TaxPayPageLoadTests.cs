@@ -34,7 +34,7 @@ public sealed class TaxPayPageLoadTests : IDisposable
         _host.Render(query: "");
 
         // Assert
-        _host.PayCalls.ShouldBe([2026]);
+        _host.PayCalls.ShouldBe([2026, 2025]);
         _host.CountCalls.ShouldBe([2026]);
     }
 
@@ -52,7 +52,7 @@ public sealed class TaxPayPageLoadTests : IDisposable
         _host.Render(query: "");
 
         // Assert
-        _host.PayCalls.ShouldBe([expected]);
+        _host.PayCalls.ShouldBe([expected, expected - 1]);
     }
 
     [Fact(DisplayName = "A year outside the tax years should say so and ask the API nothing")]

@@ -119,6 +119,26 @@ public sealed class TaxPayDirtyGuardTests : IDisposable
         IsDirty(cut).ShouldBeFalse();
     }
 
+    [Fact(DisplayName = "Typed text in a starter row should make the page dirty, and skipping the row should clean it")]
+    public async Task Starter_ShouldBeDirty_WhenTextIsTyped()
+    {
+        // Arrange
+        _host.SetupPay(TaxPayHost.LastYear, _host.Ok(PayFor(LastYear, Payee(Pat, PatName, 4_000m))));
+        var cut = _host.Render();
+        await ClickAsync(cut, StartButton);
+        var cleanWithBlankRow = IsDirty(cut);
+
+        // Act
+        await TypeAmountAsync(cut, PatName, "4500");
+        var dirtyWithText = IsDirty(cut);
+        await ClickRowAsync(cut, PatName, "Skip");
+
+        // Assert
+        cleanWithBlankRow.ShouldBeFalse();
+        dirtyWithText.ShouldBeTrue();
+        IsDirty(cut).ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "The rate box should never make the page dirty")]
     public async Task Rate_ShouldNeverBeDirty()
     {

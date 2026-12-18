@@ -3,6 +3,7 @@
 .pw-amount { width: 7.5rem; text-align: right; }
 .pw-btns { display: flex; gap: 0.375rem; justify-content: flex-end; margin-top: 0.375rem; }
 .pw-acts { text-align: right; white-space: nowrap; }
+.pw-starter > td { background: #f7f8fe; }
 .pw-deceased a { color: var(--neba-text-muted); }
 .pw-empty { padding: 1.125rem; }
 .pw-empty p { margin: 0; }

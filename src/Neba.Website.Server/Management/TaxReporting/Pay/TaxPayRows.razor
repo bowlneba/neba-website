@@ -11,7 +11,7 @@
 
     @Notes
 
-    @if (Amounts.Count > 0)
+    @if (Amounts.Count > 0 || Starters.Count > 0)
     {
         <div class="pw-scroll">
             <table class="neba-table neba-data-table pw-table">
@@ -26,6 +26,40 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @foreach (var starter in Starters)
+                    {
+                        var starterKey = "starter:" + starter.BowlerId;
+
+                        <tr @key="starterKey" class="pw-starter">
+                            <td>@starter.Name<span class="tp-sub">Not saved yet</span></td>
+                            <td class="tp-num">
+                                <input type="text" inputmode="decimal" class="neba-input pw-amount" placeholder="0.00" autocomplete="off"
+                                       aria-label="@("Amount for " + starter.Name)" aria-invalid="@(StarterErrors.ContainsKey(starter.BowlerId) ? "true" : null)"
+                                       @bind:get="StarterText(starter.BowlerId)" @bind:set="value => SetStarterAsync(starter.BowlerId, value)"
+                                       @bind:event="oninput" />
+                                <div class="pw-btns">
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-primary" disabled="@IsBusy"
+                                            aria-label="@("Save the amount for " + starter.Name)" @onclick="() => OnSaveStarter.InvokeAsync(starter)">Save</button>
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@IsBusy"
+                                            aria-label="@("Skip " + starter.Name)" @onclick="() => OnSkipStarter.InvokeAsync(starter.BowlerId)">Skip</button>
+                                </div>
+                                @if (StarterErrors.TryGetValue(starter.BowlerId, out var starterError))
+                                {
+                                    <span class="tp-sub tp-sub-bad" role="alert">@starterError</span>
+                                }
+                            </td>
+                            <td>
+                                @if (Suggested is { } starterSuggestion)
+                                {
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="() => OnUseSuggestedStarter.InvokeAsync(starter.BowlerId)">@("Use " + TaxEarningsDisplay.Money(starterSuggestion))</button>
+                                }
+                            </td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    }
+
                     @foreach (var row in Amounts)
                     {
                         var rowKey = "pay:" + row.BowlerId;
@@ -110,6 +144,7 @@
     {
         <div class="pw-empty">
             <p>@("Nobody has pay entered for " + TaxEarningsDisplay.YearText(Year) + ".")</p>
+            @Offer
         </div>
     }
 </section>
@@ -117,6 +152,7 @@
 @code {
     [Parameter, EditorRequired] public int Year { get; set; }
     [Parameter, EditorRequired] public IReadOnlyCollection<TaxPayAmountResponse> Amounts { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<TaxPayStarter> Starters { get; set; } = [];
     [Parameter, EditorRequired] public decimal? Threshold { get; set; }
 
     /// <summary>The year's current count, or null while it has not loaded.</summary>
@@ -133,9 +169,14 @@
     [Parameter, EditorRequired] public DateTimeOffset Now { get; set; }
     [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> EditTexts { get; set; } = default!;
     [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> EditErrors { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> StarterTexts { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> StarterErrors { get; set; } = default!;
 
     /// <summary>Notices under the heading (error, "Saved", stale list).</summary>
     [Parameter] public RenderFragment? Notes { get; set; }
+
+    /// <summary>Under "Nobody has pay entered": the last-year offer.</summary>
+    [Parameter] public RenderFragment? Offer { get; set; }
 
     [Parameter, EditorRequired] public EventCallback<TaxPayAmountResponse> OnEdit { get; set; }
     [Parameter, EditorRequired] public EventCallback<AmountChange> OnEditText { get; set; }
@@ -143,6 +184,10 @@
     [Parameter, EditorRequired] public EventCallback<TaxPayAmountResponse> OnSaveEdit { get; set; }
     [Parameter, EditorRequired] public EventCallback<string> OnCancelEdit { get; set; }
     [Parameter, EditorRequired] public EventCallback<TaxPayAmountResponse> OnRemove { get; set; }
+    [Parameter, EditorRequired] public EventCallback<AmountChange> OnStarterText { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> OnUseSuggestedStarter { get; set; }
+    [Parameter, EditorRequired] public EventCallback<TaxPayStarter> OnSaveStarter { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> OnSkipStarter { get; set; }
 
     private string HeadText
         => "One amount per person for the year."
@@ -150,7 +195,11 @@
 
     private string EditText(string bowlerId) => EditTexts.TryGetValue(bowlerId, out var text) ? text : string.Empty;
 
+    private string StarterText(string bowlerId) => StarterTexts.TryGetValue(bowlerId, out var text) ? text : string.Empty;
+
     private Task SetEditAsync(string bowlerId, string? text) => OnEditText.InvokeAsync(new AmountChange(bowlerId, text ?? string.Empty));
+
+    private Task SetStarterAsync(string bowlerId, string? text) => OnStarterText.InvokeAsync(new AmountChange(bowlerId, text ?? string.Empty));
 
     // Escape and Enter are commands, not per-keystroke input handling: nothing filters or moves focus.
     private Task HandleEditKeyAsync(KeyboardEventArgs e, TaxPayAmountResponse row)

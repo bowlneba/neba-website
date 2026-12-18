@@ -114,7 +114,7 @@ public sealed class TaxPayAddPayeeTests : IDisposable
 
         // Assert
         _host.Saves.ShouldBeEmpty();
-        _host.PayCalls.ShouldBe([Year]);
+        _host.PayCalls.ShouldBe([Year, LastYear]);
     }
 
     [Fact(DisplayName = "Add with no bowler chosen should send nothing")]
@@ -212,7 +212,7 @@ public sealed class TaxPayAddPayeeTests : IDisposable
         Alerts(cut).ShouldContain(text => text.Contains(expected, StringComparison.Ordinal));
         Text(cut).ShouldContain(AlexName);
         cut.Find(AddAmountInput).GetAttribute("value").ShouldBe("2500");
-        _host.PayCalls.ShouldBe([Year]);
+        _host.PayCalls.ShouldBe([Year, LastYear]);
         _host.Saves.Count.ShouldBe(1);
     }
 
@@ -229,7 +229,7 @@ public sealed class TaxPayAddPayeeTests : IDisposable
 
         // Assert
         Alerts(cut).ShouldContain(text => text.Contains(ReloadedText, StringComparison.Ordinal));
-        _host.PayCalls.ShouldBe([Year, Year]);
+        _host.PayCalls.ShouldBe([Year, LastYear, Year]);
         _host.CountCalls.ShouldBe([Year, Year]);
         cut.FindAll(PickerInput).ShouldHaveSingleItem();
         IsDirty(cut).ShouldBeFalse();
