@@ -50,12 +50,47 @@
                         <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadPayAsync">Try again</button>
                     </section>
                 }
-                else if (_pay is null)
+                else if (_pay is not { } pay)
                 {
                     <DelayedSkeleton IsLoading="@true" Label="Loading pay">
                         <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="6" /></div></Skeleton>
                         <ChildContent></ChildContent>
                     </DelayedSkeleton>
+                }
+                else
+                {
+                    <TaxPayRows Year="@year" Amounts="@pay.Amounts" Threshold="@pay.Threshold"
+                                TotalEntries="@_count?.TotalEntries" CanEnter="@_canEnter" IsBusy="@_isSaving"
+                                Suggested="@Suggested" Now="@Now"
+                                EditTexts="@_editTexts" EditErrors="@_editErrors"
+                                OnEdit="StartEdit" OnEditText="SetEditText" OnUseSuggestedEdit="UseSuggestedForEdit"
+                                OnSaveEdit="SaveEditAsync" OnCancelEdit="CancelEdit" OnRemove="AskRemove">
+                        <Notes>
+                            @if (_notice is not null)
+                            {
+                                <div class="mgmt-note mgmt-note-bad tp-note" role="alert"><span>@_notice</span></div>
+                            }
+                            @if (_flash is not null)
+                            {
+                                <div class="mgmt-note tp-note-good tp-note" role="status"><span>@_flash</span></div>
+                            }
+                            @if (_payState == EarningsLoadState.Failed)
+                            {
+                                <div class="mgmt-note mgmt-note-warn tp-note" role="alert">
+                                    <span>The list could not be reloaded and may be old.</span>
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadPayAsync">Reload</button>
+                                </div>
+                            }
+                        </Notes>
+                    </TaxPayRows>
+
+                    @if (_canEnter)
+                    {
+                        <TaxPayAddPayee ExcludeIds="@ExcludedIds()" Bowler="@_addBowler" Text="@_addText" Error="@_addError"
+                                        Suggested="@Suggested" IsBusy="@_isSaving"
+                                        OnPicked="PickBowler" OnClearBowler="ClearBowler" OnText="SetAddText"
+                                        OnUseSuggested="UseSuggestedForAdd" OnAdd="AddAsync" />
+                    }
                 }
             </div>
 
@@ -69,3 +104,9 @@
         </div>
     }
 </div>
+
+<ConfirmActionModal IsOpen="@(_removing is not null)" Title="Remove this amount?"
+                    Message="@RemoveMessage" ConfirmLabel="Remove amount" BusyLabel="Removing..."
+                    OnConfirm="RemoveAsync" OnCancel="@(() => _removing = null)" />
+
+<DirtyFormGuard IsDirty="@IsDirty" />

@@ -1,0 +1,163 @@
+@using Neba.Api.Contracts.TaxReporting
+@using Neba.Api.Contracts.TaxReporting.GetTaxPay
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+@using Neba.Website.Server.Management.TaxReporting.Filing
+
+<section class="mgmt-sheet" aria-labelledby="h-pay">
+    <div class="tp-head">
+        <h2 id="h-pay">People paid <span class="tp-count">@Amounts.Count</span></h2>
+        <p>@HeadText</p>
+    </div>
+
+    @Notes
+
+    @if (Amounts.Count > 0)
+    {
+        <div class="pw-scroll">
+            <table class="neba-table neba-data-table pw-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Bowler</th>
+                        <th scope="col" class="tp-num">Amount</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Entered by</th>
+                        <th scope="col">Entered</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Amounts)
+                    {
+                        var rowKey = "pay:" + row.BowlerId;
+                        var editing = EditTexts.ContainsKey(row.BowlerId);
+                        var below = Threshold is { } threshold && row.Amount < threshold;
+
+                        <tr @key="rowKey" class="@(row.CanBeChosen ? null : "pw-deceased")">
+                            <td>
+                                <a class="neba-link" href="@TaxEarningsModule.TaxRecordHref(row.BowlerId)">@row.BowlerName</a>@if (!row.CanBeChosen)
+                                {
+                                    <span class="tp-tag">Deceased</span>
+                                }
+                            </td>
+                            <td class="tp-num">
+                                @if (editing)
+                                {
+                                    <input type="text" inputmode="decimal" class="neba-input pw-amount" autocomplete="off"
+                                           aria-label="@("Amount for " + row.BowlerName)" aria-invalid="@(EditErrors.ContainsKey(row.BowlerId) ? "true" : null)"
+                                           @bind:get="EditText(row.BowlerId)" @bind:set="value => SetEditAsync(row.BowlerId, value)"
+                                           @bind:event="oninput" @onkeydown="@(e => HandleEditKeyAsync(e, row))" />
+                                    @if (Suggested is { } editSuggestion)
+                                    {
+                                        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="() => OnUseSuggestedEdit.InvokeAsync(row.BowlerId)">@("Use " + TaxEarningsDisplay.Money(editSuggestion))</button>
+                                    }
+                                    <div class="pw-btns">
+                                        <button type="button" class="neba-btn neba-btn-sm neba-btn-primary" disabled="@IsBusy"
+                                                aria-label="@("Save the amount for " + row.BowlerName)" @onclick="() => OnSaveEdit.InvokeAsync(row)">Save</button>
+                                        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary"
+                                                aria-label="@("Cancel the change for " + row.BowlerName)" @onclick="() => OnCancelEdit.InvokeAsync(row.BowlerId)">Cancel</button>
+                                    </div>
+                                    @if (EditErrors.TryGetValue(row.BowlerId, out var editError))
+                                    {
+                                        <span class="tp-sub tp-sub-bad" role="alert">@editError</span>
+                                    }
+                                }
+                                else
+                                {
+                                    @TaxEarningsDisplay.Money(row.Amount)
+                                }
+                            </td>
+                            <td>
+                                @if (row.IsCountChanged)
+                                {
+                                    <span class="mgmt-pill mgmt-pill-warn">Count changed</span>
+                                    <span class="tp-sub tp-sub-warn">@TaxPayDisplay.CountChangedText(row.EntryCountWhenSet, TotalEntries)</span>
+                                }
+                                @if (row.ReturnStatus is { } returnStatus)
+                                {
+                                    <span class="mgmt-pill @TaxFilingDisplay.StatusPillClass(returnStatus)">@TaxFilingDisplay.StatusLabel(returnStatus)</span>
+                                }
+                                @if (row.NeedsCorrection)
+                                {
+                                    <span class="tp-sub tp-sub-warn">Filed amount differs. <a class="neba-link" href="@TaxFilingModule.Href(Year, TaxFormValues.Nec1099)">Correct it in TaxBandits</a></span>
+                                }
+                                @if (below)
+                                {
+                                    <span class="tp-sub">@TaxPayDisplay.BelowThresholdText(Threshold!.Value)</span>
+                                }
+                                @if (!row.IsCountChanged && row.ReturnStatus is null && !row.NeedsCorrection && !below)
+                                {
+                                    <span class="mgmt-muted">Entered</span>
+                                }
+                            </td>
+                            <td>@row.EnteredByName</td>
+                            <td>@TaxPayDisplay.Stamp(row.EnteredAtUtc, Now)</td>
+                            <td class="pw-acts">
+                                @if (CanEnter && !editing)
+                                {
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@IsBusy"
+                                            aria-label="@("Edit the amount for " + row.BowlerName)" @onclick="() => OnEdit.InvokeAsync(row)">Edit</button>
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@IsBusy"
+                                            aria-label="@("Remove the amount for " + row.BowlerName)" @onclick="() => OnRemove.InvokeAsync(row)">Remove</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="pw-empty">
+            <p>@("Nobody has pay entered for " + TaxEarningsDisplay.YearText(Year) + ".")</p>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyCollection<TaxPayAmountResponse> Amounts { get; set; } = [];
+    [Parameter, EditorRequired] public decimal? Threshold { get; set; }
+
+    /// <summary>The year's current count, or null while it has not loaded.</summary>
+    [Parameter, EditorRequired] public int? TotalEntries { get; set; }
+
+    [Parameter, EditorRequired] public bool CanEnter { get; set; }
+
+    /// <summary>A write started here has not answered yet.</summary>
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
+
+    /// <summary>Rate x entries, or null.</summary>
+    [Parameter, EditorRequired] public decimal? Suggested { get; set; }
+
+    [Parameter, EditorRequired] public DateTimeOffset Now { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> EditTexts { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> EditErrors { get; set; } = default!;
+
+    /// <summary>Notices under the heading (error, "Saved", stale list).</summary>
+    [Parameter] public RenderFragment? Notes { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback<TaxPayAmountResponse> OnEdit { get; set; }
+    [Parameter, EditorRequired] public EventCallback<AmountChange> OnEditText { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> OnUseSuggestedEdit { get; set; }
+    [Parameter, EditorRequired] public EventCallback<TaxPayAmountResponse> OnSaveEdit { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> OnCancelEdit { get; set; }
+    [Parameter, EditorRequired] public EventCallback<TaxPayAmountResponse> OnRemove { get; set; }
+
+    private string HeadText
+        => "One amount per person for the year."
+            + (Threshold is { } threshold ? " 1099-NEC is filed at " + TaxEarningsDisplay.Money(threshold) + " or more." : string.Empty);
+
+    private string EditText(string bowlerId) => EditTexts.TryGetValue(bowlerId, out var text) ? text : string.Empty;
+
+    private Task SetEditAsync(string bowlerId, string? text) => OnEditText.InvokeAsync(new AmountChange(bowlerId, text ?? string.Empty));
+
+    // Escape and Enter are commands, not per-keystroke input handling: nothing filters or moves focus.
+    private Task HandleEditKeyAsync(KeyboardEventArgs e, TaxPayAmountResponse row)
+        => e.Key switch
+        {
+            "Escape" => OnCancelEdit.InvokeAsync(row.BowlerId),
+            "Enter" when !IsBusy => OnSaveEdit.InvokeAsync(row),
+            _ => Task.CompletedTask,
+        };
+}

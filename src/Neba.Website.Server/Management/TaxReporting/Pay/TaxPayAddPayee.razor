@@ -1,0 +1,58 @@
+@using Neba.Api.Contracts.Bowlers.SearchBowlers
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+
+<section class="mgmt-sheet pa-box" aria-labelledby="h-add">
+    <h2 id="h-add">Add a person</h2>
+
+    <div class="pa-fields">
+        <div class="pa-pick">
+            <FormLabel TValue="string" TargetId="pay-bowler" Required="true">Bowler</FormLabel>
+            @if (Bowler is { } chosen)
+            {
+                <span class="pa-chip">@chosen.Name <button type="button" class="tp-linkbtn" @onclick="OnClearBowler">Choose another</button></span>
+            }
+            else
+            {
+                <BowlerPicker Id="pay-bowler" ExcludeIds="@ExcludeIds" OnPicked="OnPicked" />
+            }
+        </div>
+        <div>
+            <FormLabel TValue="string" TargetId="pay-add-amount" Required="true">Amount</FormLabel>
+            <input id="pay-add-amount" type="text" inputmode="decimal" class="neba-input" placeholder="0.00" autocomplete="off"
+                   aria-invalid="@(Error is null ? null : "true")"
+                   @bind:get="Text" @bind:set="SetTextAsync" @bind:event="oninput" />
+            @if (Error is not null)
+            {
+                <span class="tp-sub tp-sub-bad" role="alert">@Error</span>
+            }
+        </div>
+    </div>
+
+    <p class="mgmt-muted mgmt-small">Not on the list? Add the bowler in the Software first. They appear here after the Software's bowler sync.</p>
+
+    <div class="pa-actions">
+        <button type="button" class="neba-btn neba-btn-primary" disabled="@(IsBusy || Bowler is null || string.IsNullOrWhiteSpace(Text))"
+                @onclick="OnAdd">Add person</button>
+        @if (Suggested is { } suggestion)
+        {
+            <button type="button" class="neba-btn neba-btn-secondary" @onclick="OnUseSuggested">@("Use suggested " + TaxEarningsDisplay.Money(suggestion))</button>
+        }
+    </div>
+</section>
+
+@code {
+    /// <summary>Bowlers who already have an amount this year.</summary>
+    [Parameter, EditorRequired] public IReadOnlyCollection<string> ExcludeIds { get; set; } = [];
+    [Parameter, EditorRequired] public BowlerSearchResponse? Bowler { get; set; }
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string? Error { get; set; }
+    [Parameter, EditorRequired] public decimal? Suggested { get; set; }
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
+    [Parameter, EditorRequired] public EventCallback<BowlerSearchResponse> OnPicked { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClearBowler { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> OnText { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnUseSuggested { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnAdd { get; set; }
+
+    private Task SetTextAsync(string? text) => OnText.InvokeAsync(text ?? string.Empty);
+}

@@ -90,6 +90,7 @@ public sealed class TaxPayPageLoadTests : IDisposable
         var cut = _host.Render();
 
         // Assert
+        RowNames(cut).ShouldBe([PatName, TriName]);
         CountTable(cut).QuerySelector("tfoot")!.TextContent.ShouldContain("100");
         HeaderText(cut).ShouldContain("In progress");
     }
@@ -123,7 +124,7 @@ public sealed class TaxPayPageLoadTests : IDisposable
         // Assert
         Text(cut).ShouldContain("The entry count did not load");
         Alerts(cut).ShouldHaveSingleItem();
-        HeaderText(cut).ShouldContain("In progress");
+        RowNames(cut).ShouldBe([PatName]);
     }
 
     [Fact(DisplayName = "When the years fail to load the picker should be off and the page should still work")]
@@ -139,6 +140,7 @@ public sealed class TaxPayPageLoadTests : IDisposable
 
         // Assert
         cut.Find(YearPicker).HasAttribute("disabled").ShouldBeTrue();
+        RowNames(cut).ShouldBe([PatName]);
         CountTable(cut).ShouldNotBeNull();
     }
 
@@ -156,7 +158,7 @@ public sealed class TaxPayPageLoadTests : IDisposable
         await ClickAsync(cut, "Try again");
 
         // Assert
-        HeaderText(cut).ShouldContain("In progress");
+        RowNames(cut).ShouldBe([PatName]);
         _host.PayCalls.ShouldBe([Year, Year]);
         _host.CountCalls.ShouldBe([Year]);
     }
@@ -191,12 +193,12 @@ public sealed class TaxPayPageLoadTests : IDisposable
 
         // Act
         var cut = _host.Render();
-        var headerWhileWaiting = HeaderText(cut);
+        var rowsWhileWaiting = RowNames(cut);
         var tableWhileWaiting = cut.FindAll("table").Any(table => table.QuerySelector("thead th")?.TextContent.Trim() == "Ended");
         await cut.InvokeAsync(() => count.SetResult(_host.Ok(Count(Line("Spring Open", 40)))));
 
         // Assert
-        headerWhileWaiting.ShouldContain("In progress");
+        rowsWhileWaiting.ShouldBe([PatName]);
         tableWhileWaiting.ShouldBeFalse();
         await cut.WaitForAssertionAsync(() => CountTable(cut).QuerySelector("tfoot")!.TextContent.ShouldContain("40"));
     }
@@ -239,6 +241,18 @@ public sealed class TaxPayPageLoadTests : IDisposable
         // Assert
         HeaderText(cut).ShouldContain("No threshold set for 2026");
         HeaderText(cut).ShouldNotContain("$");
+    }
+
+    [Fact(DisplayName = "A year with no pay should say so")]
+    public void Render_ShouldSayNobody_WhenYearIsEmpty()
+    {
+        // Arrange
+        // Act
+        var cut = _host.Render();
+
+        // Assert
+        Text(cut).ShouldContain("Nobody has pay entered for 2026.");
+        HasPeopleTable(cut).ShouldBeFalse();
     }
 
     [Fact(DisplayName = "Picking another year should go to that year's address and keep nothing else")]

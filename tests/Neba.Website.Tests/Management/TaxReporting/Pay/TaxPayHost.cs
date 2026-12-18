@@ -84,7 +84,7 @@ internal sealed class TaxPayHost : IDisposable
     public const string ReloadedText = "This changed while you were working. The page was reloaded. Check it, then try again.";
     public const string NoPermissionText = "You do not have permission to do this.";
     public const string MaybeSentText = "It may or may not have gone through. Reload and check the list.";
-    public const string NotFoundText = "The requested resource was not found."; // ApiExecutor's own text for any 404
+    public const string NotFoundText = "That bowler was not found."; // the page's own text for any 404
     public const string AmountErrorText = "Enter an amount above $0.00."; // mockup editErr; GUESS that every entry point uses it
     public const string ReopenedText = "Pay is open again. Mark it complete when you are done.";
     public const string NotSavedYet = "Not saved yet";

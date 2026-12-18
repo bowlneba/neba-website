@@ -1,16 +1,21 @@
 using System.Diagnostics.CodeAnalysis;
 
+using ErrorOr;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
+using Neba.Api.Contracts.Bowlers.SearchBowlers;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetTaxPay;
 using Neba.Api.Contracts.TaxReporting.GetTaxPayEntryCount;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
+using Neba.Api.Contracts.TaxReporting.SetTaxPayAmount;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
 using Neba.Website.Server.Management.TaxReporting.Filing;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Management.TaxReporting.Pay;
@@ -40,11 +45,26 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     // Never saved, never dirty.
     private string _rate = string.Empty;
 
+    private BowlerSearchResponse? _addBowler;
+    private string _addText = string.Empty;
+    private string? _addError;
+
+    // Open editors by bowler id: the text, and the version the row had when the editor opened.
+    private readonly Dictionary<string, string> _editTexts = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, uint> _editVersions = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, string> _editErrors = [with(StringComparer.Ordinal)];
+
+    private bool _isSaving;
+    private string? _notice;
+    private string? _flash;
+    private TaxPayAmountResponse? _removing;
+
     [Inject] private ApiExecutor Executor { get; set; } = default!;
     [Inject] private ITaxReportingApi TaxReportingApi { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private TimeProvider TimeProvider { get; set; } = default!;
     [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
@@ -53,8 +73,45 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     [SupplyParameterFromQuery(Name = "year")]
     public int? Year { get; set; }
 
+    private DateTimeOffset Now => TimeProvider.GetUtcNow();
+
     private string? HeaderText
         => _outOfRangeYear is null && _year is { } year ? TaxPayDisplay.HeaderText(year, _pay) : null;
+
+    private IReadOnlyCollection<string> ExcludedIds()
+        => _pay is null ? [] : [.. _pay.Amounts.Select(row => row.BowlerId)];
+
+    private decimal? Suggested
+        => _canEnter && TaxPayDisplay.ParseRate(_rate) is { } rate && _count is { TotalEntries: > 0 } counted
+            ? TaxPayDisplay.Suggested(rate, counted.TotalEntries)
+            : null;
+
+    // The rate is never dirty. An editor is dirty only when its text differs from the saved amount.
+    private bool IsDirty
+        => _addBowler is not null
+            || !string.IsNullOrWhiteSpace(_addText)
+            || _editTexts.Any(pair => EditChanged(pair.Key, pair.Value));
+
+    private string RemoveMessage
+    {
+        get
+        {
+            if (_removing is null)
+            {
+                return string.Empty;
+            }
+
+            return TaxPayDisplay.IsSent(_removing.ReturnStatus)
+                ? "A 1099-NEC was already sent for this bowler. Removing the amount will mark it for correction."
+                : "The bowler will not get a 1099-NEC for this year unless you add an amount again.";
+        }
+    }
+
+    // By value: "4800" is the same amount as the "4800.00" the editor opened with.
+    private bool EditChanged(string bowlerId, string text)
+        => _pay?.Amounts.FirstOrDefault(row => string.Equals(row.BowlerId, bowlerId, StringComparison.Ordinal)) is not { } saved
+            || !TaxPayDisplay.TryParseAmount(text, out var amount, out _)
+            || amount != saved.Amount;
 
     /// <inheritdoc />
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks",
@@ -201,6 +258,227 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
 
     private void SetRate(string text) => _rate = text;
 
+    // Add form.
+    private void PickBowler(BowlerSearchResponse bowler) => _addBowler = bowler;
+
+    private void ClearBowler() => _addBowler = null;
+
+    private void SetAddText(string text)
+    {
+        _addText = text;
+        _addError = null;
+    }
+
+    private void UseSuggestedForAdd()
+    {
+        if (Suggested is { } amount)
+        {
+            SetAddText(TaxPayDisplay.AmountText(amount));
+        }
+    }
+
+    private Task AddAsync()
+    {
+        if (_addBowler is not { } bowler || _isSaving || !_canEnter)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (!TaxPayDisplay.TryParseAmount(_addText, out var amount, out var problem))
+        {
+            _addError = problem;
+            return Task.CompletedTask;
+        }
+
+        _addError = null;
+
+        // An add sends no version.
+        return SaveAmountAsync(bowler.BowlerId, amount, null, () =>
+        {
+            _addBowler = null;
+            _addText = string.Empty;
+        });
+    }
+
+    // Edit in place.
+    private void StartEdit(TaxPayAmountResponse row)
+    {
+        if (!_canEnter || _isSaving)
+        {
+            return;
+        }
+
+        _editTexts[row.BowlerId] = TaxPayDisplay.AmountText(row.Amount);
+        _editVersions[row.BowlerId] = row.Version;
+        _editErrors.Remove(row.BowlerId);
+    }
+
+    private void SetEditText(AmountChange change)
+    {
+        _editTexts[change.BowlerId] = change.Text;
+        _editErrors.Remove(change.BowlerId);
+    }
+
+    private void UseSuggestedForEdit(string bowlerId)
+    {
+        if (Suggested is { } amount && _editTexts.ContainsKey(bowlerId))
+        {
+            SetEditText(new AmountChange(bowlerId, TaxPayDisplay.AmountText(amount)));
+        }
+    }
+
+    private void CancelEdit(string bowlerId) => DropEditor(bowlerId);
+
+    private void DropEditor(string bowlerId)
+    {
+        _editTexts.Remove(bowlerId);
+        _editVersions.Remove(bowlerId);
+        _editErrors.Remove(bowlerId);
+    }
+
+    private Task SaveEditAsync(TaxPayAmountResponse row)
+    {
+        if (_isSaving || !_editTexts.TryGetValue(row.BowlerId, out var text)
+            || !_editVersions.TryGetValue(row.BowlerId, out var version))
+        {
+            return Task.CompletedTask;
+        }
+
+        if (!TaxPayDisplay.TryParseAmount(text, out var amount, out var problem))
+        {
+            _editErrors[row.BowlerId] = problem ?? string.Empty;
+            return Task.CompletedTask;
+        }
+
+        _editErrors.Remove(row.BowlerId);
+
+        // The version the row had when the editor opened, so another person's change in between is a 409.
+        return SaveAmountAsync(row.BowlerId, amount, version, () => DropEditor(row.BowlerId));
+    }
+
+    private Task SaveAmountAsync(string bowlerId, decimal amount, uint? version, Action onSaved)
+    {
+        if (_year is not { } year)
+        {
+            return Task.CompletedTask;
+        }
+
+        var request = new SetTaxPayAmountRequest
+        {
+            Year = year,
+            BowlerId = bowlerId,
+            Pay = new SetTaxPayAmountInput { Amount = amount, ExpectedVersion = version },
+        };
+
+        return WriteAsync(
+            ct => Executor.ExecuteAsync(
+                ApiName, "SetTaxPayAmount", c => TaxReportingApi.SetTaxPayAmountAsync(year, bowlerId, request, c), ct),
+            saved =>
+            {
+                onSaved();
+
+                // No name, no amount.
+                Toasts.Show("Saved", "The amount was saved.", NotifySeverity.Success);
+
+                if (saved.YearReopened)
+                {
+                    _flash = "Pay is open again. Mark it complete when you are done.";
+                }
+
+                return LoadPayAsync();
+            });
+    }
+
+    // Remove.
+    private void AskRemove(TaxPayAmountResponse row)
+    {
+        if (_canEnter && !_isSaving)
+        {
+            _removing = row;
+        }
+    }
+
+    private Task RemoveAsync()
+    {
+        // Closed first. The version is the one the row had when Remove was pressed.
+        var row = _removing;
+        _removing = null;
+
+        if (row is null || _year is not { } year)
+        {
+            return Task.CompletedTask;
+        }
+
+        return WriteAsync(
+            ct => Executor.ExecuteAsync(
+                ApiName, "RemoveTaxPayAmount",
+                c => TaxReportingApi.RemoveTaxPayAmountAsync(year, row.BowlerId, row.Version, c), ct),
+            _ =>
+            {
+                DropEditor(row.BowlerId);
+                Toasts.Show("Removed", "The amount was removed.", NotifySeverity.Success);
+                return LoadPayAsync();
+            });
+    }
+
+    // One write at a time. The page never resends a failed write on its own.
+    private async Task WriteAsync<T>(Func<CancellationToken, Task<ErrorOr<T>>> send, Func<T, Task> onDone)
+    {
+        if (_isSaving || !_canEnter)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _notice = null;
+        _flash = null;
+        var year = _year;
+
+        // Not cancelled: the API may already have saved when the person leaves.
+        var result = await send(CancellationToken.None);
+
+        if (_isDisposed || _year != year)
+        {
+            return;
+        }
+
+        _isSaving = false;
+
+        if (!result.IsError)
+        {
+            await onDone(result.Value);
+            return;
+        }
+
+        // Any 409 (changed, already there, warnings, a race) reloads both reads and drops open editors.
+        if (result.FirstError.Type == ErrorType.Conflict)
+        {
+            await ReloadAfterConflictAsync();
+            return;
+        }
+
+        _notice = TaxPayDisplay.ErrorText(result.FirstError);
+    }
+
+    private async Task ReloadAfterConflictAsync()
+    {
+        ClearEditors();
+
+        await Task.WhenAll(LoadPayAsync(), LoadCountAsync());
+
+        _notice = TaxPayDisplay.ChangedText;
+    }
+
+    private void ClearEditors()
+    {
+        _addBowler = null;
+        _addText = string.Empty;
+        _addError = null;
+        _editTexts.Clear();
+        _editVersions.Clear();
+        _editErrors.Clear();
+    }
+
     private void ClearYear()
     {
         Stop(ref _payWork);
@@ -210,7 +488,12 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
         _payState = EarningsLoadState.Loading;
         _count = null;
         _countState = EarningsLoadState.Loading;
+        ClearEditors();
         _rate = string.Empty;
+        _notice = null;
+        _flash = null;
+        _removing = null;
+        _isSaving = false;
     }
 
     private void ShowChanges()
