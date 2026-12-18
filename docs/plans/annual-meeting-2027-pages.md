@@ -89,7 +89,7 @@ Four meetings is still "quarterly", so the frequency wording stays.
 
 New paragraph under **Sharing**:
 
-> Tournament scores and results that are public on this site may also be made available to partners NEBA has approved.
+> In addition, tournament scores and results that are public on this site may also be made available to partners NEBA has approved.
 
 "Last updated" becomes the ship date.
 
