@@ -252,7 +252,7 @@ async function putAmount(
   if (refusal) return conflict(res, refusal);
 
   const current = total(state);
-  const valueChanged = !existing || existing.amount !== amount;
+  const valueChanged = existing?.amount !== amount;
   let saved = existing;
 
   if (existing) {
@@ -317,6 +317,18 @@ async function putCompletion(
   return true;
 }
 
+// Every write is counted, then refused without the permission.
+async function handleWrite(
+  req: IncomingMessage, res: ServerResponse, year: number, id: string | undefined, url: URL,
+  deps: TaxPayMockDeps): Promise<true> {
+  writes.set(year, (writes.get(year) ?? 0) + 1);
+  if (lacksEnterPay(req) || forbidden.has(year)) return sendEmpty(res, 403); // plain: no permission
+
+  if (req.method === 'DELETE') return deleteAmount(res, year, id!, url, deps);
+  if (id) return putAmount(req, res, year, id, url.pathname, deps);
+  return putCompletion(req, res, year, url.pathname, deps);
+}
+
 export async function handleTaxPayRequest(
   req: IncomingMessage, res: ServerResponse, url: URL, deps: TaxPayMockDeps): Promise<boolean> {
   const { pathname } = url;
@@ -343,12 +355,5 @@ export async function handleTaxPayRequest(
   }
 
   const isWrite = (req.method === 'PUT' && (part === 'completion' || id)) || (req.method === 'DELETE' && id);
-  if (!isWrite) return sendEmpty(res, 404);
-
-  writes.set(year, (writes.get(year) ?? 0) + 1);
-  if (lacksEnterPay(req) || forbidden.has(year)) return sendEmpty(res, 403); // plain: no permission
-
-  if (req.method === 'PUT' && id) return putAmount(req, res, year, id, pathname, deps);
-  if (req.method === 'DELETE' && id) return deleteAmount(res, year, id, url, deps);
-  return putCompletion(req, res, year, pathname, deps);
+  return isWrite ? handleWrite(req, res, year, id, url, deps) : sendEmpty(res, 404);
 }
