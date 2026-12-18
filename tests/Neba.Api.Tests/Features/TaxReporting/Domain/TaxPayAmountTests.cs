@@ -1,6 +1,6 @@
-using ErrorOr;
-
 using System.Globalization;
+
+using ErrorOr;
 
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting.Domain;
