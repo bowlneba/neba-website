@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
@@ -152,5 +154,36 @@ public sealed class TaxPayReaderTests(AppDbContextFixture fixture)
         open.ShouldBeNull();
         complete.ShouldNotBeNull();
         counts.ShouldBe([12]);
+    }
+
+    [Theory(DisplayName = "A rejected or discarded 1099-NEC return should count as no return")]
+    [InlineData(nameof(TaxReturnStatus.Rejected), TestDisplayName = "Rejected")]
+    [InlineData(nameof(TaxReturnStatus.Discarded), TestDisplayName = "Discarded")]
+    public async Task ListAsync_ShouldIgnoreReturn_WhenNotLive(string status)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowler = await SeedBowlerAsync(ct);
+        await SaveAmountsAsync(ct, TaxPayAmountFactory.Create(bowlerId: bowler.Id));
+        var row = NecReturn(bowler.Id, out var prepare, out var file);
+        await TaxFilingSeed.SaveAsync(fixture, [prepare, file], [row], ct);
+
+        await using (var change = fixture.CreateDbContext())
+        {
+            var saved = await change.TaxReturns.SingleAsync(ct);
+            change.Entry(saved).Property(r => r.Status).CurrentValue = TaxReturnStatus.FromName(status, ignoreCase: true);
+            await change.SaveChangesAsync(ct);
+        }
+
+        await using var db = fixture.CreateDbContext();
+        var reader = new TaxPayReader(db);
+
+        // Act
+        var rows = await reader.ListAsync(2026, ct);
+        var sent = await reader.HasSentReturnAsync(TaxForm.Nec1099, 2026, bowler.Id, ct);
+
+        // Assert
+        rows.ShouldHaveSingleItem().NecStatus.ShouldBeNull();
+        sent.ShouldBeFalse();
     }
 }

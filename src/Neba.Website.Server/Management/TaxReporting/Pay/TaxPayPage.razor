@@ -72,7 +72,13 @@
                         <Notes>
                             @if (_notice is not null)
                             {
-                                <div class="mgmt-note mgmt-note-bad tp-note" role="alert"><span>@_notice</span></div>
+                                <div class="mgmt-note mgmt-note-bad tp-note" role="alert">
+                                    <span>@_notice</span>
+                                    @if (_notice == TaxPayDisplay.NotSavedText)
+                                    {
+                                        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="ReloadAfterFailedSaveAsync">Reload</button>
+                                    }
+                                </div>
                             }
                             @if (_flash is not null)
                             {

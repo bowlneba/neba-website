@@ -22,7 +22,7 @@ public sealed class TaxPayAmountTests
         var value = decimal.Parse(amount, CultureInfo.InvariantCulture);
 
         // Act
-        var result = TaxPayAmount.Create(BowlerId.New(), TaxPayAmountFactory.ValidTaxYear, value, FilingActorFactory.CreateWithoutTwoFactor(), 40, TaxPayAmountFactory.ValidEnteredAtUtc);
+        var result = TaxPayAmount.Create(BowlerId.New(), TaxPayAmountFactory.ValidTaxYear, value, FilingActorFactory.CreateWithoutTwoFactor(), 40, TaxPayAmountFactory.ValidEnteredAtUtc, isDeceased: false);
 
         // Assert
         result.FirstError.ShouldBe(TaxPayErrors.AmountInvalid);
@@ -37,7 +37,7 @@ public sealed class TaxPayAmountTests
         var value = decimal.Parse(amount, CultureInfo.InvariantCulture);
 
         // Act
-        var result = TaxPayAmount.Create(BowlerId.New(), TaxPayAmountFactory.ValidTaxYear, value, FilingActorFactory.CreateWithoutTwoFactor(), 40, TaxPayAmountFactory.ValidEnteredAtUtc);
+        var result = TaxPayAmount.Create(BowlerId.New(), TaxPayAmountFactory.ValidTaxYear, value, FilingActorFactory.CreateWithoutTwoFactor(), 40, TaxPayAmountFactory.ValidEnteredAtUtc, isDeceased: false);
 
         // Assert
         result.Value.Amount.ShouldBe(value);
@@ -49,7 +49,7 @@ public sealed class TaxPayAmountTests
         // Arrange
 
         // Act
-        var act = () => TaxPayAmount.Create(BowlerId.New(), TaxPayAmountFactory.ValidTaxYear, TaxPayAmountFactory.ValidAmount, FilingActorFactory.CreateWithoutTwoFactor(), -1, TaxPayAmountFactory.ValidEnteredAtUtc);
+        var act = () => TaxPayAmount.Create(BowlerId.New(), TaxPayAmountFactory.ValidTaxYear, TaxPayAmountFactory.ValidAmount, FilingActorFactory.CreateWithoutTwoFactor(), -1, TaxPayAmountFactory.ValidEnteredAtUtc, isDeceased: false);
 
         // Assert
         Should.Throw<ArgumentOutOfRangeException>(() => act());
@@ -63,7 +63,7 @@ public sealed class TaxPayAmountTests
         // Arrange
 
         // Act
-        var result = TaxPayAmount.Create(BowlerId.New(), year, TaxPayAmountFactory.ValidAmount, FilingActorFactory.CreateWithoutTwoFactor(), 40, TaxPayAmountFactory.ValidEnteredAtUtc);
+        var result = TaxPayAmount.Create(BowlerId.New(), year, TaxPayAmountFactory.ValidAmount, FilingActorFactory.CreateWithoutTwoFactor(), 40, TaxPayAmountFactory.ValidEnteredAtUtc, isDeceased: false);
 
         // Assert
         result.FirstError.ShouldBe(TaxPayErrors.YearInvalid);
@@ -77,7 +77,7 @@ public sealed class TaxPayAmountTests
         var bowlerId = BowlerId.New();
 
         // Act
-        var result = TaxPayAmount.Create(bowlerId, 2026, 250m, actor, 37, TaxPayAmountFactory.ValidEnteredAtUtc);
+        var result = TaxPayAmount.Create(bowlerId, 2026, 250m, actor, 37, TaxPayAmountFactory.ValidEnteredAtUtc, isDeceased: false);
 
         // Assert
         result.Value.BowlerId.ShouldBe(bowlerId);
@@ -183,5 +183,20 @@ public sealed class TaxPayAmountTests
         change.NewAmount.ShouldBeNull();
         change.EntryCount.ShouldBe(41);
         change.ChangedAtUtc.ShouldBe(TaxPayAmountFactory.ValidEnteredAtUtc.AddDays(2));
+    }
+
+    [Fact(DisplayName = "Create should refuse a deceased bowler")]
+    public void Create_ShouldReturnError_WhenBowlerIsDeceased()
+    {
+        // Arrange
+        var bowlerId = BowlerId.New();
+
+        // Act
+        var result = TaxPayAmount.Create(
+            bowlerId, TaxPayAmountFactory.ValidTaxYear, TaxPayAmountFactory.ValidAmount,
+            FilingActorFactory.CreateWithoutTwoFactor(), 40, TaxPayAmountFactory.ValidEnteredAtUtc, isDeceased: true);
+
+        // Assert
+        result.FirstError.Code.ShouldBe(TaxPayErrors.BowlerNotSelectable(bowlerId).Code);
     }
 }

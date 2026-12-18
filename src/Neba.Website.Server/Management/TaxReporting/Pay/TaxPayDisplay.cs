@@ -15,7 +15,7 @@ namespace Neba.Website.Server.Management.TaxReporting.Pay;
 /// <summary>Text and parsing for the Pay page. Unknown API values fall back to the raw string.</summary>
 internal static class TaxPayDisplay
 {
-    public const decimal MaxAmount = 9_999_999.99m;
+    public const decimal MaxAmount = TaxPayLimits.MaxAmount;
 
     public const string ChangedText = "This changed while you were working. The page was reloaded. Check it, then try again.";
     public const string NotSavedText = "It may or may not have gone through. Reload and check the list.";

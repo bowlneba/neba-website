@@ -32,9 +32,7 @@ internal static class TaxPayDtoFactory
 
         return [.. Enumerable.Range(0, count).Select(index => Create(
             year: ValidYear + index,
-            completion: new TaxPayCompletionDto(
-                faker.Internet.Email(),
-                TaxPayYearFactory.ValidCompletedAtUtc.AddDays(faker.Random.Int(0, 20))),
+            completion: TaxPayCompletionDtoFactory.Bogus(1, faker).Single(),
             amounts: [.. TaxPayAmountDtoFactory.Bogus(3, faker)]))];
     }
 }

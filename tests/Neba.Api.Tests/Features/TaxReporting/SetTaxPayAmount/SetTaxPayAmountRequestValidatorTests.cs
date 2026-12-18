@@ -88,4 +88,19 @@ public sealed class SetTaxPayAmountRequestValidatorTests
         // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
+
+#nullable disable
+    [Fact(DisplayName = "A missing Pay should fail")]
+    public async Task Validate_ShouldFail_WhenPayIsNull()
+    {
+        // Arrange
+        var request = SetTaxPayAmountRequestFactory.Create() with { Pay = null };
+
+        // Act
+        var result = await _validator.TestValidateAsync(request, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(r => r.Pay).WithErrorCode("SetTaxPayAmountRequest.PayRequired");
+    }
+#nullable enable
 }

@@ -30,7 +30,7 @@ public sealed record TaxPayResponse
     /// <example>false</example>
     public required bool HasMarkedAmounts { get; init; }
 
-    /// <summary>The amounts, highest first.</summary>
+    /// <summary>The amounts, by bowler name.</summary>
     /// <example>[]</example>
     public required IReadOnlyCollection<TaxPayAmountResponse> Amounts { get; init; }
 }

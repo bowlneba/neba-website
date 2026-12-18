@@ -29,6 +29,7 @@ public sealed class TaxReportingFeatureConfigurationTests
     [InlineData(typeof(TinCheckCandidates), TestDisplayName = "Candidates")]
     [InlineData(typeof(FormReadinessReader), TestDisplayName = "Form readiness")]
     [InlineData(typeof(TaxPayReader), TestDisplayName = "Pay reader")]
+    [InlineData(typeof(TaxPayLock), TestDisplayName = "Pay lock")]
     [InlineData(typeof(TaxPayEntryCountReader), TestDisplayName = "Pay entry count reader")]
     public void AddTaxReporting_ShouldRegisterTinServicesAsScoped(Type serviceType)
     {

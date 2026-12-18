@@ -11,7 +11,7 @@ using Neba.Api.Messaging;
 namespace Neba.Api.Features.TaxReporting.SetTaxPayAmount;
 
 internal sealed class SetTaxPayAmountCommandHandler(
-    AppDbContext db, TaxPayEntryCountReader counts, TaxPayReader reader,
+    AppDbContext db, TaxPayEntryCountReader counts, TaxPayReader reader, TaxPayLock payLock,
     IBackgroundJobScheduler scheduler, TimeProvider clock, ILogger<SetTaxPayAmountCommandHandler> logger)
     : ICommandHandler<SetTaxPayAmountCommand, SavedTaxPayAmountDto>
 {
@@ -19,6 +19,10 @@ internal sealed class SetTaxPayAmountCommandHandler(
     {
         if (command.Caller.UserId is not { } userId) { return TaxPayErrors.NotAuthorized; }
         var actor = new FilingActor(userId.ToString(), command.Caller.Name, null);
+
+        // Held to the end of the save, so no other pay write of the year runs between the reads and it.
+        using var held = await payLock.AcquireAsync(command.Year, cancellationToken);
+        if (held is null) { return TaxPayErrors.AmountConcurrentChange; }
 
         var isDeceased = await db.Bowlers.AsNoTracking()
             .Where(bowler => bowler.Id == command.BowlerId)
@@ -32,8 +36,6 @@ internal sealed class SetTaxPayAmountCommandHandler(
         if (existing is null && command.ExpectedVersion is not null) { return TaxPayErrors.AmountConcurrentChange; }
         if (existing is not null && command.ExpectedVersion is null) { return TaxPayErrors.AmountAlreadyExists; }
         if (existing is not null && existing.Version != command.ExpectedVersion) { return TaxPayErrors.AmountConcurrentChange; }
-        // Adding is refused for good; changing a row that already exists is history and stays allowed.
-        if (existing is null && isDeceased == true) { return TaxPayErrors.BowlerNotSelectable(command.BowlerId); }
 
         var total = TaxPayCountRules.Total(await counts.ReadAsync(command.Year, cancellationToken));
         var now = clock.GetUtcNow();
@@ -41,7 +43,8 @@ internal sealed class SetTaxPayAmountCommandHandler(
 
         if (existing is null)
         {
-            var created = TaxPayAmount.Create(command.BowlerId, command.Year, command.Amount, actor, total, now);
+            var created = TaxPayAmount.Create(
+                command.BowlerId, command.Year, command.Amount, actor, total, now, isDeceased.Value);
             if (created.IsError) { return created.Errors; }
             row = created.Value; old = null; valueChanged = true;
             db.TaxPayAmounts.Add(row);
@@ -57,12 +60,7 @@ internal sealed class SetTaxPayAmountCommandHandler(
 
         db.TaxPayAmountChanges.Add(row.RecordChange(old));
 
-        var reopened = false;
-        if (valueChanged)
-        {
-            var completed = await db.TaxPayYears.SingleOrDefaultAsync(y => y.TaxYear == command.Year, cancellationToken);
-            if (completed is not null) { db.TaxPayYears.Remove(completed); reopened = true; }
-        }
+        var reopened = valueChanged && await db.ReopenPayYearAsync(command.Year, cancellationToken);
 
         var saved = await db.SavePayOrConflictAsync(TaxPayErrors.AmountConcurrentChange, cancellationToken);
         if (saved.IsError) { return saved.Errors; }

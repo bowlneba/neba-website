@@ -80,13 +80,13 @@ public sealed class TaxPayAuthorizationTests(SecurityDbContextFixture fixture)
             .ReturnsAsync(TaxPayEntryCountDtoFactory.Create());
         var set = new Mock<Neba.Api.Messaging.ICommandHandler<SetTaxPayAmountCommand, SavedTaxPayAmountDto>>(MockBehavior.Strict);
         set.Setup(h => h.HandleAsync(It.IsAny<SetTaxPayAmountCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((ErrorOr<SavedTaxPayAmountDto>)new SavedTaxPayAmountDto(100m, 1, "a@example.com", DateTimeOffset.UnixEpoch, 1, false));
+            .ReturnsAsync((ErrorOr<SavedTaxPayAmountDto>)SavedTaxPayAmountDtoFactory.Create());
         var remove = new Mock<Neba.Api.Messaging.ICommandHandler<RemoveTaxPayAmountCommand, Deleted>>(MockBehavior.Strict);
         remove.Setup(h => h.HandleAsync(It.IsAny<RemoveTaxPayAmountCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ErrorOr<Deleted>)Result.Deleted);
         var complete = new Mock<Neba.Api.Messaging.ICommandHandler<MarkTaxPayCompleteCommand, CompletedTaxPayDto>>(MockBehavior.Strict);
         complete.Setup(h => h.HandleAsync(It.IsAny<MarkTaxPayCompleteCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((ErrorOr<CompletedTaxPayDto>)new CompletedTaxPayDto("a@example.com", DateTimeOffset.UnixEpoch));
+            .ReturnsAsync((ErrorOr<CompletedTaxPayDto>)CompletedTaxPayDtoFactory.Create());
         builder.Services.AddSingleton(pay.Object);
         builder.Services.AddSingleton(count.Object);
         builder.Services.AddSingleton(set.Object);

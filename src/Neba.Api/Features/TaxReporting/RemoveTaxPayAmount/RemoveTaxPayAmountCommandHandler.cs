@@ -11,7 +11,7 @@ using Neba.Api.Messaging;
 namespace Neba.Api.Features.TaxReporting.RemoveTaxPayAmount;
 
 internal sealed class RemoveTaxPayAmountCommandHandler(
-    AppDbContext db, TaxPayEntryCountReader counts, TaxPayReader reader,
+    AppDbContext db, TaxPayEntryCountReader counts, TaxPayReader reader, TaxPayLock payLock,
     IBackgroundJobScheduler scheduler, TimeProvider clock, ILogger<RemoveTaxPayAmountCommandHandler> logger)
     : ICommandHandler<RemoveTaxPayAmountCommand, Deleted>
 {
@@ -19,6 +19,10 @@ internal sealed class RemoveTaxPayAmountCommandHandler(
     {
         if (command.Caller.UserId is not { } userId) { return TaxPayErrors.NotAuthorized; }
         var actor = new FilingActor(userId.ToString(), command.Caller.Name, null);
+
+        // Held to the end of the save, so no other pay write of the year runs between the reads and it.
+        using var held = await payLock.AcquireAsync(command.Year, cancellationToken);
+        if (held is null) { return TaxPayErrors.AmountConcurrentChange; }
 
         var existing = await db.TaxPayAmounts.SingleOrDefaultAsync(row => row.TaxYear == command.Year && row.BowlerId == command.BowlerId, cancellationToken);
         if (existing is null) { return Result.Deleted; }                      // already gone: 204
@@ -29,9 +33,7 @@ internal sealed class RemoveTaxPayAmountCommandHandler(
         db.TaxPayAmountChanges.Add(existing.Remove(actor, total, clock.GetUtcNow()));
         db.TaxPayAmounts.Remove(existing);
 
-        var completed = await db.TaxPayYears.SingleOrDefaultAsync(y => y.TaxYear == command.Year, cancellationToken);
-        var reopened = completed is not null;
-        if (completed is not null) { db.TaxPayYears.Remove(completed); }
+        var reopened = await db.ReopenPayYearAsync(command.Year, cancellationToken);
 
         var saved = await db.SavePayOrConflictAsync(TaxPayErrors.AmountConcurrentChange, cancellationToken);
         if (saved.IsError) { return saved.Errors; }

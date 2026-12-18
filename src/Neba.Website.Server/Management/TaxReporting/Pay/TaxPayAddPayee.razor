@@ -6,13 +6,15 @@
 
     <div class="pa-fields">
         <div class="pa-pick">
-            <FormLabel TValue="string" TargetId="pay-bowler" Required="true">Bowler</FormLabel>
             @if (Bowler is { } chosen)
             {
+                @* No input to label once a bowler is picked. *@
+                <span class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Bowler</span>
                 <span class="pa-chip">@chosen.Name <button type="button" class="tp-linkbtn" @onclick="OnClearBowler">Choose another</button></span>
             }
             else
             {
+                <FormLabel TValue="string" TargetId="pay-bowler" Required="true">Bowler</FormLabel>
                 <BowlerPicker Id="pay-bowler" ExcludeIds="@ExcludeIds" OnPicked="OnPicked" />
             }
         </div>

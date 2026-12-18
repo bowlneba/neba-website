@@ -1,5 +1,8 @@
+using Microsoft.EntityFrameworkCore;
+
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.TaxReporting.GetTaxPay;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
@@ -102,5 +105,43 @@ public sealed class GetTaxPayQueryHandlerTests(AppDbContextFixture fixture)
         dto.Amounts.ShouldBeEmpty();
         dto.HasMarkedAmounts.ShouldBeFalse();
         dto.Threshold.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "HandleAsync should order by name and carry the deceased mark and the NEC return state")]
+    public async Task HandleAsync_ShouldOrderByNameAndMapReturnState()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await SeedCountOfTwoAsync(ct);
+        var prepare = TaxFilingFactory.Create(form: TaxForm.Nec1099);
+        var file = TaxFilingFactory.Create(kind: TaxFilingKind.File, form: TaxForm.Nec1099);
+        var sent = TaxReturnFactory.CreateFiled(
+            file, prepare, bowlers[0],
+            TaxReturnDraftInputFactory.Create(amounts: ReturnAmountsFactory.Create(0m, pay: 2_500m)));
+        sent.CheckEarnings(3_000m, TaxFilingSeed.Now);
+        await TaxFilingSeed.SaveAsync(fixture, [prepare, file], [sent], ct);
+
+        await using (var db = fixture.CreateDbContext())
+        {
+            (await db.Bowlers.SingleAsync(bowler => bowler.Id == bowlers[1], ct)).MarkDeceased();
+            db.TaxPayAmounts.AddRange(
+                TaxPayAmountFactory.Create(bowlerId: bowlers[0], amount: 100m),
+                TaxPayAmountFactory.Create(bowlerId: bowlers[1], amount: 900m));
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Act
+        var dto = await HandleAsync(2026, ct);
+
+        // Assert
+        var names = dto.Amounts.Select(amount => amount.BowlerName).ToList();
+        names.ShouldBe([.. names.Order(StringComparer.OrdinalIgnoreCase)]);
+        var filed = dto.Amounts.Single(amount => amount.BowlerId == bowlers[0]);
+        filed.ReturnStatus.ShouldBe(TaxReturnStatus.Filed.Name);
+        filed.NeedsCorrection.ShouldBeTrue();
+        filed.CanBeChosen.ShouldBeTrue();
+        var gone = dto.Amounts.Single(amount => amount.BowlerId == bowlers[1]);
+        gone.CanBeChosen.ShouldBeFalse();
+        gone.ReturnStatus.ShouldBeNull();
     }
 }

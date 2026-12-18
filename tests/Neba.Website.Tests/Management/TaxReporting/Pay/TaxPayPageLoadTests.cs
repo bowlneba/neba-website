@@ -278,4 +278,24 @@ public sealed class TaxPayPageLoadTests : IDisposable
         // Assert
         cut.FindAll(YearPicker + " option").Select(option => option.TextContent).ShouldBe(["2026 (current)", "2025"]);
     }
+
+    [Fact(DisplayName = "Reload years should read the years again after they failed")]
+    public async Task ReloadYears_ShouldReadYearsAgain()
+    {
+        // Arrange
+        var reads = 0;
+        _host.Api.Setup(x => x.ListTaxYearsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                reads++;
+                return _host.Responses.Failed<Neba.Api.Contracts.CollectionResponse<Neba.Api.Contracts.TaxReporting.ListTaxYears.TaxYearResponse>>(HttpStatusCode.InternalServerError);
+            });
+        var cut = _host.Render();
+
+        // Act
+        await ClickAsync(cut, "Reload years");
+
+        // Assert
+        reads.ShouldBe(2);
+    }
 }

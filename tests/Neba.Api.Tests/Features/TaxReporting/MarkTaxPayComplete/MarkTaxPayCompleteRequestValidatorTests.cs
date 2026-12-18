@@ -28,4 +28,19 @@ public sealed class MarkTaxPayCompleteRequestValidatorTests
         // Assert
         result.IsValid.ShouldBe(valid);
     }
+
+#nullable disable
+    [Fact(DisplayName = "A missing Completion should fail")]
+    public async Task Validate_ShouldFail_WhenCompletionIsNull()
+    {
+        // Arrange
+        var request = MarkTaxPayCompleteRequestFactory.Create() with { Completion = null };
+
+        // Act
+        var result = await _validator.TestValidateAsync(request, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(r => r.Completion).WithErrorCode("MarkTaxPayCompleteRequest.CompletionRequired");
+    }
+#nullable enable
 }

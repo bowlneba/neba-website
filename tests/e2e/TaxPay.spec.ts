@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { gotoInteractive } from './blazor';
-import {
-  addAmount, countTable, menu, openPay, payPage, payRow, peopleTable, pickBowler, rateBox, resetPay, revealRow,
-  startEdit, writeCount,
-} from './fixtures/tax-pay';
+import { addAmount, countTable, menu, openPay, payPage, payRow, peopleTable, pickBowler, rateBox, resetPay, revealRow, startEdit, writeCount } from './fixtures/tax-pay';
 import {
   MOCK_BOWLER_NEWCOMER_ID, MOCK_PAY_BELOW, MOCK_PAY_DECEASED, MOCK_PAY_FIRST, MOCK_PAY_FOLLOW_UP_YEAR,
   MOCK_PAY_NO_COUNT, MOCK_PAY_SECOND, MOCK_PAY_UNFINISHED, MOCK_PAY_WARNINGS_YEAR, MOCK_PAY_YEAR,
@@ -161,6 +158,15 @@ test.describe('Pay', () => {
     await expect(page.getByRole('button', { name: /^(Edit|Remove|Add person|Mark pay complete|Start from last year)$/ })).toHaveCount(0);
     await expect(page.getByText('Add a person')).toHaveCount(0);
     await expect(page.getByText('Pay per entry')).toHaveCount(0);
+  });
+
+  test('a person without Tax.ViewReadiness cannot open the page', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=Tax.EnterPay');
+
+    await page.goto(payPage(MOCK_PAY_YEAR));
+
+    await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible();
+    await expect(peopleTable(page)).toHaveCount(0);
   });
 
   test('the picker works with the keyboard', async ({ page }) => {

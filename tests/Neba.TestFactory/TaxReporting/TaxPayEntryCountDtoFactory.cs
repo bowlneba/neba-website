@@ -31,13 +31,11 @@ internal static class TaxPayEntryCountDtoFactory
             year: ValidYear + index,
             tournaments:
             [
-                new TaxPayTournamentEntryDto(
-                    new TournamentId(Ulid.BogusString(faker)), faker.Company.CompanyName(), new DateOnly(2026, 3, 1),
-                    TournamentType.Singles.Name, faker.Random.Int(8, 120), TaxPayEntrySourceValues.SquadScores, null),
-                new TaxPayTournamentEntryDto(
-                    new TournamentId(Ulid.BogusString(faker)), faker.Company.CompanyName(), new DateOnly(2026, 9, 1),
-                    TournamentType.Baker.Name, null, TaxPayEntrySourceValues.SoftwareCheckIns,
-                    TaxPayCountGapValues.CountMissing)
+                TaxPayTournamentEntryDtoFactory.Bogus(1, faker).Single(),
+                TaxPayTournamentEntryDtoFactory.Create(
+                    id: new TournamentId(Ulid.BogusString(faker)), name: faker.Company.CompanyName(),
+                    endDate: new DateOnly(2026, 9, 1), type: TournamentType.Baker.Name, entries: null,
+                    source: TaxPayEntrySourceValues.SoftwareCheckIns, gap: TaxPayCountGapValues.CountMissing)
             ]))];
     }
 }

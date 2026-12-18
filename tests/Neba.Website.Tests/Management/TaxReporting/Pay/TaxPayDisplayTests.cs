@@ -242,4 +242,17 @@ public sealed class TaxPayDisplayTests
         parsed.ShouldBeFalse();
         problem.ShouldBe(expected);
     }
+
+    [Fact(DisplayName = "A rate limit refusal should show the API's own words")]
+    public void ErrorText_ShouldUseDescription_WhenRateLimited()
+    {
+        // Arrange
+        var error = ErrorOr.Error.Failure("Api.SetTaxPayAmount.TooManyRequests", "Too many tries.");
+
+        // Act
+        var text = TaxPayDisplay.ErrorText(error);
+
+        // Assert
+        text.ShouldBe("Too many tries.");
+    }
 }

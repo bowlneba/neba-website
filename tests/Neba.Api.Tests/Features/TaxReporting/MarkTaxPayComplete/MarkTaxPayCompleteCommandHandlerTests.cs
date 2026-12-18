@@ -1,9 +1,12 @@
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.Domain;
@@ -24,10 +27,11 @@ public sealed class MarkTaxPayCompleteCommandHandlerTests(AppDbContextFixture fi
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    private static MarkTaxPayCompleteCommandHandler Handler(AppDbContext db)
+    private static MarkTaxPayCompleteCommandHandler Handler(
+        AppDbContext db, ILogger<MarkTaxPayCompleteCommandHandler>? logger = null, IKeyedLockProvider? locks = null)
         => new(
-            db, new TaxPayEntryCountReader(db), new TaxPayReader(db), new FakeTimeProvider(TaxPayHandlers.Now),
-            NullLogger<MarkTaxPayCompleteCommandHandler>.Instance);
+            db, new TaxPayEntryCountReader(db), new TaxPayReader(db), TaxPayHandlers.Lock(locks),
+            new FakeTimeProvider(TaxPayHandlers.Now), logger ?? NullLogger<MarkTaxPayCompleteCommandHandler>.Instance);
 
     private async Task<ErrorOr<CompletedTaxPayDto>> HandleAsync(MarkTaxPayCompleteCommand command, CancellationToken ct)
     {
@@ -53,7 +57,7 @@ public sealed class MarkTaxPayCompleteCommandHandlerTests(AppDbContextFixture fi
         var result = await HandleAsync(MarkTaxPayCompleteCommandFactory.Create(), ct);
 
         // Assert
-        result.Value.ShouldBe(new CompletedTaxPayDto(SetTaxPayAmountCommandFactory.ValidUserName, TaxPayHandlers.Now));
+        result.Value.ShouldBe(CompletedTaxPayDtoFactory.Create(SetTaxPayAmountCommandFactory.ValidUserName, TaxPayHandlers.Now));
         (await CountMarksAsync(ct)).ShouldBe(1);
     }
 
@@ -73,7 +77,7 @@ public sealed class MarkTaxPayCompleteCommandHandlerTests(AppDbContextFixture fi
         var result = await HandleAsync(MarkTaxPayCompleteCommandFactory.Create(), ct);
 
         // Assert
-        result.Value.ShouldBe(new CompletedTaxPayDto("first@example.com", TaxPayYearFactory.ValidCompletedAtUtc));
+        result.Value.ShouldBe(CompletedTaxPayDtoFactory.Create("first@example.com"));
     }
 
     [Theory(DisplayName = "HandleAsync should need the warnings acknowledged when the count is not final or an amount is marked")]
@@ -135,5 +139,53 @@ public sealed class MarkTaxPayCompleteCommandHandlerTests(AppDbContextFixture fi
         interceptor.Injected.ShouldBe(1);
         result.FirstError.Code.ShouldBe(TaxPayErrors.YearConcurrentChange.Code);
         (await CountMarksAsync(ct)).ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse a caller with no user ID and change nothing")]
+    public async Task HandleAsync_ShouldRefuse_WhenCallerHasNoUserId()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var result = await HandleAsync(MarkTaxPayCompleteCommandFactory.Create(caller: new FilingCaller(null, SetTaxPayAmountCommandFactory.ValidUserName)), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe(TaxPayErrors.NotAuthorized.Code);
+        (await CountMarksAsync(ct)).ShouldBe(0);
+    }
+
+    [Fact(DisplayName = "HandleAsync should answer Conflict while another pay write holds the year's lock")]
+    public async Task HandleAsync_ShouldAnswerConflict_WhenYearIsLocked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
+        locks.Setup(l => l.TryAcquireAsync(TaxPayLock.Key(2026), TaxPayLock.RequestWait, ct)).ReturnsAsync((IDisposable?)null);
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var result = await Handler(db, locks: locks.Object).HandleAsync(MarkTaxPayCompleteCommandFactory.Create(), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe(TaxPayErrors.YearConcurrentChange.Code);
+        db.ChangeTracker.Entries().ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "HandleAsync should log the year and the warning flags")]
+    public async Task HandleAsync_ShouldLogCompletion()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var logger = new FakeLogger<MarkTaxPayCompleteCommandHandler>();
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        await Handler(db, logger).HandleAsync(MarkTaxPayCompleteCommandFactory.Create(), ct);
+
+        // Assert
+        var record = logger.Collector.LatestRecord;
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldBe("Pay of tax year 2026 marked complete. Warnings: False, acknowledged: False.");
     }
 }

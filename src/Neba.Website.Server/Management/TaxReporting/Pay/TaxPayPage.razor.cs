@@ -225,6 +225,13 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
 
     private Task ReloadAsync() => Task.WhenAll(LoadPayAsync(), LoadCountAsync());
 
+    // After a save that may or may not have gone through. Open editors stay: a stale one gets a 409 on its next save.
+    private Task ReloadAfterFailedSaveAsync()
+    {
+        _notice = null;
+        return ReloadAsync();
+    }
+
     private async Task LoadYearsAsync()
     {
         var token = Restart(ref _yearsWork);
@@ -275,6 +282,7 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
         _pay = result.Value;
         _payState = EarningsLoadState.Loaded;
         PruneStarters();
+        PruneEditors();
         ShowChanges();
 
         await LoadLastYearIfNeededAsync();
@@ -393,6 +401,22 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
             _starters.Remove(gone);
             _starterTexts.Remove(gone.BowlerId);
             _starterErrors.Remove(gone.BowlerId);
+        }
+    }
+
+    // An editor whose row is gone (someone else removed it) has nothing to show it or cancel it.
+    private void PruneEditors()
+    {
+        if (_pay is null)
+        {
+            return;
+        }
+
+        var have = _pay.Amounts.Select(row => row.BowlerId).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var gone in _editTexts.Keys.Where(id => !have.Contains(id)).ToList())
+        {
+            DropEditor(gone);
         }
     }
 
@@ -669,11 +693,11 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
             return;
         }
 
-        _isSaving = false;
-
+        // Busy until the reload answers: an Edit or Remove before that would take the old row version.
         if (!result.IsError)
         {
             await onDone(result.Value);
+            EndSave(year);
             return;
         }
 
@@ -681,10 +705,21 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
         if (result.FirstError.Type == ErrorType.Conflict)
         {
             await ReloadAfterConflictAsync();
+            EndSave(year);
             return;
         }
 
+        EndSave(year);
         _notice = TaxPayDisplay.ErrorText(result.FirstError);
+    }
+
+    // A year change already cleared the flag, and the new year may have its own save running.
+    private void EndSave(int? year)
+    {
+        if (_year == year)
+        {
+            _isSaving = false;
+        }
     }
 
     private async Task ReloadAfterConflictAsync()

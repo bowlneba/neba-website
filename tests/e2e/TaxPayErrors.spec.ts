@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { countTable, openPay, payRow, resetPay, startEdit } from './fixtures/tax-pay';
+import { countTable, openPay, payRow, resetPay, startEdit, writeCount } from './fixtures/tax-pay';
 import { MOCK_PAY_ERRORS_YEAR, MOCK_PAY_FIRST } from './mock-api/mock-api-server';
 import { useMockLock } from './mock-lock';
 
@@ -48,5 +48,15 @@ test.describe('Pay refusals', () => {
 
     await expect(page.getByRole('alert').filter({ hasText: 'You do not have permission to do this.' })).toBeVisible();
     await expect(page.getByLabel(`Amount for ${MOCK_PAY_FIRST}`, { exact: true })).toHaveValue(/1800/);
+  });
+
+  test('an amount of zero is refused on the page and nothing is sent', async ({ page }) => {
+    await startEdit(page, MOCK_PAY_FIRST);
+    await page.getByLabel(`Amount for ${MOCK_PAY_FIRST}`, { exact: true }).fill('0');
+
+    await payRow(page, MOCK_PAY_FIRST).getByRole('button', { name: 'Save' }).click();
+
+    await expect(page.getByRole('alert').filter({ hasText: 'Enter an amount above $0.00.' })).toBeVisible();
+    expect(await writeCount(page, MOCK_PAY_ERRORS_YEAR)).toBe(0);
   });
 });

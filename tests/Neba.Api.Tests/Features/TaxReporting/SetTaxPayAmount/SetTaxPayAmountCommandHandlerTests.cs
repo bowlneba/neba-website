@@ -3,6 +3,7 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.CheckFiledEarnings;
@@ -271,5 +272,37 @@ public sealed class SetTaxPayAmountCommandHandlerTests(AppDbContextFixture fixtu
         message.ShouldContain(bowlers[0].ToString());
         message.ShouldNotContain("4821");
         message.ShouldNotContain(SetTaxPayAmountCommandFactory.ValidUserName);
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse a caller with no user ID and change nothing")]
+    public async Task HandleAsync_ShouldRefuse_WhenCallerHasNoUserId()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var result = await HandleAsync(SetTaxPayAmountCommandFactory.Create(caller: new FilingCaller(null, SetTaxPayAmountCommandFactory.ValidUserName)), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe(TaxPayErrors.NotAuthorized.Code);
+        (await ReadAsync(ct)).Amounts.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "HandleAsync should answer Conflict while another pay write holds the year's lock")]
+    public async Task HandleAsync_ShouldAnswerConflict_WhenYearIsLocked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await TaxPaySeed.SeedBowlersAsync(fixture, 1, ct);
+        var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
+        locks.Setup(l => l.TryAcquireAsync(TaxPayLock.Key(2026), TaxPayLock.RequestWait, ct)).ReturnsAsync((IDisposable?)null);
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var result = await TaxPayHandlers.Set(db, locks: locks.Object).HandleAsync(SetTaxPayAmountCommandFactory.Create(bowlerId: bowlers[0]), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe(TaxPayErrors.AmountConcurrentChange.Code);
+        db.ChangeTracker.Entries().ShouldBeEmpty();
     }
 }

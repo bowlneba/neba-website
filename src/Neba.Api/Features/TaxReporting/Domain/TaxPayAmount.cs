@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using ErrorOr;
 
 using Neba.Api.Contracts.Compliance;
+using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Features.Bowlers.Domain;
 
 namespace Neba.Api.Features.TaxReporting.Domain;
@@ -10,7 +11,7 @@ namespace Neba.Api.Features.TaxReporting.Domain;
 /// <summary>What NEBA paid one person for work in one tax year.</summary>
 internal sealed class TaxPayAmount
 {
-    public const decimal MaxAmount = 9_999_999.99m;
+    public const decimal MaxAmount = TaxPayLimits.MaxAmount;
 
     private TaxPayAmount()
     {
@@ -40,11 +41,18 @@ internal sealed class TaxPayAmount
     [SuppressMessage("Roslynator", "RCS1170", Justification = "EF writes the row version through the setter.")]
     public uint Version { get; private set; }
 
+    /// <summary>A deceased bowler cannot be added. Changing a row that already exists is history and stays allowed.</summary>
     public static ErrorOr<TaxPayAmount> Create(
-        BowlerId bowlerId, int taxYear, decimal amount, FilingActor actor, int entryCount, DateTimeOffset now)
+        BowlerId bowlerId, int taxYear, decimal amount, FilingActor actor, int entryCount, DateTimeOffset now,
+        bool isDeceased)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegative(entryCount);
+
+        if (isDeceased)
+        {
+            return TaxPayErrors.BowlerNotSelectable(bowlerId);
+        }
 
         if (taxYear is < Domain.TaxYear.MinYear or > Domain.TaxYear.MaxYear)
         {
@@ -111,6 +119,7 @@ internal sealed class TaxPayAmount
     public override string ToString()
         => Id.ToString();
 
-    private static bool IsValid(decimal amount)
+    /// <summary>Above zero, in whole cents, and at most <see cref="MaxAmount"/>.</summary>
+    public static bool IsValid(decimal amount)
         => amount > 0 && amount <= MaxAmount && decimal.Round(amount, 2) == amount;
 }

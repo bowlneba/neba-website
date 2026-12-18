@@ -52,4 +52,8 @@ internal static class TaxPayCountRules
 
         return countsWhenSet.Any(count => IsMarked(count, currentTotal));
     }
+
+    /// <summary>Whether marking the year complete needs acknowledging: a count not final, or an amount marked.</summary>
+    public static bool HasWarnings(IReadOnlyCollection<TaxPayTournamentFacts> facts, IEnumerable<int> countsWhenSet)
+        => !IsFinal(facts) || AnyMarked(countsWhenSet, Total(facts));
 }

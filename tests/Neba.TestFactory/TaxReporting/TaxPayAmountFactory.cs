@@ -27,7 +27,8 @@ internal static class TaxPayAmountFactory
             amount ?? ValidAmount,
             new FilingActor(enteredBy ?? ValidEnteredBy, enteredByName ?? ValidEnteredByName, null),
             entryCountWhenSet ?? ValidEntryCountWhenSet,
-            enteredAtUtc ?? ValidEnteredAtUtc);
+            enteredAtUtc ?? ValidEnteredAtUtc,
+            isDeceased: false);
 
         return result.IsError
             ? throw new InvalidOperationException($"Failed to create tax pay amount: {result.Errors[0].Description}")

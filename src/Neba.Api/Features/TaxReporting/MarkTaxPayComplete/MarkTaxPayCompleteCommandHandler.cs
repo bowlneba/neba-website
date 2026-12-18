@@ -7,7 +7,7 @@ using Neba.Api.Messaging;
 namespace Neba.Api.Features.TaxReporting.MarkTaxPayComplete;
 
 internal sealed class MarkTaxPayCompleteCommandHandler(
-    AppDbContext db, TaxPayEntryCountReader counts, TaxPayReader reader,
+    AppDbContext db, TaxPayEntryCountReader counts, TaxPayReader reader, TaxPayLock payLock,
     TimeProvider clock, ILogger<MarkTaxPayCompleteCommandHandler> logger)
     : ICommandHandler<MarkTaxPayCompleteCommand, CompletedTaxPayDto>
 {
@@ -16,14 +16,17 @@ internal sealed class MarkTaxPayCompleteCommandHandler(
         if (command.Caller.UserId is not { } userId) { return TaxPayErrors.NotAuthorized; }
         var actor = new FilingActor(userId.ToString(), command.Caller.Name, null);
 
+        // Held to the end of the save, so no other pay write of the year runs between the reads and it.
+        using var held = await payLock.AcquireAsync(command.Year, cancellationToken);
+        if (held is null) { return TaxPayErrors.YearConcurrentChange; }
+
         // Already complete: the repeat succeeds unchanged.
         var existing = await reader.ReadYearAsync(command.Year, cancellationToken);
         if (existing is not null) { return new CompletedTaxPayDto(existing.CompletedByName, existing.CompletedAtUtc); }
 
         var facts = await counts.ReadAsync(command.Year, cancellationToken);
-        var total = TaxPayCountRules.Total(facts);
-        var hasWarnings = !TaxPayCountRules.IsFinal(facts)
-            || TaxPayCountRules.AnyMarked(await reader.ListEntryCountsWhenSetAsync(command.Year, cancellationToken), total);
+        var countsWhenSet = await reader.ListEntryCountsWhenSetAsync(command.Year, cancellationToken);
+        var hasWarnings = TaxPayCountRules.HasWarnings(facts, countsWhenSet);
 
         var marked = TaxPayYear.MarkComplete(command.Year, actor, clock.GetUtcNow(), hasWarnings, command.AcknowledgeWarnings);
         if (marked.IsError) { return marked.Errors; }

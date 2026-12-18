@@ -1,7 +1,10 @@
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.TaxReporting.CheckFiledEarnings;
@@ -141,5 +144,56 @@ public sealed class RemoveTaxPayAmountCommandHandlerTests(AppDbContextFixture fi
         // Assert
         result.FirstError.Code.ShouldBe(TaxPayErrors.AmountConcurrentChange.Code);
         (await ReadAsync(ct)).Amounts.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse a caller with no user ID and change nothing")]
+    public async Task HandleAsync_ShouldRefuse_WhenCallerHasNoUserId()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var result = await HandleAsync(RemoveTaxPayAmountCommandFactory.Create(caller: new FilingCaller(null, SetTaxPayAmountCommandFactory.ValidUserName)), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe(TaxPayErrors.NotAuthorized.Code);
+    }
+
+    [Fact(DisplayName = "HandleAsync should answer Conflict while another pay write holds the year's lock")]
+    public async Task HandleAsync_ShouldAnswerConflict_WhenYearIsLocked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await TaxPaySeed.SeedBowlersAsync(fixture, 1, ct);
+        var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
+        locks.Setup(l => l.TryAcquireAsync(TaxPayLock.Key(2026), TaxPayLock.RequestWait, ct)).ReturnsAsync((IDisposable?)null);
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var result = await TaxPayHandlers.Remove(db, locks: locks.Object).HandleAsync(RemoveTaxPayAmountCommandFactory.Create(bowlerId: bowlers[0]), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe(TaxPayErrors.AmountConcurrentChange.Code);
+        db.ChangeTracker.Entries().ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "HandleAsync should log the removal and that the year reopened")]
+    public async Task HandleAsync_ShouldLogRemoval()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await SeedAsync(ct);
+        var version = await SeedAmountAsync(bowlers[0], ct, complete: true);
+        var logger = new FakeLogger<RemoveTaxPayAmountCommandHandler>();
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        await TaxPayHandlers.Remove(db, logger: logger)
+            .HandleAsync(RemoveTaxPayAmountCommandFactory.Create(bowlerId: bowlers[0], version: version), ct);
+
+        // Assert
+        var record = logger.Collector.LatestRecord;
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldBe($"Bowler {bowlers[0]}: pay of tax year 2026 removed. Year reopened: True.");
     }
 }
