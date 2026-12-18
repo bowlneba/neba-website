@@ -101,7 +101,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 8. Add the pay write endpoints
 - [x] 9. Add marking pay complete
 - [x] 10. Count pay as a third part of earnings and read amounts by form
-- [ ] 11. Add the 1099-NEC deadline and review fields
+- [x] 11. Add the 1099-NEC deadline and review fields
 - [ ] 12. File the 1099-NEC through TaxBandits
 - [ ] 13. Copy the Baker's paid entry count from the Software
 - [ ] 14. Document pay entry and the 1099-NEC

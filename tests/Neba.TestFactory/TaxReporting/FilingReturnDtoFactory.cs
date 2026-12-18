@@ -14,13 +14,15 @@ internal static class FilingReturnDtoFactory
         string? bowlerName = null,
         string? status = null,
         decimal? totalAmount = null,
+        decimal? pay = null,
         string? delivery = null,
         string? onlineAccessStatus = null,
         bool? isOutOfDate = null,
         IReadOnlyCollection<string>? outOfDateReasons = null,
         bool? needsCorrection = null,
         bool? canDiscard = null,
-        bool? canOrderMail = null)
+        bool? canOrderMail = null,
+        decimal? currentPay = null)
         => new()
         {
             Id = id ?? new TaxReturnId(ValidReturnId),
@@ -28,6 +30,7 @@ internal static class FilingReturnDtoFactory
             BowlerName = bowlerName ?? FilingCandidateDtoFactory.ValidBowlerName,
             Status = status ?? "filed",
             TotalAmount = totalAmount ?? 2_500m,
+            Pay = pay ?? 0m,
             Delivery = delivery ?? "onlineAccess",
             OnlineAccessStatus = onlineAccessStatus ?? "emailSent",
             IsOutOfDate = isOutOfDate ?? false,
@@ -35,6 +38,7 @@ internal static class FilingReturnDtoFactory
             NeedsCorrection = needsCorrection ?? false,
             CanDiscard = canDiscard ?? false,
             CanOrderMail = canOrderMail ?? true,
+            CurrentPay = currentPay,
         };
 
     public static IReadOnlyCollection<ReturnDto> Bogus(int count, int? seed = null)

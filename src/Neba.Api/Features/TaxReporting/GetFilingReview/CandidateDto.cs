@@ -9,6 +9,7 @@ internal sealed record CandidateDto
     public required string BowlerName { get; init; }
     public required decimal TournamentPrizeMoney { get; init; }
     public required decimal SeriesPayouts { get; init; }
+    public decimal Pay { get; init; }
     public required decimal TotalAmount { get; init; }
     public required string TinStatus { get; init; }
     public required string MailingCheck { get; init; }

@@ -65,6 +65,7 @@ internal sealed class GetFilingReviewQueryHandler(
             BowlerName = row.BowlerName.ToListName(),
             TournamentPrizeMoney = candidate.Earnings.TournamentPrizeMoney,
             SeriesPayouts = candidate.Earnings.SeriesPayouts,
+            Pay = candidate.Earnings.Pay,
             TotalAmount = candidate.Earnings.Total,
             // A changed pair is no longer what was verified.
             TinStatus = candidate.TinPairChanged ? Domain.TinStatus.Unverified.Name : candidate.TinStatus.Name,
@@ -97,6 +98,7 @@ internal sealed class GetFilingReviewQueryHandler(
             BowlerName = row.BowlerName.ToListName(),
             Status = latest.Status.Name,
             TotalAmount = latest.Amounts.Total,
+            Pay = latest.Amounts.Pay,
             Delivery = latest.DeliveryMethod.Name,
             OnlineAccessStatus = latest.OnlineAccessStatus?.Name,
             ConsentStatus = latest.ConsentStatus?.Name,
@@ -107,6 +109,7 @@ internal sealed class GetFilingReviewQueryHandler(
             CurrentTotalAmount = amountDiffers ? earnings.Total : null,
             CurrentTournamentPrizeMoney = amountDiffers ? earnings.TournamentPrizeMoney : null,
             CurrentSeriesPayouts = amountDiffers ? earnings.SeriesPayouts : null,
+            CurrentPay = amountDiffers ? earnings.Pay : null,
             MailRequestedAtUtc = latest.MailRequestedAtUtc,
             NeedsCorrection = latest.NeedsCorrection,
             CanDiscard = latest.CanDiscard,

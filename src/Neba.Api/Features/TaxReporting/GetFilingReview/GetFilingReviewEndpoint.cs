@@ -37,7 +37,8 @@ internal sealed class GetFilingReviewEndpoint(IQueryHandler<GetFilingReviewQuery
 
     public override async Task HandleAsync(GetFilingReviewRequest req, CancellationToken ct)
     {
-        var dto = await queryHandler.HandleAsync(new GetFilingReviewQuery(TaxForm.FromName(req.Form), req.Year), ct);
+        var form = TaxForm.FromName(req.Form);
+        var dto = await queryHandler.HandleAsync(new GetFilingReviewQuery(form, req.Year), ct);
 
         // Stryker disable once Statement
         await Send.OkAsync(new FilingReviewResponse
@@ -45,7 +46,7 @@ internal sealed class GetFilingReviewEndpoint(IQueryHandler<GetFilingReviewQuery
             TaxYear = req.Year,
             Form = req.Form,
             SendBy = TaxFilingCalendar.SendBy(req.Year),
-            IrsDeadline = TaxFilingCalendar.IrsDeadline(req.Year),
+            IrsDeadline = TaxFilingCalendar.IrsDeadline(form, req.Year),
             AutomaticMailOn = TaxFilingCalendar.AutomaticMailOn(req.Year),
             IsReady = dto.IsReady,
             IsPrepareOpen = dto.IsPrepareOpen,
@@ -65,6 +66,7 @@ internal sealed class GetFilingReviewEndpoint(IQueryHandler<GetFilingReviewQuery
                 BowlerName = row.BowlerName,
                 Status = row.Status,
                 TotalAmount = row.TotalAmount,
+                Pay = row.Pay,
                 Delivery = row.Delivery,
                 OnlineAccessStatus = row.OnlineAccessStatus,
                 ConsentStatus = row.ConsentStatus,
@@ -75,6 +77,7 @@ internal sealed class GetFilingReviewEndpoint(IQueryHandler<GetFilingReviewQuery
                 CurrentTotalAmount = row.CurrentTotalAmount,
                 CurrentTournamentPrizeMoney = row.CurrentTournamentPrizeMoney,
                 CurrentSeriesPayouts = row.CurrentSeriesPayouts,
+                CurrentPay = row.CurrentPay,
                 MailRequestedAtUtc = row.MailRequestedAtUtc,
                 NeedsCorrection = row.NeedsCorrection,
                 CanDiscard = row.CanDiscard,
@@ -101,6 +104,7 @@ internal sealed class GetFilingReviewEndpoint(IQueryHandler<GetFilingReviewQuery
             BowlerName = row.BowlerName,
             TournamentPrizeMoney = row.TournamentPrizeMoney,
             SeriesPayouts = row.SeriesPayouts,
+            Pay = row.Pay,
             TotalAmount = row.TotalAmount,
             TinStatus = row.TinStatus,
             MailingCheck = row.MailingCheck,

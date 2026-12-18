@@ -17,7 +17,7 @@ public sealed class GetFilingReviewQueryHandlerTests(AppDbContextFixture fixture
 
     public async ValueTask DisposeAsync() => await fixture.ResetAsync();
 
-    private async Task<FilingReviewDto> ReadAsync(CancellationToken ct)
+    private async Task<FilingReviewDto> ReadAsync(CancellationToken ct, TaxForm? form = null)
     {
         await using AppDbContext db = fixture.CreateDbContext();
         var filer = TaxFilingSeed.Filer().Object;
@@ -25,7 +25,7 @@ public sealed class GetFilingReviewQueryHandlerTests(AppDbContextFixture fixture
             db, TaxFilingSeed.Reader(db, filer), TaxFilingSeed.Readiness(db), filer,
             TaxFilingSeed.Clock());
 
-        return await handler.HandleAsync(new GetFilingReviewQuery(TaxForm.Misc1099, TaxFilingSeed.Year), ct);
+        return await handler.HandleAsync(new GetFilingReviewQuery(form ?? TaxForm.Misc1099, TaxFilingSeed.Year), ct);
     }
 
     [Fact(DisplayName = "A ready year should list its candidates, highest amount first, with no filing")]
@@ -46,6 +46,25 @@ public sealed class GetFilingReviewQueryHandlerTests(AppDbContextFixture fixture
         review.Blocked.ShouldBeEmpty();
         review.Returns.ShouldBeEmpty();
         review.LatestFiling.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "The 1099-NEC review should list the pay alone, ready once pay is marked complete")]
+    public async Task HandleAsync_ShouldListPayForNec()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await TaxFilingSeed.OneBowlerAsync(fixture, ct);
+        await TaxFilingSeed.PayAsync(fixture, bowlers[0].Id, 2_100m, ct);
+
+        // Act
+        var review = await ReadAsync(ct, TaxForm.Nec1099);
+
+        // Assert
+        review.IsReady.ShouldBeTrue();
+        var candidate = review.Candidates.ShouldHaveSingleItem();
+        candidate.Pay.ShouldBe(2_100m);
+        candidate.TotalAmount.ShouldBe(2_100m);
+        candidate.TournamentPrizeMoney.ShouldBe(0m);
     }
 
     [Fact(DisplayName = "A draft should be listed as a return, not a candidate, and be discardable and current")]

@@ -44,4 +44,27 @@ public sealed class GetFilingReviewEndpointTests
         // Assert
         await Verify(endpoint.Response);
     }
+
+    [Fact(DisplayName = "A 1099-NEC review should map the pay amounts and the January deadline")]
+    public async Task HandleAsync_ShouldMapNecPayAndDeadline()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handler = Handler();
+        handler.Setup(h => h.HandleAsync(new GetFilingReviewQuery(TaxForm.Nec1099, 2026), ct))
+            .ReturnsAsync(FilingReviewDtoFactory.Create(
+                candidates: [FilingCandidateDtoFactory.Create(pay: 2_100m)],
+                returns: [FilingReturnDtoFactory.Create(pay: 2_000m, currentPay: 2_500m)]));
+        var endpoint = Factory.Create<GetFilingReviewEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(new GetFilingReviewRequest { Year = 2026, Form = "1099-nec" }, ct);
+
+        // Assert
+        endpoint.Response.IrsDeadline.ShouldBe(new DateOnly(2027, 2, 1));
+        endpoint.Response.Candidates.ShouldHaveSingleItem().Pay.ShouldBe(2_100m);
+        var sent = endpoint.Response.Returns.ShouldHaveSingleItem();
+        sent.Pay.ShouldBe(2_000m);
+        sent.CurrentPay.ShouldBe(2_500m);
+    }
 }

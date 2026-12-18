@@ -10,6 +10,7 @@ internal sealed record ReturnDto
     public required string BowlerName { get; init; }
     public required string Status { get; init; }
     public required decimal TotalAmount { get; init; }
+    public decimal Pay { get; init; }
     public required string Delivery { get; init; }
     public string? OnlineAccessStatus { get; init; }
     public string? ConsentStatus { get; init; }
@@ -20,6 +21,7 @@ internal sealed record ReturnDto
     public decimal? CurrentTotalAmount { get; init; }
     public decimal? CurrentTournamentPrizeMoney { get; init; }
     public decimal? CurrentSeriesPayouts { get; init; }
+    public decimal? CurrentPay { get; init; }
     public DateTimeOffset? MailRequestedAtUtc { get; init; }
     public required bool NeedsCorrection { get; init; }
     public required bool CanDiscard { get; init; }

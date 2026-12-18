@@ -70,6 +70,30 @@ public sealed class TaxFilingAuditLogTests
         auditEvent.CustomFields.Keys.ShouldBe(["Form", "TaxYear", "Count", "Total", "At"], ignoreOrder: true);
     }
 
+    [Theory(DisplayName = "A 1099-NEC event should record the count and no money")]
+    [InlineData(false, TestDisplayName = "A filing")]
+    [InlineData(true, TestDisplayName = "Automatic mail")]
+    public async Task Record_ShouldHoldNoNecTotal(bool automatic)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        if (automatic)
+        {
+            await CreateLog().RecordAutomaticMailAsync(TaxForm.Nec1099, 2026, 3, 9_000m, ct);
+        }
+        else
+        {
+            await CreateLog().RecordFilingAsync(TaxFilingFactory.Create(form: TaxForm.Nec1099), ct);
+        }
+
+        // Assert
+        var auditEvent = _provider.GetAllEvents().ShouldHaveSingleItem();
+        auditEvent.CustomFields["Total"].ShouldBeNull();
+        auditEvent.CustomFields.ContainsKey("Count").ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "Marking corrected should name the return and bowler by id")]
     public async Task RecordMarkedCorrectedAsync_ShouldWriteIds()
     {
