@@ -21,6 +21,8 @@ internal static class TaxReportingFeatureConfiguration
             services.AddScoped<YearlyEarningsReader>();
             services.AddScoped<FilingCandidateReader>();
             services.AddScoped<TaxYearReadinessReader>();
+            services.AddScoped<TaxPayEntryCountReader>();
+            services.AddScoped<TaxPayReader>();
             services.AddScoped<FilingLock>();
             services.AddScoped<FilingActorReader>();
             services.AddScoped<TaxFilingAlerts>();

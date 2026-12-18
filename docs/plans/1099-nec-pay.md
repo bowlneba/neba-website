@@ -95,7 +95,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 2. Add the Tax.EnterPay permission
 - [x] 3. Add the pay domain types
 - [x] 4. Add the pay tables and the temporary Baker entry count column
-- [ ] 5. Read pay and entry counts
+- [x] 5. Read pay and entry counts
 - [ ] 6. Add the pay contracts and Refit methods
 - [ ] 7. Add the pay read endpoints
 - [ ] 8. Add the pay write endpoints
@@ -1091,7 +1091,7 @@ internal static class TaxPayRequestRules
 }
 ```
 
-Added in commit 10, not 3: it needs `TaxPayReader` (commit 5) and `TaxForm.Nec1099` (commit 10). Commits 8 and 9 build the handlers without it, and their tests for the alert come in commit 10.
+Added in commit 8, not 3: it needs `TaxPayReader` and `TaxForm.Nec1099` (both commit 5).
 
 ```csharp
 // PayAlerts.cs: shared by Set and Remove
@@ -9667,7 +9667,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
    - Proves: "Version read-back" and the client original value on `xmin`, in the migration test and the integration test in commit 7 (see "Before specific commits").
 
 5. **Read pay and entry counts**
-   - Files: `TaxPayEntryCountReader`, `TaxPayReader`, and their integration tests.
+   - Files: `TaxPayEntryCountReader`, `TaxPayReader`, their DI registration and integration tests, the pay table configuration tests, and `TaxForm.Nec1099` with the `TaxFormValues.Nec1099` constant (not yet in `All`; the reader filters on it). The `xmin` proof passed here for update and delete; the audit interceptor part is still to prove in commit 8.
    - Sections: "Readers", "Writing with a client version (xmin)", "Reader and EF, integration".
    - Why: the endpoints and the NEC sources both read through these.
 
@@ -9682,7 +9682,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
    - Why: read before write; both use `Tax.ViewReadiness`.
 
 8. **Add the pay write endpoints**
-   - Files: `SetTaxPayAmount` and `RemoveTaxPayAmount` use cases, audit of amount changes (`TaxPayAmountChange`), tests including the optimistic-concurrency proof.
+   - Files: `PayAlerts`, `SetTaxPayAmount` and `RemoveTaxPayAmount` use cases, audit of amount changes (`TaxPayAmountChange`), tests including the optimistic-concurrency proof.
    - Sections: "Use cases" (SetTaxPayAmount, RemoveTaxPayAmount), "Handlers, integration", "Endpoints, unit", "Four full bodies".
    - Why: the version check is the one risky part; its proof test comes in this commit.
 
@@ -9692,7 +9692,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
    - Why: needs the amount and entry-count readers from earlier commits.
 
 10. **Count pay as a third part of earnings and read amounts by form**
-    - Files: `ITaxFormAmountSource.Form`, `PrizeAmountSource`, `PayAmountSource` (`YearlyEarningsTotal.Pay` exists from commit 4), `TaxFormAmounts`, `FormReadinessReader`, `FilingCandidateReader` and the other readers that take the new signatures, `TaxForm.Nec1099`, the `TaxFormValues.Nec1099` constant (not yet in `All`), `PayAlerts` and the calls to it in `SetTaxPayAmount` and `RemoveTaxPayAmount` (it needs `TaxForm.Nec1099`), and the edits to existing tests for the new signatures.
+    - Files: `ITaxFormAmountSource.Form`, `PrizeAmountSource`, `PayAmountSource` (`YearlyEarningsTotal.Pay` exists from commit 4), `TaxFormAmounts`, `FormReadinessReader`, `FilingCandidateReader` and the other readers that take the new signatures, and the edits to existing tests for the new signatures.
     - Sections: "Filing the 1099-NEC through #299" (Form values except `All`, Amount sources, PayAmountSource, FormReadinessReader), "Filing (existing TaxReporting tests, edits and additions)".
     - Why: MISC behavior must stay unchanged; the existing MISC tests are the proof.
 
@@ -9701,7 +9701,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
     - Sections: "Deadline", "Review DTOs, contracts and audit".
 
 12. **File the 1099-NEC through TaxBandits**
-    - Files: `TaxBanditsReturnFiler.cs`, `TaxBanditsFilingWire.cs`, widen `TaxFormValues.All` to include `Nec1099` (and `ContractValuesTests`), the handler tests that prove NEC prepare is refused until pay is complete and that MISC and NEC prepare run together.
+    - Files: `TaxBanditsReturnFiler.cs`, `TaxBanditsFilingWire.cs`, widen `TaxFormValues.All` to include `Nec1099` (in `ContractValuesTests`, the form test lists both values until then; put `All` back), the handler tests that prove NEC prepare is refused until pay is complete and that MISC and NEC prepare run together.
     - Sections: "TaxBandits", the Prepare handler lines of "Filing".
     - Why: last, because it opens the route to NEC. Every NEC field name is a guess; the sandbox proof list in "Not verified" runs before go-live, not before this commit.
 

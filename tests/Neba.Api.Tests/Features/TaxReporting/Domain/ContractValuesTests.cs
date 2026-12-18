@@ -238,7 +238,8 @@ public sealed class ContractValuesTests
     public void TaxFormValues_ShouldMatchTaxFormNames()
     {
         // Arrange
-        var values = TaxFormValues.All;
+        // Not TaxFormValues.All, which leaves out the NEC until it can be filed.
+        string[] values = [TaxFormValues.Misc1099, TaxFormValues.Nec1099];
 
         // Act
         var names = TaxForm.List.Select(item => item.Name);
