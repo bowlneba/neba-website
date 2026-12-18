@@ -105,7 +105,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 12. File the 1099-NEC through TaxBandits
 - [x] 13. Copy the Baker's paid entry count from the Software
 - [x] 14. Document pay entry and the 1099-NEC
-- [ ] 15. Test the pay calls on the Refit client
+- [x] 15. Test the pay calls on the Refit client
 - [ ] 16. Teach the e2e mock about pay and the NEC form
 - [ ] 17. Extract the bowler picker from TIN matching
 - [ ] 18. Add the Pay page with the entry count
