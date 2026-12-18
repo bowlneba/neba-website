@@ -59,6 +59,7 @@ internal static class SecurityRoleSeeder
             Permissions.ViewTaxReadiness,
             Permissions.VerifyTin,
             Permissions.FileTaxReturns,
+            Permissions.EnterTaxPay,
 
             Permissions.ViewMemberships
         ],
@@ -96,6 +97,7 @@ internal static class SecurityRoleSeeder
             Permissions.ViewTaxReadiness,
             Permissions.VerifyTin,
             Permissions.FileTaxReturns,
+            Permissions.EnterTaxPay,
 
             Permissions.ViewMemberships,
 

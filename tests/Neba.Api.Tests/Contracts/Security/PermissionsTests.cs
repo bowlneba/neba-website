@@ -220,6 +220,7 @@ public sealed class PermissionsTests
     [InlineData("Tax.ViewReadiness", "View Tax Readiness", TestDisplayName = "View tax readiness")]
     [InlineData("Tax.VerifyTin", "Verify TINs", TestDisplayName = "Verify TINs")]
     [InlineData("Tax.File", "File Tax Returns", TestDisplayName = "File tax returns")]
+    [InlineData("Tax.EnterPay", "Enter Tax Pay", TestDisplayName = "Enter tax pay")]
     public void FromValue_ShouldReturnTaxPermissions(string value, string name)
     {
         // Arrange

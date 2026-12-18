@@ -92,7 +92,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 ### Progress
 
 - [x] 1. Add the 1099-NEC pay plan and mockups
-- [ ] 2. Add the Tax.EnterPay permission
+- [x] 2. Add the Tax.EnterPay permission
 - [ ] 3. Add the pay domain types
 - [ ] 4. Add the pay tables and the temporary Baker entry count column
 - [ ] 5. Read pay and entry counts
