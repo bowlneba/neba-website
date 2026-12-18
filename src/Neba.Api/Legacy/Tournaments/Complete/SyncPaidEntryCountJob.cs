@@ -64,8 +64,8 @@ internal sealed class SyncPaidEntryCountJob(
     // One row per paid check-in on the Baker's squads (a bowler checked in to two squads is two), not distinct pairs.
     // Zero is a real, final count. The join shape copies NewTournament.SyncSquadsAsync.
 #pragma warning disable DAP005
-    private async Task<int> CountPaidCheckInsAsync(int legacyTournamentId, CancellationToken ct)
-        => await legacyConnection.QuerySingleAsync<int>(
+    private Task<int> CountPaidCheckInsAsync(int legacyTournamentId, CancellationToken ct)
+        => legacyConnection.QuerySingleAsync<int>(
             new CommandDefinition(
                 """
                 SELECT COUNT(*)

@@ -156,23 +156,23 @@ public sealed class AddTaxPayMigrationTests(AppDbContextFixture fixture)
         exception.InnerException.ShouldBeOfType<PostgresException>().ConstraintName.ShouldBe("ix_tax_pay_amounts_tax_year_bowler_id");
     }
 
-    private static async Task<int> CountTablesAsync(AppDbContext context, CancellationToken ct)
-        => await context.Database.SqlQueryRaw<int>(
+    private static Task<int> CountTablesAsync(AppDbContext context, CancellationToken ct)
+        => context.Database.SqlQueryRaw<int>(
             """
             SELECT count(*)::int AS "Value" FROM information_schema.tables
             WHERE table_schema = 'financial' AND table_name LIKE 'tax_pay%'
             """).SingleAsync(ct);
 
-    private static async Task<List<string>> ColumnsAsync(
+    private static Task<List<string>> ColumnsAsync(
         AppDbContext context, string table, CancellationToken ct, string schema = "financial")
-        => await context.Database.SqlQueryRaw<string>(
+        => context.Database.SqlQueryRaw<string>(
             """
             SELECT column_name AS "Value" FROM information_schema.columns
             WHERE table_schema = {0} AND table_name = {1} AND column_name <> 'xmin' ORDER BY ordinal_position
             """, schema, table).ToListAsync(ct);
 
-    private static async Task<string> ReturnAmountsCheckAsync(AppDbContext context, CancellationToken ct)
-        => await context.Database.SqlQueryRaw<string>(
+    private static Task<string> ReturnAmountsCheckAsync(AppDbContext context, CancellationToken ct)
+        => context.Database.SqlQueryRaw<string>(
             """
             SELECT pg_get_constraintdef(oid) AS "Value" FROM pg_constraint WHERE conname = 'ck_tax_returns_amounts'
             """).SingleAsync(ct);
