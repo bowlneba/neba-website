@@ -1,10 +1,12 @@
 .tp-cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1rem; align-items: start; }
-.tp-main, .tp-side { display: grid; gap: 1rem; min-width: 0; }
+/* Without the column rule a wide table sizes the column to itself and slides under the side panel. */
+.tp-main, .tp-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .tp-side { position: sticky; top: 0.75rem; }
 .tp-note-good { border-color: #a9d8b8; border-left-color: #15803d; background: #f1faf4; color: #1f2937; }
 .tp-note { margin: 0.875rem 1.125rem 0; }
 
-@media (max-width: 1100px) {
+/* Narrower than this, the payee table does not fit beside the 380px panel. */
+@media (max-width: 1279px) {
     .tp-cols { grid-template-columns: minmax(0, 1fr); }
     .tp-side { position: static; }
 }
