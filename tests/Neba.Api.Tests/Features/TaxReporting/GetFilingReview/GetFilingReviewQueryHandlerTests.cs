@@ -22,7 +22,7 @@ public sealed class GetFilingReviewQueryHandlerTests(AppDbContextFixture fixture
         await using AppDbContext db = fixture.CreateDbContext();
         var filer = TaxFilingSeed.Filer().Object;
         var handler = new GetFilingReviewQueryHandler(
-            db, TaxFilingSeed.Reader(db, filer), new TaxYearReadinessReader(db, TaxFilingSeed.Sources(db)), filer,
+            db, TaxFilingSeed.Reader(db, filer), TaxFilingSeed.Readiness(db), filer,
             TaxFilingSeed.Clock());
 
         return await handler.HandleAsync(new GetFilingReviewQuery(TaxForm.Misc1099, TaxFilingSeed.Year), ct);

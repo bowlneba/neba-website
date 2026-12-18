@@ -42,7 +42,7 @@ public sealed class FileTaxReturnsJobHandlerTests(AppDbContextFixture fixture)
         var sender = filer ?? _filer.Object;
 
         return new(db, TaxFilingSeed.Lock(), TaxFilingSeed.Reader(db, sender),
-            new TaxYearReadinessReader(db, TaxFilingSeed.Sources(db)), sender,
+            TaxFilingSeed.Readiness(db), sender,
             new TaxFilingAlerts(db, TinTestLocks.Granting().Object, _notifier.Object, clock,
                 NullLogger<TaxFilingAlerts>.Instance),
             _scheduler, clock);
@@ -170,6 +170,33 @@ public sealed class FileTaxReturnsJobHandlerTests(AppDbContextFixture fixture)
         // Assert
         server.RequestsTo("/transmit").Count.ShouldBe(1);
         (await ReadAsync(ct)).Row.Status.ShouldBe(TaxReturnStatus.Filing);
+    }
+
+    [Fact(DisplayName = "The File job should send nothing for a 1099-NEC when pay was reopened after Prepare")]
+    public async Task ExecuteAsync_ShouldSendNothing_WhenPayReopened()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await TaxFilingSeed.OneBowlerAsync(fixture, ct);
+        await TaxFilingSeed.PayAsync(fixture, bowlers[0].Id, 2_500m, ct);
+        var ids = await TaxFilingSeed.DraftsAsync(fixture, bowlers, ct, TaxForm.Nec1099);
+        var file = TaxFilingFactory.Create(kind: TaxFilingKind.File, form: TaxForm.Nec1099);
+        await using (var queue = fixture.CreateDbContext())
+        {
+            var draft = await queue.FindTaxReturnAsync(ids[0], ct);
+            queue.TaxFilings.Add(file);
+            draft!.StampForFiling(file);
+            await queue.SaveChangesAsync(ct);
+            await queue.TaxPayYears.ExecuteDeleteAsync(ct);
+        }
+
+        // Act
+        await RunAsync(file.Id, ct);
+
+        // Assert (TransmitAsync has no setup, so a call throws)
+        var (row, filing) = await ReadAsync(ct);
+        row.Status.ShouldBe(TaxReturnStatus.Prepared);
+        filing.FailureCode.ShouldBe(TaxFilingFailure.OutOfDate);
     }
 
     [Fact(DisplayName = "The File job should send nothing when a draft is out of date")]

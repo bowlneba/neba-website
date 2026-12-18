@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.TaxReporting;
+using Neba.Api.Features.TaxReporting.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
@@ -21,6 +22,7 @@ public sealed class TinCheckCandidatesTests(AppDbContextFixture fixture)
     private static ITaxFormAmountSource Source(params IEnumerable<TaxFormAmount> amounts)
     {
         var source = new Mock<ITaxFormAmountSource>(MockBehavior.Strict);
+        source.SetupGet(s => s.Form).Returns(TaxForm.Misc1099);
         source.Setup(s => s.ListReportableAsync(2026, It.IsAny<CancellationToken>())).ReturnsAsync([.. amounts]);
 
         return source.Object;
@@ -67,7 +69,7 @@ public sealed class TinCheckCandidatesTests(AppDbContextFixture fixture)
         ITaxFormAmountSource[] sources = [Source(Amount(id, 2_000m)), Source(Amount(id, 600m))];
 
         // Act
-        var amounts = await sources.ReadReportableAsync(2026, TestContext.Current.CancellationToken);
+        var amounts = await sources.ReadReportableAsync(TaxForm.Misc1099, 2026, TestContext.Current.CancellationToken);
 
         // Assert
         amounts.ShouldHaveSingleItem().Value.Amount.ShouldBe(2_600m);

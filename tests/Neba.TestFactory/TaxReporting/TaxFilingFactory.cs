@@ -34,9 +34,10 @@ internal static class TaxFilingFactory
         return filing;
     }
 
-    public static TaxFiling CreateCompleted(TaxFilingKind? kind = null, int? returnCount = null, int? taxYear = null)
+    public static TaxFiling CreateCompleted(
+        TaxFilingKind? kind = null, int? returnCount = null, int? taxYear = null, TaxForm? form = null)
     {
-        var filing = Create(kind: kind, taxYear: taxYear, returnCount: returnCount);
+        var filing = Create(kind: kind, form: form, taxYear: taxYear, returnCount: returnCount);
         filing.Start(ValidAt);
         filing.Complete(ValidAt);
 

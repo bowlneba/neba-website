@@ -33,12 +33,19 @@ public sealed class CheckFiledEarningsJobHandlerTests(AppDbContextFixture fixtur
     public async ValueTask DisposeAsync() => await fixture.ResetAsync();
 
     // A sent return whose amounts match the bowler's $2,500 in earnings.
-    private async Task FiledAsync(CancellationToken ct)
+    private async Task FiledAsync(CancellationToken ct, TaxForm? form = null)
     {
-        var ids = await TaxFilingSeed.DraftsAsync(fixture, await TaxFilingSeed.OneBowlerAsync(fixture, ct), ct);
+        var bowlers = await TaxFilingSeed.OneBowlerAsync(fixture, ct);
+
+        if (form == TaxForm.Nec1099)
+        {
+            await TaxFilingSeed.PayAsync(fixture, bowlers[0].Id, 2_500m, ct);
+        }
+
+        var ids = await TaxFilingSeed.DraftsAsync(fixture, bowlers, ct, form);
         await using var db = fixture.CreateDbContext();
         var row = (await db.FindTaxReturnAsync(ids[0], ct))!;
-        var file = TaxFilingFactory.CreateCompleted(TaxFilingKind.File);
+        var file = TaxFilingFactory.CreateCompleted(TaxFilingKind.File, form: form);
         file.MarkAlerted(TaxFilingSeed.Now);
         db.TaxFilings.Add(file);
         row.StampForFiling(file);
@@ -101,5 +108,32 @@ public sealed class CheckFiledEarningsJobHandlerTests(AppDbContextFixture fixtur
         // Assert
         saved.EarningsChangedAtUtc.ShouldBeNull();
         saved.EarningsChangedAlertedAtUtc.ShouldBeNull();
+    }
+
+    [Theory(DisplayName = "A change in pay should flag a sent 1099-NEC and leave a 1099-MISC alone")]
+    [InlineData(true, true, TestDisplayName = "1099-NEC")]
+    [InlineData(false, false, TestDisplayName = "1099-MISC")]
+    public async Task ExecuteAsync_ShouldFlagOnlyNec_WhenPayChanges(bool nec, bool flagged)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await FiledAsync(ct, nec ? TaxForm.Nec1099 : TaxForm.Misc1099);
+        await using (var db = fixture.CreateDbContext())
+        {
+            if (!nec)
+            {
+                var bowlerId = (await db.TaxReturns.AsNoTracking().SingleAsync(ct)).BowlerId;
+                await TaxFilingSeed.PayAsync(fixture, bowlerId, 2_500m, ct);
+            }
+
+            await db.Database.ExecuteSqlRawAsync("UPDATE financial.tax_pay_amounts SET amount = 3000", ct);
+        }
+
+        // Act
+        var saved = await RunAsync(ct);
+
+        // Assert
+        (saved.EarningsChangedAtUtc is not null).ShouldBe(flagged);
+        _alerts.Count.ShouldBe(flagged ? 1 : 0);
     }
 }

@@ -13,7 +13,16 @@ internal sealed class TinCheckCandidates(IEnumerable<ITaxFormAmountSource> sourc
 {
     public async Task<IReadOnlyList<BowlerId>> ListAsync(int year, CancellationToken ct)
     {
-        var amounts = await sources.ReadReportableAsync(year, ct);
+        // Each form on its own, then the union by bowler: only the ids and the SSN mark are used.
+        Dictionary<BowlerId, TaxFormAmount> amounts = [];
+        foreach (var form in TaxForm.List)
+        {
+            foreach (var (bowlerId, amount) in await sources.ReadReportableAsync(form, year, ct))
+            {
+                amounts.TryAdd(bowlerId, amount);
+            }
+        }
+
         var ids = amounts.Values.Where(amount => amount.HasSsnOnFile).Select(amount => amount.BowlerId).ToList();
         var profiles = await db.BowlerTaxProfiles.AsNoTracking()
             .Where(profile => ids.Contains(profile.BowlerId))

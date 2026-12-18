@@ -137,7 +137,7 @@ public sealed class FilingCandidateReaderTests(AppDbContextFixture fixture)
             [(1, bowlers[0].Id, 300m)],
             ct);
         await using var db = fixture.CreateDbContext();
-        var source = TaxFilingSeed.Sources(db).ShouldHaveSingleItem();
+        var source = TaxFilingSeed.Sources(db).Single(candidate => candidate.Form == TaxForm.Misc1099);
 
         // Act
         var totals = await source.ReadTotalsAsync(TaxFilingSeed.Year, [bowlers[0].Id, BowlerId.New()], ct);

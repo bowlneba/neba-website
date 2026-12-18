@@ -17,23 +17,23 @@ internal sealed class FilingCandidateReader(
     /// <summary>Reportable bowlers, left-out bowlers at or over the threshold, and anyone with a return.</summary>
     public async Task<IReadOnlyList<FilingCandidateRow>> ReadAsync(TaxForm form, int taxYear, CancellationToken ct)
     {
-        var (reportable, leftOut) = await sources.ReadAtOrOverAsync(taxYear, ct);
+        var (reportable, leftOut) = await sources.ReadAtOrOverAsync(form, taxYear, ct);
         var returns = await ReadReturnsAsync(form, taxYear, ct);
 
         BowlerId[] ids = [.. reportable.Keys.Union(leftOut.Keys).Union(returns.Select(taxReturn => taxReturn.BowlerId))];
 
-        return await BuildAsync(taxYear, ids, reportable, leftOut, returns, ct);
+        return await BuildAsync(form, taxYear, ids, reportable, leftOut, returns, ct);
     }
 
     /// <summary>The same facts for these bowlers only. An unknown id has no row.</summary>
     public async Task<IReadOnlyList<FilingCandidateRow>> ReadAsync(
         TaxForm form, int taxYear, IReadOnlyCollection<BowlerId> bowlerIds, CancellationToken ct)
     {
-        var (reportable, leftOut) = await sources.ReadAtOrOverAsync(taxYear, ct);
+        var (reportable, leftOut) = await sources.ReadAtOrOverAsync(form, taxYear, ct);
         // Every return for the year: another bowler's live return decides SharesSsn.
         var returns = await ReadReturnsAsync(form, taxYear, ct);
 
-        return await BuildAsync(taxYear, [.. bowlerIds.Distinct()], reportable, leftOut, returns, ct);
+        return await BuildAsync(form, taxYear, [.. bowlerIds.Distinct()], reportable, leftOut, returns, ct);
     }
 
     // Oldest first, so the last row for a bowler is the latest.
@@ -45,6 +45,7 @@ internal sealed class FilingCandidateReader(
             .ToListAsync(ct);
 
     private async Task<IReadOnlyList<FilingCandidateRow>> BuildAsync(
+        TaxForm form,
         int taxYear,
         BowlerId[] ids,
         IReadOnlyDictionary<BowlerId, TaxFormAmount> reportable,
@@ -81,7 +82,7 @@ internal sealed class FilingCandidateReader(
         var fingerprints = await profiles.ReadFingerprintsAsync(ids, ct);
 
         var others = ids.Where(id => !reportable.ContainsKey(id) && !leftOut.ContainsKey(id)).ToArray();
-        var otherTotals = await sources.ReadTotalsAsync(taxYear, others, ct);
+        var otherTotals = await sources.ReadTotalsAsync(form, taxYear, others, ct);
 
         var latest = returns.GroupBy(taxReturn => taxReturn.BowlerId)
             .ToDictionary(group => group.Key, group => group.Last());
