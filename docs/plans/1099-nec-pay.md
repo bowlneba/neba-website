@@ -103,7 +103,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 10. Count pay as a third part of earnings and read amounts by form
 - [x] 11. Add the 1099-NEC deadline and review fields
 - [x] 12. File the 1099-NEC through TaxBandits
-- [ ] 13. Copy the Baker's paid entry count from the Software
+- [x] 13. Copy the Baker's paid entry count from the Software
 - [ ] 14. Document pay entry and the 1099-NEC
 - [ ] 15. Test the pay calls on the Refit client
 - [ ] 16. Teach the e2e mock about pay and the NEC form
