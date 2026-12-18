@@ -65,9 +65,9 @@ internal static class TaxPaySeed
             startDate: startDate ?? endDate,
             endDate: endDate,
             seasonId: season.Id,
-            status: finalStatus,
             squads: [.. squadList.Select((_, index) => SquadFactory.Create(
                 bowlingDateTime: new DateTimeOffset(endDate, new TimeOnly(14 + index, 0), TimeSpan.Zero)))],
+            status: finalStatus,
             resultsRecordedAt: finished && resultsRecorded ? TournamentFactory.ValidPaidEntryCountCopiedAt : null,
             paidEntryCount: paidEntryCount);
 

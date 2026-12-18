@@ -33,30 +33,14 @@ internal sealed class SetTaxPayAmountCommandHandler(
         var existing = await db.TaxPayAmounts
             .SingleOrDefaultAsync(row => row.TaxYear == command.Year && row.BowlerId == command.BowlerId, cancellationToken);
 
-        if (existing is null && command.ExpectedVersion is not null) { return TaxPayErrors.AmountConcurrentChange; }
-        if (existing is not null && command.ExpectedVersion is null) { return TaxPayErrors.AmountAlreadyExists; }
-        if (existing is not null && existing.Version != command.ExpectedVersion) { return TaxPayErrors.AmountConcurrentChange; }
+        if (VersionRefusal(existing, command.ExpectedVersion) is { } refusal) { return refusal; }
 
         var total = TaxPayCountRules.Total(await counts.ReadAsync(command.Year, cancellationToken));
         var now = clock.GetUtcNow();
-        TaxPayAmount row; decimal? old; bool valueChanged;
 
-        if (existing is null)
-        {
-            var created = TaxPayAmount.Create(
-                command.BowlerId, command.Year, command.Amount, actor, total, now, isDeceased.Value);
-            if (created.IsError) { return created.Errors; }
-            row = created.Value; old = null; valueChanged = true;
-            db.TaxPayAmounts.Add(row);
-        }
-        else
-        {
-            db.Entry(existing).Property(r => r.Version).OriginalValue = command.ExpectedVersion!.Value;
-            old = existing.Amount;
-            var changed = existing.ChangeAmount(command.Amount, actor, total, now);
-            if (changed.IsError) { return changed.Errors; }
-            row = existing; valueChanged = changed.Value;
-        }
+        var applied = Apply(existing, command, actor, total, now, isDeceased.Value);
+        if (applied.IsError) { return applied.Errors; }
+        var (row, old, valueChanged) = applied.Value;
 
         db.TaxPayAmountChanges.Add(row.RecordChange(old));
 
@@ -70,6 +54,41 @@ internal sealed class SetTaxPayAmountCommandHandler(
         logger.LogTaxPayAmountSet(command.BowlerId, command.Year, valueChanged, reopened);
 
         return new SavedTaxPayAmountDto(row.Amount, row.EntryCountWhenSet, row.EnteredByName, row.EnteredAtUtc, row.Version, reopened);
+    }
+
+    private static Error? VersionRefusal(TaxPayAmount? existing, uint? expectedVersion)
+    {
+        if (existing is null)
+        {
+            return expectedVersion is null ? null : TaxPayErrors.AmountConcurrentChange;
+        }
+
+        if (expectedVersion is null) { return TaxPayErrors.AmountAlreadyExists; }
+
+        return existing.Version == expectedVersion ? null : TaxPayErrors.AmountConcurrentChange;
+    }
+
+    // Adds or changes the row. Old is null for an add, which always counts as a changed value.
+    private ErrorOr<(TaxPayAmount Row, decimal? Old, bool ValueChanged)> Apply(
+        TaxPayAmount? existing, SetTaxPayAmountCommand command, FilingActor actor, int total, DateTimeOffset now,
+        bool isDeceased)
+    {
+        if (existing is null)
+        {
+            var created = TaxPayAmount.Create(
+                command.BowlerId, command.Year, command.Amount, actor, total, now, isDeceased);
+            if (created.IsError) { return created.Errors; }
+            db.TaxPayAmounts.Add(created.Value);
+
+            return (created.Value, null, true);
+        }
+
+        db.Entry(existing).Property(r => r.Version).OriginalValue = command.ExpectedVersion!.Value;
+        var old = existing.Amount;
+        var changed = existing.ChangeAmount(command.Amount, actor, total, now);
+        if (changed.IsError) { return changed.Errors; }
+
+        return (existing, old, changed.Value);
     }
 }
 

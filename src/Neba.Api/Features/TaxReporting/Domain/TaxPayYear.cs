@@ -31,17 +31,14 @@ internal sealed class TaxPayYear
             return TaxPayErrors.YearInvalid;
         }
 
-        if (hasWarnings && !acknowledged)
-        {
-            return TaxPayErrors.YearWarningsNotAcknowledged;
-        }
-
-        return new TaxPayYear
-        {
-            TaxYear = taxYear,
-            CompletedBy = actor.Id,
-            CompletedByName = actor.Name,
-            CompletedAtUtc = now,
-        };
+        return hasWarnings && !acknowledged
+            ? TaxPayErrors.YearWarningsNotAcknowledged
+            : new TaxPayYear
+            {
+                TaxYear = taxYear,
+                CompletedBy = actor.Id,
+                CompletedByName = actor.Name,
+                CompletedAtUtc = now,
+            };
     }
 }

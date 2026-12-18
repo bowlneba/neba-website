@@ -1,3 +1,5 @@
+using ErrorOr;
+
 using System.Globalization;
 
 using Neba.Api.Features.Bowlers.Domain;
@@ -49,10 +51,10 @@ public sealed class TaxPayAmountTests
         // Arrange
 
         // Act
-        var act = () => TaxPayAmount.Create(BowlerId.New(), TaxPayAmountFactory.ValidTaxYear, TaxPayAmountFactory.ValidAmount, FilingActorFactory.CreateWithoutTwoFactor(), -1, TaxPayAmountFactory.ValidEnteredAtUtc, isDeceased: false);
+        static ErrorOr<TaxPayAmount> Act() => TaxPayAmount.Create(BowlerId.New(), TaxPayAmountFactory.ValidTaxYear, TaxPayAmountFactory.ValidAmount, FilingActorFactory.CreateWithoutTwoFactor(), -1, TaxPayAmountFactory.ValidEnteredAtUtc, isDeceased: false);
 
         // Assert
-        Should.Throw<ArgumentOutOfRangeException>(() => act());
+        Should.Throw<ArgumentOutOfRangeException>(() => Act());
     }
 
     [Theory(DisplayName = "Create should return an error when the tax year is out of range")]

@@ -225,6 +225,14 @@ function sendJsonControl(res: ServerResponse, data: object): true {
 
 const PAY_ROUTE = /^\/tax-years\/(\d{4})\/pay(?:\/(entry-count|completion)|\/amounts\/([^/]+))?$/;
 
+// Why a save cannot go ahead against the version the caller read, or null. No current version means no amount yet.
+function versionRefusal(current: number | undefined, expected: number | null): string | null {
+  const changed = 'The amount changed or was removed. Reload and try again.';
+  if (current === undefined) return expected === null ? null : changed;
+  if (expected === null) return 'This bowler already has an amount for the year. Reload and change it.';
+  return current === expected ? null : changed;
+}
+
 async function putAmount(
   req: IncomingMessage, res: ServerResponse, year: number, id: string, pathname: string,
   deps: TaxPayMockDeps): Promise<true> {
@@ -240,13 +248,8 @@ async function putAmount(
   const state = stateOf(year);
   const existing = state.amounts.find((a) => a.bowlerId === id);
 
-  if (!existing && expected !== null) return conflict(res, 'The amount changed or was removed. Reload and try again.');
-  if (existing && expected === null) {
-    return conflict(res, 'This bowler already has an amount for the year. Reload and change it.');
-  }
-  if (existing && existing.version !== expected) {
-    return conflict(res, 'The amount changed or was removed. Reload and try again.');
-  }
+  const refusal = versionRefusal(existing?.version, expected);
+  if (refusal) return conflict(res, refusal);
 
   const current = total(state);
   const valueChanged = !existing || existing.amount !== amount;

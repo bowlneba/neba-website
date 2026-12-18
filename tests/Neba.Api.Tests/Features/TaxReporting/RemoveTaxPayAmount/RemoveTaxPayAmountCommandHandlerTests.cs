@@ -54,12 +54,12 @@ public sealed class RemoveTaxPayAmountCommandHandlerTests(AppDbContextFixture fi
         return row.Version;
     }
 
-    private async Task SeedSentReturnAsync(BowlerId bowlerId, TaxForm form, CancellationToken ct)
+    private Task SeedSentReturnAsync(BowlerId bowlerId, TaxForm form, CancellationToken ct)
     {
         var prepare = TaxFilingFactory.Create(form: form);
         var file = TaxFilingFactory.Create(kind: TaxFilingKind.File, form: form);
         var row = TaxReturnFactory.CreateFiled(file, prepare, bowlerId);
-        await TaxFilingSeed.SaveAsync(fixture, [prepare, file], [row], ct);
+        return TaxFilingSeed.SaveAsync(fixture, [prepare, file], [row], ct);
     }
 
     private async Task<(IReadOnlyList<TaxPayAmount> Amounts, IReadOnlyList<TaxPayAmountChange> Changes, bool Complete)> ReadAsync(

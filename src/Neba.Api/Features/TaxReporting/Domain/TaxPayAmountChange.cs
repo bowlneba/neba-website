@@ -31,7 +31,7 @@ internal sealed class TaxPayAmountChange
 
     internal static TaxPayAmountChange Create(
         BowlerId bowlerId, int taxYear, decimal? oldAmount, decimal? newAmount, int entryCount,
-        string changedBy, string changedByName, DateTimeOffset changedAtUtc)
+        FilingActor actor, DateTimeOffset changedAtUtc)
         => new()
         {
             BowlerId = bowlerId,
@@ -39,8 +39,8 @@ internal sealed class TaxPayAmountChange
             OldAmount = oldAmount,
             NewAmount = newAmount,
             EntryCount = entryCount,
-            ChangedBy = changedBy,
-            ChangedByName = changedByName,
+            ChangedBy = actor.Id,
+            ChangedByName = actor.Name,
             ChangedAtUtc = changedAtUtc,
         };
 

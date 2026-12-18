@@ -9,23 +9,15 @@ internal static class TaxPayCountRules
     {
         ArgumentNullException.ThrowIfNull(facts);
 
-        if (facts.Status == TournamentStatus.Cancelled)
+        return facts switch
         {
-            return null;
-        }
-
-        if (facts.Status == TournamentStatus.Scheduled)
-        {
-            return TaxPayCountGap.Unfinished;
-        }
-
-        // TEMPORARY: remove when registrations move to the website.
-        if (facts.Source == TaxPayEntrySource.SoftwareCheckIns && facts.Entries is null)
-        {
-            return TaxPayCountGap.CountMissing;
-        }
-
-        return facts.ResultsRecorded ? null : TaxPayCountGap.NoResults;
+            _ when facts.Status == TournamentStatus.Cancelled => null,
+            _ when facts.Status == TournamentStatus.Scheduled => TaxPayCountGap.Unfinished,
+            // TEMPORARY: remove when registrations move to the website.
+            { Entries: null } when facts.Source == TaxPayEntrySource.SoftwareCheckIns => TaxPayCountGap.CountMissing,
+            { ResultsRecorded: false } => TaxPayCountGap.NoResults,
+            _ => null,
+        };
     }
 
     /// <summary>Entries of Completed and Truncated tournaments.</summary>

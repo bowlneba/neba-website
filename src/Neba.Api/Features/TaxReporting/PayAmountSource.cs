@@ -48,7 +48,7 @@ internal sealed class PayAmountSource(AppDbContext appDbContext, SsnOnFile ssnOn
         => [.. rows.Select(row => new TaxFormAmount(
             row.BowlerId, row.Name, new YearlyEarningsTotal(0m, 0m, row.Amount), row.HasSsnOnFile))];
 
-    private async Task<List<PayRow>> ReadRowsAsync(int year, IReadOnlyCollection<BowlerId>? bowlerIds, CancellationToken ct)
+    private Task<List<PayRow>> ReadRowsAsync(int year, IReadOnlyCollection<BowlerId>? bowlerIds, CancellationToken ct)
     {
         var pay = appDbContext.Set<TaxPayAmount>().AsNoTracking()
             .Where(amount => amount.TaxYear == year);
@@ -62,7 +62,7 @@ internal sealed class PayAmountSource(AppDbContext appDbContext, SsnOnFile ssnOn
         var ssnBowlerIds = ssnOnFile.BowlerIds;
 
         // (TaxYear, BowlerId) is unique, so one row per bowler.
-        return await pay
+        return pay
             .Join(
                 appDbContext.Bowlers.AsNoTracking(),
                 amount => amount.BowlerId,

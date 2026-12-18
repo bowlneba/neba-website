@@ -37,7 +37,7 @@ internal static class TaxPayTournamentFactsFactory
 
     // A completed Baker with no stored count.
     public static TaxPayTournamentFacts CreateBakerCountMissing()
-        => Create(type: TournamentType.Baker, entries: null, resultsRecorded: false);
+        => Create(type: TournamentType.Baker, resultsRecorded: false, entries: null);
 
     public static IReadOnlyCollection<TaxPayTournamentFacts> Bogus(int count, int? seed = null)
     {

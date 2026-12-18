@@ -30,8 +30,7 @@ internal static class TaxPayAmountChangeFactory
             isRemoval ? oldAmount ?? ValidOldAmount : oldAmount,
             isRemoval ? null : newAmount ?? ValidNewAmount,
             entryCount ?? ValidEntryCount,
-            changedBy ?? ValidChangedBy,
-            changedByName ?? ValidChangedByName,
+            new FilingActor(changedBy ?? ValidChangedBy, changedByName ?? ValidChangedByName, null),
             changedAtUtc ?? ValidChangedAtUtc);
 
     // Cycles add, change, removal.

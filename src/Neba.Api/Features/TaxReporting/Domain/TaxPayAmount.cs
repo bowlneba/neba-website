@@ -59,22 +59,19 @@ internal sealed class TaxPayAmount
             return TaxPayErrors.YearInvalid;
         }
 
-        if (!IsValid(amount))
-        {
-            return TaxPayErrors.AmountInvalid;
-        }
-
-        return new TaxPayAmount
-        {
-            Id = TaxPayAmountId.New(),
-            BowlerId = bowlerId,
-            TaxYear = taxYear,
-            Amount = amount,
-            EntryCountWhenSet = entryCount,
-            EnteredBy = actor.Id,
-            EnteredByName = actor.Name,
-            EnteredAtUtc = now,
-        };
+        return IsValid(amount)
+            ? new TaxPayAmount
+            {
+                Id = TaxPayAmountId.New(),
+                BowlerId = bowlerId,
+                TaxYear = taxYear,
+                Amount = amount,
+                EntryCountWhenSet = entryCount,
+                EnteredBy = actor.Id,
+                EnteredByName = actor.Name,
+                EnteredAtUtc = now,
+            }
+            : TaxPayErrors.AmountInvalid;
     }
 
     /// <summary>True when the value changed. Saving the same value still refreshes the count and stamps.</summary>
@@ -105,7 +102,8 @@ internal sealed class TaxPayAmount
     /// <summary>The audit row for the state now held; <paramref name="oldAmount"/> is null for an add.</summary>
     public TaxPayAmountChange RecordChange(decimal? oldAmount)
         => TaxPayAmountChange.Create(
-            BowlerId, TaxYear, oldAmount, Amount, EntryCountWhenSet, EnteredBy, EnteredByName, EnteredAtUtc);
+            BowlerId, TaxYear, oldAmount, Amount, EntryCountWhenSet, new FilingActor(EnteredBy, EnteredByName, null),
+            EnteredAtUtc);
 
     /// <summary>The audit row for removing this amount. The caller deletes the row.</summary>
     public TaxPayAmountChange Remove(FilingActor actor, int entryCount, DateTimeOffset now)
@@ -113,7 +111,7 @@ internal sealed class TaxPayAmount
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegative(entryCount);
 
-        return TaxPayAmountChange.Create(BowlerId, TaxYear, Amount, null, entryCount, actor.Id, actor.Name, now);
+        return TaxPayAmountChange.Create(BowlerId, TaxYear, Amount, null, entryCount, actor, now);
     }
 
     public override string ToString()
