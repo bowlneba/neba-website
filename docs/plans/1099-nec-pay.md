@@ -98,7 +98,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 5. Read pay and entry counts
 - [x] 6. Add the pay contracts and Refit methods
 - [x] 7. Add the pay read endpoints
-- [ ] 8. Add the pay write endpoints
+- [x] 8. Add the pay write endpoints
 - [ ] 9. Add marking pay complete
 - [ ] 10. Count pay as a third part of earnings and read amounts by form
 - [ ] 11. Add the 1099-NEC deadline and review fields
@@ -9667,7 +9667,7 @@ Order is for safety. Schema lands before readers, readers before endpoints, and 
    - Proves: "Version read-back" and the client original value on `xmin`, in the migration test and the integration test in commit 7 (see "Before specific commits").
 
 5. **Read pay and entry counts**
-   - Files: `TaxPayEntryCountReader`, `TaxPayReader`, their DI registration and integration tests, the pay table configuration tests, and `TaxForm.Nec1099` with the `TaxFormValues.Nec1099` constant (not yet in `All`; the reader filters on it). The `xmin` proof passed here for update and delete; the audit interceptor part is still to prove in commit 8.
+   - Files: `TaxPayEntryCountReader`, `TaxPayReader`, their DI registration and integration tests, the pay table configuration tests, and `TaxForm.Nec1099` with the `TaxFormValues.Nec1099` constant (not yet in `All`; the reader filters on it). The `xmin` proof passed here for update and delete; the audit interceptor part passed in commit 8 (`TaxFilingAuditTests`).
    - Sections: "Readers", "Writing with a client version (xmin)", "Reader and EF, integration".
    - Why: the endpoints and the NEC sources both read through these.
 
