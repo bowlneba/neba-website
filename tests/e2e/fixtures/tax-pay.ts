@@ -45,7 +45,9 @@ export async function startEdit(page: Page, name: string): Promise<void> {
 // On a phone a row's fourth column, which holds Edit and Remove, is hidden until the row is opened.
 export async function revealRow(page: Page, row: Locator, control: Locator): Promise<void> {
   if ((page.viewportSize()?.width ?? 0) < 768) {
-    await expect(peopleTable(page)).toHaveAttribute('data-compact', 'expandable');
+    // Wait for the row, not its table: after a stage or year change the old table can still be on screen,
+    // and a new row shows every column until the table script reaches it.
+    await expect(row).toHaveAttribute('aria-expanded', /true|false/);
     if (!(await control.isVisible())) await row.getByRole('cell').nth(1).click();
   }
 

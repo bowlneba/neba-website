@@ -172,3 +172,7 @@ The project builds against the website and the API, so either one's `appsettings
 - **`pressSequentially` does not wait for the field to show.** `fill` and `click` do. On a field that stays hidden until a script attaches (the Hall of Fame search boxes), the letters can be lost. Assert `toBeVisible()` first.
 - **One mock server serves every file, worker and browser project, and `/__mock/fail` and `/__mock/delay` are keyed by path alone.** A reset in one test can clear another's override, an override can break another's request, and stored data (an attached sponsor) carries over. In order of preference: give the failing case its own data (`MOCK_CONFLICT_USER_EMAIL`); use a per-project copy (`perProjectTournamentId`); or call `useMockLock('name')` at the top of the spec, which runs that file's tests one at a time across projects. The lock does not protect other files that read the same path, and two tests in one file that share a per-project copy still need `mode: 'default'`.
 - **Typing or clicking before the Blazor circuit attaches is lost.** Open an interactive page with `gotoInteractive` when the first thing a test does is act on it.
+
+## Phone tables: wait for the row, not the table
+
+After a stage or year change, `data-compact` on "the table" can match the old table, and a new row shows every column until `neba-data-table.js` reaches it. A reveal helper then sees the control, the column hides, and the click times out with "element is not visible". Wait for `aria-expanded` on the row itself.
