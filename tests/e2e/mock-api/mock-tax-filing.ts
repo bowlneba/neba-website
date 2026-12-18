@@ -4,10 +4,23 @@ import { mockTaxEarnerName } from './mock-tax-reporting';
 // 1099 Filing (#298). One data set per year, changed by writes and restored by /__mock/tax-filing/reset?year=.
 // 2025: review to filed. 2024: follow up, one out-of-date draft. 2018: refusals and a failed File. 2017: nobody.
 // Counts are zero unless a spec sets them, so Home shows no filing line by default.
+// 1099-NEC (#301). State is keyed by (form, year). Every control and route takes the form; MISC stays the default.
+// 2015: NEC ready, two candidates and one accepted return that needs a correction. 2014: NEC with pay not marked
+// complete. Any other year: NEC with nobody (2017 is the empty year for both forms).
 export const MOCK_FILING_YEAR = 2025;
 export const MOCK_FILING_FOLLOW_UP_YEAR = 2024;
 export const MOCK_FILING_PROBLEM_YEAR = 2018;
 export const MOCK_FILING_EMPTY_YEAR = 2017;
+export const MOCK_FILING_NEC_YEAR = 2015;
+export const MOCK_FILING_NEC_BLOCKED_YEAR = 2014;
+
+type Form = 'misc' | 'nec';
+const formOf = (value: string | null | undefined): Form => (value === 'nec' || value === '1099-nec' ? 'nec' : 'misc');
+const keyOf = (form: Form, year: number) => `${form}:${year}`;
+
+// NEC IRS deadline: Jan 31 of the next year, moved to the Monday when it falls on a weekend. Jan 31, 2016 is a
+// Sunday and Jan 31, 2015 a Saturday. No other year's deadline is read by a spec.
+const NEC_IRS_DEADLINE: Record<number, string> = { 2015: '2016-02-01', 2014: '2015-02-02' };
 
 const AT = '2027-01-10T15:00:00+00:00';
 const bowlerId = (index: number) => `01JX00000000000000000${50000 + index}`;
@@ -23,6 +36,7 @@ export const MOCK_FILING_CHANGED = mockTaxEarnerName(6)!;
 
 interface Candidate {
   bowlerId: string; bowlerName: string; tournamentPrizeMoney: number; seriesPayouts: number; totalAmount: number;
+  pay: number;
   tinStatus: string; mailingCheck: string; delivery: string; needsReason: boolean; verifyFirst: boolean;
   blockReasons: string[];
 }
@@ -34,14 +48,17 @@ interface Return {
   currentTotalAmount: number | null; currentTournamentPrizeMoney: number | null; currentSeriesPayouts: number | null;
   needsCorrection: boolean; canDiscard: boolean; canOrderMail: boolean; errorCode: string | null;
   errorField: string | null;
+  pay: number; currentPay: number | null;
 }
 
 interface Filing {
-  filingId: string; year: number; kind: 'prepare' | 'file'; state: string; failureCode: string | null;
+  filingId: string; form: Form; year: number; kind: 'prepare' | 'file'; state: string; failureCode: string | null;
   returnIds: string[];
 }
 
 interface YearState {
+  form: Form;
+  ready: boolean;
   candidates: Candidate[];
   blocked: Candidate[];
   leftOut: object[];
@@ -54,11 +71,15 @@ const nextId = (kind: 'TR' | 'TF') => `01JX${kind}${String(++issued).padStart(20
 
 function candidate(index: number, extra: Partial<Candidate> = {}): Candidate {
   return {
-    bowlerId: bowlerId(index), bowlerName: bowlerName(index), tournamentPrizeMoney: 2500, seriesPayouts: 0,
+    bowlerId: bowlerId(index), bowlerName: bowlerName(index), tournamentPrizeMoney: 2500, seriesPayouts: 0, pay: 0,
     totalAmount: 2500, tinStatus: 'verified', mailingCheck: 'verified', delivery: 'onlineAccess', needsReason: false,
     verifyFirst: false, blockReasons: [], ...extra,
   };
 }
+
+// All pay: prizes and payouts are 0 and the total is the pay.
+const necCandidate = (index: number, amount = 2500) =>
+  candidate(index, { tournamentPrizeMoney: 0, seriesPayouts: 0, pay: amount, totalAmount: amount });
 
 const needsReason = { mailingCheck: 'unverified', needsReason: true, verifyFirst: true, delivery: 'postalOnly' };
 
@@ -68,12 +89,32 @@ function taxReturn(index: number, status: string, extra: Partial<Return> = {}): 
     delivery: 'onlineAccess', onlineAccessStatus: null, consentStatus: null, mailedCopyStatus: null,
     mailOrderedAtUtc: null, mailRequestedAtUtc: null, isOutOfDate: false, outOfDateReasons: [],
     currentTotalAmount: null, currentTournamentPrizeMoney: null, currentSeriesPayouts: null, needsCorrection: false,
-    canDiscard: status === 'prepared', canOrderMail: false, errorCode: null, errorField: null, ...extra,
+    canDiscard: status === 'prepared', canOrderMail: false, errorCode: null, errorField: null, pay: 0, currentPay: null,
+    ...extra,
   };
 }
 
-function seed(year: number): YearState {
-  const empty: YearState = { candidates: [], blocked: [], leftOut: [], returns: [], latest: null };
+const necReturn = (index: number, status: string, amount = 2500, extra: Partial<Return> = {}) =>
+  taxReturn(index, status, { totalAmount: amount, pay: amount, ...extra });
+
+function seed(form: Form, year: number): YearState {
+  const empty: YearState = { form, ready: true, candidates: [], blocked: [], leftOut: [], returns: [], latest: null };
+
+  if (form === 'nec') {
+    switch (year) {
+      case MOCK_FILING_NEC_YEAR:
+        return {
+          ...empty,
+          candidates: [necCandidate(0), necCandidate(1)],
+          returns: [necReturn(6, 'accepted', 2500, { needsCorrection: true, currentTotalAmount: 2900, currentPay: 2900 })],
+        };
+      case MOCK_FILING_NEC_BLOCKED_YEAR:
+        return { ...empty, ready: false, candidates: [necCandidate(0)] };
+      default:
+        return empty;
+    }
+  }
+
   switch (year) {
     case MOCK_FILING_YEAR:
       return {
@@ -105,44 +146,45 @@ function seed(year: number): YearState {
   }
 }
 
-const years = new Map<number, YearState>();
+const years = new Map<string, YearState>();
 const filings = new Map<string, Filing>();
-const counts = new Map<number, { rejectedCount: number; errorCount: number; changedCount: number }>();
+const counts = new Map<string, { rejectedCount: number; errorCount: number; changedCount: number }>();
 const NO_COUNTS = { rejectedCount: 0, errorCount: 0, changedCount: 0 };
 
-function stateOf(year: number): YearState {
-  let state = years.get(year);
+function stateOf(form: Form, year: number): YearState {
+  let state = years.get(keyOf(form, year));
   if (!state) {
-    state = seed(year);
-    years.set(year, state);
+    state = seed(form, year);
+    years.set(keyOf(form, year), state);
   }
 
   return state;
 }
 
-function review(year: number): object {
-  const { candidates, blocked, leftOut, returns, latest } = stateOf(year);
+function review(form: Form, year: number): object {
+  const { candidates, blocked, leftOut, returns, latest, ready } = stateOf(form, year);
+  const irsDeadline = form === 'nec' ? (NEC_IRS_DEADLINE[year] ?? `${year + 1}-01-31`) : `${year + 1}-03-31`;
   return {
-    taxYear: year, form: '1099-misc', sendBy: `${year + 1}-01-31`, irsDeadline: `${year + 1}-03-31`,
-    automaticMailOn: `${year + 1}-01-25`, isReady: true, isPrepareOpen: true, candidates, blocked, leftOut, returns,
+    taxYear: year, form: form === 'nec' ? '1099-nec' : '1099-misc', sendBy: `${year + 1}-01-31`, irsDeadline,
+    automaticMailOn: `${year + 1}-01-25`, isReady: ready, isPrepareOpen: true, candidates, blocked, leftOut, returns,
     latestFiling: latest && {
       filingId: latest.filingId, kind: latest.kind, state: latest.state, failureCode: latest.failureCode,
     },
   };
 }
 
-function start(year: number, kind: Filing['kind'], rows: Return[]): Filing {
+function start(form: Form, year: number, kind: Filing['kind'], rows: Return[]): Filing {
   const filing: Filing = {
-    filingId: nextId('TF'), year, kind, state: 'running', failureCode: null, returnIds: rows.map((r) => r.returnId),
+    filingId: nextId('TF'), form, year, kind, state: 'running', failureCode: null, returnIds: rows.map((r) => r.returnId),
   };
   filings.set(filing.filingId, filing);
-  stateOf(year).latest = filing;
+  stateOf(form, year).latest = filing;
   return filing;
 }
 
 // The first poll finishes the work.
 function finish(filing: Filing): object {
-  const rows = stateOf(filing.year).returns.filter((r) => filing.returnIds.includes(r.returnId));
+  const rows = stateOf(filing.form, filing.year).returns.filter((r) => filing.returnIds.includes(r.returnId));
 
   if (filing.state === 'running') {
     const noCredit = filing.kind === 'file' && filing.year === MOCK_FILING_PROBLEM_YEAR;
@@ -171,8 +213,10 @@ function finish(filing: Filing): object {
 function discard(state: YearState, row: Return): void {
   state.returns = state.returns.filter((r) => r !== row);
   const index = Number(row.bowlerId.slice(-3));
-  const amount = row.currentTotalAmount ?? row.totalAmount;
-  state.candidates.push(candidate(index, { totalAmount: amount, tournamentPrizeMoney: amount }));
+  const amount = (state.form === 'nec' ? row.currentPay : row.currentTotalAmount) ?? row.totalAmount;
+  state.candidates.push(state.form === 'nec'
+    ? necCandidate(index, amount)
+    : candidate(index, { totalAmount: amount, tournamentPrizeMoney: amount }));
 }
 
 export interface TaxFilingMockDeps {
@@ -205,15 +249,16 @@ function hasRecentCode(req: IncomingMessage): boolean {
 // The specs' own controls, not part of the API.
 function handleControl(res: ServerResponse, url: URL): boolean {
   const year = Number(url.searchParams.get('year'));
+  const form = formOf(url.searchParams.get('form'));
 
   if (url.pathname === '/__mock/tax-filing/reset') {
-    years.delete(year);
-    counts.delete(year);
+    years.delete(keyOf(form, year));
+    counts.delete(keyOf(form, year));
     return sendEmpty(res, 204);
   }
 
   if (url.pathname === '/__mock/tax-filing/counts') {
-    counts.set(year, {
+    counts.set(keyOf(form, year), {
       rejectedCount: Number(url.searchParams.get('rejected') ?? 0),
       errorCount: Number(url.searchParams.get('errors') ?? 0),
       changedCount: Number(url.searchParams.get('changed') ?? 0),
@@ -224,41 +269,47 @@ function handleControl(res: ServerResponse, url: URL): boolean {
   return false;
 }
 
-const FORM_ROUTE = /^\/tax-years\/(\d{4})\/forms\/1099-misc\/(returns\/counts|returns|transmissions|drafts)$/;
+const FORM_ROUTE = /^\/tax-years\/(\d{4})\/forms\/(1099-misc|1099-nec)\/(returns\/counts|returns|transmissions|drafts)$/;
 const RETURN_ROUTE = /^\/tax-returns\/([^/]+?)(\/mailed-copy|\/correction)?$/;
 const FILING_ROUTE = /^\/tax-filings\/([^/]+)$/;
 
 async function prepareReturns(
-  req: IncomingMessage, res: ServerResponse, year: number, pathname: string,
+  req: IncomingMessage, res: ServerResponse, form: Form, year: number, pathname: string,
   deps: TaxFilingMockDeps): Promise<boolean> {
-  const state = stateOf(year);
+  const state = stateOf(form, year);
   const body = await deps.readBody(req);
-  if (year === MOCK_FILING_PROBLEM_YEAR) return conflict(res, 'Another filing action is in progress.');
+  if (form === 'misc' && year === MOCK_FILING_PROBLEM_YEAR) {
+    return conflict(res, 'Another filing action is in progress.');
+  }
+  if (!state.ready) return conflict(res, 'Pay is not marked complete.');
   deps.record(`POST ${pathname}`, body);
 
-  const rows = state.candidates.map((c) => taxReturn(Number(c.bowlerId.slice(-3)), 'preparing', {
-    totalAmount: c.totalAmount, delivery: c.delivery, canDiscard: false,
-  }));
+  const rows = state.candidates.map((c) => {
+    const index = Number(c.bowlerId.slice(-3));
+    return form === 'nec'
+      ? necReturn(index, 'preparing', c.pay, { delivery: c.delivery, canDiscard: false })
+      : taxReturn(index, 'preparing', { totalAmount: c.totalAmount, delivery: c.delivery, canDiscard: false });
+  });
   state.returns = [...state.returns.filter((r) => !rows.some((n) => n.bowlerId === r.bowlerId)), ...rows];
   state.candidates = [];
-  const filing = start(year, 'prepare', rows);
+  const filing = start(form, year, 'prepare', rows);
   deps.sendJson(res, { filingId: filing.filingId, returnCount: rows.length });
   return true;
 }
 
 async function handleForm(
-  req: IncomingMessage, res: ServerResponse, year: number, action: string, pathname: string,
+  req: IncomingMessage, res: ServerResponse, form: Form, year: number, action: string, pathname: string,
   deps: TaxFilingMockDeps): Promise<boolean> {
   const route = `${req.method} ${action}`;
 
   // 1. counts  2. review
   if (route === 'GET returns/counts') {
-    deps.sendJson(res, counts.get(year) ?? NO_COUNTS);
+    deps.sendJson(res, counts.get(keyOf(form, year)) ?? NO_COUNTS);
     return true;
   }
 
   if (route === 'GET returns') {
-    deps.sendJson(res, review(year));
+    deps.sendJson(res, review(form, year));
     return true;
   }
 
@@ -268,11 +319,11 @@ async function handleForm(
     });
   }
 
-  const state = stateOf(year);
+  const state = stateOf(form, year);
   const prepared = state.returns.filter((r) => r.status === 'prepared');
 
   // 3. prepare
-  if (route === 'POST returns') return prepareReturns(req, res, year, pathname, deps);
+  if (route === 'POST returns') return prepareReturns(req, res, form, year, pathname, deps);
 
   // 4. file
   if (route === 'POST transmissions') {
@@ -282,7 +333,7 @@ async function handleForm(
     deps.record(`POST ${pathname}`, body);
 
     for (const row of prepared) Object.assign(row, { status: 'filing', canDiscard: false });
-    deps.sendJson(res, { filingId: start(year, 'file', prepared).filingId });
+    deps.sendJson(res, { filingId: start(form, year, 'file', prepared).filingId });
     return true;
   }
 
@@ -331,7 +382,7 @@ export async function handleTaxFilingRequest(
   if (!form && !one && !poll) return false;
   if (deps.sendOverride(res, pathname)) return true;
 
-  if (form) return handleForm(req, res, Number(form[1]), form[2], pathname, deps);
+  if (form) return handleForm(req, res, formOf(form[2]), Number(form[1]), form[3], pathname, deps);
   if (one) return handleReturn(req, res, one[1], one[2]);
 
   // 9. one filing

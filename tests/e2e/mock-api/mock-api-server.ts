@@ -22,6 +22,8 @@ export * from './mock-two-factor';
 import { handleTinRequest, MOCK_TIN_UNLISTED_ID } from './mock-tin-matching';
 import { handleTaxFilingRequest } from './mock-tax-filing';
 export * from './mock-tax-filing';
+import { handleTaxPayRequest } from './mock-tax-pay';
+export * from './mock-tax-pay';
 export * from './mock-tin-matching';
 
 const MOCK_TOURNAMENT_RULES_HTML = `
@@ -2873,6 +2875,7 @@ const ALL_PERMISSION_VALUES = [
   'System.EditUser',
   'System.GetUsers',
   'System.ResetUserPassword',
+  'Tax.EnterPay',
   'Tax.File',
   'Tax.VerifyTin',
   'Tax.ViewReadiness',
@@ -2905,6 +2908,7 @@ const MOCK_ROLES = {
         'News.EditArticle',
         'Sponsors.CreateSponsor',
         'Sponsors.EditSponsor',
+        'Tax.EnterPay',
         'Tax.File',
         'Tax.VerifyTin',
         'Tax.ViewReadiness',
@@ -2949,6 +2953,7 @@ const MOCK_ROLES = {
         'System.EditUser',
         'System.GetUsers',
         'System.ResetUserPassword',
+        'Tax.EnterPay',
         'Tax.File',
         'Tax.VerifyTin',
         'Tax.ViewReadiness',
@@ -3223,6 +3228,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     record: (key, body) => lastRequestBodies.set(key, body),
   });
   if (handledTin) return;
+
+  // Before the filing and reporting mocks: the latter also matches /tax-years/{year}/...
+  const handledPay = await handleTaxPayRequest(req, res, requestUrl, {
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+    bowlerName: (id) => MOCK_BOWLER_SEARCH_RESULTS.find((bowler) => bowler.bowlerId === id)?.name,
+  });
+  if (handledPay) return;
 
   const handledFiling = await handleTaxFilingRequest(req, res, requestUrl, {
     readBody: readRequestBody,

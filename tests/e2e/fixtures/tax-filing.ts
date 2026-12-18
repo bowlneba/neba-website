@@ -4,13 +4,15 @@ import { enterPassword, resetTwoFactorUser, twoFactorUser } from './two-factor-s
 
 const MOCK_API = 'http://localhost:5151';
 
-export const filingPage = (year: number) => `/management/tax/filing?year=${year}`;
+export const filingPage = (year: number, form?: '1099-nec') =>
+  `/management/tax/filing?year=${year}${form ? `&form=${form}` : ''}`;
 export const panel = (page: Page) => page.getByRole('tabpanel');
 export const stage = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) });
 export const rowOf = (page: Page, name: string) => panel(page).getByRole('row').filter({ hasText: name });
 
-export async function resetFiling(page: Page, info: TestInfo, year: number): Promise<void> {
-  await page.request.post(`${MOCK_API}/__mock/tax-filing/reset?year=${year}`);
+export async function resetFiling(
+  page: Page, info: TestInfo, year: number, form: 'misc' | 'nec' = 'misc'): Promise<void> {
+  await page.request.post(`${MOCK_API}/__mock/tax-filing/reset?year=${year}&form=${form}`);
   await resetTwoFactorUser(page, twoFactorUser('file', info).userId);
 }
 

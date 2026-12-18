@@ -106,7 +106,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 13. Copy the Baker's paid entry count from the Software
 - [x] 14. Document pay entry and the 1099-NEC
 - [x] 15. Test the pay calls on the Refit client
-- [ ] 16. Teach the e2e mock about pay and the NEC form
+- [x] 16. Teach the e2e mock about pay and the NEC form
 - [ ] 17. Extract the bowler picker from TIN matching
 - [ ] 18. Add the Pay page with the entry count
 - [ ] 19. Add, edit and remove pay amounts
