@@ -14,6 +14,7 @@ using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetTaxPay;
 using Neba.Api.Contracts.TaxReporting.GetTaxPayEntryCount;
 using Neba.Api.Contracts.TaxReporting.ListTaxYears;
+using Neba.Api.Contracts.TaxReporting.MarkTaxPayComplete;
 using Neba.Api.Contracts.TaxReporting.SetTaxPayAmount;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
 using Neba.Website.Server.Management.TaxReporting.Filing;
@@ -71,6 +72,7 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     private bool _isSaving;
     private string? _notice;
     private string? _flash;
+    private bool _warningOpen;
     private TaxPayAmountResponse? _removing;
 
     [Inject] private ApiExecutor Executor { get; set; } = default!;
@@ -100,12 +102,40 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
             ? TaxPayDisplay.Suggested(rate, counted.TotalEntries)
             : null;
 
+    private IReadOnlyList<TaxPayTournamentEntryResponse> Gaps()
+        => _count is null ? [] : [.. _count.Tournaments.Where(entry => entry.Gap is not null)];
+
+    private int MarkedCount => _pay?.Amounts.Count(row => row.IsCountChanged) ?? 0;
+
+    private bool HasWarnings => _count is { IsFinal: false } || _pay is { HasMarkedAmounts: true };
+
+    private bool HasOpenInput
+        => _editTexts.Count > 0 || IsDirty;
+
     // The rate is never dirty. An editor is dirty only when its text differs from the saved amount.
     private bool IsDirty
         => _addBowler is not null
             || !string.IsNullOrWhiteSpace(_addText)
             || _starterTexts.Values.Any(text => !string.IsNullOrWhiteSpace(text))
             || _editTexts.Any(pair => EditChanged(pair.Key, pair.Value));
+
+    private string? CompleteBlockedReason
+    {
+        get
+        {
+            if (_count is null)
+            {
+                return _countState == EarningsLoadState.Failed ? "The entry count did not load." : "Wait for the entry count to load.";
+            }
+
+            if (HasOpenInput)
+            {
+                return "Save or cancel your open amounts first.";
+            }
+
+            return _isSaving ? "Wait for the save to finish." : null;
+        }
+    }
 
     private string RemoveMessage
     {
@@ -572,6 +602,52 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
             });
     }
 
+    // Mark complete. The page works out the warnings itself: it sends false when it sees none, true after the dialog.
+    private Task MarkCompleteAsync()
+    {
+        if (_isSaving || _pay is null || CompleteBlockedReason is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (HasWarnings)
+        {
+            _warningOpen = true;
+            return Task.CompletedTask;
+        }
+
+        return SendCompleteAsync(acknowledgeWarnings: false);
+    }
+
+    private Task ConfirmWarningAsync()
+    {
+        _warningOpen = false;
+        return SendCompleteAsync(acknowledgeWarnings: true);
+    }
+
+    private Task SendCompleteAsync(bool acknowledgeWarnings)
+    {
+        if (_year is not { } year)
+        {
+            return Task.CompletedTask;
+        }
+
+        var request = new MarkTaxPayCompleteRequest
+        {
+            Year = year,
+            Completion = new MarkTaxPayCompleteInput { AcknowledgeWarnings = acknowledgeWarnings },
+        };
+
+        return WriteAsync(
+            ct => Executor.ExecuteAsync(
+                ApiName, "MarkTaxPayComplete", c => TaxReportingApi.MarkTaxPayCompleteAsync(year, request, c), ct),
+            _ =>
+            {
+                Toasts.Show("Pay complete", "Pay for " + TaxEarningsDisplay.YearText(year) + " is marked complete.", NotifySeverity.Success);
+                return LoadPayAsync();
+            });
+    }
+
     // One write at a time. The page never resends a failed write on its own.
     private async Task WriteAsync<T>(Func<CancellationToken, Task<ErrorOr<T>>> send, Func<T, Task> onDone)
     {
@@ -614,6 +690,7 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     private async Task ReloadAfterConflictAsync()
     {
         ClearEditors();
+        _warningOpen = false;
 
         await Task.WhenAll(LoadPayAsync(), LoadCountAsync());
 
@@ -652,6 +729,7 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
         _notice = null;
         _flash = null;
         _removing = null;
+        _warningOpen = false;
         _isSaving = false;
     }
 

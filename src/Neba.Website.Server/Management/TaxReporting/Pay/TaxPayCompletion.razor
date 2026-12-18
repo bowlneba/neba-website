@@ -1,0 +1,39 @@
+@using Neba.Website.Server.Management.TaxReporting.Earnings
+
+@if (IsComplete)
+{
+    <div class="pd-line">
+        <span>
+            <span class="mgmt-pill mgmt-pill-good">Complete</span>
+            @(CompletedByName is not null && CompletedAtUtc is { } at
+                ? " " + TaxPayDisplay.ByLine(CompletedByName, at, Now) + ". Changing an amount opens it again."
+                : ". Changing an amount opens it again.")
+        </span>
+    </div>
+}
+else
+{
+    <div class="pd-line">
+        @if (BlockedReason is null)
+        {
+            <span class="mgmt-muted mgmt-small">@(HasWarnings ? "There are warnings. You can still mark complete." : "Mark complete when every amount is in. Filing the 1099-NEC needs it.")</span>
+        }
+        <span class="pd-end">
+            <BlockableButton BlockedReason="@BlockedReason" IsBusy="@IsBusy" OnClick="OnComplete">Mark pay complete</BlockableButton>
+        </span>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public bool IsComplete { get; set; }
+    [Parameter, EditorRequired] public string? CompletedByName { get; set; }
+    [Parameter, EditorRequired] public DateTimeOffset? CompletedAtUtc { get; set; }
+    [Parameter, EditorRequired] public DateTimeOffset Now { get; set; }
+    [Parameter, EditorRequired] public bool HasWarnings { get; set; }
+
+    /// <summary>"The entry count did not load.", "Save or cancel your open amounts first.", or null.</summary>
+    [Parameter, EditorRequired] public string? BlockedReason { get; set; }
+
+    [Parameter, EditorRequired] public bool IsBusy { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnComplete { get; set; }
+}

@@ -113,6 +113,12 @@
                                         Suggested="@Suggested" IsBusy="@_isSaving"
                                         OnPicked="PickBowler" OnClearBowler="ClearBowler" OnText="SetAddText"
                                         OnUseSuggested="UseSuggestedForAdd" OnAdd="AddAsync" />
+
+                        <section class="mgmt-sheet" aria-label="Mark pay complete">
+                            <TaxPayCompletion IsComplete="@pay.IsComplete" CompletedByName="@pay.CompletedByName"
+                                              CompletedAtUtc="@pay.CompletedAtUtc" Now="@Now" HasWarnings="@HasWarnings"
+                                              BlockedReason="@CompleteBlockedReason" IsBusy="@_isSaving" OnComplete="MarkCompleteAsync" />
+                        </section>
                     }
                 }
             </div>
@@ -127,6 +133,9 @@
         </div>
     }
 </div>
+
+<TaxPayCompleteWarning IsOpen="@_warningOpen" Gaps="@Gaps()" MarkedCount="@MarkedCount" IsBusy="@_isSaving"
+                       OnConfirm="ConfirmWarningAsync" OnCancel="@(() => _warningOpen = false)" />
 
 <ConfirmActionModal IsOpen="@(_removing is not null)" Title="Remove this amount?"
                     Message="@RemoveMessage" ConfirmLabel="Remove amount" BusyLabel="Removing..."

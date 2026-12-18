@@ -111,7 +111,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 18. Add the Pay page with the entry count
 - [x] 19. Add, edit and remove pay amounts
 - [x] 20. Start the year's pay list from last year
-- [ ] 21. Mark pay complete
+- [x] 21. Mark pay complete
 - [ ] 22. Prove the Pay page in the browser
 - [ ] 23. Add the form select and NEC to the 1099 Filing page
 - [ ] 24. Show NEC returns on Home

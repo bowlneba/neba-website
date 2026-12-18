@@ -94,6 +94,7 @@ public sealed class TaxPayPermissionTests : IDisposable
         buttons.ShouldContain("Edit");
         buttons.ShouldContain("Remove");
         buttons.ShouldContain(AddButton);
+        buttons.ShouldContain(CompleteButton);
         cut.FindAll(PickerInput).ShouldHaveSingleItem();
         cut.FindAll(RateInput).ShouldHaveSingleItem();
     }
