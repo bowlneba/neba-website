@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import {
-  MOCK_FILING_FOLLOW_UP_YEAR, MOCK_FILING_PROBLEM_YEAR, MOCK_FILING_YEAR,
+  MOCK_FILING_FOLLOW_UP_YEAR, MOCK_FILING_NEC_YEAR, MOCK_FILING_PROBLEM_YEAR, MOCK_FILING_YEAR,
 } from '../mock-api/mock-tax-filing';
 import { filingPage, panel, resetFiling, signInToFile, stage } from '../fixtures/tax-filing';
 
@@ -29,6 +29,13 @@ test.describe('1099-filing help screenshots', () => {
     await stage(page, 'Follow up').click();
     await expect(panel(page).getByRole('heading', { name: /^Sent/ })).toBeVisible();
     await page.screenshot({ path: shot('follow-up') });
+  });
+
+  test('1099-NEC', async ({ page }, info) => {
+    await resetFiling(page, info, MOCK_FILING_NEC_YEAR, 'nec');
+    await signInToFile(page, info, filingPage(MOCK_FILING_NEC_YEAR, '1099-nec'));
+    await expect(panel(page).getByRole('button', { name: 'Prepare 2 returns' })).toBeVisible();
+    await page.screenshot({ path: shot('nec') });
   });
 
   test('file confirmation', async ({ page }, info) => {

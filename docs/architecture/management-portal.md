@@ -31,13 +31,17 @@ tournament belongs in the Tournament Portal.
 
 Home shows waiting work from one endpoint per module.
 
-Exceptions: Earnings and 1099 Filing first list the tax years, because the API owns which year is current. Earnings then reads that year's counts; Filing reads the current and previous year's.
+Exceptions: Earnings and 1099 Filing first list the tax years, because the API owns which year is current. Earnings then reads that year's counts; Filing reads the current and previous year's, for each form (1099-MISC and 1099-NEC). Pay has no Home line.
 
 - A resource the module owns, on a standard REST route. It is not shaped for Home, and never combines two modules.
 - Guarded by the module's view permission.
 - Returns numbers only: no names, amounts or lists. It may return several counts.
 - Never an `ICachedQuery`. The response is `no-store`.
 - Returns 200 with zeros when nothing waits.
+
+## The Pay module
+
+Pay (`/management/tax/pay`, #301) sits in the **Tax Reporting** group between Earnings and 1099 Filing. `Tax.ViewReadiness` opens it; `Tax.EnterPay` adds the writes. Its year comes from the address. It is not paged: a year has a handful of payees, which is an accepted exception to the list rule below.
 
 ## Editing
 

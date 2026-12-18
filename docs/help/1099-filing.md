@@ -1,8 +1,8 @@
 # 1099 Filing
 
-1099 Filing sends each bowler's 1099-MISC for a tax year to the IRS through TaxBandits, gets a copy to the bowler, and shows what happened to each one. You do this once a year, in January, for the year just ended.
+1099 Filing sends each bowler's 1099 forms for a tax year to the IRS through TaxBandits, gets a copy to the bowler, and shows what happened to each one. You do this once a year, in January, for the year just ended.
 
-A **1099-MISC** is the tax form that reports prize money. **TaxBandits** is the service that sends the forms to the IRS. You work on this page; you do not need to type anything into TaxBandits.
+A **1099-MISC** is the tax form that reports prize money. A **1099-NEC** reports pay for work; it has [its own section](#1099-nec) and an earlier deadline. Everything else on this page is about the 1099-MISC unless it says otherwise. **TaxBandits** is the service that sends the forms to the IRS. You work on this page; you do not need to type anything into TaxBandits.
 
 ## The short version
 
@@ -138,6 +138,35 @@ If an order says **Mail asked for; waiting for TaxBandits to confirm**, wait. If
 
 You can prepare and file in several rounds. A bowler fixed after the first round appears under Prepare; prepare and file them the same way. After January 25 their copy is mailed automatically.
 
+## 1099-NEC
+
+The 1099-NEC reports what NEBA paid people for work. The amounts come from the [Pay](1099-pay.md) page. It is filed with the same stages, buttons and statuses as the 1099-MISC.
+
+### Deadline
+
+**Everything must be sent by the IRS deadline, January 31.** For 2026 returns, January 31, 2027 is a Sunday, so the deadline is **Monday, February 1, 2027**. The page shows the date. Aim to file by January 20. Send to TaxBandits by January 31, 10:00 AM EST, so copies can be mailed.
+
+### Before you prepare
+
+1. Open [Pay](1099-pay.md) for the year, enter every amount and click **Mark pay complete**. Until then the page says pay is not marked complete and **Prepare** and **File** stay off.
+2. Check names, SSNs and addresses for the people paid at or over the threshold. The same [problems](#stage-1-prepare) block them.
+
+### Choose the form
+
+Open **1099 Filing**, pick the **Tax year**, then set **Form** to **1099-NEC**. The page opens on 1099-MISC each time, unless you came from a link that names the NEC. Check the heading says **1099-NEC for tax year …** before you prepare or file.
+
+![The 1099-NEC form with people ready to prepare](images/1099-filing/nec.png)
+
+### What differs from the 1099-MISC
+
+- The amount column is **Pay**: the year's total from the Pay page. Prize money is not in it.
+- The year's readiness button is not shown. **Pay complete** or **Pay not complete** is shown instead.
+- Only people paid at or over the threshold are listed. If nobody is, the page says so and links to Pay.
+- A draft says **Pay changed** if the amount changed after you prepared it. Discard it and prepare it again.
+- A sent return says **Correct in TaxBandits: pay changed** if the amount changed after sending. Correct it in TaxBandits, then click **Marked corrected**.
+
+A person who also won prizes may get both forms. File each one separately: finishing the 1099-MISC does not file the 1099-NEC.
+
 ## Do not do these in TaxBandits
 
 - Do not create a return for a bowler by hand. The website may delete it, or it may file a second one.
@@ -166,6 +195,7 @@ If the page cannot be made to work and a deadline is close, email website@bowlne
 
 ## Related
 
+- [Pay](1099-pay.md)
 - [Earnings](1099-earnings.md)
 - [Name and SSN checks](tin-matching.md)
 - [Verify a bowler's address](verify-bowler-address.md)

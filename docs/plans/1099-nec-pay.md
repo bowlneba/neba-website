@@ -116,7 +116,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 23. Add the form select and NEC to the 1099 Filing page
 - [x] 24. Show NEC returns on Home
 - [x] 25. Prove NEC filing in the browser
-- [ ] 26. Document the Pay page and NEC filing
+- [x] 26. Document the Pay page and NEC filing
 
 ## Decisions locked in during scoping
 
