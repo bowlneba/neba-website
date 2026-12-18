@@ -12,8 +12,6 @@ Source for the finals rules: the "NEBA Tournament Rules (Codified)" Google Doc, 
 - **Bracket:** single-game elimination. If the number of finalists is not 4, 8, 16, 32 or 64, the lowest seeds bowl a **play-in** game and the top seeds get byes.
 - **64 maximum.** When more than 64 qualify, anyone seeded 65th or lower is paid a cash spot instead, however they qualified (squad cut, at-large or side cut). This can happen below 325 entries: 300 entries give 60 finalists, and 5 side cut additions make 65, so the 65th seed cashes.
 
-The ticket says side cuts are "absorbed". The rules doc adds them on top, so this plan follows the doc and the ticket line should be fixed.
-
 ## About (`About/About.razor`)
 
 ### Tournament Format panel

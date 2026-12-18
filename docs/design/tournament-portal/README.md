@@ -374,7 +374,7 @@ Three more are only in the tickets: the names of the areas and permissions and w
 
 | # | Question |
 | --- | --- |
-| Q-24 | Are entry points set per tournament, or fixed by type and season? Finals tiers and side cut ratios are settled (D-64) |
+| Q-24 | Are entry points set per tournament, or fixed by type and season? Finals tiers and side cut ratios are settled (D-83) |
 | Q-25 | Prize fund: by place, side cut, or both? Who sets it, and when? How do ties and added money work? |
 | Q-27 | Is the projected cut public? |
 | Q-28 | Later (D-23): how are match play, double elimination (Masters), round robin (Invitational), Baker and step ladder modeled? |
@@ -457,7 +457,7 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-61 | 2026-12-02 | If something can be done without a tournament ID, it does not belong in the Tournament Portal. 1099s and adding bowlers are Management Portal work | PO. Refines D-3 |
 | D-62 | 2026-12-02 | Tournament artifacts: files kept for one tournament, made by the portal or uploaded (PDF, Word, Excel, images). Each has a display name and is public or staff only, file by file. Making a report again replaces it, with no history. The workbook printouts already made are uploaded for past tournaments | PO |
 | D-63 | 2026-12-02 | Printed reports are PDFs made with QuestPDF (ADR-0012) | PO |
-| D-64 | 2026-12-02 | Finalists are set by entries so that at worst 1 in 5 advance (80 entries take 16, 81 take 24). Each tournament side cut stores its own ratio, 1 in 7 today. A side-cut bowler who advances another way still takes a side cut spot | PO. Settles part of Q-24 |
+| D-64 | 2026-12-02 | Finalists are set by entries so that at worst 1 in 5 advance (80 entries take 16, 81 take 24). Each tournament side cut stores its own ratio, 1 in 7 today. A side-cut bowler who advances another way still takes a side cut spot | Superseded by D-83 |
 | D-65 | 2026-12-02 | Senior / Women finals work as singles. Tournament of Champions matches are two games, single elimination, on total | PO. Refines D-57 |
 | D-66 | 2026-12-02 | Finalists and matches come over read only from the management software in v1.6.0 (#315), for tournaments bowled after release. Past finals come later with a port plan, and until then the uploaded printouts are the record. Team brackets wait for teams; team results show partners by shared place | PO. Refines D-23 and D-31 |
 | D-67 | 2026-12-02 | NEBA no longer gives credits, including high game out of the money credits | PO |
@@ -476,3 +476,4 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-80 | 2026-12-02 | Each fine action has its own permission, held by Tournament Directors, Managers, Admins and Webmasters | PO. Refines D-53 and D-71 |
 | D-81 | 2026-12-02 | Bowler fines are changed, deleted and waived in the Tournament Portal, also after the tournament is complete, since they relate to tournaments. Fines outside a tournament are discussed if ever allowed | PO. Settles Q-58 |
 | D-82 | 2026-12-02 | A fine can be paid at a Truncated tournament. A Cancelled tournament takes no fines or payments, since no one is there | PO. Settles Q-59 |
+| D-83 | 2026-12-18 | From the first tournament of 2027, finalists are entries ÷ 5, rounded down. Squad cuts take 1 in 6 of each squad and at large fills the rest. Each tournament side cut stores its own ratio, 1 in 7 today, with spots rounded down. A side-cut bowler who advances another way still takes a side cut spot; one who did not otherwise qualify is added on top. At most 64 make the bracket, and seeds 65 and lower are paid a cash spot, however they qualified. The bracket is the largest power of two that fits: the lowest seeds bowl a play-in, the first round, and the top seeds get byes. The Tournament of Champions keeps at least 16 finalists | PO, 2026 Annual Meeting (#358). Replaces D-64 and the tier example in D-57. Settles part of Q-24 |
