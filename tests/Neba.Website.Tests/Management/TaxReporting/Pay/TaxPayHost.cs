@@ -236,7 +236,7 @@ internal sealed class TaxPayHost : IDisposable
         string id, string name, decimal amount, uint version = 1, bool changed = false, bool deceased = false,
         string? returnStatus = null, bool needsCorrection = false)
         => TaxPayAmountResponseFactory.Create(
-            amount: amount, version: version, isCountChanged: changed, canBeChosen: !deceased,
+            amount: amount, isCountChanged: changed, version: version, canBeChosen: !deceased,
             returnStatus: returnStatus, needsCorrection: needsCorrection) with
         {
             BowlerId = id,
@@ -253,7 +253,7 @@ internal sealed class TaxPayHost : IDisposable
 
     public static TaxPayTournamentEntryResponse Line(
         string name, int? entries, string? gap = null, TournamentType? type = null, string? source = null)
-        => TaxPayTournamentEntryResponseFactory.Create(name: name, entries: entries, gap: gap, type: type, source: source);
+        => TaxPayTournamentEntryResponseFactory.Create(name: name, type: type, entries: entries, source: source, gap: gap);
 
     public static TaxPayEntryCountResponse Count(int year, params TaxPayTournamentEntryResponse[] lines)
         => TaxPayEntryCountResponseFactory.Create(year: year, tournaments: lines);

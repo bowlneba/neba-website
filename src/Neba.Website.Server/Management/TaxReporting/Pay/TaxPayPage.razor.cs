@@ -121,42 +121,25 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
             || _editTexts.Any(pair => EditChanged(pair.Key, pair.Value));
 
     private string? CompleteBlockedReason
-    {
-        get
+        => (_count, HasOpenInput, _isSaving) switch
         {
-            if (_count is null)
-            {
-                return _countState == EarningsLoadState.Failed ? "The entry count did not load." : "Wait for the entry count to load.";
-            }
-
-            if (HasOpenInput)
-            {
-                return "Save or cancel your open amounts first.";
-            }
-
-            return _isSaving ? "Wait for the save to finish." : null;
-        }
-    }
+            (null, _, _) when _countState == EarningsLoadState.Failed => "The entry count did not load.",
+            (null, _, _) => "Wait for the entry count to load.",
+            (_, true, _) => "Save or cancel your open amounts first.",
+            (_, _, true) => "Wait for the save to finish.",
+            _ => null,
+        };
 
     private string RemoveMessage
-    {
-        get
+        => _removing switch
         {
-            if (_removing is null)
-            {
-                return string.Empty;
-            }
-
-            return _removing.ReturnStatus switch
-            {
-                var status when TaxPayDisplay.IsSent(status)
-                    => "A 1099-NEC was already sent for this bowler. Removing the amount will mark it for correction.",
-                TaxReturnStatusValues.Filing
-                    => "A 1099-NEC is being sent for this bowler. If the IRS gets it, it will be marked for correction.",
-                _ => "The bowler will not get a 1099-NEC for this year unless you add an amount again.",
-            };
-        }
-    }
+            null => string.Empty,
+            { ReturnStatus: var status } when TaxPayDisplay.IsSent(status)
+                => "A 1099-NEC was already sent for this bowler. Removing the amount will mark it for correction.",
+            { ReturnStatus: TaxReturnStatusValues.Filing }
+                => "A 1099-NEC is being sent for this bowler. If the IRS gets it, it will be marked for correction.",
+            _ => "The bowler will not get a 1099-NEC for this year unless you add an amount again.",
+        };
 
     private string LastYearText
         => "Last year " + "bowler".ToQuantity(_lastYearPaid, "N0", DisplayCulture.English)
@@ -329,15 +312,15 @@ public sealed partial class TaxPayPage : ComponentBase, IDisposable
     }
 
     // Read once for an empty year, so the page can say how many bowlers were paid before anyone presses Start.
-    private async Task LoadLastYearIfNeededAsync()
+    private Task LoadLastYearIfNeededAsync()
     {
         if (!_canEnter || _year is not { } year || _pay is not { Amounts.Count: 0 }
             || _lastYearFor == year || year - 1 < TaxYearBounds.MinYear)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        await LoadLastYearAsync();
+        return LoadLastYearAsync();
     }
 
     private async Task LoadLastYearAsync()
