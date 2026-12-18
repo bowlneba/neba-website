@@ -10,5 +10,5 @@ public static class TaxFormValues
     public const string Nec1099 = "1099-nec";
 
     /// <summary>Every value.</summary>
-    public static IReadOnlyCollection<string> All { get; } = [Misc1099];
+    public static IReadOnlyCollection<string> All { get; } = [Misc1099, Nec1099];
 }

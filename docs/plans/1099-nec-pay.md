@@ -102,7 +102,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 9. Add marking pay complete
 - [x] 10. Count pay as a third part of earnings and read amounts by form
 - [x] 11. Add the 1099-NEC deadline and review fields
-- [ ] 12. File the 1099-NEC through TaxBandits
+- [x] 12. File the 1099-NEC through TaxBandits
 - [ ] 13. Copy the Baker's paid entry count from the Software
 - [ ] 14. Document pay entry and the 1099-NEC
 - [ ] 15. Test the pay calls on the Refit client
@@ -2134,6 +2134,8 @@ On `FilingReturnResponse` also `public decimal? CurrentPay { get; init; }` ("Pay
 +            : form == TaxForm.Nec1099 ? "form1099nec/create" // GUESS
 +            : throw new ArgumentOutOfRangeException(nameof(form), form.Name, "No TaxBandits create path.");
 ```
+
+Found while building commit 12: the vendor's public 2.0.0 page for [Form1099NEC/Create](https://developer.taxbandits.com/docs/2.0.0/Form1099NEC/Create) names `NECFormData` and `NEC`, and only `NEC` is not marked optional. It spells the path `/v2.0.0/Form1099NEC/Create`; the code sends lowercase, as the sandbox accepted for the MISC. It names no `FormTypes` value, so `FORM1099NEC` is still a guess. Items 1 to 3 below still need the sandbox.
 
 **Prove in the sandbox** (`docs/go-live/v1.5.0.md` lines 45, 65 and 68 already hold the NEC runs; add this list):
 

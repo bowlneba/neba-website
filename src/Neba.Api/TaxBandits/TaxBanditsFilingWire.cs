@@ -74,7 +74,9 @@ internal sealed class ReturnData
 
     public required ReturnRecipient Recipient { get; init; }
 
-    public required MiscFormData MISCFormData { get; init; }
+    public MiscFormData? MISCFormData { get; init; }
+
+    public NecFormData? NECFormData { get; init; }
 }
 
 internal sealed class ReturnManifest
@@ -141,6 +143,12 @@ internal sealed class MiscFormData
 {
     /// <summary>Box 3.</summary>
     public required decimal OtherIncome { get; init; }
+}
+
+internal sealed class NecFormData
+{
+    /// <summary>Box 1, nonemployee compensation. The name is from the vendor's 2.0.0 docs.</summary>
+    public required decimal NEC { get; init; }
 }
 
 internal sealed class TokenizeRequest
