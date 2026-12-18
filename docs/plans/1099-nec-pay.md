@@ -104,7 +104,7 @@ Test commands (the MTP runner uses `--filter-trait`; a project with no matching 
 - [x] 11. Add the 1099-NEC deadline and review fields
 - [x] 12. File the 1099-NEC through TaxBandits
 - [x] 13. Copy the Baker's paid entry count from the Software
-- [ ] 14. Document pay entry and the 1099-NEC
+- [x] 14. Document pay entry and the 1099-NEC
 - [ ] 15. Test the pay calls on the Refit client
 - [ ] 16. Teach the e2e mock about pay and the NEC form
 - [ ] 17. Extract the bowler picker from TIN matching
@@ -2754,6 +2754,18 @@ Phase 1 adds no spec. The new `Pay` and `CurrentPay` fields on the filing review
 - That Npgsql's generator skips `xmin` in `CreateTable` (existing migrations list it, so it does), the literal `TaxYear.MinYear` and `MaxYear`, whether `is_scholarship` has `HasDefaultValue`, whether EF emits the drop and add pair for the changed check, and that EF projects the owned `Name` through the joins.
 - `ConflictInjectingInterceptor`'s wiring, `RecordingBackgroundJobScheduler`'s dedupe API, the helper names in `TaxReportingSeed`, `SquadScoreFactory` and the `TournamentFactory` squads parameter, the `AuditClassificationInventoryTests` file format, and the exact Refit rendering of a `uint` DELETE parameter as `?version=`.
 - Existing tests, Website pages and mocks that might assume `TaxFormValues.All` has one value: only `ContractValuesTests.cs:215` and `TaxFilingRequestRules.cs` read it; the Website hardcodes `Misc1099`.
+
+## Removing the temporary Baker count
+
+When registrations (check-ins) move to the website, the registration count becomes a Baker's entry count and these go, with the columns dropped in a migration:
+
+- `tournaments.paid_entry_count`, `paid_entry_count_copied_at_utc`, their check constraint and mapping (`TournamentConfiguration`)
+- `Tournament.PaidEntryCount`, `PaidEntryCountCopiedAtUtc`, `RecordPaidEntryCount` and the `TournamentErrors.PaidEntryCount*` and `NotFinished` errors
+- `Legacy/Tournaments/Complete/SyncPaidEntryCount{Job,JobLogMessages,Endpoint}.cs`, the Baker enqueue in `CompleteTournamentSyncJob` and the map call in `LegacyEndpoints`
+- The Baker branch of `TaxPayEntryCountReader`, `TaxPayCountGap.CountMissing`, `TaxPayEntrySource.SoftwareCheckIns` and their contract values
+- `SyncPaidEntryCountTests`, `TournamentPaidEntryCountConfigurationTests` and the Baker cases in the job and reader tests
+
+`grep -rl "TEMPORARY: remove when registrations"` finds every marked file.
 
 ## Phase 2: UI
 

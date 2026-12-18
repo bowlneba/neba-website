@@ -78,6 +78,7 @@ Permissions added since this sketch (the real catalog is `Permission.cs`):
 | `Series.ManageFinale` | Replace a finalist, enter the Finale order | Admin, Webmaster, Manager, Tournament Director |
 | `Tax.ViewReadiness` | View yearly 1099 earnings and whether a tax year is ready to file | Admin, Webmaster, Manager |
 | `Tax.File` | Prepare, send, discard, mail and mark corrected 1099 returns | Admin, Webmaster, Manager |
+| `Tax.EnterPay` | Enter, change and remove pay for work, and mark a year's pay complete | Admin, Webmaster, Manager |
 
 `Permission.Key` is what gets stored as the claim value in `AspNetRoleClaims` and embedded in the
 JWT/cookie claims; it's also what forms the policy-name suffix (`"Permission:" + Permission.ArticlesCreate.Key`).

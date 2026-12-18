@@ -2930,6 +2930,7 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 - Seeded by migration: 2025 is $600, 2026 is $2,000. No screen or endpoint edits it; a later year gets a row in a new migration once the IRS sets it
 - A year with no row shows "No threshold set for this year", counts every bowler as under it, and is not ready
+- The 1099-MISC and the 1099-NEC use the same threshold, each on its own money: prizes and payouts for the MISC, [Pay Amount](#pay-amount) for the NEC
 
 **In Code**: `TaxReportingThreshold` (table `tax_reporting_thresholds`, keyed by the year), `TaxReportingThreshold.IsMetBy`
 
@@ -2947,8 +2948,66 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 - A [Scholarship Prize](#scholarship-prize) counts as zero in the totals and stays in the bowler's sources
 - The total includes [Left Out](#left-out) bowlers; the at-or-over counts do not
 - Highest total first, then by bowler id
+- [Pay Amount](#pay-amount) is not part of it: pay is never added to prizes or payouts, and never counts toward the 1099-MISC threshold
 
 **In Code**: `YearlyEarningsTotal` (`TournamentPrizeMoney`, `SeriesPayouts`, `Total`), `TournamentEarningsRules.Counts`, `YearlyEarningsReader`
+
+---
+
+### Pay Amount
+
+**Definition**: What NEBA paid one [Bowler](#bowler) for work in one [Tax Year](#tax-year). It is the amount on the 1099-NEC.
+
+**Rules**:
+
+- One per bowler per year, above zero, in whole cents, at most 9,999,999.99
+- Staff type the amount. A rate used to work it out is not saved
+- The year's [Entry Count](#paid-entry-count) is saved with the amount
+- A deceased bowler cannot be added. An amount already saved can still be changed or removed
+- Every add, change and removal is kept in a history of its own
+
+**In Code**: `TaxPayAmount`, `TaxPayAmountChange`
+
+---
+
+### Paid Entry Count
+
+**Definition**: How many entries a year's tournaments had, used to work out pay. One [Bowler](#bowler) in one squad is one entry, so a doubles team is two. Tournaments count in the year of their end date; Completed and Truncated ones count, Cancelled ones do not.
+
+**Rules**: A Baker has no squad scores. Its entries are the paid check-ins in the management software, copied to the tournament when it completes. **Temporary**: the copy goes when registrations move to the website.
+
+**In Code**: `TaxPayCountRules.Total`; for a Baker, `Tournament.PaidEntryCount`
+
+---
+
+### Count Not Final
+
+**Definition**: A year's [Paid Entry Count](#paid-entry-count) that may still change: a tournament is not finished, has no results, or is a Baker with no copied count.
+
+**In Code**: `TaxPayCountGap` (Unfinished, No results, Count missing), `TaxPayCountRules.IsFinal`
+
+---
+
+### Marked Amount
+
+**Definition**: A [Pay Amount](#pay-amount) saved when the year's [Paid Entry Count](#paid-entry-count) was different from what it is now.
+
+**Rules**: A warning only. Saving the amount again, even unchanged, clears it.
+
+**In Code**: `TaxPayAmount.IsMarkedFor`
+
+---
+
+### Pay Complete
+
+**Definition**: Staff's statement that a year's [Pay Amounts](#pay-amount) are all entered. The 1099-NEC cannot be prepared or filed without it.
+
+**Rules**:
+
+- A count that is [not final](#count-not-final), or a [marked amount](#marked-amount), must be acknowledged; neither blocks
+- An add, a removal or a changed value reopens the year. Saving the same value does not
+
+**In Code**: `TaxPayYear`
 
 ---
 
@@ -3203,7 +3262,7 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 ### Return Amounts
 
-**Definition**: The money on a [Tax Return](#tax-return): tournament prize money, series payouts and their total.
+**Definition**: The money on a [Tax Return](#tax-return): tournament prize money and series payouts (1099-MISC) or pay (1099-NEC), and their total.
 
 **Rules**: Whole cents, and a total above zero.
 

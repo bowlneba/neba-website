@@ -267,6 +267,12 @@ Sign-in, sign-out, a failed password and any token write give a user a new `Conc
 - A TIN check is never resent: no retry in `TaxBandits` or in the website's client. A lost reply stays Pending until `RefreshPendingTinChecks` settles it, because a second send can spend a try. That job recurs only while a check waits: the send turns it on and a run with nothing left turns it off. TaxBandits counts tries by SSN, so `BowlerTaxProfile` does too.
 - Once the website owns a name and SSN, the Software sync records the differing field names and copies neither (`UpdateBowlerSyncJob`, the SSN import). Staff actions, TIN checks and the SSN import take that bowler's TIN lock before writing. The Software sync jobs don't: row versions catch those races, so a write that may verify tracks or touches the bowler and a sync already in flight fails and retries.
 
+## 1099-NEC pay (#301)
+
+- `tournaments.paid_entry_count` and `paid_entry_count_copied_at_utc`, and everything marked `TEMPORARY: remove when registrations move to the website`, go when check-ins move to the website (`docs/plans/1099-nec-pay.md`, "Removing the temporary Baker count"). The registrations plan must list their removal.
+- A deceased bowler cannot be given a new pay amount (422). Changing or removing one already saved is allowed: it is history. The picker is `GET /bowlers`.
+- The audit store redacts private columns, so it cannot show what an amount was. Amount history needs its own table (`tax_pay_amount_changes`).
+
 ## .NET 11: `double` to `decimal` conversion keeps full precision
 
 .NET 10 rounded a `double` to 15 significant digits when converting it to `decimal`. .NET 11 keeps the exact binary value, so `(decimal)(2.0 / 3 * 3.3)` is `2.1999999999999997335464740900` rather than `2.2`. A value on a rounding boundary can then store differently: an average finish of 23/20 became `1.1499999999999999...`, which a `numeric(5,1)` column stores as `1.1` instead of `1.2`. Compute in `decimal` from integers, or round explicitly. The same change alters `Bogus` decimal values, which is why seeded snapshots changed with the upgrade.
