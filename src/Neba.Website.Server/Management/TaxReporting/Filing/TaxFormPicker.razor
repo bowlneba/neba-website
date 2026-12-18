@@ -1,0 +1,18 @@
+@using Neba.Api.Contracts.TaxReporting
+
+<select class="neba-select form-picker" aria-label="Form" @bind:get="Selected" @bind:set="ChangeAsync">
+    @foreach (var form in TaxFormValues.All)
+    {
+        <option value="@form" selected="@(form == Selected)">@TaxFilingDisplay.FormName(form)</option>
+    }
+</select>
+
+@code {
+    /// <summary>A <see cref="TaxFormValues"/> value.</summary>
+    [Parameter, EditorRequired] public string Selected { get; set; } = TaxFormValues.Misc1099;
+
+    [Parameter, EditorRequired] public EventCallback<string> OnChange { get; set; }
+
+    private Task ChangeAsync(string value)
+        => value != Selected && TaxFormValues.All.Contains(value) ? OnChange.InvokeAsync(value) : Task.CompletedTask;
+}

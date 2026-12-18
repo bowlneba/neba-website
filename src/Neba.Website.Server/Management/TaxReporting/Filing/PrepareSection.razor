@@ -17,7 +17,7 @@
                 <thead>
                     <tr>
                         <th scope="col">Bowler</th>
-                        <th scope="col" class="tf-num">Total</th>
+                        <th scope="col" class="tf-num">@TaxFilingDisplay.AmountHeader(Form)</th>
                         <th scope="col">SSN</th>
                         <th scope="col">Address</th>
                         <th scope="col" class="reason-cell">
@@ -123,6 +123,9 @@
 </section>
 
 @code {
+    /// <summary>A <see cref="TaxFormValues"/> value; names the amount column and the stale text.</summary>
+    [Parameter, EditorRequired] public string Form { get; set; } = TaxFormValues.Misc1099;
+
     [Parameter, EditorRequired] public int Year { get; set; }
     [Parameter, EditorRequired] public IReadOnlyCollection<FilingCandidateResponse> Candidates { get; set; } = [];
 

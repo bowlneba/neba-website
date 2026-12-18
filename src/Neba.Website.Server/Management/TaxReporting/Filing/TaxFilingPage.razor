@@ -4,6 +4,7 @@
 @using Neba.Website.Server.Account.TwoFactor
 @using Neba.Website.Server.Management.TaxReporting.Earnings
 @using Neba.Website.Server.Management.TaxReporting.Filing
+@using Neba.Website.Server.Management.TaxReporting.Pay
 @attribute [Authorize(Policy = TaxFilingModule.Policy)]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
@@ -17,8 +18,19 @@
             {
                 <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadYearsAsync">Reload years</button>
             }
-            <TaxYearReadinessPill State="@_readinessState" Readiness="@_readiness" IsOpen="@_readinessOpen"
-                                  PanelId="@ReadinessPanelId" OnToggle="ToggleReadiness" />
+            if (IsNec)
+            {
+                if (_review is { } payReview)
+                {
+                    <span class="mgmt-pill @(payReview.IsReady ? "mgmt-pill-good" : "mgmt-pill-warn")">@(payReview.IsReady ? "Pay complete" : "Pay not complete")</span>
+                }
+            }
+            else
+            {
+                <TaxYearReadinessPill State="@_readinessState" Readiness="@_readiness" IsOpen="@_readinessOpen"
+                                      PanelId="@ReadinessPanelId" OnToggle="ToggleReadiness" />
+            }
+            <TaxFormPicker Selected="@_form" OnChange="ChangeForm" />
             <TaxYearPicker Years="@_years" Selected="@year" OnChange="ChangeYear" />
         }
     </Actions>
@@ -29,13 +41,16 @@
     {
         <div class="mgmt-sheet mgmt-state" role="status">
             <p>There is no tax year @missing.</p>
-            <a class="neba-btn neba-btn-secondary" href="@TaxFilingModule.Href(null)">Go to the current year</a>
+            <a class="neba-btn neba-btn-secondary" href="@TaxFilingModule.Href(null, _form)">Go to the current year</a>
         </div>
     }
     else if (_year is { } year)
     {
-        <TaxYearReadinessPanel Id="@ReadinessPanelId" IsOpen="@_readinessOpen" State="@_readinessState"
-                               Readiness="@_readiness" OnRetry="LoadReadinessAsync" />
+        @if (!IsNec)
+        {
+            <TaxYearReadinessPanel Id="@ReadinessPanelId" IsOpen="@_readinessOpen" State="@_readinessState"
+                                   Readiness="@_readiness" OnRetry="LoadReadinessAsync" />
+        }
 
         if (_review is null && _loadFailed)
         {
@@ -58,6 +73,13 @@
                              AutomaticMailOn="@review.AutomaticMailOn" Today="@Today"
                              HasSent="@(_sent.Count > 0)" HasDrafts="@(_drafts.Count > 0)" />
 
+            if (IsNec && !review.IsReady)
+            {
+                <div class="mgmt-note mgmt-note-warn" role="status">
+                    <span>Pay for @year is not marked complete. Mark it complete before preparing or filing 1099-NEC returns.</span>
+                    <a class="neba-link" href="@TaxPayModule.Href(year)">Go to Pay</a>
+                </div>
+            }
             if (FailureText is { } failure)
             {
                 <p class="mgmt-note mgmt-note-bad" role="alert">@failure</p>
@@ -91,8 +113,16 @@
             if (IsNobody)
             {
                 <section class="mgmt-sheet mgmt-state">
-                    <h2>Nobody needs a 1099 for @year</h2>
-                    <p>No bowler reached the threshold. <a class="neba-link" href="@TaxEarningsModule.Href(year)">See Earnings</a>.</p>
+                    @if (IsNec)
+                    {
+                        <h2>Nobody needs a 1099-NEC for @year</h2>
+                        <p>No pay at or over the threshold for @year. <a class="neba-link" href="@TaxPayModule.Href(year)">See Pay</a>.</p>
+                    }
+                    else
+                    {
+                        <h2>Nobody needs a 1099 for @year</h2>
+                        <p>No bowler reached the threshold. <a class="neba-link" href="@TaxEarningsModule.Href(year)">See Earnings</a>.</p>
+                    }
                 </section>
             }
             else
@@ -114,7 +144,7 @@
                             {
                                 if (review.Candidates.Count > 0 || review.Blocked.Count > 0)
                                 {
-                                    <PrepareSection Year="@year" Candidates="@review.Candidates" Latest="@_latest"
+                                    <PrepareSection Year="@year" Form="@_form" Candidates="@review.Candidates" Latest="@_latest"
                                                     Reasons="@_reasons" ReasonErrors="@_reasonErrors" CanAct="@_canFile"
                                                     CanOpenAddresses="@_canViewAddresses" BlockedReason="@PrepareBlockedReason"
                                                     IsBusy="@_isBusy" OnReason="SetReason" OnPrepare="PrepareAsync" />
@@ -131,7 +161,7 @@
                             }
                             else
                             {
-                                <DraftsSection Year="@year" Rows="@_drafts" CanAct="@_canFile" IsRunning="@IsRunning" IsBusy="@_isBusy"
+                                <DraftsSection Year="@year" Form="@_form" Rows="@_drafts" CanAct="@_canFile" IsRunning="@IsRunning" IsBusy="@_isBusy"
                                                FileBlockedReason="@FileBlockedReason" FileCount="@PreparedCount"
                                                OnDiscard="AskDiscard" OnDiscardAll="AskDiscardAll"
                                                OnFile="@(() => _isFileConfirmOpen = true)" />
@@ -145,7 +175,7 @@
                             }
                             else
                             {
-                                <FiledReturnsTable Year="@year" Rows="@_sent" CanAct="@_canFile" IsRunning="@IsRunning" IsBusy="@_isBusy"
+                                <FiledReturnsTable Year="@year" Form="@_form" Rows="@_sent" CanAct="@_canFile" IsRunning="@IsRunning" IsBusy="@_isBusy"
                                                    OnMail="AskMail" OnCorrected="AskCorrected" OnDiscard="AskDiscard" />
                             }
                             break;
@@ -156,7 +186,7 @@
     }
 </div>
 
-<FileConfirmModal IsOpen="@_isFileConfirmOpen" Count="@PreparedCount" Year="@(_year ?? 0)"
+<FileConfirmModal IsOpen="@_isFileConfirmOpen" Count="@PreparedCount" Year="@(_year ?? 0)" Form="@_form"
                   OnConfirm="FileAsync" OnCancel="@(() => _isFileConfirmOpen = false)" />
 
 <ConfirmActionModal IsOpen="@(_confirm is not null)" Title="@(_confirm?.Title ?? string.Empty)"

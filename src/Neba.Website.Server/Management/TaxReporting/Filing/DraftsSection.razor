@@ -12,7 +12,7 @@
             <thead>
                 <tr>
                     <th scope="col">Bowler</th>
-                    <th scope="col" class="tf-num">Total</th>
+                    <th scope="col" class="tf-num">@TaxFilingDisplay.AmountHeader(Form)</th>
                     <th scope="col">Status</th>
                     @if (CanAct)
                     {
@@ -33,7 +33,7 @@
                                     <span class="mgmt-pill mgmt-pill-warn">Out of date</span>
                                     foreach (var reason in row.OutOfDateReasons)
                                     {
-                                        <span class="tf-sub tf-sub-warn">@TaxFilingDisplay.StaleReason(reason, row.CurrentTotalAmount)</span>
+                                        <span class="tf-sub tf-sub-warn">@TaxFilingDisplay.StaleReason(Form, reason, TaxFilingDisplay.CurrentAmount(Form, row))</span>
                                     }
                                 }
                                 else
@@ -73,6 +73,9 @@
 </section>
 
 @code {
+    /// <summary>A <see cref="TaxFormValues"/> value; names the amount column and the stale text.</summary>
+    [Parameter, EditorRequired] public string Form { get; set; } = TaxFormValues.Misc1099;
+
     [Parameter, EditorRequired] public int Year { get; set; }
     [Parameter, EditorRequired] public IReadOnlyCollection<FilingReturnResponse> Rows { get; set; } = [];
     [Parameter, EditorRequired] public bool CanAct { get; set; }
