@@ -66,6 +66,17 @@ Skip this step entirely when base-branch is not `main` (e.g. merging into a long
 
 If `docs/learnings/aspire-deploy-cutover.md` exists on the branch and base-branch is `main`, the PR carries the move from `azd` to `aspire deploy`. Read `references/post-merge-actions.md` and add its **📋 Post-merge Actions** section to the review and the PR description. Otherwise skip.
 
+### 3c. Check the security policy (main only)
+
+Only when **base-branch is `main`** (or was left as the default): read `SECURITY.md` and check it against the branch.
+
+- **Scope** names every site and API we run. A new domain or public app on this branch belongs there.
+- **Out of scope** names the outside services we use. Add any new one.
+- **Contact routes** still work: run `gh api repos/{owner}/{repo}/private-vulnerability-reporting` (expect `enabled: true`), and ask the user to confirm the email address is still read.
+- **Timelines** are promises made in the association's name. Ask the user whether they can still be met.
+
+A missing file, a wrong scope or a dead contact route is ⚠️ Should Fix. Do not change the policy's promises without the user's approval.
+
 ### 4. Run the reviewers in parallel
 
 Read `.github/instructions/pull-request-review.instructions.md` only as far as you need to judge a disputed finding. The agents read it for their own layer. Every flag in the final review must trace to a rule in that file, CLAUDE.md, or `docs/learnings/`.
