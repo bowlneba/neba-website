@@ -269,7 +269,8 @@ jobs:
         run: dotnet tool install --global dotnet-outdated-tool
 
       - name: Check for outdated packages
-        run: dotnet outdated Neba.Website.slnx --output-format json --output /tmp/outdated.json
+        # --older-than matches minPublishAgeHours in nuget.config, which dotnet-outdated does not read.
+        run: dotnet outdated Neba.Website.slnx --older-than 5 --output-format json --output /tmp/outdated.json
 
       - name: Comment outdated packages on PR
         env:

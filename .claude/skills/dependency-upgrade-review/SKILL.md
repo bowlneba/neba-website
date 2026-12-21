@@ -10,7 +10,7 @@ The user wants to know, for one or more dependencies with a new major version av
 1. **Determine the package list.**
    - If the user named packages in the arguments, use those.
    - Otherwise, discover outdated packages yourself:
-     - .NET: `dotnet outdated` (installed as a global tool — `~/.dotnet/tools/dotnet-outdated`). Run it from the repo root; it reads `Directory.Packages.props` (central package management).
+     - .NET: `dotnet outdated --older-than 5` (installed as a global tool — `~/.dotnet/tools/dotnet-outdated`). Run it from the repo root; it reads `Directory.Packages.props` (central package management). `--older-than 5` matches the 5-day minimum age in `nuget.config`, which this tool does not read.
      - JS: `npm outdated` from the repo root (`package.json` exists at the root).
    - From either tool's output, keep only packages with a **major** version bump available (e.g. `13.1.0` → `14.0.0`). Ignore minor/patch-only bumps — this skill is specifically for major-version risk review, not routine updates.
    - Confirm the filtered list with the user before doing deep research if it's long (more than ~4 packages) — each package requires real investigation, not a rubber stamp.
@@ -18,7 +18,7 @@ The user wants to know, for one or more dependencies with a new major version av
 2. **For each package, find the current and latest version.**
    - Current: `grep <PackageName> Directory.Packages.props` (or the relevant `package.json`).
    - Latest: query the registry directly rather than trusting search-engine summaries, which are often stale —
-     - NuGet: `curl -s "https://api.nuget.org/v3-flatcontainer/<package-id-lowercase>/index.json"` and take the last entry in `versions` (skip prerelease/beta suffixes unless the user wants preview versions).
+     - NuGet: `curl -s "https://api.nuget.org/v3-flatcontainer/<package-id-lowercase>/index.json"` and take the last entry in `versions` (skip prerelease/beta suffixes unless the user wants preview versions). This list includes releases less than 5 days old: do not recommend one (publish dates are in `https://api.nuget.org/v3/registration5-gz-semver2/<package-id-lowercase>/index.json`, gzip-compressed).
      - npm: `npm view <package> versions --json` (take the last stable entry).
 
 3. **Research the release notes for every major version between current and latest** (not just the newest — a jump from 6→7 might skip an intermediate breaking change if 6.x had multiple majors released). Prefer, in order:

@@ -9,6 +9,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Matches minPublishAgeHours in nuget.config. Security updates ignore the cooldown.
+    cooldown:
+      default-days: 5
     ignore:
       # v33 becomes a paid version; stay on the 32.x free line, but still take 32.x updates.
       - dependency-name: "Verify.XunitV3"
