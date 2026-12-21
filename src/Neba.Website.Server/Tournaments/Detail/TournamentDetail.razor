@@ -9,6 +9,7 @@
 @using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount
 @using Neba.Website.Server.Services
 @using Neba.Website.Server.Time
+@using Neba.Website.Server.Tournaments.Portal
 @using System.Globalization
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
@@ -102,6 +103,15 @@ else
                     }
 
                     <div class="td-hero__admin-actions">
+                        <AuthorizeView Policy="@TournamentPortal.AccessPolicy">
+                            <Authorized>
+                                <a href="@TournamentPortal.HomeHref(_model.Id)" class="neba-btn neba-btn-secondary td-hero__portal-btn" data-enhance-nav="false">
+                                    <span class="material-symbols-outlined">meeting_room</span>
+                                    Open in Tournament Portal
+                                </a>
+                            </Authorized>
+                        </AuthorizeView>
+
                         <AuthorizeView Policy="@Permissions.EditTournament.PolicyName">
                             <Authorized>
                                 <a href="/tournaments/@Id/edit" class="neba-btn neba-btn-secondary td-hero__edit-btn">

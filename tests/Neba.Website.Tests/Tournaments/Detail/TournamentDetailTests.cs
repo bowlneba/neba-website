@@ -23,6 +23,7 @@ using Neba.Website.Server.Services;
 using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments;
 using Neba.Website.Server.Tournaments.Detail;
+using Neba.Website.Server.Tournaments.Portal;
 
 using Refit;
 using Refit.Testing;
@@ -1507,6 +1508,38 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    [Fact(DisplayName = "Should link to the Tournament Portal, with a full page load, for someone who may open it")]
+    public void Render_ShouldLinkToPortal_WhenPersonMayOpenIt()
+    {
+        // Arrange
+        _authContext.SetAuthorized("test-user");
+        _authContext.SetPolicies(TournamentPortal.AccessPolicy);
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.Completed));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        var link = cut.Find(".td-hero__portal-btn");
+        link.GetAttribute("href").ShouldBe($"/tournaments/{TournamentDetailResponseFactory.ValidId}/portal");
+        link.GetAttribute("data-enhance-nav").ShouldBe("false");
+    }
+
+    [Fact(DisplayName = "Should not link to the Tournament Portal for someone who may not open it")]
+    public void Render_ShouldNotLinkToPortal_WhenPersonMayNotOpenIt()
+    {
+        // Arrange
+        _authContext.SetAuthorized("test-user");
+        _authContext.SetPolicies(Permissions.EditTournament.PolicyName);
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create());
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.FindAll(".td-hero__portal-btn").ShouldBeEmpty();
+    }
 
     private void SetupSuccessResponse(TournamentDetailResponse tournament)
     {
