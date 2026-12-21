@@ -67,8 +67,8 @@
 
         _tournamentId = id;
 
-        // A person with no area is always refused, whether or not the tournament exists.
-        if (AuthenticationState is null || !Catalog.AnyVisibleTo((await AuthenticationState).User))
+        // A person who may not open the portal is always refused, whether or not the tournament exists.
+        if (AuthenticationState is null || !Catalog.CanOpenOverview((await AuthenticationState).User))
         {
             return;
         }

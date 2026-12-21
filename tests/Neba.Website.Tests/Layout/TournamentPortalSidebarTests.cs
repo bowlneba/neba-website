@@ -83,6 +83,20 @@ public sealed class TournamentPortalSidebarTests : IDisposable
         Links(cut).ShouldBe(["/tournaments/abc/portal", "/tournaments/abc/portal/pattern"]);
     }
 
+    [Fact(DisplayName = "A person with only an overview permission should see the overview alone")]
+    public void Render_ShouldShowOverviewAlone_WhenPersonHasNoArea()
+    {
+        // Arrange
+        SignIn(Permissions.DeleteTournament);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        Links(cut).ShouldBe(["/tournaments/abc/portal"]);
+        cut.FindAll("h2").ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "On a squad's page, the area should be marked and the other squad areas should keep the squad")]
     public void Render_ShouldKeepSquad_WhenPageIsAboutOne()
     {

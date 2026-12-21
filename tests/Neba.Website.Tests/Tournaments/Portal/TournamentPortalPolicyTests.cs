@@ -69,11 +69,24 @@ public sealed class TournamentPortalPolicyTests
         passed.ShouldBeFalse();
     }
 
-    [Fact(DisplayName = "With no areas the policy should refuse everyone, even a holder of every permission")]
+    [Fact(DisplayName = "A person with only the delete permission should pass with no areas registered")]
+    public async Task AccessPolicy_ShouldPass_WhenPersonCanDeleteAndThereAreNoAreas()
+    {
+        // Arrange
+        var user = User([Permissions.DeleteTournament]);
+
+        // Act
+        var passed = await AuthorizeAsync(TournamentPortal.AccessPolicy, user, new TournamentAreaCatalog([]));
+
+        // Assert
+        passed.ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "With no areas the policy should refuse a person without an overview permission")]
     public async Task AccessPolicy_ShouldRefuse_WhenThereAreNoAreas()
     {
         // Arrange
-        var user = User(Permissions.List);
+        var user = User(Permissions.List.Except(TournamentPortal.OverviewPermissions));
 
         // Act
         var passed = await AuthorizeAsync(TournamentPortal.AccessPolicy, user, new TournamentAreaCatalog([]));

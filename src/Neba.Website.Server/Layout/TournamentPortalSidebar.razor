@@ -5,7 +5,7 @@
    area the person has lost. *@
 
 <PortalSidebar Label="Tournament Portal">
-    @if (TournamentId is { } id && _groups.Count > 0)
+    @if (TournamentId is { } id && _canOpenOverview)
     {
         @Link(TournamentPortal.HomeHref(id), "home", "Overview", AreaPath.Length == 0)
 
@@ -24,6 +24,7 @@
 @code {
     private IReadOnlyCollection<IGrouping<string, TournamentArea>> _groups = [];
     private TournamentArea? _current;
+    private bool _canOpenOverview;
 
     /// <summary>Null when there is no tournament to link to, which leaves the menu empty.</summary>
     [Parameter, EditorRequired]
@@ -47,7 +48,9 @@
     {
         if (AuthenticationState is not null)
         {
-            _groups = [.. Catalog.VisibleTo((await AuthenticationState).User).GroupBy(area => area.Group)];
+            var user = (await AuthenticationState).User;
+            _canOpenOverview = Catalog.CanOpenOverview(user);
+            _groups = [.. Catalog.VisibleTo(user).GroupBy(area => area.Group)];
             _current = Catalog.FindOwner(AreaPath);
         }
     }

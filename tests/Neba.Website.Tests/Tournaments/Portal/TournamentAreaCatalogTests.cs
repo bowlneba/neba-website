@@ -36,7 +36,7 @@ public sealed class TournamentAreaCatalogTests
 
         // Assert
         visible.ShouldBe([Pattern, Scores]);
-        Catalog.AnyVisibleTo(user).ShouldBeTrue();
+        Catalog.CanOpenOverview(user).ShouldBeTrue();
     }
 
     [Fact(DisplayName = "A person whose permissions open no area should see none")]
@@ -50,7 +50,23 @@ public sealed class TournamentAreaCatalogTests
 
         // Assert
         visible.ShouldBeEmpty();
-        Catalog.AnyVisibleTo(user).ShouldBeFalse();
+        Catalog.CanOpenOverview(user).ShouldBeFalse();
+    }
+
+    [Theory(DisplayName = "A permission for one of the overview's own actions should open it with no area")]
+    [InlineData("Tournaments.ManageTournamentStatus", TestDisplayName = "Truncating and cancelling")]
+    [InlineData("Tournaments.DeleteTournament", TestDisplayName = "Deleting")]
+    public void CanOpenOverview_ShouldPass_WhenPersonHasOnlyOverviewPermission(string permission)
+    {
+        // Arrange
+        var catalog = new TournamentAreaCatalog([]);
+        var user = User(Permissions.FromValue(permission));
+
+        // Act
+        var canOpen = catalog.CanOpenOverview(user);
+
+        // Assert
+        canOpen.ShouldBeTrue();
     }
 
     [Theory(DisplayName = "An address should belong to the area that owns it")]

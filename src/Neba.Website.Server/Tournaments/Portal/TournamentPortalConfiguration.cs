@@ -29,7 +29,7 @@ internal static class TournamentPortalConfiguration
             services.AddAuthorizationBuilder()
                 .AddPolicy(TournamentPortal.AccessPolicy, policy => policy
                     .RequireAuthenticatedUser()
-                    .RequireAssertion(context => catalog.AnyVisibleTo(context.User)))
+                    .RequireAssertion(context => catalog.CanOpenOverview(context.User)))
                 .AddPolicy(TournamentPortal.RefuseAllPolicy, policy => policy
                     .RequireAuthenticatedUser()
                     .RequireAssertion(_ => false));

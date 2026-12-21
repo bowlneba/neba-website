@@ -18,8 +18,12 @@ internal sealed class TournamentAreaCatalog(IReadOnlyCollection<TournamentArea> 
     public IReadOnlyCollection<TournamentArea> VisibleTo(ClaimsPrincipal user)
         => [.. areas.Where(area => user.HasAnyPermission([area.Permission]))];
 
-    /// <summary>True when <paramref name="user"/> may open at least one area.</summary>
-    public bool AnyVisibleTo(ClaimsPrincipal user) => areas.Any(area => user.HasAnyPermission([area.Permission]));
+    /// <summary>
+    /// True when <paramref name="user"/> may open the portal: at least one area, or one of the overview's own actions.
+    /// </summary>
+    public bool CanOpenOverview(ClaimsPrincipal user)
+        => user.HasAnyPermission(TournamentPortal.OverviewPermissions)
+            || areas.Any(area => user.HasAnyPermission([area.Permission]));
 
     /// <summary>The area that owns <paramref name="areaPath"/>, or null. The longest match wins.</summary>
     public TournamentArea? FindOwner(string areaPath)

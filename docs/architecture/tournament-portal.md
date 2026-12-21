@@ -7,10 +7,12 @@ hold, and why, is in the [design guide](../design/tournament-portal/README.md).
 ## Access
 
 1. The API is the real gate. Hiding something on the website is not protection.
-2. One permission opens an area: its view permission. Each action checks its own permission as well.
+2. One permission opens an area: its view permission. Each action checks its own permission as well. The overview has
+   actions of its own (truncate, cancel and delete), and their permissions open it: `TournamentPortal.OverviewPermissions`.
 3. A permission covers every tournament.
-4. `CanAccessTournamentPortal` passes for a person who may open at least one area. It guards the overview and the link on
-   the tournament's page alone. The API never uses it, because it would let one area's holder into every other.
+4. `CanAccessTournamentPortal` passes for a person who may open at least one area or one of the overview's actions. It
+   guards the overview and the link on the tournament's page alone. The API never uses it, because it would let one area's
+   holder into every other.
    `ManagementPortalPolicyTests` enforces this.
 5. Anything not listed is refused. A forbidden area, an address no area owns and a tournament that does not exist all
    answer 403 with the same page.

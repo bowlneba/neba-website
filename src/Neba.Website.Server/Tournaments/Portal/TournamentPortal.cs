@@ -1,3 +1,5 @@
+using Neba.Api.Contracts.Security;
+
 namespace Neba.Website.Server.Tournaments.Portal;
 
 /// <summary>
@@ -11,13 +13,18 @@ internal static class TournamentPortal
     public const string NoAccessRoute = "/tournament-portal/no-access";
 
     /// <summary>
-    /// Passes for a signed-in person who may open at least one area. Guards the overview and the link on the tournament's
-    /// page alone, and only on the website: an API endpoint guarded by it would let one area's holder into every other.
+    /// Passes for a signed-in person who may open at least one area, or holds one of <see cref="OverviewPermissions"/>.
+    /// Guards the overview and the link on the tournament's page alone, and only on the website: an API endpoint guarded by
+    /// it would let one area's holder into every other.
     /// </summary>
     public const string AccessPolicy = "CanAccessTournamentPortal";
 
     /// <summary>Passes for nobody. Guards every portal address that no area owns.</summary>
     public const string RefuseAllPolicy = "TournamentPortalRefuseAll";
+
+    /// <summary>The permissions for the overview's own actions, which open the portal with no area.</summary>
+    public static IReadOnlyCollection<Permissions> OverviewPermissions { get; } =
+        [Permissions.ManageTournamentStatus, Permissions.DeleteTournament];
 
     public const string SquadsSegment = "squads";
 
