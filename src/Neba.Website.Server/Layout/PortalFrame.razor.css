@@ -133,6 +133,11 @@
     border-color: var(--portal-account-border);
 }
 
+/* Its navy focus outline is too faint on the blue bar. */
+.portal-bar ::deep .account-trigger:focus-visible {
+    outline-color: var(--portal-bar-focus);
+}
+
 .portal-side {
     grid-area: side;
     position: sticky;
