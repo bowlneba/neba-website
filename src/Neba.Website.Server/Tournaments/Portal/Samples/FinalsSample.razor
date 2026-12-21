@@ -1,0 +1,18 @@
+@page "/tournaments/{Id}/portal/finals"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = SampleAreas.Policy)]
+@rendermode InteractiveServer
+
+<PageTitle>Finals - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Finals" />
+
+<SampleNotice>Sample page. It shows the layout only, and nothing here can be saved.</SampleNotice>
+
+<p>The bowlers who make the cut, and their matches, would show here.</p>
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+}

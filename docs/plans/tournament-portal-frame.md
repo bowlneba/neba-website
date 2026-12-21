@@ -105,7 +105,7 @@ Ask the product owner before opening the pull request. Its base is `release/v1.6
 - [x] 5. Add the Tournament Portal's access rules
 - [x] 6. Add the Tournament Portal's layout and refusals
 - [x] 7. Add the squad picker
-- [ ] 8. Add the overview and sample pages
+- [x] 8. Add the overview and sample pages
 - [ ] 9. Open the Tournament Portal from the tournament page
 - [ ] 10. Document the Tournament Portal's frame and access
 

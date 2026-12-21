@@ -1,0 +1,97 @@
+@page "/tournaments/{Id}/portal/lanes"
+@page "/tournaments/{Id}/portal/squads/{SquadId}/lanes"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = SampleAreas.Policy)]
+@rendermode InteractiveServer
+
+@inject NavigationManager Navigation
+
+<PageTitle>Lane Assignments - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Lane Assignments" />
+
+@if (_squad is { } squad)
+{
+    <SquadPicker Squads="@SampleSquads.All" CurrentId="@squad.Id" HrefFor="@HrefFor" />
+
+    <SampleNotice>Sample page. The squads and bowlers are made up.</SampleNotice>
+
+    <div class="tools">
+        <dl>
+            <div><dt>Bowlers</dt><dd>@SampleSquads.BowlersIn(squad)</dd></div>
+            <div><dt>Lanes</dt><dd>1 to @(_pairs.Count * 2)</dd></div>
+        </dl>
+        <label class="find">
+            Find a bowler
+            <input class="neba-input" type="search" autocomplete="off" @bind="_search" @bind:event="oninput" />
+        </label>
+    </div>
+
+    <p class="source">Read only. Lanes are assigned in the management software and show here.</p>
+
+    <ul class="board" aria-label="Lane pairs">
+        @for (var pair = 0; pair < _pairs.Count; pair++)
+        {
+            <li class="pair">
+                @Lane((pair * 2) + 1, _pairs[pair], 'A', 'B')
+                @Lane((pair * 2) + 2, _pairs[pair], 'C', 'D')
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private PortalSquad? _squad;
+    private IReadOnlyList<IReadOnlyDictionary<char, string?>> _pairs = [];
+    private string _search = string.Empty;
+
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? SquadId { get; set; }
+
+    private string HrefFor(string squadId) => SampleAreas.LaneAssignments.Href(Id, squadId);
+
+    protected override void OnParametersSet()
+    {
+        _squad = SampleSquads.All.FirstOrDefault(squad => squad.Id == SquadId);
+
+        if (_squad is null)
+        {
+            // The squad belongs in the address, so that a refresh or a shared link keeps it.
+            Navigation.NavigateTo(HrefFor(SampleSquads.All[0].Id), replace: true);
+            return;
+        }
+
+        _pairs = SampleSquads.PairsIn(_squad);
+    }
+
+    private bool IsFound(string bowler)
+        => !string.IsNullOrWhiteSpace(_search) && bowler.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private RenderFragment Lane(int number, IReadOnlyDictionary<char, string?> pair, params char[] spots) => @<section>
+        <h2>Lane @number</h2>
+        <ul>
+            @foreach (var spot in spots)
+            {
+                <li>
+                    <span class="spot">@spot</span>
+                    @if (pair[spot] is not { } bowler)
+                    {
+                        <span class="open">Open</span>
+                    }
+                    else if (IsFound(bowler))
+                    {
+                        <mark>@bowler</mark>
+                    }
+                    else
+                    {
+                        <span>@bowler</span>
+                    }
+                </li>
+            }
+        </ul>
+    </section>;
+}

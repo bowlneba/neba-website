@@ -1,0 +1,9 @@
+<p class="sample-notice">
+    <span class="material-symbols-outlined" aria-hidden="true">science</span>
+    <span>@ChildContent</span>
+</p>
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = default!;
+}

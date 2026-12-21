@@ -1,0 +1,18 @@
+@page "/tournaments/{Id}/portal/reports"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = SampleAreas.Policy)]
+@rendermode InteractiveServer
+
+<PageTitle>Reports - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Reports" />
+
+<SampleNotice>Sample page. It shows the layout only, and nothing here can be saved.</SampleNotice>
+
+<p>The reports to print or download when the tournament ends would show here.</p>
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+}
