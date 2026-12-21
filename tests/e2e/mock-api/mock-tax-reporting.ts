@@ -170,16 +170,19 @@ const TAX_YEARS = [
   { year: MOCK_TAX_CURRENT_YEAR, thresholdAmount: 2000, isCurrent: true },
 ];
 
-const FILTERS: Record<string, (e: Earner, threshold: number | null) => boolean> = {
+type EarnerFilter = (e: Earner, threshold: number | null) => boolean;
+
+// A Map, so a query value such as "toString" cannot reach an object's built-in members.
+const FILTERS = new Map<string, EarnerFilter>(Object.entries<EarnerFilter>({
   all: () => true,
   atOrOver: (e, t) => !isLeftOut(e) && isAtOrOver(e, t),
   atOrOverNoSsn: (e, t) => !isLeftOut(e) && isAtOrOver(e, t) && !e.hasSsnOnFile,
   leftOut: (e) => isLeftOut(e),
-};
+}));
 
 function earningsPage(year: number, params: URLSearchParams): object {
   const { thresholdAmount, earners } = yearData(year);
-  const filter = FILTERS[params.get('filter') ?? 'all'] ?? FILTERS.all;
+  const filter = FILTERS.get(params.get('filter') ?? 'all') ?? FILTERS.get('all')!;
   const tinStatus = params.get('tinStatus');
   const matching = sorted(earners)
     .filter((e) => filter(e, thresholdAmount))

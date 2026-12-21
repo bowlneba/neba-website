@@ -16,8 +16,8 @@
   ];
   const IMG = '../../../src/Neba.Website.Server/wwwroot/images/neba-logo.png';
   const P = window.P = {
-    shell: SHELLS[q.get('shell')] ? q.get('shell') : 'a',
-    who: WHO[q.get('who')] ? q.get('who') : 'both',
+    shell: Object.hasOwn(SHELLS, q.get('shell')) ? q.get('shell') : 'a',
+    who: Object.hasOwn(WHO, q.get('who')) ? q.get('who') : 'both',
     state: q.get('state') || (b.dataset.states || '').split(',')[0].split(':')[0],
     esc: s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
     // Home's lines: a count, a label and a link. Nothing else, as the plan requires.
@@ -39,7 +39,7 @@
   const page = document.getElementById('page');
   function nav() {
     const groups = (b.dataset.nav === 'future' ? NAV.concat(FUTURE) : NAV).filter(g => P.who !== 'none' && (P.who === 'both' || g.k === P.who));
-    const link = ([k, t, i, h]) => `<a class="nav" href="${h}?shell=${P.shell}&who=${P.who}"${b.dataset.active === k ? ' aria-current="page"' : ''}><span class="ms" aria-hidden="true">${i}</span>${t}</a>`;
+    const link = ([k, t, i, h]) => `<a class="nav" href="${P.esc(h)}?shell=${P.esc(P.shell)}&who=${P.esc(P.who)}"${b.dataset.active === k ? ' aria-current="page"' : ''}><span class="ms" aria-hidden="true">${i}</span>${t}</a>`;
     const home = P.who === 'none' ? '' : link(['home', 'Home', 'home', b.dataset.home || 'home-1.html']);
     const brand = `<div class="brand"><img src="${IMG}" alt="">Management</div>`;
     if (P.shell === 'c') {

@@ -2,6 +2,7 @@
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
 const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const layout = document.documentElement.dataset.layout;
 const THRESHOLD = 2000;
 const PEOPLE = ['Hwang, Alex', 'Hwang, Jordan', 'Ellison, Jo', 'Fontaine, Ray', 'Gallagher, Sam', 'Mendes, Carla', 'Quinlan, Robin', 'Trujillo, Ana'];
@@ -72,8 +73,8 @@ function entryPanel(compact) {
 function rateBox() {
   if (viewOnly || !total()) return '';
   const x = sugg();
-  return `<section class="sheet rate" aria-labelledby="h-rate"><h2 id="h-rate">Pay per entry</h2><label>Rate<input type="text" inputmode="decimal" data-rate placeholder="for example 5.50" value="${rate}" style="max-width:160px"></label>
-    <p class="out">${x == null ? '<span class="muted">Type a rate to see a suggested total. It is not saved.</span>' : `Suggested total: ${rate} x ${total()} entries = <b>${money(x)}</b>`}</p></section>`;
+  return `<section class="sheet rate" aria-labelledby="h-rate"><h2 id="h-rate">Pay per entry</h2><label>Rate<input type="text" inputmode="decimal" data-rate placeholder="for example 5.50" value="${esc(rate)}" style="max-width:160px"></label>
+    <p class="out">${x == null ? '<span class="muted">Type a rate to see a suggested total. It is not saved.</span>' : `Suggested total: ${esc(rate)} x ${total()} entries = <b>${money(x)}</b>`}</p></section>`;
 }
 function rowStatus(p) {
   const bits = [];
@@ -84,16 +85,16 @@ function rowStatus(p) {
   return bits.join('') || '<span class="muted">Entered</span>';
 }
 function payeeRow(p) {
-  const nm = `<a href="#" class="nm">${p.name}</a>${p.deceased ? '<span class="tag">Deceased</span>' : ''}`;
+  const nm = `<a href="#" class="nm">${esc(p.name)}</a>${p.deceased ? '<span class="tag">Deceased</span>' : ''}`;
   if (editing === p.id) {
     const x = sugg();
-    return `<tr><td>${nm}</td><td class="amt"><input class="amount" type="text" inputmode="decimal" aria-label="Amount for ${p.name}" data-edit value="${editText}">${x ? ` <button type="button" class="btn rowbtn" data-act="usesug-edit">Use ${money(x)}</button>` : ''}<div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end">${btn('Save', 'save', { small: true, pri: true, id: p.id })}${btn('Cancel', 'cancel', { small: true })}</div>${editErr ? `<span class="sub bad">${editErr}</span>` : ''}</td><td>${rowStatus(p)}</td><td class="wide">${p.by}</td><td class="wide">${p.when}</td><td class="wide"></td></tr>`;
+    return `<tr><td>${nm}</td><td class="amt"><input class="amount" type="text" inputmode="decimal" aria-label="Amount for ${esc(p.name)}" data-edit value="${esc(editText)}">${x ? ` <button type="button" class="btn rowbtn" data-act="usesug-edit">Use ${money(x)}</button>` : ''}<div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end">${btn('Save', 'save', { small: true, pri: true, id: p.id })}${btn('Cancel', 'cancel', { small: true })}</div>${editErr ? `<span class="sub bad">${editErr}</span>` : ''}</td><td>${rowStatus(p)}</td><td class="wide">${p.by}</td><td class="wide">${p.when}</td><td class="wide"></td></tr>`;
   }
   return `<tr class="${p.deceased ? 'deceased' : ''}"><td>${nm}</td><td class="amt">${money(p.amount)}</td><td>${rowStatus(p)}</td><td class="wide">${p.by}</td><td class="wide">${p.when}</td><td class="acts wide">${viewOnly ? '' : btn('Edit', 'edit', { small: true, id: p.id }) + ' ' + btn('Remove', 'remove', { small: true, id: p.id })}</td></tr>`;
 }
 function starterRow(n, i) {
   const x = sugg();
-  return `<tr class="starter"><td>${n}<span class="sub">Not saved yet</span></td><td class="amt"><input class="amount" type="text" inputmode="decimal" aria-label="Amount for ${n}" data-starter="${i}" value="${staterText[i] || ''}" placeholder="0.00"></td><td>${x ? `<button type="button" class="btn rowbtn" data-act="usesug-starter" data-id="${i}">Use ${money(x)}</button>` : ''}</td><td class="wide"></td><td class="wide"></td><td class="acts wide">${btn('Save', 'savestarter', { small: true, pri: true, id: i })} ${btn('Skip', 'skip', { small: true, id: i })}</td></tr>`;
+  return `<tr class="starter"><td>${n}<span class="sub">Not saved yet</span></td><td class="amt"><input class="amount" type="text" inputmode="decimal" aria-label="Amount for ${n}" data-starter="${i}" value="${esc(staterText[i] || '')}" placeholder="0.00"></td><td>${x ? `<button type="button" class="btn rowbtn" data-act="usesug-starter" data-id="${i}">Use ${money(x)}</button>` : ''}</td><td class="wide"></td><td class="wide"></td><td class="acts wide">${btn('Save', 'savestarter', { small: true, pri: true, id: i })} ${btn('Skip', 'skip', { small: true, id: i })}</td></tr>`;
 }
 let editText = '', editErr = '';
 function payeeTable() {
@@ -109,9 +110,9 @@ function addForm() {
   if (viewOnly) return '';
   const x = sugg(), list = pickQuery.length >= 3 && !picked ? PEOPLE.filter(n => n.toLowerCase().includes(pickQuery.trim().toLowerCase())) : [];
   return `<section class="sheet add" aria-labelledby="h-add"><h2 id="h-add">Add a person</h2>
-    <div class="fields"><div class="pick"><label>Bowler <span class="req">(required)</span>${picked ? `<span class="chip">${picked} <a href="#" data-act="unpick">Choose another</a></span>` : `<input type="search" data-pick placeholder="Type 3 letters, for example hwa, ell or tru" value="${pickQuery}" autocomplete="off">`}</label>
+    <div class="fields"><div class="pick"><label>Bowler <span class="req">(required)</span>${picked ? `<span class="chip">${esc(picked)} <a href="#" data-act="unpick">Choose another</a></span>` : `<input type="search" data-pick placeholder="Type 3 letters, for example hwa, ell or tru" value="${esc(pickQuery)}" autocomplete="off">`}</label>
       ${list.length ? `<ul role="listbox">${list.map(n => `<li role="option" data-act="pick" data-id="${n}">${n}</li>`).join('')}</ul>` : pickQuery.length >= 3 && !picked ? '<ul><li class="muted">No match</li></ul>' : ''}</div>
-      <label>Amount <span class="req">(required)</span><input type="text" inputmode="decimal" data-add placeholder="0.00" value="${addText}"></label></div>
+      <label>Amount <span class="req">(required)</span><input type="text" inputmode="decimal" data-add placeholder="0.00" value="${esc(addText)}"></label></div>
     <p class="small muted">Not on the list? Add the bowler in the Software first. They appear here after the Software's bowler sync.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${btn('Add person', 'add', { pri: true, off: !picked || !(parseFloat(addText) > 0) })}${x ? btn(`Use suggested ${money(x)}`, 'usesug-add') : ''}</div></section>`;
 }
@@ -131,7 +132,7 @@ function body() {
   if (layout === 'stacked') return `<div class="stack-y">${entryPanel()}${rateBox()}${payeeTable()}${addForm()}${comp ? `<section class="sheet">${comp}</section>` : ''}</div>`;
   if (layout === 'side') return `<div class="pay-cols"><div class="stack-y">${payeeTable()}${addForm()}${comp ? `<section class="sheet">${comp}</section>` : ''}</div><div class="side-col">${rateBox()}${entryPanel()}</div></div>`;
   const g = gaps(), t = total();
-  const bar = `<section class="sheet"><div class="summary-bar"><span><b>${t == null ? 'Count unavailable' : t + ' entries'}</b> in 2026</span>${g.length ? pill(`Count not final: ${g.length}`, 'warn') : t != null ? pill('Count final', 'good') : ''}${viewOnly || !t ? '' : `<label class="small" style="margin-left:auto">Rate <input type="text" inputmode="decimal" data-rate value="${rate}" placeholder="5.50" style="width:90px"></label>${sugg() ? `<span class="small">= <b>${money(sugg())}</b></span>` : ''}`}</div>
+  const bar = `<section class="sheet"><div class="summary-bar"><span><b>${t == null ? 'Count unavailable' : t + ' entries'}</b> in 2026</span>${g.length ? pill(`Count not final: ${g.length}`, 'warn') : t != null ? pill('Count final', 'good') : ''}${viewOnly || !t ? '' : `<label class="small" style="margin-left:auto">Rate <input type="text" inputmode="decimal" data-rate value="${esc(rate)}" placeholder="5.50" style="width:90px"></label>${sugg() ? `<span class="small">= <b>${money(sugg())}</b></span>` : ''}`}</div>
     ${t != null ? `<details class="count-detail"><summary>Show the ${s.tours.length} tournaments</summary>${entryPanel().replace(/^<section class="sheet"[^>]*>/, '<div>').replace(/<\/section>$/, '</div>')}</details>` : ''}</section>`;
   return `<div class="stack-y">${bar}${payeeTable()}${addForm()}${comp ? `<section class="sheet">${comp}</section>` : ''}</div>`;
 }

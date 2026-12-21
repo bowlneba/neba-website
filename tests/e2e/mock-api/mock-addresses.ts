@@ -161,14 +161,17 @@ const centers = new Map(INITIAL_CENTERS.map((record) => [record.certificationNum
 const matchesByToken = new Map<string, ReturnType<typeof match>>();
 let countsOverride: Record<string, number> = {};
 
-const FILTERS: Record<string, (record: BowlerRecord) => boolean> = {
+type BowlerFilter = (record: BowlerRecord) => boolean;
+
+// A Map, so a query value such as "toString" cannot reach an object's built-in members.
+const FILTERS = new Map<string, BowlerFilter>(Object.entries<BowlerFilter>({
   unverified: (r) => r.street !== null && r.latitude === null && !r.cannotBeVerified,
   noAddress: (r) => r.street === null,
   cannotBeVerified: (r) => r.cannotBeVerified,
   notSent: (r) => r.isNotSent,
   verified: (r) => r.latitude !== null,
   all: () => true,
-};
+}));
 
 function page<T>(rows: T[], params: URLSearchParams): object {
   const pageNumber = Number(params.get('page') ?? '1');
@@ -181,7 +184,7 @@ const nameMatches = (name: string, params: URLSearchParams) =>
 
 export function resolveAddressGetRoute(pathname: string, params: URLSearchParams): object | null {
   if (pathname === '/bowlers/addresses') {
-    const filter = FILTERS[params.get('filter') ?? 'unverified'] ?? FILTERS.unverified;
+    const filter = FILTERS.get(params.get('filter') ?? 'unverified') ?? FILTERS.get('unverified')!;
     const rows = INITIAL_BOWLERS.filter((r) => filter(r) && nameMatches(r.bowlerName, params)).map((r) => ({
       bowlerId: r.bowlerId, bowlerName: r.bowlerName, usbcId: r.usbcId, city: r.city, region: r.region,
       softwareSendStatus: r.softwareSendStatus, softwareSendStatusAt: r.softwareSendStatusAt, isNotSent: r.isNotSent,
@@ -191,7 +194,7 @@ export function resolveAddressGetRoute(pathname: string, params: URLSearchParams
 
   if (pathname === '/bowlers/addresses/counts') {
     const counts = Object.fromEntries(
-      Object.entries(FILTERS).map(([name, filter]) => [name, INITIAL_BOWLERS.filter(filter).length]));
+      Array.from(FILTERS).map(([name, filter]) => [name, INITIAL_BOWLERS.filter(filter).length]));
     return { ...counts, ...countsOverride };
   }
 
