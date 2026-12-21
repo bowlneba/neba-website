@@ -181,6 +181,20 @@ public sealed class EditTournamentTests : IDisposable
         cut.Find("#bowling-center").GetAttribute("value").ShouldNotBeNull().ShouldContain("Acme Lanes");
     }
 
+    [Fact(DisplayName = "Should head the page Edit details")]
+    public void Render_ShouldHeadPageEditDetails_WhenTournamentLoads()
+    {
+        // Arrange
+        var tournament = TournamentDetailResponseFactory.Create();
+        SetupGetTournamentSuccess(tournament);
+
+        // Act
+        var cut = RenderEditTournament(tournament.Id);
+
+        // Assert
+        cut.Find("h1").TextContent.ShouldBe("Edit details");
+    }
+
     [Fact(DisplayName = "Should pre-populate the oil pattern's manual categories from the loaded tournament")]
     public void OnInit_ShouldPrepopulateOilPatternCategories_WhenTournamentLoads()
     {
