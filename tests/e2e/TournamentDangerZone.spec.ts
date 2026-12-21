@@ -26,9 +26,12 @@ test.describe('Tournament Portal danger zone', () => {
   let statusId: string;
   let truncateId: string;
 
-  test.beforeEach(({}, testInfo) => {
+  test.beforeEach(async ({ page }, testInfo) => {
     statusId = perProjectTournamentId(MOCK_TOURNAMENT_STATUS_ACTIONS_ID, testInfo.project.name);
     truncateId = perProjectTournamentId(MOCK_TOURNAMENT_TRUNCATE_ACTIONS_ID, testInfo.project.name);
+    for (const id of [statusId, truncateId]) {
+      await page.request.post(`${MOCK_API}/__mock/reschedule?id=${id}`);
+    }
   });
 
   test.afterEach(async ({ page }) => {

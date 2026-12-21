@@ -44,8 +44,8 @@
             var center = string.Join(", ", place.Where(part => part is not null));
 
             return center.Length == 0
-                ? $"{Tournament.TournamentType}. {Tournament.Status}."
-                : $"{Tournament.TournamentType} at {center}. {Tournament.Status}.";
+                ? Tournament.TournamentType + ". " + Tournament.Status + "."
+                : Tournament.TournamentType + " at " + center + ". " + Tournament.Status + ".";
         }
     }
 

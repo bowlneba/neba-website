@@ -7,7 +7,7 @@
 <PortalSidebar Label="Tournament Portal">
     @if (TournamentId is { } id && _canOpenOverview)
     {
-        @Link(TournamentPortal.HomeHref(id), "home", "Overview", AreaPath.Length == 0)
+        @Link(TournamentPortal.HomeHref(id), "home", "Overview", AreaPath.Length == 0 ? "page" : null)
 
         @foreach (var group in _groups)
         {
@@ -15,7 +15,7 @@
 
             @foreach (var area in group)
             {
-                @Link(area.Href(id, TournamentPortal.SquadIn(AreaPath)), area.Icon, area.Name, area == _current)
+                @Link(area.Href(id, TournamentPortal.SquadIn(AreaPath)), area.Icon, area.Name, area == _current ? "page" : null)
             }
         }
     }
@@ -38,8 +38,8 @@
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     // Not NavLink: it compares addresses, and an area about a squad has one for each squad.
-    private static RenderFragment Link(string href, string icon, string name, bool isCurrent)
-        => @<a class="side-link @(isCurrent ? "active" : null)" href="@href" aria-current="@(isCurrent ? "page" : null)">
+    private static RenderFragment Link(string href, string icon, string name, string? ariaCurrent)
+        => @<a class="side-link @(ariaCurrent is null ? null : "active")" href="@href" aria-current="@ariaCurrent">
             <span class="material-symbols-outlined" aria-hidden="true">@icon</span>
             @name
         </a>;

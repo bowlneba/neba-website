@@ -11,7 +11,7 @@ public sealed record PortalSquad
     /// <summary>The squad's place in the tournament's running order, from 1.</summary>
     public required int Number { get; init; }
 
-    /// <summary>In the bowling center's own time.</summary>
+    /// <summary>In the bowling center's own time: a time on its clock, so it carries no offset.</summary>
     public required DateTime StartsAt { get; init; }
 
     /// <summary>For example "Squad 1".</summary>

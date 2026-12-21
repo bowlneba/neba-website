@@ -7,6 +7,9 @@ const OTHER = 'News.CreateArticle';
 const TOURNAMENT_PAGE = `/tournaments/${MOCK_TOURNAMENT_ID}`;
 const PORTAL = `${TOURNAMENT_PAGE}/portal`;
 const MISSING_PORTAL = '/tournaments/01JZZZZZZZZZZZZZZZZZZZZZZZ/portal';
+const MOCK_API = 'http://localhost:5151';
+// No fixture and no other spec: only the failure set below answers for it.
+const FAILING_ID = '01JX00000000000000000000F1';
 
 async function signIn(page: Page, permission: string): Promise<void> {
   await page.request.post(`/__test/login?permissions=${permission}`);
@@ -65,13 +68,21 @@ for (const [size, viewport] of Object.entries({
 }
 
 test.describe('Tournament Portal access', () => {
-  test('a signed-out person goes to login and can come back', async ({ page }) => {
+  test('a signed-out person goes to login, which remembers the address', async ({ page }) => {
     await page.goto(PORTAL);
 
     await expect(page).toHaveURL(`/account/login?ReturnUrl=${encodeURIComponent(PORTAL)}`);
   });
 
-  for (const address of [PORTAL, `${PORTAL}/fines`, `${PORTAL}/nothing-here`, MISSING_PORTAL]) {
+  for (const address of [
+    PORTAL,
+    `${PORTAL}/fines`,
+    `${PORTAL}/finals`,
+    `${PORTAL}/lane-pattern`,
+    `${PORTAL}/reports`,
+    `${PORTAL}/nothing-here`,
+    MISSING_PORTAL,
+  ]) {
     test(`someone with no area is refused at ${address}`, async ({ page }) => {
       await signIn(page, OTHER);
 
@@ -141,6 +152,55 @@ test('the overview keeps its title once it is interactive', async ({ page }) => 
   await gotoInteractive(page, PORTAL);
 
   await expect(page).toHaveTitle('Tournament Overview - BowlNEBA');
+});
+
+test.describe('Tournament-level sample pages', () => {
+  for (const [area, heading] of [
+    ['finals', 'Finals'],
+    ['lane-pattern', 'Lane Pattern'],
+    ['reports', 'Reports'],
+  ]) {
+    test(`${heading} opens and says it is a sample`, async ({ page }) => {
+      await signIn(page, STATUS);
+      await gotoInteractive(page, `${PORTAL}/${area}`);
+
+      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+      await expect(page).toHaveTitle(`${heading} - BowlNEBA`);
+      await expect(page.getByText('nothing here can be saved')).toBeVisible();
+    });
+  }
+
+  test('the lane pattern sample cannot be saved', async ({ page }) => {
+    await signIn(page, STATUS);
+    await gotoInteractive(page, `${PORTAL}/lane-pattern`);
+
+    await expect(page.getByRole('button', { name: 'Save pattern' })).toBeDisabled();
+  });
+});
+
+test('a tournament that cannot be loaded offers another try, inside the portal', async ({ page }) => {
+  await signIn(page, STATUS);
+  await page.request.post(`${MOCK_API}/__mock/fail?path=/tournaments/${FAILING_ID}&status=409`);
+  const address = `/tournaments/${FAILING_ID}/portal`;
+
+  const response = await page.goto(address);
+
+  expect(response?.status()).toBe(503);
+  await expect(page.getByRole('heading', { name: 'We could not load this tournament' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Try again' })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(address);
+});
+
+test('asks search engines to leave the portal out, and not the tournament page', async ({ page }) => {
+  await signIn(page, STATUS);
+  const robots = page.locator('meta[name="robots"]');
+
+  await page.goto(PORTAL);
+  await expect(robots).toHaveAttribute('content', 'noindex, nofollow');
+
+  await page.goto(TOURNAMENT_PAGE);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(robots).toHaveCount(0);
 });
 
 test.describe('Tournament Portal drawer', () => {

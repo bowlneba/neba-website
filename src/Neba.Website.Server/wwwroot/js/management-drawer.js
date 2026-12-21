@@ -1,4 +1,4 @@
-// The Management Portal's drawer on a narrow screen. It listens on the document and looks elements up as it needs them,
+// Both portals' drawer (Management and Tournament) on a narrow screen. It listens on the document and looks elements up as it needs them,
 // so it keeps working after Blazor swaps the page in place.
 
 // Keep in step with the max-width in PortalFrame.razor.css.

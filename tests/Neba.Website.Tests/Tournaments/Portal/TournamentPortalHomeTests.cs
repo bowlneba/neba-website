@@ -88,6 +88,9 @@ public sealed class TournamentPortalHomeTests : IDisposable
 
         // Assert
         cut.Markup.ShouldContain("Running order");
+        var links = cut.FindAll("a").Select(link => link.GetAttribute("href")).ToArray();
+        links.ShouldContain($"/tournaments/{Id}/portal/squads/1/lanes");
+        links.ShouldContain($"/tournaments/{Id}/portal/lane-pattern");
     }
 
     [Fact(DisplayName = "Should leave out the sample, whose links would be refused, for a person who may only delete")]
@@ -122,6 +125,67 @@ public sealed class TournamentPortalHomeTests : IDisposable
         // Assert
         cut.Find(".page-head p").TextContent.ShouldBe("Singles. Cancelled.");
         cut.FindAll(".danger-zone").ShouldBeEmpty();
+    }
+
+    private void AnswerFailure()
+        => _api.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new StubApiResponse<TournamentDetailResponse>
+            {
+                IsSuccessStatusCode = false,
+                StatusCode = HttpStatusCode.InternalServerError,
+            });
+
+    [Fact(DisplayName = "Should leave out the description and the danger zone when the tournament cannot be loaded")]
+    public void Render_ShouldLeaveOutFacts_WhenLoadFails()
+    {
+        // Arrange
+        _auth.SetClaims(new Claim(Permissions.ClaimType, Permissions.ManageTournamentStatus.Value));
+        AnswerFailure();
+        _ctx.Renderer.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+
+        // Act
+        var cut = _ctx.Render<TournamentPortalHome>(parameters => parameters.Add(page => page.Id, Id));
+
+        // Assert
+        cut.Find("h1").TextContent.ShouldBe("Overview");
+        cut.FindAll(".page-head p").ShouldBeEmpty();
+        cut.FindAll(".danger-zone").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Should keep what is on the page when the load after an action fails")]
+    public void Cancel_ShouldKeepPage_WhenReloadFails()
+    {
+        // Arrange
+        _auth.SetClaims(new Claim(Permissions.ClaimType, Permissions.ManageTournamentStatus.Value));
+        var cut = Render(TournamentDetailResponseFactory.Create());
+        cut.Find(".danger-zone-cancel").Click();
+
+        using var cancelled = new StubApiResponse<object> { IsSuccessStatusCode = true, StatusCode = HttpStatusCode.NoContent };
+        _api.Setup(api => api.CancelTournamentAsync(Id, It.IsAny<CancellationToken>())).ReturnsAsync(cancelled);
+        AnswerFailure();
+
+        // Act
+        cut.Find("button.confirm-action-modal-confirm").Click();
+
+        // Assert
+        cut.Find(".page-head p").TextContent.ShouldBe("Singles. Scheduled.");
+        cut.FindAll(".danger-zone").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Should reuse the layout's copy of the tournament while drawn on the server")]
+    public async Task Render_ShouldReuseLoadedTournament_WhenStatic()
+    {
+        // Arrange
+        Answer(TournamentDetailResponseFactory.Create());
+        _ctx.Renderer.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        await _ctx.Services.GetRequiredService<PortalTournamentLoader>().GetAsync(Id, Xunit.TestContext.Current.CancellationToken);
+
+        // Act
+        var cut = _ctx.Render<TournamentPortalHome>(parameters => parameters.Add(page => page.Id, Id));
+
+        // Assert
+        cut.Find(".page-head p").TextContent.ShouldBe("Singles. Scheduled.");
+        _api.Verify(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact(DisplayName = "Should show the tournament's real type, center and status")]

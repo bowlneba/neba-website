@@ -85,6 +85,8 @@
                     OnCancel="@(() => _isDeleteConfirmOpen = false)" />
 
 @code {
+    private const string ScheduledStatus = "Scheduled";
+
     private bool _canManageStatus;
     private bool _canDelete;
     private bool _isTruncateConfirmOpen;
@@ -109,7 +111,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private bool CanChangeStatus => _canManageStatus && Status == "Scheduled";
+    private bool CanChangeStatus => _canManageStatus && Status == ScheduledStatus;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -162,7 +164,7 @@
             return;
         }
 
-        ToastService.Show("Tournament Deleted", $"\"{Name}\" was successfully deleted.", NotifySeverity.Success);
+        ToastService.Show("Tournament Deleted", "\"" + Name + "\" was successfully deleted.", NotifySeverity.Success);
         Navigation.NavigateTo("/tournaments");
     }
 

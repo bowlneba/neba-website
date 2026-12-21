@@ -3691,6 +3691,21 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       return;
     }
 
+    // Puts a tournament that a test truncated or cancelled back to Scheduled, so that a retry starts clean.
+    if (pathname === '/__mock/reschedule') {
+      const id = requestUrl.searchParams.get('id') ?? '';
+      const tournament = resolveGetRoute(`/tournaments/${id}`, new URLSearchParams()) as
+        | { status: string; titleEligible: boolean }
+        | null;
+      if (tournament !== null) {
+        tournament.status = 'Scheduled';
+        tournament.titleEligible = false;
+      }
+      res.writeHead(200);
+      res.end();
+      return;
+    }
+
     if (pathname === '/__mock/reset') {
       const path = requestUrl.searchParams.get('path');
       if (path) {

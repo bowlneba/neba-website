@@ -115,6 +115,8 @@ public sealed class TournamentPortalLayoutTests : IDisposable
         cut.Find("header img").GetAttribute("src").ShouldBe("https://example.com/logo.png");
         cut.Find("main h1").TextContent.ShouldBe("The page");
         cut.Find(".portal-back").GetAttribute("href").ShouldBe($"/tournaments/{Id}");
+        cut.Find(".portal-back-text").TextContent.ShouldBe("Back to tournament");
+        cut.FindAll(".portal--band").Count.ShouldBe(1);
         cut.Find("nav[aria-label='Tournament Portal'] a[aria-current]").GetAttribute("href").ShouldBe($"/tournaments/{Id}/portal");
         _http.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
     }
@@ -134,6 +136,7 @@ public sealed class TournamentPortalLayoutTests : IDisposable
         cut.Markup.ShouldNotContain("The page");
         cut.FindAll("nav[aria-label='Tournament Portal'] a").ShouldBeEmpty();
         cut.Find(".portal-back").GetAttribute("href").ShouldBe("/tournaments");
+        cut.Find(".portal-back-text").TextContent.ShouldBe("Back to tournaments");
     }
 
     [Fact(DisplayName = "When the tournament cannot be loaded, the frame should stay and offer another try")]

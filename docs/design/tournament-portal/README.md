@@ -6,7 +6,7 @@ The guide for the Tournament Portal across its releases. It says what belongs in
 | --- | --- |
 | Started | 2026-12-01 |
 | Last revised | 2026-12-21 |
-| Status | Design. Nothing is built |
+| Status | The frame, access rules and danger zone are built (#306). The rest is design |
 | Next | v1.6.0, in #305 and its sub-issues |
 
 **Words used here**

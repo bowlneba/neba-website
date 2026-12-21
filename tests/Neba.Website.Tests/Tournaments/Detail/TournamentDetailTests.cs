@@ -1159,8 +1159,6 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         cut.Markup.ShouldNotContain("td-eligibility-note");
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
-
     [Fact(DisplayName = "Should link to the Tournament Portal, with a full page load, for someone who may open it")]
     public void Render_ShouldLinkToPortal_WhenPersonMayOpenIt()
     {
@@ -1191,6 +1189,7 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
 
         // Assert
+        cut.FindAll(".td-hero__admin-actions").Count.ShouldBe(1);
         var buttons = cut.FindAll("button").Select(button => button.TextContent.Trim()).ToArray();
         buttons.ShouldNotContain(text => text.Contains("Truncate") || text.Contains("Cancel Tournament") || text.Contains("Delete Tournament"));
     }
@@ -1207,8 +1206,11 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
 
         // Assert
+        cut.FindAll(".td-hero__admin-actions").Count.ShouldBe(1);
         cut.FindAll(".td-hero__portal-btn").ShouldBeEmpty();
     }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
 
     private void SetupSuccessResponse(TournamentDetailResponse tournament)
     {

@@ -111,6 +111,44 @@ public sealed class PortalTournamentLoaderTests : IDisposable
         _api.Verify(api => api.GetTournamentAsync("another", It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact(DisplayName = "A read while the first call is still out should share it")]
+    public async Task GetAsync_ShouldShareCall_WhenFirstIsStillOut()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource<IApiResponse<TournamentDetailResponse>>();
+        _api.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>())).Returns(answer.Task);
+
+        // Act
+        var first = _loader.GetAsync(Id, TestContext.Current.CancellationToken);
+        var second = _loader.GetAsync(Id, TestContext.Current.CancellationToken);
+        using var response = new StubApiResponse<TournamentDetailResponse>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = HttpStatusCode.OK,
+            Content = TournamentDetailResponseFactory.Create(),
+        };
+        answer.SetResult(response);
+        var results = await Task.WhenAll(first, second);
+
+        // Assert
+        results[1].Value.ShouldBe(results[0].Value);
+        _api.Verify(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact(DisplayName = "A failed load should not be kept")]
+    public async Task GetAsync_ShouldCallAgain_WhenFirstFailed()
+    {
+        // Arrange
+        Answer(HttpStatusCode.InternalServerError);
+        await _loader.GetAsync(Id, TestContext.Current.CancellationToken);
+
+        // Act
+        await _loader.GetAsync(Id, TestContext.Current.CancellationToken);
+
+        // Assert
+        _api.Verify(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
     [Fact(DisplayName = "A fresh load should call again")]
     public async Task LoadAsync_ShouldCallAgain_WhenAlreadyLoaded()
     {

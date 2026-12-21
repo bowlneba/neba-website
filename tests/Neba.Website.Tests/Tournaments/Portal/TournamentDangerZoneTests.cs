@@ -113,16 +113,18 @@ public sealed class TournamentDangerZoneTests : IDisposable
         var asked = cut.Markup.Contains(question, StringComparison.Ordinal);
         cut.Find("button.confirm-action-modal-cancel").Click();
 
-        // Assert. The strict mock throws if the API is called.
+        // Assert. ApiExecutor catches what the strict mock throws, so ask the mock itself.
+        _api.VerifyNoOtherCalls();
         asked.ShouldBeTrue();
         cut.Markup.ShouldNotContain(question);
         _statusChanges.ShouldBe(0);
     }
 
     [Theory(DisplayName = "Should say how truncating went, and ask the page to load again only when it worked")]
-    [InlineData(HttpStatusCode.NoContent, "Tournament Truncated", 1, TestDisplayName = "Succeeds")]
-    [InlineData(HttpStatusCode.Conflict, "Truncate Failed", 0, TestDisplayName = "Fails")]
-    public void Truncate_ShouldReportResult_WhenConfirmed(HttpStatusCode answer, string title, int changes)
+    [InlineData(HttpStatusCode.NoContent, "Tournament Truncated", NotifySeverity.Success, 1, TestDisplayName = "Succeeds")]
+    [InlineData(HttpStatusCode.Conflict, "Truncate Failed", NotifySeverity.Error, 0, TestDisplayName = "Fails")]
+    public void Truncate_ShouldReportResult_WhenConfirmed(
+        HttpStatusCode answer, string title, NotifySeverity severity, int changes)
     {
         // Arrange
         using var response = Answer(answer);
@@ -134,14 +136,18 @@ public sealed class TournamentDangerZoneTests : IDisposable
         cut.Find("button.confirm-action-modal-confirm").Click();
 
         // Assert
-        _toastService.Current.ShouldNotBeNull().Title.ShouldBe(title);
+        var toast = _toastService.Current.ShouldNotBeNull();
+        toast.Title.ShouldBe(title);
+        toast.Severity.ShouldBe(severity);
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
         _statusChanges.ShouldBe(changes);
     }
 
     [Theory(DisplayName = "Should say how cancelling went, and ask the page to load again only when it worked")]
-    [InlineData(HttpStatusCode.NoContent, "Tournament Cancelled", 1, TestDisplayName = "Succeeds")]
-    [InlineData(HttpStatusCode.Conflict, "Cancel Failed", 0, TestDisplayName = "Fails")]
-    public void Cancel_ShouldReportResult_WhenConfirmed(HttpStatusCode answer, string title, int changes)
+    [InlineData(HttpStatusCode.NoContent, "Tournament Cancelled", NotifySeverity.Success, 1, TestDisplayName = "Succeeds")]
+    [InlineData(HttpStatusCode.Conflict, "Cancel Failed", NotifySeverity.Error, 0, TestDisplayName = "Fails")]
+    public void Cancel_ShouldReportResult_WhenConfirmed(
+        HttpStatusCode answer, string title, NotifySeverity severity, int changes)
     {
         // Arrange
         using var response = Answer(answer);
@@ -153,14 +159,18 @@ public sealed class TournamentDangerZoneTests : IDisposable
         cut.Find("button.confirm-action-modal-confirm").Click();
 
         // Assert
-        _toastService.Current.ShouldNotBeNull().Title.ShouldBe(title);
+        var toast = _toastService.Current.ShouldNotBeNull();
+        toast.Title.ShouldBe(title);
+        toast.Severity.ShouldBe(severity);
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
         _statusChanges.ShouldBe(changes);
     }
 
     [Theory(DisplayName = "Should leave for the schedule after a delete, and stay when it fails")]
-    [InlineData(HttpStatusCode.NoContent, "Tournament Deleted", true, TestDisplayName = "Succeeds")]
-    [InlineData(HttpStatusCode.Conflict, "Delete Failed", false, TestDisplayName = "Fails")]
-    public void Delete_ShouldLeaveOnlyOnSuccess_WhenConfirmed(HttpStatusCode answer, string title, bool leaves)
+    [InlineData(HttpStatusCode.NoContent, "Tournament Deleted", NotifySeverity.Success, true, TestDisplayName = "Succeeds")]
+    [InlineData(HttpStatusCode.Conflict, "Delete Failed", NotifySeverity.Error, false, TestDisplayName = "Fails")]
+    public void Delete_ShouldLeaveOnlyOnSuccess_WhenConfirmed(
+        HttpStatusCode answer, string title, NotifySeverity severity, bool leaves)
     {
         // Arrange
         using var response = Answer(answer);
@@ -168,11 +178,17 @@ public sealed class TournamentDangerZoneTests : IDisposable
         var cut = Render(permissions: Permissions.DeleteTournament);
         cut.Find(".danger-zone-delete").Click();
 
+        var dialog = cut.Markup;
+
         // Act
         cut.Find("button.confirm-action-modal-confirm").Click();
 
         // Assert
-        _toastService.Current.ShouldNotBeNull().Title.ShouldBe(title);
+        dialog.ShouldContain("Winter Singles");
+        var toast = _toastService.Current.ShouldNotBeNull();
+        toast.Title.ShouldBe(title);
+        toast.Severity.ShouldBe(severity);
+        cut.FindAll("button.confirm-action-modal-confirm").ShouldBeEmpty();
         _ctx.Services.GetRequiredService<NavigationManager>().Uri.EndsWith("/tournaments", StringComparison.Ordinal).ShouldBe(leaves);
     }
 }

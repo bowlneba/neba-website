@@ -95,6 +95,18 @@ public sealed class TournamentPortalPolicyTests
         passed.ShouldBeFalse();
     }
 
+    // ManagementPortalPolicyTests in Neba.Api.Tests searches the API for this exact text.
+    [Fact(DisplayName = "The portal's policy should keep the name the API is searched for")]
+    public void AccessPolicy_ShouldKeepItsName_WhenTheApiCheckReliesOnIt()
+    {
+        // Arrange
+        // Act
+        const string name = TournamentPortal.AccessPolicy;
+
+        // Assert
+        name.ShouldBe("CanAccessTournamentPortal");
+    }
+
     [Fact(DisplayName = "The refuse-all policy should refuse a holder of every permission")]
     public async Task RefuseAllPolicy_ShouldRefuse_WhenPersonHasEveryPermission()
     {

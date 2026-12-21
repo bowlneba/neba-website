@@ -11,19 +11,36 @@ namespace Neba.Website.Server.Tournaments.Portal;
 /// </summary>
 internal sealed class PortalTournamentLoader(ApiExecutor apiExecutor, ITournamentsApi tournamentsApi)
 {
-    private PortalTournament? _loaded;
+    private string? _id;
+    private Task<ErrorOr<PortalTournament>>? _load;
 
     /// <summary>
-    /// The tournament, from memory when this request has loaded it. The error is <see cref="ErrorType.NotFound"/> when there
+    /// The tournament, from memory when this request has loaded it or is loading it: the layout's page asks while the
+    /// layout's own call is still out. The error is <see cref="ErrorType.NotFound"/> when there
     /// is no such tournament.
     /// </summary>
     public async Task<ErrorOr<PortalTournament>> GetAsync(string tournamentId, CancellationToken cancellationToken = default)
-        => _loaded is { } loaded && loaded.Id.Equals(tournamentId, StringComparison.OrdinalIgnoreCase)
-            ? loaded
-            : await LoadAsync(tournamentId, cancellationToken);
+    {
+        if (_load is { } load
+            && string.Equals(_id, tournamentId, StringComparison.OrdinalIgnoreCase)
+            && (!load.IsCompleted || (load.IsCompletedSuccessfully && !(await load).IsError)))
+        {
+            return await load;
+        }
+
+        return await LoadAsync(tournamentId, cancellationToken);
+    }
 
     /// <summary>The tournament as it is now. For a circuit, which can outlive many changes to the tournament.</summary>
-    public async Task<ErrorOr<PortalTournament>> LoadAsync(string tournamentId, CancellationToken cancellationToken = default)
+    public Task<ErrorOr<PortalTournament>> LoadAsync(string tournamentId, CancellationToken cancellationToken = default)
+    {
+        _id = tournamentId;
+        _load = FetchAsync(tournamentId, cancellationToken);
+
+        return _load;
+    }
+
+    private async Task<ErrorOr<PortalTournament>> FetchAsync(string tournamentId, CancellationToken cancellationToken)
     {
         var result = await apiExecutor.ExecuteAsync(
             "TournamentsApi",
@@ -39,8 +56,6 @@ internal sealed class PortalTournamentLoader(ApiExecutor apiExecutor, ITournamen
                 : result.FirstError;
         }
 
-        _loaded = PortalTournament.From(result.Value.ToViewModel());
-
-        return _loaded;
+        return PortalTournament.From(result.Value.ToViewModel());
     }
 }
