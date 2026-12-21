@@ -182,7 +182,8 @@ const FILTERS = new Map<string, EarnerFilter>(Object.entries<EarnerFilter>({
 
 function earningsPage(year: number, params: URLSearchParams): object {
   const { thresholdAmount, earners } = yearData(year);
-  const filter = FILTERS.get(params.get('filter') ?? 'all') ?? FILTERS.get('all')!;
+  const requested = FILTERS.get(params.get('filter') ?? 'all');
+  const filter = typeof requested === 'function' ? requested : FILTERS.get('all')!;
   const tinStatus = params.get('tinStatus');
   const matching = sorted(earners)
     .filter((e) => filter(e, thresholdAmount))

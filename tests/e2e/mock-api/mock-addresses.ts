@@ -184,7 +184,8 @@ const nameMatches = (name: string, params: URLSearchParams) =>
 
 export function resolveAddressGetRoute(pathname: string, params: URLSearchParams): object | null {
   if (pathname === '/bowlers/addresses') {
-    const filter = FILTERS.get(params.get('filter') ?? 'unverified') ?? FILTERS.get('unverified')!;
+    const requested = FILTERS.get(params.get('filter') ?? 'unverified');
+    const filter = typeof requested === 'function' ? requested : FILTERS.get('unverified')!;
     const rows = INITIAL_BOWLERS.filter((r) => filter(r) && nameMatches(r.bowlerName, params)).map((r) => ({
       bowlerId: r.bowlerId, bowlerName: r.bowlerName, usbcId: r.usbcId, city: r.city, region: r.region,
       softwareSendStatus: r.softwareSendStatus, softwareSendStatusAt: r.softwareSendStatusAt, isNotSent: r.isNotSent,
