@@ -28,7 +28,7 @@
 @inject ToastService ToastService
 @inject IClientTimeZoneService ClientTimeZoneService
 
-<PageTitle>@(_tournament is not null ? "Edit " + _tournament.Name + " - BowlNEBA" : "Edit Tournament - BowlNEBA")</PageTitle>
+<PageTitle>@(_tournament is not null ? "Edit " + _tournament.Name + " - BowlNEBA" : "Edit Details - BowlNEBA")</PageTitle>
 
 <AuthorizeView Policy="@Permissions.EditTournament.PolicyName" Context="authContext">
     <Authorized>
@@ -57,7 +57,7 @@
 
                 <div class="page-title-bar">
                     <div class="page-title-inner">
-                        <h1>Edit Tournament</h1>
+                        <h1>Edit details</h1>
                         <p>Update "@_tournament.Name"</p>
                     </div>
                     <div class="page-title-help">

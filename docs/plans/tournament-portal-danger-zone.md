@@ -29,7 +29,8 @@ A component at the bottom of the Overview, `TournamentDangerZone`.
 
 ## Edit details
 
-The public page's button reads **Edit details**. The edit page's title and heading are the product owner's call.
+The public page's button and the edit page's heading read **Edit details**. The browser tab keeps "Edit {tournament name}"
+once the tournament loads. The help page is retitled to match, and keeps its file name.
 
 ## Commits
 
