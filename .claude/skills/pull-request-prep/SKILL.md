@@ -77,6 +77,40 @@ Only when **base-branch is `main`** (or was left as the default): read `SECURITY
 
 A missing file, a wrong scope or a dead contact route is ⚠️ Should Fix. Do not change the policy's promises without the user's approval.
 
+### 3d. Check the Software's side of `/legacy` (main only)
+
+Only when **base-branch is `main`** (or was left as the default). This is a safety net: a route change that ships without its `nebamgmt-v3` change usually means a hotfix.
+
+The Software is `bowlneba/nebamgmt-v3`, checked out at `../nebamgmt-v3`. **Look in the branch checked out there now, as it is on disk**: the work may not be committed, pushed or merged yet. Only read it. Do not switch branches, pull or change anything.
+
+Start by noting what you are reading: `git -C ../nebamgmt-v3 status -sb` (branch, ahead or behind, uncommitted files).
+
+1. **What this branch changes.** Run `git diff <base-branch>...HEAD -- src/Neba.Api/Legacy/`. List each route added, removed or changed. Changed includes the path, verb, request body, auth and response codes, and work that now needs a call from a place in the Software that does not call today.
+2. **Full comparison, even with an empty diff.**
+
+   ```
+   grep -rhoE 'Map(Get|Post|Put|Patch|Delete)\("[^"]+"' src/Neba.Api/Legacy
+   git -C ../nebamgmt-v3 grep --untracked -ohE '"/legacy/[^"]+"' -- '*WebsiteSyncAdapter.cs'
+   ```
+
+   Website routes sit under the `/legacy` group, so most are written without the prefix.
+3. **Find the matching Software change** in the checked-out branch.
+4. **Check the wiring, not the name.** An adapter method is not enough. Find the code that calls it, at every place the action can happen, and check that the body it sends matches the website's request record.
+5. **If something is missing or wrong, ask before you grade it.** Say what you found and which branch you read, and ask whether the work is somewhere else: another local branch, a worktree, a remote branch or PR, or another machine. Check where the user points, again read-only. Do not search other branches unasked.
+
+| Finding | Level |
+|---|---|
+| New or changed route with no Software change anywhere the user points | 🚫 Blocker |
+| Removed or renamed route that the Software still calls | 🚫 Blocker |
+| Adapter method with no caller, a missed call site, or a body that does not match | 🚫 Blocker |
+| Software calls a route the website does not have | 🚫 Blocker |
+| Software change exists but is uncommitted, unpushed or not merged to its `main` | ⚠️ Should Fix |
+| Website route nothing in the Software calls | ⚠️ Should Fix |
+
+A route that a plan, go-live checklist or learning says is run by hand (such as `/legacy/tournaments/entry-count/sync`) needs no caller. Name it in the review and do not flag it.
+
+Report the result in the **🔁 Software Sync** section (step 6). When the Software has work to merge or publish, say in which order the two deploy, and put that step in the PR description and `docs/go-live/vX.Y.Z.md` if the release has one. If `../nebamgmt-v3` is missing, say the check did not run. Do not report it as a pass.
+
 ### 4. Run the reviewers in parallel
 
 Read `.github/instructions/pull-request-review.instructions.md` only as far as you need to judge a disputed finding. The agents read it for their own layer. Every flag in the final review must trace to a rule in that file, CLAUDE.md, or `docs/learnings/`.
@@ -145,6 +179,9 @@ Structure the review as:
 ### 📐 Plans & Mockups
 [Only present when base-branch is `main`. List each file/folder under `docs/plans/` deleted in step 3, and each one kept along with its stated reason. If step 3 found nothing under `docs/plans/`, omit this section entirely.]
 
+### 🔁 Software Sync
+[Only present when base-branch is `main`. One line per `/legacy` route added, removed or changed: the `nebamgmt-v3` branch read, and the change's state (merged, not merged, uncommitted, missing). Add any mismatch from the full comparison, and the deploy order. If all is well: "No `/legacy` changes; routes match."]
+
 ### 📋 Post-merge Actions
 [Only present when step 3b applies. The unticked checklists from `docs/learnings/aspire-deploy-cutover.md`, with a note on which items you checked and which need the user. Otherwise omit this section.]
 
@@ -178,3 +215,4 @@ After the user confirms, read `references/pr-description-format.md` for the temp
 - A changed source file with no test is a Blocker. Name the file.
 - An agent that returns nothing is not a pass. Say so in the review.
 - Drop any agent finding that contradicts `.github/instructions/pull-request-review.instructions.md`.
+- Check `/legacy` against `nebamgmt-v3` on every merge to `main`. A check that could not run is not a pass.
