@@ -107,7 +107,7 @@ Ask the product owner before opening the pull request. Its base is `release/v1.6
 - [x] 7. Add the squad picker
 - [x] 8. Add the overview and sample pages
 - [x] 9. Open the Tournament Portal from the tournament page
-- [ ] 10. Document the Tournament Portal's frame and access
+- [x] 10. Document the Tournament Portal's frame and access
 
 ## Decisions locked in during scoping
 

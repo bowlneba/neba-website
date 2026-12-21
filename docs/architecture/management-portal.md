@@ -77,17 +77,18 @@ Everything is in `src/Neba.Website.Server/Management/`, apart from the layout an
 
 ## The frame as a pattern
 
-The Tournament Portal uses the frame again. What it builds on:
+The [Tournament Portal](tournament-portal.md) uses the same frame. A change to a shared part changes both portals.
 
-| Part | Depends on | Specific to Management |
+| Shared part | What it holds | What each portal passes |
 | --- | --- | --- |
-| `ManagementLayout`, drawer script | Theme tokens, `AccountMenu`, `ToastHost` | The name in the bar |
-| `ManagementSidebar` | The catalog and the cookie's permissions | The home link |
-| `ManagementModuleCatalog`, `ManagementModule` | `Permissions` | The list itself |
-| `ManagementPortalConfiguration` | Cookie events, status pages, endpoint conventions | The `/management` prefix and the policy names |
-| Home, `IWaitingWorkSource`, `WaitingWorkLoader` | The catalog | Nothing |
+| `PortalFrame`, `management-drawer.js` | The bar, the drawer, the main area and the footer | The name, the sidebar, the way back, and its look |
+| `PortalSidebar` | The look of the groups and links | The links |
+| `PortalPipeline` | The response headers, and the no-access page in place of a refusal | Which addresses are its own, and its no-access route |
+| `NoAccessMessage` | The no-access text | Its buttons, when Management's do not fit |
+| `ManagementPageHeader` | The page title, help link and actions | Nothing |
 
-The Tournament Portal makes the name and the policy names into parameters, and the prefix into a route pattern, since its addresses start with the tournament.
+Each portal keeps its own list of modules or areas, its own policies and its own lock on each page. `PortalFrame` reads
+its colors from `--portal-*` custom properties, with Management's as the defaults.
 
 ## What does not belong here
 

@@ -151,6 +151,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 - Tables with more than three columns get `class="neba-data-table"` for the phone layout (columns 1-3 primary, the rest expand on tap); no per-cell markup.
 - Razor `@code`: no `< N =>` patterns, no `$"{x}"` interpolation, `@` on component attribute values, `[Parameter, EditorRequired]` instead of `required`.
 - `HttpClient` handlers never inject scoped services; reach circuit state through `CircuitServicesAccessor`. In a circuit, `HttpContext` holds the cookie from when the connection opened.
+- Pages under `/tournaments/{id}/portal` follow `docs/architecture/tournament-portal.md`.
 - Pages under `/management` follow `docs/architecture/management-portal.md`: one permission opens a module, and every page belongs to a registered module. Login's `Cancel`, and anything else on a page with no render mode, must be a link: `@onclick` never runs there.
 
 ### Testing — `docs/learnings/testing.md`

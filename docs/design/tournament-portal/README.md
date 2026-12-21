@@ -247,7 +247,7 @@ Proposed: each area has one permission that opens it, each action checks its own
 - Desk helper and score helper would be new roles.
 - A score helper sees the overview and the scores area only. The overview shows nothing private or financial.
 - A desk helper takes the entry fee, so "no finance" cannot mean no money. It can mean no reversals and no financial reports.
-- Whether a helper's permission covers every tournament or one is open (Q-17, #306's Q2).
+- A permission covers every tournament (decided, D-84).
 
 ### Working beside the management software
 
@@ -335,7 +335,7 @@ Each is an unchecked box in its ticket.
 | Q-56 | What do the create and edit pages offer while the portal's feature flag is off? | #307's Q5 |
 | Q-57 | Walk through USBC's portal: what it shows and asks for, and what changes so the website's figures agree (including the $67.65 prize fee per entry) | #319's Q1 |
 
-Three more are only in the tickets: the names of the areas and permissions and who holds them (#306's Q1), whether a permission covers one tournament (#306's Q2, also Q-17), and whether past tournaments' registrations come over (#309's Q4).
+Two more are only in the tickets: the names of the areas and permissions and who holds them (#306's Q1), and whether past tournaments' registrations come over (#309's Q4).
 
 ### Not blocking
 
@@ -356,7 +356,6 @@ Three more are only in the tickets: the names of the areas and permissions and w
 | Q-14 | How does a team check in? Who may break or change a team? |
 | Q-15 | How is payment taken, and are the amount and method recorded? What are the refund rules? Registrations already record pre-paid and NEBA-paid entries (D-69) |
 | Q-16 | May Invitational bowlers with fewer than three results be checked in? |
-| Q-17 | Does a helper's permission cover every tournament or one? |
 | Q-18 | Write changes back to the management software, or move check-in through completion together? |
 | Q-49 | Letters for six to a pair. Not needed while the management software assigns letters |
 
@@ -477,3 +476,4 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-81 | 2026-12-02 | Bowler fines are changed, deleted and waived in the Tournament Portal, also after the tournament is complete, since they relate to tournaments. Fines outside a tournament are discussed if ever allowed | PO. Settles Q-58 |
 | D-82 | 2026-12-02 | A fine can be paid at a Truncated tournament. A Cancelled tournament takes no fines or payments, since no one is there | PO. Settles Q-59 |
 | D-83 | 2026-12-18 | From the first tournament of 2027, finalists are entries ÷ 5, rounded down. Squad cuts take 1 in 6 of each squad and at large fills the rest. Each tournament side cut stores its own ratio, 1 in 7 today, with spots rounded down. A side-cut bowler who advances another way still takes a side cut spot; one who did not otherwise qualify is added on top. At most 64 make the bracket, and seeds 65 and lower are paid a cash spot, however they qualified. The bracket is the largest power of two that fits: the lowest seeds bowl a play-in, the first round, and the top seeds get byes. The Tournament of Champions keeps at least 16 finalists | PO, 2026 Annual Meeting (#358). Replaces D-64 and the tier example in D-57. Settles part of Q-24 |
+| D-84 | 2026-12-20 | A permission covers every tournament. Giving a helper one tournament can be looked at again when the desk or score helper role arrives | PO. Settles Q-17 and #306's Q2 |
