@@ -72,6 +72,23 @@ public sealed class TournamentPortalNoAccessTests : IDisposable
         Buttons(cut).ShouldBe(["/tournaments"]);
     }
 
+    [Fact(DisplayName = "A tournament that does not exist should offer the list alone")]
+    public void Render_ShouldOfferTournaments_WhenTournamentIsMissing()
+    {
+        // Arrange
+        _auth.SetPolicies(TournamentPortal.AccessPolicy);
+        var context = new DefaultHttpContext();
+        context.Features.Set<IStatusCodeReExecuteFeature>(new StubReExecuteFeature(StatusCodes.Status403Forbidden));
+
+        // Act
+        var cut = _ctx.Render<TournamentPortalNoAccess>(parameters => parameters
+            .AddCascadingValue<HttpContext>(context)
+            .Add(page => page.TournamentIsMissing, true));
+
+        // Assert
+        Buttons(cut).ShouldBe(["/tournaments"]);
+    }
+
     [Fact(DisplayName = "Should not read as a refusal for any other error status")]
     public void Render_ShouldSaySomethingWentWrong_WhenStatusIsAnotherError()
     {

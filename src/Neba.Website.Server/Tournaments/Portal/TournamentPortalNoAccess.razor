@@ -30,6 +30,10 @@ else
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
 
+    /// <summary>Set by the layout when the address names a tournament that does not exist.</summary>
+    [Parameter]
+    public bool TournamentIsMissing { get; set; }
+
     /// <summary>The status the server is answering, kept for the circuit, which has no request to read it from.</summary>
     [PersistentState]
     public int? OriginalStatusCode { get; set; }
@@ -42,7 +46,7 @@ else
         => OriginalStatusCode is null or StatusCodes.Status403Forbidden or StatusCodes.Status404NotFound;
 
     private RenderFragment Links => @<text>
-        @if (TournamentId is { } id)
+        @if (TournamentId is { } id && !TournamentIsMissing)
         {
             <AuthorizeView Policy="@TournamentPortal.AccessPolicy">
                 <Authorized>
