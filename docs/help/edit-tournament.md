@@ -4,14 +4,14 @@ Lets staff update an existing tournament's details — name, type, dates, venue,
 
 ## Prerequisites
 
-You need the `Tournaments.EditTournament` permission, enforced via the dynamic `Permission:Tournaments.EditTournament` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). If you don't have it, no "Edit Tournament" button appears on the tournament's detail page, and `/tournaments/{id}/edit` shows a "you don't have permission" message instead of the form.
+You need the `Tournaments.EditTournament` permission, enforced via the dynamic `Permission:Tournaments.EditTournament` policy — see the `Permission:{value}` row in [`docs/policies/README.md`](../policies/README.md). If you don't have it, no "Edit details" button appears on the tournament's detail page, and `/tournaments/{id}/edit` shows a "you don't have permission" message instead of the form.
 
 ## Steps
 
 1. Go to the tournament's detail page (`/tournaments/{id}`).
-2. Click **Edit Tournament** next to the tournament name.
+2. Click **Edit details** near the top of the page.
 
-   ![Tournament detail page with the Edit Tournament button visible](images/edit-tournament/detail-edit-button.png)
+   ![Tournament detail page with the Edit details button visible](images/edit-tournament/detail-edit-button.png)
 
 3. On the **Edit Tournament** page, the form is pre-filled with the tournament's current values. Update any of:
    - **Basic Info** — **Name**, **Tournament Type**, **Start Date**, and **End Date** (all required — the season is re-derived automatically from the dates, so the dates must fall entirely within one already-configured season), and the **Counts toward season stats and awards** checkbox.
@@ -37,7 +37,7 @@ You need the `Tournaments.EditTournament` permission, enforced via the dynamic `
 
 | What you see | What it means |
 | --- | --- |
-| No "Edit Tournament" button on the tournament's detail page, or a "you don't have permission" message on `/tournaments/{id}/edit` | You don't hold `Tournaments.EditTournament` — ask an admin to grant it if you believe you should have it. |
+| No "Edit details" button on the tournament's detail page, or a "you don't have permission" message on `/tournaments/{id}/edit` | You don't hold `Tournaments.EditTournament` — ask an admin to grant it if you believe you should have it. |
 | "This tournament could not be found." | The tournament was deleted, or the link/ID is wrong. Return to the Tournaments list and find it again. |
 | "No season is configured that contains these tournament dates." | The Start Date/End Date range doesn't fall entirely within any existing season. Adjust the dates, or ask an admin to configure a season covering that range. |
 | "The previous tournament ends on {date}; it must end before this tournament starts on {date}.", "The previous tournament is a {type} tournament; it must be a {type} tournament.", or "A tournament cannot be its own previous tournament." | The chosen previous tournament does not fit this one. Pick an earlier tournament of the same format, or clear the field. |

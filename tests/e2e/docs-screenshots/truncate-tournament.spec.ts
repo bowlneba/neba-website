@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 
+import { gotoInteractive } from '../blazor';
 import { MOCK_TOURNAMENT_STATUS_ACTIONS_ID } from '../mock-api/mock-api-server';
 
 /**
@@ -11,8 +12,8 @@ import { MOCK_TOURNAMENT_STATUS_ACTIONS_ID } from '../mock-api/mock-api-server';
  *
  * The truncate action here is cancelled rather than confirmed, so this script can be
  * re-run against the same mock data without needing a reset step, and so it doesn't
- * flip MOCK_TOURNAMENT_STATUS_ACTIONS_ID's status out from under TournamentDetail.spec.ts's
- * own "manage status" tests, which share this fixture.
+ * flip MOCK_TOURNAMENT_STATUS_ACTIONS_ID's status out from under TournamentDangerZone.spec.ts's
+ * tests of the same tournament.
  */
 
 const outDir = path.join('docs', 'help', 'images', 'truncate-tournament');
@@ -37,21 +38,18 @@ test.describe('truncate-tournament help screenshots', () => {
     await page.request.post('/__test/login?permissions=Tournaments.ManageTournamentStatus');
   });
 
-  test('detail truncate button + confirm dialog', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_STATUS_ACTIONS_ID}`);
-    await page.waitForSelector('h1');
+  test('overview danger zone + confirm dialog', async ({ page }) => {
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_STATUS_ACTIONS_ID}/portal`);
+    const zone = page.getByRole('region', { name: 'Danger zone' });
 
-    await expect(page.getByRole('button', { name: 'Mark Truncated' })).toBeVisible();
+    // The zone alone: the rest of the overview is sample content.
+    await zone.screenshot({ path: path.join(outDir, 'danger-zone.png') });
 
-    await page.screenshot({ path: path.join(outDir, 'detail-truncate-button.png') });
-
-    await page.getByRole('button', { name: 'Mark Truncated' }).click();
+    await zone.getByRole('button', { name: 'Mark Truncated' }).click();
     await page.waitForSelector('.neba-modal-content');
     await waitForModalAnimations(page);
 
-    await expect(page.locator('.neba-modal-content')).toBeVisible();
-
-    await page.screenshot({ path: path.join(outDir, 'detail-confirm-dialog.png') });
+    await page.locator('.neba-modal-container').screenshot({ path: path.join(outDir, 'confirm-dialog.png') });
 
     await page.locator('button.confirm-action-modal-cancel').click();
 
