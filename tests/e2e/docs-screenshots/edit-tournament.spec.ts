@@ -28,11 +28,11 @@ test.describe('edit-tournament help screenshots', () => {
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
     await page.waitForSelector('h1');
 
-    await expect(page.getByRole('link', { name: 'Edit Tournament' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Edit details' })).toBeVisible();
 
     await page.screenshot({ path: path.join(outDir, 'detail-edit-button.png') });
 
-    await page.getByRole('link', { name: 'Edit Tournament' }).click();
+    await page.getByRole('link', { name: 'Edit details' }).click();
     await page.waitForSelector('#name');
 
     // fullPage so every section (Venue & Entry Fee, Oil Pattern, Logo) is captured, not

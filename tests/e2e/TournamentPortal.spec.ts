@@ -120,7 +120,7 @@ test.describe('Tournament Portal access', () => {
     await signIn(page, 'Tournaments.EditTournament');
     await gotoInteractive(page, TOURNAMENT_PAGE);
 
-    await expect(page.getByRole('link', { name: 'Edit Tournament' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Edit details' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open in Tournament Portal' })).toHaveCount(0);
   });
 });

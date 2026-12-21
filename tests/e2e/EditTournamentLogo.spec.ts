@@ -43,12 +43,12 @@ test.describe('Edit tournament logo (logo permission only)', () => {
     await page.request.post('/__test/login?permissions=Tournaments.EditTournamentLogo');
   });
 
-  test('shows the edit-logo button without the full Edit Tournament link on the detail page', async ({ page }) => {
+  test('shows the edit-logo button without the full Edit details link on the detail page', async ({ page }) => {
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
     await page.waitForSelector('.td-hero');
 
     await expect(page.getByRole('button', { name: `Edit logo for ${TOURNAMENT_NAME}` })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Edit Tournament' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Edit details' })).toHaveCount(0);
   });
 
   test('uploads a replacement logo and saves it from the detail page', async ({ page }) => {
