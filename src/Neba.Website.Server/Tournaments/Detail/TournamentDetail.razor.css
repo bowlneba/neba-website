@@ -100,10 +100,7 @@
 }
 
 .td-hero__portal-btn,
-.td-hero__edit-btn,
-.td-hero__delete-btn,
-.td-hero__truncate-btn,
-.td-hero__cancel-btn {
+.td-hero__edit-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;

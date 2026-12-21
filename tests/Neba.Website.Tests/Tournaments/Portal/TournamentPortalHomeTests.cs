@@ -1,18 +1,25 @@
 using System.Net;
+using System.Security.Claims;
 
 using Bunit;
+using Bunit.TestDoubles;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.GetTournament;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Clock;
+using Neba.Website.Server.Help;
+using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Server.Tournaments.Portal;
+using Neba.Website.Server.Tournaments.Portal.Samples;
 
 using Refit.Testing;
 
@@ -26,6 +33,8 @@ public sealed class TournamentPortalHomeTests : IDisposable
 
     private readonly BunitContext _ctx = new();
     private readonly Mock<ITournamentsApi> _api = new(MockBehavior.Strict);
+    private readonly ToastService _toastService = new();
+    private readonly BunitAuthorizationContext _auth;
 
     public TournamentPortalHomeTests()
     {
@@ -33,26 +42,86 @@ public sealed class TournamentPortalHomeTests : IDisposable
         stopwatch.Setup(provider => provider.GetTimestamp()).Returns(0L);
         stopwatch.Setup(provider => provider.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
 
+        _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        _auth = _ctx.AddAuthorization();
+        _auth.SetAuthorized("staff@example.com");
+
         _ctx.Services.AddSingleton(_api.Object);
+        _ctx.Services.AddSingleton(_toastService);
+        _ctx.Services.AddSingleton<HelpDocumentService>();
         _ctx.Services.AddScoped<PortalTournamentLoader>();
         _ctx.Services.AddSingleton(sp =>
             new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
     }
 
-    public void Dispose() => _ctx.Dispose();
-
-    private IRenderedComponent<TournamentPortalHome> Render(TournamentDetailResponse tournament)
+    public void Dispose()
     {
-        _api.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()))
+        _ctx.Dispose();
+        _toastService.Dispose();
+    }
+
+    private void Answer(TournamentDetailResponse tournament)
+        => _api.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new StubApiResponse<TournamentDetailResponse>
             {
                 IsSuccessStatusCode = true,
                 StatusCode = HttpStatusCode.OK,
                 Content = tournament,
             });
+
+    private IRenderedComponent<TournamentPortalHome> Render(TournamentDetailResponse tournament)
+    {
+        Answer(tournament);
         _ctx.Renderer.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
 
         return _ctx.Render<TournamentPortalHome>(parameters => parameters.Add(page => page.Id, Id));
+    }
+
+    [Fact(DisplayName = "Should show the sample to a person who may open the sample areas")]
+    public void Render_ShouldShowSample_WhenPersonMayOpenSampleAreas()
+    {
+        // Arrange
+        _auth.SetPolicies(SampleAreas.Policy);
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create());
+
+        // Assert
+        cut.Markup.ShouldContain("Running order");
+    }
+
+    [Fact(DisplayName = "Should leave out the sample, whose links would be refused, for a person who may only delete")]
+    public void Render_ShouldShowDangerZoneAlone_WhenPersonMayOnlyDelete()
+    {
+        // Arrange
+        _auth.SetClaims(new Claim(Permissions.ClaimType, Permissions.DeleteTournament.Value));
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create());
+
+        // Assert
+        cut.Markup.ShouldNotContain("Running order");
+        cut.FindAll(".danger-zone-delete").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Should load the tournament again after it is cancelled")]
+    public void Cancel_ShouldReloadTournament_WhenItSucceeds()
+    {
+        // Arrange
+        _auth.SetClaims(new Claim(Permissions.ClaimType, Permissions.ManageTournamentStatus.Value));
+        var cut = Render(TournamentDetailResponseFactory.Create());
+        cut.Find(".danger-zone-cancel").Click();
+
+        using var cancelled = new StubApiResponse<object> { IsSuccessStatusCode = true, StatusCode = HttpStatusCode.NoContent };
+        _api.Setup(api => api.CancelTournamentAsync(Id, It.IsAny<CancellationToken>())).ReturnsAsync(cancelled);
+        Answer(TournamentDetailResponseFactory.Create(status: TournamentStatus.Cancelled));
+
+        // Act
+        cut.Find("button.confirm-action-modal-confirm").Click();
+
+        // Assert
+        cut.Find(".page-head p").TextContent.ShouldBe("Singles. Cancelled.");
+        cut.FindAll(".danger-zone").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Should show the tournament's real type, center and status")]

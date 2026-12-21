@@ -120,34 +120,6 @@ else
                                 </a>
                             </Authorized>
                         </AuthorizeView>
-
-                        @if (_model.IsScheduled)
-                        {
-                            <AuthorizeView Policy="@Permissions.ManageTournamentStatus.PolicyName">
-                                <Authorized>
-                                    <button type="button" class="neba-btn neba-btn-secondary td-hero__truncate-btn" @onclick="OpenTruncateConfirm">
-                                        <span class="material-symbols-outlined">warning</span>
-                                        Mark Truncated
-                                    </button>
-                                    <HelpButton DocName="truncate-tournament" Light="true" />
-                                    <button type="button" class="neba-btn neba-btn-secondary td-hero__cancel-btn" @onclick="OpenCancelConfirm">
-                                        <span class="material-symbols-outlined">block</span>
-                                        Cancel Tournament
-                                    </button>
-                                    <HelpButton DocName="cancel-tournament" Light="true" />
-                                </Authorized>
-                            </AuthorizeView>
-                        }
-
-                        <AuthorizeView Policy="@Permissions.DeleteTournament.PolicyName">
-                            <Authorized>
-                                <button type="button" class="neba-btn neba-btn-danger td-hero__delete-btn" @onclick="OpenDeleteConfirm">
-                                    <span class="material-symbols-outlined">delete</span>
-                                    Delete Tournament
-                                </button>
-                                <HelpButton DocName="delete-tournament" Light="true" />
-                            </Authorized>
-                        </AuthorizeView>
                     </div>
 
                     @if (_model.HasSponsors)
@@ -550,44 +522,12 @@ else
                           CurrentLogoUrl="@_model.LogoUrl"
                           OnClose="@(() => _isEditLogoOpen = false)"
                           OnSaved="HandleLogoSavedAsync" />
-
-    <ConfirmActionModal IsOpen="@_isDeleteConfirmOpen"
-                        Title="Delete tournament?"
-                        Message="@($"This permanently removes \"{_model!.Name}\", its sponsor links, and oil pattern assignments. This can't be undone.")"
-                        IsBusy="@_isDeleteBusy"
-                        OnConfirm="ConfirmDeleteAsync"
-                        OnCancel="@(() => _isDeleteConfirmOpen = false)" />
-
-    <ConfirmActionModal IsOpen="@_isTruncateConfirmOpen"
-                        Title="Mark tournament truncated?"
-                        Message="This tournament will count toward season stats but will never be eligible for a title. This can't be undone."
-                        ConfirmLabel="Mark Truncated"
-                        BusyLabel="Marking Truncated..."
-                        IsBusy="@_isTruncateBusy"
-                        OnConfirm="ConfirmTruncateAsync"
-                        OnCancel="@(() => _isTruncateConfirmOpen = false)" />
-
-    <ConfirmActionModal IsOpen="@_isCancelConfirmOpen"
-                        Title="Cancel this tournament?"
-                        Message="This tournament will not count toward stats or a title. This can't be undone."
-                        ConfirmLabel="Cancel Tournament"
-                        BusyLabel="Cancelling..."
-                        IsBusy="@_isCancelBusy"
-                        OnConfirm="ConfirmCancelAsync"
-                        OnCancel="@(() => _isCancelConfirmOpen = false)" />
 }
 
 @code {
     [Parameter] public string Id { get; set; } = default!;
 
     private static readonly CultureInfo CurrencyCulture = CultureInfo.GetCultureInfo("en-US");
-
-    private bool _isDeleteConfirmOpen;
-    private bool _isDeleteBusy;
-    private bool _isTruncateConfirmOpen;
-    private bool _isTruncateBusy;
-    private bool _isCancelConfirmOpen;
-    private bool _isCancelBusy;
 
     private TournamentDetailViewModel? _model;
     private DateTimeOffset? _oilPatternRevealLocal;
@@ -735,88 +675,6 @@ else
     private async Task HandleLogoSavedAsync()
     {
         _isEditLogoOpen = false;
-        await ReloadTournamentAsync();
-    }
-
-    private void OpenDeleteConfirm()
-    {
-        _isDeleteConfirmOpen = true;
-    }
-
-    private async Task ConfirmDeleteAsync()
-    {
-        _isDeleteBusy = true;
-
-        var result = await ApiExecutor.ExecuteAsync(
-            "TournamentsApi",
-            "DeleteTournament",
-            ct => TournamentsApi.DeleteTournamentAsync(Id, ct));
-
-        _isDeleteBusy = false;
-        _isDeleteConfirmOpen = false;
-
-        if (result.IsError)
-        {
-            ToastService.Show("Delete Failed", result.FirstError.Description, NotifySeverity.Error);
-            return;
-        }
-
-        var deletedTournamentName = _model!.Name;
-        ToastService.Show("Tournament Deleted", $"\"{deletedTournamentName}\" was successfully deleted.", NotifySeverity.Success);
-        Navigation.NavigateTo("/tournaments");
-    }
-
-    private void OpenTruncateConfirm()
-    {
-        _isTruncateConfirmOpen = true;
-    }
-
-    private async Task ConfirmTruncateAsync()
-    {
-        _isTruncateBusy = true;
-
-        var result = await ApiExecutor.ExecuteAsync(
-            "TournamentsApi",
-            "TruncateTournament",
-            ct => TournamentsApi.TruncateTournamentAsync(Id, ct));
-
-        _isTruncateBusy = false;
-        _isTruncateConfirmOpen = false;
-
-        if (result.IsError)
-        {
-            ToastService.Show("Truncate Failed", result.FirstError.Description, NotifySeverity.Error);
-            return;
-        }
-
-        ToastService.Show("Tournament Truncated", "Stats will still count; this tournament will not award a title.", NotifySeverity.Success);
-        await ReloadTournamentAsync();
-    }
-
-    private void OpenCancelConfirm()
-    {
-        _isCancelConfirmOpen = true;
-    }
-
-    private async Task ConfirmCancelAsync()
-    {
-        _isCancelBusy = true;
-
-        var result = await ApiExecutor.ExecuteAsync(
-            "TournamentsApi",
-            "CancelTournament",
-            ct => TournamentsApi.CancelTournamentAsync(Id, ct));
-
-        _isCancelBusy = false;
-        _isCancelConfirmOpen = false;
-
-        if (result.IsError)
-        {
-            ToastService.Show("Cancel Failed", result.FirstError.Description, NotifySeverity.Error);
-            return;
-        }
-
-        ToastService.Show("Tournament Cancelled", "This tournament no longer counts toward stats or a title.", NotifySeverity.Success);
         await ReloadTournamentAsync();
     }
 

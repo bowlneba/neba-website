@@ -1,0 +1,177 @@
+@using ErrorOr
+@using Neba.Api.Contracts.Security
+@using Neba.Api.Contracts.Tournaments
+@using Neba.Website.Server.Services
+@using Refit
+@inject ApiExecutor ApiExecutor
+@inject ITournamentsApi TournamentsApi
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+
+@* The tournament's actions that cannot be undone (D-85). Each one asks for its own permission here, and the API asks
+   again. *@
+
+@if (CanChangeStatus || _canDelete)
+{
+    <section class="danger-zone" aria-labelledby="danger-zone-title">
+        <h2 id="danger-zone-title">Danger zone</h2>
+        <ul>
+            @if (CanChangeStatus)
+            {
+                <li>
+                    <div>
+                        <strong>Mark as truncated</strong>
+                        <small>It was held but did not finish as planned. It counts for season stats and never awards a title.</small>
+                    </div>
+                    <HelpButton DocName="truncate-tournament" />
+                    <button type="button" class="neba-btn neba-btn-secondary danger-zone-truncate" @onclick="() => _isTruncateConfirmOpen = true">
+                        <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                        Mark Truncated
+                    </button>
+                </li>
+                <li>
+                    <div>
+                        <strong>Cancel this tournament</strong>
+                        <small>It never ran. It counts for no stats and no title, and stays on the schedule.</small>
+                    </div>
+                    <HelpButton DocName="cancel-tournament" />
+                    <button type="button" class="neba-btn neba-btn-secondary danger-zone-cancel" @onclick="() => _isCancelConfirmOpen = true">
+                        <span class="material-symbols-outlined" aria-hidden="true">block</span>
+                        Cancel Tournament
+                    </button>
+                </li>
+            }
+            @if (_canDelete)
+            {
+                <li>
+                    <div>
+                        <strong>Delete this tournament</strong>
+                        <small>Removes it from the website for good.</small>
+                    </div>
+                    <HelpButton DocName="delete-tournament" />
+                    <button type="button" class="neba-btn neba-btn-danger danger-zone-delete" @onclick="() => _isDeleteConfirmOpen = true">
+                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                        Delete Tournament
+                    </button>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<ConfirmActionModal IsOpen="@_isTruncateConfirmOpen"
+                    Title="Mark tournament truncated?"
+                    Message="This tournament will count toward season stats but will never be eligible for a title. This can't be undone."
+                    ConfirmLabel="Mark Truncated"
+                    BusyLabel="Marking Truncated..."
+                    IsBusy="@_isBusy"
+                    OnConfirm="ConfirmTruncateAsync"
+                    OnCancel="@(() => _isTruncateConfirmOpen = false)" />
+
+<ConfirmActionModal IsOpen="@_isCancelConfirmOpen"
+                    Title="Cancel this tournament?"
+                    Message="This tournament will not count toward stats or a title. This can't be undone."
+                    ConfirmLabel="Cancel Tournament"
+                    BusyLabel="Cancelling..."
+                    IsBusy="@_isBusy"
+                    OnConfirm="ConfirmCancelAsync"
+                    OnCancel="@(() => _isCancelConfirmOpen = false)" />
+
+<ConfirmActionModal IsOpen="@_isDeleteConfirmOpen"
+                    Title="Delete tournament?"
+                    Message="@($"This permanently removes \"{Name}\", its sponsor links, and oil pattern assignments. This can't be undone.")"
+                    IsBusy="@_isBusy"
+                    OnConfirm="ConfirmDeleteAsync"
+                    OnCancel="@(() => _isDeleteConfirmOpen = false)" />
+
+@code {
+    private bool _canManageStatus;
+    private bool _canDelete;
+    private bool _isTruncateConfirmOpen;
+    private bool _isCancelConfirmOpen;
+    private bool _isDeleteConfirmOpen;
+    private bool _isBusy;
+
+    [Parameter, EditorRequired]
+    public string TournamentId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Scheduled, Completed, Truncated or Cancelled. Only a Scheduled tournament can be truncated or cancelled.</summary>
+    [Parameter, EditorRequired]
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary>Raised after the tournament is truncated or cancelled, so the page can load it again.</summary>
+    [Parameter]
+    public EventCallback OnStatusChanged { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool CanChangeStatus => _canManageStatus && Status == "Scheduled";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationState is not null)
+        {
+            var user = (await AuthenticationState).User;
+            _canManageStatus = user.HasAnyPermission([Permissions.ManageTournamentStatus]);
+            _canDelete = user.HasAnyPermission([Permissions.DeleteTournament]);
+        }
+    }
+
+    private async Task ConfirmTruncateAsync()
+    {
+        var result = await RunAsync("TruncateTournament", ct => TournamentsApi.TruncateTournamentAsync(TournamentId, ct));
+        _isTruncateConfirmOpen = false;
+
+        if (result.IsError)
+        {
+            ToastService.Show("Truncate Failed", result.FirstError.Description, NotifySeverity.Error);
+            return;
+        }
+
+        ToastService.Show("Tournament Truncated", "Stats will still count; this tournament will not award a title.", NotifySeverity.Success);
+        await OnStatusChanged.InvokeAsync();
+    }
+
+    private async Task ConfirmCancelAsync()
+    {
+        var result = await RunAsync("CancelTournament", ct => TournamentsApi.CancelTournamentAsync(TournamentId, ct));
+        _isCancelConfirmOpen = false;
+
+        if (result.IsError)
+        {
+            ToastService.Show("Cancel Failed", result.FirstError.Description, NotifySeverity.Error);
+            return;
+        }
+
+        ToastService.Show("Tournament Cancelled", "This tournament no longer counts toward stats or a title.", NotifySeverity.Success);
+        await OnStatusChanged.InvokeAsync();
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        var result = await RunAsync("DeleteTournament", ct => TournamentsApi.DeleteTournamentAsync(TournamentId, ct));
+        _isDeleteConfirmOpen = false;
+
+        if (result.IsError)
+        {
+            ToastService.Show("Delete Failed", result.FirstError.Description, NotifySeverity.Error);
+            return;
+        }
+
+        ToastService.Show("Tournament Deleted", $"\"{Name}\" was successfully deleted.", NotifySeverity.Success);
+        Navigation.NavigateTo("/tournaments");
+    }
+
+    private async Task<ErrorOr<Success>> RunAsync(string operation, Func<CancellationToken, Task<IApiResponse>> call)
+    {
+        _isBusy = true;
+        var result = await ApiExecutor.ExecuteAsync("TournamentsApi", operation, call);
+        _isBusy = false;
+
+        return result;
+    }
+}

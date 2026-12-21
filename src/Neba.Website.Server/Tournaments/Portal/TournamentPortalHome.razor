@@ -11,9 +11,17 @@
 
 <ManagementPageHeader Title="Overview" Description="@Description" />
 
-<SampleNotice>The name, dates, center and status are real. Everything else on this page is a sample.</SampleNotice>
+@* The sample links to the sample areas, so it shows only to someone who may open them. *@
+<AuthorizeView Policy="@SampleAreas.Policy">
+    <SampleNotice>The name, dates, center, status and danger zone are real. Everything else on this page is a sample.</SampleNotice>
 
-<OverviewSample TournamentId="@Id" />
+    <OverviewSample TournamentId="@Id" />
+</AuthorizeView>
+
+@if (Tournament is not null)
+{
+    <TournamentDangerZone TournamentId="@Tournament.Id" Name="@Tournament.Name" Status="@Tournament.Status" OnStatusChanged="ReloadAsync" />
+}
 
 @code {
     [Parameter]
@@ -49,6 +57,17 @@
         {
             var result = RendererInfo.IsInteractive ? await Loader.LoadAsync(Id) : await Loader.GetAsync(Id);
             Tournament = result.IsError ? null : result.Value;
+        }
+    }
+
+    // A failed reload keeps what is on the page; the action's toast has already said how it went.
+    private async Task ReloadAsync()
+    {
+        var result = await Loader.LoadAsync(Id);
+
+        if (!result.IsError)
+        {
+            Tournament = result.Value;
         }
     }
 }

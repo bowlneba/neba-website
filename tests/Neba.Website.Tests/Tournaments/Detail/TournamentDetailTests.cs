@@ -1097,54 +1097,7 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         cut.Find(".tournament-detail__back-link").GetAttribute("href").ShouldBe("/tournaments");
     }
 
-    // ── Manage tournament status ─────────────────────────────────────────────
-
-    [Fact(DisplayName = "Should not show truncate or cancel buttons when user lacks ManageTournamentStatus permission")]
-    public void Render_ShouldNotShowStatusActionButtons_WhenUserLacksPermission()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.Scheduled));
-
-        // Act
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-
-        // Assert
-        cut.Markup.ShouldNotContain("td-hero__truncate-btn");
-        cut.Markup.ShouldNotContain("td-hero__cancel-btn");
-    }
-
-    [Fact(DisplayName = "Should show truncate and cancel buttons when user has ManageTournamentStatus permission and tournament is scheduled")]
-    public void Render_ShouldShowStatusActionButtons_WhenUserHasPermissionAndTournamentIsScheduled()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.Scheduled));
-
-        // Act
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-
-        // Assert
-        cut.Find("button.td-hero__truncate-btn").ShouldNotBeNull();
-        cut.Find("button.td-hero__cancel-btn").ShouldNotBeNull();
-    }
-
-    [Fact(DisplayName = "Should not show truncate or cancel buttons when the tournament is already finalized")]
-    public void Render_ShouldNotShowStatusActionButtons_WhenTournamentIsAlreadyFinalized()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.Completed, titleEligible: true));
-
-        // Act
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-
-        // Assert
-        cut.Markup.ShouldNotContain("td-hero__truncate-btn");
-        cut.Markup.ShouldNotContain("td-hero__cancel-btn");
-    }
+    // ── Tournament status ────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Should render the Truncated status badge and eligibility note when the tournament is truncated")]
     public void Render_ShouldShowTruncatedBadgeAndNote_WhenTournamentIsTruncated()
@@ -1206,307 +1159,6 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         cut.Markup.ShouldNotContain("td-eligibility-note");
     }
 
-    [Fact(DisplayName = "Should open the truncate confirm dialog when the truncate button is clicked")]
-    public void Click_ShouldOpenTruncateConfirmDialog_WhenTruncateButtonIsClicked()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.Scheduled));
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-
-        // Act
-        cut.Find("button.td-hero__truncate-btn").Click();
-
-        // Assert
-        cut.Markup.ShouldContain("Mark tournament truncated?");
-    }
-
-    [Fact(DisplayName = "Should close the truncate dialog and make no API call when cancelled")]
-    public void CancelTruncate_ShouldCloseDialogAndMakeNoApiCall_WhenCancelled()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.Scheduled));
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__truncate-btn").Click();
-
-        // Act — a strict mock with no TruncateTournamentAsync setup would throw if called
-        cut.Find("button.confirm-action-modal-cancel").Click();
-
-        // Assert
-        cut.Markup.ShouldNotContain("Mark tournament truncated?");
-    }
-
-    [Fact(DisplayName = "Should show a success toast and reload with the updated status when truncate succeeds")]
-    public void ConfirmTruncate_ShouldShowSuccessToastAndReload_WhenTruncateSucceeds()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponseSequence(
-            TournamentDetailResponseFactory.Create(id: TournamentDetailResponseFactory.ValidId, status: TournamentStatus.Scheduled),
-            TournamentDetailResponseFactory.Create(id: TournamentDetailResponseFactory.ValidId, status: TournamentStatus.Truncated));
-
-        using var truncateResponse = new StubApiResponse<object>
-        {
-            IsSuccessStatusCode = true,
-            StatusCode = System.Net.HttpStatusCode.NoContent
-        };
-        _mockApi
-            .Setup(x => x.TruncateTournamentAsync(TournamentDetailResponseFactory.ValidId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(truncateResponse);
-
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__truncate-btn").Click();
-
-        // Act
-        cut.Find("button.confirm-action-modal-confirm").Click();
-
-        // Assert
-        _toastService.Current.ShouldNotBeNull();
-        _toastService.Current.Severity.ShouldBe(NotifySeverity.Success);
-        cut.Markup.ShouldContain("td-status-badge--truncated");
-        cut.Markup.ShouldNotContain("td-hero__truncate-btn");
-    }
-
-    [Fact(DisplayName = "Should show an error toast and stay scheduled when truncate fails")]
-    public void ConfirmTruncate_ShouldShowErrorToastAndStayScheduled_WhenTruncateFails()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(id: TournamentDetailResponseFactory.ValidId, status: TournamentStatus.Scheduled));
-
-        using var truncateResponse = new StubApiResponse<object>
-        {
-            IsSuccessStatusCode = false,
-            StatusCode = System.Net.HttpStatusCode.Conflict
-        };
-        _mockApi
-            .Setup(x => x.TruncateTournamentAsync(TournamentDetailResponseFactory.ValidId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(truncateResponse);
-
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__truncate-btn").Click();
-
-        // Act
-        cut.Find("button.confirm-action-modal-confirm").Click();
-
-        // Assert
-        _toastService.Current.ShouldNotBeNull();
-        _toastService.Current.Severity.ShouldBe(NotifySeverity.Error);
-        cut.Markup.ShouldNotContain("Mark tournament truncated?");
-        cut.Find("button.td-hero__truncate-btn").ShouldNotBeNull();
-    }
-
-    [Fact(DisplayName = "Should open the cancel confirm dialog when the cancel button is clicked")]
-    public void Click_ShouldOpenCancelConfirmDialog_WhenCancelButtonIsClicked()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.Scheduled));
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-
-        // Act
-        cut.Find("button.td-hero__cancel-btn").Click();
-
-        // Assert
-        cut.Markup.ShouldContain("Cancel this tournament?");
-    }
-
-    [Fact(DisplayName = "Should show a success toast and reload with the updated status when cancel succeeds")]
-    public void ConfirmCancel_ShouldShowSuccessToastAndReload_WhenCancelSucceeds()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponseSequence(
-            TournamentDetailResponseFactory.Create(id: TournamentDetailResponseFactory.ValidId, status: TournamentStatus.Scheduled),
-            TournamentDetailResponseFactory.Create(id: TournamentDetailResponseFactory.ValidId, status: TournamentStatus.Cancelled));
-
-        using var cancelResponse = new StubApiResponse<object>
-        {
-            IsSuccessStatusCode = true,
-            StatusCode = System.Net.HttpStatusCode.NoContent
-        };
-        _mockApi
-            .Setup(x => x.CancelTournamentAsync(TournamentDetailResponseFactory.ValidId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(cancelResponse);
-
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__cancel-btn").Click();
-
-        // Act
-        cut.Find("button.confirm-action-modal-confirm").Click();
-
-        // Assert
-        _toastService.Current.ShouldNotBeNull();
-        _toastService.Current.Severity.ShouldBe(NotifySeverity.Success);
-        cut.Markup.ShouldContain("td-status-badge--cancelled");
-        cut.Markup.ShouldNotContain("td-hero__cancel-btn");
-    }
-
-    [Fact(DisplayName = "Should show an error toast and stay scheduled when cancel fails")]
-    public void ConfirmCancel_ShouldShowErrorToastAndStayScheduled_WhenCancelFails()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(id: TournamentDetailResponseFactory.ValidId, status: TournamentStatus.Scheduled));
-
-        using var cancelResponse = new StubApiResponse<object>
-        {
-            IsSuccessStatusCode = false,
-            StatusCode = System.Net.HttpStatusCode.Conflict
-        };
-        _mockApi
-            .Setup(x => x.CancelTournamentAsync(TournamentDetailResponseFactory.ValidId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(cancelResponse);
-
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__cancel-btn").Click();
-
-        // Act
-        cut.Find("button.confirm-action-modal-confirm").Click();
-
-        // Assert
-        _toastService.Current.ShouldNotBeNull();
-        _toastService.Current.Severity.ShouldBe(NotifySeverity.Error);
-        cut.Markup.ShouldNotContain("Cancel this tournament?");
-        cut.Find("button.td-hero__cancel-btn").ShouldNotBeNull();
-    }
-
-    // ── Delete tournament ────────────────────────────────────────────────────
-
-    [Fact(DisplayName = "Should not show delete button when user lacks DeleteTournament permission")]
-    public void Render_ShouldNotShowDeleteButton_WhenUserLacksPermission()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create());
-
-        // Act
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-
-        // Assert
-        cut.Markup.ShouldNotContain("td-hero__delete-btn");
-    }
-
-    [Fact(DisplayName = "Should show delete button when user has DeleteTournament permission")]
-    public void Render_ShouldShowDeleteButton_WhenUserHasPermission()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.DeleteTournament.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create());
-
-        // Act
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-
-        // Assert
-        cut.Find("button.td-hero__delete-btn").ShouldNotBeNull();
-    }
-
-    [Fact(DisplayName = "Should open confirm dialog with tournament name when delete button is clicked")]
-    public void Click_ShouldOpenConfirmDialog_WhenDeleteButtonIsClicked()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.DeleteTournament.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(name: "NEBA Winter Championship"));
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-
-        // Act
-        cut.Find("button.td-hero__delete-btn").Click();
-
-        // Assert
-        cut.Markup.ShouldContain("Delete tournament?");
-        cut.Markup.ShouldContain("NEBA Winter Championship");
-    }
-
-    [Fact(DisplayName = "Should close confirm dialog and stay on page when delete is cancelled")]
-    public void CancelDelete_ShouldCloseDialogAndStayOnPage_WhenCancelled()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.DeleteTournament.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create());
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__delete-btn").Click();
-
-        // Act
-        cut.Find("button.confirm-action-modal-cancel").Click();
-
-        // Assert
-        cut.Markup.ShouldNotContain("Delete tournament?");
-        var navigationManager = _ctx.Services.GetRequiredService<NavigationManager>();
-        navigationManager.Uri.ShouldNotEndWith("/tournaments");
-    }
-
-    [Fact(DisplayName = "Should navigate to /tournaments when delete succeeds")]
-    public void ConfirmDelete_ShouldNavigateToTournaments_WhenDeleteSucceeds()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.DeleteTournament.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(id: TournamentDetailResponseFactory.ValidId));
-
-        using var deleteResponse = new StubApiResponse<object>
-        {
-            IsSuccessStatusCode = true,
-            StatusCode = System.Net.HttpStatusCode.NoContent
-        };
-        _mockApi
-            .Setup(x => x.DeleteTournamentAsync(TournamentDetailResponseFactory.ValidId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(deleteResponse);
-
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__delete-btn").Click();
-
-        // Act
-        cut.Find("button.confirm-action-modal-confirm").Click();
-
-        // Assert
-        var navigationManager = _ctx.Services.GetRequiredService<NavigationManager>();
-        navigationManager.Uri.ShouldEndWith("/tournaments");
-        _toastService.Current.ShouldNotBeNull();
-        _toastService.Current.Severity.ShouldBe(NotifySeverity.Success);
-    }
-
-    [Fact(DisplayName = "Should show error toast and stay on the page when delete is blocked by historical records")]
-    public void ConfirmDelete_ShouldShowErrorToastAndStayOnPage_WhenDeleteFails()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.DeleteTournament.PolicyName);
-        SetupSuccessResponse(TournamentDetailResponseFactory.Create(id: TournamentDetailResponseFactory.ValidId, name: "NEBA Winter Championship"));
-
-        using var deleteResponse = new StubApiResponse<object>
-        {
-            IsSuccessStatusCode = false,
-            StatusCode = System.Net.HttpStatusCode.Conflict
-        };
-        _mockApi
-            .Setup(x => x.DeleteTournamentAsync(TournamentDetailResponseFactory.ValidId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(deleteResponse);
-
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__delete-btn").Click();
-
-        // Act
-        cut.Find("button.confirm-action-modal-confirm").Click();
-
-        // Assert
-        cut.Markup.ShouldNotContain("Delete tournament?");
-        var navigationManager = _ctx.Services.GetRequiredService<NavigationManager>();
-        navigationManager.Uri.ShouldNotEndWith("/tournaments");
-        _toastService.Current.ShouldNotBeNull();
-        _toastService.Current.Severity.ShouldBe(NotifySeverity.Error);
-    }
-
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Should link to the Tournament Portal, with a full page load, for someone who may open it")]
@@ -1524,6 +1176,23 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         var link = cut.Find(".td-hero__portal-btn");
         link.GetAttribute("href").ShouldBe($"/tournaments/{TournamentDetailResponseFactory.ValidId}/portal");
         link.GetAttribute("data-enhance-nav").ShouldBe("false");
+    }
+
+    // The actions live on the Tournament Portal's overview (D-85).
+    [Fact(DisplayName = "Should not offer to truncate, cancel or delete, whatever the person may do")]
+    public void Render_ShouldNotShowDangerousActions_WhenPersonHasEveryPermission()
+    {
+        // Arrange
+        _authContext.SetAuthorized("test-user");
+        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName, Permissions.DeleteTournament.PolicyName);
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.Scheduled));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        var buttons = cut.FindAll("button").Select(button => button.TextContent.Trim()).ToArray();
+        buttons.ShouldNotContain(text => text.Contains("Truncate") || text.Contains("Cancel Tournament") || text.Contains("Delete Tournament"));
     }
 
     [Fact(DisplayName = "Should not link to the Tournament Portal for someone who may not open it")]
@@ -1656,36 +1325,6 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
 
         // Assert
         // No setup for the load: the strict mock throws if the page asks for the list.
-        cut.FindAll(".eligible-bowlers").ShouldBeEmpty();
-    }
-
-    [Fact(DisplayName = "Should remove the eligible bowlers once the Invitational is cancelled")]
-    public void ConfirmCancel_ShouldRemoveEligibleBowlers_WhenCancelSucceeds()
-    {
-        // Arrange
-        _authContext.SetAuthorized("test-user");
-        _authContext.SetPolicies(Permissions.ManageTournamentStatus.PolicyName);
-        SetupSuccessResponseSequence(
-            TournamentDetailResponseFactory.Create(status: TournamentStatus.Scheduled, tournamentType: TournamentType.Invitational),
-            TournamentDetailResponseFactory.Create(status: TournamentStatus.Cancelled, tournamentType: TournamentType.Invitational));
-        SetupEligibleBowlers();
-
-        using var cancelResponse = new StubApiResponse<object>
-        {
-            IsSuccessStatusCode = true,
-            StatusCode = System.Net.HttpStatusCode.NoContent
-        };
-        _mockApi
-            .Setup(x => x.CancelTournamentAsync(TournamentDetailResponseFactory.ValidId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(cancelResponse);
-
-        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
-        cut.Find("button.td-hero__cancel-btn").Click();
-
-        // Act
-        cut.Find("button.confirm-action-modal-confirm").Click();
-
-        // Assert
         cut.FindAll(".eligible-bowlers").ShouldBeEmpty();
     }
 
