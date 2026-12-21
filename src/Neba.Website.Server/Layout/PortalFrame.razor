@@ -1,0 +1,61 @@
+@* The frame both portals share: the bar, the sidebar that opens as a drawer on a narrow screen, the page and the footer.
+   wwwroot/js/management-drawer.js finds its parts by the data-management-* attributes, whichever portal it is. *@
+
+<div class="portal @(Band ? "portal--band" : null)" data-management-portal>
+    <a href="#main-content" class="skip-link" data-management-behind
+       onclick="event.preventDefault(); document.getElementById('main-content')?.focus()">
+        Skip to main content
+    </a>
+
+    <header class="portal-bar" role="banner" data-management-behind>
+        <button type="button" class="portal-menu-button" data-management-menu-open aria-label="Open menu"
+                aria-expanded="false" aria-controls="management-menu">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+        @Name
+        <a class="portal-back" href="@BackHref" data-enhance-nav="false">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            <span class="portal-back-text">@BackText</span>
+        </a>
+        <AccountMenu @rendermode="InteractiveServer" />
+    </header>
+
+    <div class="portal-backdrop" data-management-menu-close></div>
+
+    <div class="portal-side" id="management-menu" data-management-menu tabindex="-1">
+        @Sidebar
+        <button type="button" class="portal-menu-close" data-management-menu-close aria-label="Close menu">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+    </div>
+
+    <main class="portal-main" role="main" id="main-content" tabindex="-1" data-management-behind>
+        @ChildContent
+    </main>
+
+    <footer class="portal-foot" role="contentinfo" data-management-behind>v@(WebsiteVersion.Current)</footer>
+</div>
+
+<ToastHost @rendermode="InteractiveServer" />
+
+@code {
+    /// <summary>What the bar shows beside the menu button.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment Name { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment Sidebar { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string BackHref { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string BackText { get; set; } = string.Empty;
+
+    /// <summary>A blue bar across the page with a pale sidebar below it, instead of a navy sidebar beside a white bar.</summary>
+    [Parameter]
+    public bool Band { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

@@ -5,7 +5,7 @@
 @* Drawn on the server on each page load, from the cookie as it is now. It has no circuit, so it can never keep showing
    a module the person has lost. SystemTools is the exception: it is interactive, as the account menu is. *@
 
-<nav class="side" aria-label="Management">
+<PortalSidebar Label="Management">
     <div class="side-brand">
         <img src="images/neba-logo.png" alt="" />
         Management
@@ -50,7 +50,7 @@
             }
         }
     }
-</nav>
+</PortalSidebar>
 
 @code {
     private IReadOnlyCollection<IGrouping<string?, ManagementModule>> _groups = [];

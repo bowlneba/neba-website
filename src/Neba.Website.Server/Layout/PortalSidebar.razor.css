@@ -1,9 +1,9 @@
 .side {
     padding: 0 0.75rem 1rem;
-    color: #dfe4f7;
+    color: var(--portal-side-ink);
 }
 
-.side-brand {
+.side ::deep .side-brand {
     display: flex;
     gap: 0.625rem;
     align-items: center;
@@ -15,15 +15,15 @@
     color: #fff;
 }
 
-.side-brand img {
+.side ::deep .side-brand img {
     height: 2rem;
 }
 
-.side-group {
+.side ::deep .side-group {
     margin: 0;
     padding: 1.125rem 0.625rem 0.375rem;
     font: 600 0.8125rem/1.2 var(--neba-font-base);
-    color: #a9b4dc;
+    color: var(--portal-side-heading);
 }
 
 .side ::deep .side-link {
@@ -43,24 +43,25 @@
 }
 
 .side ::deep .side-link:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--portal-side-hover);
 }
 
 .side ::deep .side-link.active {
     background: #fff;
+    box-shadow: var(--portal-side-active-mark);
     font-weight: 600;
     color: var(--neba-blue-brand);
 }
 
 .side ::deep .side-link:focus-visible {
-    outline: 2px solid var(--neba-gold);
+    outline: 2px solid var(--portal-side-focus);
     outline-offset: 2px;
 }
 
-.side-divider {
+.side ::deep .side-divider {
     margin: 0.875rem 0.625rem;
     border: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.24);
+    border-top: 1px solid var(--portal-side-divider);
 }
 
 .side ::deep button.side-link {
