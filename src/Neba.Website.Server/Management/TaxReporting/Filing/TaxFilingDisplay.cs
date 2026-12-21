@@ -152,6 +152,12 @@ internal static class TaxFilingDisplay
         };
     }
 
+    private const string ZipOutsideStateCode = "R00-000185";
+
+    /// <summary>Whether the refused field is fixed under Addresses.</summary>
+    public static bool IsAddressField(string? field)
+        => field?.ToUpperInvariant() is "ADDRESS1" or "ADDRESS2" or "CITY" or "PROVINCEORSTATE" or "ZIPCD" or "COUNTRY";
+
     /// <summary>What a rejected or errored return means and what to do.</summary>
     public static string ProblemText(FilingReturnResponse row)
     {
@@ -159,6 +165,12 @@ internal static class TaxFilingDisplay
         var field = FieldLabel(row.ErrorField);
 
         var what = field is null ? "the return" : "the " + field;
+
+        // TaxBandits' code for a ZIP code outside the state's range.
+        if (row.ErrorCode == ZipOutsideStateCode)
+        {
+            code += ": it must match the state";
+        }
 
         return row.Status == TaxReturnStatusValues.Rejected
             ? "Rejected: the IRS did not accept " + what + code + ". Fix it, then prepare again."

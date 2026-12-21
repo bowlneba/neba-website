@@ -74,8 +74,9 @@ internal static partial class TaxBanditsFilingStatus
     public static string? Code(string? value)
         => value is not null && CodeShape().IsMatch(value) ? value : null;
 
+    // TaxBandits may name a field under its parent ("Address.ZipCd"). Only the last part is checked and kept.
     private static string? Field(string? value)
-        => value is not null && Fields.TryGetValue(value, out var known) ? known : null;
+        => value is not null && Fields.TryGetValue(value[(value.LastIndexOf('.', StringComparison.Ordinal) + 1)..], out var known) ? known : null;
 
     private static string Normalize(string? status)
         => new([.. (status ?? string.Empty).Where(c => c is not (' ' or '_')).Select(char.ToUpperInvariant)]);

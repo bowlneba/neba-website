@@ -37,7 +37,11 @@
                                 {
                                     <span class="tf-sub tf-sub-bad">
                                         @TaxFilingDisplay.ProblemText(failed)
-                                        @if (CanAct)
+                                        @if (CanAct && CanOpenAddresses && TaxFilingDisplay.IsAddressField(failed.ErrorField))
+                                        {
+                                            <a class="neba-link" href="@BowlerAddressesModule.Href(bowlerId: row.BowlerId)" target="_blank">Fix address<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
+                                        }
+                                        else if (CanAct)
                                         {
                                             <a class="neba-link" href="@TaxFilingModule.TaxRecordHref(row.BowlerId, Year, Form)" target="_blank">Tax record<span class="sr-only">@(" for " + row.BowlerName + ", opens in a new tab")</span></a>
                                         }

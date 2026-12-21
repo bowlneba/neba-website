@@ -185,6 +185,29 @@ public sealed class TaxFilingPageTests : IDisposable
             : TaxFilingModule.TaxRecordHref(Pat, Year, TaxFormValues.Misc1099));
     }
 
+    [Theory(DisplayName = "A refused bowler should link to the page that fixes the refused field")]
+    [InlineData("ZipCd", true, true, TestDisplayName = "Address field")]
+    [InlineData("ZipCd", false, false, TestDisplayName = "Address field without the permission")]
+    [InlineData("FirstNm", true, false, TestDisplayName = "Name field")]
+    public void Prepare_ShouldLinkToTheFix_WhenRefused(string field, bool canViewAddresses, bool isAddress)
+    {
+        // Arrange
+        var host = Host(canViewAddresses: canViewAddresses);
+        host.SetupReviews(Review(
+            candidates: [Candidate()],
+            returns: [Return(TaxReturnStatusValues.Error) with { ErrorCode = "F00-1", ErrorField = field }]));
+
+        // Act
+        var cut = host.Render();
+
+        // Assert
+        var link = cut.Find("tbody a[target=_blank]");
+        link.TextContent.ShouldStartWith(isAddress ? "Fix address" : "Tax record");
+        link.GetAttribute("href").ShouldBe(isAddress
+            ? BowlerAddressesModule.Href(bowlerId: Pat)
+            : TaxFilingModule.TaxRecordHref(Pat, Year, TaxFormValues.Misc1099));
+    }
+
     [Fact(DisplayName = "Without the address permission an address problem should have no fix link")]
     public void Blocked_ShouldHideAddressLink_WithoutPermission()
     {

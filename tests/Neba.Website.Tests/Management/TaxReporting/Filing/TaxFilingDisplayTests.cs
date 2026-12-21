@@ -66,6 +66,19 @@ public sealed class TaxFilingDisplayTests
         text.ShouldBe(expected);
     }
 
+    [Fact(DisplayName = "A ZIP code refused for its state should say it must match the state")]
+    public void ProblemText_ShouldSayZipMustMatchState()
+    {
+        // Arrange
+        var row = TaxFilingHost.Return(TaxReturnStatusValues.Error) with { ErrorCode = "R00-000185", ErrorField = "ZipCd" };
+
+        // Act
+        var text = TaxFilingDisplay.ProblemText(row);
+
+        // Assert
+        text.ShouldBe("Error: TaxBandits refused the ZIP code (R00-000185): it must match the state. Prepare again after fixing it.");
+    }
+
     [Theory(DisplayName = "A sent return should say where its copy stands")]
     [InlineData(TaxReturnStatusValues.Filing, DeliveryMethodValues.OnlineAccess, null, null, "Sent; no answer yet", TestDisplayName = "Filing")]
     [InlineData(TaxReturnStatusValues.Filed, DeliveryMethodValues.PostalOnly, null, null, "Goes by mail", TestDisplayName = "Mail only")]

@@ -96,6 +96,9 @@ public sealed class TaxBanditsFilingStatusTests
     [InlineData("F00-000001", "payeeref", "F00-000001", "PayeeRef", TestDisplayName = "Field in other case")]
     [InlineData("has a space", "Zebulon", null, null, TestDisplayName = "Both bad")]
     [InlineData("523-45-6789", "OtherIncome", null, "OtherIncome", TestDisplayName = "Digits as a code")]
+    [InlineData("R00-000185", "Address.ZipCd", "R00-000185", "ZipCd", TestDisplayName = "Field under its parent")]
+    [InlineData("R00-000185", "Recipient.Address.City", "R00-000185", "City", TestDisplayName = "Field two levels down")]
+    [InlineData("R00-000185", "Address.Zebulon", "R00-000185", null, TestDisplayName = "Unlisted field under a listed parent")]
     public void Error_ShouldKeepOnlyListed(string code, string field, string? keptCode, string? keptField)
     {
         // Arrange

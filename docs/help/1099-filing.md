@@ -65,7 +65,7 @@ Preparing makes a **draft** of each return in TaxBandits. Nothing goes to the IR
 1. Look at **Cannot be prepared yet** and fix what you can (see the table below). **Tax record** and **Fix address** open in a new tab. Reload the page after a fix.
 2. Some rows under **Ready to prepare** ask for a reason, because the address is not verified. Click **Verify it first?** or the bowler's name to verify it, or type why the address is right. The reason is kept with the return.
 3. Click **Prepare {n} returns**. Enter your two-factor code if asked.
-4. Wait for the progress bar. If some bowlers have errors, they stay in Prepare, marked with what TaxBandits refused.
+4. Wait for the progress bar. If some bowlers have errors, they stay in Prepare, marked with what TaxBandits refused. For an address problem, such as a ZIP code that does not match the state, click **Fix address**, correct it, then prepare again.
 
 You do not have to fix every blocked bowler first. Prepare and file the others, then come back for the rest.
 
