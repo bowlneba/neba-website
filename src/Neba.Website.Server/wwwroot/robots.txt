@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /management
+Disallow: /tournaments/*/portal
 Sitemap: https://www.bowlneba.com/sitemap.xml

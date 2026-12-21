@@ -1,4 +1,5 @@
 @using Neba.Website.Server.Management
+@using Neba.Website.Server.Tournaments.Portal
 
 <!DOCTYPE html>
 <html lang="en">
@@ -8,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
 
-    @if (HttpContext is not null && ManagementPortal.Contains(HttpContext.Request.Path))
+    @if (HttpContext is not null && (ManagementPortal.Contains(HttpContext.Request.Path) || TournamentPortal.Contains(HttpContext.Request.Path)))
     {
         <meta name="robots" content="noindex, nofollow" />
     }

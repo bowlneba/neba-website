@@ -1,0 +1,68 @@
+.tournament {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+/* Hangs from the bar over the sidebar. Fitted and never cropped: a title sponsor's logo can stand in, and may be wide. */
+.tournament img {
+    position: absolute;
+    top: 14px;
+    left: 24px;
+    width: 120px;
+    height: 120px;
+    border: 4px solid #fff;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(5, 39, 103, 0.3);
+    object-fit: contain;
+}
+
+/* Lines up with the page, past the 232px sidebar. The bar already has 1.25rem of the page's 1.75rem. */
+.tournament-text {
+    min-width: 0;
+    margin-left: calc(232px + 0.5rem);
+}
+
+.tournament strong,
+.tournament span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tournament strong {
+    font: 800 1.5rem/1.2 var(--neba-font-display);
+}
+
+.tournament span {
+    font-size: 0.90625rem;
+}
+
+@media (max-width: 900px) {
+    .tournament {
+        gap: 0.625rem;
+    }
+
+    .tournament img {
+        position: static;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-width: 2px;
+        border-radius: 6px;
+    }
+
+    .tournament-text {
+        margin-left: 0;
+    }
+
+    .tournament strong {
+        font-size: 1rem;
+    }
+
+    .tournament span {
+        display: none;
+    }
+}
