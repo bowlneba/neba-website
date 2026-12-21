@@ -102,7 +102,7 @@ Ask the product owner before opening the pull request. Its base is `release/v1.6
 - [x] 2. Share the portal's response headers and no-access page
 - [x] 3. Add the Tournament Portal's areas and addresses
 - [x] 4. Load the tournament for its portal
-- [ ] 5. Add the Tournament Portal's access rules
+- [x] 5. Add the Tournament Portal's access rules
 - [ ] 6. Add the Tournament Portal's layout and refusals
 - [ ] 7. Add the squad picker
 - [ ] 8. Add the overview and sample pages

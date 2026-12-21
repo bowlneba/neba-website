@@ -9,14 +9,15 @@ using Neba.TestFactory.Attributes;
 namespace Neba.Api.Tests.Architecture;
 
 /// <summary>
-/// The API must never use the Management Portal policy. It passes for a holder of any one module's permission, so an
-/// endpoint guarded by it would let that person into every module.
+/// The API must never use a portal's access policy. Each passes for a holder of any one module's or area's permission,
+/// so an endpoint guarded by it would let that person into every other.
 /// </summary>
 [UnitTest]
 [Component("Architecture")]
 public sealed class ManagementPortalPolicyTests
 {
     private const string PortalPolicyName = "CanAccessManagementPortal";
+    private const string TournamentPortalPolicyName = "CanAccessTournamentPortal";
 
     private static List<string> CompiledStrings(System.Reflection.Assembly assembly)
     {
@@ -42,6 +43,22 @@ public sealed class ManagementPortalPolicyTests
 
         // Act
         var uses = strings.Where(value => value.Contains(PortalPolicyName, StringComparison.Ordinal)).ToList();
+
+        // Assert
+        uses.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "The API and its contracts should never name the Tournament Portal policy")]
+    public void ApiAssemblies_ShouldNotNameTournamentPortalPolicy_WhenCompiled()
+    {
+        // Arrange
+        var strings = CompiledStrings(typeof(AppDbContext).Assembly)
+            .Concat(CompiledStrings(typeof(CollectionResponse<>).Assembly));
+
+        // Act
+        var uses = strings
+            .Where(value => value.Contains(TournamentPortalPolicyName, StringComparison.Ordinal))
+            .ToList();
 
         // Assert
         uses.ShouldBeEmpty();
