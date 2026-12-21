@@ -259,6 +259,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .portal-side,
+    .portal--band .portal-side,
     .portal[data-menu-open] .portal-side {
         transition: none;
     }
