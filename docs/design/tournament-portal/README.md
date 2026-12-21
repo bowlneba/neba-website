@@ -5,7 +5,7 @@ The guide for the Tournament Portal across its releases. It says what belongs in
 | | |
 | --- | --- |
 | Started | 2026-12-01 |
-| Last revised | 2026-12-02 |
+| Last revised | 2026-12-21 |
 | Status | Design. Nothing is built |
 | Next | v1.6.0, in #305 and its sub-issues |
 
@@ -45,7 +45,7 @@ Where the main pieces go. What is not in the decision log is proposed.
 
 | Piece | Place |
 | --- | --- |
-| Create, edit, cancel or delete a tournament; sponsors, logo, added money | Public site |
+| Create or edit a tournament; sponsors, logo, added money | Public site |
 | Squad dates, times and largest size | Public site, on edit, once squads are managed on the website |
 | Pattern length and ratio categories | Public site, on create and edit (D-37) |
 | Actual lane pattern and its reveal time | Tournament Portal (D-37) |
@@ -56,7 +56,7 @@ Where the main pieces go. What is not in the decision log is proposed.
 | Lane assignments, scores and standings as bowlers see them | Public site, read only |
 | Cuts, seeding, roll call, high out of money | Tournament Portal |
 | Prize fund and points | Tournament Portal (D-24) |
-| Completing or truncating a tournament, and corrections afterward | Tournament Portal |
+| Completing, truncating, cancelling or deleting a tournament, and corrections afterward | Tournament Portal (D-85 for truncating, cancelling and deleting) |
 | Reports on one tournament | Tournament Portal (#316 to #320) |
 | Lineage rate, trophy donation, added money received, expense overrides | Tournament Portal (D-60, D-70) |
 | Tournament artifacts: reports and uploaded files | Tournament Portal; public ones also on the public page (D-62) |
@@ -90,14 +90,14 @@ The address is decided (D-20), and so is the way in: an "Open in Tournament Port
 ```text
 /tournaments/{id}                    public page, with lane assignments and the link to the portal
 
-/tournaments/{id}/portal             overview: what is set up, what is missing, which squad is next
+/tournaments/{id}/portal             overview: what is set up, what is missing, which squad is next; truncate, cancel, delete
   /lane-pattern                      actual pattern and its reveal
   /setup                             running settings
   /squads/{squadId}                  check-in and lanes, recap sheets
   /squads/{squadId}/scores           score entry and import
   /finals                            cuts, projection, roll call, seeding, high out of money
   /prize-fund                        amounts
-  /close-out                         points, checklist, complete or truncate
+  /close-out                         points, checklist, complete
   /fines                             fines given or paid here, and unpaid fines of bowlers registered
   /reports                           reports on this tournament
 ```
@@ -477,3 +477,4 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-82 | 2026-12-02 | A fine can be paid at a Truncated tournament. A Cancelled tournament takes no fines or payments, since no one is there | PO. Settles Q-59 |
 | D-83 | 2026-12-18 | From the first tournament of 2027, finalists are entries ÷ 5, rounded down. Squad cuts take 1 in 6 of each squad and at large fills the rest. Each tournament side cut stores its own ratio, 1 in 7 today, with spots rounded down. A side-cut bowler who advances another way still takes a side cut spot; one who did not otherwise qualify is added on top. At most 64 make the bracket, and seeds 65 and lower are paid a cash spot, however they qualified. The bracket is the largest power of two that fits: the lowest seeds bowl a play-in, the first round, and the top seeds get byes. The Tournament of Champions keeps at least 16 finalists | PO, 2026 Annual Meeting (#358). Replaces D-64 and the tier example in D-57. Settles part of Q-24 |
 | D-84 | 2026-12-20 | A permission covers every tournament. Giving a helper one tournament can be looked at again when the desk or score helper role arrives | PO. Settles Q-17 and #306's Q2 |
+| D-85 | 2026-12-21 | Cancelling, truncating and deleting a tournament are admin tasks, so they live in the Tournament Portal, in a danger zone on its overview, and no longer on the public page. The permission to truncate and cancel, or to delete, opens the overview by itself. Creating and editing stay on the public site, where the button reads "Edit details" | PO |
