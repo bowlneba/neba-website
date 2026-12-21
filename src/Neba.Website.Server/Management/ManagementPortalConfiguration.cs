@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 
+using Neba.Website.Server.Layout;
 using Neba.Website.Server.Management.Bowlers.Addresses;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
 using Neba.Website.Server.Management.TaxReporting.Filing;
@@ -65,25 +66,8 @@ internal static class ManagementPortalConfiguration
         /// </summary>
         public WebApplication UseManagementPortalStatusPages()
         {
-            app.Use((context, next) =>
-            {
-                if (ManagementPortal.Contains(context.Request.Path))
-                {
-                    context.Response.OnStarting(() =>
-                    {
-                        context.Response.Headers.CacheControl = "no-store";
-                        context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
-
-                        return Task.CompletedTask;
-                    });
-                }
-
-                return next(context);
-            });
-
-            app.UseWhen(
-                context => ManagementPortal.Contains(context.Request.Path),
-                branch => branch.UseStatusCodePagesWithReExecute(ManagementPortal.NoAccessRoute, createScopeForStatusCodePages: true));
+            app.UsePortalHeaders(ManagementPortal.Contains);
+            app.UsePortalNoAccessPage(ManagementPortal.Contains, ManagementPortal.NoAccessRoute);
 
             app.UseWhen(
                 context => !ManagementPortal.Contains(context.Request.Path),

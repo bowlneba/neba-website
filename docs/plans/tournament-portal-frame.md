@@ -99,7 +99,7 @@ Ask the product owner before opening the pull request. Its base is `release/v1.6
 ### Progress
 
 - [x] 1. Move the Management Portal's frame into shared parts
-- [ ] 2. Share the portal's response headers and no-access page
+- [x] 2. Share the portal's response headers and no-access page
 - [ ] 3. Add the Tournament Portal's areas and addresses
 - [ ] 4. Load the tournament for its portal
 - [ ] 5. Add the Tournament Portal's access rules
