@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit details: lane pattern - BowlNEBA mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="lane.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 140px; background: #fafafa; color: #1f2937; font: 400 15px/1.5 var(--neba-font-base); }
+  main { max-width: 760px; margin: 0 auto; display: grid; gap: 20px; }
+  .title { padding: 28px 32px; border-radius: 16px; background: linear-gradient(15deg, var(--neba-blue-brand) 0%, #3E4FD9 60%, #5563DD 100%); color: #fff; }
+  .title h1 { margin: 0; font: 800 32px/1.2 var(--neba-font-display); } .title p { margin: 4px 0 0; opacity: .85; }
+  .card { display: grid; gap: 16px; padding: 24px; border: 1px solid #dfe3ea; border-radius: 12px; background: #fff; }
+  .card h2 { margin: 0; font: 700 18px/1.3 var(--neba-font-display); }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .fields label { display: grid; gap: 4px; font-size: 14px; font-weight: 500; }
+  .neighbour { color: #8a919e; }
+  @media (max-width: 640px) { .fields { grid-template-columns: 1fr; } .card { padding: 18px 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="title"><h1>Edit details</h1><p>Winter Singles</p></div>
+
+  <section class="card neighbour"><h2>Venue &amp; Entry Fee</h2><p style="margin:0">Unchanged.</p></section>
+
+  <section class="card" aria-labelledby="lane">
+    <h2 id="lane">Lane pattern</h2>
+
+    <!-- No pattern: the categories are this page's to edit. -->
+    <div data-show="unset unset-manager">
+      <div class="fields">
+        <label>Length category<select class="neba-select"><option>Medium</option><option>Not specified</option><option>Short</option><option>Long</option></select></label>
+        <label>Ratio category<select class="neba-select"><option>Sport</option><option>Not specified</option><option>Challenge</option><option>Recreation</option></select></label>
+      </div>
+    </div>
+
+    <!-- Pattern set: the categories come from it (D-55), so they are read only. -->
+    <div data-show="hidden revealed manager">
+      <dl class="cats">
+        <div><dt>Length category</dt><dd>Medium</dd></div>
+        <div><dt>Ratio category</dt><dd>Sport</dd></div>
+      </dl>
+      <p class="hint">These come from the chosen pattern.</p>
+    </div>
+
+    <div class="pattern" data-show="hidden revealed">
+      <h3>Typhoon</h3>
+      <dl>
+        <div><dt>Length</dt><dd>40 ft</dd></div>
+        <div><dt>Volume</dt><dd>24.0 mL</dd></div>
+        <div><dt>Ratio, left and right</dt><dd>3.2 and 3.2</dd></div>
+        <div><dt>Kegel library</dt><dd><a href="#">View pattern</a></dd></div>
+      </dl>
+      <p class="reveal" data-show="hidden"><strong>Hidden from bowlers</strong> until January 15, 2027, 6:00 PM.</p>
+      <p class="reveal" data-show="revealed"><strong>Bowlers can see it.</strong> Shown since January 15, 2027, 6:00 PM.</p>
+      <div class="acts"><a class="neba-btn neba-btn-secondary" href="portal-lane-pattern.html#set">Change in Tournament Portal</a></div>
+    </div>
+
+    <div class="pattern" data-show="manager">
+      <h3>A pattern is chosen</h3>
+      <p class="reveal">Its details show from January 15, 2027, 6:00 PM.</p>
+    </div>
+
+    <div class="pattern empty" data-show="unset">
+      <h3>No pattern chosen yet</h3>
+      <p class="reveal">Bowlers see the categories only.</p>
+      <div class="acts"><a class="neba-btn neba-btn-primary" href="portal-lane-pattern.html#unset">Set pattern in Tournament Portal</a></div>
+    </div>
+
+    <div class="pattern empty" data-show="unset-manager">
+      <h3>No pattern chosen yet</h3>
+      <p class="reveal">A Tournament Director or Webmaster sets it in the Tournament Portal.</p>
+    </div>
+  </section>
+
+  <section class="card neighbour"><h2>Logo</h2><p style="margin:0">Unchanged.</p></section>
+</main>
+<div class="states">May set the pattern:
+  <button data-state="hidden">Set, hidden</button><button data-state="revealed">Set, revealed</button><button data-state="unset">Not set</button>
+  Edits the tournament only:
+  <button data-state="manager">Set, hidden</button><button data-state="unset-manager">Not set</button>
+</div>
+<script src="states.js"></script>
+</body>
+</html>
