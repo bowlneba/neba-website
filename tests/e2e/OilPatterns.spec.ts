@@ -4,6 +4,7 @@ import { gotoInteractive } from './blazor';
 const VIEW = 'OilPatterns.View';
 const EDIT = 'OilPatterns.Edit';
 const DELETE = 'OilPatterns.Delete';
+const CREATE = 'OilPatterns.Create';
 const LIST = '/management/oil-patterns';
 const USED = `${LIST}/01JX0000000000000000000201`;
 const UNUSED = `${LIST}/01JX0000000000000000000202`;
@@ -123,5 +124,60 @@ test.describe('Oil pattern page', () => {
     await expect(page.getByText('22.50 mL')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Delete pattern' })).toHaveCount(0);
+  });
+});
+
+async function fillNewPattern(page: Page, name: string): Promise<void> {
+  await page.locator('#pattern-name').fill(name);
+  await page.locator('#pattern-length').fill('40');
+  await page.locator('#pattern-volume').fill('25');
+  await page.locator('#pattern-left').fill('3');
+  await page.locator('#pattern-right').fill('3');
+}
+
+test.describe('Add oil pattern page', () => {
+  test('adds a pattern and shows the Kegel warning', async ({ page }) => {
+    await signIn(page, VIEW, CREATE);
+    await gotoInteractive(page, LIST);
+    await page.getByRole('link', { name: 'Add pattern' }).click();
+    await expect(page.getByRole('heading', { name: 'Add oil pattern' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+
+    await fillNewPattern(page, 'Unchecked Pattern');
+    await page.getByRole('button', { name: 'Add pattern' }).click();
+
+    await expect(page).toHaveURL(`${LIST}/01JX0000000000000000000299`);
+    await expect(page.getByText('Saved, but the Kegel ID was not checked.')).toBeVisible();
+  });
+
+  test('keeps the input when the add is refused', async ({ page }) => {
+    await signIn(page, VIEW, CREATE);
+    await gotoInteractive(page, `${LIST}/new`);
+
+    await fillNewPattern(page, 'Refused Pattern');
+    await page.getByRole('button', { name: 'Add pattern' }).click();
+
+    await expect(page.getByText('A pattern with this Kegel ID is already in the library.')).toBeVisible();
+    await expect(page.locator('#pattern-name')).toHaveValue('Refused Pattern');
+  });
+
+  test('asks before leaving a half-typed pattern', async ({ page }) => {
+    await signIn(page, VIEW, CREATE);
+    await gotoInteractive(page, `${LIST}/new`);
+    await page.locator('#pattern-name').fill('Half');
+    await page.locator('#pattern-name').blur();
+
+    await page.getByRole('link', { name: 'Cancel' }).click();
+
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page).toHaveURL(`${LIST}/new`);
+  });
+
+  test('gives no form to someone who may only view', async ({ page }) => {
+    await signIn(page, VIEW);
+    await gotoInteractive(page, `${LIST}/new`);
+
+    await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible();
+    await expect(page.locator('#pattern-name')).toHaveCount(0);
   });
 });

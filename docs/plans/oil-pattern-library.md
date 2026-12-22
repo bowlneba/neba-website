@@ -104,7 +104,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 11. Add a two-handle slider and a sortable table header
 - [x] 12. Add the Oil Patterns list under Seasons
 - [x] 13. Add the oil pattern page
-- [ ] 14. Add the page for adding an oil pattern
+- [x] 14. Add the page for adding an oil pattern
 - [ ] 15. Document the Oil Pattern Library
 
 ## Decisions locked in during scoping
@@ -2897,7 +2897,9 @@ only when it is the last one asked for or one it never asked for (Back). The sli
 @using Neba.Website.Server.Management
 @using Neba.Website.Server.Management.Seasons.OilPatterns
 @using Neba.Website.Server.Services
-@attribute [Authorize(Policy = OilPatternsModule.CreatePolicy)]
+@* As built: the portal lock replaces a page's policy with its module's View policy, so this page declares
+   OilPatternsModule.Policy and wraps everything below in AuthorizeView on CreatePolicy, with NoAccessMessage. *@
+@attribute [Authorize(Policy = OilPatternsModule.Policy)]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @implements IDisposable
 

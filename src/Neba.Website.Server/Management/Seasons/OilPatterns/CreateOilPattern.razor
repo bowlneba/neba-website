@@ -1,0 +1,122 @@
+@page "/management/oil-patterns/new"
+@using ErrorOr
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.OilPatterns
+@using Neba.Api.Contracts.OilPatterns.CreateOilPattern
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Management.Seasons.OilPatterns
+@using Neba.Website.Server.Services
+@attribute [Authorize(Policy = OilPatternsModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IDisposable
+
+@inject ApiExecutor Executor
+@inject IOilPatternsApi PatternsApi
+@inject NavigationManager Navigation
+@inject ToastService Toasts
+@inject OilPatternWarningHandoff Handoff
+
+<PageTitle>Add Oil Pattern - BowlNEBA</PageTitle>
+
+@* The portal lock gives every page its module's View policy, so the page checks Create itself. *@
+<AuthorizeView Policy="@OilPatternsModule.CreatePolicy" Context="authorization">
+    <Authorized>
+        <ManagementPageHeader Title="Add oil pattern" Description="The Kegel ID is checked when you save." HelpDocName="oil-patterns" />
+
+        @if (_refusal is not null)
+        {
+            <div class="mgmt-note mgmt-note-bad" role="alert"><span><strong>Not added.</strong> @_refusal</span></div>
+        }
+        @if (_isUnsure)
+        {
+            <div class="mgmt-note mgmt-note-bad" role="alert">
+                <span>The pattern may or may not have been added. <a class="neba-link" href="@OilPatternsModule.Route">Check the list</a> before adding it again.</span>
+            </div>
+        }
+
+        <EditForm EditContext="_editContext" OnValidSubmit="AddAsync" class="mgmt-sheet mgmt-pad" style="max-width:720px">
+            <DataAnnotationsValidator />
+            <OilPatternFields Model="@_model" />
+            <div class="flex flex-wrap gap-3 mt-4">
+                <button type="submit" class="neba-btn neba-btn-primary" disabled="@_isSaving">@(_isSaving ? "Adding..." : "Add pattern")</button>
+                <a class="neba-btn neba-btn-secondary" href="@OilPatternsModule.Route">Cancel</a>
+            </div>
+        </EditForm>
+
+        <DirtyFormGuard IsDirty="@_isDirty" KeepsForm="@(_ => !_isDirty)" />
+    </Authorized>
+    <NotAuthorized>
+        <NoAccessMessage />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private readonly OilPatternFormModel _model = new();
+    private readonly EditContext _editContext;
+    private bool _isDirty;
+    private bool _isSaving;
+    private bool _isUnsure;
+    private bool _isDisposed;
+    private string? _refusal;
+
+    public CreateOilPattern()
+    {
+        _editContext = new EditContext(_model);
+        _editContext.OnFieldChanged += MarkDirty;
+    }
+
+    // The fields are a child component, so a change there re-renders only them: the guard must hear of it from here.
+    private void MarkDirty(object? sender, FieldChangedEventArgs args)
+    {
+        _isDirty = true;
+        StateHasChanged();
+    }
+
+    private async Task AddAsync()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _isUnsure = false;
+        _refusal = null;
+        var request = new CreateOilPatternRequest { OilPattern = _model.ToInput() };
+
+        var result = await Executor.ExecuteAsync(
+            "OilPatterns", "CreateOilPattern", ct => PatternsApi.CreateOilPatternAsync(request, ct), CancellationToken.None);
+
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isSaving = false;
+
+        if (result.IsError)
+        {
+            if (result.FirstError.Type is ErrorType.Validation or ErrorType.Conflict)
+            {
+                _refusal = result.FirstError.Description;
+            }
+            else
+            {
+                _isUnsure = true;
+            }
+
+            return;
+        }
+
+        _isDirty = false;
+        Handoff.Hold(result.Value.OilPatternId, result.Value.Warnings);
+        Toasts.Show("Pattern Added", result.Value.Name + " was added.", NotifySeverity.Success);
+        Navigation.NavigateTo(OilPatternsModule.RecordHref(result.Value.OilPatternId));
+    }
+
+    public void Dispose()
+    {
+        _isDisposed = true;
+        _editContext.OnFieldChanged -= MarkDirty;
+    }
+}

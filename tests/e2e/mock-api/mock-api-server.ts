@@ -3403,6 +3403,11 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     const parsed = JSON.parse(body) as { oilPattern?: { name?: string; length?: number } };
     const oilPattern = parsed.oilPattern ?? {};
 
+    if (oilPattern.name === 'Refused Pattern') {
+      sendJsonResponse(res, { status: 409, errors: [{ name: 'generalErrors', reason: 'A pattern with this Kegel ID is already in the library.' }] }, 409);
+      return;
+    }
+
     sendJsonResponse(res, {
       oilPatternId: '01JX0000000000000000000299',
       name: oilPattern.name ?? '',
@@ -3421,7 +3426,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   if (oilPatternMatch && req.method !== 'POST') {
     if (sendMockOverrideErrorIfSet(res, pathname)) return;
 
-    const pattern = MOCK_OIL_PATTERNS.items.find((item) => item.oilPatternId === oilPatternMatch[1]);
+    // The ID every add answers with, so the page it opens has something to show.
+    const added = { ...MOCK_OIL_PATTERNS.items[0], oilPatternId: '01JX0000000000000000000299', name: 'Unchecked Pattern' };
+    const pattern = [...MOCK_OIL_PATTERNS.items, added].find((item) => item.oilPatternId === oilPatternMatch[1]);
     if (!pattern) {
       sendJsonResponse(res, { error: 'Mock error' }, 404);
       return;
