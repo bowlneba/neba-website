@@ -58,6 +58,10 @@ Removing the `TournamentInput` fields breaks both website pages until commit 8 c
 | 8 | Phase 1: "Create and edit", "Pattern library add", the `Update` part of "Domain"; Phase 2: "Shared pieces" (`PatternCategoryFields`), "Create page", "Edit page"; "Mockups" |
 | 9 | Phase 2: "Docs" |
 
+**Built in commit 7 beyond the drafts:** `PatternCard` also takes the two category names, which the mockup shows beside the
+numbers, and the page shows "Patterns Not Loaded" when the library cannot be read. The "No pattern chosen yet" card stays
+until a save, so it sits above a chosen, unsaved pattern.
+
 **Mockups** are in `docs/plans/mockups/tournament-portal-lane-pattern/`. Both files are approved as they are.
 
 **Progress**
@@ -68,7 +72,7 @@ Removing the `TournamentInput` fields breaks both website pages until commit 8 c
 - [x] 4. Add endpoints to set and remove a tournament's oil pattern
 - [x] 5. Show an unrevealed pattern only to those who may set it
 - [x] 6. Mark the portal's sample areas as placeholders
-- [ ] 7. Add the Tournament Portal's Lane Pattern page
+- [x] 7. Add the Tournament Portal's Lane Pattern page
 - [ ] 8. Stop offering the pattern on the create and edit pages
 - [ ] 9. Document who sets a lane pattern and where
 

@@ -1,8 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
-import { MOCK_TOURNAMENT_ID } from './mock-api/mock-api-server';
+import {
+  MOCK_TOURNAMENT_ID,
+  MOCK_TOURNAMENT_LANE_PATTERN_ID,
+  perProjectTournamentId,
+} from './mock-api/mock-api-server';
+import { fillDateTimeInput } from './fixtures/date-input-helpers';
 
 const STATUS = 'Tournaments.ManageTournamentStatus';
+const LANE_PATTERN = 'Tournaments.SetLanePattern';
 const OTHER = 'News.CreateArticle';
 const TOURNAMENT_PAGE = `/tournaments/${MOCK_TOURNAMENT_ID}`;
 const PORTAL = `${TOURNAMENT_PAGE}/portal`;
@@ -38,7 +44,7 @@ for (const [size, viewport] of Object.entries({
     test.use({ viewport });
 
     test('opens from the tournament page, moves between areas and goes back', async ({ page }) => {
-      await signIn(page, STATUS);
+      await signIn(page, `${STATUS},${LANE_PATTERN}`);
       await gotoInteractive(page, TOURNAMENT_PAGE);
 
       await page.getByRole('link', { name: 'Open in Tournament Portal' }).click();
@@ -157,7 +163,6 @@ test('the overview keeps its title once it is interactive', async ({ page }) => 
 test.describe('Tournament-level sample pages', () => {
   for (const [area, heading] of [
     ['finals', 'Finals'],
-    ['lane-pattern', 'Lane Pattern'],
     ['reports', 'Reports'],
   ]) {
     test(`${heading} opens and says it is a sample`, async ({ page }) => {
@@ -170,11 +175,63 @@ test.describe('Tournament-level sample pages', () => {
     });
   }
 
-  test('the lane pattern sample cannot be saved', async ({ page }) => {
-    await signIn(page, STATUS);
-    await gotoInteractive(page, `${PORTAL}/lane-pattern`);
+});
 
-    await expect(page.getByRole('button', { name: 'Save pattern' })).toBeDisabled();
+test.describe('Lane Pattern', () => {
+  const addressFor = (projectName: string) =>
+    `/tournaments/${perProjectTournamentId(MOCK_TOURNAMENT_LANE_PATTERN_ID, projectName)}/portal/lane-pattern`;
+
+  async function open(page: Page, projectName: string): Promise<void> {
+    // A retry starts where an earlier try left the tournament.
+    const id = perProjectTournamentId(MOCK_TOURNAMENT_LANE_PATTERN_ID, projectName);
+    await page.request.delete(`${MOCK_API}/tournaments/${id}/oil-pattern`);
+    await signIn(page, LANE_PATTERN);
+    await gotoInteractive(page, addressFor(projectName));
+    await expect(page.getByRole('heading', { name: 'Lane Pattern', level: 1 })).toBeVisible();
+  }
+
+  async function choosePattern(page: Page): Promise<void> {
+    const search = page.locator('#pattern-search');
+    await search.click();
+    await page.getByRole('option', { name: 'Typhoon, 40 ft' }).click();
+    await expect(page.locator('.pattern:not(.empty) h3')).toHaveText('Typhoon');
+  }
+
+  test('sets a pattern, changes when bowlers see it and removes it', async ({ page }, testInfo) => {
+    await open(page, testInfo.project.name);
+    await expect(page.getByText('Bowlers see Medium and Sport only.')).toBeVisible();
+
+    await choosePattern(page);
+    await page.getByRole('button', { name: 'Save pattern' }).click();
+    await expect(page.getByText('Bowlers can see it.')).toBeVisible();
+
+    await fillDateTimeInput(page, 'oil-pattern-reveal', '2099-01-15T18:00');
+    await page.getByRole('button', { name: 'Save pattern' }).click();
+    await expect(page.getByText('Hidden from bowlers')).toBeVisible();
+    await expect(page.getByText('January 15, 2099, 6:00 PM')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Remove pattern' }).first().click();
+    await page.locator('button.confirm-action-modal-confirm').click();
+    await expect(page.getByText('Bowlers see Medium and Sport only.')).toBeVisible();
+  });
+
+  test('asks before leaving with an unsaved choice', async ({ page }, testInfo) => {
+    await open(page, testInfo.project.name);
+    await choosePattern(page);
+
+    await page.getByRole('link', { name: 'Back to tournament' }).click();
+
+    await expect(page.locator('.neba-modal-backdrop')).toContainText('Discard unsaved changes?');
+    await expect(page).toHaveURL(addressFor(testInfo.project.name));
+  });
+
+  test('is refused to someone who has another area only', async ({ page }) => {
+    await signIn(page, STATUS);
+
+    const response = await page.goto(`${PORTAL}/lane-pattern`);
+
+    expect(response?.status()).toBe(403);
+    await expectNoAccess(page, `${PORTAL}/lane-pattern`);
   });
 });
 

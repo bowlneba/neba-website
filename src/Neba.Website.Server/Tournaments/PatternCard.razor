@@ -1,0 +1,61 @@
+@using System.Globalization
+
+<div class="pattern @(IsEmpty ? "empty" : null)">
+    <h3>@Title</h3>
+    @if (Length is not null)
+    {
+        <dl>
+            <div><dt>Length</dt><dd>@Length ft@(LengthCategory is null ? null : ", " + LengthCategory)</dd></div>
+            <div><dt>Volume</dt><dd>@Volume?.ToString("0.0", CultureInfo.InvariantCulture) mL</dd></div>
+            <div>
+                <dt>Ratio, left and right</dt>
+                <dd>@LeftRatio?.ToString("0.0", CultureInfo.InvariantCulture) and @RightRatio?.ToString("0.0", CultureInfo.InvariantCulture)@(RatioCategory is null ? null : ", " + RatioCategory)</dd>
+            </div>
+            @if (KegelId is { } kegelId)
+            {
+                <div>
+                    <dt>Kegel library</dt>
+                    <dd>
+                        <a href="@("https://patternlibrary.kegel.net/pattern/" + kegelId)" target="_blank" rel="noopener noreferrer">
+                            View pattern<span class="sr-only"> (opens in a new tab)</span>
+                        </a>
+                    </dd>
+                </div>
+            }
+        </dl>
+    }
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Draws the dashed "nothing here yet" card.</summary>
+    [Parameter]
+    public bool IsEmpty { get; set; }
+
+    [Parameter]
+    public int? Length { get; set; }
+
+    [Parameter]
+    public decimal? Volume { get; set; }
+
+    [Parameter]
+    public decimal? LeftRatio { get; set; }
+
+    [Parameter]
+    public decimal? RightRatio { get; set; }
+
+    [Parameter]
+    public Guid? KegelId { get; set; }
+
+    [Parameter]
+    public string? LengthCategory { get; set; }
+
+    [Parameter]
+    public string? RatioCategory { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

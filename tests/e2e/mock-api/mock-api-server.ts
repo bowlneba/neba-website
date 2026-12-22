@@ -2415,7 +2415,26 @@ const PER_PROJECT_INVITATIONAL_ERRORS_TOURNAMENTS: [string, object][] = E2E_PROJ
   },
 ]);
 
+// The Tournament Portal's Lane Pattern page sets and removes the pattern, so each project has its own tournament.
+export const MOCK_TOURNAMENT_LANE_PATTERN_ID = '01JX0000000000000000000095';
+
+const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAMES.map((projectName) => {
+  const id = perProjectTournamentId(MOCK_TOURNAMENT_LANE_PATTERN_ID, projectName);
+  return [id, {
+    ...MOCK_TOURNAMENT_STATUS_ACTIONS,
+    id,
+    name: 'NEBA Lane Pattern Open',
+    status: 'Scheduled',
+    patternLengthCategory: 'Medium',
+    patternRatioCategory: 'Sport',
+    oilPatterns: [],
+    hasOilPattern: false,
+    oilPatternRevealDateTime: null,
+  }];
+}));
+
 const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
+  ...laneTournaments,
   [
     MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID,
     { ...MOCK_TOURNAMENT_INVITATIONAL_UPCOMING, id: MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID },
@@ -3605,7 +3624,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return;
   }
 
-  if (req.method === 'DELETE' && pathname.startsWith('/tournaments/') && !pathname.includes('/sponsors/')) {
+  if (req.method === 'DELETE' && pathname.startsWith('/tournaments/') && !pathname.includes('/sponsors/') && !pathname.endsWith('/oil-pattern')) {
     if (sendMockOverrideErrorIfSet(res, pathname)) return;
 
     res.writeHead(204);
@@ -3835,6 +3854,27 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     induction.photoFocalX = induction.photoUri ? input.focalX ?? induction.photoFocalX : null;
     induction.photoFocalY = induction.photoUri ? input.focalY ?? induction.photoFocalY : null;
     induction.photoZoom = induction.photoUri ? input.zoom ?? induction.photoZoom : null;
+
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  if ((req.method === 'PUT' || req.method === 'DELETE') && pathname.startsWith('/tournaments/') && pathname.endsWith('/oil-pattern')) {
+    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+    const tournament = laneTournaments.get(pathname.slice('/tournaments/'.length, -'/oil-pattern'.length));
+    const body = req.method === 'PUT' ? await readRequestBody(req) : null;
+
+    if (tournament) {
+      const input = body
+        ? (JSON.parse(body) as { pattern: { oilPatternId: string; revealDateTime: string | null } }).pattern
+        : null;
+      const pattern = MOCK_OIL_PATTERNS.items.find((item) => item.oilPatternId === input?.oilPatternId);
+      tournament.oilPatterns = pattern ? [{ ...pattern, rounds: ['Qualifying', 'Match Play'] }] : [];
+      tournament.hasOilPattern = pattern !== undefined;
+      tournament.oilPatternRevealDateTime = input?.revealDateTime ?? null;
+    }
 
     res.writeHead(204);
     res.end();

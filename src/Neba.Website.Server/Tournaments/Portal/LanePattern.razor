@@ -1,0 +1,244 @@
+@page "/tournaments/{Id}/portal/lane-pattern"
+@using System.Globalization
+@using ErrorOr
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.OilPatterns
+@using Neba.Api.Contracts.OilPatterns.CreateOilPattern
+@using Neba.Api.Contracts.OilPatterns.ListOilPatterns
+@using Neba.Api.Contracts.Tournaments
+@using Neba.Api.Contracts.Tournaments.GetTournament
+@using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Services
+@using Neba.Website.Server.Time
+@attribute [Authorize(Policy = TournamentAreas.LanePatternPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@inject ApiExecutor ApiExecutor
+@inject ITournamentsApi TournamentsApi
+@inject IOilPatternsApi OilPatternsApi
+@inject IClientTimeZoneService ClientTimeZoneService
+@inject ToastService ToastService
+
+<PageTitle>Lane Pattern - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Lane Pattern" HelpDocName="lane-pattern" />
+
+@if (_isLoading)
+{
+    <NebaSkeletonLoader Type="SkeletonType.Text" Rows="6" />
+}
+else if (_tournament is null)
+{
+    <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_loadErrorMessage" Dismissible="false" />
+}
+else
+{
+    <div class="neba-space-y-6 max-w-xl">
+        @if (_tournament.OilPatterns.Count == 0)
+        {
+            <PatternCard Title="No pattern chosen yet" IsEmpty="true">
+                <p>@CategoriesLine</p>
+            </PatternCard>
+        }
+        else
+        {
+            <p>
+                @if (IsHidden)
+                {
+                    <strong>Hidden from bowlers</strong>
+                    <text> until @RevealText.</text>
+                }
+                else
+                {
+                    <strong>Bowlers can see it.</strong>
+                }
+            </p>
+        }
+
+        @if (_patternsErrorMessage is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Patterns Not Loaded" Message="@_patternsErrorMessage" Dismissible="false" />
+        }
+
+        <Neba.Website.Server.Tournaments.Portal.OilPatternPicker Patterns="@_patterns"
+            SelectedId="@_selectedId"
+            SelectedIdChanged="HandlePatternChanged"
+            OnCreatePatternRequestedAsync="CreatePatternAsync"
+            OnDirty="MarkDirty" />
+
+        <div>
+            <label for="oil-pattern-reveal" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Show to bowlers from</label>
+            <NebaDateTimeInput id="oil-pattern-reveal" @bind-Value="_revealLocal" @bind-Value:after="MarkDirty" />
+            <p class="text-sm text-[var(--neba-gray-500)]">In your local time zone. Leave blank to show the pattern as soon as you save it.</p>
+        </div>
+
+        @if (_errorMessage is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Not Saved" Message="@_errorMessage" Dismissible="false" />
+        }
+
+        <div class="flex flex-wrap gap-3">
+            <button type="button" class="neba-btn neba-btn-primary lane-pattern-save" @onclick="SaveAsync" disabled="@_isBusy">Save pattern</button>
+            @if (_tournament.OilPatterns.Count > 0)
+            {
+                <button type="button" class="neba-btn neba-btn-secondary lane-pattern-remove" @onclick="() => _isRemoveConfirmOpen = true" disabled="@_isBusy">Remove pattern</button>
+            }
+        </div>
+    </div>
+
+    <ConfirmActionModal IsOpen="@_isRemoveConfirmOpen"
+                        Title="Remove the pattern?"
+                        Message="Bowlers will see only the length and ratio categories. The pattern stays in the library."
+                        ConfirmLabel="Remove pattern"
+                        BusyLabel="Removing..."
+                        IsBusy="@_isBusy"
+                        OnConfirm="RemoveAsync"
+                        OnCancel="@(() => _isRemoveConfirmOpen = false)" />
+}
+
+<DirtyFormGuard IsDirty="@_isDirty" />
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    private TournamentDetailResponse? _tournament;
+    private IReadOnlyCollection<OilPatternSummaryResponse> _patterns = [];
+    private string? _selectedId;
+    private DateTime? _revealLocal;
+    private DateTime? _savedRevealLocal;
+    private string? _loadErrorMessage;
+    private string? _errorMessage;
+    private string? _patternsErrorMessage;
+    private bool _isLoading = true;
+    private bool _isBusy;
+    private bool _isDirty;
+    private bool _isRemoveConfirmOpen;
+
+    private bool IsHidden => _tournament?.OilPatternRevealDateTime > DateTimeOffset.UtcNow;
+
+    private string RevealText => _savedRevealLocal?.ToString("MMMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture) ?? string.Empty;
+
+    private string CategoriesLine
+    {
+        get
+        {
+            string?[] categories = [_tournament?.PatternLengthCategory, _tournament?.PatternRatioCategory];
+            var known = string.Join(" and ", categories.Where(category => category is not null));
+
+            return known.Length == 0 ? "Bowlers see no lane condition." : "Bowlers see " + known + " only.";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var patterns = await ApiExecutor.ExecuteAsync("OilPatterns", "ListOilPatterns", OilPatternsApi.ListOilPatternsAsync);
+
+        if (patterns.IsError)
+        {
+            _patternsErrorMessage = patterns.FirstError.Description;
+        }
+        else
+        {
+            _patterns = patterns.Value.Items;
+        }
+
+        await LoadAsync();
+        _isLoading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await ApiExecutor.ExecuteAsync(
+            "Tournaments", "GetTournamentDetail", ct => TournamentsApi.GetTournamentAsync(Id, ct));
+
+        if (result.IsError)
+        {
+            _tournament = null;
+            _loadErrorMessage = result.FirstError.Description;
+            return;
+        }
+
+        _tournament = result.Value;
+        _selectedId = _tournament.OilPatterns.FirstOrDefault()?.OilPatternId;
+        _savedRevealLocal = _tournament.OilPatternRevealDateTime is { } reveal
+            ? (await ClientTimeZoneService.ToLocalAsync(reveal)).DateTime
+            : null;
+        _revealLocal = _savedRevealLocal;
+        _isDirty = false;
+    }
+
+    private void MarkDirty() => _isDirty = true;
+
+    private void HandlePatternChanged(string? oilPatternId)
+    {
+        _selectedId = oilPatternId;
+        MarkDirty();
+    }
+
+    private async Task<ErrorOr<CreatedOilPatternResponse>> CreatePatternAsync(CreateOilPatternRequest request, CancellationToken ct)
+        => await ApiExecutor.ExecuteAsync(
+            "OilPatterns", "CreateOilPattern", c => OilPatternsApi.CreateOilPatternAsync(request, c), ct);
+
+    private async Task SaveAsync()
+    {
+        _errorMessage = null;
+
+        if (_selectedId is null)
+        {
+            _errorMessage = "Choose a pattern first.";
+            return;
+        }
+
+        _isBusy = true;
+
+        var request = new SetTournamentOilPatternRequest
+        {
+            Id = Id,
+            Pattern = new SetTournamentOilPatternInput
+            {
+                OilPatternId = _selectedId,
+                RevealDateTime = _revealLocal is { } local ? await ClientTimeZoneService.ToUtcAsync(local) : null
+            }
+        };
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "Tournaments", "SetTournamentOilPattern", ct => TournamentsApi.SetTournamentOilPatternAsync(Id, request, ct));
+
+        if (result.IsError)
+        {
+            _errorMessage = result.FirstError.Description;
+        }
+        else
+        {
+            ToastService.Show("Pattern Saved", "The lane pattern was saved.", NotifySeverity.Success);
+            await LoadAsync();
+        }
+
+        _isBusy = false;
+    }
+
+    private async Task RemoveAsync()
+    {
+        _errorMessage = null;
+        _isBusy = true;
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "Tournaments", "RemoveTournamentOilPattern", ct => TournamentsApi.RemoveTournamentOilPatternAsync(Id, ct));
+
+        _isRemoveConfirmOpen = false;
+
+        if (result.IsError)
+        {
+            _errorMessage = result.FirstError.Description;
+        }
+        else
+        {
+            ToastService.Show("Pattern Removed", "The lane pattern was removed.", NotifySeverity.Success);
+            await LoadAsync();
+        }
+
+        _isBusy = false;
+    }
+}

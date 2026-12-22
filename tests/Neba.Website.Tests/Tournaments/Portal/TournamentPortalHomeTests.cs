@@ -90,7 +90,7 @@ public sealed class TournamentPortalHomeTests : IDisposable
         cut.Markup.ShouldContain("Running order");
         var links = cut.FindAll("a").Select(link => link.GetAttribute("href")).ToArray();
         links.ShouldContain($"/tournaments/{Id}/portal/squads/1/lanes");
-        links.ShouldContain($"/tournaments/{Id}/portal/lane-pattern");
+        cut.Markup.ShouldNotContain("Lane pattern");
     }
 
     [Fact(DisplayName = "Should leave out the sample, whose links would be refused, for a person who may only delete")]
