@@ -381,6 +381,26 @@ public sealed class EditArticleTests : IDisposable
         nav.Uri.ShouldNotContain("/news/season-recap-2026");
     }
 
+    [Fact(DisplayName = "Should show a message and save nothing when the publish time is skipped by daylight saving")]
+    public async Task Submit_ShouldShowError_WhenPublishTimeDoesNotExist()
+    {
+        // Arrange
+        var article = ArticleDetailResponseFactory.Create(articleId: "01JSARTICLE0000000000000A", slug: "season-recap-2026");
+        SetupGetArticleSuccess(article);
+        _mockClientTimeZoneService
+            .Setup(s => s.ToUtcAsync(It.IsAny<DateTime>()))
+            .ThrowsAsync(new ArgumentException("The time is invalid."));
+        var cut = _ctx.Render<EditArticle>(p => p.Add(x => x.Slug, article.Slug));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("because the clocks move forward");
+        _mockNewsApi.Verify(
+            x => x.EditArticleAsync(It.IsAny<string>(), It.IsAny<EditArticleRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     // ── Header image ─────────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Should display the existing header image and remove it from submission when Remove is clicked")]

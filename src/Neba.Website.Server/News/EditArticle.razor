@@ -21,6 +21,7 @@
 @inject NavigationManager NavigationManager
 @inject ToastService ToastService
 @inject IClientTimeZoneService ClientTimeZoneService
+@inject ILogger<EditArticle> Logger
 
 <PageTitle>@(_article is not null ? "Edit " + _article.Title + " - BowlNEBA" : "Edit Article - BowlNEBA")</PageTitle>
 
@@ -406,10 +407,15 @@
 
     private async Task HandleSaveAsync()
     {
-        _isSubmitting = true;
         _errorMessage = null;
 
-        var publishDate = await ClientTimeZoneService.ToUtcAsync(_model.PublishDateLocal);
+        if (await ClientTimeZoneService.ToUtcOrNullAsync(_model.PublishDateLocal, Logger) is not { } publishDate)
+        {
+            _errorMessage = "The publish date and time does not exist on that day because the clocks move forward. Choose another time.";
+            return;
+        }
+
+        _isSubmitting = true;
 
         var request = new EditArticleRequest
         {

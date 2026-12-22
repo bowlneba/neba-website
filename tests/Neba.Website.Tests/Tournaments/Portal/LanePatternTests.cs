@@ -447,4 +447,20 @@ public sealed class LanePatternTests : IDisposable
         // Assert
         cut.Markup.ShouldContain(" are set for this tournament.");
     }
+    [Fact(DisplayName = "A reveal time the clocks skip is refused with a message")]
+    public async Task Save_ShouldShowError_WhenRevealTimeDoesNotExist()
+    {
+        // Arrange
+        SetupTournament(WithPattern(reveal: null));
+        var entered = new DateTime(2027, 3, 14, 2, 30, 0, DateTimeKind.Unspecified);
+        _timeZone.Setup(s => s.ToUtcAsync(entered)).ThrowsAsync(new ArgumentException("The time is invalid."));
+        var cut = Render();
+        await EnterRevealAsync(cut, entered);
+
+        // Act
+        await cut.Find(".lane-pattern-save").ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("because the clocks move forward");
+    }
 }

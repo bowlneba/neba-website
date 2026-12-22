@@ -18,6 +18,7 @@
 @inject IOilPatternsApi OilPatternsApi
 @inject IClientTimeZoneService ClientTimeZoneService
 @inject ToastService ToastService
+@inject ILogger<LanePattern> Logger
 
 <PageTitle>Lane Pattern - BowlNEBA</PageTitle>
 
@@ -207,6 +208,19 @@ else
             return;
         }
 
+        DateTimeOffset? revealDateTime = null;
+
+        if (_revealLocal is { } local)
+        {
+            revealDateTime = await ClientTimeZoneService.ToUtcOrNullAsync(local, Logger);
+
+            if (revealDateTime is null)
+            {
+                _errorMessage = "The 'Show to bowlers from' time does not exist on that day because the clocks move forward. Choose another time.";
+                return;
+            }
+        }
+
         _isBusy = true;
 
         var request = new SetTournamentOilPatternRequest
@@ -215,7 +229,7 @@ else
             Pattern = new SetTournamentOilPatternInput
             {
                 OilPatternId = _selectedId,
-                RevealDateTime = _revealLocal is { } local ? await ClientTimeZoneService.ToUtcAsync(local) : null
+                RevealDateTime = revealDateTime
             }
         };
 
