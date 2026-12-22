@@ -1,4 +1,3 @@
-using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using System.Globalization;
 using System.Net;
 
@@ -10,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.OilPatterns;
+using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using Neba.Api.Contracts.OilPatterns.ListOilPatterns;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.GetTournament;

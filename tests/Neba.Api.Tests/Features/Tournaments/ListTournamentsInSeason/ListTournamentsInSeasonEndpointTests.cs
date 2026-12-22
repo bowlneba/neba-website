@@ -1,9 +1,9 @@
-using Neba.Api.Contracts.Security;
 using System.Security.Claims;
+
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Seasons.Domain;
-
 using Neba.Api.Features.Tournaments.ListTournamentsInSeason;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;

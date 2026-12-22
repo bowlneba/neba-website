@@ -1,11 +1,11 @@
-using Neba.Api.Contracts.Security;
 using System.Security.Claims;
+
 using ErrorOr;
 
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments.Domain;
-
 using Neba.Api.Features.Tournaments.GetTournament;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;

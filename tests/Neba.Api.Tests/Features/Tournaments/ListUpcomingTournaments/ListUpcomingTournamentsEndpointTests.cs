@@ -1,7 +1,8 @@
-using Neba.Api.Contracts.Security;
 using System.Security.Claims;
+
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments.ListTournamentsInSeason;
 using Neba.Api.Features.Tournaments.ListUpcomingTournaments;
 using Neba.Api.Messaging;

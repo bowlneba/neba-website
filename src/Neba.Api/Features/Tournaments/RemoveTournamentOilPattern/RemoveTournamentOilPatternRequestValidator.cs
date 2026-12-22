@@ -1,4 +1,5 @@
 using FastEndpoints;
+
 using FluentValidation;
 
 namespace Neba.Api.Features.Tournaments.RemoveTournamentOilPattern;
