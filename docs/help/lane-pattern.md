@@ -13,7 +13,9 @@ You need the `Tournaments.SetLanePattern` permission, enforced via the dynamic `
 3. Under **Pick existing**, type a pattern's name and choose it. A card shows its length, volume, ratios and, when known, a link to the Kegel pattern library.
 4. If the pattern is not in the library, click **Add new**, fill in its details and click **Add to library**. This adds it to NEBA's library right away and chooses it, but does not set it on the tournament until you save.
 5. In **Show to bowlers from**, enter the date and time bowlers may see the pattern, in your own time zone. Leave it blank to show it as soon as you save.
-6. Click **Save pattern**.
+6. Click **Save pattern**. The page then says which pattern is set for the tournament.
+
+The portal's **Overview** shows the same: the lane pattern is under **Still missing** until one is set, then under **Set up** with its name and whether bowlers can see it. Only holders of `Tournaments.SetLanePattern` see that row.
 
 ## What bowlers see
 

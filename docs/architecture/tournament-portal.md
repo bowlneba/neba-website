@@ -18,7 +18,9 @@ hold, and why, is in the [design guide](../design/tournament-portal/README.md).
    answer 403 with the same page.
 
 Opening the portal must never reveal what an area's permission hides. The overview shows a fact only when everyone who
-may open the portal may see it. An unrevealed lane pattern is the case to remember: the tournament's API response holds it.
+may open the portal may see it, or shows it only to the holders of the permission for it. An unrevealed lane pattern is the
+case to remember: the tournament's API response holds it. `PortalTournament` leaves it out, and `OverviewChecklist` asks
+for it only for a holder of `Tournaments.SetLanePattern`.
 
 ## Adding an area
 

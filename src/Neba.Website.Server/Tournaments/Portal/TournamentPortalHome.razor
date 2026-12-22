@@ -13,10 +13,12 @@
 
 @* The sample links to the sample areas, so it shows only to someone who may open them. *@
 <AuthorizeView Policy="@SampleAreas.Policy">
-    <SampleNotice>The name, dates, center, status and danger zone are real. Everything else on this page is a sample.</SampleNotice>
+    <SampleNotice>The name, dates, center, status, lane pattern and danger zone are real. Everything else on this page is a sample.</SampleNotice>
 
     <OverviewSample TournamentId="@Id" />
 </AuthorizeView>
+
+<OverviewChecklist TournamentId="@Id" />
 
 @if (Tournament is not null)
 {

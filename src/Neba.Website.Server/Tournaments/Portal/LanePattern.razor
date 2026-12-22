@@ -44,14 +44,14 @@ else
         else
         {
             <p>
+                <strong class="block">@SavedNames is set for this tournament.</strong>
                 @if (IsHidden)
                 {
-                    <strong>Hidden from bowlers</strong>
-                    <text> until @RevealText.</text>
+                    <text>Hidden from bowlers until @RevealText.</text>
                 }
                 else
                 {
-                    <strong>Bowlers can see it.</strong>
+                    <text>Bowlers can see it.</text>
                 }
             </p>
         }
@@ -117,6 +117,9 @@ else
     private bool _isRemoveConfirmOpen;
 
     private bool IsHidden => _tournament?.OilPatternRevealDateTime > DateTimeOffset.UtcNow;
+
+    // The saved pattern, which the picker's card no longer shows once another is chosen but not saved.
+    private string SavedNames => string.Join(" and ", _tournament?.OilPatterns.Select(pattern => pattern.Name) ?? []);
 
     private string RevealText => _savedRevealLocal?.ToString("MMMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture) ?? string.Empty;
 

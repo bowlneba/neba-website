@@ -18,6 +18,7 @@ using Neba.Website.Server.Clock;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
+using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments.Portal;
 using Neba.Website.Server.Tournaments.Portal.Samples;
 
@@ -34,6 +35,7 @@ public sealed class TournamentPortalHomeTests : IDisposable
     private readonly BunitContext _ctx = new();
     private readonly Mock<ITournamentsApi> _api = new(MockBehavior.Strict);
     private readonly ToastService _toastService = new();
+    private readonly Mock<IClientTimeZoneService> _timeZone = new(MockBehavior.Strict);
     private readonly BunitAuthorizationContext _auth;
 
     public TournamentPortalHomeTests()
@@ -48,6 +50,7 @@ public sealed class TournamentPortalHomeTests : IDisposable
 
         _ctx.Services.AddSingleton(_api.Object);
         _ctx.Services.AddSingleton(_toastService);
+        _ctx.Services.AddSingleton(_timeZone.Object);
         _ctx.Services.AddSingleton<HelpDocumentService>();
         _ctx.Services.AddScoped<PortalTournamentLoader>();
         _ctx.Services.AddSingleton(sp =>
@@ -90,7 +93,55 @@ public sealed class TournamentPortalHomeTests : IDisposable
         cut.Markup.ShouldContain("Running order");
         var links = cut.FindAll("a").Select(link => link.GetAttribute("href")).ToArray();
         links.ShouldContain($"/tournaments/{Id}/portal/squads/1/lanes");
-        cut.Markup.ShouldNotContain("Lane pattern");
+        cut.FindAll("strong").Select(item => item.TextContent).ShouldNotContain("Lane pattern");
+    }
+
+    [Fact(DisplayName = "Should list the lane pattern as missing, with a way to choose one, while there is none")]
+    public void Render_ShouldListPatternAsMissing_WhenNoneIsSet()
+    {
+        // Arrange
+        _auth.SetClaims(new Claim(Permissions.ClaimType, Permissions.SetLanePattern.Value));
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create());
+
+        // Assert
+        cut.Find(".overview-missing small").TextContent.ShouldBe("None chosen yet");
+        cut.Find(".overview-missing a").GetAttribute("href").ShouldBe($"/tournaments/{Id}/portal/lane-pattern");
+        cut.FindAll(".overview-done").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Should list a set lane pattern with its name and whether bowlers can see it")]
+    [InlineData(true, "Kegel Broadway", "Hidden from bowlers until January 15, 2099, 6:00 PM.")]
+    [InlineData(false, "Kegel Broadway. Bowlers can see it.")]
+    public void Render_ShouldListPatternAsSetUp_WhenOneIsSet(bool hidden, params string[] expectedLines)
+    {
+        // Arrange
+        _auth.SetClaims(new Claim(Permissions.ClaimType, Permissions.SetLanePattern.Value));
+        var reveal = new DateTimeOffset(hidden ? 2099 : 2020, 1, 15, 23, 0, 0, TimeSpan.Zero);
+        _timeZone.Setup(service => service.ToLocalAsync(reveal))
+            .ReturnsAsync(new DateTimeOffset(hidden ? 2099 : 2020, 1, 15, 18, 0, 0, TimeSpan.FromHours(-5)));
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create(
+            oilPatternRevealDateTime: reveal, oilPatterns: [TournamentDetailOilPatternResponseFactory.Create()]));
+
+        // Assert
+        cut.FindAll(".overview-done small").Select(line => line.TextContent).ShouldBe(expectedLines);
+        cut.FindAll(".overview-missing").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Should not name the lane pattern to a person who may not set it")]
+    public void Render_ShouldLeaveOutPatternRow_WhenPersonMayNotSetIt()
+    {
+        // Arrange
+        _auth.SetPolicies(SampleAreas.Policy);
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create(oilPatterns: [TournamentDetailOilPatternResponseFactory.Create()]));
+
+        // Assert
+        cut.Markup.ShouldNotContain("Kegel Broadway");
     }
 
     [Fact(DisplayName = "Should leave out the sample, whose links would be refused, for a person who may only delete")]

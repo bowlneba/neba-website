@@ -58,6 +58,10 @@ Removing the `TournamentInput` fields breaks both website pages until commit 8 c
 | 8 | Phase 1: "Create and edit", "Pattern library add", the `Update` part of "Domain"; Phase 2: "Shared pieces" (`PatternCategoryFields`), "Create page", "Edit page"; "Mockups" |
 | 9 | Phase 2: "Docs" |
 
+**Added after review:** the overview has a real lane pattern row (`OverviewChecklist`, holders of Set Lane Pattern only),
+and the Lane Pattern page names the saved pattern. This adds to "delete the other sample areas, or build the real portal
+overview" in "Do not": one row only.
+
 **Built in commit 7 beyond the drafts:** `PatternCard` also takes the two category names, which the mockup shows beside the
 numbers, and the page shows "Patterns Not Loaded" when the library cannot be read. The "No pattern chosen yet" card stays
 until a save, so it sits above a chosen, unsaved pattern.

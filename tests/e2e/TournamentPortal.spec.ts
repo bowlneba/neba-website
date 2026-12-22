@@ -209,6 +209,13 @@ test.describe('Lane Pattern', () => {
     await page.getByRole('button', { name: 'Save pattern' }).click();
     await expect(page.getByText('Hidden from bowlers')).toBeVisible();
     await expect(page.getByText('January 15, 2099, 6:00 PM')).toBeVisible();
+    await expect(page.getByText('is set for this tournament.')).toBeVisible();
+
+    // By address: a phone keeps the sidebar behind a menu.
+    await gotoInteractive(page, addressFor(testInfo.project.name).replace('/lane-pattern', ''));
+    await expect(page.locator('.overview-done')).toContainText('Hidden from bowlers until January 15, 2099, 6:00 PM.');
+    await gotoInteractive(page, addressFor(testInfo.project.name));
+    await expect(page.getByText('is set for this tournament.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Remove pattern' }).first().click();
     await page.locator('button.confirm-action-modal-confirm').click();

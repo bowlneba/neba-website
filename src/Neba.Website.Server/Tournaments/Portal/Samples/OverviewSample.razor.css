@@ -59,57 +59,9 @@ h2 {
     background-image: conic-gradient(from 150deg at 50% 0, var(--neba-gold) 60deg, transparent 0);
 }
 
-.halves {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2.25rem;
-}
-
-.halves ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.halves li {
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-    padding: 0.75rem 0;
-    border-top: 1px solid var(--neba-border);
-}
-
-.halves li > div {
-    flex: 1;
-    min-width: 0;
-}
-
-.halves strong,
-.halves small {
-    display: block;
-}
-
-.halves small {
-    font-size: 0.84375rem;
-    color: var(--neba-text-muted);
-}
-
-.todo {
-    color: #9a4407;
-}
-
-.done {
-    color: #15803d;
-}
-
 @media (max-width: 900px) {
-    .lanes,
-    .halves {
+    .lanes {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .halves {
-        gap: 1.5rem;
     }
 
     .lanes li {
