@@ -95,7 +95,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 2. Add the oil pattern permissions and let Managers set lane patterns
 - [x] 3. Limit oil pattern values and let a pattern be changed
 - [x] 4. Stop a delete from removing a tournament's pattern
-- [ ] 5. Check Kegel IDs against Kegel's library
+- [x] 5. Check Kegel IDs against Kegel's library
 - [ ] 6. Check the Kegel ID when a pattern is added
 - [ ] 7. Add an endpoint to read one oil pattern
 - [ ] 8. Add an endpoint to edit an oil pattern
@@ -1879,9 +1879,8 @@ E2E mock (`tests/e2e/mock-api/mock-api-server.ts`): `warnings` and 201 on create
 - Real Kegel page checked 2026-12-22:
   `https://patternlibrary.kegel.net/pattern/fec2cae3-d052-ec11-8c62-000d3a5afd36` answers 200, no redirect, title
   `Dead Man&#x27;s Curve V2 | Kegel Pattern Library` (about 280 KB). An unknown ID answers `302` to `/404`.
-- **Not checked, confirm while building:** `Retry.ShouldHandle`, `BackoffType`, `UseJitter`, `ShouldRetryAfterHeader`,
-  and that `BrokenCircuitException` and `TimeoutRejectedException` derive from `ExecutionRejectedException`; EF
-  translation of the record projection; FluentValidation on a null `OilPattern` with `SetValidator`; existing rows against
+- **Not checked, confirm while building:** EF
+  translation of the record projection; existing rows against
   the new bounds (the `postgres` server was not reachable); website tests that assume Managers lack `SetLanePattern`.
 - The set-pattern catch is unfiltered, so a tournament deleted mid-save would also read "pattern not found".
 - The quick add ignores `Warnings` until commit 10.
@@ -3665,7 +3664,7 @@ own tests and factories, and the e2e mock change it needs.
    - Also the audit classification snapshot, which gains the `xmin` row.
    - The foreign key cascades today.
 5. **Check Kegel IDs against Kegel's library**
-   - `src/Neba.Api/Kegel/`, `InfrastructureConfiguration.cs`, appsettings, `KegelPatternLibraryTests`.
+   - `src/Neba.Api/Kegel/`, `InfrastructureConfiguration.cs`, appsettings, `KegelPatternLibraryTests`, `KegelConfigurationTests`.
    - Lands alone, so the retry rules can be reviewed before anything calls it.
 6. **Check the Kegel ID when a pattern is added**
    - `T/CreateOilPattern/`, `T/KegelCheckResultMapping.cs`, the warning contracts, `CreatedOilPatternResponse`, the

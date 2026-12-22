@@ -16,6 +16,7 @@ using Neba.Api.Features.Seasons;
 using Neba.Api.Features.Series;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.Tournaments;
+using Neba.Api.Kegel;
 using Neba.Api.Legacy;
 using Neba.Api.RateLimiting;
 using Neba.Api.Storage;
@@ -68,6 +69,7 @@ public static class InfrastructureConfiguration
             builder.Services.AddTaxReporting();
             builder.Services.AddMemberships();
             builder.AddAzureMaps();
+            builder.AddKegelPatternLibrary();
 
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<IStopwatchProvider, StopwatchProvider>();
