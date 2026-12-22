@@ -1029,24 +1029,51 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         saved.PatternRatioCategory.ShouldBe(PatternRatioCategory.Sport);
     }
 
-    [Fact(DisplayName = "HandleAsync schedules the reveal cache eviction when the tournament has a future reveal date")]
-    public async Task HandleAsync_ShouldScheduleEvictionJob_WhenOilPatternRevealDateTimeIsInFuture()
+    [Fact(DisplayName = "HandleAsync schedules the reveal cache eviction when a hidden pattern's tournament moves season")]
+    public async Task HandleAsync_ShouldScheduleEvictionJob_WhenSeasonChangesBeforeReveal()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
+        var originalSeason = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 6, 30), ct);
+        var newSeason = await SeedSeasonAsync(new DateOnly(2025, 7, 1), new DateOnly(2025, 12, 31), ct);
         var revealAt = Now.AddDays(3);
         var tournament = TournamentFactory.Create(
-            startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id, oilPatternRevealDateTime: revealAt);
+            startDate: originalSeason.StartDate, endDate: originalSeason.StartDate, seasonId: originalSeason.Id,
+            oilPatternRevealDateTime: revealAt);
         await _dbContext.Tournaments.AddAsync(tournament, ct);
         await _dbContext.SaveChangesAsync(ct);
         var timeProvider = new FakeTimeProvider(Now);
         var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
         schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt))
+            .Setup(scheduler => scheduler.Schedule(
+                It.Is<EvictOilPatternRevealCacheJob>(job => job.SeasonId == newSeason.Id), revealAt))
             .Returns("job-id");
 
         var handler = CreateHandler(schedulerMock.Object, timeProvider);
+        var command = ValidCommand(
+            tournament.Id, startDate: newSeason.StartDate, endDate: newSeason.StartDate);
+
+        // Act
+        var result = await handler.HandleAsync(command, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        schedulerMock.Verify(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt), Times.Once);
+    }
+
+    [Fact(DisplayName = "HandleAsync does not schedule another eviction job when the season is unchanged")]
+    public async Task HandleAsync_ShouldNotScheduleEvictionJob_WhenSeasonIsUnchanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
+        var tournament = TournamentFactory.Create(
+            startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id,
+            oilPatternRevealDateTime: Now.AddDays(3));
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
+        var handler = CreateHandler(schedulerMock.Object, new FakeTimeProvider(Now));
         var command = ValidCommand(
             tournament.Id, startDate: season.StartDate, endDate: season.StartDate);
 
@@ -1055,7 +1082,6 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
 
         // Assert
         result.IsError.ShouldBeFalse();
-        schedulerMock.Verify(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt), Times.Once);
     }
 
     [Fact(DisplayName = "HandleAsync does not schedule an eviction job when the tournament has no reveal date")]

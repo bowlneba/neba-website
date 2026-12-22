@@ -126,7 +126,7 @@ internal sealed class EditTournamentCommandHandler(
                 previousChampionDetails != (tournament.Name, tournament.EndDate, tournament.TournamentType)),
             cancellationToken);
 
-        ScheduleBackgroundJobs(command, previousLogo, tournament, season.Id);
+        ScheduleBackgroundJobs(command, previousLogo, tournament, previousSeasonId);
 
         return Result.Updated;
     }
@@ -192,16 +192,19 @@ internal sealed class EditTournamentCommandHandler(
     }
 
     private void ScheduleBackgroundJobs(
-        EditTournamentCommand command, StoredFile? previousLogo, Tournament tournament, SeasonId seasonId)
+        EditTournamentCommand command, StoredFile? previousLogo, Tournament tournament, SeasonId previousSeasonId)
     {
         TournamentLogoCleanup.ScheduleDeleteOfReplacedLogo(backgroundJobScheduler, previousLogo, command.Logo);
 
         var now = timeProvider.GetUtcNow();
 
-        if (tournament.OilPatternRevealDateTime is { } revealAt && revealAt > now)
+        // Setting the pattern scheduled the eviction, and Edit cannot move the reveal. Only a new season needs
+        // another, because the job names the season whose list it evicts.
+        if (tournament.SeasonId != previousSeasonId
+            && tournament.OilPatternRevealDateTime is { } revealAt && revealAt > now)
         {
             backgroundJobScheduler.Schedule(
-                new EvictOilPatternRevealCacheJob { TournamentId = tournament.Id, SeasonId = seasonId },
+                new EvictOilPatternRevealCacheJob { TournamentId = tournament.Id, SeasonId = tournament.SeasonId },
                 revealAt);
         }
     }
