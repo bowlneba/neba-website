@@ -389,7 +389,6 @@ public sealed class Tournament
         StoredFile? logo,
         PatternLengthCategory? patternLengthCategory,
         PatternRatioCategory? patternRatioCategory,
-        DateTimeOffset? oilPatternRevealDateTime,
         PreviousTournamentFacts? previousTournament)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -436,9 +435,15 @@ public sealed class Tournament
         BowlingCenterId = bowlingCenterId;
         ExternalRegistrationUrl = externalRegistrationUrl;
         Logo = logo;
-        PatternLengthCategory = patternLengthCategory;
-        PatternRatioCategory = patternRatioCategory;
-        OilPatternRevealDateTime = TruncateToMicroseconds(oilPatternRevealDateTime);
+
+        // With a pattern set, every page shows the pattern's categories, and the saved ones are the season's plan.
+        // Keep the plan.
+        if (_oilPatterns.Count != 1)
+        {
+            PatternLengthCategory = patternLengthCategory;
+            PatternRatioCategory = patternRatioCategory;
+        }
+
         PreviousTournamentId = previousTournament?.Id;
 
         return Result.Updated;

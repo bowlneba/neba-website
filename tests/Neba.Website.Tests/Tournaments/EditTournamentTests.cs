@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Net;
+using System.Security.Claims;
 
 using AngleSharp.Dom;
 
 using Bunit;
+using Bunit.TestDoubles;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -13,8 +15,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.BowlingCenters;
-using Neba.Api.Contracts.OilPatterns;
-using Neba.Api.Contracts.OilPatterns.ListOilPatterns;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Security.GetCurrentUser;
 using Neba.Api.Contracts.Tournaments;
@@ -23,7 +23,6 @@ using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Uploads;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.BowlingCenters;
-using Neba.TestFactory.OilPatterns;
 using Neba.TestFactory.Tournaments;
 using Neba.TestFactory.Uploads;
 using Neba.Website.Server.Clock;
@@ -49,17 +48,16 @@ public sealed class EditTournamentTests : IDisposable
     private readonly BunitContext _ctx;
     private readonly Mock<ITournamentsApi> _mockTournamentsApi;
     private readonly Mock<IBowlingCentersApi> _mockBowlingCentersApi;
-    private readonly Mock<IOilPatternsApi> _mockOilPatternsApi;
     private readonly Mock<ISecurityApi> _mockSecurityApi;
     private readonly Mock<IClientTimeZoneService> _mockClientTimeZoneService;
     private readonly Mock<ITournamentApiService> _mockTournamentApiService;
     private readonly ToastService _toastService;
+    private readonly BunitAuthorizationContext _authorization;
 
     public EditTournamentTests()
     {
         _mockTournamentsApi = new Mock<ITournamentsApi>(MockBehavior.Strict);
         _mockBowlingCentersApi = new Mock<IBowlingCentersApi>(MockBehavior.Strict);
-        _mockOilPatternsApi = new Mock<IOilPatternsApi>(MockBehavior.Strict);
         _mockSecurityApi = new Mock<ISecurityApi>(MockBehavior.Strict);
         _mockClientTimeZoneService = new Mock<IClientTimeZoneService>(MockBehavior.Strict);
 
@@ -78,20 +76,18 @@ public sealed class EditTournamentTests : IDisposable
         _ctx.JSInterop.SetupModule("./Components/FileUpload.razor.js")
             .Setup<string?[]>("getPreviewUrls", _ => true).SetResult([]);
 
-        var authContext = _ctx.AddAuthorization();
-        authContext.SetAuthorized("test-user");
-        authContext.SetPolicies(Permissions.EditTournament.PolicyName);
+        _authorization = _ctx.AddAuthorization();
+        _authorization.SetAuthorized("test-user");
+        _authorization.SetPolicies(Permissions.EditTournament.PolicyName);
 
         _toastService = new ToastService();
 
         SetupListBowlingCenters();
         SetupListTournamentTypes();
-        SetupListOilPatterns();
         SetupCurrentUser(deniedPermissions: []);
 
         _ctx.Services.AddSingleton(_mockTournamentsApi.Object);
         _ctx.Services.AddSingleton(_mockBowlingCentersApi.Object);
-        _ctx.Services.AddSingleton(_mockOilPatternsApi.Object);
         _ctx.Services.AddSingleton(_mockSecurityApi.Object);
         _ctx.Services.AddSingleton(_mockClientTimeZoneService.Object);
         _ctx.Services.AddSingleton(_mockTournamentApiService.Object);
@@ -225,7 +221,7 @@ public sealed class EditTournamentTests : IDisposable
             .ShouldBe("Edit Details - BowlNEBA");
     }
 
-    [Fact(DisplayName = "Should pre-populate the oil pattern's manual categories from the loaded tournament")]
+    [Fact(DisplayName = "Should pre-populate the lane pattern categories from the loaded tournament")]
     public void OnInit_ShouldPrepopulateOilPatternCategories_WhenTournamentLoads()
     {
         // Arrange
@@ -238,8 +234,8 @@ public sealed class EditTournamentTests : IDisposable
         var cut = RenderEditTournament(tournament.Id);
 
         // Assert
-        cut.Find("#manual-length-category").GetAttribute("value").ShouldBe("Long");
-        cut.Find("#manual-ratio-category").GetAttribute("value").ShouldBe("Sport");
+        cut.Find("#length-category").GetAttribute("value").ShouldBe("Long");
+        cut.Find("#ratio-category").GetAttribute("value").ShouldBe("Sport");
     }
 
     [Fact(DisplayName = "Should display the existing logo when the tournament has one")]
@@ -401,7 +397,7 @@ public sealed class EditTournamentTests : IDisposable
         nav.Uri.ShouldEndWith("/edit");
     }
 
-    [Fact(DisplayName = "Should re-submit the pre-populated oil pattern categories unchanged when not touched")]
+    [Fact(DisplayName = "Should re-submit the pre-populated lane pattern categories unchanged when not touched")]
     public async Task Submit_ShouldResubmitPrepopulatedOilPatternCategories_WhenNotTouched()
     {
         // Arrange
@@ -422,37 +418,6 @@ public sealed class EditTournamentTests : IDisposable
         capturedRequest.ShouldNotBeNull();
         capturedRequest.Tournament.PatternLengthCategory.ShouldBe("Long");
         capturedRequest.Tournament.PatternRatioCategory.ShouldBe("Sport");
-        capturedRequest.Tournament.OilPatternId.ShouldBeNull();
-    }
-
-    [Fact(DisplayName = "Should submit the newly picked oil pattern's ID when changed away from the pre-populated categories")]
-    public async Task Submit_ShouldMapNewlyPickedOilPatternId_WhenChanged()
-    {
-        // Arrange
-        var pattern = OilPatternSummaryResponseFactory.Create(oilPatternId: "01J7ZK8X6ZQJ8V3F8N9T9C9R2E");
-        SetupListOilPatterns([pattern]);
-
-        var tournament = TournamentDetailResponseFactory.Create(
-            patternLengthCategory: "Long",
-            patternRatioCategory: "Sport");
-        SetupGetTournamentSuccess(tournament);
-
-        EditTournamentRequest? capturedRequest = null;
-        SetupEditTournamentResponse(capture: r => capturedRequest = r);
-
-        var cut = RenderEditTournament(tournament.Id);
-        await cut.InvokeAsync(() => FindButtonByText(cut, "Pick Existing").Click());
-        await cut.InvokeAsync(() => cut.Find("#pattern-search").Input(pattern.Name));
-        await cut.InvokeAsync(() => cut.Find(".neba-autocomplete-option").Click());
-
-        // Act
-        await cut.Find("form").SubmitAsync();
-
-        // Assert
-        capturedRequest.ShouldNotBeNull();
-        capturedRequest.Tournament.OilPatternId.ShouldBe("01J7ZK8X6ZQJ8V3F8N9T9C9R2E");
-        capturedRequest.Tournament.PatternLengthCategory.ShouldBeNull();
-        capturedRequest.Tournament.PatternRatioCategory.ShouldBeNull();
     }
 
     // ── Logo ─────────────────────────────────────────────────────────────────
@@ -624,36 +589,95 @@ public sealed class EditTournamentTests : IDisposable
         cut.FindComponents<FileUpload>().Count.ShouldBe(1);
     }
 
-    // ── Oil pattern reveal date/time ────────────────────────────────────────
+    // ── Lane pattern ─────────────────────────────────────────────────────────
 
-    [Fact(DisplayName = "Submitting with a changed reveal date/time converts it to UTC via the client time zone service")]
-    public async Task Submit_ShouldConvertOilPatternRevealDateTimeToUtc_WhenChanged()
+    [Theory(DisplayName = "A chosen pattern shows its categories read only and links to the portal only for those who may set it")]
+    [InlineData(true, true, "Hidden from bowlers until January 15, 2099, 6:00 PM.")]
+    [InlineData(true, false, "Hidden from bowlers until January 15, 2099, 6:00 PM.")]
+    [InlineData(false, true, "Bowlers can see it.")]
+    [InlineData(false, false, "Bowlers can see it.")]
+    public void LanePattern_ShouldShowChosenPattern_WhenSet(bool hidden, bool canSet, string expectedReveal)
     {
         // Arrange
-        var tournament = TournamentDetailResponseFactory.Create(oilPatternRevealDateTime: null);
+        AllowSettingThePattern(canSet);
+        var revealLocal = new DateTime(hidden ? 2099 : 2020, 1, 15, 18, 0, 0, DateTimeKind.Unspecified);
+        var revealUtc = SetupRevealTime(revealLocal);
+        var tournament = TournamentDetailResponseFactory.Create(
+            patternLengthCategory: "Long",
+            patternRatioCategory: "Sport",
+            oilPatternRevealDateTime: revealUtc,
+            oilPatterns: [TournamentDetailOilPatternResponseFactory.Create()]);
         SetupGetTournamentSuccess(tournament);
 
-        var enteredLocal = new DateTime(2026, 8, 15, 17, 0, 0, DateTimeKind.Unspecified);
-        var expectedUtc = new DateTimeOffset(2026, 8, 15, 21, 0, 0, TimeSpan.Zero);
-
-        _mockClientTimeZoneService
-            .Setup(s => s.ToUtcAsync(enteredLocal))
-            .ReturnsAsync(expectedUtc)
-            .Verifiable();
-
-        EditTournamentRequest? capturedRequest = null;
-        SetupEditTournamentResponse(capture: r => capturedRequest = r);
-
-        var cut = RenderEditTournament(tournament.Id);
-        await SetDateTimeInputAsync(cut, "oil-pattern-reveal", enteredLocal);
-
         // Act
-        await cut.Find("form").SubmitAsync();
+        var cut = RenderEditTournament(tournament.Id);
 
         // Assert
-        capturedRequest.ShouldNotBeNull();
-        capturedRequest.Tournament.OilPatternRevealDateTime.ShouldBe(expectedUtc);
-        _mockClientTimeZoneService.VerifyAll();
+        cut.FindAll("#length-category").ShouldBeEmpty();
+        cut.Markup.ShouldContain("These come from the chosen pattern.");
+        var card = cut.Find(".pattern");
+        card.QuerySelector("h3")!.TextContent.ShouldBe(TournamentDetailOilPatternResponseFactory.ValidName);
+        string.Join(' ', card.QuerySelector("p")!.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            .ShouldBe(expectedReveal);
+        cut.FindAll($"a[href='/tournaments/{tournament.Id}/portal/lane-pattern']").Count.ShouldBe(canSet ? 1 : 0);
+    }
+
+    [Fact(DisplayName = "A hidden pattern shows only when its details appear to those who may not set it")]
+    public void LanePattern_ShouldShowRevealTimeOnly_WhenPatternIsWithheld()
+    {
+        // Arrange
+        var revealUtc = SetupRevealTime(new DateTime(2099, 1, 15, 18, 0, 0, DateTimeKind.Unspecified));
+        var tournament = TournamentDetailResponseFactory.Create(
+            patternLengthCategory: "Long",
+            oilPatternRevealDateTime: revealUtc,
+            hasOilPattern: true);
+        SetupGetTournamentSuccess(tournament);
+
+        // Act
+        var cut = RenderEditTournament(tournament.Id);
+
+        // Assert
+        cut.FindAll("#length-category").ShouldBeEmpty();
+        cut.Find(".pattern h3").TextContent.ShouldBe("A pattern is chosen");
+        cut.Find(".pattern p").TextContent.ShouldBe("Its details show from January 15, 2099, 6:00 PM.");
+        cut.FindAll("a[href$='/portal/lane-pattern']").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "With no pattern the categories stay editable, and only those who may set one get the portal link")]
+    [InlineData(true, "Bowlers see the categories only.")]
+    [InlineData(false, "A Tournament Director or Webmaster sets it in the Tournament Portal.")]
+    public void LanePattern_ShouldOfferCategories_WhenNoPattern(bool canSet, string expectedText)
+    {
+        // Arrange
+        AllowSettingThePattern(canSet);
+        var tournament = TournamentDetailResponseFactory.Create();
+        SetupGetTournamentSuccess(tournament);
+
+        // Act
+        var cut = RenderEditTournament(tournament.Id);
+
+        // Assert
+        cut.FindAll("#length-category").Count.ShouldBe(1);
+        cut.FindAll("#ratio-category").Count.ShouldBe(1);
+        cut.Find(".pattern.empty p").TextContent.ShouldBe(expectedText);
+        cut.FindAll($"a[href='/tournaments/{tournament.Id}/portal/lane-pattern']").Count.ShouldBe(canSet ? 1 : 0);
+    }
+
+    private void AllowSettingThePattern(bool allowed)
+    {
+        if (allowed)
+        {
+            _authorization.SetClaims(new Claim(Permissions.ClaimType, Permissions.SetLanePattern.Value));
+        }
+    }
+
+    private DateTimeOffset SetupRevealTime(DateTime local)
+    {
+        var utc = new DateTimeOffset(local.AddHours(5), TimeSpan.Zero);
+        _mockClientTimeZoneService
+            .Setup(s => s.ToLocalAsync(utc))
+            .ReturnsAsync(new DateTimeOffset(local, TimeSpan.FromHours(-5)));
+        return utc;
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
@@ -664,21 +688,6 @@ public sealed class EditTournamentTests : IDisposable
         nav.NavigateTo($"/tournaments/{id}/edit");
 
         return _ctx.Render<EditTournamentPage>(p => p.Add(x => x.Id, id));
-    }
-
-    private static Task SetDateTimeInputAsync(IRenderedComponent<EditTournamentPage> cut, string id, DateTime value)
-    {
-        var dateTimeInput = cut.FindComponents<NebaDateTimeInput>().Single(c => c.Markup.Contains($"id=\"{id}\"", StringComparison.Ordinal));
-
-        var hour12 = value.Hour % 12 == 0 ? 12 : value.Hour % 12;
-
-        return cut.InvokeAsync(() => dateTimeInput.Instance.NotifySegmentsChanged(
-                   value.Month.ToString("D2", CultureInfo.InvariantCulture),
-                   value.Day.ToString("D2", CultureInfo.InvariantCulture),
-                   value.Year.ToString("D4", CultureInfo.InvariantCulture),
-                   hour12.ToString("D2", CultureInfo.InvariantCulture),
-                   value.Minute.ToString("D2", CultureInfo.InvariantCulture),
-                   value.Hour < 12 ? "AM" : "PM"));
     }
 
     private void SetupListBowlingCenters(IReadOnlyCollection<Neba.Api.Contracts.BowlingCenters.ListBowlingCenters.BowlingCenterSummaryResponse>? centers = null)
@@ -716,20 +725,6 @@ public sealed class EditTournamentTests : IDisposable
 
         _mockTournamentsApi
             .Setup(x => x.ListTournamentTypesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(response);
-    }
-
-    private void SetupListOilPatterns(IReadOnlyCollection<OilPatternSummaryResponse>? patterns = null)
-    {
-        using var response = new StubApiResponse<CollectionResponse<OilPatternSummaryResponse>>
-        {
-            IsSuccessStatusCode = true,
-            StatusCode = HttpStatusCode.OK,
-            Content = new CollectionResponse<OilPatternSummaryResponse> { Items = patterns ?? [] }
-        };
-
-        _mockOilPatternsApi
-            .Setup(x => x.ListOilPatternsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
     }
 

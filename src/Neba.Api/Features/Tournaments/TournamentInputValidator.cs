@@ -63,11 +63,5 @@ internal sealed class TournamentInputValidator : AbstractValidator<TournamentInp
             .WithErrorCode($"{errorCodePrefix}.PatternRatioCategoryInvalid")
             .WithMessage("Pattern ratio category must be one of: Sport, Challenge, Recreation.")
             .When(t => !string.IsNullOrWhiteSpace(t.PatternRatioCategory));
-
-        RuleFor(t => t)
-            .Must(t => string.IsNullOrWhiteSpace(t.OilPatternId)
-                || (string.IsNullOrWhiteSpace(t.PatternLengthCategory) && string.IsNullOrWhiteSpace(t.PatternRatioCategory)))
-            .WithErrorCode($"{errorCodePrefix}.OilPatternAndManualCategoriesConflict")
-            .WithMessage("Provide either an oil pattern ID or manual pattern categories, not both.");
     }
 }

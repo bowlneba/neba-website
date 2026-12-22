@@ -284,7 +284,6 @@ public sealed class TournamentTests
             logo: null,
             patternLengthCategory: PatternLengthCategory.LongPattern,
             patternRatioCategory: PatternRatioCategory.Sport,
-            oilPatternRevealDateTime: null,
             previousTournament: null);
 
         // Assert
@@ -328,7 +327,6 @@ public sealed class TournamentTests
             logo: null,
             patternLengthCategory: null,
             patternRatioCategory: null,
-            oilPatternRevealDateTime: null,
             previousTournament: null);
 
         // Assert
@@ -360,7 +358,6 @@ public sealed class TournamentTests
             logo: null,
             patternLengthCategory: null,
             patternRatioCategory: null,
-            oilPatternRevealDateTime: null,
             previousTournament: null);
 
         // Assert
@@ -389,7 +386,6 @@ public sealed class TournamentTests
             logo: null,
             patternLengthCategory: null,
             patternRatioCategory: null,
-            oilPatternRevealDateTime: null,
             previousTournament: null);
 
         // Assert
@@ -418,7 +414,6 @@ public sealed class TournamentTests
             logo: null,
             patternLengthCategory: null,
             patternRatioCategory: null,
-            oilPatternRevealDateTime: null,
             previousTournament: null);
 
         // Assert
@@ -449,7 +444,6 @@ public sealed class TournamentTests
             logo: null,
             patternLengthCategory: null,
             patternRatioCategory: null,
-            oilPatternRevealDateTime: null,
             previousTournament: null);
 
         // Assert

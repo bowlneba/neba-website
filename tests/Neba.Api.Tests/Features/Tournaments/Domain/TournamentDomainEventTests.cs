@@ -226,7 +226,6 @@ public sealed class TournamentDomainEventTests
             tournament.Logo,
             tournament.PatternLengthCategory,
             tournament.PatternRatioCategory,
-            tournament.OilPatternRevealDateTime,
             previousTournament: null);
 
         // Assert
@@ -264,7 +263,6 @@ public sealed class TournamentDomainEventTests
             tournament.Logo,
             tournament.PatternLengthCategory,
             tournament.PatternRatioCategory,
-            tournament.OilPatternRevealDateTime,
             previousTournament: null);
 
     // ── Squad events: success ─────────────────────────────────────────────────

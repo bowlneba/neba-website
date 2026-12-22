@@ -11,7 +11,7 @@ namespace Neba.Api.Features.Tournaments;
 
 /// <summary>
 /// Loads the facts about a tournament's previous tournament, or confirms there is none to load.
-/// Rejects a tournament another tournament already follows; <c>selfId</c> is the tournament being edited (or <c>null</c> on create), which may keep its own previous tournament. Shared by the create and edit command handlers, like <see cref="TournamentSeasonAndPatternResolver"/>.
+/// Rejects a tournament another tournament already follows; <c>selfId</c> is the tournament being edited (or <c>null</c> on create), which may keep its own previous tournament. Shared by the create and edit command handlers, like <see cref="TournamentSeasonResolver"/>.
 /// </summary>
 internal static class PreviousTournamentResolver
 {

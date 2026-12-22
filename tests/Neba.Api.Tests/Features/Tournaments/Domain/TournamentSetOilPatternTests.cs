@@ -103,4 +103,41 @@ public sealed class TournamentSetOilPatternTests
         tournament.OilPatterns.ShouldBeEmpty();
         tournament.OilPatternRevealDateTime.ShouldBeNull();
     }
+
+    [Theory(DisplayName = "Update keeps the saved categories while a pattern is set, and takes the new ones otherwise")]
+    [InlineData(true, "Short", "Sport")]
+    [InlineData(false, "Long", "Recreation")]
+    public void Update_ShouldKeepSavedCategories_OnlyWhilePatternIsSet(bool hasPattern, string expectedLength, string expectedRatio)
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(
+            patternLengthCategory: PatternLengthCategory.ShortPattern,
+            patternRatioCategory: PatternRatioCategory.Sport);
+        if (hasPattern)
+        {
+            tournament.SetOilPattern(OilPatternId.New(), RevealAt);
+        }
+
+        // Act
+        var result = tournament.Update(
+            name: tournament.Name,
+            tournamentType: tournament.TournamentType,
+            startDate: tournament.StartDate,
+            endDate: tournament.EndDate,
+            seasonId: tournament.SeasonId,
+            statsEligible: tournament.StatsEligible,
+            entryFee: tournament.EntryFee,
+            nebaAddedMoney: tournament.NebaAddedMoney,
+            bowlingCenterId: null,
+            externalRegistrationUrl: null,
+            logo: null,
+            patternLengthCategory: PatternLengthCategory.LongPattern,
+            patternRatioCategory: PatternRatioCategory.Recreation,
+            previousTournament: null);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        tournament.PatternLengthCategory!.Name.ShouldBe(expectedLength);
+        tournament.PatternRatioCategory!.Name.ShouldBe(expectedRatio);
+    }
 }

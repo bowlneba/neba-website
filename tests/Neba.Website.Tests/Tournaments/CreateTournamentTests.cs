@@ -15,15 +15,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.BowlingCenters;
-using Neba.Api.Contracts.OilPatterns;
-using Neba.Api.Contracts.OilPatterns.ListOilPatterns;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.CreateTournament;
 using Neba.Api.Contracts.Uploads;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.BowlingCenters;
-using Neba.TestFactory.OilPatterns;
 using Neba.TestFactory.Tournaments;
 using Neba.TestFactory.Uploads;
 using Neba.Website.Server.Clock;
@@ -31,7 +28,6 @@ using Neba.Website.Server.Components;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
-using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments;
 using Neba.Website.Server.Tournaments.Schedule;
 
@@ -49,8 +45,6 @@ public sealed class CreateTournamentTests : IDisposable
     private readonly BunitContext _ctx;
     private readonly Mock<ITournamentsApi> _mockTournamentsApi;
     private readonly Mock<IBowlingCentersApi> _mockBowlingCentersApi;
-    private readonly Mock<IOilPatternsApi> _mockOilPatternsApi;
-    private readonly Mock<IClientTimeZoneService> _mockClientTimeZoneService;
     private readonly Mock<ITournamentApiService> _mockTournamentApiService;
     private readonly ToastService _toastService;
 
@@ -58,8 +52,6 @@ public sealed class CreateTournamentTests : IDisposable
     {
         _mockTournamentsApi = new Mock<ITournamentsApi>(MockBehavior.Strict);
         _mockBowlingCentersApi = new Mock<IBowlingCentersApi>(MockBehavior.Strict);
-        _mockOilPatternsApi = new Mock<IOilPatternsApi>(MockBehavior.Strict);
-        _mockClientTimeZoneService = new Mock<IClientTimeZoneService>(MockBehavior.Strict);
 
         // The previous-tournament picker reads the seasons; with none there is nothing to offer.
         _mockTournamentApiService = new Mock<ITournamentApiService>(MockBehavior.Strict);
@@ -84,12 +76,9 @@ public sealed class CreateTournamentTests : IDisposable
 
         SetupListBowlingCenters();
         SetupListTournamentTypes();
-        SetupListOilPatterns();
 
         _ctx.Services.AddSingleton(_mockTournamentsApi.Object);
         _ctx.Services.AddSingleton(_mockBowlingCentersApi.Object);
-        _ctx.Services.AddSingleton(_mockOilPatternsApi.Object);
-        _ctx.Services.AddSingleton(_mockClientTimeZoneService.Object);
         _ctx.Services.AddSingleton(_mockTournamentApiService.Object);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
@@ -245,10 +234,8 @@ public sealed class CreateTournamentTests : IDisposable
         capturedInput.BowlingCenterCertificationNumber.ShouldBeNull();
         capturedInput.ExternalRegistrationUrl.ShouldBeNull();
         capturedInput.Logo.ShouldBeNull();
-        capturedInput.OilPatternId.ShouldBeNull();
         capturedInput.PatternLengthCategory.ShouldBeNull();
         capturedInput.PatternRatioCategory.ShouldBeNull();
-        capturedInput.OilPatternRevealDateTime.ShouldBeNull();
     }
 
     [Fact(DisplayName = "Should map the selected tournament type into the submitted request")]
@@ -331,10 +318,10 @@ public sealed class CreateTournamentTests : IDisposable
         cut.Markup.ShouldContain("External registration URL must be a valid, absolute URL.");
     }
 
-    // ── Oil pattern selection ────────────────────────────────────────────────
+    // ── Lane pattern ────────────────────────────────────────────────────────
 
-    [Fact(DisplayName = "Should map the manually selected length and ratio categories when set")]
-    public async Task Submit_ShouldMapManualPatternCategories_WhenSet()
+    [Fact(DisplayName = "Should send the chosen length and ratio categories")]
+    public async Task Submit_ShouldSendPatternCategories_WhenChosen()
     {
         // Arrange
         TournamentInput? capturedInput = null;
@@ -342,8 +329,8 @@ public sealed class CreateTournamentTests : IDisposable
 
         var cut = RenderCreateTournament();
         await FillRequiredFieldsAsync(cut);
-        await cut.InvokeAsync(() => cut.Find("#manual-length-category").Change("Medium"));
-        await cut.InvokeAsync(() => cut.Find("#manual-ratio-category").Change("Challenge"));
+        await cut.InvokeAsync(() => cut.Find("#length-category").Change("Medium"));
+        await cut.InvokeAsync(() => cut.Find("#ratio-category").Change("Challenge"));
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -352,79 +339,6 @@ public sealed class CreateTournamentTests : IDisposable
         capturedInput.ShouldNotBeNull();
         capturedInput.PatternLengthCategory.ShouldBe("Medium");
         capturedInput.PatternRatioCategory.ShouldBe("Challenge");
-        capturedInput.OilPatternId.ShouldBeNull();
-    }
-
-    [Fact(DisplayName = "Submitting with a reveal date/time converts it to UTC via the client time zone service")]
-    public async Task Submit_ShouldConvertOilPatternRevealDateTimeToUtc_WhenProvided()
-    {
-        // Arrange
-        var enteredLocal = new DateTime(2026, 8, 15, 17, 0, 0, DateTimeKind.Unspecified);
-        var expectedUtc = new DateTimeOffset(2026, 8, 15, 21, 0, 0, TimeSpan.Zero);
-
-        _mockClientTimeZoneService
-            .Setup(s => s.ToUtcAsync(enteredLocal))
-            .ReturnsAsync(expectedUtc)
-            .Verifiable();
-
-        TournamentInput? capturedInput = null;
-        SetupCreateTournamentResponse(capture: r => capturedInput = r.Tournament);
-
-        var cut = RenderCreateTournament();
-        await FillRequiredFieldsAsync(cut);
-        await SetDateTimeInputAsync(cut, "oil-pattern-reveal", enteredLocal);
-
-        // Act
-        await cut.Find("form").SubmitAsync();
-
-        // Assert
-        capturedInput.ShouldNotBeNull();
-        capturedInput.OilPatternRevealDateTime.ShouldBe(expectedUtc);
-        _mockClientTimeZoneService.VerifyAll();
-    }
-
-    [Fact(DisplayName = "Submitting with no reveal date/time sends null and does not call the client time zone service")]
-    public async Task Submit_ShouldSendNullOilPatternRevealDateTime_WhenNotProvided()
-    {
-        // Arrange — _mockClientTimeZoneService is Strict with no ToUtcAsync setup, so an unexpected call fails the test.
-        TournamentInput? capturedInput = null;
-        SetupCreateTournamentResponse(capture: r => capturedInput = r.Tournament);
-
-        var cut = RenderCreateTournament();
-        await FillRequiredFieldsAsync(cut);
-
-        // Act
-        await cut.Find("form").SubmitAsync();
-
-        // Assert
-        capturedInput.ShouldNotBeNull();
-        capturedInput.OilPatternRevealDateTime.ShouldBeNull();
-    }
-
-    [Fact(DisplayName = "Should map the selected existing oil pattern's ID when picked")]
-    public async Task Submit_ShouldMapExistingOilPatternId_WhenPicked()
-    {
-        // Arrange
-        var pattern = OilPatternSummaryResponseFactory.Create(oilPatternId: "01J7ZK8X6ZQJ8V3F8N9T9C9R2E");
-        SetupListOilPatterns([pattern]);
-
-        TournamentInput? capturedInput = null;
-        SetupCreateTournamentResponse(capture: r => capturedInput = r.Tournament);
-
-        var cut = RenderCreateTournament();
-        await FillRequiredFieldsAsync(cut);
-        await cut.InvokeAsync(() => FindButtonByText(cut, "Pick Existing").Click());
-        await cut.InvokeAsync(() => cut.Find("#pattern-search").Input(pattern.Name));
-        await cut.InvokeAsync(() => cut.Find(".neba-autocomplete-option").Click());
-
-        // Act
-        await cut.Find("form").SubmitAsync();
-
-        // Assert
-        capturedInput.ShouldNotBeNull();
-        capturedInput.OilPatternId.ShouldBe("01J7ZK8X6ZQJ8V3F8N9T9C9R2E");
-        capturedInput.PatternLengthCategory.ShouldBeNull();
-        capturedInput.PatternRatioCategory.ShouldBeNull();
     }
 
     // ── Previous tournament ──────────────────────────────────────────────────
@@ -620,21 +534,6 @@ public sealed class CreateTournamentTests : IDisposable
     /// Simulates the JS side of <see cref="NebaDateTimeInput"/> reporting a fully-typed date/time,
     /// the same way <see cref="SetDateInputAsync"/> drives <see cref="NebaDateInput"/>.
     /// </summary>
-    private static Task SetDateTimeInputAsync(IRenderedComponent<CreateTournamentPage> cut, string id, DateTime value)
-    {
-        var dateTimeInput = cut.FindComponents<NebaDateTimeInput>().Single(c => c.Markup.Contains($"id=\"{id}\"", StringComparison.Ordinal));
-
-        var hour12 = value.Hour % 12 == 0 ? 12 : value.Hour % 12;
-
-        return cut.InvokeAsync(() => dateTimeInput.Instance.NotifySegmentsChanged(
-                   value.Month.ToString("D2", CultureInfo.InvariantCulture),
-                   value.Day.ToString("D2", CultureInfo.InvariantCulture),
-                   value.Year.ToString("D4", CultureInfo.InvariantCulture),
-                   hour12.ToString("D2", CultureInfo.InvariantCulture),
-                   value.Minute.ToString("D2", CultureInfo.InvariantCulture),
-                   value.Hour < 12 ? "AM" : "PM"));
-    }
-
     private void SetupListBowlingCenters(IReadOnlyCollection<Neba.Api.Contracts.BowlingCenters.ListBowlingCenters.BowlingCenterSummaryResponse>? centers = null)
     {
         using var response = new StubApiResponse<CollectionResponse<Neba.Api.Contracts.BowlingCenters.ListBowlingCenters.BowlingCenterSummaryResponse>>
@@ -667,20 +566,6 @@ public sealed class CreateTournamentTests : IDisposable
 
         _mockTournamentsApi
             .Setup(x => x.ListTournamentTypesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(response);
-    }
-
-    private void SetupListOilPatterns(IReadOnlyCollection<OilPatternSummaryResponse>? patterns = null)
-    {
-        using var response = new StubApiResponse<CollectionResponse<OilPatternSummaryResponse>>
-        {
-            IsSuccessStatusCode = true,
-            StatusCode = HttpStatusCode.OK,
-            Content = new CollectionResponse<OilPatternSummaryResponse> { Items = patterns ?? [] }
-        };
-
-        _mockOilPatternsApi
-            .Setup(x => x.ListOilPatternsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
     }
 

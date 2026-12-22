@@ -55,6 +55,16 @@ test.describe('Tournament detail page — edit tournament (authenticated)', () =
     await expect(page.locator('#entry-fee')).toHaveValue('75');
   });
 
+  test('reaches the Tournament Portal from the lane pattern section', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=Tournaments.EditTournament,Tournaments.SetLanePattern');
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}/edit`);
+    await page.waitForSelector('#name');
+
+    await page.getByRole('link', { name: /in Tournament Portal/ }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/tournaments/${MOCK_TOURNAMENT_ID}/portal/lane-pattern$`));
+  });
+
   test('shows validation errors when clearing the required name field', async ({ page }) => {
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}/edit`);
     await page.waitForSelector('#name');

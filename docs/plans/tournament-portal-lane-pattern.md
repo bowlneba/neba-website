@@ -73,7 +73,7 @@ until a save, so it sits above a chosen, unsaved pattern.
 - [x] 5. Show an unrevealed pattern only to those who may set it
 - [x] 6. Mark the portal's sample areas as placeholders
 - [x] 7. Add the Tournament Portal's Lane Pattern page
-- [ ] 8. Stop offering the pattern on the create and edit pages
+- [x] 8. Stop offering the pattern on the create and edit pages
 - [ ] 9. Document who sets a lane pattern and where
 
 ## Decisions locked in during scoping
