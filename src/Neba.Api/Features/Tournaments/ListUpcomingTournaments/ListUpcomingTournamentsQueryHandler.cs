@@ -42,7 +42,8 @@ internal sealed class ListUpcomingTournamentsQueryHandler(
                 {
                     SeasonId = seasonId,
                     CallerIsAuthenticated = query.CallerIsAuthenticated,
-                    CallerHasTournamentManagementPermission = query.CallerHasTournamentManagementPermission
+                    CallerHasTournamentManagementPermission = query.CallerHasTournamentManagementPermission,
+                    CallerMaySetLanePattern = query.CallerMaySetLanePattern
                 },
                 cancellationToken);
 

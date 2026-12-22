@@ -31,7 +31,7 @@ public sealed class ListUpcomingTournamentsQueryHandlerTests(AppDbContextFixture
     }
 
     private static ListUpcomingTournamentsQuery Query(bool authenticated = true, bool management = true)
-        => new() { CallerIsAuthenticated = authenticated, CallerHasTournamentManagementPermission = management };
+        => new() { CallerIsAuthenticated = authenticated, CallerHasTournamentManagementPermission = management, CallerMaySetLanePattern = management };
 
     private ListUpcomingTournamentsQueryHandler CreateHandler(
         Mock<IQueryHandler<ListTournamentsInSeasonQuery, IReadOnlyCollection<SeasonTournamentDto>>> seasonHandler)

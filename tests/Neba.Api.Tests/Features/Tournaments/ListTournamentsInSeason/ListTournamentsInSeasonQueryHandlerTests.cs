@@ -67,7 +67,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false },
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false },
             ct);
 
         // Assert
@@ -108,7 +108,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false }, ct);
 
         // Assert
         result.Count.ShouldBe(4);
@@ -133,7 +133,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true },
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true },
             ct);
 
         // Assert
@@ -159,7 +159,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = seasonA.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = seasonA.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -188,7 +188,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -215,7 +215,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem().StatsEligible.ShouldBeFalse();
@@ -243,7 +243,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -278,7 +278,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -317,7 +317,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -351,7 +351,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -383,7 +383,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.Single().Sponsors.First().Name.ShouldBe("Title Sponsor");
@@ -410,7 +410,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -454,7 +454,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false }, ct);
 
         // Assert
         var revealed = result.Single(t => t.Name == "Revealed Tournament");
@@ -466,8 +466,8 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
         gated.OilPatternRevealDateTime.ShouldBeNull();
     }
 
-    [Fact(DisplayName = "HandleAsync returns reduced oil pattern info but the reveal date when caller is authenticated without the management permission")]
-    public async Task HandleAsync_ShouldReturnReducedOilPatternInfoButRevealDate_WhenCallerIsAuthenticatedWithoutManagementPermission()
+    [Fact(DisplayName = "HandleAsync returns reduced oil pattern info but the reveal date when caller is authenticated without the Set Lane Pattern permission")]
+    public async Task HandleAsync_ShouldReturnReducedOilPatternInfoButRevealDate_WhenCallerIsAuthenticatedWithoutLanePatternPermission()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -480,7 +480,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = false }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false }, ct);
 
         // Assert
         var gated = result.Single(t => t.Name == "Gated Tournament");
@@ -488,8 +488,30 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
         gated.OilPatternRevealDateTime.ShouldBe(gatedRevealAt);
     }
 
-    [Fact(DisplayName = "HandleAsync returns full oil pattern info when caller has the management permission, even before the reveal date")]
-    public async Task HandleAsync_ShouldReturnFullOilPatternInfo_WhenCallerHasManagementPermissionBeforeRevealDate()
+    [Fact(DisplayName = "HandleAsync hides an unrevealed pattern from a manager but still shows its categories")]
+    public async Task HandleAsync_ShouldHideUnrevealedPattern_WhenManagerMayNotSetLanePattern()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var now = DateTimeOffset.UtcNow.TruncateToMicroseconds();
+        var season = await SeedSeasonWithTournamentsAsync(now.AddDays(-1), now.AddDays(5), ct);
+
+        var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
+        var handler = new ListTournamentsInSeasonQueryHandler(_dbContext, fileStorageMock.Object, new FakeTimeProvider(now), new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
+
+        // Act
+        var result = await handler.HandleAsync(
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = false }, ct);
+
+        // Assert
+        var gated = result.Single(t => t.Name == "Gated Tournament");
+        gated.OilPatterns.ShouldBeEmpty();
+        gated.PatternLengthCategory.ShouldBe(PatternLengthCategory.FromLength(OilPatternFactory.ValidLength).Name);
+        gated.PatternRatioCategory.ShouldBe(PatternRatioCategory.FromRatio(6.0m).Name);
+    }
+
+    [Fact(DisplayName = "HandleAsync returns full oil pattern info when caller has the Set Lane Pattern permission, even before the reveal date")]
+    public async Task HandleAsync_ShouldReturnFullOilPatternInfo_WhenCallerHasLanePatternPermissionBeforeRevealDate()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -502,7 +524,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         var gated = result.Single(t => t.Name == "Gated Tournament");
@@ -523,7 +545,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false }, ct);
 
         // Assert
         var gated = result.Single(t => t.Name == "Gated Tournament");
@@ -555,7 +577,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -593,7 +615,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true }, ct);
 
         // Assert
         result.ShouldHaveSingleItem();
@@ -614,7 +636,7 @@ public sealed class ListTournamentsInSeasonQueryHandlerTests(AppDbContextFixture
 
         // Act
         var result = await handler.HandleAsync(
-            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false }, ct);
+            new ListTournamentsInSeasonQuery { SeasonId = season.Id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false }, ct);
 
         // Assert
         result.ShouldAllBe(t => t.OilPatterns.Count == 1);

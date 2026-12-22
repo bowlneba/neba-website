@@ -33,6 +33,7 @@ internal sealed class GetTournamentSummary : Summary<GetTournamentEndpoint>
                 EntryCount = 48,
                 PatternLengthCategory = "Medium",
                 PatternRatioCategory = "Medium",
+                HasOilPattern = true,
                 LogoUrl = null,
                 BowlingCenter = new TournamentDetailBowlingCenterResponse
                 {

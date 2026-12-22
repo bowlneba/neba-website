@@ -418,7 +418,7 @@ public sealed class CreateTournamentCommandHandlerTests(AppDbContextFixture fixt
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
         var getTournamentHandler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
         var getResult = await getTournamentHandler.HandleAsync(
-            new GetTournamentQuery { Id = persisted.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true },
+            new GetTournamentQuery { Id = persisted.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true },
             ct);
 
         getResult.IsError.ShouldBeFalse();
@@ -446,7 +446,7 @@ public sealed class CreateTournamentCommandHandlerTests(AppDbContextFixture fixt
         var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
         var getTournamentHandler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
         var getResult = await getTournamentHandler.HandleAsync(
-            new GetTournamentQuery { Id = persisted.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true },
+            new GetTournamentQuery { Id = persisted.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true },
             ct);
 
         getResult.IsError.ShouldBeFalse();

@@ -39,7 +39,8 @@ public static class TournamentDetailDtoFactory
         int? teamSize = null,
         IReadOnlyCollection<DefendingTeamDto>? defendingChampions = null,
         TournamentSeriesDto? series = null,
-        TournamentId? previousTournamentId = null)
+        TournamentId? previousTournamentId = null,
+        bool? hasOilPattern = null)
             => new()
             {
                 Id = id ?? TournamentId.New(),
@@ -62,6 +63,7 @@ public static class TournamentDetailDtoFactory
                 PatternLengthCategory = patternLengthCategory?.Name,
                 PatternRatioCategory = patternRatioCategory?.Name,
                 OilPatterns = oilPatterns ?? [],
+                HasOilPattern = hasOilPattern ?? oilPatterns?.Count > 0,
                 LogoUrl = logoUrl,
                 Winners = winners ?? [],
                 Results = results ?? [],
@@ -104,6 +106,7 @@ public static class TournamentDetailDtoFactory
                 PatternLengthCategory = f.PickRandom(PatternLengthCategory.List.ToArray())?.Name,
                 PatternRatioCategory = f.PickRandom(PatternRatioCategory.List.ToArray())?.Name,
                 OilPatterns = [.. f.PickRandom(oilPatterns, f.Random.Int(0, 2))],
+                HasOilPattern = false,
                 LogoUrl = f.Random.Bool() ? new Uri(f.Internet.Url()) : null,
                 Winners = [.. f.PickRandom(winners, f.Random.Int(0, 3))],
                 Results = TournamentResultDtoFactory.Bogus(f.Random.Int(0, 10), f),
@@ -116,7 +119,7 @@ public static class TournamentDetailDtoFactory
             faker.UseSeed(seed.Value);
         }
 
-        return faker.Generate(count);
+        return [.. faker.Generate(count).Select(detail => detail with { HasOilPattern = detail.OilPatterns.Count > 0 })];
     }
 
     public static IReadOnlyCollection<TournamentDetailDto> Bogus(int count, Faker parentFaker)

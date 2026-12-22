@@ -9,4 +9,6 @@ internal sealed record ListUpcomingTournamentsQuery
     public required bool CallerIsAuthenticated { get; init; }
 
     public required bool CallerHasTournamentManagementPermission { get; init; }
+
+    public required bool CallerMaySetLanePattern { get; init; }
 }

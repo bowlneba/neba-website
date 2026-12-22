@@ -1665,6 +1665,7 @@ function seriesStageSeasonItem(id: string, name: string, startDate: string, seri
     bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
     sponsors: [],
     oilPatterns: [],
+    hasOilPattern: false,
     ...(series ? { series } : {}),
   };
 }
@@ -1691,6 +1692,7 @@ function seriesStageDetail(id: string, name: string, startDate: string, series: 
     bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
     sponsors: [],
     oilPatterns: [],
+    hasOilPattern: false,
     winners: [],
     results: [],
     ...(series ? { series } : {}),
@@ -1719,6 +1721,7 @@ export const MOCK_SEASON_TOURNAMENTS = {
       bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
       sponsors: [],
       oilPatterns: [],
+      hasOilPattern: false,
     },
     // Series Stage tournaments (tag on the schedule) and three plain ones the Series editor can pick.
     seriesStageSeasonItem(MOCK_SERIES_QUALIFYING_STAGE_TOURNAMENT_ID, 'NEBA Series Qualifier', '2026-04-04', SERIES_TOURNAMENT_QUALIFYING),
@@ -1925,6 +1928,7 @@ export const MOCK_TOURNAMENT_DETAIL = {
     },
   ],
   oilPatterns: [{ oilPatternId: '01JX0000000000000000000040', name: 'Scorpion', length: 42, volume: 24.5, leftRatio: 3, rightRatio: 3 }],
+  hasOilPattern: true,
   winners: ['Current Leader'],
   results: [],
 };
@@ -1960,6 +1964,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_PENDING = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [],
   oilPatterns: [],
+  hasOilPattern: false,
   oilPatternRevealDateTime: '2030-01-01T00:00:00+00:00',
   winners: [],
   results: [],
@@ -1987,6 +1992,7 @@ const MOCK_TOURNAMENT_OIL_REVEALED = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [],
   oilPatterns: [{ oilPatternId: '01JX0000000000000000000041', name: 'Scorpion', length: 42, volume: 24.5, leftRatio: 3, rightRatio: 3 }],
+  hasOilPattern: true,
   oilPatternRevealDateTime: '2020-01-01T00:00:00+00:00',
   winners: [],
   results: [],
@@ -2015,6 +2021,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_MGMT = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [],
   oilPatterns: [{ oilPatternId: '01JX0000000000000000000042', name: 'Scorpion', length: 42, volume: 24.5, leftRatio: 3, rightRatio: 3 }],
+  hasOilPattern: true,
   oilPatternRevealDateTime: '2030-01-01T00:00:00+00:00',
   winners: [],
   results: [],
@@ -2046,6 +2053,7 @@ const MOCK_TOURNAMENT_SPONSOR_MGMT = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [] as TournamentSponsorFixture[],
   oilPatterns: [],
+  hasOilPattern: false,
   winners: [],
   results: [],
 };
@@ -2076,6 +2084,7 @@ const MOCK_TOURNAMENT_STATUS_ACTIONS = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [] as TournamentSponsorFixture[],
   oilPatterns: [],
+  hasOilPattern: false,
   winners: [],
   results: [],
 };
@@ -3469,6 +3478,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       bowlingCenter: null,
       sponsors: [],
       oilPatterns: [],
+      hasOilPattern: false,
       winners: [],
       results: [],
       articles: [],

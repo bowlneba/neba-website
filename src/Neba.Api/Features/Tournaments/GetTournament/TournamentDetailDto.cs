@@ -109,6 +109,12 @@ public sealed record TournamentDetailDto
     public IReadOnlyCollection<TournamentDetailOilPatternDto> OilPatterns { get; init; } = [];
 
     /// <summary>
+    /// Whether a pattern is chosen. True when the pattern is revealed, or the caller manages tournaments; otherwise
+    /// false, so the public cannot tell.
+    /// </summary>
+    public required bool HasOilPattern { get; init; }
+
+    /// <summary>
     /// Date/time at which full oil pattern details become public; null if there's no restriction
     /// or the caller isn't authenticated (unauthenticated callers don't see that a reveal date exists).
     /// </summary>

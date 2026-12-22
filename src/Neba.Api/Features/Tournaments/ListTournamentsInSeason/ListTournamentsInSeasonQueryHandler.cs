@@ -147,7 +147,12 @@ internal sealed class ListTournamentsInSeasonQueryHandler(
                 })
                 .ToArray();
 
-            var revealed = OilPatternRevealPolicy.IsRevealed(row.OilPatternRevealDateTime, query.CallerHasTournamentManagementPermission, now);
+            var revealed = OilPatternRevealPolicy.IsRevealed(row.OilPatternRevealDateTime, query.CallerMaySetLanePattern, now);
+
+            var (lengthCategory, ratioCategory) = TournamentPatternCategories.Resolve(
+                row.PatternLengthCategory,
+                row.PatternRatioCategory,
+                [.. row.OilPatterns.Select(pattern => (pattern.Length, pattern.LeftRatio, pattern.RightRatio))]);
 
             var logoSource = TournamentLogoResolver.Resolve(
                 row.TournamentLogoContainer,
@@ -173,8 +178,8 @@ internal sealed class ListTournamentsInSeasonQueryHandler(
                 SponsorMoney = row.SponsorMoney,
                 NebaAddedMoney = row.NebaAddedMoney,
                 Reservations = row.Reservations,
-                PatternLengthCategory = row.PatternLengthCategory,
-                PatternRatioCategory = row.PatternRatioCategory,
+                PatternLengthCategory = lengthCategory,
+                PatternRatioCategory = ratioCategory,
                 OilPatternRevealDateTime = query.CallerIsAuthenticated ? row.OilPatternRevealDateTime : null,
                 OilPatterns = revealed
                     ? row.OilPatterns.ConvertAll(pattern => new SeasonTournamentOilPatternDto
