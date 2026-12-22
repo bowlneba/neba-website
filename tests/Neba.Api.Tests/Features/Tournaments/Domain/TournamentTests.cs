@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ErrorOr;
 
 using Neba.Api.Features.Bowlers.Domain;
@@ -825,7 +827,7 @@ public sealed class TournamentTests
     {
         // Arrange
         var tournament = TournamentFactory.Create();
-        var bowlingDateTime = TournamentFactory.ValidStartDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var bowlingDateTime = TournamentFactory.ValidStartDate.ToDateTime(new TimeOnly(17, 0), DateTimeKind.Utc);
 
         // Act
         var result = tournament.AddSquad(bowlingDateTime, maxEntries: 32, legacyId: 42);
@@ -839,7 +841,7 @@ public sealed class TournamentTests
     {
         // Arrange
         var tournament = TournamentFactory.Create();
-        var bowlingDateTime = TournamentFactory.ValidStartDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var bowlingDateTime = TournamentFactory.ValidStartDate.ToDateTime(new TimeOnly(17, 0), DateTimeKind.Utc);
 
         // Act
         tournament.AddSquad(bowlingDateTime, maxEntries: 32, legacyId: 42);
@@ -855,7 +857,7 @@ public sealed class TournamentTests
     {
         // Arrange
         var tournament = TournamentFactory.Create();
-        var bowlingDateTime = TournamentFactory.ValidStartDate.AddDays(-1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var bowlingDateTime = TournamentFactory.ValidStartDate.AddDays(-1).ToDateTime(new TimeOnly(17, 0), DateTimeKind.Utc);
 
         // Act
         var result = tournament.AddSquad(bowlingDateTime, maxEntries: null, legacyId: null);
@@ -870,7 +872,7 @@ public sealed class TournamentTests
     {
         // Arrange
         var tournament = TournamentFactory.Create();
-        var bowlingDateTime = TournamentFactory.ValidEndDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var bowlingDateTime = TournamentFactory.ValidEndDate.AddDays(1).ToDateTime(new TimeOnly(17, 0), DateTimeKind.Utc);
 
         // Act
         var result = tournament.AddSquad(bowlingDateTime, maxEntries: null, legacyId: null);
@@ -880,33 +882,51 @@ public sealed class TournamentTests
         result.FirstError.Code.ShouldBe("Tournament.Squad.DateOutOfRange");
     }
 
-    [Fact(DisplayName = "AddSquad returns success when the UTC date is within range even though the offset's local date is before the start date")]
-    public void AddSquad_ShouldReturnSuccess_WhenUtcDateIsWithinRange_ButOffsetLocalDateIsBeforeStartDate()
+    // Each tournament is two days long. The summer and winter cases sit either side of UTC midnight;
+    // the 2025 ones starting or ending on March 9 and November 2 cover both daylight saving changes.
+    [Theory(DisplayName = "AddSquad accepts a squad whose Eastern date is one of the tournament's dates")]
+    [InlineData("2025-07-12", "2025-07-12T00:00:00-04:00", TestDisplayName = "First day at midnight, summer")]
+    [InlineData("2025-07-12", "2025-07-13T20:00:00-04:00", TestDisplayName = "Last day at 8 PM, summer")]
+    [InlineData("2025-07-12", "2025-07-13T23:59:00-04:00", TestDisplayName = "Last day before midnight, summer")]
+    [InlineData("2025-01-11", "2025-01-11T00:00:00-05:00", TestDisplayName = "First day at midnight, winter")]
+    [InlineData("2025-01-11", "2025-01-12T19:00:00-05:00", TestDisplayName = "Last day at 7 PM, winter")]
+    [InlineData("2025-01-11", "2025-01-12T20:00:00-05:00", TestDisplayName = "Last day at 8 PM, winter")]
+    [InlineData("2025-03-07", "2025-03-08T20:00:00-05:00", TestDisplayName = "Day before spring forward")]
+    [InlineData("2025-03-08", "2025-03-09T20:00:00-04:00", TestDisplayName = "Day of spring forward")]
+    [InlineData("2025-10-31", "2025-11-01T20:00:00-04:00", TestDisplayName = "Day before fall back")]
+    [InlineData("2025-11-01", "2025-11-02T20:00:00-05:00", TestDisplayName = "Day of fall back")]
+    public void AddSquad_ShouldReturnSuccess_WhenEasternDateIsWithinTournament(string startDate, string bowlingDateTime)
     {
         // Arrange
-        var tournament = TournamentFactory.Create();
-        // Oct 3 22:00 -04:00 == Oct 4 02:00 UTC: local date (Oct 3) is before ValidStartDate (Oct 4),
-        // but the UTC date (Oct 4) is on the start date.
-        var bowlingDateTime = new DateTimeOffset(2025, 10, 3, 22, 0, 0, TimeSpan.FromHours(-4));
+        var start = DateOnly.Parse(startDate, CultureInfo.InvariantCulture);
+        var tournament = TournamentFactory.Create(startDate: start, endDate: start.AddDays(1));
 
         // Act
-        var result = tournament.AddSquad(bowlingDateTime, maxEntries: null, legacyId: null);
+        var result = tournament.AddSquad(
+            DateTimeOffset.Parse(bowlingDateTime, CultureInfo.InvariantCulture).ToUniversalTime(),
+            maxEntries: null,
+            legacyId: null);
 
         // Assert
         result.IsError.ShouldBeFalse();
     }
 
-    [Fact(DisplayName = "AddSquad returns Tournament.Squad.DateOutOfRange when the UTC date is after the end date even though the offset's local date is on the end date")]
-    public void AddSquad_ShouldReturnError_WhenUtcDateIsAfterEndDate_ButOffsetLocalDateIsOnEndDate()
+    [Theory(DisplayName = "AddSquad refuses a squad whose Eastern date is outside the tournament's dates")]
+    [InlineData("2025-07-12", "2025-07-11T20:00:00-04:00", TestDisplayName = "Evening before the first day, summer")]
+    [InlineData("2025-07-12", "2025-07-14T00:00:00-04:00", TestDisplayName = "Day after at midnight, summer")]
+    [InlineData("2025-01-11", "2025-01-10T20:00:00-05:00", TestDisplayName = "Evening before the first day, winter")]
+    [InlineData("2025-01-11", "2025-01-13T00:00:00-05:00", TestDisplayName = "Day after at midnight, winter")]
+    public void AddSquad_ShouldReturnError_WhenEasternDateIsOutsideTournament(string startDate, string bowlingDateTime)
     {
         // Arrange
-        var tournament = TournamentFactory.Create();
-        // Oct 5 21:00 -04:00 == Oct 6 01:00 UTC: local date (Oct 5) is on ValidEndDate (Oct 5),
-        // but the UTC date (Oct 6) is after the end date.
-        var bowlingDateTime = new DateTimeOffset(2025, 10, 5, 21, 0, 0, TimeSpan.FromHours(-4));
+        var start = DateOnly.Parse(startDate, CultureInfo.InvariantCulture);
+        var tournament = TournamentFactory.Create(startDate: start, endDate: start.AddDays(1));
 
         // Act
-        var result = tournament.AddSquad(bowlingDateTime, maxEntries: null, legacyId: null);
+        var result = tournament.AddSquad(
+            DateTimeOffset.Parse(bowlingDateTime, CultureInfo.InvariantCulture).ToUniversalTime(),
+            maxEntries: null,
+            legacyId: null);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -965,7 +985,7 @@ public sealed class TournamentTests
         var tournament = TournamentFactory.Create();
         tournament.AddSquad(SquadFactory.ValidBowlingDateTime, maxEntries: 16, legacyId: null);
         var squad = tournament.Squads.Single();
-        var newBowlingDateTime = TournamentFactory.ValidEndDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var newBowlingDateTime = TournamentFactory.ValidEndDate.ToDateTime(new TimeOnly(17, 0), DateTimeKind.Utc);
 
         // Act
         var result = tournament.UpdateSquad(squad.Id, newBowlingDateTime, maxEntries: 64);
@@ -1017,7 +1037,7 @@ public sealed class TournamentTests
         var tournament = TournamentFactory.Create();
         tournament.AddSquad(SquadFactory.ValidBowlingDateTime, maxEntries: null, legacyId: null);
         var squad = tournament.Squads.Single();
-        var outOfRangeDateTime = TournamentFactory.ValidEndDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var outOfRangeDateTime = TournamentFactory.ValidEndDate.AddDays(1).ToDateTime(new TimeOnly(17, 0), DateTimeKind.Utc);
 
         // Act
         var result = tournament.UpdateSquad(squad.Id, outOfRangeDateTime, maxEntries: null);

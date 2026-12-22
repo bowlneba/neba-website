@@ -292,7 +292,8 @@ public sealed class Tournament
 
     private ErrorOr<Success> ValidateSquadDateInRange(DateTimeOffset bowlingDateTime)
     {
-        var bowlingDate = DateOnly.FromDateTime(bowlingDateTime.UtcDateTime);
+        // A squad's date is the date at the center, in Eastern time: an 8 PM squad is already tomorrow in UTC.
+        var bowlingDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(bowlingDateTime, EasternTimeZone.Instance).DateTime);
 
         return bowlingDate < StartDate || bowlingDate > EndDate
             ? TournamentErrors.SquadDateOutOfRange(bowlingDateTime, StartDate, EndDate)
