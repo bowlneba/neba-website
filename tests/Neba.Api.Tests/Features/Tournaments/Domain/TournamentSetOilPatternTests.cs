@@ -1,0 +1,106 @@
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Tournaments;
+
+namespace Neba.Api.Tests.Features.Tournaments.Domain;
+
+[UnitTest]
+[Component("Tournaments")]
+public sealed class TournamentSetOilPatternTests
+{
+    private static readonly DateTimeOffset RevealAt = new(2026, 10, 27, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact(DisplayName = "SetOilPattern adds the pattern for qualifying and match play, with its reveal time")]
+    public void SetOilPattern_ShouldAddPattern_WhenTournamentHasNone()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+        var oilPatternId = OilPatternId.New();
+
+        // Act
+        var result = tournament.SetOilPattern(oilPatternId, RevealAt);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var pattern = tournament.OilPatterns.ShouldHaveSingleItem();
+        pattern.OilPatternId.ShouldBe(oilPatternId);
+        pattern.TournamentRounds.ShouldBe([TournamentRound.Qualifying, TournamentRound.MatchPlay]);
+        tournament.OilPatternRevealDateTime.ShouldBe(RevealAt);
+    }
+
+    [Fact(DisplayName = "SetOilPattern replaces every other pattern")]
+    public void SetOilPattern_ShouldReplacePatterns_WhenTournamentHasOthers()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+        tournament.AddOilPattern(OilPatternId.New(), TournamentRound.Qualifying);
+        tournament.AddOilPattern(OilPatternId.New(), TournamentRound.MatchPlay);
+        var oilPatternId = OilPatternId.New();
+
+        // Act
+        var result = tournament.SetOilPattern(oilPatternId, null);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        tournament.OilPatterns.ShouldHaveSingleItem().OilPatternId.ShouldBe(oilPatternId);
+    }
+
+    [Fact(DisplayName = "SetOilPattern keeps one entry and moves the reveal time when the pattern is set again")]
+    public void SetOilPattern_ShouldKeepOneEntry_WhenSamePatternIsSetAgain()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+        var oilPatternId = OilPatternId.New();
+        tournament.SetOilPattern(oilPatternId, RevealAt);
+
+        // Act
+        var result = tournament.SetOilPattern(oilPatternId, null);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        tournament.OilPatterns.ShouldHaveSingleItem().OilPatternId.ShouldBe(oilPatternId);
+        tournament.OilPatternRevealDateTime.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SetOilPattern drops the ticks the database cannot store from the reveal time")]
+    public void SetOilPattern_ShouldTruncateRevealTimeToMicroseconds()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+
+        // Act
+        tournament.SetOilPattern(OilPatternId.New(), RevealAt.AddTicks(17));
+
+        // Assert
+        tournament.OilPatternRevealDateTime.ShouldBe(RevealAt.AddTicks(10));
+    }
+
+    [Fact(DisplayName = "RemoveOilPattern clears the pattern and the reveal time")]
+    public void RemoveOilPattern_ShouldClearPatternAndRevealTime()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+        tournament.SetOilPattern(OilPatternId.New(), RevealAt);
+
+        // Act
+        tournament.RemoveOilPattern();
+
+        // Assert
+        tournament.OilPatterns.ShouldBeEmpty();
+        tournament.OilPatternRevealDateTime.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "RemoveOilPattern does nothing when there is no pattern")]
+    public void RemoveOilPattern_ShouldDoNothing_WhenThereIsNoPattern()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+
+        // Act
+        tournament.RemoveOilPattern();
+
+        // Assert
+        tournament.OilPatterns.ShouldBeEmpty();
+        tournament.OilPatternRevealDateTime.ShouldBeNull();
+    }
+}

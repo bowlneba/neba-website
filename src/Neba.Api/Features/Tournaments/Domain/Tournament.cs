@@ -587,6 +587,37 @@ public sealed class Tournament
     }
 
     /// <summary>
+    /// Leaves <paramref name="oilPatternId"/> as the tournament's only oil pattern and sets its reveal time.
+    /// </summary>
+    public ErrorOr<Updated> SetOilPattern(OilPatternId oilPatternId, DateTimeOffset? revealDateTime)
+    {
+        _oilPatterns.RemoveAll(pattern => pattern.OilPatternId != oilPatternId);
+
+        if (_oilPatterns.Count == 0)
+        {
+            var added = AddOilPattern(oilPatternId, TournamentRound.Qualifying, TournamentRound.MatchPlay);
+
+            if (added.IsError)
+            {
+                return added.Errors;
+            }
+        }
+
+        OilPatternRevealDateTime = TruncateToMicroseconds(revealDateTime);
+
+        return Result.Updated;
+    }
+
+    /// <summary>
+    /// Removes the oil pattern and its reveal time. Does nothing when there is neither.
+    /// </summary>
+    public void RemoveOilPattern()
+    {
+        _oilPatterns.Clear();
+        OilPatternRevealDateTime = null;
+    }
+
+    /// <summary>
     /// Marks the tournament complete, allowing results to be recorded. Returns an error if the
     /// tournament has already been finalized (completed, truncated, or cancelled). Carries no
     /// other business-rule gate today — the caller (currently the legacy backdoor sync; later a
