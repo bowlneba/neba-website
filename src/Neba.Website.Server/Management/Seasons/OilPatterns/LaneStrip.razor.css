@@ -1,0 +1,4 @@
+.lane { display: block; flex: 1; min-width: 90px; height: 14px; border-radius: 3px; background: var(--neba-gray-300, #d1d5db); overflow: hidden; }
+.lane i { display: block; height: 100%; background: var(--neba-blue-600, #1d4ed8); }
+@media (max-width: 767px) { .lane { display: none; } }
+@media (forced-colors: active) { .lane { border: 1px solid CanvasText; } .lane i { background: Highlight; } }

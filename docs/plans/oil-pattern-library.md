@@ -102,7 +102,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 9. Add an endpoint to delete an unused oil pattern
 - [x] 10. Share the oil pattern form with the Lane Pattern page
 - [x] 11. Add a two-handle slider and a sortable table header
-- [ ] 12. Add the Oil Patterns list under Seasons
+- [x] 12. Add the Oil Patterns list under Seasons
 - [ ] 13. Add the oil pattern page
 - [ ] 14. Add the page for adding an oil pattern
 - [ ] 15. Document the Oil Pattern Library
@@ -2606,6 +2606,10 @@ internal sealed record OilPatternListQuery
 ```
 
 ##### `Records/OilPatternList.razor`
+As built, the draft below has one change. An address that a later request has replaced must not move the search box
+or a slider back, so `OilPatternListAddresses` tracks the addresses asked for; the page takes an address as its state
+only when it is the last one asked for or one it never asked for (Back). The sliders bind to `_target`, not `_query`.
+
 ```razor
 @page "/management/oil-patterns"
 @using System.Globalization

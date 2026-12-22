@@ -1883,6 +1883,28 @@ const MOCK_OIL_PATTERNS = {
       lengthCategory: 'Medium',
       ratioCategory: 'Medium',
     },
+    {
+      oilPatternId: '01JX0000000000000000000202',
+      name: 'Cheetah',
+      length: 33,
+      volume: 22.5,
+      leftRatio: 2.5,
+      rightRatio: 2.5,
+      kegelId: 'fec2cae3-d052-ec11-8c62-000d3a5afd36',
+      lengthCategory: 'Short',
+      ratioCategory: 'Sport',
+    },
+    {
+      oilPatternId: '01JX0000000000000000000203',
+      name: 'Badger',
+      length: 52,
+      volume: 30,
+      leftRatio: 8,
+      rightRatio: 7,
+      kegelId: null,
+      lengthCategory: 'Long',
+      ratioCategory: 'Recreation',
+    },
   ],
 };
 

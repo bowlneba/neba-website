@@ -7,6 +7,8 @@ internal static class ManagementGroups
 {
     public const string Bowlers = "Bowlers";
 
+    public const string Seasons = "Seasons";
+
     public const string TaxReporting = "Tax Reporting";
 
     public const string System = "System";

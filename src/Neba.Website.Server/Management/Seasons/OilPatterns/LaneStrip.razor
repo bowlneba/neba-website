@@ -1,0 +1,7 @@
+<span class="lane" aria-hidden="true"><i style="width:@Width"></i></span>
+
+@code {
+    [Parameter, EditorRequired] public int Length { get; set; }
+
+    private string Width => (Math.Min(Length, 60) * 100m / 60).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+}
