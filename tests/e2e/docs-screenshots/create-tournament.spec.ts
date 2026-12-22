@@ -33,7 +33,7 @@ test.describe('create-tournament help screenshots', () => {
     await page.getByRole('link', { name: 'Create Tournament' }).click();
     await page.waitForSelector('#name');
 
-    // fullPage so every section (Venue & Entry Fee, Oil Pattern, Logo) is captured, not
+    // fullPage so every section (Venue & Entry Fee, Lane pattern, Logo) is captured, not
     // just the first viewport.
     await page.screenshot({ path: path.join(outDir, 'create-form.png'), fullPage: true });
   });

@@ -74,7 +74,7 @@ until a save, so it sits above a chosen, unsaved pattern.
 - [x] 6. Mark the portal's sample areas as placeholders
 - [x] 7. Add the Tournament Portal's Lane Pattern page
 - [x] 8. Stop offering the pattern on the create and edit pages
-- [ ] 9. Document who sets a lane pattern and where
+- [x] 9. Document who sets a lane pattern and where
 
 ## Decisions locked in during scoping
 

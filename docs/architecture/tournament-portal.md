@@ -32,6 +32,11 @@ may open the portal may see it. An unrevealed lane pattern is the case to rememb
 5. Add its help page and its rows in `docs/policies/README.md`.
 6. Add its tests: opens with the permission, refused without it, refused by the API without it.
 
+## Placeholders
+
+An area that only shows sample data sets `TournamentArea.IsPlaceholder`. The sidebar marks it with an asterisk and says
+"(placeholder)" to a screen reader. No asterisk may reach production: build the area or remove it first (D-88).
+
 ## Pages about one squad
 
 Set `IsPerSquad` on the area. Its pages sit at `/tournaments/{id}/portal/squads/{squadId}/{path}`, and `{path}` on its own

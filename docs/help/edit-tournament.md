@@ -1,6 +1,6 @@
 # Edit a tournament's details
 
-Lets staff update an existing tournament's details — name, type, dates, venue, entry fee, oil pattern, and logo.
+Lets staff update an existing tournament's details — name, type, dates, venue, entry fee, lane pattern categories, and logo.
 
 ## Prerequisites
 
@@ -17,7 +17,11 @@ You need the `Tournaments.EditTournament` permission, enforced via the dynamic `
    - **Basic Info** — **Name**, **Tournament Type**, **Start Date**, and **End Date** (all required — the season is re-derived automatically from the dates, so the dates must fall entirely within one already-configured season), and the **Counts toward season stats and awards** checkbox.
    - **Previous tournament** (in Basic Info, after the dates) — optional; see [`docs/help/create-tournament.md`](create-tournament.md) for how it works. A saved choice outside the three-season list stays selected, shown as "Saved selection", until you change it. Changing the tournament type or start date so the saved choice no longer fits clears it, with a note.
    - **Venue & Entry Fee** — an optional **Bowling Center**, required **Entry Fee** (zero or greater), and **NEBA Added Money** (zero or greater — money NEBA itself adds to the prize fund, shown to bowlers as "Added money" instead of the entry fee whenever it's set), plus an optional **External Registration URL** (must be a full address, e.g. `https://example.com`, if provided).
-   - **Oil Pattern** — optional. Set an optional **Reveal Date/Time** (in your local time zone) to keep the pattern's full details hidden from everyone except tournament management until that moment — leave it blank to make the pattern public immediately. Then choose one of three modes with the segmented control: **No Pattern** (optionally set Length/Ratio category manually), **Pick Existing** (choose a pattern from NEBA's pattern library), or **Create New** (add a new pattern to the library and select it immediately). You can provide either an existing/new oil pattern or manual categories, not both.
+   - **Lane pattern** — what you see depends on whether a pattern has been chosen:
+     - **No pattern yet**: set the **Length Category** and **Ratio Category**, or leave them as "Not specified".
+     - **A pattern is chosen**: the categories come from the pattern and cannot be changed here. The page shows the pattern and whether bowlers can see it. Until its reveal time, only holders of `Tournaments.SetLanePattern` see which pattern it is; others see when its details will show.
+
+     To choose, change or remove the pattern, or to set when bowlers see it, use the button that opens the Tournament Portal's [Lane Pattern page](lane-pattern.md). Only holders of `Tournaments.SetLanePattern` get the button.
    - **Logo** — if a logo is already set, it's shown with a **Remove current logo** button. Drag and drop, or click to browse for, a replacement image (up to 5 MB). If the tournament has no logo of its own (nothing was ever set, or you remove the current one), it displays its title sponsor's logo instead, as long as one is assigned to the tournament and has a logo of its own (see [`docs/help/manage-tournament-sponsors.md`](manage-tournament-sponsors.md)); if neither is set, a default logo based on the tournament type is shown.
 
    ![Edit details page pre-filled with existing tournament data](images/edit-tournament/edit-form.png)
@@ -44,7 +48,6 @@ You need the `Tournaments.EditTournament` permission, enforced via the dynamic `
 | "The previous tournament was not found." | The chosen tournament was deleted. Clear the field or pick another. |
 | "Another tournament already uses this tournament as its previous tournament." | A tournament can be the previous tournament of one other tournament only. The list leaves out tournaments another tournament already follows, but the tournament you are editing keeps its own choice. If someone else chose it a moment ago, pick another or clear the field. |
 | "The specified bowling center was not found." | The selected bowling center no longer exists or its certification number is invalid. Choose a different center or leave it unassigned. |
-| "The specified oil pattern was not found." | The picked oil pattern no longer exists in the library. Re-select a pattern, create a new one, or switch to manual categories/No Pattern. |
 | "Name is required.", "Tournament type is required.", "Start date is required.", "End date is required.", "Entry fee must be zero or greater.", or "NEBA added money must be zero or greater." | A required field was left blank or invalid. Fill it in and try again. |
 | A validation message about the external registration URL | The URL isn't a valid, absolute address (e.g. missing `https://`). Correct it and try again. |
 | A red error status next to the logo upload (e.g. "File exceeds the maximum allowed size of 5 MB." / "Upload failed.") | The logo failed to upload — the rest of the form is unaffected. Remove it and try again with a smaller or different file. |
