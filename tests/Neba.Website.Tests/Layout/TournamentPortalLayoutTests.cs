@@ -176,6 +176,20 @@ public sealed class TournamentPortalLayoutTests : IDisposable
         cut.FindAll("nav a[aria-current]").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "An address outside the portal should get the page without a call for a tournament")]
+    public void Render_ShouldNotLoadTournament_WhenAddressIsOutsidePortal()
+    {
+        // Arrange
+        // Act
+        var cut = Render($"/tournaments/{Id}");
+
+        // Assert
+        cut.Find("header strong").TextContent.ShouldBe("Tournament Portal");
+        cut.Find("main h1").TextContent.ShouldBe("The page");
+        cut.Find(".portal-back").GetAttribute("href").ShouldBe("/tournaments");
+        _api.Verify(api => api.GetTournamentAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact(DisplayName = "A person with no area should get the frame without a call for the tournament")]
     public void Render_ShouldNotLoadTournament_WhenPersonHasNoArea()
     {
