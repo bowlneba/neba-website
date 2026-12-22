@@ -17,7 +17,8 @@ public static class OilPatternFactory
         decimal? volume = null,
         decimal? leftRatio = null,
         decimal? rightRatio = null,
-        Guid? kegelId = null)
+        Guid? kegelId = null,
+        uint? version = null)
         => new()
         {
             Id = id ?? OilPatternId.New(),
@@ -26,7 +27,8 @@ public static class OilPatternFactory
             Volume = volume ?? ValidVolume,
             LeftRatio = leftRatio ?? ValidLeftRatio,
             RightRatio = rightRatio ?? ValidRightRatio,
-            KegelId = kegelId
+            KegelId = kegelId,
+            Version = version ?? 0
         };
 
     public static IReadOnlyCollection<OilPattern> Bogus(int count, int? seed = null)

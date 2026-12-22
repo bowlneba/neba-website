@@ -94,7 +94,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 1. Plan the Oil Pattern Library
 - [x] 2. Add the oil pattern permissions and let Managers set lane patterns
 - [x] 3. Limit oil pattern values and let a pattern be changed
-- [ ] 4. Stop a delete from removing a tournament's pattern
+- [x] 4. Stop a delete from removing a tournament's pattern
 - [ ] 5. Check Kegel IDs against Kegel's library
 - [ ] 6. Check the Kegel ID when a pattern is added
 - [ ] 7. Add an endpoint to read one oil pattern
@@ -3662,6 +3662,7 @@ own tests and factories, and the e2e mock change it needs.
 4. **Stop a delete from removing a tournament's pattern**
    - `Version`, `OilPatternConfiguration.cs`, the migration, the set-pattern handler's catch,
      `OilPatternConfigurationTests`, `TournamentOilPatternConfigurationTests`.
+   - Also the audit classification snapshot, which gains the `xmin` row.
    - The foreign key cascades today.
 5. **Check Kegel IDs against Kegel's library**
    - `src/Neba.Api/Kegel/`, `InfrastructureConfiguration.cs`, appsettings, `KegelPatternLibraryTests`.

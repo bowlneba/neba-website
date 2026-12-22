@@ -1,3 +1,5 @@
+using EntityFramework.Exceptions.Common;
+
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +60,16 @@ internal sealed class SetTournamentOilPatternCommandHandler(
             return result.Errors;
         }
 
-        await appDbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await appDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (ReferenceConstraintException exception)
+        {
+            // The pattern was deleted after the check above.
+            logger.LogOilPatternGoneDuringSet(exception, tournament.Id, command.OilPatternId);
+            return TournamentErrors.OilPatternNotFound(command.OilPatternId);
+        }
 
         await cache.RemoveByTagAsync($"neba:tournaments:{tournament.Id}", token: cancellationToken);
         await cache.RemoveByTagAsync($"neba:tournaments:{tournament.SeasonId}", token: cancellationToken);
@@ -85,4 +96,8 @@ internal static partial class SetTournamentOilPatternLogMessages
 {
     [LoggerMessage(Level = LogLevel.Information, Message = "Oil pattern {OilPatternId} set on tournament {TournamentId}.")]
     public static partial void LogOilPatternSet(this ILogger<SetTournamentOilPatternCommandHandler> logger, TournamentId tournamentId, OilPatternId oilPatternId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Oil pattern {OilPatternId} was deleted while being set on tournament {TournamentId}.")]
+    public static partial void LogOilPatternGoneDuringSet(
+        this ILogger<SetTournamentOilPatternCommandHandler> logger, Exception exception, TournamentId tournamentId, OilPatternId oilPatternId);
 }

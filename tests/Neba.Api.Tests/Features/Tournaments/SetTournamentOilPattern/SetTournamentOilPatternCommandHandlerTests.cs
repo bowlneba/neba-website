@@ -154,6 +154,31 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
         result.FirstError.Type.ShouldBe(ErrorType.NotFound);
     }
 
+    [Fact(DisplayName = "HandleAsync returns a conflict when the pattern is deleted while being set")]
+    public async Task HandleAsync_ShouldReturnConflict_WhenOilPatternIsDeletedMidSave()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct: ct);
+        var newPattern = await SeedPatternAsync("Viper", ct);
+        _dbContext.ChangeTracker.Clear();
+
+        _dbContext.SavingChanges += (_, _) =>
+        {
+            using var other = fixture.CreateDbContext();
+            other.OilPatterns.Where(p => p.Id == newPattern.Id).ExecuteDelete();
+        };
+
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.HandleAsync(Command(tournament.Id, newPattern.Id), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Tournament.OilPatternNotFound");
+        result.FirstError.Type.ShouldBe(ErrorType.Conflict);
+    }
+
     [Fact(DisplayName = "HandleAsync returns a conflict and keeps the old pattern when the new one is not in the library")]
     public async Task HandleAsync_ShouldReturnConflict_WhenOilPatternIsUnknown()
     {

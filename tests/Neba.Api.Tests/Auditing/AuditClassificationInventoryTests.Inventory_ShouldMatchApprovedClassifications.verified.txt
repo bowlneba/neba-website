@@ -335,6 +335,7 @@
   app | Neba.Api.Features.Tournaments.Domain.OilPattern | name | Public,
   app | Neba.Api.Features.Tournaments.Domain.OilPattern | right_ratio | Public,
   app | Neba.Api.Features.Tournaments.Domain.OilPattern | volume | Public,
+  app | Neba.Api.Features.Tournaments.Domain.OilPattern | xmin | Public,
   app | Neba.Api.Features.Tournaments.Domain.SideCut | not audited,
   app | Neba.Api.Features.Tournaments.Domain.SideCutCriteria | not audited,
   app | Neba.Api.Features.Tournaments.Domain.SideCutCriteriaGroup | not audited,

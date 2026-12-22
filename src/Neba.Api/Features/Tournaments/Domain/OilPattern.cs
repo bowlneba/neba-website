@@ -70,6 +70,9 @@ public sealed class OilPattern
     /// </summary>
     public Guid? KegelId { get; internal set; }
 
+    /// <summary>Row version; a save over someone else's change is refused.</summary>
+    public uint Version { get; internal set; }
+
     private readonly List<TournamentOilPattern> _tournaments = [];
 
     /// <summary>
