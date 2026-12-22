@@ -138,7 +138,12 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var patterns = await ApiExecutor.ExecuteAsync("OilPatterns", "ListOilPatterns", OilPatternsApi.ListOilPatternsAsync);
+        // Neither call needs the other, so both run at once.
+        var patternsTask = ApiExecutor.ExecuteAsync("OilPatterns", "ListOilPatterns", OilPatternsApi.ListOilPatternsAsync);
+        var loadTask = LoadAsync();
+        await Task.WhenAll(patternsTask, loadTask);
+
+        var patterns = await patternsTask;
 
         if (patterns.IsError)
         {
@@ -149,7 +154,6 @@ else
             _patterns = patterns.Value.Items;
         }
 
-        await LoadAsync();
         _isLoading = false;
     }
 
