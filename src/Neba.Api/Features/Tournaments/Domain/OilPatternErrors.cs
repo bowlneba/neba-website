@@ -37,6 +37,12 @@ internal static class OilPatternErrors
     public static Error KegelIdNotAPattern
         => Error.Validation("OilPattern.KegelId.NotAPattern", "This Kegel ID does not open a pattern.");
 
+    public static Error NotFound(OilPatternId id)
+        => Error.NotFound(
+            code: "OilPattern.NotFound",
+            description: "The oil pattern was not found.",
+            metadata: new Dictionary<string, object> { { "OilPatternId", id.Value.ToString() } });
+
     public static Error InUse(IReadOnlyCollection<string> tournamentNames)
         => Error.Conflict(
             code: "OilPattern.InUse",

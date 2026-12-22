@@ -97,7 +97,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 4. Stop a delete from removing a tournament's pattern
 - [x] 5. Check Kegel IDs against Kegel's library
 - [x] 6. Check the Kegel ID when a pattern is added
-- [ ] 7. Add an endpoint to read one oil pattern
+- [x] 7. Add an endpoint to read one oil pattern
 - [ ] 8. Add an endpoint to edit an oil pattern
 - [ ] 9. Add an endpoint to delete an unused oil pattern
 - [ ] 10. Share the oil pattern form with the Lane Pattern page
@@ -1753,6 +1753,8 @@ internal sealed class GetOilPatternRecordSummary : Summary<GetOilPatternRecordEn
         Response(404, "No such pattern.");
     }
 }
+```
+
 #### Set pattern
 
 ##### `T/SetTournamentOilPattern/SetTournamentOilPatternCommandHandler.cs`

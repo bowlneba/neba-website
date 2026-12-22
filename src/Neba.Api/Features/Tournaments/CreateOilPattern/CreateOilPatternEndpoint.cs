@@ -89,9 +89,11 @@ internal sealed class CreateOilPatternEndpoint(Messaging.ICommandHandler<CreateO
             })]
         };
 
-        HttpContext.Response.Headers.Location = $"/oil-patterns/{response.OilPatternId}";
-
         // Stryker disable once Statement
-        await Send.ResponseAsync(response, StatusCodes.Status201Created, ct);
+        await Send.CreatedAtAsync(
+            "GetOilPatternRecord",
+            routeValues: new { oilPatternId = response.OilPatternId },
+            responseBody: response,
+            cancellation: ct);
     }
 }

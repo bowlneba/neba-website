@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
+using ErrorOr;
+
 using FastEndpoints;
 
 using Microsoft.AspNetCore.Builder;
@@ -12,12 +14,16 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments.CreateOilPattern;
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.GetOilPatternRecord;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Kegel;
 using Neba.TestFactory.OilPatterns;
 using Neba.TestFactory.Tournaments;
 
@@ -34,6 +40,8 @@ namespace Neba.Api.Tests.Features.Tournaments.CreateOilPattern;
 public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {
+    private static readonly OilPatternId CreatedId = OilPatternId.New();
+
     private WebApplication _app = null!;
     private HttpClient _client = null!;
 
@@ -60,14 +68,18 @@ public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContext
         var createCommandHandlerMock = new Mock<NebaMessaging.ICommandHandler<CreateOilPatternCommand, CreatedOilPattern>>(MockBehavior.Strict);
         createCommandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<CreateOilPatternCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreatedOilPatternFactory.Create());
+            .ReturnsAsync(CreatedOilPatternFactory.Create(
+                id: CreatedId, warnings: [KegelWarningFactory.Create()]));
         builder.Services.AddSingleton(createCommandHandlerMock.Object);
+        builder.Services.AddSingleton(
+            new Mock<NebaMessaging.IQueryHandler<GetOilPatternRecordQuery, ErrorOr<OilPatternRecordDto>>>(MockBehavior.Strict).Object);
 
         builder.Services
             .AddFastEndpoints(options =>
             {
                 options.Assemblies = [typeof(CreateOilPatternEndpoint).Assembly];
-                options.Filter = type => type == typeof(CreateOilPatternEndpoint);
+                // The create answers with the read endpoint's address, so that route must exist.
+                options.Filter = type => type == typeof(CreateOilPatternEndpoint) || type == typeof(GetOilPatternRecordEndpoint);
             })
             .AddVersioning();
 
@@ -173,5 +185,8 @@ public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContext
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().ShouldBe($"/oil-patterns/{CreatedId.Value}");
+        var body = await response.Content.ReadFromJsonAsync<CreatedOilPatternResponse>(ct);
+        body!.Warnings.ShouldHaveSingleItem().KegelName.ShouldBe(KegelWarningFactory.ValidKegelName);
     }
 }
