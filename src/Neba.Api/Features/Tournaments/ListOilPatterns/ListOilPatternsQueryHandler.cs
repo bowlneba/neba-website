@@ -37,7 +37,7 @@ internal sealed class ListOilPatternsQueryHandler(AppDbContext appDbContext)
             RightRatio = row.RightRatio,
             KegelId = row.KegelId,
             LengthCategory = PatternLengthCategory.FromLength(row.Length).Name,
-            RatioCategory = PatternRatioCategory.FromRatio(Math.Max(row.LeftRatio, row.RightRatio)).Name
+            RatioCategory = PatternRatioCategory.FromRatios(row.LeftRatio, row.RightRatio).Name
         })];
     }
 }

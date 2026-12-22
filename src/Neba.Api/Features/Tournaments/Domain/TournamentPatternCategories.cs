@@ -20,6 +20,6 @@ internal static class TournamentPatternCategories
 
         return (
             PatternLengthCategory.FromLength(length).Name,
-            PatternRatioCategory.FromRatio(Math.Max(leftRatio, rightRatio)).Name);
+            PatternRatioCategory.FromRatios(leftRatio, rightRatio).Name);
     }
 }

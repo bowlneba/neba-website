@@ -59,6 +59,12 @@ public sealed class PatternRatioCategory
     public decimal? MaximumRatio { get; }
 
     /// <summary>
+    /// Gets the category of a pattern from its two sides, which is that of the higher ratio.
+    /// </summary>
+    public static PatternRatioCategory FromRatios(decimal leftRatio, decimal rightRatio)
+        => FromRatio(Math.Max(leftRatio, rightRatio));
+
+    /// <summary>
     /// Gets the <see cref="PatternRatioCategory"/> that best matches the specified ratio.
     /// </summary>
     /// <param name="ratio">The oil-to-dry ratio.</param>
