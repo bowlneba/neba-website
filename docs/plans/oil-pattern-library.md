@@ -101,7 +101,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 8. Add an endpoint to edit an oil pattern
 - [x] 9. Add an endpoint to delete an unused oil pattern
 - [x] 10. Share the oil pattern form with the Lane Pattern page
-- [ ] 11. Add a two-handle slider and a sortable table header
+- [x] 11. Add a two-handle slider and a sortable table header
 - [ ] 12. Add the Oil Patterns list under Seasons
 - [ ] 13. Add the oil pattern page
 - [ ] 14. Add the page for adding an oil pattern
@@ -2425,6 +2425,7 @@ export function initialize(root, dotNet, low, high) {
 .track input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; appearance: none; pointer-events: none; }
 .track input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid var(--neba-blue-600, #1d4ed8); cursor: grab; }
 .track input::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--neba-blue-600, #1d4ed8); cursor: grab; }
+.track input:focus-visible { outline: none; }
 .track input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--neba-blue-500, #3b82f6); outline-offset: 2px; }
 .track input:focus-visible::-moz-range-thumb { outline: 3px solid var(--neba-blue-500, #3b82f6); outline-offset: 2px; }
 .ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--neba-text-muted); }

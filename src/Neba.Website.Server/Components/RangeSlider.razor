@@ -1,0 +1,100 @@
+@using System.Globalization
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
+
+<fieldset class="range" @ref="_root" data-unit="@Unit">
+    <legend>@Label</legend>
+    <output aria-live="off"></output>
+    <div class="track">
+        <span class="fill"></span>
+        <input type="range" class="low" min="@Number(Min)" max="@Number(Max)" step="@Number(Step)" aria-label="@("Minimum " + Label.ToLowerInvariant())" />
+        <input type="range" class="high" min="@Number(Min)" max="@Number(Max)" step="@Number(Step)" aria-label="@("Maximum " + Label.ToLowerInvariant())" />
+    </div>
+    <div class="ends"><span>@(Number(Min) + Unit)</span><span>@(Number(Max) + Unit + MaxSuffix)</span></div>
+</fieldset>
+
+@code {
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _slider;
+    private DotNetObjectReference<RangeSlider>? _self;
+    private (decimal? Low, decimal? High) _given;
+    private (decimal? Low, decimal? High) _onScreen;
+    private bool _mustPush;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public decimal Min { get; set; }
+    [Parameter, EditorRequired] public decimal Max { get; set; }
+    [Parameter] public decimal Step { get; set; } = 1;
+    /// <summary>Text after each number, with any leading space.</summary>
+    [Parameter] public string Unit { get; set; } = string.Empty;
+    [Parameter] public string? MaxSuffix { get; set; }
+    /// <summary>Null is no lower limit.</summary>
+    [Parameter] public decimal? Low { get; set; }
+    /// <summary>Null is no upper limit.</summary>
+    [Parameter] public decimal? High { get; set; }
+    [Parameter, EditorRequired] public EventCallback<(decimal? Low, decimal? High)> OnChanged { get; set; }
+
+    // Pushes only when the page gives a value the handles do not show (Back, Clear filters), never because
+    // a render arrives before the address has caught up with a drag.
+    protected override void OnParametersSet()
+    {
+        if (_given == (Low, High))
+        {
+            return;
+        }
+
+        _given = (Low, High);
+        _mustPush = _given != _onScreen;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _onScreen = _given;
+            _mustPush = false;
+            _module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/RangeSlider.razor.js");
+            _self = DotNetObjectReference.Create(this);
+            _slider = await _module.InvokeAsync<IJSObjectReference>("initialize", _root, _self, Low, High);
+        }
+        else if (_mustPush && _slider is not null)
+        {
+            _mustPush = false;
+            _onScreen = _given;
+            await _slider.InvokeVoidAsync("set", Low, High);
+        }
+    }
+
+    [JSInvokable]
+    public Task NotifyRangeChanged(decimal? low, decimal? high)
+    {
+        _onScreen = (low, high);
+        return OnChanged.InvokeAsync(_onScreen);
+    }
+
+    private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_slider is not null)
+            {
+                await _slider.InvokeVoidAsync("dispose");
+                await _slider.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, so there is nothing to clean up.
+        }
+
+        _self?.Dispose();
+    }
+}
