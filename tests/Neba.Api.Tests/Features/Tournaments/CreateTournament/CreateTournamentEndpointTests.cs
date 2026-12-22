@@ -55,13 +55,12 @@ public sealed class CreateTournamentEndpointTests
         capturedCommand.BowlingCenterId.ShouldBeNull();
         capturedCommand.ExternalRegistrationUrl.ShouldBeNull();
         capturedCommand.Logo.ShouldBeNull();
-        capturedCommand.OilPatternId.ShouldBeNull();
         capturedCommand.PatternLengthCategory.ShouldBeNull();
         capturedCommand.PatternRatioCategory.ShouldBeNull();
     }
 
-    [Fact(DisplayName = "HandleAsync should map a supplied bowling center, logo, and oil pattern onto the command")]
-    public async Task HandleAsync_ShouldMapBowlingCenterLogoAndOilPattern_WhenSupplied()
+    [Fact(DisplayName = "HandleAsync should map a supplied bowling center, and logo onto the command")]
+    public async Task HandleAsync_ShouldMapBowlingCenterAndLogo_WhenSupplied()
     {
         // Arrange
         var logo = new TournamentLogoInput
@@ -71,11 +70,9 @@ public sealed class CreateTournamentEndpointTests
             ContentType = "image/png",
             SizeInBytes = 2048
         };
-        var oilPatternId = OilPatternId.New();
         var input = TournamentInputFactory.Create(
             bowlingCenterCertificationNumber: "12345",
-            logo: logo,
-            oilPatternId: oilPatternId.Value.ToString());
+            logo: logo);
         var request = new CreateTournamentRequest { Tournament = input };
         var ct = TestContext.Current.CancellationToken;
 
@@ -103,12 +100,10 @@ public sealed class CreateTournamentEndpointTests
         capturedCommand.Logo.Path.ShouldBe(logo.Path);
         capturedCommand.Logo.ContentType.ShouldBe(logo.ContentType);
         capturedCommand.Logo.SizeInBytes.ShouldBe(logo.SizeInBytes);
-
-        capturedCommand.OilPatternId.ShouldBe(oilPatternId);
     }
 
-    [Fact(DisplayName = "HandleAsync should map manually supplied pattern categories onto the command when no oil pattern is specified")]
-    public async Task HandleAsync_ShouldMapManualPatternCategories_WhenNoOilPatternSpecified()
+    [Fact(DisplayName = "HandleAsync should map supplied pattern categories onto the command")]
+    public async Task HandleAsync_ShouldMapPatternCategories_WhenSupplied()
     {
         // Arrange
         var input = TournamentInputFactory.Create(
@@ -133,7 +128,6 @@ public sealed class CreateTournamentEndpointTests
 
         // Assert
         capturedCommand.ShouldNotBeNull();
-        capturedCommand.OilPatternId.ShouldBeNull();
         capturedCommand.PatternLengthCategory.ShouldBe(PatternLengthCategory.LongPattern);
         capturedCommand.PatternRatioCategory.ShouldBe(PatternRatioCategory.Sport);
     }

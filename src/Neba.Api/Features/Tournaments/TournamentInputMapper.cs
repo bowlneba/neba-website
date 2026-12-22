@@ -33,11 +33,6 @@ internal static class TournamentInputMapper
             ? null
             : new TournamentId(previousTournamentId);
 
-    public static OilPatternId? ToOilPatternId(string? oilPatternId) =>
-        string.IsNullOrWhiteSpace(oilPatternId)
-            ? null
-            : new OilPatternId(oilPatternId);
-
     public static PatternLengthCategory? ToPatternLengthCategory(string? patternLengthCategory) =>
         string.IsNullOrWhiteSpace(patternLengthCategory)
             ? null

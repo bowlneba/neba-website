@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { fillDateInput, fillDateTimeInput } from './fixtures/date-input-helpers';
+import { fillDateInput } from './fixtures/date-input-helpers';
 import { useMockLock } from './mock-lock';
 
 useMockLock('create-tournament');
@@ -172,78 +172,16 @@ test.describe('Tournaments page — create tournament (authenticated)', () => {
     await expect(picker).toHaveValue('');
   });
 
-  test('picks an existing oil pattern and shows its summary card', async ({ page }) => {
+  test('offers the lane pattern categories only', async ({ page }) => {
     await page.goto('/tournaments/new');
     await page.waitForSelector('#name');
 
-    await page.getByRole('button', { name: 'Pick Existing' }).click();
-    await page.locator('#pattern-search').fill('Typhoon');
-    await page.locator('.neba-autocomplete-option', { hasText: 'Typhoon' }).click();
+    await page.locator('#length-category').selectOption('Medium');
+    await page.locator('#ratio-category').selectOption('Sport');
 
-    await expect(page.getByText('Typhoon', { exact: true })).toBeVisible();
-    await expect(page.locator('.neba-badge', { hasText: 'Medium' }).first()).toBeVisible();
-  });
-
-  test('creates a new oil pattern inline via the picker', async ({ page }) => {
-    await page.goto('/tournaments/new');
-    await page.waitForSelector('#name');
-
-    await page.getByRole('button', { name: 'Create New' }).click();
-
-    await page.locator('#new-pattern-name').fill('Playwright Pattern');
-    await page.locator('#new-pattern-length').fill('44');
-    await page.locator('#new-pattern-volume').fill('25');
-    await page.locator('#new-pattern-left').fill('6');
-    await page.locator('#new-pattern-right').fill('4');
-
-    await page.locator('button.neba-btn-primary.neba-btn-sm', { hasText: 'Add Pattern' }).click();
-
-    // A successful "Add Pattern" switches the picker back to "Pick Existing" mode with the new
-    // pattern selected, proving the create-then-select round trip happened.
-    await expect(page.locator('#pattern-search')).toBeVisible();
-    await expect(page.getByText('Playwright Pattern', { exact: true })).toBeVisible();
-  });
-
-  test('shows a validation error and does not create a pattern when a required field is left blank', async ({ page }) => {
-    await page.goto('/tournaments/new');
-    await page.waitForSelector('#name');
-
-    await page.getByRole('button', { name: 'Create New' }).click();
-
-    await page.locator('#new-pattern-name').fill('Incomplete Pattern');
-    // Length, Volume, Left Ratio, and Right Ratio are left blank.
-
-    await page.locator('button.neba-btn-primary.neba-btn-sm', { hasText: 'Add Pattern' }).click();
-
-    await expect(page.locator('p.text-red-600')).toHaveText('Length is required.');
-    await expect(page.locator('#new-pattern-name')).toBeVisible();
-    await expect(page.getByText('Incomplete Pattern', { exact: true })).not.toBeVisible();
-  });
-
-  test('defaults the new pattern name to the search text when no existing pattern matches', async ({ page }) => {
-    await page.goto('/tournaments/new');
-    await page.waitForSelector('#name');
-
-    await page.getByRole('button', { name: 'Pick Existing' }).click();
-    await page.locator('#pattern-search').fill('Nonexistent Pattern');
-    await expect(page.locator('.neba-autocomplete-empty')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Create New' }).click();
-
-    await expect(page.locator('#new-pattern-name')).toHaveValue('Nonexistent Pattern');
-  });
-
-  test('sets the oil pattern reveal date/time', async ({ page }) => {
-    await page.goto('/tournaments/new');
-    await page.waitForSelector('#name');
-
-    await fillDateTimeInput(page, 'oil-pattern-reveal', '2026-12-01T14:30');
-
-    const container = page.locator('#oil-pattern-reveal').locator('xpath=..');
-    await expect(container.locator('[data-segment="month"]')).toHaveValue('12');
-    await expect(container.locator('[data-segment="day"]')).toHaveValue('01');
-    await expect(container.locator('[data-segment="hour"]')).toHaveValue('02');
-    await expect(container.locator('[data-segment="meridiem"]')).toHaveValue('PM');
+    await expect(page.getByText('The pattern itself is chosen later, in the Tournament Portal.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pick Existing' })).toHaveCount(0);
+    await expect(page.locator('#oil-pattern-reveal')).toHaveCount(0);
   });
 
   test('warns before discarding unsaved changes on Cancel', async ({ page }) => {

@@ -11,7 +11,7 @@ internal sealed class CreateTournamentSummary : Summary<CreateTournamentEndpoint
     public CreateTournamentSummary()
     {
         Summary = "Creates a tournament.";
-        Description = "Creates a tournament. The season is derived automatically from the tournament's dates. Lane-condition categories are either derived from an existing oil pattern or entered manually, but not both. Requires the Tournaments.CreateTournament permission.";
+        Description = "Creates a tournament. The season is derived automatically from the tournament's dates. Lane pattern categories are optional; the oil pattern itself is set later. Requires the Tournaments.CreateTournament permission.";
 
 #pragma warning disable S1075 // URIs should not be hardcoded
         Response(201, "Tournament created.",
@@ -25,6 +25,7 @@ internal sealed class CreateTournamentSummary : Summary<CreateTournamentEndpoint
         Response(400, "Name, tournament type, dates, entry fee, or pattern category failed structural validation.");
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tournaments.CreateTournament permission.");
-        Response(422, "No season is configured for the submitted dates, or the specified bowling center/oil pattern was not found.");
+        Response(409, "The specified bowling center was not found, or another domain conflict occurred.");
+        Response(422, "No season is configured for the submitted dates.");
     }
 }

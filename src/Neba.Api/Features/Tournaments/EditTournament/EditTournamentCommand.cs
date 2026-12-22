@@ -37,11 +37,10 @@ internal sealed record EditTournamentCommand
 
     public TournamentId? PreviousTournamentId { get; init; }
 
-    public OilPatternId? OilPatternId { get; init; }
-
     public PatternLengthCategory? PatternLengthCategory { get; init; }
 
     public PatternRatioCategory? PatternRatioCategory { get; init; }
 
-    public DateTimeOffset? OilPatternRevealDateTime { get; init; }
+    /// <summary>Keeps the saved pattern categories and ignores the two above.</summary>
+    public bool KeepPatternCategories { get; init; }
 }

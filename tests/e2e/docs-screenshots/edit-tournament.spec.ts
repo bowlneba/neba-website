@@ -21,7 +21,7 @@ test.describe('edit-tournament help screenshots', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
   test.beforeEach(async ({ page }) => {
-    await page.request.post('/__test/login?permissions=Tournaments.EditTournament');
+    await page.request.post('/__test/login?permissions=Tournaments.EditTournament,Tournaments.SetLanePattern');
   });
 
   test('detail edit button + pre-filled edit form', async ({ page }) => {
@@ -35,7 +35,7 @@ test.describe('edit-tournament help screenshots', () => {
     await page.getByRole('link', { name: 'Edit details' }).click();
     await page.waitForSelector('#name');
 
-    // fullPage so every section (Venue & Entry Fee, Oil Pattern, Logo) is captured, not
+    // fullPage so every section (Venue & Entry Fee, Lane pattern, Logo) is captured, not
     // just the first viewport.
     await page.screenshot({ path: path.join(outDir, 'edit-form.png'), fullPage: true });
   });

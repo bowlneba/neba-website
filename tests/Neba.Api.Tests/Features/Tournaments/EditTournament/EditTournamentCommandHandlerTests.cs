@@ -3,7 +3,6 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.BackgroundJobs;
@@ -13,7 +12,6 @@ using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Storage.Domain;
 using Neba.Api.Features.Tournaments;
-using Neba.Api.Features.Tournaments.AnnounceOilPatternToDiscord;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.EditTournament;
 using Neba.Api.Features.Tournaments.EvictOilPatternRevealCache;
@@ -72,7 +70,6 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
             scheduler,
             timeProvider ?? new FakeTimeProvider(Now),
             permissionDenialReader ?? DenialReader(denied: false),
-            Options.Create(new OilPatternAnnouncementSettings()),
             NullLogger<EditTournamentCommandHandler>.Instance);
     }
 
@@ -120,11 +117,10 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         CertificationNumber? bowlingCenterId = null,
         Uri? externalRegistrationUrl = null,
         StoredFile? logo = null,
-        OilPatternId? oilPatternId = null,
         PatternLengthCategory? patternLengthCategory = null,
         PatternRatioCategory? patternRatioCategory = null,
-        DateTimeOffset? oilPatternRevealDateTime = null,
-        TournamentId? previousTournamentId = null)
+        TournamentId? previousTournamentId = null,
+        bool keepPatternCategories = false)
         => new()
         {
             TournamentId = tournamentId,
@@ -139,11 +135,10 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
             ExternalRegistrationUrl = externalRegistrationUrl,
             Logo = logo,
             CallerUserId = Ulid.NewUlid(),
-            OilPatternId = oilPatternId,
             PatternLengthCategory = patternLengthCategory,
             PatternRatioCategory = patternRatioCategory,
-            OilPatternRevealDateTime = oilPatternRevealDateTime,
-            PreviousTournamentId = previousTournamentId
+            PreviousTournamentId = previousTournamentId,
+            KeepPatternCategories = keepPatternCategories
         };
 
     [Fact(DisplayName = "HandleAsync returns a conflict error when the previous tournament is not found")]
@@ -435,25 +430,6 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         result.IsError.ShouldBeTrue();
         result.FirstError.Type.ShouldBe(ErrorType.Conflict);
         result.FirstError.Code.ShouldBe("Tournament.BowlingCenterNotFound");
-    }
-
-    [Fact(DisplayName = "HandleAsync returns a conflict error when the oil pattern is not found")]
-    public async Task HandleAsync_ShouldReturnConflictError_WhenOilPatternNotFound()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var tournament = await SeedTournamentAsync(season, ct);
-        var handler = CreateHandler();
-        var command = ValidCommand(tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternId: OilPatternId.New());
-
-        // Act
-        var result = await handler.HandleAsync(command, ct);
-
-        // Assert
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Conflict);
-        result.FirstError.Code.ShouldBe("Tournament.OilPatternNotFound");
     }
 
     [Fact(DisplayName = "HandleAsync returns a validation error when the update fails")]
@@ -1021,105 +997,116 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         stillPending.ShouldBeFalse();
     }
 
-    [Fact(DisplayName = "HandleAsync attaches the oil pattern to the tournament when provided")]
-    public async Task HandleAsync_ShouldAttachOilPatternToTournament_WhenProvided()
+    [Fact(DisplayName = "HandleAsync leaves the oil pattern, reveal time and saved categories alone when the tournament has a pattern")]
+    public async Task HandleAsync_ShouldKeepPatternRevealTimeAndCategories_WhenPatternIsSet()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var tournament = await SeedTournamentAsync(season, ct);
         var oilPattern = OilPatternFactory.Create();
         await _dbContext.OilPatterns.AddAsync(oilPattern, ct);
+        var tournament = TournamentFactory.Create(
+            startDate: season.StartDate,
+            endDate: season.StartDate,
+            patternRatioCategory: PatternRatioCategory.Sport,
+            patternLengthCategory: PatternLengthCategory.ShortPattern,
+            seasonId: season.Id);
+        var revealAt = Now.AddDays(-3);
+        tournament.SetOilPattern(oilPattern.Id, revealAt);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
         await _dbContext.SaveChangesAsync(ct);
-
         var handler = CreateHandler();
-        var command = ValidCommand(tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternId: oilPattern.Id);
+        var command = ValidCommand(
+            tournament.Id, startDate: season.StartDate, endDate: season.StartDate, patternLengthCategory: PatternLengthCategory.LongPattern);
 
         // Act
         var result = await handler.HandleAsync(command, ct);
 
         // Assert
         result.IsError.ShouldBeFalse();
-        var persisted = await _dbContext.Tournaments.AsNoTracking()
-            .SingleAsync(t => t.Id == tournament.Id, ct);
-        persisted.PatternLengthCategory.ShouldBe(oilPattern.LengthCategory);
-        persisted.PatternRatioCategory.ShouldBe(oilPattern.RatioCategory);
-
-        var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var getTournamentHandler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
-        var getResult = await getTournamentHandler.HandleAsync(
-            new GetTournamentQuery { Id = tournament.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true },
-            ct);
-
-        getResult.IsError.ShouldBeFalse();
-        var attachedPattern = getResult.Value.OilPatterns.ShouldHaveSingleItem();
-        attachedPattern.TournamentRounds.ShouldBe(["Qualifying", "Match Play"]);
+        var saved = await _dbContext.Tournaments.AsNoTracking().Include(t => t.OilPatterns).SingleAsync(t => t.Id == tournament.Id, ct);
+        saved.OilPatterns.ShouldHaveSingleItem().OilPatternId.ShouldBe(oilPattern.Id);
+        saved.OilPatternRevealDateTime.ShouldBe(revealAt);
+        saved.PatternLengthCategory.ShouldBe(PatternLengthCategory.ShortPattern);
+        saved.PatternRatioCategory.ShouldBe(PatternRatioCategory.Sport);
     }
 
-    [Fact(DisplayName = "HandleAsync does not duplicate the oil pattern association when re-edited with the same oil pattern already attached")]
-    public async Task HandleAsync_ShouldNotDuplicateOilPatternAssociation_WhenOilPatternAlreadyAttached()
+    [Fact(DisplayName = "HandleAsync keeps the saved categories when the caller did not edit them, though the pattern is gone")]
+    public async Task HandleAsync_ShouldKeepSavedCategories_WhenCallerDidNotEditThem()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var tournament = await SeedTournamentAsync(season, ct);
-        var oilPattern = OilPatternFactory.Create();
-        await _dbContext.OilPatterns.AddAsync(oilPattern, ct);
-        await _dbContext.SaveChangesAsync(ct);
-
-        var firstHandler = CreateHandler();
-        var firstCommand = ValidCommand(tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternId: oilPattern.Id);
-        var firstResult = await firstHandler.HandleAsync(firstCommand, ct);
-        firstResult.IsError.ShouldBeFalse();
-
-        // Act
-        // Re-edit the tournament (e.g. only changing an unrelated field) while resubmitting the same, already-attached oil pattern.
-        // Uses a fresh DbContext, matching production's per-request lifecycle — reusing _dbContext would let the
-        // change tracker's identity map mask the value-converter bug this test guards against (see
-        // TournamentRoundValueConverterTests.ConvertFromProvider_ShouldReturnListInstance_ForEfFieldMaterialization).
-        await using var secondDbContext = fixture.CreateDbContext();
-        var secondHandler = CreateHandler(dbContext: secondDbContext);
-        var secondCommand = ValidCommand(
-            tournament.Id,
-            name: "Updated Tournament Name",
+        var tournament = TournamentFactory.Create(
             startDate: season.StartDate,
             endDate: season.StartDate,
-            oilPatternId: oilPattern.Id);
-        var secondResult = await secondHandler.HandleAsync(secondCommand, ct);
+            patternRatioCategory: PatternRatioCategory.Sport,
+            patternLengthCategory: PatternLengthCategory.ShortPattern,
+            seasonId: season.Id);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        var handler = CreateHandler();
+        var command = ValidCommand(
+            tournament.Id, startDate: season.StartDate, endDate: season.StartDate,
+            patternLengthCategory: PatternLengthCategory.LongPattern, keepPatternCategories: true);
+
+        // Act
+        var result = await handler.HandleAsync(command, ct);
 
         // Assert
-        secondResult.IsError.ShouldBeFalse();
-        var fileStorageMock = new Mock<IFileStorageService>(MockBehavior.Strict);
-        var getTournamentHandler = new GetTournamentQueryHandler(_dbContext, fileStorageMock.Object, TimeProvider.System, new DefendingTeamsReader(_dbContext), new TournamentSeriesReader(_dbContext, fileStorageMock.Object));
-        var getResult = await getTournamentHandler.HandleAsync(
-            new GetTournamentQuery { Id = tournament.Id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true },
-            ct);
-
-        getResult.IsError.ShouldBeFalse();
-        var attachedPattern = getResult.Value.OilPatterns.ShouldHaveSingleItem();
-        attachedPattern.TournamentRounds.ShouldBe(["Qualifying", "Match Play"]);
+        result.IsError.ShouldBeFalse();
+        var saved = await _dbContext.Tournaments.AsNoTracking().SingleAsync(t => t.Id == tournament.Id, ct);
+        saved.PatternLengthCategory.ShouldBe(PatternLengthCategory.ShortPattern);
+        saved.PatternRatioCategory.ShouldBe(PatternRatioCategory.Sport);
     }
 
-    [Fact(DisplayName = "HandleAsync schedules an oil pattern reveal cache eviction job when a future reveal date is provided")]
-    public async Task HandleAsync_ShouldScheduleEvictionJob_WhenOilPatternRevealDateTimeIsInFuture()
+    [Fact(DisplayName = "HandleAsync schedules the reveal cache eviction when a hidden pattern's tournament moves season")]
+    public async Task HandleAsync_ShouldScheduleEvictionJob_WhenSeasonChangesBeforeReveal()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var tournament = await SeedTournamentAsync(season, ct);
-        var timeProvider = new FakeTimeProvider(Now);
+        var originalSeason = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 6, 30), ct);
+        var newSeason = await SeedSeasonAsync(new DateOnly(2025, 7, 1), new DateOnly(2025, 12, 31), ct);
         var revealAt = Now.AddDays(3);
+        var tournament = TournamentFactory.Create(
+            startDate: originalSeason.StartDate, endDate: originalSeason.StartDate, seasonId: originalSeason.Id,
+            oilPatternRevealDateTime: revealAt);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        var timeProvider = new FakeTimeProvider(Now);
         var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
         schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt))
+            .Setup(scheduler => scheduler.Schedule(
+                It.Is<EvictOilPatternRevealCacheJob>(job => job.SeasonId == newSeason.Id), revealAt))
             .Returns("job-id");
-        schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<AnnounceOilPatternToDiscordJob>(), It.IsAny<DateTimeOffset>()))
-            .Returns("announce-job-id");
 
         var handler = CreateHandler(schedulerMock.Object, timeProvider);
         var command = ValidCommand(
-            tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternRevealDateTime: revealAt);
+            tournament.Id, startDate: newSeason.StartDate, endDate: newSeason.StartDate);
+
+        // Act
+        var result = await handler.HandleAsync(command, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        schedulerMock.Verify(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt), Times.Once);
+    }
+
+    [Fact(DisplayName = "HandleAsync does not schedule another eviction job when the season is unchanged")]
+    public async Task HandleAsync_ShouldNotScheduleEvictionJob_WhenSeasonIsUnchanged()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
+        var tournament = TournamentFactory.Create(
+            startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id,
+            oilPatternRevealDateTime: Now.AddDays(3));
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
+        var handler = CreateHandler(schedulerMock.Object, new FakeTimeProvider(Now));
+        var command = ValidCommand(
+            tournament.Id, startDate: season.StartDate, endDate: season.StartDate);
 
         // Act
         var result = await handler.HandleAsync(command, ct);
@@ -1128,7 +1115,7 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         result.IsError.ShouldBeFalse();
     }
 
-    [Fact(DisplayName = "HandleAsync does not schedule an eviction job when no reveal date is provided")]
+    [Fact(DisplayName = "HandleAsync does not schedule an eviction job when the tournament has no reveal date")]
     public async Task HandleAsync_ShouldNotScheduleEvictionJob_WhenOilPatternRevealDateTimeIsNull()
     {
         // Arrange
@@ -1138,153 +1125,13 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
         var handler = CreateHandler(schedulerMock.Object);
         var command = ValidCommand(
-            tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternRevealDateTime: null);
+            tournament.Id, startDate: season.StartDate, endDate: season.StartDate);
 
         // Act
         var result = await handler.HandleAsync(command, ct);
 
         // Assert
         result.IsError.ShouldBeFalse();
-    }
-
-    [Fact(DisplayName = "HandleAsync schedules the Discord announcement at the reveal date plus the configured delay when a future reveal date is provided")]
-    public async Task HandleAsync_ShouldScheduleAnnouncementJob_WhenOilPatternRevealDateTimeIsInFuture()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var tournament = await SeedTournamentAsync(season, ct);
-        var revealAt = Now.AddDays(3);
-        AnnounceOilPatternToDiscordJob? scheduled = null;
-        var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
-        schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt))
-            .Returns("job-id");
-        schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<AnnounceOilPatternToDiscordJob>(), revealAt + TimeSpan.FromMinutes(2)))
-            .Callback<AnnounceOilPatternToDiscordJob, DateTimeOffset>((job, _) => scheduled = job)
-            .Returns("announce-job-id");
-        var handler = CreateHandler(schedulerMock.Object);
-        var command = ValidCommand(
-            tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternRevealDateTime: revealAt);
-
-        // Act
-        var result = await handler.HandleAsync(command, ct);
-
-        // Assert
-        result.IsError.ShouldBeFalse();
-        scheduled.ShouldNotBeNull();
-        scheduled.TournamentId.ShouldBe(tournament.Id);
-        scheduled.ExpectedRevealDateTime.ShouldBe(revealAt);
-    }
-
-    [Fact(DisplayName = "HandleAsync does not schedule the Discord announcement when the reveal was already announced")]
-    public async Task HandleAsync_ShouldNotScheduleAnnouncementJob_WhenAlreadyAnnounced()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var tournament = await SeedTournamentAsync(season, ct);
-        tournament.MarkOilPatternAnnounced(Now.AddDays(-1));
-        await _dbContext.SaveChangesAsync(ct);
-        var revealAt = Now.AddDays(3);
-        var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
-        schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt))
-            .Returns("job-id");
-        var handler = CreateHandler(schedulerMock.Object);
-        var command = ValidCommand(
-            tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternRevealDateTime: revealAt);
-
-        // Act
-        var result = await handler.HandleAsync(command, ct);
-
-        // Assert
-        result.IsError.ShouldBeFalse();
-    }
-
-    [Fact(DisplayName = "HandleAsync does not schedule the Discord announcement when the reveal date is in the past")]
-    public async Task HandleAsync_ShouldNotScheduleAnnouncementJob_WhenOilPatternRevealDateTimeIsInPast()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var tournament = await SeedTournamentAsync(season, ct);
-        var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
-        var handler = CreateHandler(schedulerMock.Object);
-        var command = ValidCommand(
-            tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternRevealDateTime: Now.AddDays(-1));
-
-        // Act
-        var result = await handler.HandleAsync(command, ct);
-
-        // Assert
-        result.IsError.ShouldBeFalse();
-    }
-
-    [Fact(DisplayName = "HandleAsync does not schedule another Discord announcement when the reveal date is unchanged")]
-    public async Task HandleAsync_ShouldNotScheduleAnnouncementJob_WhenRevealDateIsUnchanged()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var revealAt = Now.AddDays(3);
-        var tournament = TournamentFactory.Create(
-            startDate: season.StartDate,
-            endDate: season.StartDate,
-            seasonId: season.Id,
-            oilPatternRevealDateTime: revealAt);
-        await _dbContext.Tournaments.AddAsync(tournament, ct);
-        await _dbContext.SaveChangesAsync(ct);
-        var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
-        schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), revealAt))
-            .Returns("job-id");
-        var handler = CreateHandler(schedulerMock.Object);
-        var command = ValidCommand(
-            tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternRevealDateTime: revealAt);
-
-        // Act
-        var result = await handler.HandleAsync(command, ct);
-
-        // Assert
-        result.IsError.ShouldBeFalse();
-    }
-
-    [Fact(DisplayName = "HandleAsync schedules the Discord announcement again when the reveal date moves")]
-    public async Task HandleAsync_ShouldScheduleAnnouncementJob_WhenRevealDateMoves()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
-        var tournament = TournamentFactory.Create(
-            startDate: season.StartDate,
-            endDate: season.StartDate,
-            seasonId: season.Id,
-            oilPatternRevealDateTime: Now.AddDays(3));
-        await _dbContext.Tournaments.AddAsync(tournament, ct);
-        await _dbContext.SaveChangesAsync(ct);
-        var newRevealAt = Now.AddDays(5);
-        AnnounceOilPatternToDiscordJob? scheduled = null;
-        var schedulerMock = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
-        schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<EvictOilPatternRevealCacheJob>(), newRevealAt))
-            .Returns("job-id");
-        schedulerMock
-            .Setup(scheduler => scheduler.Schedule(It.IsAny<AnnounceOilPatternToDiscordJob>(), newRevealAt + TimeSpan.FromMinutes(2)))
-            .Callback<AnnounceOilPatternToDiscordJob, DateTimeOffset>((job, _) => scheduled = job)
-            .Returns("announce-job-id");
-        var handler = CreateHandler(schedulerMock.Object);
-        var command = ValidCommand(
-            tournament.Id, startDate: season.StartDate, endDate: season.StartDate, oilPatternRevealDateTime: newRevealAt);
-
-        // Act
-        var result = await handler.HandleAsync(command, ct);
-
-        // Assert
-        result.IsError.ShouldBeFalse();
-        scheduled.ShouldNotBeNull();
-        scheduled.ExpectedRevealDateTime.ShouldBe(newRevealAt);
     }
 
     [Fact(DisplayName = "HandleAsync evicts the eligible-bowlers cache tag when the edit moves the tournament to another season")]

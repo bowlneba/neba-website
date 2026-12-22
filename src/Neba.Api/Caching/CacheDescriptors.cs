@@ -396,14 +396,19 @@ public static class CacheDescriptors
         /// </summary>
         public const string EligibleBowlersTag = "neba:tournaments:eligible-bowlers";
 
-        private static string ResolveScope(bool callerIsAuthenticated, bool callerHasTournamentManagementPermission)
+        private static string ResolveScope(bool callerIsAuthenticated, bool callerHasTournamentManagementPermission, bool callerMaySetLanePattern)
         {
+            var scope = callerIsAuthenticated ? AuthenticatedScope : PublicScope;
+
             if (callerHasTournamentManagementPermission)
             {
-                return ManagementScope;
+                // Renamed when the reveal moved to Set Lane Pattern: entries kept under the plain management name
+                // hold patterns these callers may no longer see.
+                scope = $"{ManagementScope}-v2";
             }
 
-            return callerIsAuthenticated ? AuthenticatedScope : PublicScope;
+            // Without this, a person who may not see an unrevealed pattern could be served the copy cached for one who may.
+            return callerMaySetLanePattern ? $"{scope}+lane-pattern" : scope;
         }
 
         /// <summary>
@@ -417,17 +422,19 @@ public static class CacheDescriptors
         /// date/time even before it passes, so this is cached separately from an anonymous response.
         /// </param>
         /// <param name="callerHasTournamentManagementPermission">
-        /// Whether the caller holds the tournament management permission — such a caller sees full oil
-        /// pattern details even before the reveal date passes, so this is cached separately from both
+        /// Whether the caller holds the tournament management permission, which is cached separately from both
         /// the anonymous and authenticated-but-non-management responses.
+        /// </param>
+        /// <param name="callerMaySetLanePattern">
+        /// Whether the caller sees an oil pattern before its reveal.
         /// </param>
         /// <returns>
         /// A cache descriptor for the tournaments in the season.
         /// </returns>
-        public static CacheDescriptor ListForSeason(SeasonId seasonId, bool callerIsAuthenticated, bool callerHasTournamentManagementPermission)
+        public static CacheDescriptor ListForSeason(SeasonId seasonId, bool callerIsAuthenticated, bool callerHasTournamentManagementPermission, bool callerMaySetLanePattern)
             => new()
             {
-                Key = $"{Tag}:{seasonId}:list:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission)}",
+                Key = $"{Tag}:{seasonId}:list:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission, callerMaySetLanePattern)}",
                 // The bowling centers tag, because it embeds each host center's city and state.
                 Tags = ["neba", Tag, $"{Tag}:{seasonId}", BowlingCenters.Tag]
             };
@@ -443,17 +450,19 @@ public static class CacheDescriptors
         /// date/time even before it passes, so this is cached separately from an anonymous response.
         /// </param>
         /// <param name="callerHasTournamentManagementPermission">
-        /// Whether the caller holds the tournament management permission — such a caller sees full oil
-        /// pattern details even before the reveal date passes, so this is cached separately from both
+        /// Whether the caller holds the tournament management permission, which is cached separately from both
         /// the anonymous and authenticated-but-non-management responses.
+        /// </param>
+        /// <param name="callerMaySetLanePattern">
+        /// Whether the caller sees an oil pattern before its reveal.
         /// </param>
         /// <returns>
         /// A cache descriptor for the tournament details.
         /// </returns>
-        public static CacheDescriptor TournamentDetail(TournamentId id, bool callerIsAuthenticated, bool callerHasTournamentManagementPermission)
+        public static CacheDescriptor TournamentDetail(TournamentId id, bool callerIsAuthenticated, bool callerHasTournamentManagementPermission, bool callerMaySetLanePattern)
             => new()
             {
-                Key = $"{Tag}:{id}:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission)}",
+                Key = $"{Tag}:{id}:scope:{ResolveScope(callerIsAuthenticated, callerHasTournamentManagementPermission, callerMaySetLanePattern)}",
                 // The bowling centers tag, because it embeds the host center's city and state.
                 Tags = ["neba", Tag, $"{Tag}:{id}", BowlingCenters.Tag]
             };

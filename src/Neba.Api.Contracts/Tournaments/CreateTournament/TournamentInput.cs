@@ -62,27 +62,14 @@ public sealed record TournamentInput
     public string? PreviousTournamentId { get; init; }
 
     /// <summary>
-    /// An existing oil pattern's ID. When set, <see cref="PatternLengthCategory"/>
-    /// and <see cref="PatternRatioCategory"/> must be null — they're derived from the pattern instead.
-    /// </summary>
-    public string? OilPatternId { get; init; }
-
-    /// <summary>
-    /// Manual pattern length category name (see <c>PatternLengthCategory</c>). Only valid when
-    /// <see cref="OilPatternId"/> is null.
+    /// Pattern length category name (see <c>PatternLengthCategory</c>). Ignored on edit while the tournament has an
+    /// oil pattern.
     /// </summary>
     public string? PatternLengthCategory { get; init; }
 
     /// <summary>
-    /// Manual pattern ratio category name (see <c>PatternRatioCategory</c>). Only valid when
-    /// <see cref="OilPatternId"/> is null.
+    /// Pattern ratio category name (see <c>PatternRatioCategory</c>). Ignored on edit while the tournament has an
+    /// oil pattern.
     /// </summary>
     public string? PatternRatioCategory { get; init; }
-
-    /// <summary>
-    /// Date/time at which full oil pattern details become visible to callers without the tournament
-    /// management permission; null if there's no reveal restriction. Callers holding the tournament
-    /// management permission always see full details.
-    /// </summary>
-    public DateTimeOffset? OilPatternRevealDateTime { get; init; }
 }

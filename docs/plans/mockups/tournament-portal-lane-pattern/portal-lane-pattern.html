@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal: Lane Pattern - BowlNEBA mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="../tournament-portal-frame/portal.css">
+<link rel="stylesheet" href="lane.css">
+<style>
+  .panel { display: grid; gap: 22px; max-width: 620px; }
+  .field { display: grid; gap: 5px; font-weight: 600; }
+  .field input { font-weight: 400; }
+  .neba-segmented-control { display: inline-flex; justify-self: start; }
+</style>
+</head>
+<body data-look="b" class="look-b">
+<div class="portal">
+  <header class="bar"><div class="band"><strong>Winter Singles</strong><br><span>January 16 to 17, 2027, at Riverside Lanes</span></div><a class="back" href="edit-details.html">Back to tournament</a></header>
+  <div class="side"><nav class="side-in" aria-label="Tournament Portal">
+    <a href="#"><span class="icon">home</span>Overview</a>
+    <h2>Setup</h2><a href="#" aria-current="page"><span class="icon">water_drop</span>Lane Pattern</a>
+  </nav></div>
+  <main class="main">
+    <div class="head"><h1>Lane Pattern</h1><a href="#">Help</a></div>
+    <div class="panel">
+      <div class="pattern empty" data-show="unset adding">
+        <h3>No pattern chosen yet</h3>
+        <p class="reveal">Bowlers see Medium and Sport only.</p>
+      </div>
+      <p class="reveal" data-show="set" style="margin:0"><strong>Hidden from bowlers</strong> until January 15, 2027, 6:00 PM.</p>
+
+      <div class="neba-segmented-control" data-show="unset adding set">
+        <button type="button" class="neba-segment-button neba-segment-selected" data-show="unset set">Pick existing</button>
+        <button type="button" class="neba-segment-button" data-show="unset set" onclick="document.querySelector('[data-state=adding]').click()">Add new</button>
+        <button type="button" class="neba-segment-button" data-show="adding" onclick="document.querySelector('[data-state=unset]').click()">Pick existing</button>
+        <button type="button" class="neba-segment-button neba-segment-selected" data-show="adding">Add new</button>
+      </div>
+
+      <label class="field" data-show="unset">Pattern<input class="neba-input" placeholder="Type a pattern name..."></label>
+      <label class="field" data-show="set">Pattern<input class="neba-input" value="Typhoon, 40 ft"></label>
+
+      <div class="pattern" data-show="set">
+        <h3>Typhoon</h3>
+        <dl>
+          <div><dt>Length</dt><dd>40 ft, Medium</dd></div>
+          <div><dt>Volume</dt><dd>24.0 mL</dd></div>
+          <div><dt>Ratio, left and right</dt><dd>3.2 and 3.2, Sport</dd></div>
+          <div><dt>Kegel library</dt><dd><a href="#">View pattern</a></dd></div>
+        </dl>
+      </div>
+
+      <div data-show="adding" class="pattern">
+        <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+          <label class="field">Name (required)<input class="neba-input"></label>
+          <label class="field">Kegel ID<input class="neba-input"></label>
+          <label class="field">Length in feet (required)<input class="neba-input" type="number"></label>
+          <label class="field">Volume in mL (required)<input class="neba-input" type="number"></label>
+          <label class="field">Left ratio (required)<input class="neba-input" type="number"></label>
+          <label class="field">Right ratio (required)<input class="neba-input" type="number"></label>
+        </div>
+        <div class="acts"><button type="button" class="neba-btn neba-btn-secondary">Add to library</button></div>
+        <p class="hint">This adds the pattern to NEBA's library right away. It is not set on this tournament until you save.</p>
+      </div>
+
+      <div data-show="unset set">
+        <label class="field">Show to bowlers from<input class="neba-input" type="datetime-local" value=""></label>
+        <p class="hint">Leave blank to show the pattern as soon as you save it.</p>
+      </div>
+
+      <div class="acts" data-show="unset set">
+        <button type="button" class="neba-btn neba-btn-primary">Save pattern</button>
+        <button type="button" class="neba-btn neba-btn-secondary" data-show="set">Remove pattern</button>
+      </div>
+    </div>
+  </main>
+  <footer class="foot">v1.6.0</footer>
+</div>
+<div class="states">State:
+  <button data-state="unset">Not set</button><button data-state="adding">Adding a new one</button><button data-state="set">Set</button>
+</div>
+<script src="states.js"></script>
+<script>if (location.hash === '#set' || !location.hash) document.querySelector('input[type=datetime-local]').value = location.hash === '#set' ? '2027-01-15T18:00' : '';</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Neba.Api.Contracts.Security
+@using Neba.Api.Contracts.Tournaments
+@using Neba.Api.Contracts.Tournaments.GetTournament
+@using Neba.Website.Server.Services
+@using Neba.Website.Server.Time
+@using Neba.Website.Server.Tournaments.Portal.Samples
+
+@inject IAuthorizationService AuthorizationService
+@inject ApiExecutor ApiExecutor
+@inject ITournamentsApi TournamentsApi
+@inject IClientTimeZoneService ClientTimeZoneService
+
+@if (_isLoadingPattern)
+{
+    <NebaSkeletonLoader Type="SkeletonType.Text" Rows="3" />
+}
+else if (_showSample || _pattern is not null)
+{
+    <div class="halves">
+        @if (_showSample || _pattern is { IsSet: false })
+        {
+            <section class="overview-missing">
+                <h2>Still missing</h2>
+                <ul>
+                    @if (_pattern is { IsSet: false })
+                    {
+                        <li>
+                            <span class="material-symbols-outlined todo" aria-hidden="true">error</span>
+                            <div><strong>Lane pattern</strong><small>None chosen yet</small></div>
+                            <a class="neba-btn neba-btn-secondary" href="@TournamentAreas.LanePattern.Href(TournamentId)">Choose pattern</a>
+                        </li>
+                    }
+                    @if (_showSample)
+                    {
+                        <li>
+                            <span class="material-symbols-outlined todo" aria-hidden="true">error</span>
+                            <div><strong>Cut ratio for finals</strong><small>Not set</small></div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (_showSample || _pattern is { IsSet: true })
+        {
+            <section class="overview-done">
+                <h2>Set up</h2>
+                <ul>
+                    @if (_pattern is { IsSet: true })
+                    {
+                        <li>
+                            <span class="material-symbols-outlined done" aria-hidden="true">check_circle</span>
+                            <div>
+                                <strong>Lane pattern</strong>
+                                <small>@_pattern.Detail</small>
+                                @if (_pattern.HiddenNote is not null)
+                                {
+                                    <small>@_pattern.HiddenNote</small>
+                                }
+                            </div>
+                        </li>
+                    }
+                    @if (_showSample)
+                    {
+                        <li>
+                            <span class="material-symbols-outlined done" aria-hidden="true">check_circle</span>
+                            <div><strong>Three squads scheduled</strong><small>Two on Saturday, one on Sunday</small></div>
+                        </li>
+                        <li>
+                            <span class="material-symbols-outlined done" aria-hidden="true">check_circle</span>
+                            <div><strong>Entry fee</strong><small>$90</small></div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string TournamentId { get; set; } = string.Empty;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool _showSample;
+    private bool _isLoadingPattern;
+    private LanePatternRow? _pattern;
+    private string? _loadedId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationState is null || string.Equals(_loadedId, TournamentId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var user = (await AuthenticationState).User;
+        _showSample = (await AuthorizationService.AuthorizeAsync(user, SampleAreas.Policy)).Succeeded;
+
+        // The viewer's time zone is known only once the page is interactive. The pattern is asked for here, apart from
+        // the portal's own copy of the tournament, so that only a person who may set it ever holds it.
+        if (!RendererInfo.IsInteractive || !user.HasAnyPermission([Permissions.SetLanePattern]))
+        {
+            return;
+        }
+
+        _loadedId = TournamentId;
+        _isLoadingPattern = true;
+        _pattern = await LoadPatternAsync();
+        _isLoadingPattern = false;
+    }
+
+    // Null when the tournament cannot be read, which leaves the row out rather than say no pattern is chosen.
+    private async Task<LanePatternRow?> LoadPatternAsync()
+    {
+        var result = await ApiExecutor.ExecuteAsync(
+            "Tournaments", "GetTournamentDetail", ct => TournamentsApi.GetTournamentAsync(TournamentId, ct));
+
+        if (result.IsError)
+        {
+            return null;
+        }
+
+        var tournament = result.Value;
+
+        if (tournament.OilPatterns.Count == 0)
+        {
+            return new LanePatternRow(IsSet: false);
+        }
+
+        var names = string.Join(" and ", tournament.OilPatterns.Select(pattern => pattern.Name));
+
+        if (tournament.OilPatternRevealDateTime is not { } reveal || reveal <= DateTimeOffset.UtcNow)
+        {
+            return new LanePatternRow(IsSet: true, Detail: names + ". Bowlers can see it.");
+        }
+
+        var local = (await ClientTimeZoneService.ToLocalAsync(reveal)).DateTime;
+
+        return new LanePatternRow(
+            IsSet: true,
+            Detail: names,
+            HiddenNote: "Hidden from bowlers until " + local.ToRevealText() + ".");
+    }
+
+    private sealed record LanePatternRow(bool IsSet, string? Detail = null, string? HiddenNote = null);
+}

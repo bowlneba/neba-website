@@ -44,7 +44,8 @@ internal sealed class ListTournamentsInSeasonEndpoint(
         {
             SeasonId = new SeasonId(req.SeasonId),
             CallerIsAuthenticated = User.Identity?.IsAuthenticated == true,
-            CallerHasTournamentManagementPermission = User.HasAnyPermission(PermissionCatalog.TournamentManagementPermissions)
+            CallerHasTournamentManagementPermission = User.HasAnyPermission(PermissionCatalog.TournamentManagementPermissions),
+            CallerMaySetLanePattern = User.HasAnyPermission([PermissionCatalog.SetLanePattern])
         };
         var result = await _queryHandler.HandleAsync(query, ct);
 

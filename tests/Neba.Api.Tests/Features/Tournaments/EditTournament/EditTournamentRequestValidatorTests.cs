@@ -242,33 +242,4 @@ public sealed class EditTournamentRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e => e.ErrorCode == "EditTournamentRequest.PatternRatioCategoryInvalid");
     }
-
-    [Fact(DisplayName = "Validate should fail with OilPatternAndManualCategoriesConflict when both an oil pattern and manual categories are supplied")]
-    public void Validate_ShouldFailWithOilPatternAndManualCategoriesConflict_WhenBothSupplied()
-    {
-        // Arrange
-        var request = ValidRequest(TournamentInputFactory.Create(
-            oilPatternId: "01J7ZK8X6ZQJ8V3F8N9T9C9R2E",
-            patternLengthCategory: "Long"));
-
-        // Act
-        var result = _validator.Validate(request);
-
-        // Assert
-        result.IsValid.ShouldBeFalse();
-        result.Errors.ShouldContain(e => e.ErrorCode == "EditTournamentRequest.OilPatternAndManualCategoriesConflict");
-    }
-
-    [Fact(DisplayName = "Validate should succeed when only an oil pattern is supplied")]
-    public void Validate_ShouldSucceed_WhenOnlyOilPatternIsSupplied()
-    {
-        // Arrange
-        var request = ValidRequest(TournamentInputFactory.Create(oilPatternId: "01J7ZK8X6ZQJ8V3F8N9T9C9R2E"));
-
-        // Act
-        var result = _validator.Validate(request);
-
-        // Assert
-        result.IsValid.ShouldBeTrue();
-    }
 }

@@ -22,10 +22,8 @@ public static class TournamentInputFactory
         string? bowlingCenterCertificationNumber = null,
         Uri? externalRegistrationUrl = null,
         TournamentLogoInput? logo = null,
-        string? oilPatternId = null,
         string? patternLengthCategory = null,
         string? patternRatioCategory = null,
-        DateTimeOffset? oilPatternRevealDateTime = null,
         string? previousTournamentId = null)
         => new()
         {
@@ -39,10 +37,8 @@ public static class TournamentInputFactory
             BowlingCenterCertificationNumber = bowlingCenterCertificationNumber,
             ExternalRegistrationUrl = externalRegistrationUrl,
             Logo = logo,
-            OilPatternId = oilPatternId,
             PatternLengthCategory = patternLengthCategory,
             PatternRatioCategory = patternRatioCategory,
-            OilPatternRevealDateTime = oilPatternRevealDateTime,
             PreviousTournamentId = previousTournamentId
         };
 }

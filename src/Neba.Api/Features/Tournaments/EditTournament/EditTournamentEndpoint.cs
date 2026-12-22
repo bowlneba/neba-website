@@ -68,11 +68,10 @@ internal sealed class EditTournamentEndpoint(
             ExternalRegistrationUrl = input.ExternalRegistrationUrl,
             Logo = TournamentInputMapper.ToLogo(input.Logo),
             CallerUserId = callerUserId,
-            OilPatternId = TournamentInputMapper.ToOilPatternId(input.OilPatternId),
             PatternLengthCategory = TournamentInputMapper.ToPatternLengthCategory(input.PatternLengthCategory),
             PatternRatioCategory = TournamentInputMapper.ToPatternRatioCategory(input.PatternRatioCategory),
             PreviousTournamentId = TournamentInputMapper.ToPreviousTournamentId(input.PreviousTournamentId),
-            OilPatternRevealDateTime = input.OilPatternRevealDateTime
+            KeepPatternCategories = req.KeepPatternCategories
         };
 
         var result = await _commandHandler.HandleAsync(command, ct);

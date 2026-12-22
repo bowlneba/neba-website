@@ -1,5 +1,8 @@
+using System.Security.Claims;
+
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments.ListTournamentsInSeason;
 using Neba.Api.Features.Tournaments.ListUpcomingTournaments;
 using Neba.Api.Messaging;
@@ -90,5 +93,31 @@ public sealed class ListUpcomingTournamentsEndpointTests
         captured.ShouldNotBeNull();
         captured.CallerIsAuthenticated.ShouldBeFalse();
         captured.CallerHasTournamentManagementPermission.ShouldBeFalse();
+    }
+
+    [Theory(DisplayName = "HandleAsync should let only Set Lane Pattern see an unrevealed pattern")]
+    [InlineData("Tournaments.SetLanePattern", false, true, TestDisplayName = "Set Lane Pattern")]
+    [InlineData("Tournaments.EditTournament", true, false, TestDisplayName = "Management permission only")]
+    public async Task HandleAsync_ShouldPassCallerPermissions_WhenSignedIn(string permission, bool isManagement, bool maySetLanePattern)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        ListUpcomingTournamentsQuery? captured = null;
+        var queryHandlerMock = new Mock<IQueryHandler<ListUpcomingTournamentsQuery, IReadOnlyCollection<SeasonTournamentDto>>>(MockBehavior.Strict);
+        queryHandlerMock
+            .Setup(h => h.HandleAsync(It.IsAny<ListUpcomingTournamentsQuery>(), ct))
+            .Callback<ListUpcomingTournamentsQuery, CancellationToken>((q, _) => captured = q)
+            .ReturnsAsync([]);
+        var endpoint = Factory.Create<ListUpcomingTournamentsEndpoint>(
+            context => context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(Permissions.ClaimType, permission)], "test")),
+            queryHandlerMock.Object);
+
+        // Act
+        await endpoint.HandleAsync(ct);
+
+        // Assert
+        captured.ShouldNotBeNull();
+        captured.CallerHasTournamentManagementPermission.ShouldBe(isManagement);
+        captured.CallerMaySetLanePattern.ShouldBe(maySetLanePattern);
     }
 }

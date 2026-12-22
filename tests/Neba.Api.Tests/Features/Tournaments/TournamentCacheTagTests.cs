@@ -15,8 +15,8 @@ public sealed class TournamentCacheTagTests
     public void TournamentReads_ShouldCarryTheSeriesEvictionTag()
     {
         // Arrange & Act
-        var list = CacheDescriptors.Tournaments.ListForSeason(SeasonId.New(), callerIsAuthenticated: false, callerHasTournamentManagementPermission: false);
-        var detail = CacheDescriptors.Tournaments.TournamentDetail(TournamentId.New(), callerIsAuthenticated: true, callerHasTournamentManagementPermission: true);
+        var list = CacheDescriptors.Tournaments.ListForSeason(SeasonId.New(), callerIsAuthenticated: false, callerHasTournamentManagementPermission: false, callerMaySetLanePattern: false);
+        var detail = CacheDescriptors.Tournaments.TournamentDetail(TournamentId.New(), callerIsAuthenticated: true, callerHasTournamentManagementPermission: true, callerMaySetLanePattern: true);
 
         // Assert
         CacheDescriptors.Tournaments.Tag.ShouldBe("neba:tournaments");
@@ -29,8 +29,8 @@ public sealed class TournamentCacheTagTests
     public void TournamentReads_ShouldCarryTheBowlingCentersTag()
     {
         // Arrange & Act
-        var list = CacheDescriptors.Tournaments.ListForSeason(SeasonId.New(), callerIsAuthenticated: false, callerHasTournamentManagementPermission: false);
-        var detail = CacheDescriptors.Tournaments.TournamentDetail(TournamentId.New(), callerIsAuthenticated: true, callerHasTournamentManagementPermission: true);
+        var list = CacheDescriptors.Tournaments.ListForSeason(SeasonId.New(), callerIsAuthenticated: false, callerHasTournamentManagementPermission: false, callerMaySetLanePattern: false);
+        var detail = CacheDescriptors.Tournaments.TournamentDetail(TournamentId.New(), callerIsAuthenticated: true, callerHasTournamentManagementPermission: true, callerMaySetLanePattern: true);
 
         // Assert
         list.Tags.ShouldContain("neba:bowling-centers");

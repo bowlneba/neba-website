@@ -1,0 +1,41 @@
+.pattern {
+    border: 1px solid var(--neba-blue-200);
+    border-left: 6px solid var(--neba-blue-700);
+    border-radius: 8px;
+    background: #fff;
+    padding: 1rem 1.125rem;
+}
+
+.pattern.empty {
+    border-style: dashed;
+    border-left: 6px solid #b98c2d;
+    background: #fdf9ee;
+}
+
+.pattern h3 {
+    margin: 0;
+    font: 800 1.25rem/1.25 var(--neba-font-display);
+    color: var(--neba-blue-brand);
+}
+
+.pattern dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem 2rem;
+    margin: 0.75rem 0 0;
+}
+
+.pattern dt {
+    font-size: 0.84375rem;
+    color: var(--neba-gray-600);
+}
+
+.pattern dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.pattern ::deep p {
+    margin: 0.75rem 0 0;
+    font-size: 0.90625rem;
+}

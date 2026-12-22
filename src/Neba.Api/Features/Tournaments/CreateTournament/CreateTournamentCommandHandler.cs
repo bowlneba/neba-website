@@ -3,13 +3,9 @@ using EntityFramework.Exceptions.Common;
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
-using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
-using Neba.Api.Features.Tournaments.AnnounceOilPatternToDiscord;
 using Neba.Api.Features.Tournaments.Domain;
-using Neba.Api.Features.Tournaments.EvictOilPatternRevealCache;
 using Neba.Api.Messaging;
 
 using ZiggyCreatures.Caching.Fusion;
@@ -19,30 +15,20 @@ namespace Neba.Api.Features.Tournaments.CreateTournament;
 internal sealed class CreateTournamentCommandHandler(
     AppDbContext appDbContext,
     IFusionCache cache,
-    IBackgroundJobScheduler jobScheduler,
-    TimeProvider timeProvider,
-    IOptions<OilPatternAnnouncementSettings> announcementSettings,
     ILogger<CreateTournamentCommandHandler> logger)
     : ICommandHandler<CreateTournamentCommand, TournamentId>
 {
     public async Task<ErrorOr<TournamentId>> HandleAsync(CreateTournamentCommand command, CancellationToken cancellationToken)
     {
-        var resolveResult = await TournamentSeasonAndPatternResolver.ResolveAsync(
-            appDbContext,
-            command.StartDate,
-            command.EndDate,
-            command.BowlingCenterId,
-            command.OilPatternId,
-            command.PatternLengthCategory,
-            command.PatternRatioCategory,
-            cancellationToken);
+        var seasonResult = await TournamentSeasonResolver.ResolveAsync(
+            appDbContext, command.StartDate, command.EndDate, command.BowlingCenterId, cancellationToken);
 
-        if (resolveResult.IsError)
+        if (seasonResult.IsError)
         {
-            return resolveResult.Errors;
+            return seasonResult.Errors;
         }
 
-        var (season, patternLengthCategory, patternRatioCategory) = resolveResult.Value;
+        var season = seasonResult.Value;
 
         var previousTournament = await PreviousTournamentResolver.ResolveAsync(
             appDbContext, command.PreviousTournamentId, null, cancellationToken);
@@ -71,9 +57,8 @@ internal sealed class CreateTournamentCommandHandler(
             bowlingCenterId: command.BowlingCenterId,
             externalRegistrationUrl: command.ExternalRegistrationUrl,
             logo: command.Logo,
-            patternLengthCategory: patternLengthCategory,
-            patternRatioCategory: patternRatioCategory,
-            oilPatternRevealDateTime: command.OilPatternRevealDateTime,
+            patternLengthCategory: command.PatternLengthCategory,
+            patternRatioCategory: command.PatternRatioCategory,
             nebaAddedMoney: command.NebaAddedMoney,
             previousTournament: previousTournament.Value);
 
@@ -83,20 +68,6 @@ internal sealed class CreateTournamentCommandHandler(
         }
 
         var tournament = tournamentResult.Value;
-
-        if (command.OilPatternId is { } attachedOilPatternId)
-        {
-            // Every tournament currently uses a single oil pattern for the whole event — there's no
-            // per-round pattern selection in the UI yet — so it's hardcoded to Qualifying + Match Play
-            // (bitmask 1 | 4 = 5) rather than asking the caller to specify rounds.
-            var addOilPatternResult = tournament.AddOilPattern(
-                attachedOilPatternId, TournamentRound.Qualifying, TournamentRound.MatchPlay);
-
-            if (addOilPatternResult.IsError)
-            {
-                return addOilPatternResult.Errors;
-            }
-        }
 
         await appDbContext.Tournaments.AddAsync(tournament, cancellationToken);
 
@@ -117,18 +88,6 @@ internal sealed class CreateTournamentCommandHandler(
 
         await TournamentSuccessorCacheEviction.EvictPredecessorSeasonsAsync(
             appDbContext, cache, [tournament.PreviousTournamentId], cancellationToken);
-
-        var now = timeProvider.GetUtcNow();
-
-        if (tournament.OilPatternRevealDateTime is { } revealAt && revealAt > now)
-        {
-            jobScheduler.Schedule(
-                new EvictOilPatternRevealCacheJob { TournamentId = tournament.Id, SeasonId = season.Id },
-                revealAt);
-        }
-
-        jobScheduler.ScheduleOilPatternAnnouncement(
-            tournament, now, announcementSettings.Value.Delay);
 
         return tournament.Id;
     }

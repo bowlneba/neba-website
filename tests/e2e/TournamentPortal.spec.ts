@@ -1,8 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
-import { MOCK_TOURNAMENT_ID } from './mock-api/mock-api-server';
+import {
+  MOCK_TOURNAMENT_ID,
+  MOCK_TOURNAMENT_LANE_ERRORS_ID,
+  MOCK_TOURNAMENT_LANE_PATTERN_ID,
+  perProjectTournamentId,
+} from './mock-api/mock-api-server';
+import { fillDateTimeInput } from './fixtures/date-input-helpers';
 
 const STATUS = 'Tournaments.ManageTournamentStatus';
+const LANE_PATTERN = 'Tournaments.SetLanePattern';
 const OTHER = 'News.CreateArticle';
 const TOURNAMENT_PAGE = `/tournaments/${MOCK_TOURNAMENT_ID}`;
 const PORTAL = `${TOURNAMENT_PAGE}/portal`;
@@ -38,7 +45,7 @@ for (const [size, viewport] of Object.entries({
     test.use({ viewport });
 
     test('opens from the tournament page, moves between areas and goes back', async ({ page }) => {
-      await signIn(page, STATUS);
+      await signIn(page, `${STATUS},${LANE_PATTERN}`);
       await gotoInteractive(page, TOURNAMENT_PAGE);
 
       await page.getByRole('link', { name: 'Open in Tournament Portal' }).click();
@@ -157,7 +164,6 @@ test('the overview keeps its title once it is interactive', async ({ page }) => 
 test.describe('Tournament-level sample pages', () => {
   for (const [area, heading] of [
     ['finals', 'Finals'],
-    ['lane-pattern', 'Lane Pattern'],
     ['reports', 'Reports'],
   ]) {
     test(`${heading} opens and says it is a sample`, async ({ page }) => {
@@ -170,11 +176,110 @@ test.describe('Tournament-level sample pages', () => {
     });
   }
 
-  test('the lane pattern sample cannot be saved', async ({ page }) => {
-    await signIn(page, STATUS);
-    await gotoInteractive(page, `${PORTAL}/lane-pattern`);
+});
 
-    await expect(page.getByRole('button', { name: 'Save pattern' })).toBeDisabled();
+test.describe('Lane Pattern', () => {
+  const addressFor = (projectName: string) =>
+    `/tournaments/${perProjectTournamentId(MOCK_TOURNAMENT_LANE_PATTERN_ID, projectName)}/portal/lane-pattern`;
+
+  async function open(page: Page, projectName: string): Promise<void> {
+    // A retry starts where an earlier try left the tournament.
+    const id = perProjectTournamentId(MOCK_TOURNAMENT_LANE_PATTERN_ID, projectName);
+    await page.request.delete(`${MOCK_API}/tournaments/${id}/oil-pattern`);
+    await signIn(page, LANE_PATTERN);
+    await gotoInteractive(page, addressFor(projectName));
+    await expect(page.getByRole('heading', { name: 'Lane Pattern', level: 1 })).toBeVisible();
+  }
+
+  // For tests that save nothing. They run beside the one that does, so they cannot share its tournament.
+  const unchangedAddressFor = (projectName: string) =>
+    `/tournaments/${perProjectTournamentId(MOCK_TOURNAMENT_LANE_ERRORS_ID, projectName)}/portal/lane-pattern`;
+
+  async function openUnchanged(page: Page, projectName: string): Promise<void> {
+    await signIn(page, LANE_PATTERN);
+    await gotoInteractive(page, unchangedAddressFor(projectName));
+    await expect(page.getByRole('heading', { name: 'Lane Pattern', level: 1 })).toBeVisible();
+  }
+
+  async function choosePattern(page: Page): Promise<void> {
+    const search = page.locator('#pattern-search');
+    await search.click();
+    await page.getByRole('option', { name: 'Typhoon, 40 ft' }).click();
+    await expect(page.locator('.pattern:not(.empty) h3')).toHaveText('Typhoon');
+  }
+
+  test('sets a pattern, changes when bowlers see it and removes it', async ({ page }, testInfo) => {
+    await open(page, testInfo.project.name);
+    await expect(page.getByText('Bowlers see Medium and Sport only.')).toBeVisible();
+
+    await choosePattern(page);
+    await page.getByRole('button', { name: 'Save pattern' }).click();
+    await expect(page.getByText('Bowlers can see it.')).toBeVisible();
+
+    await fillDateTimeInput(page, 'oil-pattern-reveal', '2099-01-15T18:00');
+    await page.getByRole('button', { name: 'Save pattern' }).click();
+    await expect(page.getByText('Hidden from bowlers')).toBeVisible();
+    await expect(page.getByText('January 15, 2099, 6:00 PM')).toBeVisible();
+    await expect(page.getByText('is set for this tournament.')).toBeVisible();
+
+    // By address: a phone keeps the sidebar behind a menu.
+    await gotoInteractive(page, addressFor(testInfo.project.name).replace('/lane-pattern', ''));
+    await expect(page.locator('.overview-done')).toContainText('Hidden from bowlers until January 15, 2099, 6:00 PM.');
+    await gotoInteractive(page, addressFor(testInfo.project.name));
+    await expect(page.getByText('is set for this tournament.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Remove pattern' }).first().click();
+    await page.locator('button.confirm-action-modal-confirm').click();
+    await expect(page.getByText('Bowlers see Medium and Sport only.')).toBeVisible();
+  });
+
+  test('asks for a pattern when none is chosen, and for a whole date', async ({ page }, testInfo) => {
+    await openUnchanged(page, testInfo.project.name);
+    const save = page.getByRole('button', { name: 'Save pattern' });
+
+    await save.click();
+    await expect(page.getByText('Choose a pattern first.')).toBeVisible();
+
+    await choosePattern(page);
+    const month = page.locator('#oil-pattern-reveal');
+    await expect(month.locator('xpath=..')).toHaveAttribute('data-ready', 'true');
+    await month.fill('01');
+    await save.click();
+
+    await expect(page.getByText('date and time, or clear it.')).toBeVisible();
+    await expect(month).toHaveValue('01');
+    await expect(page.getByText('No pattern chosen yet')).toBeVisible();
+  });
+
+  test('says when a save is refused, and stays on the page', async ({ page }, testInfo) => {
+    const id = perProjectTournamentId(MOCK_TOURNAMENT_LANE_ERRORS_ID, testInfo.project.name);
+    await page.request.post(`${MOCK_API}/__mock/fail?path=/tournaments/${id}/oil-pattern&status=409`);
+    await openUnchanged(page, testInfo.project.name);
+
+    await choosePattern(page);
+    await page.getByRole('button', { name: 'Save pattern' }).click();
+
+    await expect(page.getByText('Not Saved')).toBeVisible();
+    await expect(page).toHaveURL(unchangedAddressFor(testInfo.project.name));
+  });
+
+  test('asks before leaving with an unsaved choice', async ({ page }, testInfo) => {
+    await openUnchanged(page, testInfo.project.name);
+    await choosePattern(page);
+
+    await page.getByRole('link', { name: 'Back to tournament' }).click();
+
+    await expect(page.locator('.neba-modal-backdrop')).toContainText('Discard unsaved changes?');
+    await expect(page).toHaveURL(unchangedAddressFor(testInfo.project.name));
+  });
+
+  test('is refused to someone who has another area only', async ({ page }) => {
+    await signIn(page, STATUS);
+
+    const response = await page.goto(`${PORTAL}/lane-pattern`);
+
+    expect(response?.status()).toBe(403);
+    await expectNoAccess(page, `${PORTAL}/lane-pattern`);
   });
 });
 

@@ -25,7 +25,7 @@ internal sealed class CreateOilPatternEndpoint(Messaging.ICommandHandler<CreateO
             .WithVersionSet("OilPatterns")
             .MapToApiVersion(new ApiVersion(1, 0)));
 
-        Policies(PermissionCatalog.CreateTournament.PolicyName);
+        Policies(PermissionCatalog.SetLanePattern.PolicyName);
 
         Description(description => description
             .WithName("CreateOilPattern")

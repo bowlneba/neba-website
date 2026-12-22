@@ -1,7 +1,9 @@
+using System.Security.Claims;
+
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Seasons.Domain;
-
 using Neba.Api.Features.Tournaments.ListTournamentsInSeason;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
@@ -130,5 +132,31 @@ public sealed class ListTournamentsInSeasonEndpointTests
         // Assert
         capturedQuery.ShouldNotBeNull();
         capturedQuery.SeasonId.ShouldBe(seasonId);
+    }
+
+    [Theory(DisplayName = "HandleAsync should let only Set Lane Pattern see an unrevealed pattern")]
+    [InlineData("Tournaments.SetLanePattern", false, true, TestDisplayName = "Set Lane Pattern")]
+    [InlineData("Tournaments.EditTournament", true, false, TestDisplayName = "Management permission only")]
+    public async Task HandleAsync_ShouldPassCallerPermissions_WhenSignedIn(string permission, bool isManagement, bool maySetLanePattern)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        ListTournamentsInSeasonQuery? captured = null;
+        var queryHandlerMock = new Mock<IQueryHandler<ListTournamentsInSeasonQuery, IReadOnlyCollection<SeasonTournamentDto>>>(MockBehavior.Strict);
+        queryHandlerMock
+            .Setup(h => h.HandleAsync(It.IsAny<ListTournamentsInSeasonQuery>(), ct))
+            .Callback<ListTournamentsInSeasonQuery, CancellationToken>((q, _) => captured = q)
+            .ReturnsAsync([]);
+        var endpoint = Factory.Create<ListTournamentsInSeasonEndpoint>(
+            context => context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(Permissions.ClaimType, permission)], "test")),
+            queryHandlerMock.Object);
+
+        // Act
+        await endpoint.HandleAsync(new ListTournamentsInSeasonRequest { SeasonId = SeasonId.New().Value.ToString() }, ct);
+
+        // Assert
+        captured.ShouldNotBeNull();
+        captured.CallerHasTournamentManagementPermission.ShouldBe(isManagement);
+        captured.CallerMaySetLanePattern.ShouldBe(maySetLanePattern);
     }
 }

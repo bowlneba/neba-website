@@ -9,6 +9,7 @@ using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.ListChampions;
 using Neba.Api.Contracts.Tournaments.ListEligibleBowlers;
 using Neba.Api.Contracts.Tournaments.ListTournamentTypes;
+using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern;
 using Neba.Api.Contracts.Uploads;
 
 using Refit;
@@ -153,4 +154,16 @@ public interface ITournamentsApi
     /// </summary>
     [Patch("/tournaments/{id}/cancel")]
     Task<IApiResponse> CancelTournamentAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets a tournament's oil pattern, replacing any it has.
+    /// </summary>
+    [Put("/tournaments/{id}/oil-pattern")]
+    Task<IApiResponse> SetTournamentOilPatternAsync(string id, SetTournamentOilPatternRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes a tournament's oil pattern and its reveal time.
+    /// </summary>
+    [Delete("/tournaments/{id}/oil-pattern")]
+    Task<IApiResponse> RemoveTournamentOilPatternAsync(string id, CancellationToken cancellationToken = default);
 }

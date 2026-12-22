@@ -133,12 +133,12 @@ public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContext
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    [Fact(DisplayName = "POST /oil-patterns returns 403 when the token lacks the Tournaments.CreateTournament permission")]
-    public async Task Create_ShouldReturn403_WhenTokenLacksCreateTournamentPermission()
+    [Fact(DisplayName = "POST /oil-patterns returns 403 when the token lacks the Tournaments.SetLanePattern permission")]
+    public async Task Create_ShouldReturn403_WhenTokenLacksSetLanePatternPermission()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var token = TestAccessTokenFactory.Create(permissions: [Permissions.CreateArticle]);
+        var token = TestAccessTokenFactory.Create(permissions: [Permissions.CreateTournament]);
 
         // Act
         using var response = await SendCreateAsync(token, ct);
@@ -161,12 +161,12 @@ public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContext
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Fact(DisplayName = "POST /oil-patterns returns 200 when the token has the Tournaments.CreateTournament permission")]
-    public async Task Create_ShouldReturn200_WhenTokenHasCreateTournamentPermission()
+    [Fact(DisplayName = "POST /oil-patterns returns 200 when the token has the Tournaments.SetLanePattern permission")]
+    public async Task Create_ShouldReturn200_WhenTokenHasSetLanePatternPermission()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var token = TestAccessTokenFactory.Create(permissions: [Permissions.CreateTournament]);
+        var token = TestAccessTokenFactory.Create(permissions: [Permissions.SetLanePattern]);
 
         // Act
         using var response = await SendCreateAsync(token, ct);

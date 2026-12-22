@@ -1173,7 +1173,7 @@ The two dates combine to **Eligible**, **Ineligible**, or **Depends on date** (e
 
 ### Pattern Length Category
 
-**Definition**: A classification of the distance (in feet) over which oil is applied to tournament lanes. Three categories are defined: **Short** (37 feet or less), **Medium** (38–42 feet), and **Long** (43 feet or more). Pattern Length Category is one of two dimensions used to characterize tournament lane conditions alongside Pattern Ratio Category. May be unknown at the time of tournament creation.
+**Definition**: A classification of the distance (in feet) over which oil is applied to tournament lanes. Three categories are defined: **Short** (37 feet or less), **Medium** (38–42 feet), and **Long** (43 feet or more). Pattern Length Category is one of two dimensions used to characterize tournament lane conditions alongside Pattern Ratio Category. May be unknown at the time of tournament creation. The category saved on a Tournament is the plan for the season, entered when the Tournament is created or edited. Once an Oil Pattern is set, revealed or not, the category shown is the pattern's own, and an edit leaves the saved one alone.
 
 **In Code**:
 
@@ -1185,7 +1185,7 @@ The two dates combine to **Eligible**, **Ineligible**, or **Depends on date** (e
 
 ### Pattern Ratio Category
 
-**Definition**: A classification of the oil-to-dry ratio of the lane condition used in a tournament. Three categories are defined: **Sport** (ratio < 4.0), **Challenge** (4.0–8.0), and **Recreation** (≥ 8.0). Pattern Ratio Category is one of two dimensions used to characterize tournament lane conditions alongside Pattern Length Category. Sport and Challenge map directly to USBC lane condition designations of the same names; Recreation is NEBA's term for the USBC Standard/House designation. May be unknown at the time of tournament creation.
+**Definition**: A classification of the oil-to-dry ratio of the lane condition used in a tournament. Three categories are defined: **Sport** (ratio < 4.0), **Challenge** (4.0–8.0), and **Recreation** (≥ 8.0). Pattern Ratio Category is one of two dimensions used to characterize tournament lane conditions alongside Pattern Length Category. Sport and Challenge map directly to USBC lane condition designations of the same names; Recreation is NEBA's term for the USBC Standard/House designation. May be unknown at the time of tournament creation. The category saved on a Tournament is the plan for the season, entered when the Tournament is created or edited. Once an Oil Pattern is set, revealed or not, the category shown is the pattern's own, and an edit leaves the saved one alone.
 
 **In Code**:
 
@@ -1267,7 +1267,7 @@ The two dates combine to **Eligible**, **Ineligible**, or **Depends on date** (e
 
 ### Tournament Oil Pattern
 
-**Definition**: The association between a Tournament and an Oil Pattern for one or more specific Tournament Rounds. A tournament may use different oil patterns for different rounds (e.g., a fresh pattern for qualifying, a different one for match play). Each Tournament Oil Pattern records the oil pattern ID and the set of rounds to which it was applied.
+**Definition**: The association between a Tournament and an Oil Pattern for one or more Tournament Rounds. A Tournament has one Oil Pattern today, applied to qualifying and match play; the record of rounds allows a different pattern for each later. It is set and removed in the Tournament Portal by a holder of the Set Lane Pattern permission, at any time.
 
 **In Code**:
 
@@ -1278,7 +1278,7 @@ The two dates combine to **Eligible**, **Ineligible**, or **Depends on date** (e
 
 ### Oil Pattern Reveal Policy
 
-**Definition**: The rule deciding whether a Tournament's full oil pattern details are visible to a given caller: they're visible when the caller holds the tournament management permission, when the tournament has no reveal date set, or once the reveal date has passed. A caller who is merely authenticated, without the management permission, is not enough on its own — full details stay hidden until the reveal date.
+**Definition**: The rule deciding whether a Tournament's oil pattern details, such as its name or Kegel link, are visible to a given caller: they're visible when the caller holds the Set Lane Pattern permission, when the tournament has no reveal date set, or once the reveal date has passed. No other permission is enough, including those that manage tournaments. The length and ratio categories always show.
 
 **In Code**:
 

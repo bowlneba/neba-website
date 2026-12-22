@@ -1,9 +1,11 @@
+using System.Security.Claims;
+
 using ErrorOr;
 
 using FastEndpoints;
 
+using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments.Domain;
-
 using Neba.Api.Features.Tournaments.GetTournament;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
@@ -160,5 +162,31 @@ public sealed class GetTournamentEndpointTests
         endpoint.Definition.Verbs.ShouldContain("GET");
         endpoint.Definition.Routes.ShouldContain(r => r.Contains("tournaments"), "should be under the /tournaments path");
         endpoint.Definition.AnonymousVerbs.ShouldNotBeEmpty();
+    }
+
+    [Theory(DisplayName = "HandleAsync should let only Set Lane Pattern see an unrevealed pattern")]
+    [InlineData("Tournaments.SetLanePattern", false, true, TestDisplayName = "Set Lane Pattern")]
+    [InlineData("Tournaments.EditTournament", true, false, TestDisplayName = "Management permission only")]
+    public async Task HandleAsync_ShouldPassCallerPermissions_WhenSignedIn(string permission, bool isManagement, bool maySetLanePattern)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        GetTournamentQuery? captured = null;
+        var queryHandlerMock = new Mock<IQueryHandler<GetTournamentQuery, ErrorOr<TournamentDetailDto>>>(MockBehavior.Strict);
+        queryHandlerMock
+            .Setup(h => h.HandleAsync(It.IsAny<GetTournamentQuery>(), ct))
+            .Callback<GetTournamentQuery, CancellationToken>((q, _) => captured = q)
+            .ReturnsAsync(Error.NotFound());
+        var endpoint = Factory.Create<GetTournamentEndpoint>(
+            context => context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(Permissions.ClaimType, permission)], "test")),
+            queryHandlerMock.Object);
+
+        // Act
+        await endpoint.HandleAsync(new GetTournamentRequest { TournamentId = TournamentId.New().Value.ToString() }, ct);
+
+        // Assert
+        captured.ShouldNotBeNull();
+        captured.CallerHasTournamentManagementPermission.ShouldBe(isManagement);
+        captured.CallerMaySetLanePattern.ShouldBe(maySetLanePattern);
     }
 }

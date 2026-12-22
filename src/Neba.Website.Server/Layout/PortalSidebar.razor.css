@@ -26,6 +26,13 @@
     color: var(--portal-side-heading);
 }
 
+.side ::deep .side-note {
+    margin: 0;
+    padding: 0.875rem 0.625rem 0;
+    font-size: 0.8125rem;
+    color: var(--portal-side-heading);
+}
+
 .side ::deep .side-link {
     display: flex;
     gap: 0.625rem;

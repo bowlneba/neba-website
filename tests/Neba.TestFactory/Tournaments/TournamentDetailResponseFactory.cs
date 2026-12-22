@@ -45,7 +45,8 @@ public static class TournamentDetailResponseFactory
         int? teamSize = null,
         string? previousTournamentId = null,
         IReadOnlyCollection<DefendingTeamResponse>? defendingChampions = null,
-        TournamentSeriesResponse? series = null)
+        TournamentSeriesResponse? series = null,
+        bool? hasOilPattern = null)
         => new()
         {
             Id = id ?? ValidId,
@@ -75,6 +76,7 @@ public static class TournamentDetailResponseFactory
             BowlingCenter = bowlingCenter,
             Sponsors = sponsors ?? [],
             OilPatterns = oilPatterns ?? [],
+            HasOilPattern = hasOilPattern ?? oilPatterns?.Count > 0,
             Winners = winners ?? [],
             Results = results ?? [],
             Articles = articles ?? [],
@@ -118,6 +120,7 @@ public static class TournamentDetailResponseFactory
                 BowlingCenter = f.Random.Bool() ? f.PickRandom(bowlingCenters) : null,
                 Sponsors = [.. f.PickRandom(sponsors, f.Random.Int(0, 2))],
                 OilPatterns = [.. f.PickRandom(oilPatterns, f.Random.Int(0, 2))],
+                HasOilPattern = false,
                 Winners = [.. f.PickRandom(winners, f.Random.Int(0, 3)).Select(w => w.ToDisplayName())],
                 Results = TournamentResultResponseFactory.Bogus(f.Random.Int(0, 10), f),
                 Articles = [.. f.PickRandom(articles, f.Random.Int(0, 2))],
@@ -128,7 +131,7 @@ public static class TournamentDetailResponseFactory
             faker.UseSeed(seed.Value);
         }
 
-        return faker.Generate(count);
+        return [.. faker.Generate(count).Select(detail => detail with { HasOilPattern = detail.OilPatterns.Count > 0 })];
     }
 
     public static IReadOnlyCollection<TournamentDetailResponse> Bogus(int count, Faker parentFaker)

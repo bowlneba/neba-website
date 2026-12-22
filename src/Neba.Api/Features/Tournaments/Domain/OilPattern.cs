@@ -134,5 +134,5 @@ public sealed class OilPattern
     /// Gets the ratio category of the pattern based on the maximum ratio value.
     /// </summary>
     public PatternRatioCategory RatioCategory
-        => PatternRatioCategory.FromRatio(Math.Max(LeftRatio, RightRatio));
+        => PatternRatioCategory.FromRatios(LeftRatio, RightRatio);
 }

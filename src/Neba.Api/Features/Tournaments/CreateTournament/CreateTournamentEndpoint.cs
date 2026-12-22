@@ -53,11 +53,9 @@ internal sealed class CreateTournamentEndpoint(Messaging.ICommandHandler<CreateT
             BowlingCenterId = TournamentInputMapper.ToBowlingCenterId(input.BowlingCenterCertificationNumber),
             ExternalRegistrationUrl = input.ExternalRegistrationUrl,
             Logo = TournamentInputMapper.ToLogo(input.Logo),
-            OilPatternId = TournamentInputMapper.ToOilPatternId(input.OilPatternId),
             PatternLengthCategory = TournamentInputMapper.ToPatternLengthCategory(input.PatternLengthCategory),
             PatternRatioCategory = TournamentInputMapper.ToPatternRatioCategory(input.PatternRatioCategory),
-            PreviousTournamentId = TournamentInputMapper.ToPreviousTournamentId(input.PreviousTournamentId),
-            OilPatternRevealDateTime = input.OilPatternRevealDateTime
+            PreviousTournamentId = TournamentInputMapper.ToPreviousTournamentId(input.PreviousTournamentId)
         };
 
         var result = await _commandHandler.HandleAsync(command, ct);

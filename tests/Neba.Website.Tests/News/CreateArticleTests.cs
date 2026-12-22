@@ -605,6 +605,25 @@ public sealed class CreateArticleTests : IDisposable
         cut.Markup.ShouldNotContain("diagram.png");
     }
 
+    [Fact(DisplayName = "Should show a message and create nothing when the publish time is skipped by daylight saving")]
+    public async Task Submit_ShouldShowError_WhenPublishTimeDoesNotExist()
+    {
+        // Arrange
+        _mockClientTimeZoneService
+            .Setup(s => s.ToUtcAsync(It.IsAny<DateTime>()))
+            .ThrowsAsync(new ArgumentException("The time is invalid."));
+        var cut = RenderCreateArticle();
+        await cut.InvokeAsync(() => cut.Find("#title").Change("Season Recap 2026"));
+        await cut.InvokeAsync(() => cut.FindComponent<RichTextEditor>().Instance.NotifyContentChanged("<p>Great season!</p>"));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("because the clocks move forward");
+        _mockNewsApi.Verify(x => x.CreateArticleAsync(It.IsAny<CreateArticleRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private IRenderedComponent<CreateArticle> RenderCreateArticle()
     {
         var nav = _ctx.Services.GetRequiredService<NavigationManager>();

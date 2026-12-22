@@ -15,8 +15,10 @@ internal sealed record GetTournamentQuery
 
     public required bool CallerHasTournamentManagementPermission { get; init; }
 
+    public required bool CallerMaySetLanePattern { get; init; }
+
     public CacheDescriptor Cache
-        => CacheDescriptors.Tournaments.TournamentDetail(Id, CallerIsAuthenticated, CallerHasTournamentManagementPermission);
+        => CacheDescriptors.Tournaments.TournamentDetail(Id, CallerIsAuthenticated, CallerHasTournamentManagementPermission, CallerMaySetLanePattern);
 
     public TimeSpan Expiry
         => TimeSpan.FromDays(5);

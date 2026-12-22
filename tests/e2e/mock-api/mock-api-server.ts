@@ -1665,6 +1665,7 @@ function seriesStageSeasonItem(id: string, name: string, startDate: string, seri
     bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
     sponsors: [],
     oilPatterns: [],
+    hasOilPattern: false,
     ...(series ? { series } : {}),
   };
 }
@@ -1691,6 +1692,7 @@ function seriesStageDetail(id: string, name: string, startDate: string, series: 
     bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
     sponsors: [],
     oilPatterns: [],
+    hasOilPattern: false,
     winners: [],
     results: [],
     ...(series ? { series } : {}),
@@ -1719,6 +1721,7 @@ export const MOCK_SEASON_TOURNAMENTS = {
       bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
       sponsors: [],
       oilPatterns: [],
+      hasOilPattern: false,
     },
     // Series Stage tournaments (tag on the schedule) and three plain ones the Series editor can pick.
     seriesStageSeasonItem(MOCK_SERIES_QUALIFYING_STAGE_TOURNAMENT_ID, 'NEBA Series Qualifier', '2026-04-04', SERIES_TOURNAMENT_QUALIFYING),
@@ -1925,6 +1928,7 @@ export const MOCK_TOURNAMENT_DETAIL = {
     },
   ],
   oilPatterns: [{ oilPatternId: '01JX0000000000000000000040', name: 'Scorpion', length: 42, volume: 24.5, leftRatio: 3, rightRatio: 3 }],
+  hasOilPattern: true,
   winners: ['Current Leader'],
   results: [],
 };
@@ -1960,6 +1964,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_PENDING = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [],
   oilPatterns: [],
+  hasOilPattern: false,
   oilPatternRevealDateTime: '2030-01-01T00:00:00+00:00',
   winners: [],
   results: [],
@@ -1987,6 +1992,7 @@ const MOCK_TOURNAMENT_OIL_REVEALED = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [],
   oilPatterns: [{ oilPatternId: '01JX0000000000000000000041', name: 'Scorpion', length: 42, volume: 24.5, leftRatio: 3, rightRatio: 3 }],
+  hasOilPattern: true,
   oilPatternRevealDateTime: '2020-01-01T00:00:00+00:00',
   winners: [],
   results: [],
@@ -2015,6 +2021,7 @@ const MOCK_TOURNAMENT_OIL_REVEAL_MGMT = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [],
   oilPatterns: [{ oilPatternId: '01JX0000000000000000000042', name: 'Scorpion', length: 42, volume: 24.5, leftRatio: 3, rightRatio: 3 }],
+  hasOilPattern: true,
   oilPatternRevealDateTime: '2030-01-01T00:00:00+00:00',
   winners: [],
   results: [],
@@ -2046,6 +2053,7 @@ const MOCK_TOURNAMENT_SPONSOR_MGMT = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [] as TournamentSponsorFixture[],
   oilPatterns: [],
+  hasOilPattern: false,
   winners: [],
   results: [],
 };
@@ -2076,6 +2084,7 @@ const MOCK_TOURNAMENT_STATUS_ACTIONS = {
   bowlingCenter: { name: 'Lucky Strike Lanes', city: 'Boston', state: 'MA' },
   sponsors: [] as TournamentSponsorFixture[],
   oilPatterns: [],
+  hasOilPattern: false,
   winners: [],
   results: [],
 };
@@ -2406,7 +2415,29 @@ const PER_PROJECT_INVITATIONAL_ERRORS_TOURNAMENTS: [string, object][] = E2E_PROJ
   },
 ]);
 
+// The Tournament Portal's Lane Pattern page sets and removes the pattern, so each project has its own tournament.
+export const MOCK_TOURNAMENT_LANE_PATTERN_ID = '01JX0000000000000000000095';
+// Never changes: the tests that save nothing use it, one of which sets a /__mock/fail override on it (keyed by path).
+export const MOCK_TOURNAMENT_LANE_ERRORS_ID = '01JX0000000000000000000096';
+
+const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAMES.flatMap((projectName) =>
+  [MOCK_TOURNAMENT_LANE_PATTERN_ID, MOCK_TOURNAMENT_LANE_ERRORS_ID].map((baseId): [string, Record<string, unknown>] => {
+  const id = perProjectTournamentId(baseId, projectName);
+  return [id, {
+    ...MOCK_TOURNAMENT_STATUS_ACTIONS,
+    id,
+    name: 'NEBA Lane Pattern Open',
+    status: 'Scheduled',
+    patternLengthCategory: 'Medium',
+    patternRatioCategory: 'Sport',
+    oilPatterns: [],
+    hasOilPattern: false,
+    oilPatternRevealDateTime: null,
+  }];
+})));
+
 const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
+  ...laneTournaments,
   [
     MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID,
     { ...MOCK_TOURNAMENT_INVITATIONAL_UPCOMING, id: MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID },
@@ -3469,6 +3500,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       bowlingCenter: null,
       sponsors: [],
       oilPatterns: [],
+      hasOilPattern: false,
       winners: [],
       results: [],
       articles: [],
@@ -3595,7 +3627,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return;
   }
 
-  if (req.method === 'DELETE' && pathname.startsWith('/tournaments/') && !pathname.includes('/sponsors/')) {
+  if (req.method === 'DELETE' && pathname.startsWith('/tournaments/') && !pathname.includes('/sponsors/') && !pathname.endsWith('/oil-pattern')) {
     if (sendMockOverrideErrorIfSet(res, pathname)) return;
 
     res.writeHead(204);
@@ -3825,6 +3857,27 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     induction.photoFocalX = induction.photoUri ? input.focalX ?? induction.photoFocalX : null;
     induction.photoFocalY = induction.photoUri ? input.focalY ?? induction.photoFocalY : null;
     induction.photoZoom = induction.photoUri ? input.zoom ?? induction.photoZoom : null;
+
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  if ((req.method === 'PUT' || req.method === 'DELETE') && pathname.startsWith('/tournaments/') && pathname.endsWith('/oil-pattern')) {
+    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+    const tournament = laneTournaments.get(pathname.slice('/tournaments/'.length, -'/oil-pattern'.length));
+    const body = req.method === 'PUT' ? await readRequestBody(req) : null;
+
+    if (tournament) {
+      const input = body
+        ? (JSON.parse(body) as { pattern: { oilPatternId: string; revealDateTime: string | null } }).pattern
+        : null;
+      const pattern = MOCK_OIL_PATTERNS.items.find((item) => item.oilPatternId === input?.oilPatternId);
+      tournament.oilPatterns = pattern ? [{ ...pattern, rounds: ['Qualifying', 'Match Play'] }] : [];
+      tournament.hasOilPattern = pattern !== undefined;
+      tournament.oilPatternRevealDateTime = input?.revealDateTime ?? null;
+    }
 
     res.writeHead(204);
     res.end();

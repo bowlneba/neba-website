@@ -3,9 +3,6 @@
 @using ErrorOr
 @using Neba.Api.Contracts.BowlingCenters
 @using Neba.Api.Contracts.BowlingCenters.ListBowlingCenters
-@using Neba.Api.Contracts.OilPatterns
-@using Neba.Api.Contracts.OilPatterns.CreateOilPattern
-@using Neba.Api.Contracts.OilPatterns.ListOilPatterns
 @using Neba.Api.Contracts.Security
 @using Neba.Api.Contracts.Tournaments
 @using Neba.Api.Contracts.Tournaments.CreateTournament
@@ -15,6 +12,7 @@
 @using Neba.Api.Contracts.Uploads
 @using Neba.Website.Server.Services
 @using Neba.Website.Server.Time
+@using Neba.Website.Server.Tournaments.Portal
 @using Refit
 @implements IAsyncDisposable
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
@@ -22,7 +20,6 @@
 @inject ApiExecutor ApiExecutor
 @inject ITournamentsApi TournamentsApi
 @inject IBowlingCentersApi BowlingCentersApi
-@inject IOilPatternsApi OilPatternsApi
 @inject ISecurityApi SecurityApi
 @inject NavigationManager NavigationManager
 @inject ToastService ToastService
@@ -165,24 +162,72 @@
                             </section>
 
                             <section class="neba-space-y-4">
-                                <h2 class="create-tournament-section-title">Oil Pattern</h2>
-                                <p class="text-sm text-[var(--neba-gray-500)]">Optional. Pick a pattern to auto-fill lane condition, create a new one, or set the condition manually.</p>
+                                <h2 class="create-tournament-section-title">Lane pattern</h2>
 
-                                <div>
-                                    <label for="oil-pattern-reveal" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Reveal Date/Time (optional)</label>
-                                    <NebaDateTimeInput id="oil-pattern-reveal" @bind-Value="_oilPatternRevealLocal" />
-                                    <p class="text-sm text-[var(--neba-gray-500)]">
-                                        Full pattern details stay hidden until this date/time, in your local time zone, from everyone except tournament management. Leave blank to make the pattern public immediately.
-                                    </p>
-                                </div>
+                                @if (_tournament.HasOilPattern)
+                                {
+                                    <dl class="flex flex-wrap gap-x-10 gap-y-2">
+                                        <div>
+                                            <dt class="text-sm text-[var(--neba-gray-500)]">Length Category</dt>
+                                            <dd class="font-semibold">@(_tournament.PatternLengthCategory ?? "Not specified")</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-sm text-[var(--neba-gray-500)]">Ratio Category</dt>
+                                            <dd class="font-semibold">@(_tournament.PatternRatioCategory ?? "Not specified")</dd>
+                                        </div>
+                                    </dl>
+                                    <p class="text-sm text-[var(--neba-gray-500)]">These come from the chosen pattern.</p>
+                                }
+                                else
+                                {
+                                    <PatternCategoryFields @bind-LengthCategory="_lengthCategory" @bind-LengthCategory:after="MarkDirty"
+                                                           @bind-RatioCategory="_ratioCategory" @bind-RatioCategory:after="MarkDirty" />
+                                }
 
-                                <OilPatternPicker SelectionChanged="HandleOilPatternSelectionChanged"
-                                                   Patterns="@_oilPatterns"
-                                                   OnCreatePatternRequestedAsync="CreateOilPatternAsync"
-                                                   OnDirty="MarkDirty"
-                                                   InitialOilPatternId="@_tournament.OilPatterns.FirstOrDefault()?.OilPatternId"
-                                                   InitialPatternLengthCategory="@_tournament.PatternLengthCategory"
-                                                   InitialPatternRatioCategory="@_tournament.PatternRatioCategory" />
+                                @if (_tournament.OilPatterns.Count > 0)
+                                {
+                                    @foreach (var pattern in _tournament.OilPatterns)
+                                    {
+                                        <PatternCard Title="@pattern.Name" Length="@pattern.Length" Volume="@pattern.Volume"
+                                                     LeftRatio="@pattern.LeftRatio" RightRatio="@pattern.RightRatio" KegelId="@pattern.KegelId">
+                                            <p>
+                                                @if (_tournament.OilPatternRevealDateTime > DateTimeOffset.UtcNow)
+                                                {
+                                                    <strong>Hidden from bowlers</strong> <text>until @RevealText.</text>
+                                                }
+                                                else
+                                                {
+                                                    <strong>Bowlers can see it.</strong>
+                                                }
+                                            </p>
+                                        </PatternCard>
+                                    }
+
+                                    @if (_canSetPattern)
+                                    {
+                                        <a class="neba-btn neba-btn-secondary" href="@TournamentAreas.LanePattern.Href(Id)">Change in Tournament Portal</a>
+                                    }
+                                }
+                                else if (_tournament.HasOilPattern)
+                                {
+                                    <PatternCard Title="A pattern is chosen">
+                                        <p>Its details show from @RevealText.</p>
+                                    </PatternCard>
+                                }
+                                else
+                                {
+                                    <PatternCard Title="No pattern chosen yet" IsEmpty="true">
+                                        @if (_canSetPattern)
+                                        {
+                                            <p>Bowlers see the categories only.</p>
+                                            <a class="neba-btn neba-btn-primary" href="@TournamentAreas.LanePattern.Href(Id)">Set pattern in Tournament Portal</a>
+                                        }
+                                        else
+                                        {
+                                            <p>A Tournament Director or Webmaster sets it in the Tournament Portal.</p>
+                                        }
+                                    </PatternCard>
+                                }
                             </section>
 
                             <section class="neba-space-y-4">
@@ -262,15 +307,16 @@
     private string? _errorMessage;
     private TournamentDetailResponse? _tournament;
 
-    private OilPatternSelection _oilPatternSelection = new();
-    private DateTime? _oilPatternRevealLocal;
     private LogoRef? _logo;
+    private string _lengthCategory = string.Empty;
+    private string _ratioCategory = string.Empty;
+    private DateTime? _revealLocal;
+    private bool _canSetPattern;
     private bool _isLogoUploading;
     private bool _isLogoLocked;
 
     private IReadOnlyCollection<BowlingCenterSummaryResponse> _bowlingCenters = [];
     private IReadOnlyCollection<TournamentTypeSummaryResponse> _tournamentTypes = [];
-    private IReadOnlyCollection<OilPatternSummaryResponse> _oilPatterns = [];
 
     public EditTournament()
     {
@@ -282,8 +328,18 @@
 
     private void HandleFieldChanged(object? sender, FieldChangedEventArgs e) => MarkDirty();
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string RevealText => _revealLocal?.ToRevealText() ?? string.Empty;
+
     protected override async Task OnInitializedAsync()
     {
+        if (AuthenticationState is not null)
+        {
+            _canSetPattern = (await AuthenticationState).User.HasAnyPermission([Permissions.SetLanePattern]);
+        }
+
         var bowlingCentersResult = await ApiExecutor.ExecuteAsync(
             "BowlingCenters",
             "ListBowlingCenters",
@@ -302,16 +358,6 @@
         if (!tournamentTypesResult.IsError)
         {
             _tournamentTypes = tournamentTypesResult.Value.Items;
-        }
-
-        var oilPatternsResult = await ApiExecutor.ExecuteAsync(
-            "OilPatterns",
-            "ListOilPatterns",
-            OilPatternsApi.ListOilPatternsAsync);
-
-        if (!oilPatternsResult.IsError)
-        {
-            _oilPatterns = oilPatternsResult.Value.Items;
         }
 
         // A missing permission is not a denial, so the page asks which permissions an admin withheld.
@@ -358,9 +404,12 @@
         _model.ExternalRegistrationUrl = _tournament.RegistrationUrl?.ToString();
         _model.PreviousTournamentId = _tournament.PreviousTournamentId;
 
+        _lengthCategory = _tournament.PatternLengthCategory ?? string.Empty;
+        _ratioCategory = _tournament.PatternRatioCategory ?? string.Empty;
+
         if (_tournament.OilPatternRevealDateTime is { } revealUtc)
         {
-            _oilPatternRevealLocal = (await ClientTimeZoneService.ToLocalAsync(revealUtc)).DateTime;
+            _revealLocal = (await ClientTimeZoneService.ToLocalAsync(revealUtc)).DateTime;
         }
 
         if (_tournament.LogoContainer is not null && _tournament.LogoPath is not null)
@@ -376,12 +425,6 @@
         }
     }
 
-    private void HandleOilPatternSelectionChanged(OilPatternSelection selection)
-    {
-        _oilPatternSelection = selection;
-        MarkDirty();
-    }
-
     private void HandlePreviousTournamentChanged(string? previousTournamentId)
     {
         _model.PreviousTournamentId = previousTournamentId;
@@ -393,13 +436,6 @@
         _model.BowlingCenterCertificationNumber = certificationNumber;
         MarkDirty();
     }
-
-    private async Task<ErrorOr<CreatedOilPatternResponse>> CreateOilPatternAsync(CreateOilPatternRequest request, CancellationToken ct)
-        => await ApiExecutor.ExecuteAsync(
-            "OilPatterns",
-            "CreateOilPattern",
-            c => OilPatternsApi.CreateOilPatternAsync(request, c),
-            ct);
 
     private async Task<ErrorOr<UploadedFileResponse>> UploadLogoAsync(
         Stream stream, string fileName, string contentType, IProgress<int> progress, CancellationToken ct)
@@ -429,7 +465,13 @@
         _isSubmitting = true;
         _errorMessage = null;
 
-        var request = new EditTournamentRequest { Id = Id, Tournament = await BuildTournamentInputAsync() };
+        var request = new EditTournamentRequest
+        {
+            Id = Id,
+            Tournament = BuildTournamentInput(),
+            // With a pattern set the page hides the category fields, so what it holds is the pattern's, not the plan.
+            KeepPatternCategories = _tournament!.HasOilPattern
+        };
 
         var result = await ApiExecutor.ExecuteAsync(
             "Tournaments",
@@ -458,7 +500,7 @@
 
     private void HandleCancel() => NavigationManager.NavigateTo($"/tournaments/{Id}");
 
-    private async Task<TournamentInput> BuildTournamentInputAsync() => new()
+    private TournamentInput BuildTournamentInput() => new()
     {
         Name = _model.Name,
         TournamentType = _model.TournamentType,
@@ -473,12 +515,8 @@
         ExternalRegistrationUrl = ParseUri(_model.ExternalRegistrationUrl),
         PreviousTournamentId = string.IsNullOrWhiteSpace(_model.PreviousTournamentId) ? null : _model.PreviousTournamentId,
         Logo = BuildLogoInput(),
-        OilPatternId = _oilPatternSelection.OilPatternId,
-        PatternLengthCategory = _oilPatternSelection.PatternLengthCategory,
-        PatternRatioCategory = _oilPatternSelection.PatternRatioCategory,
-        OilPatternRevealDateTime = _oilPatternRevealLocal is { } local
-            ? await ClientTimeZoneService.ToUtcAsync(local)
-            : null
+        PatternLengthCategory = _lengthCategory.Length == 0 ? null : _lengthCategory,
+        PatternRatioCategory = _ratioCategory.Length == 0 ? null : _ratioCategory
     };
 
     private static Uri? ParseUri(string? value)

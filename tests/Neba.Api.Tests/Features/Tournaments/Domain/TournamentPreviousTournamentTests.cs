@@ -177,6 +177,5 @@ public sealed class TournamentPreviousTournamentTests
             logo: null,
             patternLengthCategory: null,
             patternRatioCategory: null,
-            oilPatternRevealDateTime: null,
             previousTournament: previous);
 }

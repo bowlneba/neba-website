@@ -46,7 +46,8 @@ internal sealed class GetTournamentEndpoint(
         {
             Id = new TournamentId(req.TournamentId),
             CallerIsAuthenticated = User.Identity?.IsAuthenticated == true,
-            CallerHasTournamentManagementPermission = User.HasAnyPermission(PermissionCatalog.TournamentManagementPermissions)
+            CallerHasTournamentManagementPermission = User.HasAnyPermission(PermissionCatalog.TournamentManagementPermissions),
+            CallerMaySetLanePattern = User.HasAnyPermission([PermissionCatalog.SetLanePattern])
         };
         var result = await _queryHandler.HandleAsync(query, ct);
 
@@ -92,6 +93,7 @@ internal sealed class GetTournamentEndpoint(
             PatternLengthCategory = dto.PatternLengthCategory,
             PatternRatioCategory = dto.PatternRatioCategory,
             OilPatternRevealDateTime = dto.OilPatternRevealDateTime,
+            HasOilPattern = dto.HasOilPattern,
             PreviousTournamentId = dto.PreviousTournamentId?.ToString(),
             LogoUrl = dto.LogoUrl,
             LogoContainer = dto.LogoContainer,

@@ -155,9 +155,9 @@ public sealed class Tournament
 
     /// <summary>
     /// Gets the date/time at which full oil pattern details become visible to callers who lack
-    /// the tournament management permission, or <see langword="null"/> if there is no reveal
-    /// restriction (full details are always visible). Callers holding the tournament management
-    /// permission always see full details regardless of this value.
+    /// the Set Lane Pattern permission, or <see langword="null"/> if there is no reveal
+    /// restriction (full details are always visible). Callers holding that permission always see
+    /// full details regardless of this value.
     /// </summary>
     public DateTimeOffset? OilPatternRevealDateTime { get; private set; }
 
@@ -389,7 +389,6 @@ public sealed class Tournament
         StoredFile? logo,
         PatternLengthCategory? patternLengthCategory,
         PatternRatioCategory? patternRatioCategory,
-        DateTimeOffset? oilPatternRevealDateTime,
         PreviousTournamentFacts? previousTournament)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -436,9 +435,15 @@ public sealed class Tournament
         BowlingCenterId = bowlingCenterId;
         ExternalRegistrationUrl = externalRegistrationUrl;
         Logo = logo;
-        PatternLengthCategory = patternLengthCategory;
-        PatternRatioCategory = patternRatioCategory;
-        OilPatternRevealDateTime = TruncateToMicroseconds(oilPatternRevealDateTime);
+
+        // With a pattern set, every page shows the pattern's categories, and the saved ones are the season's plan.
+        // Keep the plan.
+        if (_oilPatterns.Count != 1)
+        {
+            PatternLengthCategory = patternLengthCategory;
+            PatternRatioCategory = patternRatioCategory;
+        }
+
         PreviousTournamentId = previousTournament?.Id;
 
         return Result.Updated;
@@ -584,6 +589,37 @@ public sealed class Tournament
         _oilPatterns.Add(newOilPatternResult.Value);
 
         return Result.Success;
+    }
+
+    /// <summary>
+    /// Leaves <paramref name="oilPatternId"/> as the tournament's only oil pattern and sets its reveal time.
+    /// </summary>
+    public ErrorOr<Updated> SetOilPattern(OilPatternId oilPatternId, DateTimeOffset? revealDateTime)
+    {
+        _oilPatterns.RemoveAll(pattern => pattern.OilPatternId != oilPatternId);
+
+        if (_oilPatterns.Count == 0)
+        {
+            var added = AddOilPattern(oilPatternId, TournamentRound.Qualifying, TournamentRound.MatchPlay);
+
+            if (added.IsError)
+            {
+                return added.Errors;
+            }
+        }
+
+        OilPatternRevealDateTime = TruncateToMicroseconds(revealDateTime?.ToUniversalTime());
+
+        return Result.Updated;
+    }
+
+    /// <summary>
+    /// Removes the oil pattern and its reveal time. Does nothing when there is neither.
+    /// </summary>
+    public void RemoveOilPattern()
+    {
+        _oilPatterns.Clear();
+        OilPatternRevealDateTime = null;
     }
 
     /// <summary>

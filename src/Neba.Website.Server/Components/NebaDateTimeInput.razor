@@ -37,6 +37,15 @@
     private string _lastKnownMeridiem = string.Empty;
     private DateTime? _lastKnownValue;
 
+    /// <summary>
+    /// True when something is typed that does not make a date and time. <see cref="InputBase{TValue}.Value"/> is then
+    /// <see langword="null"/>, the same as when the input is blank, so check this where blank means something.
+    /// </summary>
+    public bool IsIncomplete
+        => CurrentValue is null
+            && new[] { _lastKnownMonth, _lastKnownDay, _lastKnownYear, _lastKnownHour, _lastKnownMinute, _lastKnownMeridiem }
+                .Any(segment => segment.Length > 0);
+
     private string ContainerId { get; } = $"neba-datetime-{Guid.NewGuid():N}";
 
     protected override void OnParametersSet()
@@ -120,6 +129,8 @@
         _lastKnownMinute = minute;
         _lastKnownMeridiem = meridiem;
 
+        DateTime? value = null;
+
         if (month.Length == 2 && day.Length == 2 && year.Length == 4 && hour.Length == 2 && minute.Length == 2
             && meridiem.Length == 2
             && int.TryParse(month, NumberStyles.None, CultureInfo.InvariantCulture, out var monthValue)
@@ -132,14 +143,13 @@
             && minuteValue is >= 0 and <= 59
             && TryNormalizeHour(hourValue, meridiem, out var hour24))
         {
-            CurrentValue = new DateTime(yearValue, monthValue, dayValue, hour24, minuteValue, 0, DateTimeKind.Unspecified);
-        }
-        else
-        {
-            CurrentValue = null;
+            value = new DateTime(yearValue, monthValue, dayValue, hour24, minuteValue, 0, DateTimeKind.Unspecified);
         }
 
-        _lastKnownValue = CurrentValue;
+        // Recorded first: raising the change can re-render before this method returns, and the re-render must not
+        // take the user's own input for an outside change and overwrite the segments.
+        _lastKnownValue = value;
+        CurrentValue = value;
     }
 
     private static bool TryNormalizeHour(int hour12, string meridiem, out int hour24)

@@ -12,7 +12,7 @@ public sealed class GetTournamentDetailQueryTests
     public void Expiry_ShouldBe5Days()
     {
         // Act
-        var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
+        var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
         query.Expiry.ShouldBe(TimeSpan.FromDays(5));
@@ -25,18 +25,18 @@ public sealed class GetTournamentDetailQueryTests
         var id = TournamentId.New();
 
         // Act
-        var query = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
+        var query = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
-        query.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management");
+        query.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management-v2+lane-pattern");
     }
 
     [Fact(DisplayName = "Cache key should be specific to the tournament")]
     public void Cache_Key_ShouldBeSpecificToTournament()
     {
         // Act
-        var query1 = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
-        var query2 = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
+        var query1 = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
+        var query2 = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
         query1.Cache.Key.ShouldNotBe(query2.Cache.Key);
@@ -49,21 +49,23 @@ public sealed class GetTournamentDetailQueryTests
         var id = TournamentId.New();
 
         // Act
-        var anonymous = new GetTournamentQuery { Id = id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false };
-        var authenticated = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = false };
-        var management = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
+        var anonymous = new GetTournamentQuery { Id = id, CallerIsAuthenticated = false, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false };
+        var authenticated = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = false, CallerMaySetLanePattern = false };
+        var management = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = false };
+        var managementWithLanePattern = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
         anonymous.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:public");
         authenticated.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:authenticated");
-        management.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management");
+        management.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management-v2");
+        managementWithLanePattern.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management-v2+lane-pattern");
     }
 
     [Fact(DisplayName = "Cache tags should contain neba")]
     public void Cache_Tags_ShouldContainNebaTag()
     {
         // Act
-        var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
+        var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
         query.Cache.Tags.ShouldContain("neba");
@@ -73,7 +75,7 @@ public sealed class GetTournamentDetailQueryTests
     public void Cache_Tags_ShouldContainTournamentsTag()
     {
         // Act
-        var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
+        var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
         query.Cache.Tags.ShouldContain("neba:tournaments");
@@ -86,7 +88,7 @@ public sealed class GetTournamentDetailQueryTests
         var id = TournamentId.New();
 
         // Act
-        var query = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
+        var query = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
         query.Cache.Tags.ShouldContain($"neba:tournaments:{id}");
@@ -98,7 +100,7 @@ public sealed class GetTournamentDetailQueryTests
         // Arrange
 
         // Act
-        var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true };
+        var query = new GetTournamentQuery { Id = TournamentId.New(), CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
         query.Cache.Tags.Count.ShouldBe(4);

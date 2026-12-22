@@ -51,6 +51,7 @@
       ]
     }
   ],
+  HasOilPattern: true,
   Winners: [
     Kathy Cassin
   ],

@@ -1,0 +1,267 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using ErrorOr
+@using Neba.Api.Contracts.OilPatterns.CreateOilPattern
+@using Neba.Api.Contracts.OilPatterns.ListOilPatterns
+
+<div class="neba-space-y-4">
+    <div class="neba-segmented-control" role="tablist" aria-label="Oil pattern mode">
+        <button type="button" class="neba-segment-button @(_mode == OilPatternMode.Pick ? "neba-segment-selected" : null)"
+                @onclick="@(() => SetMode(OilPatternMode.Pick))">Pick existing</button>
+        <button type="button" class="neba-segment-button @(_mode == OilPatternMode.Create ? "neba-segment-selected" : null)"
+                @onclick="@(() => SetMode(OilPatternMode.Create))">Add new</button>
+    </div>
+
+    @if (_mode == OilPatternMode.Pick)
+    {
+        <div>
+            <FormLabel TValue="string" TargetId="pattern-search" Required="true">Pattern</FormLabel>
+            <NebaAutocomplete Id="pattern-search" TValue="string" TItem="OilPatternSummaryResponse"
+                              Value="@SelectedId"
+                              ValueChanged="HandlePatternSelected"
+                              Items="@AllPatterns()"
+                              DisplayText="@GetPatternDisplayText"
+                              ItemValue="@(pattern => pattern.OilPatternId)"
+                              Placeholder="Type a pattern name..."
+                              EmptyLabel="Select a pattern..."
+                              NoResultsText="No matching patterns — try &quot;Add new&quot; instead."
+                              FilterTextChanged="HandleFilterTextChanged" />
+
+            @if (SelectedPattern is { } pattern)
+            {
+                <div class="mt-3">
+                    <PatternCard Title="@pattern.Name"
+                                 Length="@pattern.Length"
+                                 Volume="@pattern.Volume"
+                                 LeftRatio="@pattern.LeftRatio"
+                                 RightRatio="@pattern.RightRatio"
+                                 KegelId="@pattern.KegelId"
+                                 LengthCategory="@pattern.LengthCategory"
+                                 RatioCategory="@pattern.RatioCategory" />
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="neba-space-y-4 p-4 rounded" style="border: 1px dashed var(--neba-gray-300); background: var(--neba-gray-050);">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <FormLabel TargetId="new-pattern-name" For="@(() => _newPattern.Name)">Name</FormLabel>
+                    <input id="new-pattern-name" class="neba-input" @bind="_newPattern.Name" @bind:after="NotifyDirty" placeholder="e.g. Typhoon" />
+                </div>
+                <div>
+                    <label for="new-pattern-kegel" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Kegel ID</label>
+                    <input id="new-pattern-kegel" class="neba-input" @bind="_newPattern.KegelId" @bind:after="NotifyDirty" placeholder="Kegel pattern library ID" />
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <FormLabel TargetId="new-pattern-length" For="@(() => _newPattern.Length)">Length (ft)</FormLabel>
+                    <input id="new-pattern-length" type="number" min="1" class="neba-input" @bind="_newPattern.Length" @bind:after="NotifyDirty" placeholder="e.g. 40" />
+                </div>
+                <div>
+                    <FormLabel TargetId="new-pattern-volume" For="@(() => _newPattern.Volume)">Volume (mL)</FormLabel>
+                    <input id="new-pattern-volume" type="number" min="0" step="0.1" class="neba-input" @bind="_newPattern.Volume" @bind:after="NotifyDirty" placeholder="e.g. 24.0" />
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <FormLabel TargetId="new-pattern-left" For="@(() => _newPattern.LeftRatio)">Left Ratio</FormLabel>
+                    <input id="new-pattern-left" type="number" min="0" step="0.1" class="neba-input" @bind="_newPattern.LeftRatio" @bind:after="NotifyDirty" placeholder="e.g. 5.0" />
+                </div>
+                <div>
+                    <FormLabel TargetId="new-pattern-right" For="@(() => _newPattern.RightRatio)">Right Ratio</FormLabel>
+                    <input id="new-pattern-right" type="number" min="0" step="0.1" class="neba-input" @bind="_newPattern.RightRatio" @bind:after="NotifyDirty" placeholder="e.g. 5.0" />
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_createErrorMessage))
+            {
+                <p class="text-sm text-red-600">@_createErrorMessage</p>
+            }
+
+            <button type="button" class="neba-btn neba-btn-secondary neba-btn-sm" @onclick="AddNewPatternAsync" disabled="@_isCreatingPattern">
+                @(_isCreatingPattern ? "Adding…" : "Add to library")
+            </button>
+            <p class="text-sm text-[var(--neba-gray-500)]">This adds the pattern to NEBA's library right away. It is not set on this tournament until you save.</p>
+        </div>
+    }
+</div>
+
+@code {
+    private enum OilPatternMode { Pick, Create }
+
+    [Parameter]
+    public string? SelectedId { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> SelectedIdChanged { get; set; }
+
+    /// <summary>
+    /// Raised when the user types in an "Add new" field. Those fields are not bound through an
+    /// <see cref="EditContext"/>, so the page would not otherwise know there is unsaved input.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnDirty { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<OilPatternSummaryResponse> Patterns { get; set; } = [];
+
+    /// <summary>Adds a pattern to the library. The page wires up the API call.</summary>
+    [Parameter, EditorRequired]
+    public Func<CreateOilPatternRequest, CancellationToken, Task<ErrorOr<CreatedOilPatternResponse>>> OnCreatePatternRequestedAsync { get; set; } = default!;
+
+    private readonly List<OilPatternSummaryResponse> _added = [];
+    private OilPatternMode _mode = OilPatternMode.Pick;
+    private string _lastFilterText = string.Empty;
+    private NewOilPatternModel _newPattern = new();
+    private bool _isCreatingPattern;
+    private string? _createErrorMessage;
+
+    /// <summary>True while "Add new" is open with something typed that is not yet in the library.</summary>
+    public bool HasUnaddedEntry
+        => _mode == OilPatternMode.Create
+            && (!string.IsNullOrWhiteSpace(_newPattern.Name)
+                || !string.IsNullOrWhiteSpace(_newPattern.KegelId)
+                || _newPattern.Length is not null
+                || _newPattern.Volume is not null
+                || _newPattern.LeftRatio is not null
+                || _newPattern.RightRatio is not null);
+
+    private IReadOnlyCollection<OilPatternSummaryResponse> AllPatterns() => [.. Patterns, .. _added];
+
+    private OilPatternSummaryResponse? SelectedPattern
+        => AllPatterns().FirstOrDefault(p => p.OilPatternId == SelectedId);
+
+    private void SetMode(OilPatternMode mode)
+    {
+        // A person who searched for a pattern that is not there is most likely about to add the one they typed.
+        if (mode == OilPatternMode.Create
+            && string.IsNullOrWhiteSpace(_newPattern.Name)
+            && !string.IsNullOrWhiteSpace(_lastFilterText)
+            && !AllPatterns().Any(pattern => GetPatternDisplayText(pattern).Contains(_lastFilterText, StringComparison.OrdinalIgnoreCase)))
+        {
+            _newPattern.Name = _lastFilterText.Trim();
+        }
+
+        _mode = mode;
+    }
+
+    private static string GetPatternDisplayText(OilPatternSummaryResponse pattern)
+        => pattern.Name + ", " + pattern.Length.ToString(CultureInfo.InvariantCulture) + " ft";
+
+    private Task HandlePatternSelected(string? oilPatternId)
+        => SelectedIdChanged.InvokeAsync(oilPatternId);
+
+    private void HandleFilterTextChanged(string filterText)
+    {
+        _lastFilterText = filterText;
+    }
+
+    private Task NotifyDirty()
+        => OnDirty.InvokeAsync();
+
+    private async Task AddNewPatternAsync()
+    {
+        _createErrorMessage = GetValidationError();
+        if (_createErrorMessage is not null)
+        {
+            return;
+        }
+
+        _isCreatingPattern = true;
+
+        var request = new CreateOilPatternRequest
+        {
+            OilPattern = new OilPatternInput
+            {
+                Name = _newPattern.Name,
+                Length = _newPattern.Length!.Value,
+                Volume = _newPattern.Volume!.Value,
+                LeftRatio = _newPattern.LeftRatio!.Value,
+                RightRatio = _newPattern.RightRatio!.Value,
+                KegelId = Guid.TryParse(_newPattern.KegelId, out var kegelId) ? kegelId : null
+            }
+        };
+
+        var result = await OnCreatePatternRequestedAsync(request, CancellationToken.None);
+
+        _isCreatingPattern = false;
+
+        if (result.IsError)
+        {
+            _createErrorMessage = result.FirstError.Description;
+            return;
+        }
+
+        _added.Add(new OilPatternSummaryResponse
+        {
+            OilPatternId = result.Value.OilPatternId,
+            Name = result.Value.Name,
+            Length = result.Value.Length,
+            Volume = request.OilPattern.Volume,
+            LeftRatio = request.OilPattern.LeftRatio,
+            RightRatio = request.OilPattern.RightRatio,
+            KegelId = request.OilPattern.KegelId,
+            LengthCategory = result.Value.LengthCategory,
+            RatioCategory = result.Value.RatioCategory
+        });
+
+        _newPattern = new NewOilPatternModel();
+        _lastFilterText = string.Empty;
+        _mode = OilPatternMode.Pick;
+
+        await SelectedIdChanged.InvokeAsync(result.Value.OilPatternId);
+    }
+
+    private string? GetValidationError()
+    {
+        if (string.IsNullOrWhiteSpace(_newPattern.Name))
+        {
+            return "Name is required.";
+        }
+
+        if (_newPattern.Length is null)
+        {
+            return "Length is required.";
+        }
+
+        if (_newPattern.Volume is null)
+        {
+            return "Volume is required.";
+        }
+
+        if (_newPattern.LeftRatio is null)
+        {
+            return "Left Ratio is required.";
+        }
+
+        if (_newPattern.RightRatio is null)
+        {
+            return "Right Ratio is required.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(_newPattern.KegelId) && !Guid.TryParse(_newPattern.KegelId, out _))
+        {
+            return "Kegel ID must be the ID alone, like 00000000-0000-0000-0000-000000000000. Leave it blank if you do not have it.";
+        }
+
+        return null;
+    }
+
+    private sealed class NewOilPatternModel
+    {
+        [Required]
+        public string Name { get; set; } = string.Empty;
+        [Required]
+        public int? Length { get; set; }
+        [Required]
+        public decimal? Volume { get; set; }
+        [Required]
+        public decimal? LeftRatio { get; set; }
+        [Required]
+        public decimal? RightRatio { get; set; }
+        public string? KegelId { get; set; }
+    }
+}

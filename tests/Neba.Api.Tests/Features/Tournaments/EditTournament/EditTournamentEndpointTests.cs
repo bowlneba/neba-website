@@ -62,13 +62,12 @@ public sealed class EditTournamentEndpointTests
         capturedCommand.BowlingCenterId.ShouldBeNull();
         capturedCommand.ExternalRegistrationUrl.ShouldBeNull();
         capturedCommand.Logo.ShouldBeNull();
-        capturedCommand.OilPatternId.ShouldBeNull();
         capturedCommand.PatternLengthCategory.ShouldBeNull();
         capturedCommand.PatternRatioCategory.ShouldBeNull();
     }
 
-    [Fact(DisplayName = "HandleAsync should map a supplied bowling center, logo, and oil pattern onto the command")]
-    public async Task HandleAsync_ShouldMapBowlingCenterLogoAndOilPattern_WhenSupplied()
+    [Fact(DisplayName = "HandleAsync should map a supplied bowling center, and logo onto the command")]
+    public async Task HandleAsync_ShouldMapBowlingCenterAndLogo_WhenSupplied()
     {
         // Arrange
         var logo = new TournamentLogoInput
@@ -78,11 +77,9 @@ public sealed class EditTournamentEndpointTests
             ContentType = "image/png",
             SizeInBytes = 2048
         };
-        var oilPatternId = OilPatternId.New();
         var input = TournamentInputFactory.Create(
             bowlingCenterCertificationNumber: "12345",
-            logo: logo,
-            oilPatternId: oilPatternId.Value.ToString());
+            logo: logo);
         var request = new EditTournamentRequest { Id = TournamentId.New().Value.ToString(), Tournament = input };
         var ct = TestContext.Current.CancellationToken;
 
@@ -109,8 +106,6 @@ public sealed class EditTournamentEndpointTests
         capturedCommand.Logo.Path.ShouldBe(logo.Path);
         capturedCommand.Logo.ContentType.ShouldBe(logo.ContentType);
         capturedCommand.Logo.SizeInBytes.ShouldBe(logo.SizeInBytes);
-
-        capturedCommand.OilPatternId.ShouldBe(oilPatternId);
     }
 
     [Fact(DisplayName = "HandleAsync should return 404 when the command returns a not-found error")]
