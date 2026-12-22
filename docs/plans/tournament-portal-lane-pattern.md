@@ -63,7 +63,7 @@ Removing the `TournamentInput` fields breaks both website pages until commit 8 c
 **Progress**
 
 - [x] 1. Plan the Tournament Portal's lane pattern page
-- [ ] 2. Add the Set Lane Pattern permission
+- [x] 2. Add the Set Lane Pattern permission
 - [ ] 3. Let a tournament set and remove its oil pattern
 - [ ] 4. Add endpoints to set and remove a tournament's oil pattern
 - [ ] 5. Show an unrevealed pattern only to those who may set it

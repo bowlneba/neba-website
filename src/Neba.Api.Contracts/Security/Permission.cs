@@ -153,6 +153,11 @@ public sealed class Permissions
     public static readonly Permissions ManageTournamentStatus = new("Tournaments.ManageTournamentStatus", "Manage Tournament Status");
 
     /// <summary>
+    /// Permission to set or remove a tournament's lane pattern, and to see it before its reveal.
+    /// </summary>
+    public static readonly Permissions SetLanePattern = new("Tournaments.SetLanePattern", "Set Lane Pattern");
+
+    /// <summary>
     /// A collection of permissions related to tournament management.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> TournamentManagementPermissions =
