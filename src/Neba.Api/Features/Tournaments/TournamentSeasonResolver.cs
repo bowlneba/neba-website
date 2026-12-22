@@ -31,12 +31,9 @@ internal static class TournamentSeasonResolver
             return TournamentErrors.NoSeasonForDates(startDate, endDate);
         }
 
-        if (bowlingCenterId is { } certificationNumber
-            && !await appDbContext.BowlingCenters.AnyAsync(bc => bc.CertificationNumber == certificationNumber, cancellationToken))
-        {
-            return TournamentErrors.BowlingCenterNotFound(certificationNumber);
-        }
-
-        return season;
+        return bowlingCenterId is { } certificationNumber
+            && !await appDbContext.BowlingCenters.AnyAsync(bc => bc.CertificationNumber == certificationNumber, cancellationToken)
+            ? TournamentErrors.BowlingCenterNotFound(certificationNumber)
+            : season;
     }
 }
