@@ -447,6 +447,24 @@ public sealed class LanePatternTests : IDisposable
         // Assert
         cut.Markup.ShouldContain(" are set for this tournament.");
     }
+
+    [Fact(DisplayName = "Saving while a new pattern is typed but not added saves nothing and says what to do")]
+    public async Task Save_ShouldRefuse_WhenNewPatternIsNotAdded()
+    {
+        // Arrange
+        SetupTournament(WithPattern(reveal: null));
+        var cut = Render();
+        await cut.FindAll("button").First(b => b.TextContent.Trim() == "Add new").ClickAsync();
+        await cut.Find("#new-pattern-name").ChangeAsync(new ChangeEventArgs { Value = "Bermuda Wedge" });
+
+        // Act
+        await cut.Find(".lane-pattern-save").ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("to add the new pattern first");
+        cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "A reveal time the clocks skip is refused with a message")]
     public async Task Save_ShouldShowError_WhenRevealTimeDoesNotExist()
     {

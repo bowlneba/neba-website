@@ -228,4 +228,24 @@ public sealed class OilPatternPickerTests : IDisposable
             cut.Find("#new-pattern-right").Change("4");
         }
     }
+
+    [Fact(DisplayName = "Should refuse a Kegel ID that is not an ID, rather than drop it")]
+    public void AddToLibrary_ShouldRefuse_WhenKegelIdIsNotAnId()
+    {
+        // Arrange
+        var cut = Render();
+        Press(cut, "Add new");
+        cut.Find("#new-pattern-name").Change("Typhoon");
+        cut.Find("#new-pattern-length").Change("40");
+        cut.Find("#new-pattern-volume").Change("24");
+        cut.Find("#new-pattern-left").Change("5");
+        cut.Find("#new-pattern-right").Change("5");
+        cut.Find("#new-pattern-kegel").Change("https://patternlibrary.kegel.net/pattern/abc");
+
+        // Act
+        Press(cut, "Add to library");
+
+        // Assert
+        cut.Markup.ShouldContain("Kegel ID must be the ID alone");
+    }
 }

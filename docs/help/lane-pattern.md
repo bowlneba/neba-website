@@ -46,7 +46,9 @@ Click **Remove pattern** and confirm. The reveal time goes with it, and bowlers 
 | --- | --- |
 | No "Lane Pattern" link | You don't hold `Tournaments.SetLanePattern`. If you were just given it, sign out and in again. |
 | "Choose a pattern first." | You clicked **Save pattern** with no pattern chosen. |
+| "Click 'Add to library' to add the new pattern first..." | You clicked **Save pattern** while **Add new** held details not yet in the library. Add them, or switch to **Pick existing**. Nothing was saved. |
 | "The 'Show to bowlers from' time does not exist on that day..." | The clocks move forward that night and skip the time you entered. Choose another. Nothing was saved. |
+| "Kegel ID must be the ID alone..." | You pasted a web address or part of the ID. Paste the ID only, or leave it blank. |
 | "Finish the 'Show to bowlers from' date and time, or clear it." | Part of the date or time is missing or not real. Nothing was saved. |
 | "Not Saved" | The server refused the change and the tournament is as it was. Refresh the page and try again. |
 | "Patterns Not Loaded" | The pattern library could not be read. Refresh the page. |

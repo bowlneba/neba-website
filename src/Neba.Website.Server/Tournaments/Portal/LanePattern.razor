@@ -63,7 +63,7 @@ else
             <NebaAlert Severity="NotifySeverity.Error" Title="Patterns Not Loaded" Message="@_patternsErrorMessage" Dismissible="false" />
         }
 
-        <Neba.Website.Server.Tournaments.Portal.OilPatternPicker Patterns="@_patterns"
+        <Neba.Website.Server.Tournaments.Portal.OilPatternPicker @ref="_picker" Patterns="@_patterns"
             SelectedId="@_selectedId"
             SelectedIdChanged="HandlePatternChanged"
             OnCreatePatternRequestedAsync="CreatePatternAsync"
@@ -108,6 +108,7 @@ else
     private TournamentDetailResponse? _tournament;
     private IReadOnlyCollection<OilPatternSummaryResponse> _patterns = [];
     private string? _selectedId;
+    private Neba.Website.Server.Tournaments.Portal.OilPatternPicker? _picker;
     private NebaDateTimeInput? _revealInput;
     private DateTime? _revealLocal;
     private DateTime? _savedRevealLocal;
@@ -194,6 +195,13 @@ else
     private async Task SaveAsync()
     {
         _errorMessage = null;
+
+        // Saving now would keep the pattern chosen before and lose what was typed.
+        if (_picker is { HasUnaddedEntry: true })
+        {
+            _errorMessage = "Click 'Add to library' to add the new pattern first, or switch to 'Pick existing'.";
+            return;
+        }
 
         if (_selectedId is null)
         {
