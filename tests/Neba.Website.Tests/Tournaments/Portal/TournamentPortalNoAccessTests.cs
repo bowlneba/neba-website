@@ -1,6 +1,7 @@
 using Bunit;
 using Bunit.TestDoubles;
 
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 
@@ -34,6 +35,19 @@ public sealed class TournamentPortalNoAccessTests : IDisposable
 
     private static IEnumerable<string?> Buttons(IRenderedComponent<TournamentPortalNoAccess> cut)
         => cut.FindAll("a.neba-btn").Select(link => link.GetAttribute("href"));
+
+    [Theory(DisplayName = "The tab title should read as a refusal only when the page is one")]
+    [InlineData(StatusCodes.Status403Forbidden, "No Access - BowlNEBA", TestDisplayName = "A refusal")]
+    [InlineData(StatusCodes.Status500InternalServerError, "Something Went Wrong - BowlNEBA", TestDisplayName = "Another error")]
+    public void Render_ShouldTitlePage_ForStatus(int status, string title)
+    {
+        // Arrange
+        // Act
+        var cut = Render(status);
+
+        // Assert
+        _ctx.Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup.Trim().ShouldBe(title);
+    }
 
     [Fact(DisplayName = "A person with another area should be offered the overview and the tournament's page")]
     public void Render_ShouldOfferOverview_WhenPersonMayOpenPortal()
