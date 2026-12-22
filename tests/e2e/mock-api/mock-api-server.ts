@@ -3387,7 +3387,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       length: oilPattern.length ?? 0,
       lengthCategory: 'Medium',
       ratioCategory: 'Medium',
-      warnings: [],
+      // This name stands for a save made while Kegel's site was down.
+      warnings: oilPattern.name === 'Unchecked Pattern' ? [{ code: 'kegelNotChecked' }] : [],
     }, 201);
     return;
   }

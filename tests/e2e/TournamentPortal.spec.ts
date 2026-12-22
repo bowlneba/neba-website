@@ -11,6 +11,7 @@ import { fillDateTimeInput } from './fixtures/date-input-helpers';
 const STATUS = 'Tournaments.ManageTournamentStatus';
 const LANE_PATTERN = 'Tournaments.SetLanePattern';
 const OTHER = 'News.CreateArticle';
+const CREATE_PATTERN = 'OilPatterns.Create';
 const TOURNAMENT_PAGE = `/tournaments/${MOCK_TOURNAMENT_ID}`;
 const PORTAL = `${TOURNAMENT_PAGE}/portal`;
 const MISSING_PORTAL = '/tournaments/01JZZZZZZZZZZZZZZZZZZZZZZZ/portal';
@@ -261,6 +262,29 @@ test.describe('Lane Pattern', () => {
 
     await expect(page.getByText('Not Saved')).toBeVisible();
     await expect(page).toHaveURL(unchangedAddressFor(testInfo.project.name));
+  });
+
+  test('quick-adds a pattern and shows the Kegel warning', async ({ page }, testInfo) => {
+    await signIn(page, `${LANE_PATTERN},${CREATE_PATTERN}`);
+    await gotoInteractive(page, unchangedAddressFor(testInfo.project.name));
+
+    await page.getByRole('button', { name: 'Add new' }).click();
+    await page.locator('#new-pattern-name').fill('Unchecked Pattern');
+    await page.locator('#new-pattern-length').fill('40');
+    await page.locator('#new-pattern-volume').fill('25');
+    await page.locator('#new-pattern-left').fill('3');
+    await page.locator('#new-pattern-right').fill('3');
+    await page.getByRole('button', { name: 'Add to library' }).click();
+
+    await expect(page.getByText('Saved, but the Kegel ID was not checked.')).toBeVisible();
+    await expect(page.locator('.pattern:not(.empty) h3')).toHaveText('Unchecked Pattern');
+  });
+
+  test('offers no Add new without the permission to add a pattern', async ({ page }, testInfo) => {
+    await openUnchanged(page, testInfo.project.name);
+
+    await expect(page.locator('#pattern-search')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add new' })).toHaveCount(0);
   });
 
   test('asks before leaving with an unsaved choice', async ({ page }, testInfo) => {
