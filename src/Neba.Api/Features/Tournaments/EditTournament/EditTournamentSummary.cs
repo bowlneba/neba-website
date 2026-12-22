@@ -14,7 +14,7 @@ internal sealed class EditTournamentSummary : Summary<EditTournamentEndpoint>
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tournaments.EditTournament permission.");
         Response(404, "No tournament exists with the given Id.");
-        Response(409, "A domain conflict occurred.");
-        Response(422, "The submitted dates don't fall within any configured season, or the specified bowling center was not found.");
+        Response(409, "The specified bowling center was not found, or another domain conflict occurred.");
+        Response(422, "The submitted dates don't fall within any configured season.");
     }
 }
