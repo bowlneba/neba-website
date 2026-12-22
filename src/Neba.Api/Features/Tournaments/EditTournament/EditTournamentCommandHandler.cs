@@ -93,8 +93,8 @@ internal sealed class EditTournamentCommandHandler(
             bowlingCenterId: command.BowlingCenterId,
             externalRegistrationUrl: command.ExternalRegistrationUrl,
             logo: TournamentLogoClaim.Resolve(command.Logo, previousLogo),
-            patternLengthCategory: command.PatternLengthCategory,
-            patternRatioCategory: command.PatternRatioCategory,
+            patternLengthCategory: command.KeepPatternCategories ? tournament.PatternLengthCategory : command.PatternLengthCategory,
+            patternRatioCategory: command.KeepPatternCategories ? tournament.PatternRatioCategory : command.PatternRatioCategory,
             previousTournament: previousTournament.Value);
 
         if (updateResult.IsError)

@@ -119,7 +119,8 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         StoredFile? logo = null,
         PatternLengthCategory? patternLengthCategory = null,
         PatternRatioCategory? patternRatioCategory = null,
-        TournamentId? previousTournamentId = null)
+        TournamentId? previousTournamentId = null,
+        bool keepPatternCategories = false)
         => new()
         {
             TournamentId = tournamentId,
@@ -136,7 +137,8 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
             CallerUserId = Ulid.NewUlid(),
             PatternLengthCategory = patternLengthCategory,
             PatternRatioCategory = patternRatioCategory,
-            PreviousTournamentId = previousTournamentId
+            PreviousTournamentId = previousTournamentId,
+            KeepPatternCategories = keepPatternCategories
         };
 
     [Fact(DisplayName = "HandleAsync returns a conflict error when the previous tournament is not found")]
@@ -1025,6 +1027,35 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         var saved = await _dbContext.Tournaments.AsNoTracking().Include(t => t.OilPatterns).SingleAsync(t => t.Id == tournament.Id, ct);
         saved.OilPatterns.ShouldHaveSingleItem().OilPatternId.ShouldBe(oilPattern.Id);
         saved.OilPatternRevealDateTime.ShouldBe(revealAt);
+        saved.PatternLengthCategory.ShouldBe(PatternLengthCategory.ShortPattern);
+        saved.PatternRatioCategory.ShouldBe(PatternRatioCategory.Sport);
+    }
+
+    [Fact(DisplayName = "HandleAsync keeps the saved categories when the caller did not edit them, though the pattern is gone")]
+    public async Task HandleAsync_ShouldKeepSavedCategories_WhenCallerDidNotEditThem()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeedSeasonAsync(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), ct);
+        var tournament = TournamentFactory.Create(
+            startDate: season.StartDate,
+            endDate: season.StartDate,
+            seasonId: season.Id,
+            patternLengthCategory: PatternLengthCategory.ShortPattern,
+            patternRatioCategory: PatternRatioCategory.Sport);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        var handler = CreateHandler();
+        var command = ValidCommand(
+            tournament.Id, startDate: season.StartDate, endDate: season.StartDate,
+            patternLengthCategory: PatternLengthCategory.LongPattern, keepPatternCategories: true);
+
+        // Act
+        var result = await handler.HandleAsync(command, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var saved = await _dbContext.Tournaments.AsNoTracking().SingleAsync(t => t.Id == tournament.Id, ct);
         saved.PatternLengthCategory.ShouldBe(PatternLengthCategory.ShortPattern);
         saved.PatternRatioCategory.ShouldBe(PatternRatioCategory.Sport);
     }

@@ -70,7 +70,8 @@ internal sealed class EditTournamentEndpoint(
             CallerUserId = callerUserId,
             PatternLengthCategory = TournamentInputMapper.ToPatternLengthCategory(input.PatternLengthCategory),
             PatternRatioCategory = TournamentInputMapper.ToPatternRatioCategory(input.PatternRatioCategory),
-            PreviousTournamentId = TournamentInputMapper.ToPreviousTournamentId(input.PreviousTournamentId)
+            PreviousTournamentId = TournamentInputMapper.ToPreviousTournamentId(input.PreviousTournamentId),
+            KeepPatternCategories = req.KeepPatternCategories
         };
 
         var result = await _commandHandler.HandleAsync(command, ct);

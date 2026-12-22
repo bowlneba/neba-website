@@ -40,4 +40,7 @@ internal sealed record EditTournamentCommand
     public PatternLengthCategory? PatternLengthCategory { get; init; }
 
     public PatternRatioCategory? PatternRatioCategory { get; init; }
+
+    /// <summary>Keeps the saved pattern categories and ignores the two above.</summary>
+    public bool KeepPatternCategories { get; init; }
 }

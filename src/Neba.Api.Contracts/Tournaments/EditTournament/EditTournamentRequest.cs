@@ -17,4 +17,10 @@ public sealed record EditTournamentRequest
     /// <see cref="TournamentInput"/> rather than declaring a separate, identical shape.
     /// </summary>
     public required TournamentInput Tournament { get; init; }
+
+    /// <summary>
+    /// True when the caller did not edit the pattern categories, so the saved ones are kept and the ones in
+    /// <see cref="Tournament"/> are ignored.
+    /// </summary>
+    public bool KeepPatternCategories { get; init; }
 }

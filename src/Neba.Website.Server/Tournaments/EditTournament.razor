@@ -465,7 +465,13 @@
         _isSubmitting = true;
         _errorMessage = null;
 
-        var request = new EditTournamentRequest { Id = Id, Tournament = BuildTournamentInput() };
+        var request = new EditTournamentRequest
+        {
+            Id = Id,
+            Tournament = BuildTournamentInput(),
+            // With a pattern set the page hides the category fields, so what it holds is the pattern's, not the plan.
+            KeepPatternCategories = _tournament!.HasOilPattern
+        };
 
         var result = await ApiExecutor.ExecuteAsync(
             "Tournaments",

@@ -420,6 +420,28 @@ public sealed class EditTournamentTests : IDisposable
         capturedRequest.Tournament.PatternRatioCategory.ShouldBe("Sport");
     }
 
+    [Theory(DisplayName = "Saving tells the server to keep the saved categories only while the fields are hidden")]
+    [InlineData(true, TestDisplayName = "Pattern chosen")]
+    [InlineData(false, TestDisplayName = "No pattern")]
+    public async Task Submit_ShouldSayWhetherCategoriesWereEdited(bool hasPattern)
+    {
+        // Arrange
+        var tournament = TournamentDetailResponseFactory.Create(hasOilPattern: hasPattern);
+        SetupGetTournamentSuccess(tournament);
+
+        EditTournamentRequest? capturedRequest = null;
+        SetupEditTournamentResponse(capture: r => capturedRequest = r);
+
+        var cut = RenderEditTournament(tournament.Id);
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        capturedRequest.ShouldNotBeNull();
+        capturedRequest.KeepPatternCategories.ShouldBe(hasPattern);
+    }
+
     // ── Logo ─────────────────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Should remove the existing logo from submission when Remove is clicked")]
