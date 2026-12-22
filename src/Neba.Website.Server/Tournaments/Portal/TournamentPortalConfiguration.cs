@@ -105,9 +105,11 @@ internal static class TournamentPortalConfiguration
             return new AuthorizeAttribute(TournamentPortal.RefuseAllPolicy);
         }
 
-        return areaPath.Length == 0
-            ? new AuthorizeAttribute(TournamentPortal.AccessPolicy)
-            : new AuthorizeAttribute(catalog.FindOwner(areaPath)?.Permission.PolicyName ?? TournamentPortal.RefuseAllPolicy);
+        var policy = areaPath.Length == 0
+            ? TournamentPortal.AccessPolicy
+            : catalog.FindOwner(areaPath)?.Permission.PolicyName ?? TournamentPortal.RefuseAllPolicy;
+
+        return new AuthorizeAttribute(policy);
     }
 
     internal static Task RefuseAsync(HttpContext context)
