@@ -1,0 +1,68 @@
+using ErrorOr;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+using Neba.Api.BackgroundJobs;
+using Neba.Api.Database;
+using Neba.Api.Features.Tournaments.AnnounceOilPatternToDiscord;
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.EvictOilPatternRevealCache;
+using Neba.Api.Messaging;
+
+using ZiggyCreatures.Caching.Fusion;
+
+namespace Neba.Api.Features.Tournaments.SetTournamentOilPattern;
+
+internal sealed class SetTournamentOilPatternCommandHandler(
+    AppDbContext appDbContext,
+    IFusionCache cache,
+    IBackgroundJobScheduler backgroundJobScheduler,
+    TimeProvider timeProvider,
+    IOptions<OilPatternAnnouncementSettings> announcementSettings)
+    : ICommandHandler<SetTournamentOilPatternCommand, Updated>
+{
+    public async Task<ErrorOr<Updated>> HandleAsync(SetTournamentOilPatternCommand command, CancellationToken cancellationToken)
+    {
+        var tournament = await appDbContext.Tournaments
+            .Include(t => t.OilPatterns)
+            .SingleOrDefaultAsync(t => t.Id == command.TournamentId, cancellationToken);
+
+        if (tournament is null)
+        {
+            return TournamentErrors.TournamentNotFound(command.TournamentId);
+        }
+
+        if (!await appDbContext.OilPatterns.AnyAsync(p => p.Id == command.OilPatternId, cancellationToken))
+        {
+            return TournamentErrors.OilPatternNotFound(command.OilPatternId);
+        }
+
+        var previousRevealDateTime = tournament.OilPatternRevealDateTime;
+
+        var result = tournament.SetOilPattern(command.OilPatternId, command.RevealDateTime);
+
+        if (result.IsError)
+        {
+            return result.Errors;
+        }
+
+        await appDbContext.SaveChangesAsync(cancellationToken);
+
+        await cache.RemoveByTagAsync($"neba:tournaments:{tournament.Id}", token: cancellationToken);
+        await cache.RemoveByTagAsync($"neba:tournaments:{tournament.SeasonId}", token: cancellationToken);
+
+        var now = timeProvider.GetUtcNow();
+
+        if (tournament.OilPatternRevealDateTime is { } revealAt && revealAt > now)
+        {
+            backgroundJobScheduler.Schedule(
+                new EvictOilPatternRevealCacheJob { TournamentId = tournament.Id, SeasonId = tournament.SeasonId },
+                revealAt);
+        }
+
+        backgroundJobScheduler.ScheduleOilPatternAnnouncement(
+            tournament, now, announcementSettings.Value.Delay, previousRevealDateTime);
+
+        return Result.Updated;
+    }
+}

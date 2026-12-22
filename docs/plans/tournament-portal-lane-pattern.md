@@ -65,7 +65,7 @@ Removing the `TournamentInput` fields breaks both website pages until commit 8 c
 - [x] 1. Plan the Tournament Portal's lane pattern page
 - [x] 2. Add the Set Lane Pattern permission
 - [x] 3. Let a tournament set and remove its oil pattern
-- [ ] 4. Add endpoints to set and remove a tournament's oil pattern
+- [x] 4. Add endpoints to set and remove a tournament's oil pattern
 - [ ] 5. Show an unrevealed pattern only to those who may set it
 - [ ] 6. Mark the portal's sample areas as placeholders
 - [ ] 7. Add the Tournament Portal's Lane Pattern page
@@ -710,7 +710,7 @@ summary's description and 403 text.
 | --- | --- | --- |
 | Domain | Set replaces, set again keeps one, remove clears both, update keeps saved categories while a pattern is set, shown categories for zero, one and two patterns, reveal policy | `TournamentFactory`, `OilPatternFactory` |
 | Set and remove handlers (integration) | Old row deleted, unknown pattern refused, caches cleared, announcement planned once and again when the time moves, remove is idempotent | |
-| Endpoints | `HandleAsync`, validators, 403 without the permission, Verify snapshots | request factories for both (new) |
+| Endpoints | `HandleAsync`, validators, 403 without the permission (no response body, so no Verify snapshots) | `SetTournamentOilPatternRequestFactory` (new) |
 | Read handlers (integration) | A Manager sees no unrevealed pattern but gets `HasOilPattern`, a Director sees it, the public gets `false`, categories follow the pattern while hidden, cache keys differ by the new flag | |
 | Create and edit | An edit neither clears nor changes the pattern, reveal time or saved categories; a season move still schedules the eviction | update `TournamentInputFactory` |
 | Seeder | Webmaster and Director hold the permission, Manager does not | |
