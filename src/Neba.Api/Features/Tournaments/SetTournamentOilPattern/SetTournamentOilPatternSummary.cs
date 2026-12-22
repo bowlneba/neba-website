@@ -27,6 +27,6 @@ internal sealed class SetTournamentOilPatternSummary : Summary<SetTournamentOilP
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tournaments.SetLanePattern permission.");
         Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "Tournament was not found.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "The specified oil pattern was not found.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "The specified oil pattern was not found, or another change to the tournament's oil pattern is still running.", "application/problem+json");
     }
 }

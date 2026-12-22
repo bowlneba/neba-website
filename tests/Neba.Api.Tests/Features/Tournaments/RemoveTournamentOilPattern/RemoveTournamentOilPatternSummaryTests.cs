@@ -19,6 +19,6 @@ public sealed class RemoveTournamentOilPatternSummaryTests
         // Assert
         summary.Summary.ShouldNotBeNullOrWhiteSpace();
         summary.Description.ShouldContain("Tournaments.SetLanePattern");
-        summary.Responses.Keys.ShouldBe([204, 400, 401, 403, 404], ignoreOrder: true);
+        summary.Responses.Keys.ShouldBe([204, 400, 401, 403, 404, 409], ignoreOrder: true);
     }
 }

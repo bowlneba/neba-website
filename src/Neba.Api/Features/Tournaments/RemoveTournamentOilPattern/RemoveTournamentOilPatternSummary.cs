@@ -15,5 +15,6 @@ internal sealed class RemoveTournamentOilPatternSummary : Summary<RemoveTourname
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tournaments.SetLanePattern permission.");
         Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "Tournament was not found.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "Another change to the tournament's oil pattern is still running.", "application/problem+json");
     }
 }

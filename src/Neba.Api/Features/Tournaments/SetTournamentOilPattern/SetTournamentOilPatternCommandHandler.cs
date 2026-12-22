@@ -17,6 +17,7 @@ namespace Neba.Api.Features.Tournaments.SetTournamentOilPattern;
 internal sealed class SetTournamentOilPatternCommandHandler(
     AppDbContext appDbContext,
     IFusionCache cache,
+    IKeyedLockProvider keyedLocks,
     IBackgroundJobScheduler backgroundJobScheduler,
     TimeProvider timeProvider,
     IOptions<OilPatternAnnouncementSettings> announcementSettings,
@@ -25,6 +26,14 @@ internal sealed class SetTournamentOilPatternCommandHandler(
 {
     public async Task<ErrorOr<Updated>> HandleAsync(SetTournamentOilPatternCommand command, CancellationToken cancellationToken)
     {
+        using var held = await keyedLocks.TryAcquireAsync(
+            OilPatternLock.Key(command.TournamentId), OilPatternLock.RequestWait, cancellationToken);
+
+        if (held is null)
+        {
+            return TournamentErrors.OilPatternBusy;
+        }
+
         var tournament = await appDbContext.Tournaments
             .Include(t => t.OilPatterns)
             .SingleOrDefaultAsync(t => t.Id == command.TournamentId, cancellationToken);

@@ -55,4 +55,22 @@ public sealed class RemoveTournamentOilPatternEndpointTests
         // Assert
         endpoint.HttpContext.Response.StatusCode.ShouldBe(404);
     }
+
+    [Fact(DisplayName = "HandleAsync returns 409 while another write holds the tournament's lock")]
+    public async Task HandleAsync_ShouldReturn409_WhenBusy()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handler = new Mock<NebaMessaging.ICommandHandler<RemoveTournamentOilPatternCommand, Deleted>>(MockBehavior.Strict);
+        handler
+            .Setup(h => h.HandleAsync(It.IsAny<RemoveTournamentOilPatternCommand>(), ct))
+            .ReturnsAsync(TournamentErrors.OilPatternBusy);
+        var endpoint = Factory.Create<RemoveTournamentOilPatternEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(new RemoveTournamentOilPatternRequest { Id = ValidTournamentId }, ct);
+
+        // Assert
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(409);
+    }
 }

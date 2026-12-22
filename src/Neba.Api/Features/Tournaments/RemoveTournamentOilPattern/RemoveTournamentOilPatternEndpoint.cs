@@ -32,7 +32,8 @@ internal sealed class RemoveTournamentOilPatternEndpoint(Messaging.ICommandHandl
             .ProducesProblemDetails(StatusCodes.Status400BadRequest)
             .ProducesProblemDetails(StatusCodes.Status401Unauthorized)
             .ProducesProblemDetails(StatusCodes.Status403Forbidden)
-            .ProducesProblemDetails(StatusCodes.Status404NotFound));
+            .ProducesProblemDetails(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict));
     }
 
     public override async Task HandleAsync(RemoveTournamentOilPatternRequest req, CancellationToken ct)
@@ -42,7 +43,15 @@ internal sealed class RemoveTournamentOilPatternEndpoint(Messaging.ICommandHandl
 
         if (result.IsError)
         {
-            await Send.NotFoundAsync(ct);
+            if (result.FirstError.Type == ErrorType.NotFound)
+            {
+                await Send.NotFoundAsync(ct);
+                // Stryker disable once Statement
+                return;
+            }
+
+            await TournamentMutationResultSender.SendConflictOrValidationErrorsAsync(
+                result.FirstError, result.Errors, error => AddError(error), Send.ErrorsAsync, ct);
             // Stryker disable once Statement
             return;
         }

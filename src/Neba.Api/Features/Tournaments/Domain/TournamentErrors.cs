@@ -114,6 +114,11 @@ internal static class TournamentErrors
             description: "The specified oil pattern was not found.",
             metadata: new Dictionary<string, object> { { "OilPatternId", id.Value } });
 
+    public static Error OilPatternBusy
+        => Error.Conflict(
+            code: "Tournament.OilPatternBusy",
+            description: "Someone else is changing this tournament's oil pattern. Try again.");
+
     public static Error BowlingCenterNotFound(CertificationNumber id)
         => Error.Conflict(
             code: "Tournament.BowlingCenterNotFound",

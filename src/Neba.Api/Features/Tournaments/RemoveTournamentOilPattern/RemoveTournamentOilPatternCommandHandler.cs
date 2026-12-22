@@ -2,6 +2,7 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
@@ -13,11 +14,20 @@ namespace Neba.Api.Features.Tournaments.RemoveTournamentOilPattern;
 internal sealed class RemoveTournamentOilPatternCommandHandler(
     AppDbContext appDbContext,
     IFusionCache cache,
+    IKeyedLockProvider keyedLocks,
     ILogger<RemoveTournamentOilPatternCommandHandler> logger)
     : ICommandHandler<RemoveTournamentOilPatternCommand, Deleted>
 {
     public async Task<ErrorOr<Deleted>> HandleAsync(RemoveTournamentOilPatternCommand command, CancellationToken cancellationToken)
     {
+        using var held = await keyedLocks.TryAcquireAsync(
+            OilPatternLock.Key(command.TournamentId), OilPatternLock.RequestWait, cancellationToken);
+
+        if (held is null)
+        {
+            return TournamentErrors.OilPatternBusy;
+        }
+
         var tournament = await appDbContext.Tournaments
             .Include(t => t.OilPatterns)
             .SingleOrDefaultAsync(t => t.Id == command.TournamentId, cancellationToken);

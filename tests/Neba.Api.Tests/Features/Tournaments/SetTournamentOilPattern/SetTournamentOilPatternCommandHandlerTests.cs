@@ -49,10 +49,11 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Delay = new OilPatternAnnouncementSettings().Delay;
 
-    private SetTournamentOilPatternCommandHandler CreateHandler(IBackgroundJobScheduler? scheduler = null)
+    private SetTournamentOilPatternCommandHandler CreateHandler(IBackgroundJobScheduler? scheduler = null, IKeyedLockProvider? keyedLocks = null)
         => new(
             _dbContext,
             _serviceProvider.GetRequiredService<IFusionCache>(),
+            keyedLocks ?? AvailableLock(),
             scheduler ?? new Mock<IBackgroundJobScheduler>(MockBehavior.Strict).Object,
             new FakeTimeProvider(Now),
             Options.Create(new OilPatternAnnouncementSettings()),
@@ -106,6 +107,36 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
         (await cache.GetOrSetAsync("detail", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
         (await cache.GetOrSetAsync("list", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
+    private static IKeyedLockProvider AvailableLock()
+    {
+        var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
+        locks
+            .Setup(l => l.TryAcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Mock<IDisposable>(MockBehavior.Loose).Object);
+
+        return locks.Object;
+    }
+
+    [Fact(DisplayName = "HandleAsync returns a conflict and reads nothing while another write holds the tournament's lock")]
+    public async Task HandleAsync_ShouldReturnBusy_WhenLockIsNotAcquired()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournamentId = TournamentId.New();
+        var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
+        locks
+            .Setup(l => l.TryAcquireAsync($"tournament-oil-pattern:{tournamentId}", TimeSpan.FromSeconds(10), ct))
+            .ReturnsAsync((IDisposable?)null);
+        var handler = CreateHandler(keyedLocks: locks.Object);
+
+        // Act
+        var result = await handler.HandleAsync(Command(tournamentId, OilPatternId.New()), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Tournament.OilPatternBusy");
+        result.FirstError.Type.ShouldBe(ErrorType.Conflict);
     }
 
     [Fact(DisplayName = "HandleAsync returns not found when the tournament does not exist")]
