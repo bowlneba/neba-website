@@ -11,10 +11,10 @@ public sealed class RemoveTournamentOilPatternSummaryTests
     public void Constructor_ShouldDescribeEndpointAndResponses()
     {
         // Arrange
-        Func<RemoveTournamentOilPatternSummary> create = () => new();
+        static RemoveTournamentOilPatternSummary Create() => new();
 
         // Act
-        var summary = create();
+        var summary = Create();
 
         // Assert
         summary.Summary.ShouldNotBeNullOrWhiteSpace();
