@@ -3,13 +3,16 @@ using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
+using Neba.Website.Server;
 using Neba.Website.Server.Layout;
 using Neba.Website.Server.Tournaments.Portal;
 
@@ -137,6 +140,39 @@ public sealed class TournamentPortalLockTests
         // Assert
         pages.Count.ShouldBeGreaterThanOrEqualTo(2);
         wrong.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Mapping the portal should lock the real pages and refuse every other portal address")]
+    public void MapTournamentPortal_ShouldLockPagesAndRefuseRest_WhenPagesAreMapped()
+    {
+        // Arrange
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.WebHost.UseKestrelCore();
+        builder.Services.AddRoutingCore();
+        builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+        builder.Services.AddTournamentPortal(Catalog);
+
+        // Never started, so there is nothing to stop.
+        var app = builder.Build();
+        var pages = app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+
+        // Act
+        app.MapTournamentPortal(pages);
+
+        // Assert
+        var endpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .ToList();
+
+        // The real page declares the sample policy; the lock adds the owning area's on top of it.
+        endpoints.Single(endpoint => endpoint.RoutePattern.RawText == "/tournaments/{Id}/portal/lanes")
+            .Metadata.OfType<AuthorizeAttribute>()
+            .Select(attribute => attribute.Policy)
+            .ShouldContain(Permissions.ManageTournamentStatus.PolicyName);
+        endpoints.Single(endpoint => endpoint.RoutePattern.RawText == TournamentPortal.HomeRoute + "/{**path}")
+            .Metadata.OfType<AuthorizeAttribute>()
+            .ShouldHaveSingleItem().Policy.ShouldBe(TournamentPortal.RefuseAllPolicy);
     }
 
     [Fact(DisplayName = "Every portal page should use the portal's layout")]
