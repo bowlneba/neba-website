@@ -1,0 +1,51 @@
+@inject NavigationManager Navigation
+
+@* Chooses the squad a page is about, which is part of the page's address. A row of links, or a dropdown on a phone; CSS
+   shows one of them. With one squad there is nothing to choose, so its day and time are plain text. *@
+
+@if (Squads is [var only])
+{
+    <p class="squad-only">@only.When</p>
+}
+else if (Squads.Count > 1)
+{
+    <nav class="squad-row" aria-label="Squads">
+        @foreach (var squad in Squads)
+        {
+            <a @key="squad.Id" href="@HrefFor(squad.Id)" aria-current="@(squad.Id == CurrentId ? "page" : null)">
+                <span class="squad-name">@squad.Name</span>
+                <span class="squad-when">@squad.When</span>
+            </a>
+        }
+    </nav>
+
+    <div class="squad-select">
+        <label for="squad-picker">Squad</label>
+        <select id="squad-picker" class="neba-input" value="@CurrentId" @onchange="Choose">
+            @foreach (var squad in Squads)
+            {
+                <option @key="squad.Id" value="@squad.Id">@squad.Name, @squad.When</option>
+            }
+        </select>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PortalSquad> Squads { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string? CurrentId { get; set; }
+
+    /// <summary>The page's address for a squad.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, string> HrefFor { get; set; } = default!;
+
+    private void Choose(ChangeEventArgs change)
+    {
+        if (change.Value is string { Length: > 0 } squadId)
+        {
+            Navigation.NavigateTo(HrefFor(squadId));
+        }
+    }
+}

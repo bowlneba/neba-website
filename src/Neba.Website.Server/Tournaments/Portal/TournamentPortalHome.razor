@@ -1,0 +1,73 @@
+@page "/tournaments/{Id}/portal"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Tournaments.Portal.Samples
+@attribute [Authorize(Policy = TournamentPortal.AccessPolicy)]
+@rendermode InteractiveServer
+
+@inject PortalTournamentLoader Loader
+
+<PageTitle>Tournament Overview - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Overview" Description="@Description" />
+
+@* The sample links to the sample areas, so it shows only to someone who may open them. *@
+<AuthorizeView Policy="@SampleAreas.Policy">
+    <SampleNotice>The name, dates, center, status and danger zone are real. Everything else on this page is a sample.</SampleNotice>
+
+    <OverviewSample TournamentId="@Id" />
+</AuthorizeView>
+
+@if (Tournament is not null)
+{
+    <TournamentDangerZone TournamentId="@Tournament.Id" Name="@Tournament.Name" Status="@Tournament.Status" OnStatusChanged="ReloadAsync" />
+}
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Kept for the circuit, so the page does not ask for the tournament a second time as it starts.</summary>
+    [PersistentState]
+    public PortalTournament? Tournament { get; set; }
+
+    private string? Description
+    {
+        get
+        {
+            if (Tournament is null)
+            {
+                return null;
+            }
+
+            string?[] place = [Tournament.BowlingCenterName, Tournament.BowlingCenterCity, Tournament.BowlingCenterState];
+            var center = string.Join(", ", place.Where(part => part is not null));
+
+            return center.Length == 0
+                ? Tournament.TournamentType + ". " + Tournament.Status + "."
+                : Tournament.TournamentType + " at " + center + ". " + Tournament.Status + ".";
+        }
+    }
+
+    // The layout shows the page only for a tournament it could load, so a failure here means a second call failed. The line
+    // under the title is then left out; the frame still names the tournament.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Tournament is null || !Tournament.Id.Equals(Id, StringComparison.OrdinalIgnoreCase))
+        {
+            var result = RendererInfo.IsInteractive ? await Loader.LoadAsync(Id) : await Loader.GetAsync(Id);
+            Tournament = result.IsError ? null : result.Value;
+        }
+    }
+
+    // A failed reload keeps what is on the page; the action's toast has already said how it went.
+    private async Task ReloadAsync()
+    {
+        var result = await Loader.LoadAsync(Id);
+
+        if (!result.IsError)
+        {
+            Tournament = result.Value;
+        }
+    }
+}

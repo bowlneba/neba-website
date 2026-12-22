@@ -15,6 +15,7 @@ using Neba.Website.Server.Services;
 using Neba.Website.Server.Stats;
 using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments;
+using Neba.Website.Server.Tournaments.Portal;
 using Neba.Website.Server.Tournaments.TeamEligibility;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +33,7 @@ builder.Services.AddScoped<IStatsApiService, StatsApiService>();
 
 builder.Services.AddAccountServices(builder.Configuration, builder.Environment);
 builder.Services.AddManagementPortal();
+builder.Services.AddTournamentPortal();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -63,6 +65,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseManagementPortalStatusPages();
+app.UseTournamentPortalStatusPages();
 
 // After the status pages, so a page shown in place of another is routed again.
 app.UseRouting();
@@ -90,6 +93,7 @@ var pages = app.MapRazorComponents<App>()
     .AddAdditionalAssemblies(typeof(Neba.Website.Client._Imports).Assembly);
 
 app.MapManagementPortal(pages);
+app.MapTournamentPortal(pages);
 
 app.MapDefaultEndpoints();
 

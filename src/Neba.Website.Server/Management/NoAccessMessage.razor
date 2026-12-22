@@ -8,11 +8,24 @@
     </p>
     <p class="no-access-hint">If someone just gave you access, sign out and back in.</p>
     <div class="no-access-actions">
-        <AuthorizeView Policy="@ManagementPortal.AccessPolicy">
-            <Authorized>
-                <a class="neba-btn neba-btn-primary" href="@ManagementPortal.HomeRoute">Go to Management home</a>
-            </Authorized>
-        </AuthorizeView>
-        <a class="neba-btn neba-btn-secondary" href="/" data-enhance-nav="false">Back to BowlNEBA</a>
+        @if (Actions is not null)
+        {
+            @Actions
+        }
+        else
+        {
+            <AuthorizeView Policy="@ManagementPortal.AccessPolicy">
+                <Authorized>
+                    <a class="neba-btn neba-btn-primary" href="@ManagementPortal.HomeRoute">Go to Management home</a>
+                </Authorized>
+            </AuthorizeView>
+            <a class="neba-btn neba-btn-secondary" href="/" data-enhance-nav="false">Back to BowlNEBA</a>
+        }
     </div>
 </div>
+
+@code {
+    /// <summary>The buttons, or null for the Management Portal's.</summary>
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}

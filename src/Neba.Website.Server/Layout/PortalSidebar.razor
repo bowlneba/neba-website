@@ -1,0 +1,15 @@
+@* The sidebar's look for both portals. Each portal draws its own links inside it, with the side-link, side-group and
+   side-divider classes. *@
+
+<nav class="side" aria-label="@Label">
+    @ChildContent
+</nav>
+
+@code {
+    /// <summary>What a screen reader calls this menu.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = default!;
+}

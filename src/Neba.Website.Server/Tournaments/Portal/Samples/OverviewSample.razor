@@ -1,0 +1,51 @@
+<h2>Running order</h2>
+<ol class="lanes">
+    @foreach (var squad in SampleSquads.All)
+    {
+        <li class="@(squad.Number == 1 ? "now" : null)">
+            <a href="@SampleAreas.LaneAssignments.Href(TournamentId, squad.Id)">@squad.Name</a>
+            @squad.When
+            <p>@(squad.Number == 1 ? "Next. " : null)@SampleSquads.BowlersIn(squad) of 60 bowlers.</p>
+        </li>
+    }
+    <li>
+        <strong>Finals</strong>
+        Sunday, 1:30 PM
+        <p>Waits for the cut.</p>
+    </li>
+</ol>
+
+<div class="halves">
+    <section>
+        <h2>Still missing</h2>
+        <ul>
+            <li>
+                <span class="material-symbols-outlined todo" aria-hidden="true">error</span>
+                <div><strong>Lane pattern</strong><small>None chosen yet</small></div>
+                <a class="neba-btn neba-btn-secondary" href="@SampleAreas.LanePattern.Href(TournamentId)">Choose pattern</a>
+            </li>
+            <li>
+                <span class="material-symbols-outlined todo" aria-hidden="true">error</span>
+                <div><strong>Cut ratio for finals</strong><small>Not set</small></div>
+            </li>
+        </ul>
+    </section>
+    <section>
+        <h2>Set up</h2>
+        <ul>
+            <li>
+                <span class="material-symbols-outlined done" aria-hidden="true">check_circle</span>
+                <div><strong>Three squads scheduled</strong><small>Two on Saturday, one on Sunday</small></div>
+            </li>
+            <li>
+                <span class="material-symbols-outlined done" aria-hidden="true">check_circle</span>
+                <div><strong>Entry fee</strong><small>$90</small></div>
+            </li>
+        </ul>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string TournamentId { get; set; } = string.Empty;
+}

@@ -15,8 +15,6 @@ const MOCK_TOURNAMENT_OIL_REVEALED_ID = '01JX0000000000000000000031';
 const MOCK_TOURNAMENT_OIL_REVEAL_MGMT_ID = '01JX0000000000000000000032';
 const MOCK_TOURNAMENT_SPONSOR_MGMT_ID = '01JX0000000000000000000040';
 const MOCK_ACME_SPONSOR_ID = '01JX0000000000000000000101';
-const MOCK_TOURNAMENT_STATUS_ACTIONS_ID = '01JX0000000000000000000050';
-const MOCK_TOURNAMENT_TRUNCATE_ACTIONS_ID = '01JX0000000000000000000051';
 const MOCK_TOURNAMENT_ADDED_MONEY_UPCOMING_ID = '01JX0000000000000000000060';
 const MOCK_TOURNAMENT_ADDED_MONEY_PAST_ID = '01JX0000000000000000000061';
 
@@ -296,176 +294,14 @@ test.describe('Tournament Detail — oil pattern reveal gating', () => {
   });
 });
 
-test.describe('Tournament Detail — delete tournament (unauthenticated)', () => {
-  test.use({ viewport: { width: 1200, height: 800 } });
+// Truncating, cancelling and deleting live on the Tournament Portal's overview: TournamentDangerZone.spec.ts.
+test.describe('Tournament Detail — dangerous actions', () => {
+  test('offers none, even to someone who may do them', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=Tournaments.ManageTournamentStatus,Tournaments.DeleteTournament');
+    await gotoInteractive(page, `/tournaments/${MOCK_TOURNAMENT_ID}`);
 
-  test('does not show the delete button', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
-    await page.waitForSelector('.td-hero');
-    await expect(page.locator('.td-hero__delete-btn')).toHaveCount(0);
-  });
-});
-
-test.describe('Tournament Detail — delete tournament (authorized)', () => {
-  test.use({ viewport: { width: 1200, height: 800 } });
-  test.describe.configure({ mode: 'serial' });
-
-  test.beforeEach(async ({ page }) => {
-    await page.request.post('/__test/login?permissions=Tournaments.DeleteTournament');
-  });
-
-  test('shows the delete button', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
-    await page.waitForSelector('.td-hero');
-    await expect(page.locator('.td-hero__delete-btn')).toBeVisible();
-  });
-
-  test('navigates back to the tournament schedule after confirming delete', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
-    await page.waitForSelector('.td-hero');
-
-    await page.locator('.td-hero__delete-btn').click();
-    await expect(page.locator('.neba-modal-content')).toContainText('Delete tournament?');
-
-    await page.locator('button.confirm-action-modal-confirm').click();
-
-    await expect(page).toHaveURL(/\/tournaments$/);
-  });
-
-  test('shows a conflict toast and stays on the page when the tournament has historical records', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
-    await page.waitForSelector('.td-hero');
-
-    // Set the failure override only after the initial GET has loaded the page — GET and DELETE
-    // share the same /tournaments/{id} path, so setting it beforehand would break the page load too.
-    await page.request.post(
-      `http://localhost:5151/__mock/fail?path=/tournaments/${MOCK_TOURNAMENT_ID}&status=409`);
-
-    await page.locator('.td-hero__delete-btn').click();
-    await page.locator('button.confirm-action-modal-confirm').click();
-
-    await expect(page.locator('.neba-toast')).toContainText('Delete Failed');
-    await expect(page).toHaveURL(new RegExp(`/tournaments/${MOCK_TOURNAMENT_ID}$`));
-
-    await page.request.post(
-      `http://localhost:5151/__mock/reset?path=/tournaments/${MOCK_TOURNAMENT_ID}`);
-  });
-});
-
-test.describe('Tournament Detail — manage status (unauthenticated)', () => {
-  test.use({ viewport: { width: 1200, height: 800 } });
-
-  test('does not show the truncate or cancel buttons', async ({ page }) => {
-    await page.goto(`/tournaments/${MOCK_TOURNAMENT_STATUS_ACTIONS_ID}`);
-    await page.waitForSelector('.td-hero');
-    await expect(page.locator('.td-hero__truncate-btn')).toHaveCount(0);
-    await expect(page.locator('.td-hero__cancel-btn')).toHaveCount(0);
-  });
-});
-
-test.describe('Tournament Detail — manage status (authorized)', () => {
-  test.use({ viewport: { width: 1200, height: 800 } });
-  test.describe.configure({ mode: 'serial' });
-
-  // Per-project copies of the tournaments, so parallel browser projects don't change each other's state.
-  let statusActionsId: string;
-  let truncateActionsId: string;
-
-  test.beforeEach(async ({ page }, testInfo) => {
-    statusActionsId = perProjectTournamentId(MOCK_TOURNAMENT_STATUS_ACTIONS_ID, testInfo.project.name);
-    truncateActionsId = perProjectTournamentId(MOCK_TOURNAMENT_TRUNCATE_ACTIONS_ID, testInfo.project.name);
-    await page.request.post('/__test/login?permissions=Tournaments.ManageTournamentStatus');
-  });
-
-  // Resets any failure override set below so it never leaks into a later test — same rationale
-  // as CreateTournament.spec.ts's afterEach. Harmless to call when no override is set.
-  test.afterEach(async ({ page }) => {
-    await page.request.post(
-      `http://localhost:5151/__mock/reset?path=/tournaments/${statusActionsId}/truncate`
-    );
-    await page.request.post(
-      `http://localhost:5151/__mock/reset?path=/tournaments/${statusActionsId}/cancel`
-    );
-  });
-
-  test('shows the truncate and cancel buttons while the tournament is scheduled', async ({ page }) => {
-    await page.goto(`/tournaments/${statusActionsId}`);
-    await page.waitForSelector('.td-hero');
-    await expect(page.locator('.td-hero__truncate-btn')).toBeVisible();
-    await expect(page.locator('.td-hero__cancel-btn')).toBeVisible();
-    await expect(page.locator('.td-status-badge')).toHaveCount(0);
-  });
-
-  test('shows a failed toast and leaves the tournament scheduled when truncating fails', async ({ page }) => {
-    await page.goto(`/tournaments/${statusActionsId}`);
-    await page.waitForSelector('.td-hero');
-
-    // Set the failure override only after the initial GET has loaded the page — GET and PATCH
-    // share the same /tournaments/{id} path prefix, so setting it beforehand would break the
-    // page load too (same pattern as the delete-tournament conflict test above).
-    await page.request.post(
-      `http://localhost:5151/__mock/fail?path=/tournaments/${statusActionsId}/truncate&status=409`
-    );
-
-    await page.locator('.td-hero__truncate-btn').click();
-    await page.locator('button.confirm-action-modal-confirm').click();
-
-    await expect(page.locator('.neba-toast')).toContainText('Truncate Failed');
-    await expect(page.locator('.td-status-badge')).toHaveCount(0);
-    await expect(page.locator('.td-hero__truncate-btn')).toBeVisible();
-    await expect(page.locator('.td-hero__cancel-btn')).toBeVisible();
-  });
-
-  test('shows a failed toast and leaves the tournament scheduled when cancelling fails', async ({ page }) => {
-    await page.goto(`/tournaments/${statusActionsId}`);
-    await page.waitForSelector('.td-hero');
-
-    await page.request.post(
-      `http://localhost:5151/__mock/fail?path=/tournaments/${statusActionsId}/cancel&status=409`
-    );
-
-    await page.locator('.td-hero__cancel-btn').click();
-    await page.locator('button.confirm-action-modal-confirm').click();
-
-    await expect(page.locator('.neba-toast')).toContainText('Cancel Failed');
-    await expect(page.locator('.td-status-badge')).toHaveCount(0);
-    await expect(page.locator('.td-hero__truncate-btn')).toBeVisible();
-    await expect(page.locator('.td-hero__cancel-btn')).toBeVisible();
-  });
-
-  test('marks the tournament cancelled after confirming, hides the status actions, and shows the cancelled badge and note', async ({ page }) => {
-    await page.goto(`/tournaments/${statusActionsId}`);
-    await page.waitForSelector('.td-hero');
-
-    await page.locator('.td-hero__cancel-btn').click();
-    await expect(page.locator('.neba-modal-content')).toContainText('Cancel this tournament?');
-
-    await page.locator('button.confirm-action-modal-confirm').click();
-
-    await expect(page.locator('.neba-toast')).toContainText('Tournament Cancelled');
-    await expect(page.locator('.td-status-badge')).toContainText('Cancelled');
-    await expect(page.locator('.td-eligibility-note')).toContainText('No official results');
-    await expect(page.locator('.td-hero__truncate-btn')).toHaveCount(0);
-    await expect(page.locator('.td-hero__cancel-btn')).toHaveCount(0);
-  });
-
-  // Uses MOCK_TOURNAMENT_TRUNCATE_ACTIONS_ID rather than MOCK_TOURNAMENT_STATUS_ACTIONS_ID —
-  // Truncate finalizes the tournament just like Cancel above, so it needs its own tournament to
-  // avoid observing (or clobbering) the Cancel happy-path test's finalized status.
-  test('marks the tournament truncated after confirming, hides the status actions, and shows the truncated badge and note', async ({ page }) => {
-    await page.goto(`/tournaments/${truncateActionsId}`);
-    await page.waitForSelector('.td-hero');
-
-    await page.locator('.td-hero__truncate-btn').click();
-    await expect(page.locator('.neba-modal-content')).toContainText('Mark tournament truncated?');
-
-    await page.locator('button.confirm-action-modal-confirm').click();
-
-    await expect(page.locator('.neba-toast')).toContainText('Tournament Truncated');
-    await expect(page.locator('.td-status-badge')).toContainText('Truncated');
-    await expect(page.locator('.td-eligibility-note')).toContainText('Does not count toward a title');
-    await expect(page.locator('.td-hero__truncate-btn')).toHaveCount(0);
-    await expect(page.locator('.td-hero__cancel-btn')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Open in Tournament Portal' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Truncated|Cancel Tournament|Delete Tournament/ })).toHaveCount(0);
   });
 });
 

@@ -1,0 +1,275 @@
+import { test, expect, type Page } from '@playwright/test';
+import { gotoInteractive } from './blazor';
+import { MOCK_TOURNAMENT_ID } from './mock-api/mock-api-server';
+
+const STATUS = 'Tournaments.ManageTournamentStatus';
+const OTHER = 'News.CreateArticle';
+const TOURNAMENT_PAGE = `/tournaments/${MOCK_TOURNAMENT_ID}`;
+const PORTAL = `${TOURNAMENT_PAGE}/portal`;
+const MISSING_PORTAL = '/tournaments/01JZZZZZZZZZZZZZZZZZZZZZZZ/portal';
+const MOCK_API = 'http://localhost:5151';
+// No fixture and no other spec: only the failure set below answers for it.
+const FAILING_ID = '01JX00000000000000000000F1';
+
+async function signIn(page: Page, permission: string): Promise<void> {
+  await page.request.post(`/__test/login?permissions=${permission}`);
+}
+
+const menu = (page: Page) => page.getByRole('navigation', { name: 'Tournament Portal' });
+const isDrawer = (page: Page) => (page.viewportSize()?.width ?? 0) <= 900;
+
+async function showMenu(page: Page): Promise<void> {
+  if (isDrawer(page)) {
+    await page.getByRole('button', { name: 'Open menu' }).click();
+  }
+}
+
+async function expectNoAccess(page: Page, address: string): Promise<void> {
+  await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(address);
+}
+
+for (const [size, viewport] of Object.entries({
+  phone: { width: 390, height: 844 },
+  tablet: { width: 820, height: 1180 },
+  desktop: { width: 1280, height: 860 },
+})) {
+  test.describe(`Tournament Portal on a ${size}`, () => {
+    test.use({ viewport });
+
+    test('opens from the tournament page, moves between areas and goes back', async ({ page }) => {
+      await signIn(page, STATUS);
+      await gotoInteractive(page, TOURNAMENT_PAGE);
+
+      await page.getByRole('link', { name: 'Open in Tournament Portal' }).click();
+      await expect(page).toHaveURL(PORTAL);
+      await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+
+      await showMenu(page);
+      await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Setup', 'Competition', 'Money', 'Wrap-up']);
+      await menu(page).getByRole('link', { name: 'Fines' }).click();
+      await expect(page).toHaveURL(`${PORTAL}/fines`);
+      await expect(page.getByRole('heading', { name: 'Fines', level: 1 })).toBeVisible();
+
+      await page.getByRole('link', { name: 'Back to tournament' }).click();
+      await expect(page).toHaveURL(TOURNAMENT_PAGE);
+    });
+
+    test('never scrolls sideways', async ({ page }) => {
+      await signIn(page, STATUS);
+
+      for (const address of [PORTAL, `${PORTAL}/squads/1/lanes`]) {
+        await page.goto(address);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      }
+    });
+  });
+}
+
+test.describe('Tournament Portal access', () => {
+  test('a signed-out person goes to login, which remembers the address', async ({ page }) => {
+    await page.goto(PORTAL);
+
+    await expect(page).toHaveURL(`/account/login?ReturnUrl=${encodeURIComponent(PORTAL)}`);
+  });
+
+  for (const address of [
+    PORTAL,
+    `${PORTAL}/fines`,
+    `${PORTAL}/finals`,
+    `${PORTAL}/lane-pattern`,
+    `${PORTAL}/reports`,
+    `${PORTAL}/nothing-here`,
+    MISSING_PORTAL,
+  ]) {
+    test(`someone with no area is refused at ${address}`, async ({ page }) => {
+      await signIn(page, OTHER);
+
+      const response = await page.goto(address);
+
+      expect(response?.status()).toBe(403);
+      expect(response?.headers()['cache-control']).toBe('no-store');
+      expect(response?.headers()['x-robots-tag']).toBe('noindex, nofollow');
+      await expectNoAccess(page, address);
+      await expect(page.getByRole('link', { name: 'Go to Overview' })).toHaveCount(0);
+      await expect(menu(page).getByRole('link')).toHaveCount(0);
+    });
+  }
+
+  for (const address of [`${PORTAL}/nothing-here`, MISSING_PORTAL, `${MISSING_PORTAL}/fines`]) {
+    test(`someone with an area is refused at ${address}`, async ({ page }) => {
+      await signIn(page, STATUS);
+
+      const response = await page.goto(address);
+
+      expect(response?.status()).toBe(403);
+      await expectNoAccess(page, address);
+    });
+  }
+
+  test('the refusal of a missing tournament keeps its title once its interactive parts have started', async ({ page }) => {
+    await signIn(page, STATUS);
+
+    await gotoInteractive(page, MISSING_PORTAL);
+
+    await expect(page).toHaveTitle('No Access - BowlNEBA');
+    await expect(page.getByRole('link', { name: 'Back to tournaments' }).first()).toBeVisible();
+  });
+
+  test('the refusal of an unknown area keeps the tournament and its way back', async ({ page }) => {
+    await signIn(page, STATUS);
+    await gotoInteractive(page, `${PORTAL}/nothing-here`);
+
+    await expect(page).toHaveTitle('No Access - BowlNEBA');
+    await page.getByRole('link', { name: 'Go to Overview' }).click();
+
+    await expect(page).toHaveURL(PORTAL);
+  });
+
+  test('the tournament page offers no way in to someone with no area', async ({ page }) => {
+    await signIn(page, 'Tournaments.EditTournament');
+    await gotoInteractive(page, TOURNAMENT_PAGE);
+
+    await expect(page.getByRole('link', { name: 'Edit details' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open in Tournament Portal' })).toHaveCount(0);
+  });
+});
+
+test('the skip link moves focus to the main content and stays on the page', async ({ page }) => {
+  await signIn(page, STATUS);
+  await gotoInteractive(page, PORTAL);
+
+  await page.locator('a.skip-link').focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('#main-content')).toBeFocused();
+  await expect(page).toHaveURL(PORTAL);
+});
+
+test('the overview keeps its title once it is interactive', async ({ page }) => {
+  await signIn(page, STATUS);
+  await gotoInteractive(page, PORTAL);
+
+  await expect(page).toHaveTitle('Tournament Overview - BowlNEBA');
+});
+
+test.describe('Tournament-level sample pages', () => {
+  for (const [area, heading] of [
+    ['finals', 'Finals'],
+    ['lane-pattern', 'Lane Pattern'],
+    ['reports', 'Reports'],
+  ]) {
+    test(`${heading} opens and says it is a sample`, async ({ page }) => {
+      await signIn(page, STATUS);
+      await gotoInteractive(page, `${PORTAL}/${area}`);
+
+      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+      await expect(page).toHaveTitle(`${heading} - BowlNEBA`);
+      await expect(page.getByText('nothing here can be saved')).toBeVisible();
+    });
+  }
+
+  test('the lane pattern sample cannot be saved', async ({ page }) => {
+    await signIn(page, STATUS);
+    await gotoInteractive(page, `${PORTAL}/lane-pattern`);
+
+    await expect(page.getByRole('button', { name: 'Save pattern' })).toBeDisabled();
+  });
+});
+
+test('a tournament that cannot be loaded offers another try, inside the portal', async ({ page }) => {
+  await signIn(page, STATUS);
+  await page.request.post(`${MOCK_API}/__mock/fail?path=/tournaments/${FAILING_ID}&status=409`);
+  const address = `/tournaments/${FAILING_ID}/portal`;
+
+  const response = await page.goto(address);
+
+  expect(response?.status()).toBe(503);
+  await expect(page.getByRole('heading', { name: 'We could not load this tournament' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Try again' })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(address);
+});
+
+test('asks search engines to leave the portal out, and not the tournament page', async ({ page }) => {
+  await signIn(page, STATUS);
+  const robots = page.locator('meta[name="robots"]');
+
+  await page.goto(PORTAL);
+  await expect(robots).toHaveAttribute('content', 'noindex, nofollow');
+
+  await page.goto(TOURNAMENT_PAGE);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(robots).toHaveCount(0);
+});
+
+test.describe('Tournament Portal drawer', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('keyboard: opens, holds focus, and gives it back on Escape', async ({ page }) => {
+    await signIn(page, STATUS);
+    await gotoInteractive(page, PORTAL);
+    const button = page.getByRole('button', { name: 'Open menu' });
+
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu(page).getByRole('link', { name: 'Overview' })).toBeFocused();
+    await expect(page.locator('main')).toHaveAttribute('inert', '');
+
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+    await expect(page.locator('main')).not.toHaveAttribute('inert');
+  });
+});
+
+test.describe('Pages about one squad', () => {
+  test('the sidebar opens the first squad, and the squad stays in the address', async ({ page }) => {
+    await signIn(page, STATUS);
+    await gotoInteractive(page, PORTAL);
+
+    await showMenu(page);
+    await menu(page).getByRole('link', { name: 'Lane Assignments' }).click();
+
+    await expect(page).toHaveURL(`${PORTAL}/squads/1/lanes`);
+    await expect(page).toHaveTitle('Lane Assignments - BowlNEBA');
+  });
+
+  test('wide screen: a squad link changes the squad, and Back returns to the one before', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await signIn(page, STATUS);
+    await gotoInteractive(page, `${PORTAL}/squads/1/lanes`);
+    const squads = page.getByRole('navigation', { name: 'Squads' });
+
+    await squads.getByRole('link', { name: 'Squad 2' }).click();
+
+    await expect(page).toHaveURL(`${PORTAL}/squads/2/lanes`);
+    await expect(squads.getByRole('link', { name: 'Squad 2' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByText('1 to 30')).toBeVisible();
+    await page.goBack();
+    await expect(squads.getByRole('link', { name: 'Squad 1' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByText('1 to 22')).toBeVisible();
+  });
+
+  test('phone: the dropdown changes the squad', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, STATUS);
+    await gotoInteractive(page, `${PORTAL}/squads/1/lanes`);
+
+    await page.getByLabel('Squad', { exact: true }).selectOption({ label: 'Squad 3, Sunday, 9:00 AM' });
+
+    await expect(page).toHaveURL(`${PORTAL}/squads/3/lanes`);
+    await expect(page.getByText('1 to 16')).toBeVisible();
+    await expect(page.getByLabel('Squad', { exact: true })).toHaveValue('3');
+  });
+
+  test('finding a bowler marks them', async ({ page }) => {
+    await signIn(page, STATUS);
+    await gotoInteractive(page, `${PORTAL}/squads/1/lanes`);
+
+    const find = page.getByRole('searchbox', { name: 'Find a bowler' });
+    await expect(find).toBeVisible();
+    await find.pressSequentially('burke');
+
+    await expect(page.locator('mark').first()).toContainText('Burke');
+  });
+});

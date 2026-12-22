@@ -1,0 +1,12 @@
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+
+@* It has a render mode because without one the interactive HeadOutlet clears the tab title. *@
+
+<PageTitle>Something Went Wrong - BowlNEBA</PageTitle>
+
+<div class="max-w-xl py-8">
+    <h1 class="text-2xl font-bold mb-3">We could not load this tournament</h1>
+    <p class="mb-4">Nothing was changed. Wait a moment and try again.</p>
+    <a class="neba-btn neba-btn-primary" href="@Navigation.Uri" data-enhance-nav="false">Try again</a>
+</div>

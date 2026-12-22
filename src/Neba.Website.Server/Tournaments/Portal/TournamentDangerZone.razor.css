@@ -1,0 +1,60 @@
+.danger-zone {
+    margin-top: 2.25rem;
+    padding: 1rem 1.25rem 0.25rem;
+    border: 1px solid var(--neba-accent-red);
+    border-radius: 8px;
+}
+
+.danger-zone h2 {
+    margin: 0 0 0.5rem;
+    color: var(--neba-accent-red);
+    font: 700 1.0625rem/1.2 var(--neba-font-display);
+}
+
+.danger-zone ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.danger-zone li {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--neba-border);
+}
+
+.danger-zone li > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.danger-zone strong,
+.danger-zone small {
+    display: block;
+}
+
+.danger-zone small {
+    font-size: 0.84375rem;
+    color: var(--neba-text-muted);
+}
+
+.danger-zone .neba-btn {
+    min-width: 12rem;
+    justify-content: center;
+}
+
+@media (max-width: 600px) {
+    .danger-zone li {
+        flex-wrap: wrap;
+    }
+
+    .danger-zone li > div {
+        flex-basis: calc(100% - 3rem);
+    }
+
+    .danger-zone .neba-btn {
+        width: 100%;
+    }
+}

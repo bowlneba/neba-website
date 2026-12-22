@@ -330,6 +330,10 @@ Staff pages that bowlers never see live under `/management`. Their rules are in 
 
 Editing something on the page where people see it keeps that page's route, such as `/tournaments/{id}/edit`.
 
+### Tournament Portal routes
+
+Staff pages for running one tournament live under `/tournaments/{id}/portal`. Their rules are in [tournament-portal.md](tournament-portal.md).
+
 ---
 
 ## API Communication

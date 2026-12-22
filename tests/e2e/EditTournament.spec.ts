@@ -9,10 +9,10 @@ const MOCK_TOURNAMENT_ID = '01JX0000000000000000000010';
 test.describe('Tournament detail page — edit tournament (unauthenticated)', () => {
   test.use({ viewport: { width: 1200, height: 800 } });
 
-  test('does not show the Edit Tournament button', async ({ page }) => {
+  test('does not show the Edit details button', async ({ page }) => {
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
     await page.waitForSelector('.td-hero');
-    await expect(page.getByRole('link', { name: 'Edit Tournament' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Edit details' })).toHaveCount(0);
   });
 
   test('shows a permission message when navigating directly to the edit page', async ({ page }) => {
@@ -35,12 +35,12 @@ test.describe('Tournament detail page — edit tournament (authenticated)', () =
     await page.request.post(`http://localhost:5151/__mock/reset?path=/tournaments/${MOCK_TOURNAMENT_ID}`);
   });
 
-  test('shows the Edit Tournament button and navigates to the edit page', async ({ page }) => {
+  test('shows the Edit details button and navigates to the edit page', async ({ page }) => {
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_ID}`);
     await page.waitForSelector('.td-hero');
 
-    await expect(page.getByRole('link', { name: 'Edit Tournament' })).toBeVisible();
-    await page.getByRole('link', { name: 'Edit Tournament' }).click();
+    await expect(page.getByRole('link', { name: 'Edit details' })).toBeVisible();
+    await page.getByRole('link', { name: 'Edit details' }).click();
 
     await expect(page).toHaveURL(new RegExp(`/tournaments/${MOCK_TOURNAMENT_ID}/edit$`));
     await page.waitForSelector('#name');

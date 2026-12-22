@@ -1,0 +1,18 @@
+@page "/tournaments/{Id}/portal/fines"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = SampleAreas.Policy)]
+@rendermode InteractiveServer
+
+<PageTitle>Fines - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Fines" />
+
+<SampleNotice>Sample page. It shows the layout only, and nothing here can be saved.</SampleNotice>
+
+<p>The fines given at this tournament, and who still owes one, would show here.</p>
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+}

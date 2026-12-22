@@ -77,7 +77,7 @@ src/
 │   └── ...
 │
 ├── Neba.Website.Server/          # Blazor Web App — all pages, all Interactive Server today
-│   ├── Tournaments/               # Feature folder: pages + feature-specific components
+│   ├── Tournaments/               # Feature folder: pages + feature-specific components; Portal/ is the Tournament Portal
 │   ├── Sponsors/
 │   ├── Series/
 │   ├── Account/                   # Login/Logout, My Account, two-factor sign-in
@@ -213,6 +213,10 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] Delete Tournament
   - [x] Truncate / Cancel Tournament
   - [x] Series Management
+- [ ] Tournament Portal
+  - [x] Layout, navigation and access
+  - [x] Truncate, cancel and delete
+  - [ ] Lane pattern
 - [ ] Bowler Management
 - [x] Content Management
 - [ ] Management Portal

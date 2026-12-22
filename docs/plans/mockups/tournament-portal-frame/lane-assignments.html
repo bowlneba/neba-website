@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lane Assignments - BowlNEBA mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body data-look="b">
+<main>
+<div class="head"><h1>Lane Assignments</h1><button class="btn go only-later" type="button">Check in a bowler</button></div>
+<nav class="squads" aria-label="Squads"></nav>
+<label class="squad-select">Squad<select></select></label>
+<p class="sample"><span class="icon" aria-hidden="true">science</span>Sample page. The squads and bowlers are made up.</p>
+<div class="tools"><dl><div><dt>Bowlers</dt><dd id="count"></dd></div><div><dt>Lanes</dt><dd id="lanes"></dd></div></dl>
+<label class="find">Find a bowler<input type="search" autocomplete="off"></label></div>
+<p class="source only-now">Read only. Lanes are assigned in the management software and show here.</p>
+<div class="layout">
+<section class="waiting"><h2>No lane yet</h2><p>Drag a bowler to an open spot.</p><ul><li class="spot" draggable="true"><span>Sam Nolan</span></li><li class="spot" draggable="true"><span>Riley Owens</span></li></ul></section>
+<ul class="board" aria-label="Lane pairs"></ul>
+</div>
+</main>
+<script src="portal.js"></script>
+<script src="lane-assignments.js"></script>
+</body>
+</html>

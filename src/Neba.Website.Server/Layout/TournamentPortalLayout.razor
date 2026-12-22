@@ -1,0 +1,88 @@
+@inherits LayoutComponentBase
+@using ErrorOr
+@using Microsoft.AspNetCore.Diagnostics
+@using Neba.Website.Server.Tournaments.Portal
+@inject PortalTournamentLoader Loader
+@inject TournamentAreaCatalog Catalog
+
+@* This lives in Layout and not in Tournaments/Portal: that folder's _Imports.razor sets this layout, and a layout that has
+   itself as its layout never finishes rendering. *@
+
+<PortalFrame Band="true"
+             BackHref="@(_isMissing || _tournamentId is null ? "/tournaments" : TournamentPortal.TournamentHref(_tournamentId))"
+             BackText="@(_isMissing || _tournamentId is null ? "Back to tournaments" : "Back to tournament")">
+    <Name>
+        <div class="tournament">
+            <img src="@(_tournament?.LogoSrc ?? "/images/neba-logo.png")" alt="" />
+            <div class="tournament-text">
+                <strong>@(_tournament?.Name ?? "Tournament Portal")</strong>
+                @if (_tournament is not null)
+                {
+                    <span>@_tournament.FormatDates()@(_tournament.BowlingCenterName is { } center ? $", at {center}" : null)</span>
+                }
+            </div>
+        </div>
+    </Name>
+    <Sidebar>
+        <TournamentPortalSidebar TournamentId="@(_isMissing ? null : _tournamentId)" AreaPath="@_areaPath" />
+    </Sidebar>
+    <ChildContent>
+        @if (_isMissing)
+        {
+            <TournamentPortalNoAccess TournamentIsMissing="true" />
+        }
+        else if (_hasFailed)
+        {
+            <TournamentPortalUnavailable />
+        }
+        else
+        {
+            @Body
+        }
+    </ChildContent>
+</PortalFrame>
+
+@code {
+    private PortalTournament? _tournament;
+    private string? _tournamentId;
+    private string _areaPath = string.Empty;
+    private bool _isMissing;
+    private bool _hasFailed;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // A refused page is drawn at the no-access page's address, so the tournament is in the address that was asked for.
+        var path = HttpContext?.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath ?? HttpContext?.Request.Path;
+
+        if (path is null || !TournamentPortal.TryRead(path, out var id, out _areaPath))
+        {
+            return;
+        }
+
+        _tournamentId = id;
+
+        // A person who may not open the portal is always refused, whether or not the tournament exists.
+        if (AuthenticationState is null || !Catalog.CanOpenOverview((await AuthenticationState).User))
+        {
+            return;
+        }
+
+        var result = await Loader.GetAsync(id);
+
+        if (!result.IsError)
+        {
+            _tournament = result.Value;
+            return;
+        }
+
+        _isMissing = result.FirstError.Type == ErrorType.NotFound;
+        _hasFailed = !_isMissing;
+        HttpContext!.Response.StatusCode = _isMissing ? StatusCodes.Status403Forbidden : StatusCodes.Status503ServiceUnavailable;
+    }
+}

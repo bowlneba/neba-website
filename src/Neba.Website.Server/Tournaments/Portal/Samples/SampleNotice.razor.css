@@ -1,0 +1,16 @@
+.sample-notice {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1.125rem;
+    padding: 0.5625rem 0.75rem;
+    border: 1px dashed #b98c2d;
+    border-radius: var(--neba-radius);
+    background: #fdf6e3;
+    font-size: 0.875rem;
+    color: #4d3800;
+}
+
+.sample-notice .material-symbols-outlined {
+    font-size: 1.25rem;
+}
