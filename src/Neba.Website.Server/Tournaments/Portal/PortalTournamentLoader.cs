@@ -21,14 +21,11 @@ internal sealed class PortalTournamentLoader(ApiExecutor apiExecutor, ITournamen
     /// </summary>
     public async Task<ErrorOr<PortalTournament>> GetAsync(string tournamentId, CancellationToken cancellationToken = default)
     {
-        if (_load is { } load
+        return _load is { } load
             && string.Equals(_id, tournamentId, StringComparison.OrdinalIgnoreCase)
-            && (!load.IsCompleted || (load.IsCompletedSuccessfully && !(await load).IsError)))
-        {
-            return await load;
-        }
-
-        return await LoadAsync(tournamentId, cancellationToken);
+            && (!load.IsCompleted || (load.IsCompletedSuccessfully && !(await load).IsError))
+                ? await load
+                : await LoadAsync(tournamentId, cancellationToken);
     }
 
     /// <summary>The tournament as it is now. For a circuit, which can outlive many changes to the tournament.</summary>
