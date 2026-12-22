@@ -155,9 +155,9 @@ public sealed class Tournament
 
     /// <summary>
     /// Gets the date/time at which full oil pattern details become visible to callers who lack
-    /// the tournament management permission, or <see langword="null"/> if there is no reveal
-    /// restriction (full details are always visible). Callers holding the tournament management
-    /// permission always see full details regardless of this value.
+    /// the Set Lane Pattern permission, or <see langword="null"/> if there is no reveal
+    /// restriction (full details are always visible). Callers holding that permission always see
+    /// full details regardless of this value.
     /// </summary>
     public DateTimeOffset? OilPatternRevealDateTime { get; private set; }
 

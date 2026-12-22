@@ -11,9 +11,9 @@ internal sealed class RemoveTournamentOilPatternSummary : Summary<RemoveTourname
                       "the Tournaments.SetLanePattern permission.";
 
         Response(204, "The tournament has no oil pattern.");
-        Response(400, "Tournament ID failed structural validation.");
+        Response<Microsoft.AspNetCore.Http.HttpValidationProblemDetails>(400, "Tournament ID failed structural validation.", "application/problem+json");
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tournaments.SetLanePattern permission.");
-        Response(404, "Tournament was not found.");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "Tournament was not found.", "application/problem+json");
     }
 }

@@ -28,7 +28,7 @@ public sealed class GetTournamentDetailQueryTests
         var query = new GetTournamentQuery { Id = id, CallerIsAuthenticated = true, CallerHasTournamentManagementPermission = true, CallerMaySetLanePattern = true };
 
         // Assert
-        query.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management+lane-pattern");
+        query.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management-v2+lane-pattern");
     }
 
     [Fact(DisplayName = "Cache key should be specific to the tournament")]
@@ -57,8 +57,8 @@ public sealed class GetTournamentDetailQueryTests
         // Assert
         anonymous.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:public");
         authenticated.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:authenticated");
-        management.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management");
-        managementWithLanePattern.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management+lane-pattern");
+        management.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management-v2");
+        managementWithLanePattern.Cache.Key.ShouldBe($"neba:tournaments:{id}:scope:management-v2+lane-pattern");
     }
 
     [Fact(DisplayName = "Cache tags should contain neba")]

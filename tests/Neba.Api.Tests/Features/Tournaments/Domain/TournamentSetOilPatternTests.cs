@@ -122,8 +122,8 @@ public sealed class TournamentSetOilPatternTests
     }
 
     [Theory(DisplayName = "Update keeps the saved categories while a pattern is set, and takes the new ones otherwise")]
-    [InlineData(true, "Short", "Sport")]
-    [InlineData(false, "Long", "Recreation")]
+    [InlineData(true, "Short", "Sport", TestDisplayName = "Pattern set")]
+    [InlineData(false, "Long", "Recreation", TestDisplayName = "No pattern")]
     public void Update_ShouldKeepSavedCategories_OnlyWhilePatternIsSet(bool hasPattern, string expectedLength, string expectedRatio)
     {
         // Arrange

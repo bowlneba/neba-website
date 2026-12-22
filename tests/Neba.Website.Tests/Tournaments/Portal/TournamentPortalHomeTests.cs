@@ -112,8 +112,8 @@ public sealed class TournamentPortalHomeTests : IDisposable
     }
 
     [Theory(DisplayName = "Should list a set lane pattern with its name and whether bowlers can see it")]
-    [InlineData(true, "Kegel Broadway", "Hidden from bowlers until January 15, 2099, 6:00 PM.")]
-    [InlineData(false, "Kegel Broadway. Bowlers can see it.")]
+    [InlineData(true, "Kegel Broadway", "Hidden from bowlers until January 15, 2099, 6:00 PM.", TestDisplayName = "Hidden")]
+    [InlineData(false, "Kegel Broadway. Bowlers can see it.", TestDisplayName = "Visible")]
     public void Render_ShouldListPatternAsSetUp_WhenOneIsSet(bool hidden, params string[] expectedLines)
     {
         // Arrange
@@ -201,6 +201,22 @@ public sealed class TournamentPortalHomeTests : IDisposable
         cut.Find("h1").TextContent.ShouldBe("Overview");
         cut.FindAll(".page-head p").ShouldBeEmpty();
         cut.FindAll(".danger-zone").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Should leave the lane pattern row out when the tournament cannot be read")]
+    public void Render_ShouldLeaveOutPatternRow_WhenLoadFails()
+    {
+        // Arrange
+        _auth.SetClaims(new Claim(Permissions.ClaimType, Permissions.SetLanePattern.Value));
+        AnswerFailure();
+        _ctx.Renderer.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+
+        // Act
+        var cut = _ctx.Render<TournamentPortalHome>(parameters => parameters.Add(page => page.Id, Id));
+
+        // Assert
+        cut.FindAll(".overview-missing").ShouldBeEmpty();
+        cut.Markup.ShouldNotContain("None chosen yet");
     }
 
     [Fact(DisplayName = "Should keep what is on the page when the load after an action fails")]

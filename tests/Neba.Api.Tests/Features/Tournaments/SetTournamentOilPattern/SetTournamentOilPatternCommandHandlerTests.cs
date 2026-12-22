@@ -2,6 +2,7 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -54,7 +55,8 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
             _serviceProvider.GetRequiredService<IFusionCache>(),
             scheduler ?? new Mock<IBackgroundJobScheduler>(MockBehavior.Strict).Object,
             new FakeTimeProvider(Now),
-            Options.Create(new OilPatternAnnouncementSettings()));
+            Options.Create(new OilPatternAnnouncementSettings()),
+            NullLogger<SetTournamentOilPatternCommandHandler>.Instance);
 
     private static SetTournamentOilPatternCommand Command(
         TournamentId tournamentId, OilPatternId oilPatternId, DateTimeOffset? revealAt = null)
@@ -201,5 +203,22 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
         scheduler.Verify(
             s => s.Schedule(It.IsAny<AnnounceOilPatternToDiscordJob>(), It.IsAny<DateTimeOffset>()),
             Times.Exactly(expectedAnnouncements));
+    }
+
+    [Fact(DisplayName = "HandleAsync schedules nothing for a reveal time that has passed")]
+    public async Task HandleAsync_ShouldScheduleNothing_WhenRevealHasPassed()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct: ct);
+        var pattern = await SeedPatternAsync("Viper", ct);
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.HandleAsync(Command(tournament.Id, pattern.Id, Now.AddDays(-1)), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await LoadAsync(tournament.Id, ct)).OilPatternRevealDateTime.ShouldBe(Now.AddDays(-1));
     }
 }

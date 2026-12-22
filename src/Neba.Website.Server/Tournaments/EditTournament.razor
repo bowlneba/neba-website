@@ -1,6 +1,5 @@
 @page "/tournaments/{Id}/edit"
 @using System.ComponentModel.DataAnnotations
-@using System.Globalization
 @using ErrorOr
 @using Neba.Api.Contracts.BowlingCenters
 @using Neba.Api.Contracts.BowlingCenters.ListBowlingCenters
@@ -332,7 +331,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private string RevealText => _revealLocal?.ToString("MMMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture) ?? string.Empty;
+    private string RevealText => _revealLocal?.ToRevealText() ?? string.Empty;
 
     protected override async Task OnInitializedAsync()
     {

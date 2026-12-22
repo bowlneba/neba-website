@@ -2,6 +2,7 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
@@ -40,7 +41,10 @@ public sealed class RemoveTournamentOilPatternCommandHandlerTests(AppDbContextFi
     }
 
     private RemoveTournamentOilPatternCommandHandler CreateHandler()
-        => new(_dbContext, _serviceProvider.GetRequiredService<IFusionCache>());
+        => new(
+            _dbContext,
+            _serviceProvider.GetRequiredService<IFusionCache>(),
+            NullLogger<RemoveTournamentOilPatternCommandHandler>.Instance);
 
     private async Task<Tournament> SeedTournamentAsync(
         OilPattern? oilPattern = null, DateTimeOffset? revealAt = null, CancellationToken ct = default)

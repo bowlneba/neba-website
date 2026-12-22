@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
 import {
   MOCK_TOURNAMENT_ID,
+  MOCK_TOURNAMENT_LANE_ERRORS_ID,
   MOCK_TOURNAMENT_LANE_PATTERN_ID,
   perProjectTournamentId,
 } from './mock-api/mock-api-server';
@@ -190,6 +191,16 @@ test.describe('Lane Pattern', () => {
     await expect(page.getByRole('heading', { name: 'Lane Pattern', level: 1 })).toBeVisible();
   }
 
+  // For tests that save nothing. They run beside the one that does, so they cannot share its tournament.
+  const unchangedAddressFor = (projectName: string) =>
+    `/tournaments/${perProjectTournamentId(MOCK_TOURNAMENT_LANE_ERRORS_ID, projectName)}/portal/lane-pattern`;
+
+  async function openUnchanged(page: Page, projectName: string): Promise<void> {
+    await signIn(page, LANE_PATTERN);
+    await gotoInteractive(page, unchangedAddressFor(projectName));
+    await expect(page.getByRole('heading', { name: 'Lane Pattern', level: 1 })).toBeVisible();
+  }
+
   async function choosePattern(page: Page): Promise<void> {
     const search = page.locator('#pattern-search');
     await search.click();
@@ -222,14 +233,44 @@ test.describe('Lane Pattern', () => {
     await expect(page.getByText('Bowlers see Medium and Sport only.')).toBeVisible();
   });
 
+  test('asks for a pattern when none is chosen, and for a whole date', async ({ page }, testInfo) => {
+    await openUnchanged(page, testInfo.project.name);
+    const save = page.getByRole('button', { name: 'Save pattern' });
+
+    await save.click();
+    await expect(page.getByText('Choose a pattern first.')).toBeVisible();
+
+    await choosePattern(page);
+    const month = page.locator('#oil-pattern-reveal');
+    await expect(month.locator('xpath=..')).toHaveAttribute('data-ready', 'true');
+    await month.fill('01');
+    await save.click();
+
+    await expect(page.getByText('date and time, or clear it.')).toBeVisible();
+    await expect(month).toHaveValue('01');
+    await expect(page.getByText('No pattern chosen yet')).toBeVisible();
+  });
+
+  test('says when a save is refused, and stays on the page', async ({ page }, testInfo) => {
+    const id = perProjectTournamentId(MOCK_TOURNAMENT_LANE_ERRORS_ID, testInfo.project.name);
+    await page.request.post(`${MOCK_API}/__mock/fail?path=/tournaments/${id}/oil-pattern&status=409`);
+    await openUnchanged(page, testInfo.project.name);
+
+    await choosePattern(page);
+    await page.getByRole('button', { name: 'Save pattern' }).click();
+
+    await expect(page.getByText('Not Saved')).toBeVisible();
+    await expect(page).toHaveURL(unchangedAddressFor(testInfo.project.name));
+  });
+
   test('asks before leaving with an unsaved choice', async ({ page }, testInfo) => {
-    await open(page, testInfo.project.name);
+    await openUnchanged(page, testInfo.project.name);
     await choosePattern(page);
 
     await page.getByRole('link', { name: 'Back to tournament' }).click();
 
     await expect(page.locator('.neba-modal-backdrop')).toContainText('Discard unsaved changes?');
-    await expect(page).toHaveURL(addressFor(testInfo.project.name));
+    await expect(page).toHaveURL(unchangedAddressFor(testInfo.project.name));
   });
 
   test('is refused to someone who has another area only', async ({ page }) => {

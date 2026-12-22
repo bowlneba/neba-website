@@ -27,9 +27,9 @@ public sealed class SetTournamentOilPatternRequestValidatorTests
     }
 
     [Theory(DisplayName = "Validate rejects a tournament ID that is not a ULID's length")]
-    [InlineData("", TestDisplayName = "Empty")]
-    [InlineData("short", TestDisplayName = "Too short")]
-    public void Validate_ShouldFail_WhenIdIsInvalid(string id)
+    [InlineData("", "SetTournamentOilPatternRequest.IdRequired", TestDisplayName = "Empty")]
+    [InlineData("short", "SetTournamentOilPatternRequest.IdInvalidLength", TestDisplayName = "Too short")]
+    public void Validate_ShouldFail_WhenIdIsInvalid(string id, string errorCode)
     {
         // Arrange
         var request = SetTournamentOilPatternRequestFactory.Create(id: id);
@@ -38,13 +38,13 @@ public sealed class SetTournamentOilPatternRequestValidatorTests
         var result = _validator.TestValidate(request);
 
         // Assert
-        result.ShouldHaveValidationErrorFor(r => r.Id);
+        result.ShouldHaveValidationErrorFor(r => r.Id).WithErrorCode(errorCode);
     }
 
     [Theory(DisplayName = "Validate rejects an oil pattern ID that is not a ULID's length")]
-    [InlineData("", TestDisplayName = "Empty")]
-    [InlineData("short", TestDisplayName = "Too short")]
-    public void Validate_ShouldFail_WhenOilPatternIdIsInvalid(string oilPatternId)
+    [InlineData("", "SetTournamentOilPatternRequest.OilPatternIdRequired", TestDisplayName = "Empty")]
+    [InlineData("short", "SetTournamentOilPatternRequest.OilPatternIdInvalidLength", TestDisplayName = "Too short")]
+    public void Validate_ShouldFail_WhenOilPatternIdIsInvalid(string oilPatternId, string errorCode)
     {
         // Arrange
         var request = SetTournamentOilPatternRequestFactory.Create(oilPatternId: oilPatternId);
@@ -53,19 +53,21 @@ public sealed class SetTournamentOilPatternRequestValidatorTests
         var result = _validator.TestValidate(request);
 
         // Assert
-        result.ShouldHaveValidationErrorFor(r => r.Pattern.OilPatternId);
+        result.ShouldHaveValidationErrorFor(r => r.Pattern.OilPatternId).WithErrorCode(errorCode);
     }
 
+#nullable disable
     [Fact(DisplayName = "Validate rejects a request with no pattern")]
     public void Validate_ShouldFail_WhenPatternIsMissing()
     {
         // Arrange
-        var request = SetTournamentOilPatternRequestFactory.Create() with { Pattern = default! };
+        var request = SetTournamentOilPatternRequestFactory.Create() with { Pattern = null };
 
         // Act
         var result = _validator.TestValidate(request);
 
         // Assert
-        result.ShouldHaveValidationErrorFor(r => r.Pattern);
+        result.ShouldHaveValidationErrorFor(r => r.Pattern).WithErrorCode("SetTournamentOilPatternRequest.PatternRequired");
     }
+#nullable enable
 }

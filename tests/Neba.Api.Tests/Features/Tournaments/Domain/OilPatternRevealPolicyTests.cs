@@ -21,7 +21,7 @@ public sealed class OilPatternRevealPolicyTests
     }
 
     [Fact(DisplayName = "IsRevealed returns true when the caller holds the Set Lane Pattern permission, regardless of the reveal date")]
-    public void IsRevealed_ShouldReturnTrue_WhenCallerHasTournamentManagementPermission()
+    public void IsRevealed_ShouldReturnTrue_WhenCallerMaySetLanePattern()
     {
         // Arrange
         var now = DateTimeOffset.UtcNow;
@@ -35,7 +35,7 @@ public sealed class OilPatternRevealPolicyTests
     }
 
     [Fact(DisplayName = "IsRevealed returns false when the reveal date is in the future and the caller lacks the Set Lane Pattern permission")]
-    public void IsRevealed_ShouldReturnFalse_WhenRevealDateTimeIsInFutureAndCallerLacksManagementPermission()
+    public void IsRevealed_ShouldReturnFalse_WhenRevealDateTimeIsInFutureAndCallerMayNotSetLanePattern()
     {
         // Arrange
         var now = DateTimeOffset.UtcNow;
@@ -50,7 +50,7 @@ public sealed class OilPatternRevealPolicyTests
     }
 
     [Fact(DisplayName = "IsRevealed returns true when the reveal date has already passed and the caller lacks the Set Lane Pattern permission")]
-    public void IsRevealed_ShouldReturnTrue_WhenRevealDateTimeHasPassedAndCallerLacksManagementPermission()
+    public void IsRevealed_ShouldReturnTrue_WhenRevealDateTimeHasPassedAndCallerMayNotSetLanePattern()
     {
         // Arrange
         var now = DateTimeOffset.UtcNow;

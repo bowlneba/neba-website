@@ -1,4 +1,5 @@
 @using System.ComponentModel.DataAnnotations
+@using System.Globalization
 @using ErrorOr
 @using Neba.Api.Contracts.OilPatterns.CreateOilPattern
 @using Neba.Api.Contracts.OilPatterns.ListOilPatterns
@@ -138,7 +139,7 @@
     }
 
     private static string GetPatternDisplayText(OilPatternSummaryResponse pattern)
-        => $"{pattern.Name}, {pattern.Length} ft";
+        => pattern.Name + ", " + pattern.Length.ToString(CultureInfo.InvariantCulture) + " ft";
 
     private Task HandlePatternSelected(string? oilPatternId)
         => SelectedIdChanged.InvokeAsync(oilPatternId);

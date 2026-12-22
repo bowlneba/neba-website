@@ -29,6 +29,7 @@ public sealed class OilPatternPickerTests : IDisposable
         IReadOnlyCollection<OilPatternSummaryResponse>? patterns = null,
         string? selectedId = null,
         Action<string?>? onSelected = null,
+        Action? onDirty = null,
         Func<CreateOilPatternRequest, CancellationToken, Task<ErrorOr<CreatedOilPatternResponse>>>? onCreate = null)
         => _ctx.Render<OilPatternPicker>(p =>
         {
@@ -38,6 +39,11 @@ public sealed class OilPatternPickerTests : IDisposable
                 onCreate ??
                 (Func<CreateOilPatternRequest, CancellationToken, Task<ErrorOr<CreatedOilPatternResponse>>>)((_, _) =>
                     throw new InvalidOperationException("Not expected to be called in these tests.")));
+
+            if (onDirty is not null)
+            {
+                p.Add(x => x.OnDirty, onDirty);
+            }
 
             if (onSelected is not null)
             {
@@ -128,6 +134,71 @@ public sealed class OilPatternPickerTests : IDisposable
         // Assert
         selected.ShouldBe(created.OilPatternId);
         cut.FindAll("#pattern-search").Count.ShouldBe(1);
+    }
+
+    [Theory(DisplayName = "Should leave the new pattern's name blank when the search finds a pattern or is empty")]
+    [InlineData("", TestDisplayName = "No search")]
+    [InlineData("Typh", TestDisplayName = "Matching search")]
+    public void Click_ShouldLeaveNameBlank_WhenNothingIsMissing(string search)
+    {
+        // Arrange
+        var cut = Render([OilPatternSummaryResponseFactory.Create(name: "Typhoon")]);
+        cut.Find("#pattern-search").Input(search);
+
+        // Act
+        Press(cut, "Add new");
+
+        // Assert
+        cut.Find("#new-pattern-name").GetAttribute("value").ShouldBeNullOrEmpty();
+    }
+
+    [Fact(DisplayName = "Should show why a pattern was refused and stay on Add new")]
+    public void Click_ShouldShowError_WhenCreateIsRefused()
+    {
+        // Arrange
+        var cut = Render(onCreate: (_, _) => Task.FromResult<ErrorOr<CreatedOilPatternResponse>>(
+            Error.Conflict(description: "That Kegel ID is already in the library.")));
+        Press(cut, "Add new");
+        FillNewPatternForm(cut);
+
+        // Act
+        cut.Find("button.neba-btn-sm").Click();
+
+        // Assert
+        cut.Find("p.text-red-600").TextContent.ShouldBe("That Kegel ID is already in the library.");
+        cut.Find(".neba-segment-selected").TextContent.Trim().ShouldBe("Add new");
+    }
+
+    [Fact(DisplayName = "Should tell the page when a new-pattern field is typed in")]
+    public void Change_ShouldRaiseOnDirty_WhenNewPatternFieldChanges()
+    {
+        // Arrange
+        var raised = 0;
+        var cut = Render(onDirty: () => raised++);
+        Press(cut, "Add new");
+
+        // Act
+        cut.Find("#new-pattern-name").Change("Bermuda Wedge");
+
+        // Assert
+        raised.ShouldBe(1);
+    }
+
+    [Theory(DisplayName = "Should link to the Kegel library only for a pattern that has a Kegel ID")]
+    [InlineData(true, TestDisplayName = "Has a Kegel ID")]
+    [InlineData(false, TestDisplayName = "Has none")]
+    public void Render_ShouldLinkToKegel_WhenPatternHasKegelId(bool hasKegelId)
+    {
+        // Arrange
+        var kegelId = hasKegelId ? Guid.Parse("11111111-2222-3333-4444-555555555555") : (Guid?)null;
+        var pattern = OilPatternSummaryResponseFactory.Create() with { KegelId = kegelId };
+
+        // Act
+        var cut = Render([pattern], pattern.OilPatternId);
+
+        // Assert
+        cut.FindAll(".pattern a").Select(link => link.GetAttribute("href"))
+            .ShouldBe(hasKegelId ? ["https://patternlibrary.kegel.net/pattern/" + kegelId] : []);
     }
 
     private static void FillNewPatternForm(IRenderedComponent<OilPatternPicker> cut, string? exceptFieldId = null)

@@ -1,5 +1,6 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using Neba.Api.BackgroundJobs;
@@ -18,7 +19,8 @@ internal sealed class SetTournamentOilPatternCommandHandler(
     IFusionCache cache,
     IBackgroundJobScheduler backgroundJobScheduler,
     TimeProvider timeProvider,
-    IOptions<OilPatternAnnouncementSettings> announcementSettings)
+    IOptions<OilPatternAnnouncementSettings> announcementSettings,
+    ILogger<SetTournamentOilPatternCommandHandler> logger)
     : ICommandHandler<SetTournamentOilPatternCommand, Updated>
 {
     public async Task<ErrorOr<Updated>> HandleAsync(SetTournamentOilPatternCommand command, CancellationToken cancellationToken)
@@ -63,6 +65,14 @@ internal sealed class SetTournamentOilPatternCommandHandler(
         backgroundJobScheduler.ScheduleOilPatternAnnouncement(
             tournament, now, announcementSettings.Value.Delay, previousRevealDateTime);
 
+        logger.LogOilPatternSet(tournament.Id, command.OilPatternId);
+
         return Result.Updated;
     }
+}
+
+internal static partial class SetTournamentOilPatternLogMessages
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = "Oil pattern {OilPatternId} set on tournament {TournamentId}.")]
+    public static partial void LogOilPatternSet(this ILogger<SetTournamentOilPatternCommandHandler> logger, TournamentId tournamentId, OilPatternId oilPatternId);
 }

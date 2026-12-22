@@ -30,8 +30,8 @@ public sealed class ListUpcomingTournamentsQueryHandlerTests(AppDbContextFixture
         await _dbContext.DisposeAsync();
     }
 
-    private static ListUpcomingTournamentsQuery Query(bool authenticated = true, bool management = true)
-        => new() { CallerIsAuthenticated = authenticated, CallerHasTournamentManagementPermission = management, CallerMaySetLanePattern = management };
+    private static ListUpcomingTournamentsQuery Query(bool authenticated = true, bool management = true, bool lanePattern = true)
+        => new() { CallerIsAuthenticated = authenticated, CallerHasTournamentManagementPermission = management, CallerMaySetLanePattern = lanePattern };
 
     private ListUpcomingTournamentsQueryHandler CreateHandler(
         Mock<IQueryHandler<ListTournamentsInSeasonQuery, IReadOnlyCollection<SeasonTournamentDto>>> seasonHandler)
@@ -95,6 +95,29 @@ public sealed class ListUpcomingTournamentsQueryHandlerTests(AppDbContextFixture
         // Assert
         result.Select(t => t.Name).ShouldBe(["December", "January"]);
         seasonHandler.Verify(h => h.HandleAsync(It.Is<ListTournamentsInSeasonQuery>(q => q.SeasonId == past.Id), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "HandleAsync passes each caller flag to the season query unchanged")]
+    public async Task HandleAsync_ShouldPassCallerFlags_WhenTheyDiffer()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await AddSeasonAsync(2026, ct);
+        var seasonHandler = StrictSeasonHandler();
+        seasonHandler
+            .Setup(h => h.HandleAsync(
+                It.Is<ListTournamentsInSeasonQuery>(q => q.SeasonId == season.Id
+                    && q.CallerHasTournamentManagementPermission
+                    && !q.CallerMaySetLanePattern),
+                ct))
+            .ReturnsAsync([]);
+        var handler = CreateHandler(seasonHandler);
+
+        // Act
+        await handler.HandleAsync(Query(management: true, lanePattern: false), ct);
+
+        // Assert
+        seasonHandler.VerifyAll();
     }
 
     [Fact(DisplayName = "HandleAsync drops tournaments that ended before yesterday and keeps ones that end today")]

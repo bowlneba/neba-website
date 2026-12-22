@@ -341,6 +341,19 @@ public sealed class CreateTournamentTests : IDisposable
         capturedInput.PatternRatioCategory.ShouldBe("Challenge");
     }
 
+    [Fact(DisplayName = "Choosing a category marks the page as having unsaved changes")]
+    public async Task LanePattern_ShouldMarkDirty_WhenCategoryChanges()
+    {
+        // Arrange
+        var cut = RenderCreateTournament();
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("#ratio-category").Change("Sport"));
+
+        // Assert
+        cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeTrue();
+    }
+
     // ── Previous tournament ──────────────────────────────────────────────────
 
     [Fact(DisplayName = "Should include the chosen previous tournament in the submitted request and mark the form dirty")]
@@ -530,10 +543,6 @@ public sealed class CreateTournamentTests : IDisposable
                    date.Year.ToString("D4", CultureInfo.InvariantCulture)));
     }
 
-    /// <summary>
-    /// Simulates the JS side of <see cref="NebaDateTimeInput"/> reporting a fully-typed date/time,
-    /// the same way <see cref="SetDateInputAsync"/> drives <see cref="NebaDateInput"/>.
-    /// </summary>
     private void SetupListBowlingCenters(IReadOnlyCollection<Neba.Api.Contracts.BowlingCenters.ListBowlingCenters.BowlingCenterSummaryResponse>? centers = null)
     {
         using var response = new StubApiResponse<CollectionResponse<Neba.Api.Contracts.BowlingCenters.ListBowlingCenters.BowlingCenterSummaryResponse>>

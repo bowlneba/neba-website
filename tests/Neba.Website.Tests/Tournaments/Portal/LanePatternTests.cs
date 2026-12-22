@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using System.Globalization;
 using System.Net;
 
@@ -283,5 +284,167 @@ public sealed class LanePatternTests : IDisposable
         _oilPatternsApi
             .Setup(x => x.ListOilPatternsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
+    }
+
+    [Fact(DisplayName = "An unfinished reveal time is refused rather than saved as none")]
+    public async Task Save_ShouldRefuse_WhenRevealTimeIsUnfinished()
+    {
+        // Arrange
+        SetupTournament(WithPattern(FutureReveal));
+        SetupToLocal();
+        var cut = Render();
+        var input = cut.FindComponent<NebaDateTimeInput>();
+        await cut.InvokeAsync(() => input.Instance.NotifySegmentsChanged("01", "15", "2099", "06", "0", "PM"));
+
+        // Act
+        await cut.Find(".lane-pattern-save").ClickAsync();
+
+        // Assert
+        cut.Markup.ShouldContain("date and time, or clear it.");
+        _tournamentsApi.Verify(
+            x => x.SetTournamentOilPatternAsync(It.IsAny<string>(), It.IsAny<SetTournamentOilPatternRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact(DisplayName = "A cleared reveal time saves as none and says the pattern was saved")]
+    public async Task Save_ShouldSendNoRevealTime_WhenItIsCleared()
+    {
+        // Arrange
+        SetupTournament(WithPattern(FutureReveal));
+        SetupToLocal();
+        SetTournamentOilPatternRequest? sent = null;
+        using var response = Success();
+        _tournamentsApi
+            .Setup(x => x.SetTournamentOilPatternAsync(It.IsAny<string>(), It.IsAny<SetTournamentOilPatternRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<string, SetTournamentOilPatternRequest, CancellationToken>((_, request, _) => sent = request)
+            .ReturnsAsync(response);
+        var cut = Render();
+        var input = cut.FindComponent<NebaDateTimeInput>();
+        await cut.InvokeAsync(() => input.Instance.NotifySegmentsChanged("", "", "", "", "", ""));
+
+        // Act
+        await cut.Find(".lane-pattern-save").ClickAsync();
+
+        // Assert
+        sent.ShouldNotBeNull();
+        sent.Pattern.RevealDateTime.ShouldBeNull();
+        _toastService.Current.ShouldNotBeNull();
+        _toastService.Current.Title.ShouldBe("Pattern Saved");
+    }
+
+    [Fact(DisplayName = "A removal reloads the page and says the pattern was removed")]
+    public void Remove_ShouldReloadAndSayRemoved_WhenConfirmed()
+    {
+        // Arrange
+        SetupTournament(WithPattern(reveal: null));
+        using var response = Success();
+        _tournamentsApi
+            .Setup(x => x.RemoveTournamentOilPatternAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+        var cut = Render();
+        cut.Find(".lane-pattern-remove").Click();
+        SetupTournament(TournamentDetailResponseFactory.Create());
+
+        // Act
+        cut.Find(".confirm-action-modal-confirm").Click();
+
+        // Assert
+        cut.FindAll(".pattern.empty").Count.ShouldBe(1);
+        _toastService.Current.ShouldNotBeNull();
+        _toastService.Current.Title.ShouldBe("Pattern Removed");
+    }
+
+    [Fact(DisplayName = "A refused removal shows the reason and keeps the pattern")]
+    public void Remove_ShouldShowError_WhenApiRefuses()
+    {
+        // Arrange
+        SetupTournament(WithPattern(reveal: null));
+        using var response = Failure();
+        _tournamentsApi
+            .Setup(x => x.RemoveTournamentOilPatternAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+        var cut = Render();
+        cut.Find(".lane-pattern-remove").Click();
+
+        // Act
+        cut.Find(".confirm-action-modal-confirm").Click();
+
+        // Assert
+        cut.Markup.ShouldContain("Not Saved");
+        cut.FindAll(".lane-pattern-remove").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A library that cannot be read is reported")]
+    public void Render_ShouldSayPatternsNotLoaded_WhenListFails()
+    {
+        // Arrange
+        using var response = new StubApiResponse<CollectionResponse<OilPatternSummaryResponse>>
+        {
+            IsSuccessStatusCode = false,
+            StatusCode = HttpStatusCode.InternalServerError
+        };
+        _oilPatternsApi.Setup(x => x.ListOilPatternsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(response);
+        SetupTournament(TournamentDetailResponseFactory.Create());
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Patterns Not Loaded");
+    }
+
+    [Fact(DisplayName = "A pattern added on the page goes to the library and is the one saved")]
+    public async Task Save_ShouldSendNewPattern_WhenItWasAddedOnThePage()
+    {
+        // Arrange
+        SetupTournament(TournamentDetailResponseFactory.Create());
+        var created = CreatedOilPatternResponseFactory.Create(oilPatternId: "01J7ZK8X6ZQJ8V3F8N9T9C9R2F");
+        using var createdResponse = new StubApiResponse<CreatedOilPatternResponse>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = HttpStatusCode.OK,
+            Content = created
+        };
+        _oilPatternsApi
+            .Setup(x => x.CreateOilPatternAsync(It.IsAny<CreateOilPatternRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(createdResponse);
+        SetTournamentOilPatternRequest? sent = null;
+        using var response = Success();
+        _tournamentsApi
+            .Setup(x => x.SetTournamentOilPatternAsync(It.IsAny<string>(), It.IsAny<SetTournamentOilPatternRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<string, SetTournamentOilPatternRequest, CancellationToken>((_, request, _) => sent = request)
+            .ReturnsAsync(response);
+        var cut = Render();
+        await cut.FindAll("button").First(b => b.TextContent.Trim() == "Add new").ClickAsync();
+        await cut.Find("#new-pattern-name").ChangeAsync(new ChangeEventArgs { Value = "Bermuda Wedge" });
+        await cut.Find("#new-pattern-length").ChangeAsync(new ChangeEventArgs { Value = "44" });
+        await cut.Find("#new-pattern-volume").ChangeAsync(new ChangeEventArgs { Value = "25" });
+        await cut.Find("#new-pattern-left").ChangeAsync(new ChangeEventArgs { Value = "6" });
+        await cut.Find("#new-pattern-right").ChangeAsync(new ChangeEventArgs { Value = "4" });
+        await cut.FindAll("button").First(b => b.TextContent.Trim() == "Add to library").ClickAsync();
+
+        // Act
+        await cut.Find(".lane-pattern-save").ClickAsync();
+
+        // Assert
+        sent.ShouldNotBeNull();
+        sent.Pattern.OilPatternId.ShouldBe(created.OilPatternId);
+    }
+
+    [Fact(DisplayName = "Two saved patterns are spoken of in the plural")]
+    public void Render_ShouldUsePlural_WhenTwoPatternsAreSet()
+    {
+        // Arrange
+        SetupTournament(TournamentDetailResponseFactory.Create(oilPatterns:
+        [
+            TournamentDetailOilPatternResponseFactory.Create(),
+            TournamentDetailOilPatternResponseFactory.Create()
+        ]));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain(" are set for this tournament.");
     }
 }

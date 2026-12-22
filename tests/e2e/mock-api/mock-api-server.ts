@@ -2417,9 +2417,12 @@ const PER_PROJECT_INVITATIONAL_ERRORS_TOURNAMENTS: [string, object][] = E2E_PROJ
 
 // The Tournament Portal's Lane Pattern page sets and removes the pattern, so each project has its own tournament.
 export const MOCK_TOURNAMENT_LANE_PATTERN_ID = '01JX0000000000000000000095';
+// Never changes: the tests that save nothing use it, one of which sets a /__mock/fail override on it (keyed by path).
+export const MOCK_TOURNAMENT_LANE_ERRORS_ID = '01JX0000000000000000000096';
 
-const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAMES.map((projectName) => {
-  const id = perProjectTournamentId(MOCK_TOURNAMENT_LANE_PATTERN_ID, projectName);
+const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAMES.flatMap((projectName) =>
+  [MOCK_TOURNAMENT_LANE_PATTERN_ID, MOCK_TOURNAMENT_LANE_ERRORS_ID].map((baseId): [string, Record<string, unknown>] => {
+  const id = perProjectTournamentId(baseId, projectName);
   return [id, {
     ...MOCK_TOURNAMENT_STATUS_ACTIONS,
     id,
@@ -2431,7 +2434,7 @@ const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAM
     hasOilPattern: false,
     oilPatternRevealDateTime: null,
   }];
-}));
+})));
 
 const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
   ...laneTournaments,

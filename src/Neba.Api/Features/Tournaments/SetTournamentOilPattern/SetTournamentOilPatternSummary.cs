@@ -23,10 +23,10 @@ internal sealed class SetTournamentOilPatternSummary : Summary<SetTournamentOilP
         };
 
         Response(204, "Oil pattern set.");
-        Response(400, "Tournament ID or oil pattern ID failed structural validation.");
+        Response<Microsoft.AspNetCore.Http.HttpValidationProblemDetails>(400, "Tournament ID or oil pattern ID failed structural validation.", "application/problem+json");
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tournaments.SetLanePattern permission.");
-        Response(404, "Tournament was not found.");
-        Response(409, "The specified oil pattern was not found.");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "Tournament was not found.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "The specified oil pattern was not found.", "application/problem+json");
     }
 }

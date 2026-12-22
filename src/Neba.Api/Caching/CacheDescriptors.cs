@@ -402,7 +402,9 @@ public static class CacheDescriptors
 
             if (callerHasTournamentManagementPermission)
             {
-                scope = ManagementScope;
+                // Renamed when the reveal moved to Set Lane Pattern: entries kept under the plain management name
+                // hold patterns these callers may no longer see.
+                scope = $"{ManagementScope}-v2";
             }
 
             // Without this, a person who may not see an unrevealed pattern could be served the copy cached for one who may.
@@ -420,8 +422,7 @@ public static class CacheDescriptors
         /// date/time even before it passes, so this is cached separately from an anonymous response.
         /// </param>
         /// <param name="callerHasTournamentManagementPermission">
-        /// Whether the caller holds the tournament management permission — such a caller sees full oil
-        /// pattern details even before the reveal date passes, so this is cached separately from both
+        /// Whether the caller holds the tournament management permission, which is cached separately from both
         /// the anonymous and authenticated-but-non-management responses.
         /// </param>
         /// <param name="callerMaySetLanePattern">
@@ -449,8 +450,7 @@ public static class CacheDescriptors
         /// date/time even before it passes, so this is cached separately from an anonymous response.
         /// </param>
         /// <param name="callerHasTournamentManagementPermission">
-        /// Whether the caller holds the tournament management permission — such a caller sees full oil
-        /// pattern details even before the reveal date passes, so this is cached separately from both
+        /// Whether the caller holds the tournament management permission, which is cached separately from both
         /// the anonymous and authenticated-but-non-management responses.
         /// </param>
         /// <param name="callerMaySetLanePattern">

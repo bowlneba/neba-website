@@ -592,10 +592,10 @@ public sealed class EditTournamentTests : IDisposable
     // ── Lane pattern ─────────────────────────────────────────────────────────
 
     [Theory(DisplayName = "A chosen pattern shows its categories read only and links to the portal only for those who may set it")]
-    [InlineData(true, true, "Hidden from bowlers until January 15, 2099, 6:00 PM.")]
-    [InlineData(true, false, "Hidden from bowlers until January 15, 2099, 6:00 PM.")]
-    [InlineData(false, true, "Bowlers can see it.")]
-    [InlineData(false, false, "Bowlers can see it.")]
+    [InlineData(true, true, "Hidden from bowlers until January 15, 2099, 6:00 PM.", TestDisplayName = "Hidden, may set")]
+    [InlineData(true, false, "Hidden from bowlers until January 15, 2099, 6:00 PM.", TestDisplayName = "Hidden, may not set")]
+    [InlineData(false, true, "Bowlers can see it.", TestDisplayName = "Visible, may set")]
+    [InlineData(false, false, "Bowlers can see it.", TestDisplayName = "Visible, may not set")]
     public void LanePattern_ShouldShowChosenPattern_WhenSet(bool hidden, bool canSet, string expectedReveal)
     {
         // Arrange
@@ -644,8 +644,8 @@ public sealed class EditTournamentTests : IDisposable
     }
 
     [Theory(DisplayName = "With no pattern the categories stay editable, and only those who may set one get the portal link")]
-    [InlineData(true, "Bowlers see the categories only.")]
-    [InlineData(false, "A Tournament Director or Webmaster sets it in the Tournament Portal.")]
+    [InlineData(true, "Bowlers see the categories only.", TestDisplayName = "May set")]
+    [InlineData(false, "A Tournament Director or Webmaster sets it in the Tournament Portal.", TestDisplayName = "May not set")]
     public void LanePattern_ShouldOfferCategories_WhenNoPattern(bool canSet, string expectedText)
     {
         // Arrange
@@ -661,6 +661,21 @@ public sealed class EditTournamentTests : IDisposable
         cut.FindAll("#ratio-category").Count.ShouldBe(1);
         cut.Find(".pattern.empty p").TextContent.ShouldBe(expectedText);
         cut.FindAll($"a[href='/tournaments/{tournament.Id}/portal/lane-pattern']").Count.ShouldBe(canSet ? 1 : 0);
+    }
+
+    [Fact(DisplayName = "Choosing a category marks the page as having unsaved changes")]
+    public async Task LanePattern_ShouldMarkDirty_WhenCategoryChanges()
+    {
+        // Arrange
+        var tournament = TournamentDetailResponseFactory.Create();
+        SetupGetTournamentSuccess(tournament);
+        var cut = RenderEditTournament(tournament.Id);
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("#length-category").Change("Medium"));
+
+        // Assert
+        cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeTrue();
     }
 
     private void AllowSettingThePattern(bool allowed)
