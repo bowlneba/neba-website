@@ -28,6 +28,23 @@ public sealed class TournamentSetOilPatternTests
         tournament.OilPatternRevealDateTime.ShouldBe(RevealAt);
     }
 
+    [Fact(DisplayName = "SetOilPattern keeps the reveal time as the same instant in UTC")]
+    public void SetOilPattern_ShouldStoreUtc_WhenRevealTimeHasAnOffset()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+        var eastern = new DateTimeOffset(2026, 10, 27, 7, 0, 0, TimeSpan.FromHours(-5));
+
+        // Act
+        var result = tournament.SetOilPattern(OilPatternId.New(), eastern);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var stored = tournament.OilPatternRevealDateTime.ShouldNotBeNull();
+        stored.Offset.ShouldBe(TimeSpan.Zero);
+        stored.ShouldBe(eastern);
+    }
+
     [Fact(DisplayName = "SetOilPattern replaces every other pattern")]
     public void SetOilPattern_ShouldReplacePatterns_WhenTournamentHasOthers()
     {

@@ -608,7 +608,7 @@ public sealed class Tournament
             }
         }
 
-        OilPatternRevealDateTime = TruncateToMicroseconds(revealDateTime);
+        OilPatternRevealDateTime = TruncateToMicroseconds(revealDateTime?.ToUniversalTime());
 
         return Result.Updated;
     }
