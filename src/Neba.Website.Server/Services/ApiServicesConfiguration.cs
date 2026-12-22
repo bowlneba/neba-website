@@ -149,7 +149,8 @@ internal static class ApiServicesConfiguration
             services.RegisterApiEndpoint<INewsApi>();
             services.RegisterApiEndpoint<IBowlingCentersApi>(resilience: DisableUnsafeRetries);
             services.RegisterApiEndpoint<IHallOfFameApi>();
-            services.RegisterApiEndpoint<IOilPatternsApi>();
+            // A resent create could add the pattern twice.
+            services.RegisterApiEndpoint<IOilPatternsApi>(resilience: DisableUnsafeRetries);
             services.RegisterApiEndpoint<IAwardsApi>();
             services.RegisterApiEndpoint<IReferenceDataApi>();
             services.RegisterApiEndpoint<ISeasonsApi>();

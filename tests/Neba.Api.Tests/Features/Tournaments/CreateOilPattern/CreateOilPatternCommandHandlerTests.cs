@@ -2,10 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.CreateOilPattern;
+using Neba.Api.Kegel;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Kegel;
 using Neba.TestFactory.Tournaments;
 
 using ZiggyCreatures.Caching.Fusion;
@@ -36,10 +39,25 @@ public sealed class CreateOilPatternCommandHandlerTests(AppDbContextFixture fixt
         await _serviceProvider.DisposeAsync();
     }
 
-    private CreateOilPatternCommandHandler CreateHandler()
+    // Strict with no setup by default, so a test whose command has no Kegel ID fails if Kegel is asked.
+    private CreateOilPatternCommandHandler CreateHandler(IKegelPatternLibrary? kegel = null)
     {
         var cache = _serviceProvider.GetRequiredService<IFusionCache>();
-        return new CreateOilPatternCommandHandler(_dbContext, cache, NullLogger<CreateOilPatternCommandHandler>.Instance);
+        return new CreateOilPatternCommandHandler(
+            _dbContext,
+            kegel ?? new Mock<IKegelPatternLibrary>(MockBehavior.Strict).Object,
+            cache,
+            NullLogger<CreateOilPatternCommandHandler>.Instance);
+    }
+
+    private static IKegelPatternLibrary KegelAnswering(KegelCheckResult result)
+    {
+        var kegel = new Mock<IKegelPatternLibrary>(MockBehavior.Strict);
+        kegel
+            .Setup(k => k.CheckAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(result);
+
+        return kegel.Object;
     }
 
     private static CreateOilPatternCommand ValidCommand(
@@ -69,7 +87,7 @@ public sealed class CreateOilPatternCommandHandlerTests(AppDbContextFixture fixt
         await _dbContext.OilPatterns.AddAsync(existing, ct);
         await _dbContext.SaveChangesAsync(ct);
 
-        var handler = CreateHandler();
+        var handler = CreateHandler(KegelAnswering(KegelCheckResultFactory.Create()));
         var command = ValidCommand(kegelId: kegelId);
 
         // Act
@@ -90,7 +108,7 @@ public sealed class CreateOilPatternCommandHandlerTests(AppDbContextFixture fixt
         await _dbContext.OilPatterns.AddAsync(existing, ct);
         await _dbContext.SaveChangesAsync(ct);
 
-        var handler = CreateHandler();
+        var handler = CreateHandler(KegelAnswering(KegelCheckResultFactory.Create()));
         var command = ValidCommand(name: "Duplicate Kegel Pattern", kegelId: kegelId);
 
         // Act
@@ -245,5 +263,45 @@ public sealed class CreateOilPatternCommandHandlerTests(AppDbContextFixture fixt
             _ => Task.FromResult("fresh-list"),
             token: ct);
         listAfterCreate.ShouldBe("cached-list");
+    }
+
+    [Theory(DisplayName = "HandleAsync saves the pattern and passes Kegel's warning back")]
+    [InlineData("NameMismatch", OilPatternKegelWarningCodes.NameMismatch, "Other Name", TestDisplayName = "name mismatch")]
+    [InlineData("NotChecked", OilPatternKegelWarningCodes.NotChecked, null, TestDisplayName = "not checked")]
+    public async Task HandleAsync_ShouldSaveAndWarn_WhenKegelCheckWarns(string outcome, string code, string? kegelName)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var kegelId = Guid.NewGuid();
+        var kegel = new Mock<IKegelPatternLibrary>(MockBehavior.Strict);
+        kegel
+            .Setup(k => k.CheckAsync(kegelId, OilPatternFactory.ValidName, ct))
+            .ReturnsAsync(KegelCheckResultFactory.Create(Enum.Parse<KegelCheckOutcome>(outcome), kegelName));
+        var handler = CreateHandler(kegel.Object);
+
+        // Act
+        var result = await handler.HandleAsync(ValidCommand(kegelId: kegelId), ct);
+
+        // Assert
+        result.Value.Warnings.ShouldHaveSingleItem().ShouldBe(new KegelWarning(code, kegelName));
+        (await _dbContext.OilPatterns.CountAsync(ct)).ShouldBe(1);
+    }
+
+    [Theory(DisplayName = "HandleAsync saves nothing when Kegel does not have the pattern")]
+    [InlineData("NotFound", "OilPattern.KegelId.NotFound", TestDisplayName = "no such page")]
+    [InlineData("NotAPattern", "OilPattern.KegelId.NotAPattern", TestDisplayName = "not a pattern")]
+    public async Task HandleAsync_ShouldSaveNothing_WhenKegelRefusesTheId(string outcome, string errorCode)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var answer = KegelCheckResultFactory.Create(Enum.Parse<KegelCheckOutcome>(outcome));
+        var handler = CreateHandler(KegelAnswering(answer));
+
+        // Act
+        var result = await handler.HandleAsync(ValidCommand(kegelId: Guid.NewGuid()), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe(errorCode);
+        (await _dbContext.OilPatterns.CountAsync(ct)).ShouldBe(0);
     }
 }

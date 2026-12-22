@@ -1,4 +1,5 @@
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Kegel;
 
 namespace Neba.Api.Features.Tournaments.CreateOilPattern;
 
@@ -31,4 +32,9 @@ public sealed record CreatedOilPattern
     /// Gets the ratio category of the newly created oil pattern.
     /// </summary>
     public required PatternRatioCategory RatioCategory { get; init; }
+
+    /// <summary>
+    /// Gets the Kegel check warnings.
+    /// </summary>
+    public required IReadOnlyCollection<KegelWarning> Warnings { get; init; }
 }

@@ -4,13 +4,18 @@ using ErrorOr;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Kegel;
 using Neba.Api.Messaging;
 
 using ZiggyCreatures.Caching.Fusion;
 
 namespace Neba.Api.Features.Tournaments.CreateOilPattern;
 
-internal sealed class CreateOilPatternCommandHandler(AppDbContext appDbContext, IFusionCache cache, ILogger<CreateOilPatternCommandHandler> logger)
+internal sealed class CreateOilPatternCommandHandler(
+    AppDbContext appDbContext,
+    IKegelPatternLibrary kegelPatternLibrary,
+    IFusionCache cache,
+    ILogger<CreateOilPatternCommandHandler> logger)
     : ICommandHandler<CreateOilPatternCommand, CreatedOilPattern>
 {
     public async Task<ErrorOr<CreatedOilPattern>> HandleAsync(CreateOilPatternCommand command, CancellationToken cancellationToken)
@@ -29,6 +34,19 @@ internal sealed class CreateOilPatternCommandHandler(AppDbContext appDbContext, 
         }
 
         var oilPattern = oilPatternResult.Value;
+        IReadOnlyCollection<KegelWarning> warnings = [];
+
+        if (oilPattern.KegelId is { } kegelId)
+        {
+            var check = (await kegelPatternLibrary.CheckAsync(kegelId, oilPattern.Name, cancellationToken)).ToWarnings();
+
+            if (check.IsError)
+            {
+                return check.Errors;
+            }
+
+            warnings = check.Value;
+        }
 
         await appDbContext.OilPatterns.AddAsync(oilPattern, cancellationToken);
 
@@ -42,7 +60,7 @@ internal sealed class CreateOilPatternCommandHandler(AppDbContext appDbContext, 
             return OilPatternErrors.KegelIdAlreadyExists(command.KegelId.Value);
         }
 
-        await cache.RemoveByTagAsync("neba:oil-patterns", token: cancellationToken);
+        await cache.RemoveByTagAsync("neba:oil-patterns", token: CancellationToken.None);
 
         return new CreatedOilPattern
         {
@@ -50,7 +68,8 @@ internal sealed class CreateOilPatternCommandHandler(AppDbContext appDbContext, 
             Name = oilPattern.Name,
             Length = oilPattern.Length,
             LengthCategory = oilPattern.LengthCategory,
-            RatioCategory = oilPattern.RatioCategory
+            RatioCategory = oilPattern.RatioCategory,
+            Warnings = warnings
         };
     }
 }

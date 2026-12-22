@@ -96,7 +96,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 3. Limit oil pattern values and let a pattern be changed
 - [x] 4. Stop a delete from removing a tournament's pattern
 - [x] 5. Check Kegel IDs against Kegel's library
-- [ ] 6. Check the Kegel ID when a pattern is added
+- [x] 6. Check the Kegel ID when a pattern is added
 - [ ] 7. Add an endpoint to read one oil pattern
 - [ ] 8. Add an endpoint to edit an oil pattern
 - [ ] 9. Add an endpoint to delete an unused oil pattern
@@ -3670,6 +3670,8 @@ own tests and factories, and the e2e mock change it needs.
    - `T/CreateOilPattern/`, `T/KegelCheckResultMapping.cs`, the warning contracts, `CreatedOilPatternResponse`, the
      website's retry setting, the mock's `POST /oil-patterns`.
    - Adds now return 201 with warnings and check `OilPatterns.Create`.
+   - `GetOilPatternRecord` does not exist yet, so this commit sets `Location` by hand. Commit 7 changes it to
+     `CreatedAtAsync`.
 7. **Add an endpoint to read one oil pattern**
    - `T/GetOilPatternRecord/`, its contracts and Refit method.
    - The pattern page needs the version and the tournaments.

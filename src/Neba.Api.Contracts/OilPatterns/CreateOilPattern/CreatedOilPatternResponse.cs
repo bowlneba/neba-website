@@ -23,4 +23,7 @@ public sealed record CreatedOilPatternResponse
     /// The ratio category name (see <c>PatternRatioCategory</c>), derived from the harder side's ratio.
     /// </summary>
     public required string RatioCategory { get; init; }
+
+    /// <summary>Warnings from the Kegel check. Empty when there are none.</summary>
+    public required IReadOnlyCollection<OilPatternKegelWarningResponse> Warnings { get; init; }
 }

@@ -3387,6 +3387,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       length: oilPattern.length ?? 0,
       lengthCategory: 'Medium',
       ratioCategory: 'Medium',
+      warnings: [],
     }, 201);
     return;
   }

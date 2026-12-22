@@ -31,6 +31,12 @@ internal static class OilPatternErrors
     public static Error RightRatioTooLarge
         => Error.Validation("OilPattern.RightRatio.TooLarge", "Right ratio must be below 100.");
 
+    public static Error KegelIdNotFound
+        => Error.Validation("OilPattern.KegelId.NotFound", "Kegel has no pattern with this ID.");
+
+    public static Error KegelIdNotAPattern
+        => Error.Validation("OilPattern.KegelId.NotAPattern", "This Kegel ID does not open a pattern.");
+
     public static Error InUse(IReadOnlyCollection<string> tournamentNames)
         => Error.Conflict(
             code: "OilPattern.InUse",

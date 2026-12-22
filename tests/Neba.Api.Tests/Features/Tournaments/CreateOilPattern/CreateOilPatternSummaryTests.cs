@@ -20,7 +20,7 @@ public sealed class CreateOilPatternSummaryTests
     {
         var summary = new CreateOilPatternSummary();
 
-        summary.Description.ShouldContain("Tournaments.SetLanePattern");
+        summary.Description.ShouldContain("OilPatterns.Create");
     }
 
     [Fact(DisplayName = "Constructor should register all documented responses")]
@@ -28,7 +28,7 @@ public sealed class CreateOilPatternSummaryTests
     {
         var summary = new CreateOilPatternSummary();
 
-        summary.Responses.ShouldContainKey(200);
+        summary.Responses.ShouldContainKey(201);
         summary.Responses.ShouldContainKey(400);
         summary.Responses.ShouldContainKey(401);
         summary.Responses.ShouldContainKey(403);
