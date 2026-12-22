@@ -7,6 +7,7 @@ using Bunit;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -193,6 +194,35 @@ public sealed class EditTournamentTests : IDisposable
 
         // Assert
         cut.Find("h1").TextContent.ShouldBe("Edit details");
+    }
+
+    [Fact(DisplayName = "Should title the tab with the tournament's name")]
+    public void Render_ShouldTitlePageWithName_WhenTournamentLoads()
+    {
+        // Arrange
+        var tournament = TournamentDetailResponseFactory.Create(name: "Winter Singles");
+        SetupGetTournamentSuccess(tournament);
+
+        // Act
+        var cut = RenderEditTournament(tournament.Id);
+
+        // Assert
+        _ctx.Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup.Trim()
+            .ShouldBe("Edit Winter Singles - BowlNEBA");
+    }
+
+    [Fact(DisplayName = "Should title the tab without a name when there is no tournament")]
+    public void Render_ShouldTitlePageWithoutName_WhenTournamentIsNotFound()
+    {
+        // Arrange
+        SetupGetTournamentFailure(HttpStatusCode.NotFound);
+
+        // Act
+        var cut = RenderEditTournament("any-id");
+
+        // Assert
+        _ctx.Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup.Trim()
+            .ShouldBe("Edit Details - BowlNEBA");
     }
 
     [Fact(DisplayName = "Should pre-populate the oil pattern's manual categories from the loaded tournament")]
