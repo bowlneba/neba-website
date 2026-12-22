@@ -62,7 +62,12 @@ internal static class SecurityRoleSeeder
             Permissions.FileTaxReturns,
             Permissions.EnterTaxPay,
 
-            Permissions.ViewMemberships
+            Permissions.ViewMemberships,
+
+            Permissions.ViewOilPatterns,
+            Permissions.CreateOilPatterns,
+            Permissions.EditOilPatterns,
+            Permissions.DeleteOilPatterns
         ],
 
         [Roles.Manager] =
@@ -81,6 +86,7 @@ internal static class SecurityRoleSeeder
             Permissions.EditTournamentLogo,
             Permissions.ManageTournamentSponsors,
             Permissions.ManageTournamentStatus,
+            Permissions.SetLanePattern,
 
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -102,7 +108,12 @@ internal static class SecurityRoleSeeder
 
             Permissions.ViewMemberships,
 
-            Permissions.ViewBackgroundJobsDashboard
+            Permissions.ViewBackgroundJobsDashboard,
+
+            Permissions.ViewOilPatterns,
+            Permissions.CreateOilPatterns,
+            Permissions.EditOilPatterns,
+            Permissions.DeleteOilPatterns
         ],
 
         [Roles.TournamentDirector] =
@@ -120,7 +131,12 @@ internal static class SecurityRoleSeeder
             Permissions.ViewBowlerAddresses,
             Permissions.VerifyBowlerAddresses,
 
-            Permissions.ViewBackgroundJobsDashboard
+            Permissions.ViewBackgroundJobsDashboard,
+
+            Permissions.ViewOilPatterns,
+            Permissions.CreateOilPatterns,
+            Permissions.EditOilPatterns,
+            Permissions.DeleteOilPatterns
         ],
 
         [Roles.Journalist] =

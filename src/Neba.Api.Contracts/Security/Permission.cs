@@ -153,7 +153,8 @@ public sealed class Permissions
     public static readonly Permissions ManageTournamentStatus = new("Tournaments.ManageTournamentStatus", "Manage Tournament Status");
 
     /// <summary>
-    /// Permission to set or remove a tournament's lane pattern, and to see it before its reveal.
+    /// Permission to set or remove a tournament's lane pattern, and to see it before its reveal. Held by Admin,
+    /// Webmaster, Manager and Tournament Director.
     /// </summary>
     public static readonly Permissions SetLanePattern = new("Tournaments.SetLanePattern", "Set Lane Pattern");
 
@@ -320,6 +321,30 @@ public sealed class Permissions
     /// Permission to view the membership dashboard. Held by Admin, Webmaster and Manager.
     /// </summary>
     public static readonly Permissions ViewMemberships = new("Memberships.View", "View Memberships");
+
+    #endregion
+
+    #region Oil Patterns
+
+    /// <summary>
+    /// Permission to view the oil pattern library. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions ViewOilPatterns = new("OilPatterns.View", "View Oil Patterns");
+
+    /// <summary>
+    /// Permission to add an oil pattern. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions CreateOilPatterns = new("OilPatterns.Create", "Create Oil Patterns");
+
+    /// <summary>
+    /// Permission to edit an oil pattern. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions EditOilPatterns = new("OilPatterns.Edit", "Edit Oil Patterns");
+
+    /// <summary>
+    /// Permission to delete an unused oil pattern. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions DeleteOilPatterns = new("OilPatterns.Delete", "Delete Oil Patterns");
 
     #endregion
 

@@ -92,7 +92,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 **Progress**
 
 - [x] 1. Plan the Oil Pattern Library
-- [ ] 2. Add the oil pattern permissions and let Managers set lane patterns
+- [x] 2. Add the oil pattern permissions and let Managers set lane patterns
 - [ ] 3. Limit oil pattern values and let a pattern be changed
 - [ ] 4. Stop a delete from removing a tournament's pattern
 - [ ] 5. Check Kegel IDs against Kegel's library
