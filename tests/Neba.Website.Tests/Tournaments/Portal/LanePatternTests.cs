@@ -230,8 +230,8 @@ public sealed class LanePatternTests : IDisposable
 
     private static TournamentDetailResponse WithPattern(DateTimeOffset? reveal)
         => TournamentDetailResponseFactory.Create(
-            oilPatterns: [TournamentDetailOilPatternResponseFactory.Create()],
-            oilPatternRevealDateTime: reveal);
+            oilPatternRevealDateTime: reveal,
+            oilPatterns: [TournamentDetailOilPatternResponseFactory.Create()]);
 
     private void SetupToLocal()
         => _timeZone

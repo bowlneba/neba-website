@@ -128,8 +128,8 @@ public sealed class TournamentSetOilPatternTests
     {
         // Arrange
         var tournament = TournamentFactory.Create(
-            patternLengthCategory: PatternLengthCategory.ShortPattern,
-            patternRatioCategory: PatternRatioCategory.Sport);
+            patternRatioCategory: PatternRatioCategory.Sport,
+            patternLengthCategory: PatternLengthCategory.ShortPattern);
         if (hasPattern)
         {
             tournament.SetOilPattern(OilPatternId.New(), RevealAt);

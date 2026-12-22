@@ -1008,9 +1008,9 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         var tournament = TournamentFactory.Create(
             startDate: season.StartDate,
             endDate: season.StartDate,
-            seasonId: season.Id,
+            patternRatioCategory: PatternRatioCategory.Sport,
             patternLengthCategory: PatternLengthCategory.ShortPattern,
-            patternRatioCategory: PatternRatioCategory.Sport);
+            seasonId: season.Id);
         var revealAt = Now.AddDays(-3);
         tournament.SetOilPattern(oilPattern.Id, revealAt);
         await _dbContext.Tournaments.AddAsync(tournament, ct);
@@ -1040,9 +1040,9 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
         var tournament = TournamentFactory.Create(
             startDate: season.StartDate,
             endDate: season.StartDate,
-            seasonId: season.Id,
+            patternRatioCategory: PatternRatioCategory.Sport,
             patternLengthCategory: PatternLengthCategory.ShortPattern,
-            patternRatioCategory: PatternRatioCategory.Sport);
+            seasonId: season.Id);
         await _dbContext.Tournaments.AddAsync(tournament, ct);
         await _dbContext.SaveChangesAsync(ct);
         var handler = CreateHandler();
