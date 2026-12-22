@@ -23,10 +23,10 @@ internal static class TaxFilingCalendar
     }
 
     public static bool IsAutomaticMailDue(int taxYear, DateTimeOffset now)
-        => EasternDate(now) >= AutomaticMailOn(taxYear);
+        => EasternTimeZone.DateOf(now) >= AutomaticMailOn(taxYear);
 
     public static bool CanPrepare(int taxYear, DateTimeOffset now, bool filesRealReturns)
-        => !filesRealReturns || EasternDate(now) >= PrepareOpensOn(taxYear);
+        => !filesRealReturns || EasternTimeZone.DateOf(now) >= PrepareOpensOn(taxYear);
 
     private static DateOnly PastWeekend(DateOnly date)
         => date.DayOfWeek switch
@@ -35,7 +35,4 @@ internal static class TaxFilingCalendar
             DayOfWeek.Sunday => date.AddDays(1),
             _ => date,
         };
-
-    private static DateOnly EasternDate(DateTimeOffset instant)
-        => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, EasternTimeZone.Instance).DateTime);
 }

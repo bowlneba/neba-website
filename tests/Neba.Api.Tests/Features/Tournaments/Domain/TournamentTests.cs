@@ -891,6 +891,7 @@ public sealed class TournamentTests
     [InlineData("2025-01-11", "2025-01-11T00:00:00-05:00", TestDisplayName = "First day at midnight, winter")]
     [InlineData("2025-01-11", "2025-01-12T19:00:00-05:00", TestDisplayName = "Last day at 7 PM, winter")]
     [InlineData("2025-01-11", "2025-01-12T20:00:00-05:00", TestDisplayName = "Last day at 8 PM, winter")]
+    [InlineData("2025-01-11", "2025-01-12T23:59:00-05:00", TestDisplayName = "Last day before midnight, winter")]
     [InlineData("2025-03-07", "2025-03-08T20:00:00-05:00", TestDisplayName = "Day before spring forward")]
     [InlineData("2025-03-08", "2025-03-09T20:00:00-04:00", TestDisplayName = "Day of spring forward")]
     [InlineData("2025-10-31", "2025-11-01T20:00:00-04:00", TestDisplayName = "Day before fall back")]
@@ -994,6 +995,25 @@ public sealed class TournamentTests
         result.IsError.ShouldBeFalse();
         squad.BowlingDateTimeUtc.ShouldBe(newBowlingDateTime);
         squad.MaxEntries.ShouldBe(64);
+    }
+
+    [Fact(DisplayName = "UpdateSquad accepts 8 PM Eastern on the last day, which is the next day in UTC")]
+    public void UpdateSquad_ShouldReturnUpdated_WhenNewDateTimeIsLastDayEvening()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+        tournament.AddSquad(SquadFactory.ValidBowlingDateTime, maxEntries: null, legacyId: null);
+        var squad = tournament.Squads.Single();
+        var lastDayEvening = new DateTimeOffset(
+            TournamentFactory.ValidEndDate.ToDateTime(new TimeOnly(20, 0)),
+            TimeSpan.FromHours(-4));
+
+        // Act
+        var result = tournament.UpdateSquad(squad.Id, lastDayEvening, maxEntries: null);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        squad.BowlingDateTimeUtc.ShouldBe(lastDayEvening);
     }
 
     [Fact(DisplayName = "UpdateSquad converts a non-UTC bowling date/time to UTC")]

@@ -7,7 +7,7 @@ internal static class MembershipYear
 
     /// <summary>The Eastern date at <paramref name="instant"/>.</summary>
     public static DateOnly Today(DateTimeOffset instant)
-        => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, EasternTimeZone.Instance).DateTime);
+        => EasternTimeZone.DateOf(instant);
 
     /// <summary>The newest year staff can pick: next year from 1 November.</summary>
     public static int LatestSelectable(DateOnly today)

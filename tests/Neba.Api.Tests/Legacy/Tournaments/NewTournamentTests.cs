@@ -503,6 +503,28 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
         squad.BowlingDateTimeUtc.ShouldBe(new DateTimeOffset(2025, 10, 5, 17, 0, 0, TimeSpan.Zero));
     }
 
+    [Fact(DisplayName = "SyncAsync should sync an 8 PM Eastern squad on the tournament's last day")]
+    public async Task SyncAsync_ShouldSyncSquad_WhenSquadBowlsOnTheLastDayEvening()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var endDate = new DateOnly(2025, 10, 5);
+        var seasonId = await CreateSeasonAsync(ct);
+        var tournament = await CreateUnlinkedTournamentAsync(seasonId, TournamentType.Singles, endDate, ct);
+        await InsertLegacySinglesTournamentAsync(1, endDate.ToDateTime(TimeOnly.MinValue), singlesTournamentType: 0);
+        // 8:00 PM Eastern on Oct 5 2025 (EDT, -04:00) == midnight UTC on Oct 6.
+        await InsertLegacySinglesSquadAsync(101, legacyTournamentId: 1, bowlingDate: new DateTime(2025, 10, 5, 20, 0, 0, DateTimeKind.Unspecified));
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        var linked = await _dbContext.Tournaments.Include(t => t.Squads).SingleAsync(t => t.Id == tournament.Id, ct);
+        var squad = linked.Squads.ShouldHaveSingleItem();
+        squad.BowlingDateTimeUtc.ShouldBe(new DateTimeOffset(2025, 10, 6, 0, 0, 0, TimeSpan.Zero));
+    }
+
     [Fact(DisplayName = "SyncAsync should raise exactly one TournamentSquadsChanged when it adds several squads")]
     public async Task SyncAsync_ShouldRaiseOneSquadsChanged_WhenSeveralSquadsAreAdded()
     {
