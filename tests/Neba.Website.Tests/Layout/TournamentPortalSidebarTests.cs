@@ -27,7 +27,7 @@ public sealed class TournamentPortalSidebarTests : IDisposable
         [
             TournamentAreaFactory.Create(name: "Pattern", group: "Before", path: "pattern", permission: Permissions.EditTournament),
             TournamentAreaFactory.Create(name: "Lanes", group: "During", path: "lanes", isPerSquad: true, permission: Permissions.ManageTournamentStatus),
-            TournamentAreaFactory.Create(name: "Scores", group: "During", path: "scores", isPerSquad: true, permission: Permissions.ManageTournamentStatus),
+            TournamentAreaFactory.Create(name: "Scores", group: "During", path: "scores", isPerSquad: true, permission: Permissions.ManageTournamentStatus, isPlaceholder: true),
         ]));
     }
 
@@ -110,6 +110,35 @@ public sealed class TournamentPortalSidebarTests : IDisposable
         cut.FindAll("a[aria-current]").ShouldHaveSingleItem().GetAttribute("href").ShouldBe("/tournaments/abc/portal/squads/7/lanes");
         Links(cut).ShouldContain("/tournaments/abc/portal/squads/7/scores");
         Links(cut).ShouldContain("/tournaments/abc/portal/pattern");
+    }
+
+    [Fact(DisplayName = "A sample area should be marked as a placeholder, with a note below the groups")]
+    public void Render_ShouldMarkPlaceholder_WhenAreaIsNotReal()
+    {
+        // Arrange
+        SignIn(Permissions.EditTournament, Permissions.ManageTournamentStatus);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        var marked = cut.FindAll("a").Where(link => link.QuerySelector(".sr-only") is not null).ToArray();
+        marked.ShouldHaveSingleItem().GetAttribute("href").ShouldBe("/tournaments/abc/portal/scores");
+        marked[0].QuerySelector(".sr-only")!.TextContent.ShouldBe("(placeholder)");
+        cut.Find(".side-note").TextContent.ShouldBe("* Placeholder, not real yet");
+    }
+
+    [Fact(DisplayName = "There should be no placeholder note when every area shown is real")]
+    public void Render_ShouldHaveNoNote_WhenNoAreaIsAPlaceholder()
+    {
+        // Arrange
+        SignIn(Permissions.EditTournament);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.FindAll(".side-note").ShouldBeEmpty();
     }
 
     [Theory(DisplayName = "Should be empty when there is nothing to open")]

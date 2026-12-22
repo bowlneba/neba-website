@@ -24,5 +24,5 @@ internal static class SampleAreas
     public static IReadOnlyCollection<TournamentArea> All { get; } = [LanePattern, LaneAssignments, Finals, Fines, Reports];
 
     private static TournamentArea Create(string name, string group, string path, string icon)
-        => new() { Name = name, Group = group, Path = path, Icon = icon, Permission = Permissions.ManageTournamentStatus };
+        => new() { Name = name, Group = group, Path = path, Icon = icon, Permission = Permissions.ManageTournamentStatus, IsPlaceholder = true };
 }

@@ -21,6 +21,9 @@ internal sealed record TournamentArea
     /// </summary>
     public bool IsPerSquad { get; init; }
 
+    /// <summary>True for a sample area that is not real yet.</summary>
+    public bool IsPlaceholder { get; init; }
+
     /// <summary>A Material Symbols name.</summary>
     public required string Icon { get; init; }
 

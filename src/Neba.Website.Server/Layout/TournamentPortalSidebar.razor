@@ -7,7 +7,7 @@
 <PortalSidebar Label="Tournament Portal">
     @if (TournamentId is { } id && _canOpenOverview)
     {
-        @Link(TournamentPortal.HomeHref(id), "home", "Overview", AreaPath.Length == 0 ? "page" : null)
+        @Link(TournamentPortal.HomeHref(id), "home", "Overview", AreaPath.Length == 0 ? "page" : null, false)
 
         @foreach (var group in _groups)
         {
@@ -15,8 +15,13 @@
 
             @foreach (var area in group)
             {
-                @Link(area.Href(id, TournamentPortal.SquadIn(AreaPath)), area.Icon, area.Name, area == _current ? "page" : null)
+                @Link(area.Href(id, TournamentPortal.SquadIn(AreaPath)), area.Icon, area.Name, area == _current ? "page" : null, area.IsPlaceholder)
             }
+        }
+
+        @if (_groups.Any(group => group.Any(area => area.IsPlaceholder)))
+        {
+            <p class="side-note" aria-hidden="true">* Placeholder, not real yet</p>
         }
     }
 </PortalSidebar>
@@ -38,10 +43,15 @@
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     // Not NavLink: it compares addresses, and an area about a squad has one for each squad.
-    private static RenderFragment Link(string href, string icon, string name, string? ariaCurrent)
+    private static RenderFragment Link(string href, string icon, string name, string? ariaCurrent, bool isPlaceholder)
         => @<a class="side-link @(ariaCurrent is null ? null : "active")" href="@href" aria-current="@ariaCurrent">
             <span class="material-symbols-outlined" aria-hidden="true">@icon</span>
             @name
+            @if (isPlaceholder)
+            {
+                <span aria-hidden="true">*</span>
+                <span class="sr-only">(placeholder)</span>
+            }
         </a>;
 
     protected override async Task OnParametersSetAsync()

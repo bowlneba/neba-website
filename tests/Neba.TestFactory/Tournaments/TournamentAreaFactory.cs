@@ -19,7 +19,8 @@ internal static class TournamentAreaFactory
         string? path = null,
         bool? isPerSquad = null,
         string? icon = null,
-        Permissions? permission = null)
+        Permissions? permission = null,
+        bool? isPlaceholder = null)
         => new()
         {
             Name = name ?? ValidName,
@@ -28,6 +29,7 @@ internal static class TournamentAreaFactory
             IsPerSquad = isPerSquad ?? false,
             Icon = icon ?? ValidIcon,
             Permission = permission ?? ValidPermission,
+            IsPlaceholder = isPlaceholder ?? false,
         };
 
     public static IReadOnlyCollection<TournamentArea> Bogus(int count, int? seed = null)
