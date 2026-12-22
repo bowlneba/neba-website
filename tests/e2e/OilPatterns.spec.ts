@@ -2,7 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
 
 const VIEW = 'OilPatterns.View';
+const EDIT = 'OilPatterns.Edit';
+const DELETE = 'OilPatterns.Delete';
 const LIST = '/management/oil-patterns';
+const USED = `${LIST}/01JX0000000000000000000201`;
+const UNUSED = `${LIST}/01JX0000000000000000000202`;
 
 async function signIn(page: Page, ...permissions: string[]): Promise<void> {
   await page.request.post(`/__test/login?permissions=${permissions.join(',')}`);
@@ -66,5 +70,58 @@ test.describe('Oil Patterns list', () => {
 
     await expect(names(page)).toHaveCount(3);
     await expect(page.getByRole('link', { name: 'Add pattern' })).toHaveCount(0);
+  });
+});
+
+test.describe('Oil pattern page', () => {
+  test('edits, and keeps typing after a stale save', async ({ page }) => {
+    await signIn(page, VIEW, EDIT);
+    await gotoInteractive(page, UNUSED);
+    const name = page.locator('#pattern-name');
+    await expect(name).toHaveValue('Cheetah');
+
+    await name.fill('Cheetah II');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('The changes were saved.')).toBeVisible();
+
+    await name.fill('Stale Pattern');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('This pattern was changed by someone else. Your typing is still here.')).toBeVisible();
+    await expect(name).toHaveValue('Stale Pattern');
+  });
+
+  test('blocks delete while used, and deletes an unused pattern', async ({ page }) => {
+    await signIn(page, VIEW, DELETE);
+    await gotoInteractive(page, USED);
+    await expect(page.getByText('Used by 1 tournament')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete pattern' })).toHaveAttribute('aria-disabled', 'true');
+
+    await gotoInteractive(page, UNUSED);
+    await page.getByRole('button', { name: 'Delete pattern' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete pattern' }).click();
+
+    await expect(page).toHaveURL(LIST);
+    await expect(page.getByText('Cheetah was deleted.')).toBeVisible();
+  });
+
+  test('asks before leaving unsaved changes', async ({ page }) => {
+    await signIn(page, VIEW, EDIT);
+    await gotoInteractive(page, UNUSED);
+    await page.locator('#pattern-name').fill('Cheetah II');
+    await page.locator('#pattern-name').blur();
+
+    await page.getByRole('link', { name: 'Back to Oil Patterns' }).click();
+
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page).toHaveURL(UNUSED);
+  });
+
+  test('shows facts and no actions to someone who may only view', async ({ page }) => {
+    await signIn(page, VIEW);
+    await gotoInteractive(page, UNUSED);
+
+    await expect(page.getByText('22.50 mL')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Delete pattern' })).toHaveCount(0);
   });
 });

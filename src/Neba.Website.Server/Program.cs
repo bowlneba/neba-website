@@ -46,6 +46,7 @@ builder.Services.AddProxyHeaders();
 
 builder.Services.AddSingleton<IStopwatchProvider, StopwatchProvider>();
 builder.Services.AddScoped<Neba.Website.Server.Notifications.ToastService>();
+builder.Services.AddScoped<Neba.Website.Server.Tournaments.OilPatternWarningHandoff>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITournamentApiService, TournamentApiService>();
 builder.Services.AddScoped<ITeamEligibilityService, TeamEligibilityService>();

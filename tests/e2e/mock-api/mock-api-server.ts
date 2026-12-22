@@ -3415,6 +3415,46 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return;
   }
 
+  // One pattern's read, save and delete. Nothing is kept, so parallel specs cannot disturb each other.
+  // Typhoon is the pattern a tournament uses; a save named 'Stale Pattern' stands for someone else saving first.
+  const oilPatternMatch = /^\/oil-patterns\/([^/]+)$/.exec(pathname);
+  if (oilPatternMatch && req.method !== 'POST') {
+    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+    const pattern = MOCK_OIL_PATTERNS.items.find((item) => item.oilPatternId === oilPatternMatch[1]);
+    if (!pattern) {
+      sendJsonResponse(res, { error: 'Mock error' }, 404);
+      return;
+    }
+
+    if (req.method === 'GET') {
+      const isUsed = pattern.name === 'Typhoon';
+      sendJsonResponse(res, {
+        ...pattern,
+        version: 1,
+        tournaments: isUsed
+          ? [{ tournamentId: MOCK_TOURNAMENT_ID, name: 'NEBA Spring Classic', season: '2024-2025 Season', startDate: '2024-09-21', endDate: '2024-09-21' }]
+          : [],
+      });
+      return;
+    }
+
+    if (req.method === 'PUT') {
+      const body = JSON.parse(await readRequestBody(req)) as { oilPattern?: { name?: string } };
+      if (body.oilPattern?.name === 'Stale Pattern') {
+        sendJsonResponse(res, { status: 409, errors: [{ name: 'generalErrors', reason: 'This pattern was changed by someone else.' }] }, 409);
+        return;
+      }
+
+      sendJsonResponse(res, { warnings: [] });
+      return;
+    }
+
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
   if (req.method === 'POST' && pathname === '/security/users') {
     // No path override here: Users.spec.ts fails the list on this same path.
     const body = await readRequestBody(req);

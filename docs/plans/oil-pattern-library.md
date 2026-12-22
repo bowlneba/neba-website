@@ -103,7 +103,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 10. Share the oil pattern form with the Lane Pattern page
 - [x] 11. Add a two-handle slider and a sortable table header
 - [x] 12. Add the Oil Patterns list under Seasons
-- [ ] 13. Add the oil pattern page
+- [x] 13. Add the oil pattern page
 - [ ] 14. Add the page for adding an oil pattern
 - [ ] 15. Document the Oil Pattern Library
 
@@ -2948,7 +2948,12 @@ only when it is the last one asked for or one it never asked for (Back). The sli
         _editContext.OnFieldChanged += MarkDirty;
     }
 
-    private void MarkDirty(object? sender, FieldChangedEventArgs args) => _isDirty = true;
+    // The fields are a child component, so a change there re-renders only them: the guard must hear of it from here.
+    private void MarkDirty(object? sender, FieldChangedEventArgs args)
+    {
+        _isDirty = true;
+        StateHasChanged();
+    }
 
     private async Task AddAsync()
     {
@@ -3249,7 +3254,12 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
         _status = RecordStatus.Loaded;
     }
 
-    private void MarkDirty(object? sender, FieldChangedEventArgs args) => _isDirty = true;
+    // The fields are a child component, so a change there re-renders only them: the guard must hear of it from here.
+    private void MarkDirty(object? sender, FieldChangedEventArgs args)
+    {
+        _isDirty = true;
+        StateHasChanged();
+    }
 
     private void Unsubscribe()
     {
