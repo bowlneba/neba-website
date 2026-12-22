@@ -96,6 +96,21 @@ public sealed class TournamentPortalHomeTests : IDisposable
         cut.FindAll("strong").Select(item => item.TextContent).ShouldNotContain("Lane pattern");
     }
 
+    [Theory(DisplayName = "Should call the lane pattern real only to a person who gets its row")]
+    [InlineData(true, TestDisplayName = "May set")]
+    [InlineData(false, TestDisplayName = "May not set")]
+    public void Render_ShouldMentionPatternInNotice_OnlyWhenPersonMaySetIt(bool maySet)
+    {
+        // Arrange
+        _auth.SetPolicies(maySet ? [SampleAreas.Policy, TournamentAreas.LanePatternPolicy] : [SampleAreas.Policy]);
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create());
+
+        // Assert
+        cut.Markup.Contains("status, lane pattern and danger zone", StringComparison.Ordinal).ShouldBe(maySet);
+    }
+
     [Fact(DisplayName = "Should list the lane pattern as missing, with a way to choose one, while there is none")]
     public void Render_ShouldListPatternAsMissing_WhenNoneIsSet()
     {
