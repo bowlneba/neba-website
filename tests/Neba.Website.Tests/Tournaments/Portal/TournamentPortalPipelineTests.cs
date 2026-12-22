@@ -70,7 +70,7 @@ public sealed class TournamentPortalPipelineTests : IAsyncLifetime
                     ],
                     CookieAuthenticationDefaults.AuthenticationScheme))));
         _app.MapGet("/not-found", () => "public not-found page");
-        _app.MapGet("/tournaments/{id}", () => "public tournament page");
+        _app.MapGet("/tournaments/{id}", (string id) => "public tournament page");
         _app.MapGet("/public-refused", () => "never shown").RequireAuthorization(TournamentPortal.RefuseAllPolicy);
         _app.MapGet(ManagementPortal.NoAccessRoute, () => "management no-access page").RequireAuthorization();
         _app.MapManagementPortalFallback();
