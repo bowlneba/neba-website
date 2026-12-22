@@ -355,7 +355,7 @@ public sealed class TournamentDomainEventTests
     {
         // Arrange
         var tournament = TournamentFactory.Create();
-        var outOfRange = TournamentFactory.ValidEndDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var outOfRange = TournamentFactory.ValidEndDate.AddDays(1).ToDateTime(new TimeOnly(17, 0), DateTimeKind.Utc);
 
         // Act
         var result = tournament.AddSquad(outOfRange, maxEntries: null, legacyId: null);
@@ -413,7 +413,7 @@ public sealed class TournamentDomainEventTests
         // Arrange
         var tournament = CreateTournamentWithOneSquad();
         var squad = tournament.Squads.Single();
-        var outOfRange = TournamentFactory.ValidEndDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var outOfRange = TournamentFactory.ValidEndDate.AddDays(1).ToDateTime(new TimeOnly(17, 0), DateTimeKind.Utc);
 
         // Act
         var result = tournament.UpdateSquad(squad.Id, outOfRange, maxEntries: null);
