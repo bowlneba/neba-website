@@ -99,7 +99,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 6. Check the Kegel ID when a pattern is added
 - [x] 7. Add an endpoint to read one oil pattern
 - [x] 8. Add an endpoint to edit an oil pattern
-- [ ] 9. Add an endpoint to delete an unused oil pattern
+- [x] 9. Add an endpoint to delete an unused oil pattern
 - [ ] 10. Share the oil pattern form with the Lane Pattern page
 - [ ] 11. Add a two-handle slider and a sortable table header
 - [ ] 12. Add the Oil Patterns list under Seasons

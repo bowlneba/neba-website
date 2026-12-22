@@ -50,4 +50,8 @@ public interface IOilPatternsApi
     [Put("/oil-patterns/{oilPatternId}")]
     Task<IApiResponse<UpdatedOilPatternResponse>> UpdateOilPatternAsync(
         string oilPatternId, [Body] UpdateOilPatternRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes an oil pattern no tournament uses. Requires OilPatterns.Delete.</summary>
+    [Delete("/oil-patterns/{oilPatternId}")]
+    Task<IApiResponse> DeleteOilPatternAsync(string oilPatternId, CancellationToken cancellationToken = default);
 }
