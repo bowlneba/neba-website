@@ -43,6 +43,9 @@ internal static class OilPatternErrors
             description: "The oil pattern was not found.",
             metadata: new Dictionary<string, object> { { "OilPatternId", id.Value.ToString() } });
 
+    public static Error ConcurrentChange
+        => Error.Conflict("OilPattern.ConcurrentChange", "Someone else changed this pattern. Reload it and try again.");
+
     public static Error InUse(IReadOnlyCollection<string> tournamentNames)
         => Error.Conflict(
             code: "OilPattern.InUse",

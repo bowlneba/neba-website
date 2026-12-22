@@ -1,6 +1,7 @@
 using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using Neba.Api.Contracts.OilPatterns.GetOilPatternRecord;
 using Neba.Api.Contracts.OilPatterns.ListOilPatterns;
+using Neba.Api.Contracts.OilPatterns.UpdateOilPattern;
 
 using Refit;
 
@@ -44,4 +45,9 @@ public interface IOilPatternsApi
     [Get("/oil-patterns/{oilPatternId}")]
     Task<IApiResponse<OilPatternRecordResponse>> GetOilPatternRecordAsync(
         string oilPatternId, CancellationToken cancellationToken = default);
+
+    /// <summary>Updates an oil pattern. Requires OilPatterns.Edit.</summary>
+    [Put("/oil-patterns/{oilPatternId}")]
+    Task<IApiResponse<UpdatedOilPatternResponse>> UpdateOilPatternAsync(
+        string oilPatternId, [Body] UpdateOilPatternRequest request, CancellationToken cancellationToken = default);
 }
