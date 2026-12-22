@@ -80,6 +80,8 @@ test.describe('Oil pattern page', () => {
     await gotoInteractive(page, UNUSED);
     const name = page.locator('#pattern-name');
     await expect(name).toHaveValue('Cheetah');
+    // The strip is decoration, so only its box can show that it was drawn.
+    expect((await page.locator('.lane-big .lane').boundingBox())?.height).toBe(14);
 
     await name.fill('Cheetah II');
     await page.getByRole('button', { name: 'Save changes' }).click();

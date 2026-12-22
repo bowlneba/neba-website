@@ -105,7 +105,7 @@ Tests for any commit: P1 "Tests" and "Database integration tests", P2 "Tests".
 - [x] 12. Add the Oil Patterns list under Seasons
 - [x] 13. Add the oil pattern page
 - [x] 14. Add the page for adding an oil pattern
-- [ ] 15. Document the Oil Pattern Library
+- [x] 15. Document the Oil Pattern Library
 
 ## Decisions locked in during scoping
 
@@ -3401,6 +3401,8 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
 .delete { display: flex; justify-content: flex-end; margin-top: 1.125rem; }
 .uses { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.625rem; }
 @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+/* In this column the strip's flex: 1 would give it no height. */
+.lane-big ::deep .lane { flex: none; }
 /* Unlike the list's, the big lane stays on phones. */
 @media (max-width: 767px) { .lane-big ::deep .lane { display: block; } }
 ```
@@ -3639,11 +3641,11 @@ In `TournamentPortal.spec.ts`: quick-add warning; no Add new without Create.
 
 ### Docs
 
-- [ ] `docs/help/oil-patterns.md` (new, one page for all three screens) with
+- [x] `docs/help/oil-patterns.md` (new, one page for all three screens) with
   `tests/e2e/docs-screenshots/oil-patterns.spec.ts`.
-- [ ] `docs/help/management-portal.md` (Seasons section) and `lane-pattern.md` (Managers, Create permission, warnings).
-- [ ] `docs/policies/README.md`: four new rows and the changed `SetLanePattern` row.
-- [ ] `docs/architecture/management-portal.md`: record that adding a pattern lives in two places.
+- [x] `docs/help/management-portal.md` (Seasons section) and `lane-pattern.md` (Managers, Create permission, warnings).
+- [x] `docs/policies/README.md`: four new rows and the changed `SetLanePattern` row.
+- [x] `docs/architecture/management-portal.md`: record that adding a pattern lives in two places.
 
 Help page outline, `docs/help/oil-patterns.md`: who may do what; the list (search, sliders, a handle at an end means no
 limit, sorting, phone); add and the Kegel link; warnings and refusals; edit and a save over someone else's; delete and

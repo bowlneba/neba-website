@@ -7,5 +7,7 @@
 .delete { display: flex; justify-content: flex-end; margin-top: 1.125rem; }
 .uses { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.625rem; }
 @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+/* In this column the strip's flex: 1 would give it no height. */
+.lane-big ::deep .lane { flex: none; }
 /* Unlike the list's, the big lane stays on phones. */
 @media (max-width: 767px) { .lane-big ::deep .lane { display: block; } }

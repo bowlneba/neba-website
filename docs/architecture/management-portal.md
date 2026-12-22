@@ -43,6 +43,9 @@ Exceptions: Earnings and 1099 Filing first list the tax years, because the API o
 
 Pay (`/management/tax/pay`, #301) sits in the **Tax Reporting** group between Earnings and 1099 Filing. `Tax.ViewReadiness` opens it; `Tax.EnterPay` adds the writes. Its year comes from the address. It is not paged: a year has a handful of payees, which is an accepted exception to the list rule below.
 
+A module's page that needs more than the view permission, such as an add page, checks it inside the page with
+`AuthorizeView`: the lock replaces whatever policy the page declares.
+
 ## Editing
 
 - An edit two people could make at once uses optimistic concurrency.
@@ -101,3 +104,7 @@ Ask in order and stop at the first yes:
 Editing Hall of Fame photos stays on its page. Creating and editing a Series stays on its page too, and may move here later.
 
 Public pages show a tournament's running data and never change it. The same action never lives in two places.
+
+One exception: a pattern is added in **Oil Patterns** and by the quick add on the Tournament Portal's Lane Pattern
+page, so a director is not sent away in the middle of setting a pattern. Both use the same fields
+(`OilPatternFields`), endpoint and permission (`OilPatterns.Create`).
