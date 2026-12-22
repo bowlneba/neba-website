@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using Neba.Api.Features.Tournaments.CreateOilPattern;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.OilPatterns;
@@ -27,7 +28,7 @@ public sealed class CreateOilPatternRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e =>
             e.PropertyName == "OilPattern.Name"
-            && e.ErrorCode == "CreateOilPatternRequest.NameRequired");
+            && e.ErrorCode == "OilPatternInput.NameRequired");
     }
 
     [Fact(DisplayName = "Validate should fail with NameTooLong error when Name exceeds 63 characters")]
@@ -38,7 +39,7 @@ public sealed class CreateOilPatternRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e =>
             e.PropertyName == "OilPattern.Name"
-            && e.ErrorCode == "CreateOilPatternRequest.NameTooLong");
+            && e.ErrorCode == "OilPatternInput.NameTooLong");
     }
 
     [Fact(DisplayName = "Validate should fail with LengthMustBePositive error when Length is zero")]
@@ -49,7 +50,7 @@ public sealed class CreateOilPatternRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e =>
             e.PropertyName == "OilPattern.Length"
-            && e.ErrorCode == "CreateOilPatternRequest.LengthMustBePositive");
+            && e.ErrorCode == "OilPatternInput.LengthMustBePositive");
     }
 
     [Fact(DisplayName = "Validate should fail with VolumeMustBePositive error when Volume is zero")]
@@ -60,7 +61,7 @@ public sealed class CreateOilPatternRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e =>
             e.PropertyName == "OilPattern.Volume"
-            && e.ErrorCode == "CreateOilPatternRequest.VolumeMustBePositive");
+            && e.ErrorCode == "OilPatternInput.VolumeMustBePositive");
     }
 
     [Fact(DisplayName = "Validate should fail with LeftRatioInvalid error when LeftRatio is negative")]
@@ -71,7 +72,7 @@ public sealed class CreateOilPatternRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e =>
             e.PropertyName == "OilPattern.LeftRatio"
-            && e.ErrorCode == "CreateOilPatternRequest.LeftRatioInvalid");
+            && e.ErrorCode == "OilPatternInput.LeftRatioInvalid");
     }
 
     [Fact(DisplayName = "Validate should fail with RightRatioInvalid error when RightRatio is negative")]
@@ -82,6 +83,21 @@ public sealed class CreateOilPatternRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e =>
             e.PropertyName == "OilPattern.RightRatio"
-            && e.ErrorCode == "CreateOilPatternRequest.RightRatioInvalid");
+            && e.ErrorCode == "OilPatternInput.RightRatioInvalid");
     }
+
+#nullable disable
+    [Fact(DisplayName = "Validate should fail with OilPatternRequired error when the oil pattern is missing")]
+    public void Validate_ShouldFail_WhenOilPatternIsNull()
+    {
+        // Arrange
+        var request = new CreateOilPatternRequest { OilPattern = null };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("CreateOilPatternRequest.OilPatternRequired");
+    }
+#nullable enable
 }

@@ -19,6 +19,24 @@ internal static class OilPatternErrors
     public static Error RightRatioInvalid
         => Error.Validation("OilPattern.RightRatio.Invalid", "Right ratio must not be negative.");
 
+    public static Error LengthTooLong
+        => Error.Validation("OilPattern.Length.TooLong", "Length must be 60 feet or less.");
+
+    public static Error VolumeTooLarge
+        => Error.Validation("OilPattern.Volume.TooLarge", "Volume must be below 100 mL.");
+
+    public static Error LeftRatioTooLarge
+        => Error.Validation("OilPattern.LeftRatio.TooLarge", "Left ratio must be below 100.");
+
+    public static Error RightRatioTooLarge
+        => Error.Validation("OilPattern.RightRatio.TooLarge", "Right ratio must be below 100.");
+
+    public static Error InUse(IReadOnlyCollection<string> tournamentNames)
+        => Error.Conflict(
+            code: "OilPattern.InUse",
+            description: $"This pattern cannot be deleted. It is used by: {string.Join("; ", tournamentNames)}.",
+            metadata: new Dictionary<string, object> { { "Tournaments", tournamentNames } });
+
     public static Error KegelIdAlreadyExists(Guid kegelId)
         => Error.Conflict(
             code: "OilPattern.KegelId.AlreadyExists",
