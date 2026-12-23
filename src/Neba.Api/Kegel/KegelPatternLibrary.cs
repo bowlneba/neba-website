@@ -19,6 +19,9 @@ internal sealed partial class KegelPatternLibrary(
     private const int MaxCharacters = 512 * 1024;
     private const string TitleClose = "</title>";
 
+    // Only to read the path of a relative Location.
+    private static readonly Uri AnyHost = new("https://localhost/");
+
     // Covers the body too: with ResponseHeadersRead, the pipeline's timeouts end at the headers.
     private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(7);
 
@@ -39,7 +42,7 @@ internal sealed partial class KegelPatternLibrary(
                 HttpCompletionOption.ResponseHeadersRead,
                 timeout.Token);
 
-            if (IsMissing(response.StatusCode))
+            if (IsMissing(response))
             {
                 return new(KegelCheckOutcome.NotFound);
             }
@@ -63,9 +66,12 @@ internal sealed partial class KegelPatternLibrary(
         }
     }
 
-    // Kegel answers an unknown ID with a redirect to /404.
-    internal static bool IsMissing(HttpStatusCode status)
-        => status == HttpStatusCode.NotFound || (int)status is >= 300 and < 400;
+    // Kegel answers an unknown ID with a redirect to /404. Any other redirect says nothing about the ID.
+    internal static bool IsMissing(HttpResponseMessage response)
+        => response.StatusCode == HttpStatusCode.NotFound
+            || ((int)response.StatusCode is >= 300 and < 400
+                && response.Headers.Location is { } location
+                && new Uri(AnyHost, location).AbsolutePath == "/404");
 
     private static KegelCheckResult Compare(string? title, string name)
     {

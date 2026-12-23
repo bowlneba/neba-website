@@ -136,7 +136,7 @@ All dated 2026-12-22.
 - **Kegel ID is optional.** When one is given, the API GETs `https://patternlibrary.kegel.net/pattern/{id}` with
   redirects off.
   - The site sometimes answers 404 for a good ID and succeeds on the next try, so the API **retries before rejecting**.
-  - An ID that still fails (404 or redirect) is rejected with a validation error.
+  - An ID that still fails (404, or a redirect to `/404`) is rejected with a validation error.
   - A site that is down or times out: save, and warn that the ID was not checked.
   - A name that differs from the page title (ignoring case and extra spaces): save, and warn with Kegel's name.
 - **List columns.** No usage count. The `Kegel` column holds a **View** link, blank with no Kegel ID.
@@ -189,12 +189,12 @@ All dated 2026-12-22.
 
 - `IKegelPatternLibrary`, `KegelPatternLibrary` (typed client, redirects off, reads the page title),
   `KegelConfiguration`, `KegelSettings` (`BaseAddress`, `Enabled`). Register in `API/InfrastructureConfiguration.cs`.
-- Retry: 2 retries, 500 ms apart, on 404 and redirects as well as the usual failures; 2.5 s an attempt, 7 s in all,
+- Retry: 2 retries, 500 ms apart, on 404 and a redirect to `/404` as well as the usual failures; 2.5 s an attempt, 7 s in all,
   inside the website's 10 s. An unknown ID answers `302` to `/404` (checked 2026-12-22).
 
 | Result after retries | Save |
 | --- | --- |
-| 404 or redirect, or the bare title `Kegel Pattern Library` | Refused (422) |
+| 404 or a redirect to `/404`, or the bare title `Kegel Pattern Library` | Refused (422) |
 | Timeout, network error, 5xx, 429, any other status, or a title of another form | Saved, warning `kegelNotChecked` |
 | Name differs from Kegel's | Saved, warning `kegelNameMismatch` with Kegel's name |
 
@@ -624,7 +624,7 @@ internal sealed partial class KegelPatternLibrary(
                 HttpCompletionOption.ResponseHeadersRead,
                 timeout.Token);
 
-            if (IsMissing(response.StatusCode))
+            if (IsMissing(response))
             {
                 return new(KegelCheckOutcome.NotFound);
             }
@@ -648,9 +648,12 @@ internal sealed partial class KegelPatternLibrary(
         }
     }
 
-    // Kegel answers an unknown ID with a redirect to /404.
-    internal static bool IsMissing(HttpStatusCode status)
-        => status == HttpStatusCode.NotFound || (int)status is >= 300 and < 400;
+    // Kegel answers an unknown ID with a redirect to /404. Any other redirect says nothing about the ID.
+    internal static bool IsMissing(HttpResponseMessage response)
+        => response.StatusCode == HttpStatusCode.NotFound
+            || ((int)response.StatusCode is >= 300 and < 400
+                && response.Headers.Location is { } location
+                && new Uri(AnyHost, location).AbsolutePath == "/404");
 
     private static KegelCheckResult Compare(string? title, string name)
     {
@@ -782,7 +785,7 @@ internal static class KegelConfiguration
         options.Retry.ShouldRetryAfterHeader = false;
         options.Retry.ShouldHandle = args => ValueTask.FromResult(
             HttpClientResiliencePredicates.IsTransient(args.Outcome)
-            || (args.Outcome.Result is { } response && KegelPatternLibrary.IsMissing(response.StatusCode)));
+            || (args.Outcome.Result is { } response && KegelPatternLibrary.IsMissing(response)));
     }
 }
 ```

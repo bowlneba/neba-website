@@ -33,6 +33,18 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
         return this;
     }
 
+    public StubHttpMessageHandler Redirect(string location, HttpStatusCode statusCode = HttpStatusCode.Redirect)
+    {
+        _script.Enqueue(_ =>
+        {
+            var response = new HttpResponseMessage(statusCode);
+            response.Headers.Location = new Uri(location, UriKind.RelativeOrAbsolute);
+            return Task.FromResult(response);
+        });
+
+        return this;
+    }
+
     // Answers 200 with a body read from the given stream, so a test can break it after the headers.
     public StubHttpMessageHandler RespondWithBody(Func<Stream> body)
     {

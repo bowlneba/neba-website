@@ -51,6 +51,6 @@ internal static class KegelConfiguration
         options.Retry.ShouldRetryAfterHeader = false;
         options.Retry.ShouldHandle = args => ValueTask.FromResult(
             HttpClientResiliencePredicates.IsTransient(args.Outcome)
-            || (args.Outcome.Result is { } response && KegelPatternLibrary.IsMissing(response.StatusCode)));
+            || (args.Outcome.Result is { } response && KegelPatternLibrary.IsMissing(response)));
     }
 }

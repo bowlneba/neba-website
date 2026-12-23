@@ -94,19 +94,47 @@ public sealed class KegelPatternLibraryTests : IDisposable
         result.Outcome.ShouldBe(KegelCheckOutcome.Matched);
     }
 
-    [Theory(DisplayName = "CheckAsync should report not found for a missing page")]
-    [InlineData(HttpStatusCode.NotFound, TestDisplayName = "404")]
-    [InlineData(HttpStatusCode.Redirect, TestDisplayName = "302")]
-    public async Task CheckAsync_ShouldReturnNotFound_WhenPageIsMissing(HttpStatusCode status)
+    [Fact(DisplayName = "CheckAsync should report not found for a 404")]
+    public async Task CheckAsync_ShouldReturnNotFound_WhenPageIsMissing()
     {
         // Arrange
-        _handler.Respond(status);
+        _handler.Respond(HttpStatusCode.NotFound);
 
         // Act
         var result = await CheckAsync();
 
         // Assert
         result.Outcome.ShouldBe(KegelCheckOutcome.NotFound);
+    }
+
+    [Theory(DisplayName = "CheckAsync should report not found for a redirect to the 404 page")]
+    [InlineData("/404", TestDisplayName = "relative")]
+    [InlineData("https://patternlibrary.kegel.net/404", TestDisplayName = "absolute")]
+    public async Task CheckAsync_ShouldReturnNotFound_WhenRedirectedTo404(string location)
+    {
+        // Arrange
+        _handler.Redirect(location);
+
+        // Act
+        var result = await CheckAsync();
+
+        // Assert
+        result.Outcome.ShouldBe(KegelCheckOutcome.NotFound);
+    }
+
+    [Theory(DisplayName = "CheckAsync should not check when redirected anywhere else")]
+    [InlineData("https://library.kegel.example/pattern/1", HttpStatusCode.MovedPermanently, TestDisplayName = "site moved")]
+    [InlineData("/maintenance", HttpStatusCode.Redirect, TestDisplayName = "maintenance page")]
+    public async Task CheckAsync_ShouldReturnNotChecked_WhenRedirectedElsewhere(string location, HttpStatusCode status)
+    {
+        // Arrange
+        _handler.Redirect(location, status);
+
+        // Act
+        var result = await CheckAsync();
+
+        // Assert
+        result.Outcome.ShouldBe(KegelCheckOutcome.NotChecked);
     }
 
     [Theory(DisplayName = "CheckAsync should report not a pattern for a title that names none")]

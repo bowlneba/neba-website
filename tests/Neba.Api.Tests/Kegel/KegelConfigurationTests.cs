@@ -38,7 +38,6 @@ public sealed class KegelConfigurationTests
 
     [Theory(DisplayName = "A good ID should be accepted when a later try succeeds")]
     [InlineData(HttpStatusCode.NotFound, TestDisplayName = "after a 404")]
-    [InlineData(HttpStatusCode.Redirect, TestDisplayName = "after a 302")]
     [InlineData(HttpStatusCode.InternalServerError, TestDisplayName = "after a 500")]
     public async Task CheckAsync_ShouldRetry_ThenSucceed(HttpStatusCode first)
     {
@@ -54,12 +53,27 @@ public sealed class KegelConfigurationTests
         stub.Requests.Count.ShouldBe(2);
     }
 
+    [Fact(DisplayName = "A good ID should be accepted when a try after a redirect to 404 succeeds")]
+    public async Task CheckAsync_ShouldRetry_AfterRedirectTo404()
+    {
+        // Arrange
+        using var stub = new StubHttpMessageHandler();
+        stub.Redirect("/404").Respond(HttpStatusCode.OK, KegelPages.Pattern);
+
+        // Act
+        var result = await CheckThroughPipelineAsync(stub);
+
+        // Assert
+        result.Outcome.ShouldBe(KegelCheckOutcome.Matched);
+        stub.Requests.Count.ShouldBe(2);
+    }
+
     [Fact(DisplayName = "A missing ID should be rejected after three tries")]
     public async Task CheckAsync_ShouldReturnNotFound_AfterThreeTries()
     {
         // Arrange
         using var stub = new StubHttpMessageHandler();
-        stub.Respond(HttpStatusCode.Redirect).Respond(HttpStatusCode.Redirect).Respond(HttpStatusCode.Redirect);
+        stub.Redirect("/404").Redirect("/404").Redirect("/404");
 
         // Act
         var result = await CheckThroughPipelineAsync(stub);
