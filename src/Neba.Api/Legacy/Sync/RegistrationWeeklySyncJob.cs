@@ -33,6 +33,7 @@ internal sealed class RegistrationWeeklySyncJob(
     {
         using var _ = LegacyActor.EnterActorScope();
 
+        // Both sides are read in full: finding missing and extra rows needs every ID, whatever its age.
         // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
 #pragma warning disable DAP005
         var software = (await legacyConnection.QueryAsync<CheckInKey>(

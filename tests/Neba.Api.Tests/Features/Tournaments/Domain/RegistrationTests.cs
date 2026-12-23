@@ -92,6 +92,21 @@ public sealed class RegistrationTests
         registration.LaneAssignment.ShouldBe(lane);
     }
 
+    [Fact(DisplayName = "UpdateFromLegacy clears a lane and a membership link")]
+    public void UpdateFromLegacy_ShouldReturnTrue_WhenLaneAndMembershipAreCleared()
+    {
+        // Arrange
+        var registration = RegistrationFactory.Create(bowlerMembershipId: BowlerMembershipId.New());
+
+        // Act
+        var changed = registration.UpdateFromLegacy(registration.Status, null, null);
+
+        // Assert
+        changed.ShouldBeTrue();
+        registration.LaneAssignment.ShouldBeNull();
+        registration.BowlerMembershipId.ShouldBeNull();
+    }
+
     [Fact(DisplayName = "UpdateFromLegacy applies a new membership link")]
     public void UpdateFromLegacy_ShouldReturnTrue_WhenMembershipChanged()
     {

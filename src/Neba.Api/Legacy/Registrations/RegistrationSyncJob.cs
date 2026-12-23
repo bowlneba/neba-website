@@ -31,7 +31,7 @@ internal sealed class RegistrationSyncJob(
 {
     private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(30);
 
-    // A missing squad or bowler fails once per check-in; staff need to hear about each once a day.
+    // A check-in that cannot be saved fails on every call; staff need to hear about each problem once a day.
     private static readonly TimeSpan RepeatAlertInterval = TimeSpan.FromDays(1);
 
     public async Task UpsertAsync(int legacyCheckInId, CancellationToken ct)
@@ -67,20 +67,18 @@ internal sealed class RegistrationSyncJob(
             return;
         }
 
-        var registration = await db.Registrations.SingleOrDefaultAsync(r => r.LegacyId == legacyCheckInId, ct);
+        var place = await db.Registrations
+            .Where(r => r.LegacyId == legacyCheckInId)
+            .Select(r => new { Registration = r, LegacySquadId = r.Squad.LegacyId, LegacyBowlerId = r.Bowler.LegacyId })
+            .SingleOrDefaultAsync(ct);
 
-        if (registration is null)
+        if (place is null)
         {
             logger.LogRegistrationAlreadyDeleted(legacyCheckInId);
             return;
         }
 
-        var place = await db.Registrations
-            .Where(r => r.Id == registration.Id)
-            .Select(r => new { LegacySquadId = r.Squad.LegacyId, LegacyBowlerId = r.Bowler.LegacyId })
-            .SingleAsync(ct);
-
-        await RemoveAsync(registration, ct);
+        await RemoveAsync(place.Registration, ct);
 
         if (place.LegacySquadId is { } legacySquadId && place.LegacyBowlerId is { } legacyBowlerId)
         {
@@ -169,7 +167,8 @@ internal sealed class RegistrationSyncJob(
         var status = LegacyRegistrationMapping.MapStatus(row.Paid);
         var lane = LegacyRegistrationMapping.MapLane(row.Assignment);
 
-        if (lane is null)
+        // No assignment yet is normal; only text that cannot be read is worth a warning.
+        if (lane is null && !string.IsNullOrWhiteSpace(row.Assignment))
         {
             logger.LogLegacyLaneUnreadable(row.Id);
         }
@@ -228,11 +227,12 @@ internal sealed class RegistrationSyncJob(
 
         logger.LogDuplicateRegistration(row.Id, other.LegacyId);
 
-        await manualInterventionNotifier.NotifyAsync(
+        await AlertOnceADayAsync(
+            $"registration-duplicate:{Text(row.Id)}",
             new DiscordAlert(
                 DiscordAlertSeverity.Warning,
                 "Bowler registered twice in one squad",
-                "The website already has a registration for this bowler in this squad and kept it. If the Software has two check-ins, delete the wrong one there.",
+                "The website already has a registration for this bowler in this squad and kept it. If the Software has two check-ins, delete the wrong one there. This alert is sent once a day for each check-in.",
                 new Dictionary<string, string>
                 {
                     ["LegacyCheckInId"] = Text(row.Id),

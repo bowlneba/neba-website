@@ -28,6 +28,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
 {
     private const int OpenSquad = 500;
     private const int CompletedSquad = 600;
+    private const int CompletedSinglesSquad = 700;
 
     private static readonly DateTime Since = new(2026, 10, 11, 0, 0, 0, DateTimeKind.Unspecified);
     private static readonly DateTime Recent = new(2026, 10, 15, 0, 0, 0, DateTimeKind.Unspecified);
@@ -57,6 +58,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
             INSERT INTO Tournaments (Id, Completed) VALUES (1, 0), (2, 1);
             INSERT INTO Squads_SinglesSquad (Id, TournamentId) VALUES (500, 1);
             INSERT INTO Squads_TeamSquad (Id, TournamentId) VALUES (600, 2);
+            INSERT INTO Squads_SinglesSquad (Id, TournamentId) VALUES (700, 2);
             """);
 
         var season = SeasonFactory.Create();
@@ -66,7 +68,9 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
             [
                 SquadFactory.Create(legacyId: OpenSquad),
                 SquadFactory.Create(
-                    bowlingDateTime: SquadFactory.ValidBowlingDateTime.AddHours(4), legacyId: CompletedSquad)
+                    bowlingDateTime: SquadFactory.ValidBowlingDateTime.AddHours(4), legacyId: CompletedSquad),
+                SquadFactory.Create(
+                    bowlingDateTime: SquadFactory.ValidBowlingDateTime.AddHours(8), legacyId: CompletedSinglesSquad)
             ]);
         _dbContext.Add(season);
         _dbContext.Add(tournament);
@@ -109,6 +113,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
     [InlineData(CompletedSquad, false, false, TestDisplayName = "Unpaid, completed: kept")]
     [InlineData(CompletedSquad, true, true, TestDisplayName = "Paid, completed: deleted")]
     [InlineData(OpenSquad, false, true, TestDisplayName = "Unpaid, open: deleted")]
+    [InlineData(CompletedSinglesSquad, false, false, TestDisplayName = "Unpaid, completed singles: kept")]
     public async Task SyncAsync_ShouldKeepUnpaidInCompletedTournament(int squad, bool paid, bool deleted)
     {
         // Arrange
@@ -231,7 +236,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         // Assert
         Queued().ShouldBeEmpty();
         _alerts.ShouldHaveSingleItem().Metadata!["Count"].ShouldBe("501");
-        ShouldHaveLogged(LogLevel.Error, "registrations alone");
+        ShouldHaveLogged(LogLevel.Error, "missing from the website");
     }
 
     [Fact(DisplayName = "More than the delete limit should alert and delete none of them")]
@@ -251,7 +256,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         // Assert - the missing one is still queued.
         Queued().ShouldBe([(nameof(RegistrationSyncJob.UpsertAsync), 100)]);
         _alerts.ShouldHaveSingleItem().Metadata!["Count"].ShouldBe("11");
-        ShouldHaveLogged(LogLevel.Error, "registrations alone");
+        ShouldHaveLogged(LogLevel.Error, "no longer in the Software");
     }
 
     [Fact(DisplayName = "An empty Software should alert and queue nothing")]
@@ -266,7 +271,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         // Assert
         Queued().ShouldBeEmpty();
         _alerts.ShouldHaveSingleItem();
-        ShouldHaveLogged(LogLevel.Error, "registrations alone");
+        ShouldHaveLogged(LogLevel.Error, "returned no check-ins");
     }
 
     private void ShouldHaveLogged(LogLevel level, string text)

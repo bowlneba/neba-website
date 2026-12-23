@@ -34,6 +34,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
     : IClassFixture<AppDbContextFixture>, IClassFixture<LegacySqlServerFixture>, IAsyncLifetime
 {
     private const int LegacySquadId = 500;
+    private const int SecondLegacySquadId = 501;
     private const int LegacyBowlerId = 1;
     private const int CheckInId = 100;
     private const int LegacyMembershipId = 900;
@@ -217,6 +218,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         await RunDeleteAsync();
 
         // Assert
+        (await RegistrationsAsync()).ShouldBeEmpty();
         (await MembershipsAsync()).ShouldHaveSingleItem();
     }
 
@@ -267,7 +269,9 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         kept.ShouldBe(CheckInId);
-        _alerts.ShouldHaveSingleItem().Metadata!["KeptLegacyCheckInId"].ShouldBe("100");
+        var alert = _alerts.ShouldHaveSingleItem();
+        alert.Title.ShouldBe("Bowler registered twice in one squad");
+        alert.Metadata!["KeptLegacyCheckInId"].ShouldBe("100");
         var job = _queued.ShouldHaveSingleItem();
         job.Method.Name.ShouldBe(nameof(RegistrationSyncJob.UpsertAsync));
         job.Args[0].ShouldBe(CheckInId + 1);
@@ -290,7 +294,9 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         (await RegistrationsAsync()).ShouldHaveSingleItem().LegacyId.ShouldBeNull();
-        _alerts.ShouldHaveSingleItem();
+        var alert = _alerts.ShouldHaveSingleItem();
+        alert.Title.ShouldBe("Bowler registered twice in one squad");
+        alert.Metadata!["KeptLegacyCheckInId"].ShouldBe("None (made on the website)");
     }
 
     [Fact(DisplayName = "An unknown squad should alert once for two check-ins")]
@@ -306,7 +312,9 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         await CreateJob().UpsertAsync(CheckInId + 1, ct);
 
         // Assert
-        _alerts.ShouldHaveSingleItem().Metadata!["LegacySquadId"].ShouldBe("999");
+        var alert = _alerts.ShouldHaveSingleItem();
+        alert.Title.ShouldBe("Registrations skipped: squad not on the website");
+        alert.Metadata!["LegacySquadId"].ShouldBe("999");
         (await RegistrationsAsync()).ShouldBeEmpty();
         ShouldHaveLogged(LogLevel.Warning, "Legacy squad 999");
     }
@@ -348,7 +356,9 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         await CreateJob().UpsertAsync(CheckInId + 1, ct);
 
         // Assert
-        _alerts.ShouldHaveSingleItem().Metadata!["LegacyBowlerId"].ShouldBe("1");
+        var alert = _alerts.ShouldHaveSingleItem();
+        alert.Title.ShouldBe("Registration skipped: bowler could not be created");
+        alert.Metadata!["LegacyBowlerId"].ShouldBe("1");
         (await RegistrationsAsync()).ShouldBeEmpty();
         ShouldHaveLogged(LogLevel.Warning, "is not in the Software; skipping sync");
     }
@@ -423,6 +433,83 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         (await RegistrationsAsync()).ShouldHaveSingleItem().BowlerId.ShouldBe(other);
+    }
+
+    [Fact(DisplayName = "A check-in moved to another squad should move the registration")]
+    public async Task UpsertAsync_ShouldMoveRegistration_WhenSquadChanges()
+    {
+        // Arrange
+        await SeedWebsiteAsync(secondSquad: true);
+        await InsertCheckInAsync();
+        await RunUpsertAsync();
+        await ExecuteLegacyAsync($"UPDATE CheckIns SET SquadId = {SecondLegacySquadId}");
+        var secondSquadId = await _dbContext.Set<Squad>()
+            .Where(s => s.LegacyId == SecondLegacySquadId)
+            .Select(s => s.Id)
+            .SingleAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        await RunUpsertAsync();
+
+        // Assert
+        (await RegistrationsAsync()).ShouldHaveSingleItem().SquadId.ShouldBe(secondSquadId);
+    }
+
+    [Fact(DisplayName = "A check-in moved to a bowler who already has a place should leave only that bowler's registration")]
+    public async Task UpsertAsync_ShouldRemoveOldRegistration_WhenNewBowlerHoldsThePlace()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteAsync();
+        var other = await SeedBowlerAsync(2);
+        await InsertCheckInAsync();
+        await InsertCheckInAsync(id: CheckInId + 1, bowlerId: 2);
+        await RunUpsertAsync();
+        await CreateJob().UpsertAsync(CheckInId + 1, ct);
+        _dbContext.ChangeTracker.Clear();
+        await ExecuteLegacyAsync($"UPDATE CheckIns SET BowlerId = 2 WHERE Id = {CheckInId}");
+
+        // Act
+        await RunUpsertAsync();
+
+        // Assert
+        var registration = (await RegistrationsAsync()).ShouldHaveSingleItem();
+        registration.LegacyId.ShouldBe(CheckInId + 1);
+        registration.BowlerId.ShouldBe(other);
+        _alerts.ShouldHaveSingleItem().Metadata!["KeptLegacyCheckInId"].ShouldBe("101");
+    }
+
+    [Fact(DisplayName = "A duplicate check-in synced twice should alert once")]
+    public async Task UpsertAsync_ShouldAlertOnce_WhenDuplicateRunsAgain()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteAsync();
+        await InsertCheckInAsync();
+        await RunUpsertAsync();
+        await InsertCheckInAsync(id: CheckInId + 1);
+
+        // Act
+        await CreateJob().UpsertAsync(CheckInId + 1, ct);
+        await CreateJob().UpsertAsync(CheckInId + 1, ct);
+
+        // Assert
+        _alerts.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "A check-in with no lane yet should save without one and log no warning")]
+    public async Task UpsertAsync_ShouldNotWarn_WhenLaneIsBlank()
+    {
+        // Arrange
+        await SeedWebsiteAsync();
+        await InsertCheckInAsync(assignment: "");
+
+        // Act
+        await RunUpsertAsync();
+
+        // Assert
+        (await RegistrationsAsync()).ShouldHaveSingleItem().LaneAssignment.ShouldBeNull();
+        _logger.Collector.GetSnapshot().ShouldNotContain(record => record.Level == LogLevel.Warning);
     }
 
     [Fact(DisplayName = "A membership not on the website yet should leave no link until the next run")]
@@ -517,11 +604,18 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         _dbContext.ChangeTracker.Clear();
     }
 
-    private async Task<SquadId> SeedSquadAsync()
+    private async Task<SquadId> SeedSquadAsync(bool secondSquad = false)
     {
         var season = SeasonFactory.Create();
-        var squad = SquadFactory.Create(legacyId: LegacySquadId);
-        var tournament = TournamentFactory.Create(seasonId: season.Id, squads: [squad]);
+        List<Squad> squads = [SquadFactory.Create(legacyId: LegacySquadId)];
+
+        if (secondSquad)
+        {
+            squads.Add(SquadFactory.Create(
+                bowlingDateTime: SquadFactory.ValidBowlingDateTime.AddHours(4), legacyId: SecondLegacySquadId));
+        }
+
+        var tournament = TournamentFactory.Create(seasonId: season.Id, squads: squads);
 
         _dbContext.Add(season);
         _dbContext.Add(tournament);
@@ -529,7 +623,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         _dbContext.ChangeTracker.Clear();
 
         // The factory gives each tournament its own copy of the squads.
-        return tournament.Squads.Single().Id;
+        return tournament.Squads.Single(s => s.LegacyId == LegacySquadId).Id;
     }
 
     private async Task<BowlerId> SeedBowlerAsync(int legacyId)
@@ -542,9 +636,10 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         return bowler.Id;
     }
 
-    private async Task<(SquadId SquadId, BowlerId BowlerId)> SeedWebsiteAsync(int? membershipLegacyId = null)
+    private async Task<(SquadId SquadId, BowlerId BowlerId)> SeedWebsiteAsync(
+        int? membershipLegacyId = null, bool secondSquad = false)
     {
-        var squadId = await SeedSquadAsync();
+        var squadId = await SeedSquadAsync(secondSquad);
         var bowlerId = await SeedBowlerAsync(LegacyBowlerId);
 
         if (membershipLegacyId is not null)

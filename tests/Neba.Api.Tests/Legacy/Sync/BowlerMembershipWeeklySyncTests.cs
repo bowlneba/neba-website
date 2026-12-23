@@ -400,6 +400,31 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
 
     // ---- window query ----
 
+    [Fact(DisplayName = "SyncAsync should queue the check-in of an unchanged membership and not of a failed one")]
+    public async Task SyncAsync_ShouldQueueUnchangedAndNotFailed_WhenLinkingRegistrations()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteBowlerAsync(1, 10);
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyMembershipAsync(10, Since.AddDays(1));
+        await InsertLegacyMembershipAsync(11, Since.AddDays(1), membershipId: UnmappedMembershipId);
+        await using (var insert = _legacyConnection.CreateCommand())
+        {
+            insert.CommandText = "INSERT INTO CheckIns (Id, MembershipDue_Id) VALUES (100, 10), (101, 11)";
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+        var queued = new List<Job>();
+
+        // Act
+        await CreateJob(jobs: LegacyJobClientMocks.Accepting(queued)).SyncAsync(Since, ct);
+
+        // Assert
+        var job = queued.ShouldHaveSingleItem();
+        job.Type.ShouldBe(typeof(RegistrationSyncJob));
+        job.Args[0].ShouldBe(100);
+    }
+
     [Fact(DisplayName = "SyncAsync should only read memberships updated at or after the since value")]
     public async Task SyncAsync_ShouldOnlyReadMembershipsUpdatedAtOrAfterSince()
     {
