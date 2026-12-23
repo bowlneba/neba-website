@@ -112,7 +112,7 @@ public sealed class RangeSliderTests : IDisposable
     }
 
     // Holds initialize open, so a test can act while the script is still starting.
-// Moq hands each ValueTask to its one caller, and mock setups describe JS calls without making one.
+    // Moq hands each ValueTask to its one caller, and mock setups describe JS calls without making one.
 #pragma warning disable CA2012, BL0016
     private (Mock<IJSObjectReference> Slider, TaskCompletionSource<IJSObjectReference> Start) HoldStart()
     {
