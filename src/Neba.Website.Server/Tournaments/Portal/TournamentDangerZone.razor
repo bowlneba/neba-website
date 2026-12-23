@@ -79,7 +79,7 @@
 
 <ConfirmActionModal IsOpen="@_isDeleteConfirmOpen"
                     Title="Delete tournament?"
-                    Message="@($"This permanently removes \"{Name}\", its sponsor links, and oil pattern assignments. This can't be undone.")"
+                    Message="@($"This permanently removes \"{Name}\", its sponsor links, oil pattern assignments, and registrations, paid ones included. This can't be undone.")"
                     IsBusy="@_isBusy"
                     OnConfirm="ConfirmDeleteAsync"
                     OnCancel="@(() => _isDeleteConfirmOpen = false)" />
