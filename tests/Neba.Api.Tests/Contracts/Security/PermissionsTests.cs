@@ -216,12 +216,16 @@ public sealed class PermissionsTests
         Permissions.List.ShouldContain(permission);
     }
 
-    [Theory(DisplayName = "Each tax permission should have its value and name and be listed")]
+    [Theory(DisplayName = "Each tax and oil pattern permission should have its value and name and be listed")]
     [InlineData("Tax.ViewReadiness", "View Tax Readiness", TestDisplayName = "View tax readiness")]
     [InlineData("Tax.VerifyTin", "Verify TINs", TestDisplayName = "Verify TINs")]
     [InlineData("Tax.File", "File Tax Returns", TestDisplayName = "File tax returns")]
     [InlineData("Tax.EnterPay", "Enter Tax Pay", TestDisplayName = "Enter tax pay")]
-    public void FromValue_ShouldReturnTaxPermissions(string value, string name)
+    [InlineData("OilPatterns.View", "View Oil Patterns", TestDisplayName = "View oil patterns")]
+    [InlineData("OilPatterns.Create", "Create Oil Patterns", TestDisplayName = "Create oil patterns")]
+    [InlineData("OilPatterns.Edit", "Edit Oil Patterns", TestDisplayName = "Edit oil patterns")]
+    [InlineData("OilPatterns.Delete", "Delete Oil Patterns", TestDisplayName = "Delete oil patterns")]
+    public void FromValue_ShouldReturnNamedPermissions(string value, string name)
     {
         // Arrange
 

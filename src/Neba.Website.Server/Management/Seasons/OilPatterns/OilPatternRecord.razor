@@ -1,0 +1,139 @@
+@page "/management/oil-patterns/{OilPatternId}"
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Management.Seasons.OilPatterns
+@attribute [Authorize(Policy = OilPatternsModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>@(_record?.Name ?? "Oil Pattern") - BowlNEBA</PageTitle>
+
+<p class="mgmt-small back"><a class="neba-link" href="@OilPatternsModule.Route">Back to Oil Patterns</a></p>
+
+<ManagementPageHeader Title="@(_record?.Name ?? "Oil pattern")" HelpDocName="oil-patterns" />
+
+<DelayedSkeleton IsLoading="@(_status == RecordStatus.Loading)" Label="Loading the oil pattern">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="8" /></div></Skeleton>
+    <ChildContent>
+        @if (_status == RecordStatus.NotFound)
+        {
+            <p role="status">Oil pattern not found.</p>
+        }
+        else if (_status == RecordStatus.Failed)
+        {
+            <div class="mgmt-note mgmt-note-bad" role="alert">
+                <span>This pattern could not be loaded.</span>
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+            </div>
+        }
+        else if (_record is not null)
+        {
+            <p class="summary">
+                <span class="mgmt-pill">@_record.LengthCategory</span>
+                <span class="mgmt-pill">@_record.RatioCategory</span>
+                @if (_record.KegelId is { } kegelId)
+                {
+                    <a class="neba-link" href="@KegelPatternLink.For(kegelId)" target="_blank" rel="noopener noreferrer">Open in Kegel's library<span class="sr-only"> (opens in a new tab)</span></a>
+                }
+            </p>
+
+            <OilPatternKegelWarnings Warnings="@_warnings" />
+
+            @if (_saveError is not null)
+            {
+                <div class="mgmt-note mgmt-note-bad" role="alert">
+                    <span>
+                        @if (!_isSaveUnsure)
+                        {
+                            <strong>Not saved. </strong>
+                        }
+                        @_saveError
+                    </span>
+                    @if (_offerReload)
+                    {
+                        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Reload</button>
+                    }
+                </div>
+            }
+            @if (_deleteError is not null)
+            {
+                <div class="mgmt-note mgmt-note-bad" role="alert"><span><strong>Not deleted.</strong> @_deleteError</span></div>
+            }
+            @if (_isDeleteUnsure)
+            {
+                <div class="mgmt-note mgmt-note-bad" role="alert">
+                    <span>
+                        The pattern may or may not have been deleted. Reload to check.
+                        @if (_isDirty)
+                        {
+                            @:Reloading replaces what you typed, so copy anything you need first.
+                        }
+                    </span>
+                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Reload</button>
+                </div>
+            }
+
+            <div class="layout">
+                <section class="mgmt-sheet mgmt-pad" aria-label="Pattern">
+                    @if (_canEdit)
+                    {
+                        <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync">
+                            <DataAnnotationsValidator />
+                            <OilPatternFields Model="@_model" ReadOnly="@_isBusy" />
+                            <button type="submit" class="neba-btn neba-btn-primary mt-4" aria-disabled="@(_isBusy ? "true" : null)">@(_isBusy ? "Saving..." : "Save changes")</button>
+                        </EditForm>
+                    }
+                    else
+                    {
+                        <dl class="mgmt-facts">
+                            <dt>Kegel ID</dt><dd>@(_record.KegelId?.ToString() ?? "None")</dd>
+                            <dt>Distance</dt><dd>@_record.Length ft</dd>
+                            <dt>Volume</dt><dd>@_record.Volume.ToString("0.00#", CultureInfo.InvariantCulture) mL</dd>
+                            <dt>Left ratio</dt><dd>@_record.LeftRatio.ToString("0.0#", CultureInfo.InvariantCulture)</dd>
+                            <dt>Right ratio</dt><dd>@_record.RightRatio.ToString("0.0#", CultureInfo.InvariantCulture)</dd>
+                        </dl>
+                    }
+
+                    <div class="lane-big">
+                        <LaneStrip Length="@_record.Length" />
+                        <div class="lane-ends"><span>Foul line</span><span>Oil ends at @_record.Length ft</span><span>60 ft</span></div>
+                    </div>
+
+                    @if (_canDelete)
+                    {
+                        <div class="delete">
+                            <BlockableButton BlockedReason="@BlockedReason" ButtonClass="neba-btn-danger" IsBusy="@_isBusy"
+                                             OnClick="@(() => _isConfirmingDelete = true)">Delete pattern</BlockableButton>
+                        </div>
+                    }
+                </section>
+                <section class="mgmt-sheet mgmt-pad" aria-labelledby="used-by">
+                    <h2 id="used-by">Used by</h2>
+                    @if (_record.Tournaments.Count == 0)
+                    {
+                        <p class="mgmt-muted">No tournament uses this pattern.</p>
+                    }
+                    else
+                    {
+                        <ul class="uses">
+                            @foreach (var use in _record.Tournaments)
+                            {
+                                <li @key="use.TournamentId">
+                                    <a class="neba-link" href="@("/tournaments/" + use.TournamentId)">@use.Name</a>
+                                    <div class="mgmt-muted mgmt-small">@use.Season, @Dates(use.StartDate, use.EndDate)</div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </div>
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+<DirtyFormGuard IsDirty="@_isDirty" KeepsForm="@(_ => !_isDirty)" />
+
+<ConfirmActionModal IsOpen="@_isConfirmingDelete" Title="Delete this pattern?"
+                    Message="@((_record?.Name ?? "This pattern") + " will be removed from the library. This cannot be undone.")"
+                    ConfirmLabel="Delete pattern" IsBusy="@_isBusy"
+                    OnConfirm="DeleteAsync" OnCancel="@(() => _isConfirmingDelete = false)" />

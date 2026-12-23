@@ -1,0 +1,9 @@
+.fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.875rem; }
+.fields > div { grid-column: span 2; }
+.fields > .wide { grid-column: span 3; }
+.fields small { color: var(--neba-text-muted); font-size: 0.78rem; }
+@media (max-width: 600px) {
+    .fields > .wide { grid-column: span 6; }
+    .fields > div:not(.wide) { grid-column: span 3; }
+    .fields > .spacer { display: none; }
+}

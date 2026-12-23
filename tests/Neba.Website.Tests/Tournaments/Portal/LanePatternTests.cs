@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 
 using Bunit;
+using Bunit.TestDoubles;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,7 @@ using Neba.Api.Contracts;
 using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using Neba.Api.Contracts.OilPatterns.ListOilPatterns;
+using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern;
@@ -42,6 +44,7 @@ public sealed class LanePatternTests : IDisposable
     private readonly Mock<IOilPatternsApi> _oilPatternsApi = new(MockBehavior.Strict);
     private readonly Mock<IClientTimeZoneService> _timeZone = new(MockBehavior.Strict);
     private readonly ToastService _toastService = new();
+    private readonly BunitAuthorizationContext _authorization;
 
     public LanePatternTests()
     {
@@ -50,7 +53,9 @@ public sealed class LanePatternTests : IDisposable
         stopwatch.Setup(x => x.GetElapsedTime(It.IsAny<long>())).Returns(TimeSpan.Zero);
 
         _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-        _ctx.AddAuthorization().SetAuthorized("staff@example.com");
+        _authorization = _ctx.AddAuthorization();
+        _authorization.SetAuthorized("staff@example.com");
+        _authorization.SetPolicies(Permissions.CreateOilPatterns.PolicyName);
         _ctx.Services.AddSingleton(_tournamentsApi.Object);
         _ctx.Services.AddSingleton(_oilPatternsApi.Object);
         _ctx.Services.AddSingleton(_timeZone.Object);
@@ -421,7 +426,7 @@ public sealed class LanePatternTests : IDisposable
         await cut.Find("#new-pattern-volume").ChangeAsync(new ChangeEventArgs { Value = "25" });
         await cut.Find("#new-pattern-left").ChangeAsync(new ChangeEventArgs { Value = "6" });
         await cut.Find("#new-pattern-right").ChangeAsync(new ChangeEventArgs { Value = "4" });
-        await cut.FindAll("button").First(b => b.TextContent.Trim() == "Add to library").ClickAsync();
+        await cut.Find("form").SubmitAsync();
 
         // Act
         await cut.Find(".lane-pattern-save").ClickAsync();
@@ -429,6 +434,22 @@ public sealed class LanePatternTests : IDisposable
         // Assert
         sent.ShouldNotBeNull();
         sent.Pattern.OilPatternId.ShouldBe(created.OilPatternId);
+    }
+
+    [Theory(DisplayName = "Add new should follow the Create permission")]
+    [InlineData(true, TestDisplayName = "With it")]
+    [InlineData(false, TestDisplayName = "Without it")]
+    public void Render_ShouldOfferAddNew_OnlyWithCreatePermission(bool hasPermission)
+    {
+        // Arrange
+        _authorization.SetPolicies(hasPermission ? [Permissions.CreateOilPatterns.PolicyName] : []);
+        SetupTournament(TournamentDetailResponseFactory.Create());
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.FindAll("button").Any(b => b.TextContent.Trim() == "Add new").ShouldBe(hasPermission);
     }
 
     [Fact(DisplayName = "Two saved patterns are spoken of in the plural")]

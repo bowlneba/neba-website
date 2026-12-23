@@ -214,6 +214,7 @@ Replace the placeholder under `## Commit plan` with an ordered list of logical c
 - Split a big idea into commits a reviewer can read: schema alone, pure functions alone, the aggregate, readers, jobs, endpoints, then each UI behavior.
 - Put the plan file itself in the first commit, and list any unrelated edit (such as a skill or docs change) as its own commit.
 - Commit messages end with the attribution lines the session gives for commits.
+- The last entry is always `Run dotnet format`: run `dotnet format` at the repo root, then commit the files it changed, by name. This entry lists no files up front. If nothing changed, tick its box without committing. CI fails a pull request that is not formatted.
 
 Show it in chat and ask: **"Does this commit plan look right? Once you confirm, I'll write the implementation guide and check the plan for a fresh session."** Do not proceed until confirmed.
 

@@ -1,0 +1,22 @@
+@using Neba.Api.Contracts.OilPatterns
+
+@foreach (var warning in Warnings)
+{
+    <div class="mgmt-note mgmt-note-warn" role="status">
+        <span>
+            @if (warning.Code == OilPatternKegelWarningCodes.NameMismatch)
+            {
+                <strong>Saved, but check the name.</strong> <text>Kegel lists this pattern as '@warning.KegelName'.</text>
+            }
+            else
+            {
+                <strong>Saved, but the Kegel ID was not checked.</strong> <text>Kegel's site did not answer.</text>
+            }
+        </span>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<OilPatternKegelWarningResponse> Warnings { get; set; } = [];
+}

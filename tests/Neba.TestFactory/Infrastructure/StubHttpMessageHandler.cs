@@ -33,6 +33,25 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
         return this;
     }
 
+    public StubHttpMessageHandler Redirect(string location, HttpStatusCode statusCode = HttpStatusCode.Redirect)
+    {
+        _script.Enqueue(_ =>
+        {
+            var response = new HttpResponseMessage(statusCode);
+            response.Headers.Location = new Uri(location, UriKind.RelativeOrAbsolute);
+            return Task.FromResult(response);
+        });
+
+        return this;
+    }
+
+    // Answers 200 with a body read from the given stream, so a test can break it after the headers.
+    public StubHttpMessageHandler RespondWithBody(Func<Stream> body)
+    {
+        _script.Enqueue(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(body()) }));
+        return this;
+    }
+
     public StubHttpMessageHandler Throw(Exception exception)
     {
         _script.Enqueue(_ => Task.FromException<HttpResponseMessage>(exception));
@@ -62,8 +81,12 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
 
         _requests.Enqueue(new RecordedHttpRequest(request.Method, request.RequestUri, headers, body));
 
-        return _script.TryDequeue(out var next)
+        var response = _script.TryDequeue(out var next)
             ? await next(cancellationToken)
             : throw new InvalidOperationException("No response was scripted for this request.");
+        // A real handler sets this, and Refit needs it to describe a failure.
+        response.RequestMessage ??= request;
+
+        return response;
     }
 }

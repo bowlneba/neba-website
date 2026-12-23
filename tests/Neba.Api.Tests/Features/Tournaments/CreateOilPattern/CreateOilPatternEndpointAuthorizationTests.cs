@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
+using ErrorOr;
+
 using FastEndpoints;
 
 using Microsoft.AspNetCore.Builder;
@@ -12,12 +14,17 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.Contracts.OilPatterns;
+using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments.CreateOilPattern;
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.GetOilPatternRecord;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Kegel;
 using Neba.TestFactory.OilPatterns;
 using Neba.TestFactory.Tournaments;
 
@@ -34,6 +41,8 @@ namespace Neba.Api.Tests.Features.Tournaments.CreateOilPattern;
 public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContextFixture fixture)
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {
+    private static readonly OilPatternId CreatedId = OilPatternId.New();
+
     private WebApplication _app = null!;
     private HttpClient _client = null!;
 
@@ -60,14 +69,18 @@ public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContext
         var createCommandHandlerMock = new Mock<NebaMessaging.ICommandHandler<CreateOilPatternCommand, CreatedOilPattern>>(MockBehavior.Strict);
         createCommandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<CreateOilPatternCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreatedOilPatternFactory.Create());
+            .ReturnsAsync(CreatedOilPatternFactory.Create(
+                id: CreatedId, warnings: [KegelWarningFactory.Create()]));
         builder.Services.AddSingleton(createCommandHandlerMock.Object);
+        builder.Services.AddSingleton(
+            new Mock<NebaMessaging.IQueryHandler<GetOilPatternRecordQuery, ErrorOr<OilPatternRecordDto>>>(MockBehavior.Strict).Object);
 
         builder.Services
             .AddFastEndpoints(options =>
             {
                 options.Assemblies = [typeof(CreateOilPatternEndpoint).Assembly];
-                options.Filter = type => type == typeof(CreateOilPatternEndpoint);
+                // The create answers with the read endpoint's address, so that route must exist.
+                options.Filter = type => type == typeof(CreateOilPatternEndpoint) || type == typeof(GetOilPatternRecordEndpoint);
             })
             .AddVersioning();
 
@@ -133,12 +146,12 @@ public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContext
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    [Fact(DisplayName = "POST /oil-patterns returns 403 when the token lacks the Tournaments.SetLanePattern permission")]
-    public async Task Create_ShouldReturn403_WhenTokenLacksSetLanePatternPermission()
+    [Fact(DisplayName = "POST /oil-patterns returns 403 when the token lacks the OilPatterns.Create permission")]
+    public async Task Create_ShouldReturn403_WhenTokenLacksCreateOilPatternsPermission()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var token = TestAccessTokenFactory.Create(permissions: [Permissions.CreateTournament]);
+        var token = TestAccessTokenFactory.Create(permissions: [Permissions.SetLanePattern]);
 
         // Act
         using var response = await SendCreateAsync(token, ct);
@@ -161,17 +174,27 @@ public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContext
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Fact(DisplayName = "POST /oil-patterns returns 200 when the token has the Tournaments.SetLanePattern permission")]
-    public async Task Create_ShouldReturn200_WhenTokenHasSetLanePatternPermission()
+    [Fact(DisplayName = "POST /oil-patterns returns 201 when the token has the OilPatterns.Create permission")]
+    public async Task Create_ShouldReturn201_WhenTokenHasCreateOilPatternsPermission()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var token = TestAccessTokenFactory.Create(permissions: [Permissions.SetLanePattern]);
+        var token = TestAccessTokenFactory.Create(permissions: [Permissions.CreateOilPatterns]);
 
         // Act
         using var response = await SendCreateAsync(token, ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().ShouldBe($"/oil-patterns/{CreatedId.Value}");
+        var body = await response.Content.ReadFromJsonAsync<CreatedOilPatternResponse>(ct);
+        body!.OilPatternId.ShouldBe(CreatedId.Value.ToString());
+        body.Name.ShouldBe(CreatedOilPatternFactory.ValidName);
+        body.Length.ShouldBe(CreatedOilPatternFactory.ValidLength);
+        body.LengthCategory.ShouldBe("Medium");
+        body.RatioCategory.ShouldBe(CreatedOilPatternFactory.ValidRatioCategory.Name);
+        var warning = body.Warnings.ShouldHaveSingleItem();
+        warning.Code.ShouldBe(OilPatternKegelWarningCodes.NameMismatch);
+        warning.KegelName.ShouldBe(KegelWarningFactory.ValidKegelName);
     }
 }

@@ -1241,7 +1241,7 @@ The two dates combine to **Eligible**, **Ineligible**, or **Depends on date** (e
 
 ### Kegel Pattern ID
 
-**Definition**: A GUID uniquely identifying a pattern in the Kegel public pattern library. Null when the pattern is custom-defined and has no corresponding Kegel catalog entry.
+**Definition**: A GUID uniquely identifying a pattern in the Kegel public pattern library. Null when the pattern is custom-defined and has no corresponding Kegel catalog entry. No two patterns share one. The site looks the ID up in Kegel's library when a pattern is saved: an ID Kegel does not have is refused, while a different name or an unanswered lookup only warns.
 
 **In Code**: `OilPattern.KegelId`
 
@@ -1255,7 +1255,9 @@ The two dates combine to **Eligible**, **Ineligible**, or **Depends on date** (e
 
 ### Oil Pattern
 
-**Definition**: A named, catalogued set of lane oil application parameters used in a tournament. Characterised by its length (feet), total oil volume (mL), Left Ratio, and Right Ratio. May correspond to a Kegel public pattern (identified by a Kegel Pattern ID) or be a Custom Pattern.
+**Definition**: A named, catalogued set of lane oil application parameters used in a tournament. Characterised by its length (feet), total oil volume (mL), Left Ratio, and Right Ratio. May correspond to a Kegel public pattern (identified by a Kegel Pattern ID) or be a Custom Pattern. Staff see the length as **Distance**.
+
+The patterns on file form NEBA's pattern library. A name is at most 63 characters, the length at most 60 feet, the volume below 100 mL and each ratio below 100. A change to a pattern shows on every Tournament that uses it. A pattern cannot be deleted while a Tournament uses it.
 
 **In Code**:
 

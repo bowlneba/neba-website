@@ -22,7 +22,7 @@ test.describe('lane-pattern help screenshots', () => {
   test('no pattern, a chosen pattern, adding one and a hidden pattern', async ({ page }) => {
     const id = perProjectTournamentId(MOCK_TOURNAMENT_LANE_PATTERN_ID, 'chrome');
     await page.request.delete(`http://localhost:5151/tournaments/${id}/oil-pattern`);
-    await page.request.post('/__test/login?permissions=Tournaments.SetLanePattern');
+    await page.request.post('/__test/login?permissions=Tournaments.SetLanePattern,OilPatterns.Create');
     await gotoInteractive(page, `/tournaments/${id}/portal/lane-pattern`);
     await expect(page.getByText('No pattern chosen yet')).toBeVisible();
     await page.screenshot({ path: path.join(outDir, 'no-pattern.png'), fullPage: true });

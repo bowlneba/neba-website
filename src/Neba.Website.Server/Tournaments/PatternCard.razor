@@ -5,7 +5,7 @@
     @if (Length is not null)
     {
         <dl>
-            <div><dt>Length</dt><dd>@Length ft@(LengthCategory is null ? null : ", " + LengthCategory)</dd></div>
+            <div><dt>Distance</dt><dd>@Length ft@(LengthCategory is null ? null : ", " + LengthCategory)</dd></div>
             <div><dt>Volume</dt><dd>@Volume?.ToString("0.0", CultureInfo.InvariantCulture) mL</dd></div>
             <div>
                 <dt>Ratio, left and right</dt>
@@ -16,7 +16,7 @@
                 <div>
                     <dt>Kegel library</dt>
                     <dd>
-                        <a href="@("https://patternlibrary.kegel.net/pattern/" + kegelId)" target="_blank" rel="noopener noreferrer">
+                        <a href="@KegelPatternLink.For(kegelId)" target="_blank" rel="noopener noreferrer">
                             View pattern<span class="sr-only"> (opens in a new tab)</span>
                         </a>
                     </dd>

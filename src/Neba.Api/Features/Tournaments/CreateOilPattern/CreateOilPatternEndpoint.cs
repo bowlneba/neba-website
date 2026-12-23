@@ -5,6 +5,7 @@ using ErrorOr;
 using FastEndpoints;
 using FastEndpoints.AspVersioning;
 
+using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 
 using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
@@ -25,12 +26,12 @@ internal sealed class CreateOilPatternEndpoint(Messaging.ICommandHandler<CreateO
             .WithVersionSet("OilPatterns")
             .MapToApiVersion(new ApiVersion(1, 0)));
 
-        Policies(PermissionCatalog.SetLanePattern.PolicyName);
+        Policies(PermissionCatalog.CreateOilPatterns.PolicyName);
 
         Description(description => description
             .WithName("CreateOilPattern")
             .WithTags("Admin")
-            .Produces<CreatedOilPatternResponse>(StatusCodes.Status200OK)
+            .Produces<CreatedOilPatternResponse>(StatusCodes.Status201Created)
             .ProducesProblemDetails(StatusCodes.Status400BadRequest)
             .ProducesProblemDetails(StatusCodes.Status401Unauthorized)
             .ProducesProblemDetails(StatusCodes.Status403Forbidden)
@@ -80,11 +81,19 @@ internal sealed class CreateOilPatternEndpoint(Messaging.ICommandHandler<CreateO
             Name = result.Value.Name,
             Length = result.Value.Length,
             LengthCategory = result.Value.LengthCategory.Name,
-            RatioCategory = result.Value.RatioCategory.Name
+            RatioCategory = result.Value.RatioCategory.Name,
+            Warnings = [.. result.Value.Warnings.Select(warning => new OilPatternKegelWarningResponse
+            {
+                Code = warning.Code,
+                KegelName = warning.KegelName
+            })]
         };
 
-        // 200, not 201 — no GetOilPattern-by-id endpoint exists to point a Location header at (same treatment as UploadSponsorLogoEndpoint)
         // Stryker disable once Statement
-        await Send.OkAsync(response, ct);
+        await Send.CreatedAtAsync(
+            "GetOilPatternRecord",
+            routeValues: new { oilPatternId = response.OilPatternId },
+            responseBody: response,
+            cancellation: ct);
     }
 }

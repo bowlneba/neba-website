@@ -1,0 +1,28 @@
+﻿{
+  OilPatternId: 01FYD7Z6ZXF6T0E8C20VHX525C,
+  Name: Ford Licensed Wooden Shoes,
+  Length: 36,
+  Volume: 18.560029139537377873558909868,
+  LeftRatio: 3.1754356227700763493082547485,
+  RightRatio: 3.2800985990465147401629053545,
+  KegelId: Guid_1,
+  LengthCategory: Short,
+  RatioCategory: Sport,
+  Version: 939,
+  Tournaments: [
+    {
+      TournamentId: 01K60EA9Z2H78SF9Q2BRTKYEZZ,
+      Name: Metal optical,
+      Season: 2025 Season,
+      StartDate: Date_1,
+      EndDate: Date_2
+    },
+    {
+      TournamentId: 01F2V6KVS5CZ0ER8M5M34RJQKD,
+      Name: back up yellow,
+      Season: 2022 Season,
+      StartDate: Date_3,
+      EndDate: Date_4
+    }
+  ]
+}

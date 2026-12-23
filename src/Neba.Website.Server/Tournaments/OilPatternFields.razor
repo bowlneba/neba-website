@@ -1,0 +1,46 @@
+<div class="fields">
+    <div class="wide">
+        <FormLabel TargetId="@(IdPrefix + "-name")" For="@(() => Model.Name)">Name</FormLabel>
+        <InputText id="@(IdPrefix + "-name")" class="neba-input" maxlength="63" readonly="@ReadOnly" @bind-Value="Model.Name" />
+        <ValidationMessage For="@(() => Model.Name)" />
+    </div>
+    <div class="wide">
+        <label for="@(IdPrefix + "-kegel")" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Kegel ID</label>
+        <InputText id="@(IdPrefix + "-kegel")" class="neba-input" aria-describedby="@(IdPrefix + "-kegel-hint")" readonly="@ReadOnly" @bind-Value="Model.KegelId" />
+        <small id="@(IdPrefix + "-kegel-hint")">Paste the ID or the pattern's Kegel link.</small>
+        <ValidationMessage For="@(() => Model.KegelId)" />
+    </div>
+    <div>
+        <FormLabel TargetId="@(IdPrefix + "-length")" For="@(() => Model.Length)">Distance (ft)</FormLabel>
+        <InputNumber id="@(IdPrefix + "-length")" class="neba-input" readonly="@ReadOnly" @bind-Value="Model.Length" ParsingErrorMessage="Distance must be a whole number." />
+        <ValidationMessage For="@(() => Model.Length)" />
+    </div>
+    <div>
+        <FormLabel TargetId="@(IdPrefix + "-volume")" For="@(() => Model.Volume)">Volume (mL)</FormLabel>
+        <InputNumber id="@(IdPrefix + "-volume")" class="neba-input" readonly="@ReadOnly" @bind-Value="Model.Volume" />
+        <ValidationMessage For="@(() => Model.Volume)" />
+    </div>
+    <div class="spacer"></div>
+    <div>
+        <FormLabel TargetId="@(IdPrefix + "-left")" For="@(() => Model.LeftRatio)">Left ratio</FormLabel>
+        <InputNumber id="@(IdPrefix + "-left")" class="neba-input" readonly="@ReadOnly" @bind-Value="Model.LeftRatio" />
+        <ValidationMessage For="@(() => Model.LeftRatio)" />
+    </div>
+    <div>
+        <FormLabel TargetId="@(IdPrefix + "-right")" For="@(() => Model.RightRatio)">Right ratio</FormLabel>
+        <InputNumber id="@(IdPrefix + "-right")" class="neba-input" readonly="@ReadOnly" @bind-Value="Model.RightRatio" />
+        <ValidationMessage For="@(() => Model.RightRatio)" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public OilPatternFormModel Model { get; set; } = default!;
+
+    [Parameter]
+    public string IdPrefix { get; set; } = "pattern";
+
+    // Read-only, not disabled, while a save runs: a disabled field drops keyboard focus.
+    [Parameter]
+    public bool ReadOnly { get; set; }
+}

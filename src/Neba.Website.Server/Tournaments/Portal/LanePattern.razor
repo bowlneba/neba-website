@@ -1,9 +1,11 @@
 @page "/tournaments/{Id}/portal/lane-pattern"
 @using ErrorOr
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Neba.Api.Contracts.OilPatterns
 @using Neba.Api.Contracts.OilPatterns.CreateOilPattern
 @using Neba.Api.Contracts.OilPatterns.ListOilPatterns
+@using Neba.Api.Contracts.Security
 @using Neba.Api.Contracts.Tournaments
 @using Neba.Api.Contracts.Tournaments.GetTournament
 @using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern
@@ -19,6 +21,7 @@
 @inject IClientTimeZoneService ClientTimeZoneService
 @inject ToastService ToastService
 @inject ILogger<LanePattern> Logger
+@inject IAuthorizationService Authorization
 
 <PageTitle>Lane Pattern - BowlNEBA</PageTitle>
 
@@ -67,7 +70,8 @@ else
             SelectedId="@_selectedId"
             SelectedIdChanged="HandlePatternChanged"
             OnCreatePatternRequestedAsync="CreatePatternAsync"
-            OnDirty="MarkDirty" />
+            OnDirty="MarkDirty"
+            CanAdd="@_canAddPattern" />
 
         <div>
             <label for="oil-pattern-reveal" class="block text-sm font-medium text-[var(--neba-gray-700)] mb-1">Show to bowlers from</label>
@@ -105,6 +109,9 @@ else
     [Parameter]
     public string Id { get; set; } = string.Empty;
 
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
     private TournamentDetailResponse? _tournament;
     private IReadOnlyCollection<OilPatternSummaryResponse> _patterns = [];
     private string? _selectedId;
@@ -119,6 +126,7 @@ else
     private bool _isBusy;
     private bool _isDirty;
     private bool _isRemoveConfirmOpen;
+    private bool _canAddPattern;
 
     private bool IsHidden => _tournament?.OilPatternRevealDateTime > DateTimeOffset.UtcNow;
 
@@ -138,8 +146,12 @@ else
         }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The cascading authentication state is the Blazor way to read the user.")]
     protected override async Task OnInitializedAsync()
     {
+        var user = (await AuthenticationState).User;
+        _canAddPattern = (await Authorization.AuthorizeAsync(user, Permissions.CreateOilPatterns.PolicyName)).Succeeded;
+
         // Neither call needs the other, so both run at once.
         var patternsTask = ApiExecutor.ExecuteAsync("OilPatterns", "ListOilPatterns", OilPatternsApi.ListOilPatternsAsync);
         var loadTask = LoadAsync();

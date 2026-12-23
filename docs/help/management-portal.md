@@ -26,6 +26,12 @@ Home lists the work waiting for you, such as "12 bowler addresses are not verifi
 
 ![Home with nothing waiting](images/management-portal/nothing-waiting.png)
 
+## Seasons
+
+**Seasons** holds what staff set up for a season.
+
+- **Oil Patterns**: [find, add, change and delete oil patterns](oil-patterns.md), and see which tournaments use each. Staff with the **OilPatterns.View** permission see it.
+
 ## System
 
 **System** holds the tools for running the site. Each shows only if you have its permission.

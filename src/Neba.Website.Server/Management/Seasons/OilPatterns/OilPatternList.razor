@@ -1,0 +1,291 @@
+@page "/management/oil-patterns"
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.OilPatterns
+@using Neba.Api.Contracts.OilPatterns.ListOilPatterns
+@using Neba.Api.Contracts.Security
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Management.Seasons.OilPatterns
+@using Neba.Website.Server.Services
+@attribute [Authorize(Policy = OilPatternsModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IDisposable
+
+@inject ApiExecutor Executor
+@inject IOilPatternsApi PatternsApi
+@inject NavigationManager Navigation
+
+<PageTitle>Oil Patterns - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Oil Patterns" Description="Every pattern NEBA has on file" HelpDocName="oil-patterns">
+    <Actions>
+        <AuthorizeView Policy="@Permissions.CreateOilPatterns.PolicyName">
+            <Authorized>
+                <a class="neba-btn neba-btn-primary" href="@OilPatternsModule.NewRoute">Add pattern</a>
+            </Authorized>
+        </AuthorizeView>
+    </Actions>
+</ManagementPageHeader>
+
+<section class="mgmt-sheet mgmt-pad filters" aria-label="Filters">
+    <RangeSlider Label="Distance" Unit=" ft" Min="@OilPatternListQuery.LengthMin" Max="@OilPatternListQuery.LengthMax"
+                 Low="@_target.MinLength" High="@_target.MaxLength"
+                 OnChanged="@(range => Apply(_target with { MinLength = (int?)range.Low, MaxLength = (int?)range.High, Page = 1 }))" />
+    <RangeSlider Label="Ratio" Unit=":1" MaxSuffix=" +" Step="0.5m" Min="@OilPatternListQuery.RatioMin" Max="@OilPatternListQuery.RatioMax"
+                 Low="@_target.MinRatio" High="@_target.MaxRatio"
+                 OnChanged="@(range => Apply(_target with { MinRatio = range.Low, MaxRatio = range.High, Page = 1 }))" />
+    <RangeSlider Label="Volume" Unit=" mL" Step="0.5m" Min="@OilPatternListQuery.VolumeMin" Max="@OilPatternListQuery.VolumeMax"
+                 Low="@_target.MinVolume" High="@_target.MaxVolume"
+                 OnChanged="@(range => Apply(_target with { MinVolume = range.Low, MaxVolume = range.High, Page = 1 }))" />
+</section>
+
+<div class="tools">
+    <input type="search" class="neba-input search" aria-label="Search by name" placeholder="Search by name" autocomplete="off"
+           maxlength="63" @bind="_term" @bind:event="oninput" @bind:after="DebounceAsync" />
+    @if (_query.HasFilters)
+    {
+        <button type="button" class="neba-btn neba-btn-secondary" @onclick="Clear">Clear filters</button>
+    }
+    <span class="range-text mgmt-muted mgmt-small">@RangeText</span>
+</div>
+
+<DelayedSkeleton IsLoading="@_isLoading" Label="Loading oil patterns">
+    <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="8" /></div></Skeleton>
+    <ChildContent>
+        @if (_hasFailed)
+        {
+            <div class="mgmt-sheet empty" role="alert">
+                <h2>Oil patterns could not be loaded</h2>
+                <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+            </div>
+        }
+        else if (_patterns.Count == 0)
+        {
+            <div class="mgmt-sheet empty">
+                <h2>No patterns yet</h2>
+                <p class="mgmt-muted">The library is empty.</p>
+            </div>
+        }
+        else if (_matches.Count == 0)
+        {
+            <div class="mgmt-sheet empty">
+                <h2>No patterns match</h2>
+                <p class="mgmt-muted">Widen a range or clear the filters.</p>
+            </div>
+        }
+        else
+        {
+            <div class="mgmt-sheet scroll">
+                <table class="neba-table neba-data-table patterns-table">
+                    <thead>
+                        <tr>
+                            <SortableHeader Text="Name" IsActive="@IsSort("name")" Descending="@_query.Descending" OnSort="@(() => SortBy("name"))" />
+                            <SortableHeader Text="Distance" IsActive="@IsSort("length")" Descending="@_query.Descending" OnSort="@(() => SortBy("length"))" />
+                            <SortableHeader Text="Volume" IsActive="@IsSort("volume")" Descending="@_query.Descending" OnSort="@(() => SortBy("volume"))" />
+                            <SortableHeader Text="Ratio L / R" IsActive="@IsSort("ratio")" Descending="@_query.Descending" OnSort="@(() => SortBy("ratio"))" />
+                            <SortableHeader Text="Category" IsActive="@IsSort("category")" Descending="@_query.Descending" OnSort="@(() => SortBy("category"))" />
+                            <th scope="col">Kegel</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pattern in _matches.Skip((_page - 1) * PageSize).Take(PageSize))
+                        {
+                            <tr @key="pattern.OilPatternId">
+                                <td><a class="neba-link font-semibold" href="@OilPatternsModule.RecordHref(pattern.OilPatternId)">@pattern.Name</a></td>
+                                <td><span class="lane-cell"><b>@pattern.Length ft</b><LaneStrip Length="@pattern.Length" /></span></td>
+                                <td>@pattern.Volume.ToString("0.00#", CultureInfo.InvariantCulture) mL</td>
+                                <td>@Ratio(pattern.LeftRatio) / @Ratio(pattern.RightRatio)</td>
+                                <td>@pattern.LengthCategory, @pattern.RatioCategory</td>
+                                <td>
+                                    @if (pattern.KegelId is { } kegelId)
+                                    {
+                                        <a class="neba-link" href="@KegelPatternLink.For(kegelId)" target="_blank" rel="noopener noreferrer">View<span class="sr-only"> @pattern.Name in Kegel's library (opens in a new tab)</span></a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </ChildContent>
+</DelayedSkeleton>
+
+@if (!_isLoading && _matches.Count > 0)
+{
+    <div class="pager">
+        <ManagementPager PageNumber="@_page" PageSize="PageSize" TotalItems="@_matches.Count"
+                         PageHref="@(page => (_query with { Page = page }).ToHref())" ShowPageNumber="true" AriaLabel="Oil pattern pages" />
+    </div>
+}
+
+@code {
+    private const int PageSize = 25;
+
+    private readonly CancellationTokenSource _leaving = new();
+    private CancellationTokenSource? _debounce;
+    private IReadOnlyCollection<OilPatternSummaryResponse> _patterns = [];
+    private IReadOnlyList<OilPatternSummaryResponse> _matches = [];
+    private int _page = 1;
+    // _query is what the address says; _target is what was last asked for, which the address may not show yet.
+    // The sliders and the search box follow _target, so a late address cannot move them back.
+    private readonly OilPatternListAddresses _addresses = new();
+    private OilPatternListQuery _query = new();
+    private OilPatternListQuery _target = new();
+    private string _term = string.Empty;
+    private string? _sentSearch;
+    private bool _isLoading = true;
+    private bool _hasFailed;
+
+    [SupplyParameterFromQuery(Name = "search")] public string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "minLength")] public string? MinLength { get; set; }
+    [SupplyParameterFromQuery(Name = "maxLength")] public string? MaxLength { get; set; }
+    [SupplyParameterFromQuery(Name = "minRatio")] public string? MinRatio { get; set; }
+    [SupplyParameterFromQuery(Name = "maxRatio")] public string? MaxRatio { get; set; }
+    [SupplyParameterFromQuery(Name = "minVolume")] public string? MinVolume { get; set; }
+    [SupplyParameterFromQuery(Name = "maxVolume")] public string? MaxVolume { get; set; }
+    [SupplyParameterFromQuery(Name = "sort")] public string? Sort { get; set; }
+    [SupplyParameterFromQuery(Name = "desc")] public string? Desc { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] public string? Page { get; set; }
+
+    [Parameter] public int SearchDebounceMilliseconds { get; set; } = 300;
+
+    private string RangeText
+        => _isLoading || _hasFailed ? string.Empty : ManagementPager.RangeText(_page, PageSize, _matches.Count);
+
+    // The address is read before the load, so the controls show it and a change made meanwhile keeps its filters.
+    protected override Task OnInitializedAsync()
+    {
+        ReadAddress();
+        return LoadAsync();
+    }
+
+    protected override void OnParametersSet() => ReadAddress();
+
+    private void ReadAddress()
+    {
+        // On the way to another page, this one still hears the new address.
+        if (!IsAtThisPage())
+        {
+            return;
+        }
+
+        _query = OilPatternListQuery.Parse(new()
+        {
+            Search = Search,
+            MinLength = MinLength,
+            MaxLength = MaxLength,
+            MinRatio = MinRatio,
+            MaxRatio = MaxRatio,
+            MinVolume = MinVolume,
+            MaxVolume = MaxVolume,
+            Sort = Sort,
+            Desc = Desc,
+            Page = Page
+        });
+
+        if (_addresses.Arrive(_query))
+        {
+            _target = _query;
+
+            if (_query.Search != _sentSearch)
+            {
+                _sentSearch = _query.Search;
+                _term = _query.Search ?? string.Empty;
+            }
+        }
+
+        Show();
+    }
+
+    private void Show()
+    {
+        _matches = _query.Apply(_patterns);
+        // A page past the end, from an old link or a narrower filter, shows the last page.
+        _page = Math.Clamp(_query.Page, 1, Math.Max((_matches.Count + PageSize - 1) / PageSize, 1));
+    }
+
+    private bool IsAtThisPage()
+        => string.Equals(Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath, OilPatternsModule.Route, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsSort(string key) => (_query.Sort ?? "name") == key;
+
+    private void SortBy(string key) => Apply(_target.SortedBy(key));
+
+    private static string Ratio(decimal value) => value.ToString("0.0#", CultureInfo.InvariantCulture);
+
+    private void Apply(OilPatternListQuery next)
+    {
+        if (next == _target || !IsAtThisPage())
+        {
+            return;
+        }
+
+        _target = next;
+        _sentSearch = next.Search;
+        _addresses.Send(next);
+        Navigation.NavigateTo(next.ToHref(), replace: true);
+    }
+
+    private void Clear()
+    {
+        Cancel(ref _debounce);
+        _term = string.Empty;
+        Apply(new OilPatternListQuery { Sort = _target.Sort, Descending = _target.Descending });
+    }
+
+    private async Task DebounceAsync()
+    {
+        Cancel(ref _debounce);
+
+        if (SearchDebounceMilliseconds > 0)
+        {
+            var debounce = _debounce = new CancellationTokenSource();
+
+            try
+            {
+                await Task.Delay(SearchDebounceMilliseconds, debounce.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return; // A newer keystroke replaced this search.
+            }
+        }
+
+        var term = _term.Trim();
+        Apply(_target with { Search = term.Length == 0 ? null : term, Page = 1 });
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _hasFailed = false;
+
+        var result = await Executor.ExecuteAsync(
+            "OilPatterns", "ListOilPatterns", PatternsApi.ListOilPatternsAsync, _leaving.Token);
+
+        if (_leaving.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _isLoading = false;
+        _hasFailed = result.IsError;
+        _patterns = result.IsError ? [] : result.Value.Items;
+        Show();
+    }
+
+    private static void Cancel(ref CancellationTokenSource? source)
+    {
+        source?.Cancel();
+        source?.Dispose();
+        source = null;
+    }
+
+    public void Dispose()
+    {
+        _leaving.Cancel();
+        _leaving.Dispose();
+        Cancel(ref _debounce);
+    }
+}

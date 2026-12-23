@@ -133,6 +133,7 @@ public sealed class ManagementModuleCatalogTests
             ("Addresses", "Bowlers", "/management/bowlers/addresses", "home_pin", Permissions.ViewBowlerAddresses),
             ("Membership", "Bowlers", "/management/membership", "badge", Permissions.ViewMemberships),
             ("Bowling Centers", null, "/management/bowling-centers", "domain", Permissions.ViewBowlingCenters),
+            ("Oil Patterns", "Seasons", "/management/oil-patterns", "water_drop", Permissions.ViewOilPatterns),
             ("Earnings", "Tax Reporting", "/management/tax/earnings", "receipt_long", Permissions.ViewTaxReadiness),
             ("Pay", "Tax Reporting", "/management/tax/pay", "payments", Permissions.ViewTaxReadiness),
             ("1099 Filing", "Tax Reporting", "/management/tax/filing", "send", Permissions.ViewTaxReadiness),

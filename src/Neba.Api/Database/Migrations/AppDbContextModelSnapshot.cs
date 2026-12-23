@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218040204_AddTaxPay";
+    public override string LastMigrationId => "20261222223531_AddOilPatternVersionAndRestrictDelete";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2635,6 +2635,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(4,2)")
                     .HasColumnName("right_ratio");
 
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
                 b.Property<decimal>("Volume")
                     .HasPrecision(5, 3)
                     .HasColumnType("numeric(5,3)")
@@ -4232,7 +4238,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Tournaments")
                     .HasForeignKey("OilPatternId")
                     .HasPrincipalKey("Id")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired()
                     .HasConstraintName("fk_tournament_oil_patterns_oil_patterns_oil_pattern_id");
 

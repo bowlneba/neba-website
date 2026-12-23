@@ -21,6 +21,12 @@ internal sealed class OilPatternConfiguration
 
         builder.HasAlternateKey(pattern => pattern.Id);
 
+        // Optimistic concurrency token: PostgreSQL's xmin. Assigning the pattern to a tournament does not change it.
+        builder.Property(pattern => pattern.Version)
+            .HasColumnName("xmin")
+            .HasColumnType("xid")
+            .IsRowVersion();
+
         builder.Property(pattern => pattern.Name)
             .HasMaxLength(63)
             .IsRequired();
@@ -47,11 +53,12 @@ internal sealed class OilPatternConfiguration
             .IsUnique()
             .AreNullsDistinct();
 
+        // A pattern a tournament uses cannot be deleted. NoAction, not Restrict: PostgreSQL 18 reports a Restrict
+        // violation with another error code, which would not surface as ReferenceConstraintException.
         builder.HasMany(oilPattern => oilPattern.Tournaments)
             .WithOne(tournamentOilPattern => tournamentOilPattern.OilPattern)
             .HasPrincipalKey(pattern => pattern.Id)
             .HasForeignKey(tournamentOilPattern => tournamentOilPattern.OilPatternId)
-            .OnDelete(DeleteBehavior.Cascade);
-
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

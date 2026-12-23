@@ -65,6 +65,7 @@ src/
 │   ├── Storage/                  # Azure Blob Storage
 │   ├── Geography/, AzureMaps/    # Address lookup and the Azure Maps client
 │   ├── TaxBandits/               # TaxBandits client for TIN matching
+│   ├── Kegel/                    # Checks a pattern's Kegel ID against Kegel's Pattern Library
 │   ├── ReferenceData/            # Lists for pickers (states, provinces, phone types)
 │   ├── Encryption/               # Envelope encryption and hashing for sensitive values (ADR-0011)
 │   ├── Security/, Identity/      # Auth, policies, current-user resolution
@@ -131,6 +132,7 @@ src/
 | **Field Encryption** | AES-256-GCM envelope encryption for sensitive values, with RSA keys in a second Key Vault that only the API can reach ([ADR-0011](docs/adr/0011-envelope-encryption-for-sensitive-values.md)) |
 | **Two-Factor Sign-In** | ASP.NET Core Identity authenticator app codes and recovery codes; Net.Codecrete.QrCodeGenerator draws the setup QR code |
 | **TIN Matching and 1099 Filing** | TaxBandits API (checks a bowler's name and SSN with the IRS, and files 1099-MISC and 1099-NEC returns) |
+| **Oil Pattern Check** | Kegel Pattern Library public pages (checks a pattern's Kegel ID and name on save) |
 | **Image Processing** | SixLabors ImageSharp (Hall of Fame photo resize; commercial license) |
 | **Caching** | FusionCache |
 | **API Documentation** | Scalar |
@@ -227,6 +229,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] TIN matching and name ownership
   - [x] 1099-MISC review and filing
   - [x] 1099-NEC pay entry and filing
+  - [x] Oil pattern library
 
 ### Platform & Operational
 

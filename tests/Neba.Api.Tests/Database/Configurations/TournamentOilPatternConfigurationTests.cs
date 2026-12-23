@@ -128,7 +128,7 @@ public sealed class TournamentOilPatternConfigurationTests
                     .WithOne(tournamentOilPattern => tournamentOilPattern.OilPattern)
                     .HasPrincipalKey(pattern => pattern.Id)
                     .HasForeignKey(tournamentOilPattern => tournamentOilPattern.OilPatternId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             modelBuilder.ApplyConfiguration(new TournamentOilPatternConfiguration());

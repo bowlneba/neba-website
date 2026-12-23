@@ -30,10 +30,12 @@ public sealed class OilPatternPickerTests : IDisposable
         string? selectedId = null,
         Action<string?>? onSelected = null,
         Action? onDirty = null,
+        bool canAdd = true,
         Func<CreateOilPatternRequest, CancellationToken, Task<ErrorOr<CreatedOilPatternResponse>>>? onCreate = null)
         => _ctx.Render<OilPatternPicker>(p =>
         {
             p.Add(x => x.Patterns, patterns ?? []);
+            p.Add(x => x.CanAdd, canAdd);
             p.Add(x => x.SelectedId, selectedId);
             p.Add(x => x.OnCreatePatternRequestedAsync,
                 onCreate ??
@@ -78,6 +80,7 @@ public sealed class OilPatternPickerTests : IDisposable
 
         // Assert
         cut.Find(".pattern h3").TextContent.ShouldBe("Typhoon");
+        cut.Find(".pattern dl").TextContent.ShouldContain("Distance");
         cut.Find(".pattern dl").TextContent.ShouldContain("40 ft, Medium");
     }
 
@@ -97,10 +100,10 @@ public sealed class OilPatternPickerTests : IDisposable
 
     [Theory(DisplayName = "Should show a validation error and not call the create handler when a required new-pattern field is left blank")]
     [InlineData("new-pattern-name", "Name is required.", TestDisplayName = "Blank name")]
-    [InlineData("new-pattern-length", "Length is required.", TestDisplayName = "Blank length")]
+    [InlineData("new-pattern-length", "Distance is required.", TestDisplayName = "Blank length")]
     [InlineData("new-pattern-volume", "Volume is required.", TestDisplayName = "Blank volume")]
-    [InlineData("new-pattern-left", "Left Ratio is required.", TestDisplayName = "Blank left ratio")]
-    [InlineData("new-pattern-right", "Right Ratio is required.", TestDisplayName = "Blank right ratio")]
+    [InlineData("new-pattern-left", "Left ratio is required.", TestDisplayName = "Blank left ratio")]
+    [InlineData("new-pattern-right", "Right ratio is required.", TestDisplayName = "Blank right ratio")]
     public void Click_ShouldShowValidationErrorAndNotCallHandler_WhenRequiredFieldIsBlank(string blankFieldId, string expectedError)
     {
         // Arrange — the default Render() stub throws if OnCreatePatternRequestedAsync is ever invoked,
@@ -110,10 +113,10 @@ public sealed class OilPatternPickerTests : IDisposable
         FillNewPatternForm(cut, exceptFieldId: blankFieldId);
 
         // Act
-        cut.Find("button.neba-btn-sm").Click();
+        cut.Find("form").Submit();
 
         // Assert
-        cut.Find("p.text-red-600").TextContent.ShouldBe(expectedError);
+        ShownErrors(cut).ShouldBe([expectedError]);
     }
 
     [Fact(DisplayName = "Should choose the pattern just added and go back to the existing patterns")]
@@ -129,7 +132,7 @@ public sealed class OilPatternPickerTests : IDisposable
         FillNewPatternForm(cut);
 
         // Act
-        cut.Find("button.neba-btn-sm").Click();
+        cut.Find("form").Submit();
 
         // Assert
         selected.ShouldBe(created.OilPatternId);
@@ -162,7 +165,7 @@ public sealed class OilPatternPickerTests : IDisposable
         FillNewPatternForm(cut);
 
         // Act
-        cut.Find("button.neba-btn-sm").Click();
+        cut.Find("form").Submit();
 
         // Assert
         cut.Find("p.text-red-600").TextContent.ShouldBe("That Kegel ID is already in the library.");
@@ -200,6 +203,9 @@ public sealed class OilPatternPickerTests : IDisposable
         cut.FindAll(".pattern a").Select(link => link.GetAttribute("href"))
             .ShouldBe(hasKegelId ? ["https://patternlibrary.kegel.net/pattern/" + kegelId] : []);
     }
+
+    private static IEnumerable<string> ShownErrors(IRenderedComponent<OilPatternPicker> cut)
+        => cut.FindAll(".validation-message").Select(message => message.TextContent).Where(text => text.Length > 0);
 
     private static void FillNewPatternForm(IRenderedComponent<OilPatternPicker> cut, string? exceptFieldId = null)
     {
@@ -243,9 +249,85 @@ public sealed class OilPatternPickerTests : IDisposable
         cut.Find("#new-pattern-kegel").Change("https://patternlibrary.kegel.net/pattern/abc");
 
         // Act
-        Press(cut, "Add to library");
+        cut.Find("form").Submit();
 
         // Assert
-        cut.Markup.ShouldContain("Kegel ID must be the ID alone");
+        ShownErrors(cut).ShouldBe(["Enter the Kegel ID or the pattern's Kegel link, or leave it blank."]);
+    }
+
+    [Fact(DisplayName = "Without CanAdd there should be no Add new")]
+    public void Render_ShouldOfferNoAddNew_WithoutCanAdd()
+    {
+        // Arrange
+        // Act
+        var cut = Render(canAdd: false);
+
+        // Assert
+        cut.FindAll(".neba-segment-button").ShouldBeEmpty();
+        cut.FindAll("#pattern-search").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Warnings should show under the added pattern and clear on a new choice")]
+    public async Task Submit_ShouldShowWarnings_UntilAnotherPatternIsChosen()
+    {
+        // Arrange
+        var other = OilPatternSummaryResponseFactory.Create(name: "Typhoon");
+        var created = CreatedOilPatternResponseFactory.Create(
+            name: "Bermuda Wedge", warnings: [OilPatternKegelWarningResponseFactory.Create()]);
+        var cut = Render([other], onCreate: (_, _) => Task.FromResult<ErrorOr<CreatedOilPatternResponse>>(created));
+        Press(cut, "Add new");
+        FillNewPatternForm(cut);
+        await cut.Find("form").SubmitAsync();
+        cut.Find(".mgmt-note-warn").TextContent.ShouldContain(OilPatternKegelWarningResponseFactory.ValidKegelName);
+
+        // Act
+        await cut.Find("#pattern-search").FocusAsync();
+        await cut.FindAll("[role=option]").First(option => option.TextContent.Contains("Typhoon", StringComparison.Ordinal)).ClickAsync();
+
+        // Assert
+        cut.FindAll(".mgmt-note-warn").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Should add once when the form is submitted twice")]
+    public async Task Submit_ShouldAddOnce_WhenSubmittedTwice()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource<ErrorOr<CreatedOilPatternResponse>>();
+        var calls = 0;
+        var cut = Render(onCreate: (_, _) =>
+        {
+            calls++;
+#pragma warning disable VSTHRD003 // The test completes this task itself.
+            return answer.Task;
+#pragma warning restore VSTHRD003
+        });
+        Press(cut, "Add new");
+        FillNewPatternForm(cut);
+        var form = cut.Find("form");
+
+        // Act
+        var first = form.SubmitAsync();
+        var second = form.SubmitAsync();
+        answer.SetResult(CreatedOilPatternResponseFactory.Create());
+        await Task.WhenAll(first, second);
+
+        // Assert
+        calls.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Should say the pattern may have been added when the outcome is unknown")]
+    public void Click_ShouldSayOutcomeIsUnknown_WhenCreateFails()
+    {
+        // Arrange
+        var cut = Render(onCreate: (_, _) => Task.FromResult<ErrorOr<CreatedOilPatternResponse>>(
+            Error.Failure(description: "socket closed")));
+        Press(cut, "Add new");
+        FillNewPatternForm(cut);
+
+        // Act
+        cut.Find("form").Submit();
+
+        // Assert
+        cut.Find("p.text-red-600").TextContent.ShouldContain("may or may not have been added");
     }
 }

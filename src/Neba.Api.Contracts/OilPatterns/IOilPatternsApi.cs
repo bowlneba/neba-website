@@ -1,5 +1,7 @@
 using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
+using Neba.Api.Contracts.OilPatterns.GetOilPatternRecord;
 using Neba.Api.Contracts.OilPatterns.ListOilPatterns;
+using Neba.Api.Contracts.OilPatterns.UpdateOilPattern;
 
 using Refit;
 
@@ -38,4 +40,18 @@ public interface IOilPatternsApi
     /// </returns>
     [Get("/oil-patterns")]
     Task<IApiResponse<CollectionResponse<OilPatternSummaryResponse>>> ListOilPatternsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Gets one oil pattern for staff. Requires OilPatterns.View.</summary>
+    [Get("/oil-patterns/{oilPatternId}")]
+    Task<IApiResponse<OilPatternRecordResponse>> GetOilPatternRecordAsync(
+        string oilPatternId, CancellationToken cancellationToken = default);
+
+    /// <summary>Updates an oil pattern. Requires OilPatterns.Edit.</summary>
+    [Put("/oil-patterns/{oilPatternId}")]
+    Task<IApiResponse<UpdatedOilPatternResponse>> UpdateOilPatternAsync(
+        string oilPatternId, [Body] UpdateOilPatternRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes an oil pattern no tournament uses. Requires OilPatterns.Delete.</summary>
+    [Delete("/oil-patterns/{oilPatternId}")]
+    Task<IApiResponse> DeleteOilPatternAsync(string oilPatternId, CancellationToken cancellationToken = default);
 }

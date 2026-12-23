@@ -1,0 +1,13 @@
+.back { margin-bottom: 0.5rem; }
+.summary { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.875rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.125rem; align-items: start; }
+.layout h2 { margin: 0; font: 700 1.0625rem/1.2 var(--neba-font-display); }
+.lane-big { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.lane-ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--neba-text-muted); }
+.delete { display: flex; justify-content: flex-end; margin-top: 1.125rem; }
+.uses { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.625rem; }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+/* In this column the strip's flex: 1 would give it no height. */
+.lane-big ::deep .lane { flex: none; }
+/* Unlike the list's, the big lane stays on phones. */
+@media (max-width: 767px) { .lane-big ::deep .lane { display: block; } }

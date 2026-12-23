@@ -1,0 +1,18 @@
+.range { border: 0; padding: 0; margin: 0; min-width: 0; }
+.range legend { float: left; font: 700 0.9375rem var(--neba-font-display); }
+.range output { float: right; font-size: 0.8125rem; font-weight: 600; color: var(--neba-blue-600, #1d4ed8); font-variant-numeric: tabular-nums; }
+.track { clear: both; position: relative; height: 44px; }
+.track::before, .fill { content: ""; position: absolute; top: 19px; height: 6px; border-radius: 3px; }
+.track::before { left: 0; right: 0; background: var(--neba-gray-300, #d1d5db); }
+.fill { background: var(--neba-blue-600, #1d4ed8); }
+.track input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; appearance: none; pointer-events: none; }
+.track input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid var(--neba-blue-600, #1d4ed8); cursor: grab; }
+.track input::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--neba-blue-600, #1d4ed8); cursor: grab; }
+/* The handle shows the focus ring, so the input does not draw its own box. */
+.track input:focus-visible { outline: none; }
+.track input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--neba-blue-500, #3b82f6); outline-offset: 2px; }
+.track input:focus-visible::-moz-range-thumb { outline: 3px solid var(--neba-blue-500, #3b82f6); outline-offset: 2px; }
+.ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--neba-text-muted); }
+@media (pointer: coarse) { .track input::-webkit-slider-thumb { width: 44px; height: 44px; } .track input::-moz-range-thumb { width: 38px; height: 38px; } }
+.dark .track::before { background: var(--neba-gray-700, #374151); }
+@media (forced-colors: active) { .track::before { background: CanvasText; } .fill { background: Highlight; } }

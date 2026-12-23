@@ -2,6 +2,7 @@ using Bogus;
 
 using Neba.Api.Features.Tournaments.CreateOilPattern;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Kegel;
 
 namespace Neba.TestFactory.Tournaments;
 
@@ -16,7 +17,8 @@ public static class CreatedOilPatternFactory
         string? name = null,
         int? length = null,
         PatternLengthCategory? lengthCategory = null,
-        PatternRatioCategory? ratioCategory = null)
+        PatternRatioCategory? ratioCategory = null,
+        IReadOnlyCollection<KegelWarning>? warnings = null)
     {
         var resolvedLength = length ?? ValidLength;
 
@@ -26,7 +28,8 @@ public static class CreatedOilPatternFactory
             Name = name ?? ValidName,
             Length = resolvedLength,
             LengthCategory = lengthCategory ?? PatternLengthCategory.FromLength(resolvedLength),
-            RatioCategory = ratioCategory ?? ValidRatioCategory
+            RatioCategory = ratioCategory ?? ValidRatioCategory,
+            Warnings = warnings ?? []
         };
     }
 
@@ -44,7 +47,8 @@ public static class CreatedOilPatternFactory
                 Name = faker.Random.Words(2),
                 Length = length,
                 LengthCategory = PatternLengthCategory.FromLength(length),
-                RatioCategory = faker.PickRandom(PatternRatioCategory.List.ToArray())
+                RatioCategory = faker.PickRandom(PatternRatioCategory.List.ToArray()),
+                Warnings = []
             };
         })];
     }

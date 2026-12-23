@@ -1,3 +1,4 @@
+using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 
 namespace Neba.TestFactory.OilPatterns;
