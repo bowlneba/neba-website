@@ -1,3 +1,4 @@
+using System.Data.SqlTypes;
 using System.Diagnostics.CodeAnalysis;
 
 using Hangfire;
@@ -733,7 +734,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         insert.Parameters.AddWithValue("@SquadId", squadId);
         insert.Parameters.AddWithValue("@Paid", paid);
         insert.Parameters.AddWithValue("@Assignment", assignment);
-        insert.Parameters.AddWithValue("@MembershipId", membershipId.HasValue ? membershipId.Value : DBNull.Value);
+        insert.Parameters.AddWithValue("@MembershipId", membershipId ?? SqlInt32.Null);
         await insert.ExecuteNonQueryAsync();
     }
 

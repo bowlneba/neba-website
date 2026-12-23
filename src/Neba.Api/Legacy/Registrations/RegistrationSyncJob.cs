@@ -120,26 +120,14 @@ internal sealed class RegistrationSyncJob(
             .Select(b => new { b.Id })
             .SingleOrDefaultAsync(ct);
 
-        BowlerId bowlerId;
-        var bowlerCreated = false;
+        // A new bowler's own call may still be running. If both create the bowler, the unique LegacyId index
+        // fails one of them and Hangfire's retry finds the bowler.
+        var created = bowler is null ? await CreateBowlerAsync(row, ct) : null;
+        var bowlerCreated = created is not null;
 
-        if (bowler is not null)
+        if ((bowler?.Id ?? created?.Id) is not { } bowlerId)
         {
-            bowlerId = bowler.Id;
-        }
-        else
-        {
-            // A new bowler's own call may still be running. If both create the bowler, the unique LegacyId index
-            // fails one of them and Hangfire's retry finds the bowler.
-            var created = await CreateBowlerAsync(row, ct);
-
-            if (created is null)
-            {
-                return;
-            }
-
-            bowlerId = created.Id;
-            bowlerCreated = true;
+            return;
         }
 
         var existing = await db.Registrations.SingleOrDefaultAsync(r => r.LegacyId == row.Id, ct);
@@ -164,6 +152,28 @@ internal sealed class RegistrationSyncJob(
             return;
         }
 
+        if (!await StageRegistrationAsync(row, existing, squad.Id, bowlerId, ct))
+        {
+            return;
+        }
+
+        // Writes nothing when the registration already matches.
+        await db.SaveChangesAsync(ct);
+
+        if (bowlerCreated)
+        {
+            await AfterBowlerCreatedAsync(row.BowlerId, ct);
+        }
+    }
+
+    // Adds or updates the registration without saving. Returns false when the check-in cannot make one.
+    private async Task<bool> StageRegistrationAsync(
+        LegacyCheckInRow row,
+        Registration? existing,
+        SquadId squadId,
+        BowlerId bowlerId,
+        CancellationToken ct)
+    {
         var status = LegacyRegistrationMapping.MapStatus(row.Paid);
         var lane = LegacyRegistrationMapping.MapLane(row.Assignment);
 
@@ -175,30 +185,23 @@ internal sealed class RegistrationSyncJob(
 
         var membershipId = await FindMembershipAsync(row, ct);
 
-        if (existing is null)
-        {
-            var registration = Registration.CreateFromLegacy(row.Id, squad.Id, bowlerId, status, lane, membershipId);
-
-            if (registration.IsError)
-            {
-                logger.LogRegistrationApplyFailed(row.Id, registration.FirstError.Code);
-                return;
-            }
-
-            db.Registrations.Add(registration.Value);
-        }
-        else
+        if (existing is not null)
         {
             existing.UpdateFromLegacy(status, lane, membershipId);
+            return true;
         }
 
-        // Writes nothing when the registration already matches.
-        await db.SaveChangesAsync(ct);
+        var registration = Registration.CreateFromLegacy(row.Id, squadId, bowlerId, status, lane, membershipId);
 
-        if (bowlerCreated)
+        if (registration.IsError)
         {
-            await AfterBowlerCreatedAsync(row.BowlerId, ct);
+            logger.LogRegistrationApplyFailed(row.Id, registration.FirstError.Code);
+            return false;
         }
+
+        db.Registrations.Add(registration.Value);
+
+        return true;
     }
 
     private async Task AfterBowlerCreatedAsync(int legacyBowlerId, CancellationToken ct)
@@ -244,7 +247,7 @@ internal sealed class RegistrationSyncJob(
         return false;
     }
 
-    private async Task ReportDuplicateAsync(
+    private Task ReportDuplicateAsync(
         LegacyCheckInRow row,
         int? keptLegacyCheckInId,
         int leftOutLegacyCheckInId,
@@ -252,7 +255,7 @@ internal sealed class RegistrationSyncJob(
     {
         logger.LogDuplicateRegistration(leftOutLegacyCheckInId, keptLegacyCheckInId);
 
-        await AlertOnceADayAsync(
+        return AlertOnceADayAsync(
             $"registration-duplicate:{Text(leftOutLegacyCheckInId)}",
             new DiscordAlert(
                 DiscordAlertSeverity.Warning,
@@ -395,11 +398,11 @@ internal sealed class RegistrationSyncJob(
         => await locks.TryAcquireAsync($"registration-sync:{Text(legacyCheckInId)}", LockWait, ct)
             ?? throw new InvalidOperationException($"Another sync holds legacy check-in {Text(legacyCheckInId)}.");
 
-    private async Task<LegacyCheckInRow?> ReadAsync(int legacyCheckInId)
+    private Task<LegacyCheckInRow?> ReadAsync(int legacyCheckInId)
     {
         // See NewBowlerSyncJob.SyncAsync for the rationale on suppressing DAP005 here.
 #pragma warning disable DAP005
-        return await legacyConnection.QuerySingleOrDefaultAsync<LegacyCheckInRow>(
+        return legacyConnection.QuerySingleOrDefaultAsync<LegacyCheckInRow>(
             """
             SELECT
                 Id,
