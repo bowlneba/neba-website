@@ -51,8 +51,8 @@ public sealed class Registration : AggregateRoot
     public int? LegacyId { get; private set; }
 
     // EF-only navigations for the foreign keys in RegistrationConfiguration (same pattern as SquadScore).
-    internal Squad Squad { get; private set; } = null!;
-    internal Bowler Bowler { get; private set; } = null!;
+    internal Squad Squad { get; init; } = null!;
+    internal Bowler Bowler { get; init; } = null!;
 
     /// <summary>
     /// Copies a check-in from the organization management software as stored.
