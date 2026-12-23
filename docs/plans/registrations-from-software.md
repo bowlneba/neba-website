@@ -90,7 +90,7 @@ Run the full suite once, after commit 13. Run `npm run test:e2e` once too, becau
 - [x] 8. Catch missed registration calls in the weekly sync
 - [x] 9. Count 1099 pay entries from paid registrations
 - [x] 10. Remove the Baker entry count copied from the Software
-- [ ] 11. Add the registration port script
+- [x] 11. Add the registration port script
 - [ ] 12. Document registrations and the new entry count
 - [ ] 13. Run dotnet format
 
