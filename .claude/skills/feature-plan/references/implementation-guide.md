@@ -23,6 +23,16 @@ Once the commit plan is confirmed, make the plan usable by a fresh session that 
 - **Mockups:** where they are, which one is chosen, which commits use them.
 - **Progress:** a checkbox list that repeats each commit subject, so a fresh session resumes at the first unchecked box.
 
-**3. Tell the user how to start a fresh session.** Give a short paste-ready prompt, for example: "Implement `docs/plans/{feature-name}.md`. Start with its 'Implementing this plan' section. Do the next unchecked commit in the progress list yourself, with no subagents: make the changes, run the build and that commit's tests, update the plan if the code drifted, commit by file name, tick the box, then continue with the next commit. Ask me before anything the plan marks as a decision I still owe."
+**3. Tell the user how to start a fresh session.** Give a short paste-ready prompt that opens with `/start-work`, so intake and the plan's own procedure run together. Fill the bracketed parts from the plan (issue number, release branch from the issue's milestone, plan path):
+
+```
+/start-work Implement docs/plans/{feature-name}.md (issue #{N}, release branch {release/vX.Y.Z}).
+The plan is the full problem: do not re-plan or ask what it already decides. Start with its "Implementing this plan" section and follow it.
+Judged on: every commit in the plan's progress list done, each commit builds and passes its own tests, the UI matches the chosen mockup in light, dark and phone width, nothing outside the plan.
+Check yourself: per commit, run only that area's tests once (the full suite once at the end), as the plan says.
+Do each unchecked commit yourself with no subagents: make the changes, run the build and that commit's tests, update the plan if the code drifted, stage files by name, commit, tick the box, continue.
+Ask me only before anything the plan marks as a decision I still owe.
+At the end: run /critique on the visible work, then /pull-request-prep {release/vX.Y.Z}, and tell me what is still weak or unchecked.
+```
 
 **4.** Report the plan is complete: **"The plan is ready for a fresh session. The full plan is in `docs/plans/{feature-name}.md`. The prompt above starts the work. I'll commit each step as it is done."**

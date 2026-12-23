@@ -91,6 +91,10 @@ Use the list agreed in step 3b and the template in `references/feature-driven-fl
 
 The release title is always in the form `<new-version>: <title phrase>` — the new version, a colon, and a short (3-6 word) title phrase summarizing the release's theme, derived from the feature areas covered — e.g. `v0.2.0: Staff & Admin Tools`. Do not ask the user for this phrase; propose it based on the drafted content. For a major or minor release, base it on the headline features (e.g. `v1.2.0: Team Eligibility & Hall of Fame Points`). This full title goes in the `--title` flag of the `gh` command (step 6), never in `release-notes.md`.
 
+### 5b. Fresh eyes
+
+Run `/critique` on `release-notes.md`: members read this, so it must be in plain language, every item traceable to a PR, and no internal detail.
+
 ### 6. Confirm
 
 Tell the user:
