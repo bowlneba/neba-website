@@ -14,8 +14,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Security;
-using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.DeleteOilPattern;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Attributes;
