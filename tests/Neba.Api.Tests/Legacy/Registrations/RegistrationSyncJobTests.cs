@@ -278,6 +278,28 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         ShouldHaveLogged(LogLevel.Warning, "repeats a bowler in a squad");
     }
 
+    [Fact(DisplayName = "A paid duplicate should replace an unpaid registration and alert")]
+    public async Task UpsertAsync_ShouldReplaceUnpaidRegistration_WhenDuplicateIsPaid()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteAsync();
+        await InsertCheckInAsync(paid: false);
+        await RunUpsertAsync();
+        await InsertCheckInAsync(id: CheckInId + 1, paid: true);
+
+        // Act
+        await CreateJob().UpsertAsync(CheckInId + 1, ct);
+
+        // Assert
+        var registration = (await RegistrationsAsync()).ShouldHaveSingleItem();
+        registration.LegacyId.ShouldBe(CheckInId + 1);
+        registration.Status.ShouldBe(RegistrationStatus.Paid);
+        var alert = _alerts.ShouldHaveSingleItem();
+        alert.Metadata!["KeptLegacyCheckInId"].ShouldBe("101");
+        alert.Metadata["LeftOutLegacyCheckInId"].ShouldBe("100");
+    }
+
     [Fact(DisplayName = "A place held by a registration made on the website should be kept and alert")]
     public async Task UpsertAsync_ShouldKeepWebsiteRegistration()
     {

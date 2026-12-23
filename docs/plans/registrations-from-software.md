@@ -174,6 +174,7 @@ Rules the code below follows:
 - Delete confirms the row is gone. If it is still there, it runs the update instead.
 - Calls can arrive in any order. A check-in that arrives before its membership is saved without the link, and the membership job adds it. It queues the link on every run, and the weekly membership sync queues it too, so a failed or missed link is made later. Added after review, 2026-12-23.
 - A registration with no `LegacyId` was made on the website and is never changed or deleted by the sync.
+- A second check-in for a bowler in a squad is left out and alerts, unless it is paid and the first is not: then it takes the place, so 1099 Pay counts it. Added after review, 2026-12-23.
 - Completing a tournament needs no change: the Software sends no delete calls for the reservations it clears, so ours stay.
 - Alerts and logs carry legacy IDs, never names.
 - No cached query reads registrations, so nothing is evicted for them. No domain event: nothing listens yet, and #310 adds one with the live page.

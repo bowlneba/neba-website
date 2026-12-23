@@ -208,6 +208,7 @@ internal sealed class RegistrationSyncJob(
     }
 
     // A bowler has one registration per squad. Returns false when another one holds the place and must stay.
+    // A paid check-in takes the place of an unpaid one: paid registrations are what 1099 Pay counts.
     private async Task<bool> ClearSpotAsync(LegacyCheckInRow row, SquadId squadId, BowlerId bowlerId, CancellationToken ct)
     {
         var other = await db.Registrations
@@ -218,31 +219,53 @@ internal sealed class RegistrationSyncJob(
             return true;
         }
 
-        if (other.LegacyId is { } otherLegacyId && await ReadAsync(otherLegacyId) is null)
+        if (other.LegacyId is { } otherLegacyId)
         {
-            // Deleted and added again; the first check-in's delete call is still on its way.
-            await RemoveAsync(other, ct);
-            return true;
+            var otherRow = await ReadAsync(otherLegacyId);
+
+            if (otherRow is null)
+            {
+                // Deleted and added again; the first check-in's delete call is still on its way.
+                await RemoveAsync(other, ct);
+                return true;
+            }
+
+            if (row.Paid && !otherRow.Paid)
+            {
+                // Alert before removing: a retry after the removal would find no duplicate.
+                await ReportDuplicateAsync(row, keptLegacyCheckInId: row.Id, leftOutLegacyCheckInId: otherLegacyId, ct);
+                await RemoveAsync(other, ct);
+                return true;
+            }
         }
 
-        logger.LogDuplicateRegistration(row.Id, other.LegacyId);
+        await ReportDuplicateAsync(row, keptLegacyCheckInId: other.LegacyId, leftOutLegacyCheckInId: row.Id, ct);
+
+        return false;
+    }
+
+    private async Task ReportDuplicateAsync(
+        LegacyCheckInRow row,
+        int? keptLegacyCheckInId,
+        int leftOutLegacyCheckInId,
+        CancellationToken ct)
+    {
+        logger.LogDuplicateRegistration(leftOutLegacyCheckInId, keptLegacyCheckInId);
 
         await AlertOnceADayAsync(
-            $"registration-duplicate:{Text(row.Id)}",
+            $"registration-duplicate:{Text(leftOutLegacyCheckInId)}",
             new DiscordAlert(
                 DiscordAlertSeverity.Warning,
                 "Bowler registered twice in one squad",
-                "The website already has a registration for this bowler in this squad and kept it. If the Software has two check-ins, delete the wrong one there. This alert is sent once a day for each check-in.",
+                "The website holds one registration for a bowler in a squad: a paid check-in over an unpaid one, otherwise the one it already had. If the Software has two check-ins, delete the wrong one there. This alert is sent once a day for each check-in left out.",
                 new Dictionary<string, string>
                 {
-                    ["LegacyCheckInId"] = Text(row.Id),
-                    ["KeptLegacyCheckInId"] = other.LegacyId is { } kept ? Text(kept) : "None (made on the website)",
+                    ["LeftOutLegacyCheckInId"] = Text(leftOutLegacyCheckInId),
+                    ["KeptLegacyCheckInId"] = keptLegacyCheckInId is { } kept ? Text(kept) : "None (made on the website)",
                     ["LegacySquadId"] = Text(row.SquadId),
                     ["LegacyBowlerId"] = Text(row.BowlerId)
                 }),
             ct);
-
-        return false;
     }
 
     // Also deletes the membership bought with it, but only when the Software no longer has that membership.
