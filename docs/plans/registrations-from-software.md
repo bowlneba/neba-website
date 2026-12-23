@@ -92,7 +92,7 @@ Run the full suite once, after commit 13. Run `npm run test:e2e` once too, becau
 - [x] 10. Remove the Baker entry count copied from the Software
 - [x] 11. Add the registration port script
 - [x] 12. Document registrations and the new entry count
-- [ ] 13. Run dotnet format
+- [x] 13. Run dotnet format
 
 ## Decisions locked in during scoping
 
