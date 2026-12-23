@@ -8,6 +8,7 @@ using FastEndpoints.AspVersioning;
 using Neba.Api.Contracts.Tournaments.ListEligibleBowlers;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
+using Neba.Api.RateLimiting;
 
 namespace Neba.Api.Features.Tournaments.ListEligibleBowlers;
 
@@ -24,7 +25,8 @@ internal sealed class ListEligibleBowlersEndpoint(
 
         Options(options => options
             .WithVersionSet("Tournaments")
-            .MapToApiVersion(new ApiVersion(1, 0)));
+            .MapToApiVersion(new ApiVersion(1, 0))
+            .RequireOwnRateLimiting(RateLimitingConfiguration.TournamentPagePolicy));
 
         AllowAnonymous();
 

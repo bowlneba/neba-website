@@ -91,7 +91,7 @@ For every commit from 2 to 7, "The rest" under Tests in Phase 1 lists what its t
 - [x] 1. Plan live lane assignments
 - [x] 2. Track live update streams by tournament
 - [x] 3. Listen for live updates from every API copy
-- [ ] 4. Send a live update when a save changes lanes
+- [x] 4. Send a live update when a save changes lanes
 - [ ] 5. Let a full bowling center open a tournament's page
 - [ ] 6. Add an endpoint to list a tournament's lane assignments
 - [ ] 7. Add an endpoint that streams a tournament's changes
