@@ -93,7 +93,7 @@ Otherwise click **Delete pattern**, then confirm. This cannot be undone.
 | "Oil pattern not found." | Someone deleted it, or the address is wrong. |
 | "The pattern may or may not have been added." | The connection failed during an add. Check the list before adding it again. |
 | "The save may or may not have gone through." | The connection failed during a save. Copy what you need, then click **Reload** to check. |
-| "The pattern may or may not have been deleted." | The connection failed during a delete. Click **Reload** to check. |
+| "The pattern may or may not have been deleted." | The connection failed during a delete. Click **Reload** to check. **Reload** replaces unsaved changes, so copy them first. |
 | "A pattern with this Kegel ID already exists." | Another pattern has that ID. Correct the ID, or use the other pattern. |
 | "This pattern cannot be deleted. It is used by: ..." | A tournament took the pattern after you opened it. Remove it from that tournament first. |
 | "Discard unsaved changes?" | You typed something and did not save it. |

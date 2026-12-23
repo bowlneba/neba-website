@@ -366,7 +366,53 @@ public sealed class OilPatternRecordTests : IDisposable
 
         // Assert
         cut.Find(".mgmt-note-bad").TextContent.ShouldContain("may or may not have been deleted");
+        cut.Find(".mgmt-note-bad").TextContent.ShouldNotContain("Reloading replaces what you typed");
         Buttons(cut).ShouldContain("Reload");
+    }
+
+    [Fact(DisplayName = "An unknown delete outcome should warn that Reload replaces unsaved edits")]
+    public async Task Delete_ShouldWarnAboutEdits_WhenOutcomeIsUnknownAndFormIsDirty()
+    {
+        // Arrange
+        SetupRecords(OilPatternRecordResponseFactory.Create());
+        SetupDelete(_responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = Render();
+        await cut.Find("#pattern-name").ChangeAsync("My Name");
+
+        // Act
+        await ConfirmDeleteAsync(cut);
+
+        // Assert
+        cut.Find(".mgmt-note-bad").TextContent.ShouldContain("Reloading replaces what you typed");
+    }
+
+    [Fact(DisplayName = "An address that is not a pattern ID should say not found")]
+    public async Task Render_ShouldSayNotFound_WhenIdIsRefused()
+    {
+        // Arrange
+        var response = await _responses.ProblemAsync<OilPatternRecordResponse>(
+            HttpStatusCode.BadRequest, "Oil pattern ID must be a 26-character ULID.");
+        _api.Setup(x => x.GetOilPatternRecordAsync(Id, It.IsAny<CancellationToken>())).ReturnsAsync(response);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Find("p[role=status]").TextContent.ShouldBe("Oil pattern not found.");
+    }
+
+    [Fact(DisplayName = "A distance with a fraction should name the field and say what is wrong")]
+    public async Task Change_ShouldExplain_WhenDistanceIsNotWhole()
+    {
+        // Arrange
+        SetupRecords(OilPatternRecordResponseFactory.Create());
+        var cut = Render();
+
+        // Act
+        await cut.Find("#pattern-length").ChangeAsync("40.5");
+
+        // Assert
+        cut.Find(".validation-message").TextContent.ShouldBe("Distance must be a whole number.");
     }
 
     [Fact(DisplayName = "A failed load should offer another try")]

@@ -124,7 +124,10 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
         if (result.IsError)
         {
             _record = null;
-            _status = result.FirstError.Type == ErrorType.NotFound ? RecordStatus.NotFound : RecordStatus.Failed;
+            // Validation here means the address holds something that is not an ID, so another try cannot help.
+            _status = result.FirstError.Type is ErrorType.NotFound or ErrorType.Validation
+                ? RecordStatus.NotFound
+                : RecordStatus.Failed;
             return;
         }
 

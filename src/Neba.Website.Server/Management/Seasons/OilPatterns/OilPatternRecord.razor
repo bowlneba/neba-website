@@ -62,7 +62,13 @@
             @if (_isDeleteUnsure)
             {
                 <div class="mgmt-note mgmt-note-bad" role="alert">
-                    <span>The pattern may or may not have been deleted. Reload to check.</span>
+                    <span>
+                        The pattern may or may not have been deleted. Reload to check.
+                        @if (_isDirty)
+                        {
+                            @:Reloading replaces what you typed, so copy anything you need first.
+                        }
+                    </span>
                     <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Reload</button>
                 </div>
             }

@@ -12,7 +12,7 @@
     </div>
     <div>
         <FormLabel TargetId="@(IdPrefix + "-length")" For="@(() => Model.Length)">Distance (ft)</FormLabel>
-        <InputNumber id="@(IdPrefix + "-length")" class="neba-input" readonly="@ReadOnly" @bind-Value="Model.Length" />
+        <InputNumber id="@(IdPrefix + "-length")" class="neba-input" readonly="@ReadOnly" @bind-Value="Model.Length" ParsingErrorMessage="Distance must be a whole number." />
         <ValidationMessage For="@(() => Model.Length)" />
     </div>
     <div>
