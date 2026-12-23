@@ -49,7 +49,7 @@ internal sealed class TaxPayEntryCountReader(AppDbContext appDbContext)
                     .Where(registration => registration.Status == RegistrationStatus.Paid),
                 squad => squad.SquadId,
                 registration => registration.SquadId,
-                (squad, registration) => squad.TournamentId)
+                (squad, _) => squad.TournamentId)
             .GroupBy(tournamentId => tournamentId)
             .Select(registrations => new { TournamentId = registrations.Key, Bowlers = registrations.Count() })
             .ToDictionaryAsync(row => row.TournamentId, row => row.Bowlers, cancellationToken);
