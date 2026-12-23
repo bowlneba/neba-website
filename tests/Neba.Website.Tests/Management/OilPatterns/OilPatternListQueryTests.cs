@@ -13,7 +13,19 @@ public sealed class OilPatternListQueryTests
         string? search = null, string? minLength = null, string? maxLength = null, string? minRatio = null,
         string? maxRatio = null, string? minVolume = null, string? maxVolume = null, string? sort = null,
         string? desc = null, string? page = null)
-        => OilPatternListQuery.Parse(search, minLength, maxLength, minRatio, maxRatio, minVolume, maxVolume, sort, desc, page);
+        => OilPatternListQuery.Parse(new()
+        {
+            Search = search,
+            MinLength = minLength,
+            MaxLength = maxLength,
+            MinRatio = minRatio,
+            MaxRatio = maxRatio,
+            MinVolume = minVolume,
+            MaxVolume = maxVolume,
+            Sort = sort,
+            Desc = desc,
+            Page = page
+        });
 
     private static readonly OilPatternSummaryResponse[] Patterns =
     [

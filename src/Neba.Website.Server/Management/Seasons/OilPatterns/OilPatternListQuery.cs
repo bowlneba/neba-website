@@ -27,14 +27,12 @@ internal sealed record OilPatternListQuery
         => Search is not null || MinLength is not null || MaxLength is not null || MinRatio is not null
             || MaxRatio is not null || MinVolume is not null || MaxVolume is not null;
 
-    public static OilPatternListQuery Parse(
-        string? search, string? minLength, string? maxLength, string? minRatio, string? maxRatio,
-        string? minVolume, string? maxVolume, string? sort, string? desc, string? page)
+    public static OilPatternListQuery Parse(OilPatternListAddress address)
     {
-        var (lengthLow, lengthHigh) = Range(minLength, maxLength, LengthMin, LengthMax);
-        var (ratioLow, ratioHigh) = Range(minRatio, maxRatio, RatioMin, RatioMax);
-        var (volumeLow, volumeHigh) = Range(minVolume, maxVolume, VolumeMin, VolumeMax);
-        var term = search?.Trim();
+        var (lengthLow, lengthHigh) = Range(address.MinLength, address.MaxLength, LengthMin, LengthMax);
+        var (ratioLow, ratioHigh) = Range(address.MinRatio, address.MaxRatio, RatioMin, RatioMax);
+        var (volumeLow, volumeHigh) = Range(address.MinVolume, address.MaxVolume, VolumeMin, VolumeMax);
+        var term = address.Search?.Trim();
 
         return new()
         {
@@ -45,9 +43,9 @@ internal sealed record OilPatternListQuery
             MaxRatio = ratioHigh,
             MinVolume = volumeLow,
             MaxVolume = volumeHigh,
-            Sort = sort != "name" && SortKeys.Contains(sort) ? sort : null,
-            Descending = desc == "true",
-            Page = int.TryParse(page, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 1 ? number : 1,
+            Sort = address.Sort != "name" && SortKeys.Contains(address.Sort) ? address.Sort : null,
+            Descending = address.Desc == "true",
+            Page = int.TryParse(address.Page, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 1 ? number : 1,
         };
     }
 
@@ -87,8 +85,8 @@ internal sealed record OilPatternListQuery
 
     // Length category, then ratio category, from the names the API computed.
     private static int CategoryRank(OilPatternSummaryResponse pattern)
-        => (pattern.LengthCategory switch { "Short" => 1, "Medium" => 2, _ => 3 }) * 10
-            + pattern.RatioCategory switch { "Sport" => 1, "Challenge" => 2, _ => 3 };
+        => ((pattern.LengthCategory switch { "Short" => 1, "Medium" => 2, _ => 3 }) * 10)
+            + (pattern.RatioCategory switch { "Sport" => 1, "Challenge" => 2, _ => 3 });
 
     public OilPatternListQuery SortedBy(string key)
         => this with
@@ -100,27 +98,23 @@ internal sealed record OilPatternListQuery
 
     public string ToHref()
     {
-        List<string> parts = [];
-        Add("search", Search is null ? null : Uri.EscapeDataString(Search));
-        Add("minLength", Text(MinLength));
-        Add("maxLength", Text(MaxLength));
-        Add("minRatio", Text(MinRatio));
-        Add("maxRatio", Text(MaxRatio));
-        Add("minVolume", Text(MinVolume));
-        Add("maxVolume", Text(MaxVolume));
-        Add("sort", Sort);
-        Add("desc", Descending ? "true" : null);
-        Add("page", Page > 1 ? Text(Page) : null);
+        (string Name, string? Value)[] parts =
+        [
+            ("search", Search is null ? null : Uri.EscapeDataString(Search)),
+            ("minLength", Text(MinLength)),
+            ("maxLength", Text(MaxLength)),
+            ("minRatio", Text(MinRatio)),
+            ("maxRatio", Text(MaxRatio)),
+            ("minVolume", Text(MinVolume)),
+            ("maxVolume", Text(MaxVolume)),
+            ("sort", Sort),
+            ("desc", Descending ? "true" : null),
+            ("page", Page > 1 ? Text(Page) : null),
+        ];
 
-        return parts.Count == 0 ? OilPatternsModule.Route : OilPatternsModule.Route + "?" + string.Join('&', parts);
+        var query = string.Join('&', parts.Where(part => part.Value is not null).Select(part => part.Name + "=" + part.Value));
 
-        void Add(string name, string? value)
-        {
-            if (value is not null)
-            {
-                parts.Add(name + "=" + value);
-            }
-        }
+        return query.Length == 0 ? OilPatternsModule.Route : OilPatternsModule.Route + "?" + query;
     }
 
     private static string? Text(decimal? value) => value?.ToString("0.##", CultureInfo.InvariantCulture);

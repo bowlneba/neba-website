@@ -170,8 +170,19 @@
             return;
         }
 
-        _query = OilPatternListQuery.Parse(
-            Search, MinLength, MaxLength, MinRatio, MaxRatio, MinVolume, MaxVolume, Sort, Desc, Page);
+        _query = OilPatternListQuery.Parse(new()
+        {
+            Search = Search,
+            MinLength = MinLength,
+            MaxLength = MaxLength,
+            MinRatio = MinRatio,
+            MaxRatio = MaxRatio,
+            MinVolume = MinVolume,
+            MaxVolume = MaxVolume,
+            Sort = Sort,
+            Desc = Desc,
+            Page = Page
+        });
 
         if (_addresses.Arrive(_query))
         {
