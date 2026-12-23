@@ -34,11 +34,10 @@ export const MOCK_PAY_SECOND = nameOf(1); // 3,150.00; its 1099-NEC is filed
 export const MOCK_PAY_BELOW = nameOf(2); // 650.00, under the threshold
 export const MOCK_PAY_DECEASED = nameOf(3); // paid last year, has since died
 export const MOCK_PAY_UNFINISHED = 'Mock Fall Singles';
-export const MOCK_PAY_NO_COUNT = 'Mock Baker Classic';
 export const MOCK_PAY_FINAL_TOTAL = 150;
 
 interface Tournament {
-  tournamentId: string; name: string; endDate: string; type: string; entries: number | null; source: string;
+  tournamentId: string; name: string; endDate: string; type: string; entries: number; source: string;
   gap: string | null;
 }
 
@@ -54,11 +53,11 @@ interface YearState {
 }
 
 function tournament(
-  year: number, index: number, name: string, date: string, type: string, entries: number | null,
+  year: number, index: number, name: string, date: string, type: string, entries: number,
   extra: Partial<Tournament> = {}): Tournament {
   return {
     tournamentId: tournamentId(year, index), name, endDate: `${year}-${date}`, type, entries,
-    source: type === 'Baker' ? 'softwareCheckIns' : 'squadScores', gap: null, ...extra,
+    source: 'registrations', gap: null, ...extra,
   };
 }
 
@@ -69,12 +68,11 @@ const finalTournaments = (year: number): Tournament[] => [
   tournament(year, 2, 'Mock Baker Open', '09-18', 'Baker', 40),
 ];
 
-// 48 + 62 = 110; one tournament not finished, one Baker with no count.
+// 48 + 62 = 110; one tournament not finished.
 const gapTournaments = (year: number): Tournament[] => [
   tournament(year, 0, 'Mock Spring Singles', '03-13', 'Singles', 48),
   tournament(year, 1, 'Mock Summer Doubles', '06-12', 'Doubles', 62),
   tournament(year, 2, MOCK_PAY_UNFINISHED, '10-02', 'Singles', 0, { gap: 'unfinished' }),
-  tournament(year, 3, MOCK_PAY_NO_COUNT, '10-16', 'Baker', null, { gap: 'countMissing' }),
 ];
 
 let versions = 100;
@@ -126,7 +124,7 @@ function stateOf(year: number): YearState {
   return state;
 }
 
-const total = (state: YearState) => state.tournaments.reduce((sum, t) => sum + (t.entries ?? 0), 0);
+const total = (state: YearState) => state.tournaments.reduce((sum, t) => sum + t.entries, 0);
 const isFinal = (state: YearState) => state.tournaments.every((t) => !t.gap);
 // A starting-list bowler is not in the picker's results, but last year's list names them.
 const knownName = (id: string) =>

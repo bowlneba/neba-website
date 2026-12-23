@@ -16,7 +16,7 @@ public static class TaxPayEntryCountResponseFactory
         return new()
         {
             Year = year ?? ValidYear,
-            TotalEntries = lines.Sum(line => line.Entries ?? 0),
+            TotalEntries = lines.Sum(line => line.Entries),
             IsFinal = lines.All(line => line.Gap is null),
             Tournaments = lines,
         };

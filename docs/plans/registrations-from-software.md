@@ -88,7 +88,7 @@ Run the full suite once, after commit 13. Run `npm run test:e2e` once too, becau
 - [x] 6. Link registrations to memberships as either one arrives or goes
 - [x] 7. Accept registration calls from the Software
 - [x] 8. Catch missed registration calls in the weekly sync
-- [ ] 9. Count 1099 pay entries from paid registrations
+- [x] 9. Count 1099 pay entries from paid registrations
 - [ ] 10. Remove the Baker entry count copied from the Software
 - [ ] 11. Add the registration port script
 - [ ] 12. Document registrations and the new entry count
@@ -1701,7 +1701,7 @@ Existing tests to change:
 - `BowlerForeignKeyInventoryTests`: its snapshot gains `registrations.bowler_id (Registration)`. The test asks that a bowler merge handle each new key; no merge exists on the website yet, so only the snapshot changes.
 - `WeeklyLegacySyncTests`: a case for the new entry's 45-minute delay.
 - Pay count: `TaxPayEntryCountReaderTests` and `GetTaxPayEntryCountQueryHandlerTests` seed registrations through `TaxPaySeed`, one paid registration per bowler in each squad. Its `paidEntryCount` parameter stays until commit 10, because a test deleted there still passes it. Commit 10 drops it and gives the seeded results time its own constant in place of `TournamentFactory.ValidPaidEntryCountCopiedAt`. Cases: only paid ones count; 20 Baker teams (100 paid bowlers) count 100, and a doubles team counts 2; one bowler in two squads counts twice; Cancelled is left out and Scheduled counts 0.
-- Pay count, smaller edits: `TaxPayCountRulesTests`, `ContractValuesTests`, `CompleteTournamentSyncJobTests`, the four `TaxPay*Factory` files, `TournamentFactory`, and in the website tests `TaxPayHost`, `TaxPayDisplayTests` and `TaxPayEntryCountTests`.
+- Pay count, smaller edits: `TaxPayCountRulesTests`, `ContractValuesTests`, `CompleteTournamentSyncJobTests`, the five `TaxPay*Factory` files, `TournamentFactory`, and in the website tests `TaxPayHost`, `TaxPayDisplayTests` and `TaxPayEntryCountTests`.
 - Deleted: `SyncPaidEntryCountTests`, `TournamentPaidEntryCountTests`, `TournamentPaidEntryCountConfigurationTests`.
 - Two searches find what is left. After commit 9 the first still finds the `PaidEntryCount` code that commit 10 removes. After commit 10 both must find nothing. Old migrations keep the names and are left out.
 
@@ -1904,7 +1904,7 @@ Do these in order. Each builds and passes its own tests. Stage files by name, ne
   - `src/Neba.Api/Features/TaxReporting/`: `TaxPayEntryCountReader.cs`; `Domain/` `TaxPayEntrySource.cs`, `TaxPayCountGap.cs`, `TaxPayCountRules.cs`, `TaxPayTournamentFacts.cs`; `GetTaxPayEntryCount/` `GetTaxPayEntryCountSummary.cs`, `TaxPayTournamentEntryDto.cs`
   - `src/Neba.Api.Contracts/TaxReporting/`: `TaxPayEntrySourceValues.cs`, `TaxPayCountGapValues.cs`, `GetTaxPayEntryCount/TaxPayTournamentEntryResponse.cs`
   - `src/Neba.Website.Server/Management/TaxReporting/Pay/TaxPayDisplay.cs`
-  - `tests/Neba.TestFactory/TaxReporting/`: `TaxPayEntryCountDtoFactory.cs`, `TaxPayTournamentEntryDtoFactory.cs`, `TaxPayTournamentEntryResponseFactory.cs`, `TaxPayTournamentFactsFactory.cs`
+  - `tests/Neba.TestFactory/TaxReporting/`: `TaxPayEntryCountDtoFactory.cs`, `TaxPayEntryCountResponseFactory.cs`, `TaxPayTournamentEntryDtoFactory.cs`, `TaxPayTournamentEntryResponseFactory.cs`, `TaxPayTournamentFactsFactory.cs`
   - `tests/Neba.Api.Tests/Features/TaxReporting/`: `TaxPaySeed.cs`, `TaxPayEntryCountReaderTests.cs`; `Domain/` `ContractValuesTests.cs`, `TaxPayCountRulesTests.cs`; `GetTaxPayEntryCount/` `GetTaxPayEntryCountQueryHandlerTests.cs` and the `GetTaxPayEntryCountEndpointTests` snapshot
   - `tests/Neba.Website.Tests/Management/TaxReporting/Pay/`: `TaxPayHost.cs`, `TaxPayDisplayTests.cs`, `TaxPayEntryCountTests.cs`
   - `tests/e2e/mock-api/mock-tax-pay.ts`, `tests/e2e/TaxPay.spec.ts`

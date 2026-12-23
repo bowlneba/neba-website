@@ -15,7 +15,7 @@ internal static class TaxPayTournamentEntryDtoFactory
         string? name = null,
         DateOnly? endDate = null,
         string? type = null,
-        int? entries = ValidEntries,
+        int entries = ValidEntries,
         string? source = null,
         string? gap = null)
         => new(
@@ -24,7 +24,7 @@ internal static class TaxPayTournamentEntryDtoFactory
             endDate ?? ValidEndDate,
             type ?? TournamentType.Singles.Name,
             entries,
-            source ?? TaxPayEntrySourceValues.SquadScores,
+            source ?? TaxPayEntrySourceValues.Registrations,
             gap);
 
     internal static IReadOnlyCollection<TaxPayTournamentEntryDto> Bogus(int count, Faker faker)

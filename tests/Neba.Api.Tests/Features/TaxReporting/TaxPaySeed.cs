@@ -37,6 +37,8 @@ internal static class TaxPaySeed
         return season;
     }
 
+    private static int _legacyCheckInId;
+
     /// <summary>One tournament; each item of <paramref name="squads"/> is a squad holding those bowlers.</summary>
     internal static async Task<Tournament> SeedTournamentAsync(
         AppDbContextFixture fixture,
@@ -50,7 +52,8 @@ internal static class TaxPaySeed
         bool resultsRecorded = true,
         int? paidEntryCount = null,
         DateOnly? startDate = null,
-        string? name = null)
+        string? name = null,
+        RegistrationStatus? registrationStatus = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         ArgumentNullException.ThrowIfNull(season);
@@ -84,6 +87,15 @@ internal static class TaxPaySeed
                 {
                     db.SquadScores.Add(SquadScoreFactory.Create(created[i].Id, bowlerId, (short)game));
                 }
+            }
+        }
+
+        for (var i = 0; i < squadList.Count; i++)
+        {
+            foreach (var bowlerId in squadList[i])
+            {
+                db.Registrations.Add(RegistrationFactory.Create(
+                    created[i].Id, bowlerId, status: registrationStatus, legacyId: Interlocked.Increment(ref _legacyCheckInId)));
             }
         }
 

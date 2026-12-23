@@ -45,8 +45,7 @@ internal static partial class TaxPayDisplay
     public static string SourceLabel(string source)
         => source switch
         {
-            TaxPayEntrySourceValues.SquadScores => "Squad scores",
-            TaxPayEntrySourceValues.SoftwareCheckIns => "Software check-ins (paid)",
+            TaxPayEntrySourceValues.Registrations => "Paid registrations",
             _ => source,
         };
 
@@ -56,7 +55,6 @@ internal static partial class TaxPayDisplay
         {
             TaxPayCountGapValues.Unfinished => "Not finished yet",
             TaxPayCountGapValues.NoResults => "No results yet",
-            TaxPayCountGapValues.CountMissing => "Entry count missing",
             _ => gap,
         };
 
@@ -66,14 +64,12 @@ internal static partial class TaxPayDisplay
         {
             TaxPayCountGapValues.Unfinished => "not finished yet",
             TaxPayCountGapValues.NoResults => "no results yet",
-            TaxPayCountGapValues.CountMissing => "entry count missing",
             _ => gap,
         };
 
     public static string EndDate(DateOnly date) => date.ToString("MMM d", DisplayCulture.English);
 
-    /// <summary>A dash for a Baker with no stored count.</summary>
-    public static string Entries(int? entries) => entries is { } value ? TaxEarningsDisplay.Number(value) : "-";
+    public static string Entries(int entries) => TaxEarningsDisplay.Number(entries);
 
     /// <summary>"1 entry", "1,236 entries".</summary>
     public static string EntryCount(int count) => "entry".ToQuantity(count, "N0", DisplayCulture.English);

@@ -8,10 +8,7 @@ namespace Neba.Api.Features.TaxReporting.Domain;
 internal sealed class TaxPayEntrySource
     : SmartEnum<TaxPayEntrySource>
 {
-    public static readonly TaxPayEntrySource SquadScores = new(TaxPayEntrySourceValues.SquadScores, 0);
-
-    // TEMPORARY: remove when registrations move to the website.
-    public static readonly TaxPayEntrySource SoftwareCheckIns = new(TaxPayEntrySourceValues.SoftwareCheckIns, 1);
+    public static readonly TaxPayEntrySource Registrations = new(TaxPayEntrySourceValues.Registrations, 0);
 
     private TaxPayEntrySource(string name, int value)
         : base(name, value)

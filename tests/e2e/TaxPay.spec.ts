@@ -3,7 +3,7 @@ import { gotoInteractive } from './blazor';
 import { addAmount, countTable, menu, openPay, payPage, payRow, peopleTable, pickBowler, rateBox, resetPay, revealRow, startEdit, writeCount } from './fixtures/tax-pay';
 import {
   MOCK_BOWLER_NEWCOMER_ID, MOCK_PAY_BELOW, MOCK_PAY_DECEASED, MOCK_PAY_FIRST, MOCK_PAY_FOLLOW_UP_YEAR,
-  MOCK_PAY_NO_COUNT, MOCK_PAY_SECOND, MOCK_PAY_UNFINISHED, MOCK_PAY_WARNINGS_YEAR, MOCK_PAY_YEAR,
+  MOCK_PAY_SECOND, MOCK_PAY_UNFINISHED, MOCK_PAY_WARNINGS_YEAR, MOCK_PAY_YEAR,
 } from './mock-api/mock-api-server';
 import { useMockLock } from './mock-lock';
 
@@ -130,7 +130,6 @@ test.describe('Pay', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Mark pay complete with warnings?');
     await expect(dialog).toContainText(MOCK_PAY_UNFINISHED);
-    await expect(dialog).toContainText(MOCK_PAY_NO_COUNT);
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
 

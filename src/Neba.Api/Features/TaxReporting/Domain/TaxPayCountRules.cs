@@ -13,8 +13,6 @@ internal static class TaxPayCountRules
         {
             _ when facts.Status == TournamentStatus.Cancelled => null,
             _ when facts.Status == TournamentStatus.Scheduled => TaxPayCountGap.Unfinished,
-            // TEMPORARY: remove when registrations move to the website.
-            { Entries: null } when facts.Source == TaxPayEntrySource.SoftwareCheckIns => TaxPayCountGap.CountMissing,
             { ResultsRecorded: false } => TaxPayCountGap.NoResults,
             _ => null,
         };
@@ -25,7 +23,7 @@ internal static class TaxPayCountRules
     {
         ArgumentNullException.ThrowIfNull(facts);
 
-        return facts.Where(f => TournamentEarningsRules.Counts(f.Status)).Sum(f => f.Entries ?? 0);
+        return facts.Where(f => TournamentEarningsRules.Counts(f.Status)).Sum(f => f.Entries);
     }
 
     public static bool IsFinal(IEnumerable<TaxPayTournamentFacts> facts)

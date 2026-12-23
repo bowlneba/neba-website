@@ -17,7 +17,7 @@ internal static class TaxPayEntryCountDtoFactory
         return new TaxPayEntryCountDto
         {
             Year = year ?? ValidYear,
-            TotalEntries = lines.Sum(line => line.Entries ?? 0),
+            TotalEntries = lines.Sum(line => line.Entries),
             IsFinal = lines.All(line => line.Gap is null),
             Tournaments = lines
         };
@@ -34,8 +34,8 @@ internal static class TaxPayEntryCountDtoFactory
                 TaxPayTournamentEntryDtoFactory.Bogus(1, faker).Single(),
                 TaxPayTournamentEntryDtoFactory.Create(
                     id: new TournamentId(Ulid.BogusString(faker)), name: faker.Company.CompanyName(),
-                    endDate: new DateOnly(2026, 9, 1), type: TournamentType.Baker.Name, entries: null,
-                    source: TaxPayEntrySourceValues.SoftwareCheckIns, gap: TaxPayCountGapValues.CountMissing)
+                    endDate: new DateOnly(2026, 9, 1), type: TournamentType.Baker.Name, entries: 0,
+                    gap: TaxPayCountGapValues.NoResults)
             ]))];
     }
 }

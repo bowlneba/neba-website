@@ -2,7 +2,7 @@ using Neba.Api.Features.Tournaments.Domain;
 
 namespace Neba.Api.Features.TaxReporting.Domain;
 
-/// <summary>One tournament's part of a year's entry count. Entries is null only for a Baker with no stored count.</summary>
+/// <summary>One tournament's part of a year's entry count.</summary>
 internal sealed record TaxPayTournamentFacts(
     TournamentId Id,
     string Name,
@@ -10,5 +10,5 @@ internal sealed record TaxPayTournamentFacts(
     TournamentType Type,
     TournamentStatus Status,
     bool ResultsRecorded,
-    int? Entries,
+    int Entries,
     TaxPayEntrySource Source);

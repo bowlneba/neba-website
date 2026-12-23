@@ -16,8 +16,7 @@ public sealed class TaxPayDisplayTests
     private static decimal Dec(string text) => decimal.Parse(text, CultureInfo.InvariantCulture);
 
     [Theory(DisplayName = "An entry source should read as its label, and an unknown one as itself")]
-    [InlineData(TaxPayEntrySourceValues.SquadScores, "Squad scores", TestDisplayName = "Squad scores")]
-    [InlineData(TaxPayEntrySourceValues.SoftwareCheckIns, "Software check-ins (paid)", TestDisplayName = "Software check-ins")]
+    [InlineData(TaxPayEntrySourceValues.Registrations, "Paid registrations", TestDisplayName = "Paid registrations")]
     [InlineData("somethingNew", "somethingNew", TestDisplayName = "Unknown")]
     public void SourceLabel_ShouldLabelSource(string source, string expected)
     {
@@ -32,7 +31,6 @@ public sealed class TaxPayDisplayTests
     [Theory(DisplayName = "A count gap should read as its label, and an unknown one as itself")]
     [InlineData(TaxPayCountGapValues.Unfinished, "Not finished yet", TestDisplayName = "Unfinished")]
     [InlineData(TaxPayCountGapValues.NoResults, "No results yet", TestDisplayName = "No results")]
-    [InlineData(TaxPayCountGapValues.CountMissing, "Entry count missing", TestDisplayName = "Count missing")]
     [InlineData("somethingNew", "somethingNew", TestDisplayName = "Unknown")]
     public void GapLabel_ShouldLabelGap(string gap, string expected)
     {
@@ -44,12 +42,11 @@ public sealed class TaxPayDisplayTests
         label.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "Entries should show a dash for no count and a grouped number otherwise")]
-    [InlineData(null, "-", TestDisplayName = "No count")]
+    [Theory(DisplayName = "Entries should show a grouped number")]
     [InlineData(0, "0", TestDisplayName = "Zero")]
     [InlineData(48, "48", TestDisplayName = "Small")]
     [InlineData(1236, "1,236", TestDisplayName = "Thousands")]
-    public void Entries_ShouldShowDashOrNumber(int? entries, string expected)
+    public void Entries_ShouldShowNumber(int entries, string expected)
     {
         // Arrange
         // Act
