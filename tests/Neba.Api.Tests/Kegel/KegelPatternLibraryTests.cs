@@ -194,4 +194,36 @@ public sealed class KegelPatternLibraryTests : IDisposable
         // Assert
         await Should.ThrowAsync<OperationCanceledException>(act);
     }
+
+    [Theory(DisplayName = "CheckAsync should not check when the page body fails or never arrives")]
+    [InlineData(true, TestDisplayName = "body read fails")]
+    [InlineData(false, TestDisplayName = "body stalls")]
+    public async Task CheckAsync_ShouldReturnNotChecked_WhenBodyCannotBeRead(bool fails)
+    {
+        // Arrange
+        _handler.RespondWithBody(() => new BrokenStream(fails));
+
+        // Act
+        var result = await CheckAsync();
+
+        // Assert
+        result.Outcome.ShouldBe(KegelCheckOutcome.NotChecked);
+        _handler.Requests.Count.ShouldBe(1);
+    }
+
+    private sealed class BrokenStream(bool fails) : MemoryStream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (!fails)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            throw new IOException("The connection was reset.");
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+    }
 }

@@ -42,7 +42,7 @@ internal static class KegelConfiguration
 
     private static void ConfigureResilience(HttpStandardResilienceOptions options)
     {
-        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2.5);
+        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
         options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(7);
         options.Retry.MaxRetryAttempts = 2;
         options.Retry.Delay = TimeSpan.FromMilliseconds(500);
