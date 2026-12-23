@@ -92,31 +92,33 @@ internal sealed class RegistrationWeeklySyncJob(
 
         logger.LogRegistrationWeeklySync(software.Count, website.Count, changed.Count, missing.Count, noSquad.Count, extra.Count);
 
+        var tooManyMissing = missing.Count > MaxMissingPerRun;
+        var tooManyExtra = extra.Count > MaxDeletesPerRun;
+
+        foreach (var id in changed.Concat(tooManyMissing ? [] : missing))
+        {
+            jobs.Enqueue<RegistrationSyncJob>(job => job.UpsertAsync(id, CancellationToken.None));
+        }
+
+        foreach (var id in tooManyExtra ? [] : extra)
+        {
+            jobs.Enqueue<RegistrationSyncJob>(job => job.DeleteAsync(id, CancellationToken.None));
+        }
+
+        // Alerts go last: a failed post throws, and must not stop the jobs above from being queued.
         if (noSquadChanged.Count > 0)
         {
             await AlertAsync("their squads are not on the website", noSquadChanged, ct);
         }
 
-        if (missing.Count > MaxMissingPerRun)
+        if (tooManyMissing)
         {
             await AlertAsync($"more than {MaxMissingPerRun} check-ins are missing from the website; run the registration port script if it has not run", missing, ct);
-            missing = [];
         }
 
-        if (extra.Count > MaxDeletesPerRun)
+        if (tooManyExtra)
         {
             await AlertAsync($"more than {MaxDeletesPerRun} registrations are no longer in the Software; none were deleted", extra, ct);
-            extra = [];
-        }
-
-        foreach (var id in changed.Concat(missing))
-        {
-            jobs.Enqueue<RegistrationSyncJob>(job => job.UpsertAsync(id, CancellationToken.None));
-        }
-
-        foreach (var id in extra)
-        {
-            jobs.Enqueue<RegistrationSyncJob>(job => job.DeleteAsync(id, CancellationToken.None));
         }
     }
 

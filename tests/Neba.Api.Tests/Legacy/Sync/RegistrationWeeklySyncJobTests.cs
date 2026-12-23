@@ -259,6 +259,21 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         ShouldHaveLogged(LogLevel.Error, "no longer in the Software");
     }
 
+    [Fact(DisplayName = "A failed alert should not stop the jobs being queued")]
+    public async Task SyncAsync_ShouldQueueJobs_WhenAlertFails()
+    {
+        // Arrange
+        await InsertCheckInAsync(id: 1, bowlerId: 1);
+        await InsertCheckInAsync(id: 2, bowlerId: 2, squad: 999, updated: Recent);
+
+        // Act
+        var run = () => RunAsync(alertFails: true);
+
+        // Assert
+        await run.ShouldThrowAsync<HttpRequestException>();
+        Queued().ShouldHaveSingleItem().Id.ShouldBe(1);
+    }
+
     [Fact(DisplayName = "An empty Software should alert and queue nothing")]
     public async Task SyncAsync_ShouldAlert_WhenTheSoftwareIsEmpty()
     {
@@ -281,13 +296,13 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
     private IEnumerable<(string Method, int Id)> Queued()
         => _queued.Select(job => (job.Method.Name, (int)job.Args[0]));
 
-    private Task RunAsync()
+    private Task RunAsync(bool alertFails = false)
     {
         var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
         notifier
             .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
             .Callback<DiscordAlert, CancellationToken>((alert, _) => _alerts.Add(alert))
-            .Returns(Task.CompletedTask);
+            .Returns(alertFails ? Task.FromException(new HttpRequestException("Webhook down")) : Task.CompletedTask);
 
         var job = new RegistrationWeeklySyncJob(
             _dbContext,
