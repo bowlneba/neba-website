@@ -8,22 +8,28 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Contracts.Memberships;
+using Neba.Api.Contracts.Tournaments.StreamTournamentChanges;
 using Neba.Api.Database;
+using Neba.Api.Database.Interceptors;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Legacy.Registrations;
+using Neba.Api.LiveUpdates;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
 using Neba.TestFactory.Tournaments;
+
+using Npgsql;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -441,6 +447,38 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         job.Args[0].ShouldBe(2);
     }
 
+    [Fact(DisplayName = "A lane move in the Software should send one live update for the tournament")]
+    public async Task UpsertAsync_ShouldSendOneLiveUpdate_WhenLaneMoves()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (squadId, _) = await SeedWebsiteAsync();
+        await InsertCheckInAsync(assignment: "12A");
+        await RunUpsertAsync();
+        await ExecuteLegacyAsync("UPDATE CheckIns SET Assignment = '14B'");
+        var tournamentId = await _dbContext.Tournaments
+            .Where(tournament => tournament.Squads.Any(squad => squad.Id == squadId))
+            .Select(tournament => tournament.Id)
+            .SingleAsync(ct);
+        await using var listener = new NpgsqlConnection(fixture.ConnectionString);
+        List<string> heard = [];
+        listener.Notification += (_, e) => heard.Add(e.Payload);
+        await listener.OpenAsync(ct);
+        await using var listen = new NpgsqlCommand($"LISTEN {LiveUpdate.Channel}", listener);
+        await listen.ExecuteNonQueryAsync(ct);
+        await using var dbContext = fixture.CreateDbContext(
+            new LiveUpdateInterceptor(NullLogger<LiveUpdateInterceptor>.Instance));
+
+        // Act
+        await CreateJob(dbContext: dbContext).UpsertAsync(CheckInId, ct);
+
+        // Assert
+        await using var ping = new NpgsqlCommand("SELECT 1", listener);
+        await ping.ExecuteNonQueryAsync(ct);
+        heard.ShouldHaveSingleItem()
+            .ShouldBe(new LiveUpdate(tournamentId, TournamentChangeKinds.Lanes).ToPayload());
+    }
+
     [Fact(DisplayName = "A check-in moved to another bowler should move the registration")]
     public async Task UpsertAsync_ShouldMoveRegistration_WhenBowlerChanges()
     {
@@ -583,7 +621,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         await Should.ThrowAsync<InvalidOperationException>(() => CreateJob(locks).UpsertAsync(CheckInId, ct));
     }
 
-    private RegistrationSyncJob CreateJob(Mock<IKeyedLockProvider>? locks = null)
+    private RegistrationSyncJob CreateJob(Mock<IKeyedLockProvider>? locks = null, AppDbContext? dbContext = null)
     {
         if (locks is null)
         {
@@ -602,7 +640,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
             .Returns(Task.CompletedTask);
 
         return new RegistrationSyncJob(
-            _dbContext,
+            dbContext ?? _dbContext,
             LegacyConnection,
             locks.Object,
             LegacyJobClientMocks.Accepting(_queued).Object,

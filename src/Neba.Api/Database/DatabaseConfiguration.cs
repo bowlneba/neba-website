@@ -39,6 +39,7 @@ internal static class DatabaseConfiguration
                 var queryTag = sp.GetRequiredService<QueryTagEnrichmentInterceptor>();
                 var domainEvents = sp.GetRequiredService<DomainEventDispatcherInterceptor>();
                 var audit = sp.GetRequiredService<PooledAuditSaveChangesInterceptor>();
+                var liveUpdates = sp.GetRequiredService<LiveUpdateInterceptor>();
 
                 options
                     .UseNpgsql(dataSource, npgsqlOptions => npgsqlOptions
@@ -47,7 +48,7 @@ internal static class DatabaseConfiguration
                     .UseSnakeCaseNamingConvention()
                     .EnableDetailedErrors();
 
-                AddInterceptorsThenExceptionProcessor(options, slowQuery, queryTag, domainEvents, audit);
+                AddInterceptorsThenExceptionProcessor(options, slowQuery, queryTag, domainEvents, audit, liveUpdates);
 
 #if DEBUG
                 options.EnableSensitiveDataLogging();
@@ -60,6 +61,7 @@ internal static class DatabaseConfiguration
             builder.Services.AddSingleton<SlowQueryInterceptor>();
             builder.Services.AddSingleton<QueryTagEnrichmentInterceptor>();
             builder.Services.AddSingleton<DomainEventDispatcherInterceptor>();
+            builder.Services.AddSingleton<LiveUpdateInterceptor>();
             // AuditSaveChanges Interceptor is registered by AddAuditing()
             // which must run before this in AddInfrastructure
             return builder;
