@@ -1,0 +1,84 @@
+/* Page around the section: a shortened copy of the tournament page, for size and place only. */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;line-height:1.5}
+h1,h2,h3,p,ul{margin:0;padding:0}
+ul{list-style:none}
+button{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.page{max-width:1240px;margin:0 auto;padding:2rem 1rem 16rem}
+.hero{padding:2rem 3.5rem;border-radius:var(--neba-radius-xl);background:linear-gradient(135deg,#052767 0%,#2A3AA0 60%,#3E4FD9 100%);color:#fff}
+.hero h1{font:700 clamp(2rem,4vw,3rem)/1.1 var(--neba-font-display);letter-spacing:-.025em}
+.hero__when{color:#FFD580;font-weight:600}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:2rem;margin-top:1.5rem}
+.main{display:grid;gap:2.5rem;min-width:0;align-content:start}
+.rail{align-self:start;display:grid;padding:1rem;border-radius:var(--neba-radius-lg);background:var(--neba-bg-panel);box-shadow:var(--neba-shadow-card)}
+.rail strong{font:700 1.5rem var(--neba-font-display)}
+.rail span,.rest p{color:var(--neba-text-muted)}
+.rest{border-top:2px solid var(--neba-surface-highest);padding-top:.75rem}
+.rest h2,.lanes h2{font:600 1.125rem/1.4 var(--neba-font-display)}
+
+/* The section. */
+.lanes{--mark:#FBEFC9;--mark-line:#B8860B;--link:var(--neba-blue-700);--ok:#15803D;--wait:#B45309;border-top:2px solid var(--neba-surface-highest);padding-top:.75rem;scroll-margin-top:1rem}
+.dark .lanes{--mark:#3D3212;--mark-line:#E0B454;--link:var(--neba-blue-300);--ok:#4ADE80;--wait:#FBBF24}
+.lanes:focus{outline:none}
+.lanes :focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:.25rem 1.5rem;align-items:end;margin-bottom:1rem}
+.title{display:flex;align-items:center;gap:.25rem}
+.help{display:grid;place-items:center;width:2rem;height:2rem;border:0;border-radius:50%;background:none;color:var(--neba-text-muted);cursor:pointer}
+.live{display:flex;gap:.5rem;font-size:.875rem;min-height:1.3125rem}
+.live i{flex:none;width:.625rem;height:.625rem;margin-top:.35rem;border-radius:50%;background:var(--ok)}
+.live[data-state=reconnecting] i{background:none;border:2px solid var(--wait)}
+.live[data-state=off] i{border-radius:0;height:2px;margin-top:.6rem;background:var(--neba-text-muted)}
+.live[data-new] span{font-weight:600}
+.find label{display:block;font-size:.875rem;font-weight:500;margin-bottom:.25rem}
+.find input{font:inherit;min-height:2.75rem}
+.found{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;font-size:.875rem;color:var(--neba-text-muted)}
+.found:empty{display:none}
+
+/* Squads. */
+.squad+.squad{border-top:1px solid var(--neba-border)}
+.squad h3{font:inherit}
+.squad__toggle{display:flex;align-items:center;gap:.75rem;width:100%;min-height:3.25rem;padding:.5rem .25rem;border:0;background:none;text-align:left;cursor:pointer}
+.squad__toggle svg{flex:none;transition:transform 150ms}
+.squad__toggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.squad__time{font:700 1.0625rem/1.3 var(--neba-font-display)}
+.squad__note{margin-left:auto;font-size:.875rem;color:var(--neba-text-muted);text-align:right}
+.squad__body{padding:.25rem 0 1.5rem}
+.none{padding:.5rem .25rem 1rem;color:var(--neba-text-muted)}
+.row{border-radius:3px}
+.row.is-new{background:var(--mark);box-shadow:inset 3px 0 0 var(--mark-line)}
+.row{scroll-margin:6rem}
+.letter{font-weight:700;color:var(--link)}
+.name{overflow-wrap:anywhere}
+
+
+/* One row for each pair, with the lane numbers large at the left, as on a center's overhead screens. */
+[data-layout=board] .pairs{border-block:1px solid var(--neba-border);background:var(--neba-bg-panel)}
+[data-layout=board] .pair{display:grid;grid-template-columns:5.5rem minmax(0,1fr);align-items:start}
+[data-layout=board] .pair+.pair{border-top:1px solid var(--neba-border)}
+[data-layout=board] .pair h4{margin:0;padding:.5rem .75rem;font:800 1.375rem/1.3 var(--neba-font-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+[data-layout=board] .pair ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));align-items:start;padding:.375rem .5rem .375rem 0}
+[data-layout=board] .row{display:grid;grid-template-columns:1.75rem minmax(0,1fr);gap:.25rem;padding:.25rem .5rem}
+
+.empty p{margin-top:.5rem;color:var(--neba-text-muted)}
+
+/* Not part of the design. */
+.mock{position:fixed;right:1rem;bottom:1rem;z-index:9;max-width:calc(100vw - 2rem);padding:.75rem 1rem;border-radius:8px;background:#222;color:#fff;font-size:.8125rem;box-shadow:0 8px 30px #0006}
+.mock summary{cursor:pointer;font-weight:600}
+.mock__row{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center;margin-top:.375rem}
+.mock__row span{width:5.5rem;color:#ccc}
+.mock button{padding:.2rem .6rem;border:1px solid #777;border-radius:4px;background:none;cursor:pointer}
+.mock button[aria-pressed=true]{background:#fff;color:#222}
+
+@media (max-width:1100px){.body{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:767px){
+  .page{padding-top:1rem}
+  .hero{padding:1.5rem}
+  .head{grid-template-columns:minmax(0,1fr)}
+  .find{margin-top:.5rem}
+  .find input{font-size:1rem}
+  .squad__toggle{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .75rem}
+  .squad__note{grid-column:2;margin-left:0;text-align:left}
+}
+@media (prefers-reduced-motion:reduce){.squad__toggle svg{transition:none}}
