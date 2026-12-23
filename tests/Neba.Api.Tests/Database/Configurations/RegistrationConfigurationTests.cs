@@ -1,3 +1,5 @@
+using EntityFramework.Exceptions.Common;
+
 using Microsoft.EntityFrameworkCore;
 
 using Neba.Api.Contracts.Memberships;
@@ -57,7 +59,7 @@ public sealed class RegistrationConfigurationTests(AppDbContextFixture fixture)
         await SaveAsync(ct, RegistrationFactory.Create(squadId, bowlerIds[0], legacyId: 1));
 
         // Act & Assert
-        await Should.ThrowAsync<Exception>(
+        await Should.ThrowAsync<UniqueConstraintException>(
             () => SaveAsync(ct, RegistrationFactory.Create(squadId, bowlerIds[0], legacyId: 2)));
     }
 
@@ -70,7 +72,7 @@ public sealed class RegistrationConfigurationTests(AppDbContextFixture fixture)
         await SaveAsync(ct, RegistrationFactory.Create(squadId, bowlerIds[0], legacyId: 7));
 
         // Act & Assert
-        await Should.ThrowAsync<Exception>(
+        await Should.ThrowAsync<UniqueConstraintException>(
             () => SaveAsync(ct, RegistrationFactory.Create(squadId, bowlerIds[1], legacyId: 7)));
     }
 

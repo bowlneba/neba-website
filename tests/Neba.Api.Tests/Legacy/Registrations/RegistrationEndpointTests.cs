@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -30,9 +31,9 @@ namespace Neba.Api.Tests.Legacy.Registrations;
 public sealed class RegistrationRequestValidatorTests
 {
     [Theory(DisplayName = "Every registration validator accepts only a positive check-in ID")]
-    [InlineData(1, true)]
-    [InlineData(0, false)]
-    [InlineData(-1, false)]
+    [InlineData(1, true, TestDisplayName = "Positive ID")]
+    [InlineData(0, false, TestDisplayName = "Zero")]
+    [InlineData(-1, false, TestDisplayName = "Negative")]
     public void Validators_ShouldRequirePositiveId(int checkInId, bool expected)
     {
         // Arrange
@@ -50,6 +51,7 @@ public sealed class RegistrationRequestValidatorTests
     }
 }
 
+[SuppressMessage("Design", "CA2213:Disposable fields should be disposed", Justification = "_app is intentionally never disposed - see DisposeAsync.")]
 [IntegrationTest]
 [Component("Legacy")]
 public sealed class RegistrationEndpointTests : IAsyncLifetime
@@ -93,13 +95,12 @@ public sealed class RegistrationEndpointTests : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         await _app.StopAsync(TestContext.Current.CancellationToken);
-        await _app.DisposeAsync();
     }
 
     [Theory(DisplayName = "POST /legacy/registrations returns 401 and queues nothing without the X-Api-Key header")]
-    [InlineData("new")]
-    [InlineData("update")]
-    [InlineData("delete")]
+    [InlineData("new", TestDisplayName = "New")]
+    [InlineData("update", TestDisplayName = "Update")]
+    [InlineData("delete", TestDisplayName = "Delete")]
     public async Task Post_ShouldReturn401_WhenApiKeyIsMissing(string action)
     {
         // Arrange
@@ -114,9 +115,9 @@ public sealed class RegistrationEndpointTests : IAsyncLifetime
     }
 
     [Theory(DisplayName = "POST /legacy/registrations returns 400 and queues nothing for check-in ID 0")]
-    [InlineData("new")]
-    [InlineData("update")]
-    [InlineData("delete")]
+    [InlineData("new", TestDisplayName = "New")]
+    [InlineData("update", TestDisplayName = "Update")]
+    [InlineData("delete", TestDisplayName = "Delete")]
     public async Task Post_ShouldReturn400_WhenIdIsInvalid(string action)
     {
         // Arrange
@@ -132,9 +133,9 @@ public sealed class RegistrationEndpointTests : IAsyncLifetime
     }
 
     [Theory(DisplayName = "POST /legacy/registrations returns 202 and enqueues the right job with no delay")]
-    [InlineData("new", nameof(RegistrationSyncJob.UpsertAsync))]
-    [InlineData("update", nameof(RegistrationSyncJob.UpsertAsync))]
-    [InlineData("delete", nameof(RegistrationSyncJob.DeleteAsync))]
+    [InlineData("new", nameof(RegistrationSyncJob.UpsertAsync), TestDisplayName = "New")]
+    [InlineData("update", nameof(RegistrationSyncJob.UpsertAsync), TestDisplayName = "Update")]
+    [InlineData("delete", nameof(RegistrationSyncJob.DeleteAsync), TestDisplayName = "Delete")]
     public async Task Post_ShouldReturn202AndEnqueue_WhenRequestIsValid(string action, string method)
     {
         // Arrange

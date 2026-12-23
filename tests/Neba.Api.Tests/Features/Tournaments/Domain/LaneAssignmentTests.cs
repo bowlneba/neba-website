@@ -8,9 +8,9 @@ namespace Neba.Api.Tests.Features.Tournaments.Domain;
 public sealed class LaneAssignmentTests
 {
     [Theory(DisplayName = "Create accepts lanes 1 to 99 with one or two letters")]
-    [InlineData((short)1, "A")]
-    [InlineData((short)12, "E")]
-    [InlineData((short)99, "AA")]
+    [InlineData((short)1, "A", TestDisplayName = "Lowest lane")]
+    [InlineData((short)12, "E", TestDisplayName = "Two-digit lane")]
+    [InlineData((short)99, "AA", TestDisplayName = "Highest lane, two letters")]
     public void Create_ShouldReturnLaneAssignment_WhenInputIsValid(short laneNumber, string spotLetter)
     {
         // Arrange
@@ -38,11 +38,11 @@ public sealed class LaneAssignmentTests
     }
 
     [Theory(DisplayName = "Create refuses a lane or spot letter outside the rules")]
-    [InlineData((short)0, "A")]
-    [InlineData((short)100, "A")]
-    [InlineData((short)12, "")]
-    [InlineData((short)12, "AAA")]
-    [InlineData((short)12, "1")]
+    [InlineData((short)0, "A", TestDisplayName = "Lane 0")]
+    [InlineData((short)100, "A", TestDisplayName = "Lane 100")]
+    [InlineData((short)12, "", TestDisplayName = "No letter")]
+    [InlineData((short)12, "AAA", TestDisplayName = "Three letters")]
+    [InlineData((short)12, "1", TestDisplayName = "A digit")]
     public void Create_ShouldReturnError_WhenInputIsInvalid(short laneNumber, string spotLetter)
     {
         // Arrange

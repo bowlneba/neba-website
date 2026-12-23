@@ -9,8 +9,8 @@ namespace Neba.Api.Tests.Legacy.Registrations;
 public sealed class LegacyRegistrationMappingTests
 {
     [Theory(DisplayName = "MapStatus reads Paid as Paid and unpaid as Reserved")]
-    [InlineData(true, "Paid")]
-    [InlineData(false, "Reserved")]
+    [InlineData(true, "Paid", TestDisplayName = "Paid")]
+    [InlineData(false, "Reserved", TestDisplayName = "Not paid")]
     public void MapStatus_ShouldFollowPaidFlag(bool paid, string expected)
     {
         // Arrange
@@ -23,9 +23,9 @@ public sealed class LegacyRegistrationMappingTests
     }
 
     [Theory(DisplayName = "MapLane reads a lane number and spot letters")]
-    [InlineData("12A", (short)12, "A")]
-    [InlineData("12AA", (short)12, "AA")]
-    [InlineData(" 7b ", (short)7, "B")]
+    [InlineData("12A", (short)12, "A", TestDisplayName = "One letter")]
+    [InlineData("12AA", (short)12, "AA", TestDisplayName = "Two letters")]
+    [InlineData(" 7b ", (short)7, "B", TestDisplayName = "Spaces and a small letter")]
     public void MapLane_ShouldReadLane(string assignment, short laneNumber, string spotLetter)
     {
         // Arrange

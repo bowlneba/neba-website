@@ -6,6 +6,7 @@ using Hangfire.Common;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.BackgroundJobs;
@@ -40,6 +41,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
     private readonly List<Job> _queued = [];
     private readonly List<DiscordAlert> _alerts = [];
+    private readonly FakeLogger<RegistrationSyncJob> _logger = new();
 
     // Ownership stays with LegacySqlServerFixture, which disposes it with the class.
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
@@ -139,6 +141,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         (await RegistrationsAsync()).ShouldBeEmpty();
+        ShouldHaveLogged(LogLevel.Information, "nothing to delete");
     }
 
     [Fact(DisplayName = "UpsertAsync should keep the registration when the check-in is gone")]
@@ -155,6 +158,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         (await RegistrationsAsync()).ShouldHaveSingleItem();
+        ShouldHaveLogged(LogLevel.Information, "nothing to update");
     }
 
     [Fact(DisplayName = "DeleteAsync should update the registration when the check-in is still there")]
@@ -171,6 +175,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         (await RegistrationsAsync()).ShouldHaveSingleItem().Status.ShouldBe(RegistrationStatus.Paid);
+        ShouldHaveLogged(LogLevel.Warning, "the Software still has it");
     }
 
     [Theory(DisplayName = "DeleteAsync should delete the membership only when the Software no longer has it")]
@@ -266,6 +271,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         var job = _queued.ShouldHaveSingleItem();
         job.Method.Name.ShouldBe(nameof(RegistrationSyncJob.UpsertAsync));
         job.Args[0].ShouldBe(CheckInId + 1);
+        ShouldHaveLogged(LogLevel.Warning, "repeats a bowler in a squad");
     }
 
     [Fact(DisplayName = "A place held by a registration made on the website should be kept and alert")]
@@ -302,6 +308,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         // Assert
         _alerts.ShouldHaveSingleItem().Metadata!["LegacySquadId"].ShouldBe("999");
         (await RegistrationsAsync()).ShouldBeEmpty();
+        ShouldHaveLogged(LogLevel.Warning, "Legacy squad 999");
     }
 
     [Fact(DisplayName = "A new bowler should be created, the bowler cache cleared and the SSN job queued")]
@@ -343,6 +350,62 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         // Assert
         _alerts.ShouldHaveSingleItem().Metadata!["LegacyBowlerId"].ShouldBe("1");
         (await RegistrationsAsync()).ShouldBeEmpty();
+        ShouldHaveLogged(LogLevel.Warning, "is not in the Software; skipping sync");
+    }
+
+    [Fact(DisplayName = "A bowler that fails to map should alert, log an error and save nothing")]
+    public async Task UpsertAsync_ShouldAlert_WhenBowlerFailsToMap()
+    {
+        // Arrange
+        await SeedSquadAsync();
+        await InsertLegacyBowlerAsync(firstName: string.Empty);
+        await InsertCheckInAsync();
+
+        // Act
+        await RunUpsertAsync();
+
+        // Assert
+        (await RegistrationsAsync()).ShouldBeEmpty();
+        _alerts.ShouldHaveSingleItem().Metadata!["LegacyBowlerId"].ShouldBe("1");
+        ShouldHaveLogged(LogLevel.Error, "Could not apply legacy check-in");
+    }
+
+    [Fact(DisplayName = "A new bowler with a bad email should be created, with an alert")]
+    public async Task UpsertAsync_ShouldAlert_WhenNewBowlerHasContactProblem()
+    {
+        // Arrange
+        await SeedSquadAsync();
+        await InsertLegacyBowlerAsync(email: "not an email");
+        await InsertCheckInAsync();
+
+        // Act
+        await RunUpsertAsync();
+
+        // Assert
+        (await RegistrationsAsync()).ShouldHaveSingleItem();
+        _alerts.ShouldHaveSingleItem().Metadata!["EmailInvalid"].ShouldBe("1");
+    }
+
+    [Fact(DisplayName = "A check-in moved to a bowler new to the website should create the bowler and queue the SSN job")]
+    public async Task UpsertAsync_ShouldCreateBowler_WhenCheckInMovesToNewBowler()
+    {
+        // Arrange
+        await SeedWebsiteAsync();
+        await InsertCheckInAsync();
+        await RunUpsertAsync();
+        await InsertLegacyBowlerAsync(id: 2);
+        await ExecuteLegacyAsync("UPDATE CheckIns SET BowlerId = 2");
+
+        // Act
+        await RunUpsertAsync();
+
+        // Assert
+        var bowler = await _dbContext.Set<Bowler>().AsNoTracking()
+            .SingleAsync(b => b.LegacyId == 2, TestContext.Current.CancellationToken);
+        (await RegistrationsAsync()).ShouldHaveSingleItem().BowlerId.ShouldBe(bowler.Id);
+        var job = _queued.ShouldHaveSingleItem();
+        job.Type.ShouldBe(typeof(BowlerSsnSyncJob));
+        job.Args[0].ShouldBe(2);
     }
 
     [Fact(DisplayName = "A check-in moved to another bowler should move the registration")]
@@ -378,6 +441,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         // Assert
         before.ShouldBeNull();
         (await RegistrationsAsync()).Single().BowlerMembershipId.ShouldBe(membershipId);
+        ShouldHaveLogged(LogLevel.Information, "saving the registration without it");
     }
 
     [Fact(DisplayName = "An unreadable lane should save with none")]
@@ -392,6 +456,7 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
 
         // Assert
         (await RegistrationsAsync()).ShouldHaveSingleItem().LaneAssignment.ShouldBeNull();
+        ShouldHaveLogged(LogLevel.Warning, "could not be read");
     }
 
     [Fact(DisplayName = "A lock that cannot be taken should throw so the job runs again")]
@@ -433,8 +498,12 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
             LegacyJobClientMocks.Accepting(_queued).Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             notifier.Object,
-            new FakeLogger<RegistrationSyncJob>());
+            _logger);
     }
+
+    private void ShouldHaveLogged(LogLevel level, string text)
+        => _logger.Collector.GetSnapshot()
+            .ShouldContain(record => record.Level == level && record.Message.Contains(text, StringComparison.Ordinal));
 
     private async Task RunUpsertAsync()
     {
@@ -525,9 +594,9 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
     private Task InsertLegacyMembershipAsync()
         => ExecuteLegacyAsync($"INSERT INTO BowlerMemberships (Id) VALUES ({LegacyMembershipId})");
 
-    private Task InsertLegacyBowlerAsync()
+    private Task InsertLegacyBowlerAsync(int id = LegacyBowlerId, string firstName = "David", string email = "")
         => ExecuteLegacyAsync(
-            $"INSERT INTO Bowlers (Id, FirstName, LastName, Gender) VALUES ({LegacyBowlerId}, 'David', 'Smith', 0)");
+            $"INSERT INTO Bowlers (Id, FirstName, LastName, Gender, Email) VALUES ({id}, '{firstName}', 'Smith', 0, '{email}')");
 
     private async Task InsertCheckInAsync(
         int id = CheckInId,

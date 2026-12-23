@@ -111,13 +111,16 @@ public sealed class TaxPayEntryCountReaderTests(AppDbContextFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
-        var bowlers = await TaxPaySeed.SeedBowlersAsync(fixture, 3, ct);
+        var bowlers = await TaxPaySeed.SeedBowlersAsync(fixture, 4, ct);
         var tournament = await TaxPaySeed.SeedTournamentAsync(fixture, season, EndDate, ct,
             squads: [[bowlers[0], bowlers[1]]]);
         await using (var db = fixture.CreateDbContext())
         {
             db.Registrations.Add(RegistrationFactory.Create(
                 tournament.Squads.Single().Id, bowlers[2], status: RegistrationStatus.Reserved, legacyId: 100_000));
+            // Paid with no score: the count comes from registrations, not from scores.
+            db.Registrations.Add(RegistrationFactory.Create(
+                tournament.Squads.Single().Id, bowlers[3], legacyId: 100_001));
             await db.SaveChangesAsync(ct);
         }
 
@@ -125,7 +128,7 @@ public sealed class TaxPayEntryCountReaderTests(AppDbContextFixture fixture)
         var facts = await ReadAsync(2026, ct);
 
         // Assert
-        facts.ShouldHaveSingleItem().Entries.ShouldBe(2);
+        facts.ShouldHaveSingleItem().Entries.ShouldBe(3);
     }
 
     [Theory(DisplayName = "ReadAsync should count every paid bowler, never dividing by team size")]

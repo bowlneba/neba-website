@@ -34,8 +34,8 @@ public sealed class RegistrationTests
     }
 
     [Theory(DisplayName = "CreateFromLegacy refuses a legacy ID that is not positive")]
-    [InlineData(0)]
-    [InlineData(-1)]
+    [InlineData(0, TestDisplayName = "Zero")]
+    [InlineData(-1, TestDisplayName = "Negative")]
     public void CreateFromLegacy_ShouldReturnError_WhenLegacyIdIsNotPositive(int legacyId)
     {
         // Arrange

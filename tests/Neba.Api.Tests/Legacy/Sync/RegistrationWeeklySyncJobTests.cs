@@ -3,6 +3,8 @@ using System.Diagnostics.CodeAnalysis;
 using Hangfire.Common;
 
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Database;
@@ -34,6 +36,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
     private readonly List<Job> _queued = [];
     private readonly List<DiscordAlert> _alerts = [];
+    private readonly FakeLogger<RegistrationWeeklySyncJob> _logger = new();
     private readonly Dictionary<int, SquadId> _squads = [];
     private readonly Dictionary<int, BowlerId> _bowlers = [];
 
@@ -99,6 +102,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         Queued().ShouldBe(
             [(nameof(RegistrationSyncJob.UpsertAsync), 1), (nameof(RegistrationSyncJob.UpsertAsync), 4), (nameof(RegistrationSyncJob.DeleteAsync), 3)]);
         _alerts.ShouldBeEmpty();
+        ShouldHaveLogged(LogLevel.Information, "3 check-ins in the Software, 3 on the website; 1 changed, 1 missing, 0 with no squad here, 1 extra");
     }
 
     [Theory(DisplayName = "An extra registration is deleted unless it is unpaid in a completed tournament")]
@@ -165,15 +169,61 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         _alerts.ShouldHaveSingleItem().Metadata!["Count"].ShouldBe("1");
     }
 
+    [Fact(DisplayName = "A registration made on the website should never be deleted")]
+    public async Task SyncAsync_ShouldKeepWebsiteRegistration()
+    {
+        // Arrange
+        await SeedRegistrationAsync(checkInId: 1, bowlerId: 1);
+        await _dbContext.Database.ExecuteSqlRawAsync(
+            "UPDATE app.registrations SET legacy_id = NULL", TestContext.Current.CancellationToken);
+        await InsertCheckInAsync(2, bowlerId: 2);
+
+        // Act
+        await RunAsync();
+
+        // Assert
+        Queued().ShouldBe([(nameof(RegistrationSyncJob.UpsertAsync), 2)]);
+    }
+
+    [Fact(DisplayName = "Exactly the delete limit should be deleted")]
+    public async Task SyncAsync_ShouldDelete_AtTheDeleteLimit()
+    {
+        // Arrange
+        for (var i = 1; i <= RegistrationWeeklySyncJob.MaxDeletesPerRun; i++)
+        {
+            await SeedRegistrationAsync(checkInId: i, bowlerId: i);
+        }
+
+        await InsertCheckInAsync(100, bowlerId: 100);
+
+        // Act
+        await RunAsync();
+
+        // Assert
+        Queued().Count(job => job.Method == nameof(RegistrationSyncJob.DeleteAsync))
+            .ShouldBe(RegistrationWeeklySyncJob.MaxDeletesPerRun);
+        _alerts.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Exactly the missing limit should be queued")]
+    public async Task SyncAsync_ShouldQueue_AtTheMissingLimit()
+    {
+        // Arrange
+        await InsertNumberedCheckInsAsync(RegistrationWeeklySyncJob.MaxMissingPerRun);
+
+        // Act
+        await RunAsync();
+
+        // Assert
+        Queued().Count().ShouldBe(RegistrationWeeklySyncJob.MaxMissingPerRun);
+        _alerts.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "More than the missing limit should alert and queue none of them")]
     public async Task SyncAsync_ShouldAlert_WhenTooManyAreMissing()
     {
         // Arrange
-        await ExecuteLegacyAsync($"""
-            INSERT INTO CheckIns (Id, BowlerId, SquadId, Paid, Audit_UpdatedTimestamp)
-            SELECT TOP ({RegistrationWeeklySyncJob.MaxMissingPerRun + 1}) n, n, 500, 1, '2026-09-01'
-            FROM (SELECT ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n FROM sys.all_objects) numbers
-            """);
+        await InsertNumberedCheckInsAsync(RegistrationWeeklySyncJob.MaxMissingPerRun + 1);
 
         // Act
         await RunAsync();
@@ -181,6 +231,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         // Assert
         Queued().ShouldBeEmpty();
         _alerts.ShouldHaveSingleItem().Metadata!["Count"].ShouldBe("501");
+        ShouldHaveLogged(LogLevel.Error, "registrations alone");
     }
 
     [Fact(DisplayName = "More than the delete limit should alert and delete none of them")]
@@ -200,6 +251,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         // Assert - the missing one is still queued.
         Queued().ShouldBe([(nameof(RegistrationSyncJob.UpsertAsync), 100)]);
         _alerts.ShouldHaveSingleItem().Metadata!["Count"].ShouldBe("11");
+        ShouldHaveLogged(LogLevel.Error, "registrations alone");
     }
 
     [Fact(DisplayName = "An empty Software should alert and queue nothing")]
@@ -214,7 +266,12 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         // Assert
         Queued().ShouldBeEmpty();
         _alerts.ShouldHaveSingleItem();
+        ShouldHaveLogged(LogLevel.Error, "registrations alone");
     }
+
+    private void ShouldHaveLogged(LogLevel level, string text)
+        => _logger.Collector.GetSnapshot()
+            .ShouldContain(record => record.Level == level && record.Message.Contains(text, StringComparison.Ordinal));
 
     private IEnumerable<(string Method, int Id)> Queued()
         => _queued.Select(job => (job.Method.Name, (int)job.Args[0]));
@@ -232,7 +289,7 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
             LegacyConnection,
             LegacyJobClientMocks.Accepting(_queued).Object,
             notifier.Object,
-            new FakeLogger<RegistrationWeeklySyncJob>());
+            _logger);
 
         return job.SyncAsync(Since, TestContext.Current.CancellationToken);
     }
@@ -251,6 +308,13 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
             _squads[squad], websiteBowlerId, status: status, legacyId: checkInId));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
+
+    private Task InsertNumberedCheckInsAsync(int count)
+        => ExecuteLegacyAsync($"""
+            INSERT INTO CheckIns (Id, BowlerId, SquadId, Paid, Audit_UpdatedTimestamp)
+            SELECT TOP ({count}) n, n, 500, 1, '2026-09-01'
+            FROM (SELECT ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n FROM sys.all_objects) numbers
+            """);
 
     private Task InsertCheckInAsync(int id, int bowlerId, int squad = OpenSquad, DateTime? updated = null)
         => ExecuteLegacyAsync($"""
