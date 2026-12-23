@@ -59,11 +59,27 @@ async Task Main()
 	var bowlers = Bowlers.Where(b => b.LegacyId != null).ToDictionary(b => b.LegacyId!.Value, b => b.DomainId);
 	var memberships = BowlerMemberships.Where(m => m.LegacyId != null).ToDictionary(m => m.LegacyId!.Value, m => m.DomainId);
 
-	var existing = Registrations.Select(r => new { r.LegacyId, r.SquadId, r.BowlerId }).ToList();
+	var existing = Registrations.Select(r => new { r.LegacyId, r.SquadId, r.BowlerId, r.Status }).ToList();
 	var loadedIds = existing.Where(r => r.LegacyId != null).Select(r => r.LegacyId!.Value).ToHashSet();
 	var takenPlaces = existing.Select(r => (r.SquadId, r.BowlerId)).ToHashSet();
 
 	var checkIns = await GetCheckInsAsync();
+
+	// Deleted in the Software since an earlier run. This script never deletes; see docs/go-live/v1.6.0.md.
+	// Completing a tournament removes its unpaid check-ins, and the website keeps those, so they are left out.
+	var softwareIds = checkIns.Select(c => c.Id).ToHashSet();
+	var softwareSquads = await GetSoftwareSquadsAsync();
+	var tournamentBySquad = softwareSquads
+		.Where(s => squads.ContainsKey(s.SquadId))
+		.ToDictionary(s => squads[s.SquadId], s => s);
+
+	existing
+		.Where(r => r.LegacyId != null && !softwareIds.Contains(r.LegacyId.Value))
+		.Select(r => new { r.LegacyId, r.Status, Tournament = tournamentBySquad.GetValueOrDefault(r.SquadId) })
+		.Where(r => !(r.Status == 0 && r.Tournament?.Completed == true))
+		.OrderBy(r => r.LegacyId)
+		.Select(r => new { CheckInId = r.LegacyId, Paid = r.Status == 1, r.Tournament?.TournamentName })
+		.Dump("Deleted in the Software: remove these from the website");
 
 	var alreadyLoaded = new List<CheckIn>();
 	var skippedByOwner = new List<CheckIn>();
@@ -179,6 +195,8 @@ record CheckIn(
 	int Id, int BowlerId, string BowlerName, int SquadId, int? TournamentId, string? TournamentName,
 	bool TournamentCompleted, bool Paid, string? Assignment, int? MembershipId);
 
+record SoftwareSquad(int SquadId, string TournamentName, bool Completed);
+
 record Lane(short Number, string Letter);
 
 record Mapped(CheckIn Row, string SquadId, string BowlerId, Lane? Lane, string? MembershipId);
@@ -222,6 +240,24 @@ async Task<List<CheckIn>> GetCheckInsAsync()
 		r.Field<bool>("Paid"),
 		r.Field<string>("Assignment"),
 		r.Field<int?>("MembershipDue_Id")))];
+}
+
+async Task<List<SoftwareSquad>> GetSoftwareSquadsAsync()
+{
+	var table = await QuerySoftwareDatabaseAsync("""
+		select s.Id, t.Name, cast(isnull(t.Completed, 0) as bit) as Completed
+		from (
+			select Id, TournamentId from dbo.Squads_SinglesSquad
+			union all
+			select Id, TournamentId from dbo.Squads_TeamSquad
+		) s
+		join dbo.Tournaments t on t.Id = s.TournamentId
+		""");
+
+	return [.. table.AsEnumerable().Select(r => new SoftwareSquad(
+		r.Field<int>("Id"),
+		r.Field<string>("Name")!,
+		r.Field<bool>("Completed")))];
 }
 
 // You can define other methods, fields, classes and namespaces here

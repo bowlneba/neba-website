@@ -219,6 +219,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] Layout, navigation and access
   - [x] Truncate, cancel and delete
   - [x] Lane pattern
+  - [x] Registrations from the management software
 - [ ] Bowler Management
 - [x] Content Management
 - [ ] Management Portal

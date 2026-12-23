@@ -928,7 +928,7 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 - A bowler has at most one Registration in a Squad
 - Has a [Registration Status](#registration-status) and, usually, a [Lane Assignment](#lane-assignment)
 - May point to the Bowler Membership bought with it. The membership does not point back
-- Today every Registration comes from the management software, one for each check-in. An unpaid one is kept when the tournament completes, although the software removes its own
+- Today every Registration comes from the management software, each made from a check-in there; the website skips a second check-in for the same bowler and squad. An unpaid one is kept when the tournament completes, although the management software removes its own
 
 **In Code**:
 
