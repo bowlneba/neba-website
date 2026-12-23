@@ -67,7 +67,7 @@ test.describe('Oil Patterns list', () => {
   test('shows three sort headers on a phone', async ({ page }) => {
     await signIn(page, VIEW);
     await gotoInteractive(page, LIST);
-    test.skip(!isPhone(page), 'The phone layout only.');
+    test.skip(!isPhone(page), 'The phone layout only.'); // NOSONAR: skips only off a phone
 
     await expect(page.locator('.patterns-table th button:visible')).toHaveText(['Name', 'Distance', 'Volume']);
   });
