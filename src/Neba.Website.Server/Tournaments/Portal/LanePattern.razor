@@ -21,7 +21,6 @@
 @inject IClientTimeZoneService ClientTimeZoneService
 @inject ToastService ToastService
 @inject ILogger<LanePattern> Logger
-@inject AuthenticationStateProvider Authentication
 @inject IAuthorizationService Authorization
 
 <PageTitle>Lane Pattern - BowlNEBA</PageTitle>
@@ -110,6 +109,9 @@ else
     [Parameter]
     public string Id { get; set; } = string.Empty;
 
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
     private TournamentDetailResponse? _tournament;
     private IReadOnlyCollection<OilPatternSummaryResponse> _patterns = [];
     private string? _selectedId;
@@ -144,9 +146,10 @@ else
         }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The cascading authentication state is the Blazor way to read the user.")]
     protected override async Task OnInitializedAsync()
     {
-        var user = (await Authentication.GetAuthenticationStateAsync()).User;
+        var user = (await AuthenticationState).User;
         _canAddPattern = (await Authorization.AuthorizeAsync(user, Permissions.CreateOilPatterns.PolicyName)).Succeeded;
 
         // Neither call needs the other, so both run at once.

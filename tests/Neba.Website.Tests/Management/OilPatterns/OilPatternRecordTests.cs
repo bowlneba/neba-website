@@ -86,10 +86,6 @@ public sealed class OilPatternRecordTests : IDisposable
         }
     }
 
-    private void SetupUpdate()
-        => _api.Setup(x => x.UpdateOilPatternAsync(Id, It.IsAny<UpdateOilPatternRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_responses.Ok(UpdatedOilPatternResponseFactory.Create()));
-
     private async Task SetupStaleUpdateAsync()
     {
         var response = await _responses.ProblemAsync<UpdatedOilPatternResponse>(HttpStatusCode.Conflict, StaleReason);

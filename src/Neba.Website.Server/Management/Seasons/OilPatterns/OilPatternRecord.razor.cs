@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Humanizer;
@@ -21,6 +23,8 @@ namespace Neba.Website.Server.Management.Seasons.OilPatterns;
 public sealed partial class OilPatternRecord : ComponentBase, IDisposable
 {
     private enum RecordStatus { Loading, Loaded, NotFound, Failed }
+
+    private const string ApiName = "OilPatterns";
 
     private CancellationTokenSource? _loadWork;
     private string? _loadedId;
@@ -46,8 +50,10 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private ToastService Toasts { get; set; } = default!;
     [Inject] private OilPatternWarningHandoff Handoff { get; set; } = default!;
-    [Inject] private AuthenticationStateProvider Authentication { get; set; } = default!;
     [Inject] private IAuthorizationService Authorization { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     /// <summary>The pattern to show.</summary>
     [Parameter]
@@ -65,25 +71,26 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
     }
 
     /// <inheritdoc />
+    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The cascading authentication state is the Blazor way to read the user.")]
     protected override async Task OnInitializedAsync()
     {
-        var user = (await Authentication.GetAuthenticationStateAsync()).User;
+        var user = (await AuthenticationState).User;
         _canEdit = (await Authorization.AuthorizeAsync(user, Permissions.EditOilPatterns.PolicyName)).Succeeded;
         _canDelete = (await Authorization.AuthorizeAsync(user, Permissions.DeleteOilPatterns.PolicyName)).Succeeded;
     }
 
     /// <inheritdoc />
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync()
     {
         // The next page's address reaches this one with no ID.
         if (OilPatternId.Length == 0 || _loadedId == OilPatternId)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         _warnings = Handoff.Take(OilPatternId);
         _isConfirmingDelete = false;
-        await LoadAsync();
+        return LoadAsync();
     }
 
     private Task LoadAsync() => ReadAsync(keepPage: false);
@@ -114,7 +121,7 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
         _saveError = _deleteError = null;
 
         var result = await Executor.ExecuteAsync(
-            "OilPatterns", "GetOilPatternRecord", ct => PatternsApi.GetOilPatternRecordAsync(id, ct), token);
+            ApiName, "GetOilPatternRecord", ct => PatternsApi.GetOilPatternRecordAsync(id, ct), token);
 
         if (token.IsCancellationRequested)
         {
@@ -159,10 +166,7 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
 
     private void Unsubscribe()
     {
-        if (_editContext is not null)
-        {
-            _editContext.OnFieldChanged -= MarkDirty;
-        }
+        _editContext?.OnFieldChanged -= MarkDirty;
     }
 
     private async Task SaveAsync()
@@ -186,7 +190,7 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
 
         // A save is not cancelled: leaving the page must not leave its outcome unknown.
         var result = await Executor.ExecuteAsync(
-            "OilPatterns", "UpdateOilPattern",
+            ApiName, "UpdateOilPattern",
             ct => PatternsApi.UpdateOilPatternAsync(record.OilPatternId, request, ct), CancellationToken.None);
 
         // Said even to someone who has left the page: the save carried on without them.
@@ -248,7 +252,7 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
     private async Task ShowConflictAsync(OilPatternRecordResponse record, string description)
     {
         var fresh = await Executor.ExecuteAsync(
-            "OilPatterns", "GetOilPatternRecord",
+            ApiName, "GetOilPatternRecord",
             ct => PatternsApi.GetOilPatternRecordAsync(record.OilPatternId, ct), CancellationToken.None);
 
         if (_isDisposed)
@@ -264,14 +268,12 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
 
     // Null when the answer does not say whether the change happened.
     private static string? RefusalMessage(Error error)
-    {
-        if (error.IsPermissionRefusal)
+        => error switch
         {
-            return "You do not have permission to do this.";
-        }
-
-        return error.IsTooManyRequests ? error.Description : null;
-    }
+            _ when error.IsPermissionRefusal => "You do not have permission to do this.",
+            _ when error.IsTooManyRequests => error.Description,
+            _ => null
+        };
 
     private async Task DeleteAsync()
     {
@@ -285,7 +287,7 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
         _isDeleteUnsure = false;
 
         var result = await Executor.ExecuteAsync(
-            "OilPatterns", "DeleteOilPattern",
+            ApiName, "DeleteOilPattern",
             ct => PatternsApi.DeleteOilPatternAsync(record.OilPatternId, ct), CancellationToken.None);
 
         if (!result.IsError)
@@ -320,7 +322,7 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
         _deleteError = result.FirstError.Description;
 
         var fresh = await Executor.ExecuteAsync(
-            "OilPatterns", "GetOilPatternRecord",
+            ApiName, "GetOilPatternRecord",
             ct => PatternsApi.GetOilPatternRecordAsync(record.OilPatternId, ct), CancellationToken.None);
 
         // Only the uses: taking the new version would let the typed input overwrite someone's change.
