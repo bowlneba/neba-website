@@ -53,8 +53,7 @@ internal static class TaxPaySeed
         int games = 1,
         bool resultsRecorded = true,
         DateOnly? startDate = null,
-        string? name = null,
-        RegistrationStatus? registrationStatus = null)
+        string? name = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         ArgumentNullException.ThrowIfNull(season);
@@ -95,7 +94,7 @@ internal static class TaxPaySeed
             foreach (var bowlerId in squadList[i])
             {
                 db.Registrations.Add(RegistrationFactory.Create(
-                    created[i].Id, bowlerId, status: registrationStatus, legacyId: Interlocked.Increment(ref _legacyCheckInId)));
+                    created[i].Id, bowlerId, legacyId: Interlocked.Increment(ref _legacyCheckInId)));
             }
         }
 

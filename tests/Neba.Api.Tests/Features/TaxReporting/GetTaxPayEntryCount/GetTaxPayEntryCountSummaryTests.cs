@@ -24,4 +24,17 @@ public sealed class GetTaxPayEntryCountSummaryTests
         summary.Description.ShouldNotBeNullOrWhiteSpace();
         summary.Responses.ShouldContainKey(statusCode);
     }
+
+    [Fact(DisplayName = "The description should say what counts as an entry")]
+    public void Constructor_ShouldDescribeAnEntryAsAPaidBowler()
+    {
+        // Arrange
+
+        // Act
+        var summary = new GetTaxPayEntryCountSummary();
+
+        // Assert
+        summary.Description.ShouldContain("An entry is one paid bowler in one squad.");
+        summary.Description.ShouldContain("no paid registrations");
+    }
 }

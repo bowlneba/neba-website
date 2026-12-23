@@ -43,6 +43,21 @@ public sealed class TaxPayDisplayTests
         label.ShouldBe(expected);
     }
 
+    [Theory(DisplayName = "A count gap should read in the middle of a sentence, and an unknown one as itself")]
+    [InlineData(TaxPayCountGapValues.Unfinished, "not finished yet", TestDisplayName = "Unfinished")]
+    [InlineData(TaxPayCountGapValues.NoResults, "no results yet", TestDisplayName = "No results")]
+    [InlineData(TaxPayCountGapValues.NoRegistrations, "no paid registrations", TestDisplayName = "No registrations")]
+    [InlineData("somethingNew", "somethingNew", TestDisplayName = "Unknown")]
+    public void GapNotice_ShouldDescribeGap(string gap, string expected)
+    {
+        // Arrange
+        // Act
+        var notice = TaxPayDisplay.GapNotice(gap);
+
+        // Assert
+        notice.ShouldBe(expected);
+    }
+
     [Theory(DisplayName = "Entries should show a grouped number")]
     [InlineData(0, "0", TestDisplayName = "Zero")]
     [InlineData(48, "48", TestDisplayName = "Small")]
