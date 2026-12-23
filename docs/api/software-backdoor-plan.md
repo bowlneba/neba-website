@@ -225,6 +225,7 @@ This is the full list of what goes with it. When a feature adds something that o
 The website relies on these today, so build its own version before deleting.
 
 - **Creating and editing** bowlers, memberships, tournaments, squad scores and results, which arrive through `/legacy` and the weekly sync.
+- **Registrations** arrive only through `/legacy` and the weekly sync.
 - **Season completion:** season stats and the season awards run from jobs in `Legacy/`.
 - **Placement play source:** `LegacyPlacementPlaySource` implements `IPlacementPlaySource`; read the website's own tables instead.
 - **SSN entry:** SSNs reach the website only from the Software. TIN matching (#298) cannot take a new bowler's SSN, and its "No SSN" state tells staff to add it in the Software.
@@ -235,7 +236,7 @@ The website relies on these today, so build its own version before deleting.
 - `src/Neba.Api/Legacy/`, its two calls in `Program.cs` (`AddLegacy`, `MapLegacyGroup`, `MapLegacyHealth`) and two in `InfrastructureConfiguration.cs` (`UseLegacyWeeklySync`, `UseLegacySsnBackfillJobs`).
 - **Recurring jobs:** call `RemoveRecurring` for `legacy-weekly-sync`, `legacy-ssn-backfill-dry-run` and `legacy-ssn-backfill`, and delete those calls once every environment has deployed them (CLAUDE.md, Hangfire PostgreSql).
 - **Address write-back:** `ISoftwareAddressWriteBack`, `SoftwareAddressStatus`, the "send again" endpoint and the "Not sent to the management software" filter, counts and marks.
-- **Legacy factories and ids:** `BowlerMembership.CreateFromLegacy`, `Bowler.AddLegacyMembership`, `MembershipType.FromLegacyId`, the `LegacyId` errors, `BowlerSsnStore.FindLegacyIdsWithoutSsnAsync`, and `legacyId` parameters on `Tournament` and `Squad`.
+- **Legacy factories and ids:** `BowlerMembership.CreateFromLegacy`, `Bowler.AddLegacyMembership`, `MembershipType.FromLegacyId`, `Registration.CreateFromLegacy`, `Registration.UpdateFromLegacy`, the `LegacyId` errors, `BowlerSsnStore.FindLegacyIdsWithoutSsnAsync`, and `legacyId` parameters on `Tournament` and `Squad`.
 - **Skipped results:** `SkippedTournamentResult` and its readiness checks, contracts and Earnings page text.
 - **Kept scholarship marks:** only a sync removes and re-adds a result, so once the website is the source of truth nothing needs to keep the mark. Delete `RemovedScholarship`, `KeepScholarship`, `TournamentResult.RestoreScholarship` and the `legacyBowlerId` parameter on `UpsertResult` and `AddResult`.
 - **Tests:** `tests/Neba.Api.Tests/Legacy/`, `tests/Neba.TestFactory/Legacy/`, and the e2e mock data for anything above.
@@ -254,7 +255,7 @@ Open question for that time: the bowler tax record shows "Name comes from". With
 
 ### Database (one migration, after the code stops reading them)
 
-- `legacy_id` on bowlers, bowler memberships, bowling centers, tournaments and squads.
+- `legacy_id` on bowlers, bowler memberships, bowling centers, tournaments, squads and registrations.
 - `bowlers.legacy_address_text`, `software_address_status`, `software_address_status_at_utc`, `software_previous_address_text`.
 - `app.skipped_tournament_results` (holds `legacy_bowler_id` and `software_prize_money`).
 - `app.bowler_tax_differences` and `bowler_tax_profiles.owner`.

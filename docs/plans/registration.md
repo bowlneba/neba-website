@@ -6,6 +6,15 @@ assignment, entry-fee payment, and withdrawal/DNF for that (Squad, Bowler) pair.
 related concept identified during this discussion but deliberately **not** modeled yet, so
 `Registration` isn't reshaped when it's built.
 
+## Superseded in part (#309, 2026-12-23)
+
+[registrations-from-software.md](registrations-from-software.md) built the first `Registration`. Where the two disagree, it wins:
+
+- A `RegistrationStatus` of Reserved or Paid replaces the `EntryFeePaid` flag.
+- The lane is one value, a lane number and a spot letter of one or two capitals (Baker spots are A to E and AA to EE).
+- The membership is linked by `BowlerMembershipId`, the website's own ID, whether the Software bought it at check-in or not.
+- Did Not Finish, payment of an entry and linking a membership from the website are not built.
+
 ## Status
 
 **Design only.** Nothing in this plan has been implemented. Some pieces here are pressure-tested

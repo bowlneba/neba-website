@@ -91,7 +91,7 @@ Run the full suite once, after commit 13. Run `npm run test:e2e` once too, becau
 - [x] 9. Count 1099 pay entries from paid registrations
 - [x] 10. Remove the Baker entry count copied from the Software
 - [x] 11. Add the registration port script
-- [ ] 12. Document registrations and the new entry count
+- [x] 12. Document registrations and the new entry count
 - [ ] 13. Run dotnet format
 
 ## Decisions locked in during scoping
@@ -1923,7 +1923,7 @@ Do these in order. Each builds and passes its own tests. Stage files by name, ne
   - `data-migration/v1.6.0- Registration Port.linq`
 
 - **12. Document registrations and the new entry count** (Docs)
-  - `docs/ubiquitous-language.md`, `docs/help/1099-pay.md` (and `docs/help/images/1099-pay/pay.png` if the count list shows), `docs/plans/registration.md`, `docs/design/tournament-portal/README.md`, `docs/api/software-backdoor-plan.md`, `docs/learnings/backend.md`, `docs/go-live/v1.6.0.md`, `CLAUDE.md`
+  - `docs/ubiquitous-language.md`, `docs/help/1099-pay.md` (and every picture in `docs/help/images/1099-pay/`, since each shows the count list), `docs/plans/registration.md`, `docs/design/tournament-portal/README.md`, `docs/api/software-backdoor-plan.md`, `docs/learnings/backend.md`, `docs/go-live/v1.6.0.md`, `CLAUDE.md`
 
 - **13. Run dotnet format**
   Run `dotnet format` at the repo root and commit the files it changed, by name. If it changed nothing, commit only this plan with the box ticked.
