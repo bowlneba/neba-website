@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.OilPatterns.CreateOilPattern;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments.CreateOilPattern;
@@ -187,6 +188,13 @@ public sealed class CreateOilPatternEndpointAuthorizationTests(SecurityDbContext
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         response.Headers.Location!.ToString().ShouldBe($"/oil-patterns/{CreatedId.Value}");
         var body = await response.Content.ReadFromJsonAsync<CreatedOilPatternResponse>(ct);
-        body!.Warnings.ShouldHaveSingleItem().KegelName.ShouldBe(KegelWarningFactory.ValidKegelName);
+        body!.OilPatternId.ShouldBe(CreatedId.Value.ToString());
+        body.Name.ShouldBe(CreatedOilPatternFactory.ValidName);
+        body.Length.ShouldBe(CreatedOilPatternFactory.ValidLength);
+        body.LengthCategory.ShouldBe("Medium");
+        body.RatioCategory.ShouldBe(CreatedOilPatternFactory.ValidRatioCategory.Name);
+        var warning = body.Warnings.ShouldHaveSingleItem();
+        warning.Code.ShouldBe(OilPatternKegelWarningCodes.NameMismatch);
+        warning.KegelName.ShouldBe(KegelWarningFactory.ValidKegelName);
     }
 }

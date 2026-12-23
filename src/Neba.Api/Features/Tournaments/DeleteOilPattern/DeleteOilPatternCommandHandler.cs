@@ -25,6 +25,8 @@ internal sealed class DeleteOilPatternCommandHandler(
 
         if (oilPattern is null)
         {
+            // A retry after a delete that saved but did not clear the cache.
+            await cache.RemoveByTagAsync("neba:oil-patterns", token: CancellationToken.None);
             return Result.Deleted;
         }
 

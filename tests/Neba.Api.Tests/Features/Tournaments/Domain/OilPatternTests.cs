@@ -19,6 +19,8 @@ public sealed class OilPatternTests
     [InlineData("   ", TestDisplayName = "name is whitespace")]
     public void Create_ShouldReturnError_WhenNameIsNullOrWhiteSpace(string name)
     {
+        // Arrange
+
         // Act
         var result = OilPattern.Create(
             name,
@@ -38,6 +40,8 @@ public sealed class OilPatternTests
     [InlineData(-1, TestDisplayName = "length is negative")]
     public void Create_ShouldReturnError_WhenLengthIsNotPositive(int length)
     {
+        // Arrange
+
         // Act
         var result = OilPattern.Create(
             OilPatternFactory.ValidName,
@@ -56,6 +60,8 @@ public sealed class OilPatternTests
     [InlineData(-1, TestDisplayName = "volume is negative")]
     public void Create_ShouldReturnError_WhenVolumeIsNotPositive(decimal volume)
     {
+        // Arrange
+
         // Act
         var result = OilPattern.Create(
             OilPatternFactory.ValidName,
@@ -72,6 +78,8 @@ public sealed class OilPatternTests
     [Fact(DisplayName = "Create returns OilPattern with the specified properties when inputs are valid")]
     public void Create_ShouldReturnOilPattern_WhenInputsAreValid()
     {
+        // Arrange
+
         // Act
         var result = OilPattern.Create(
             OilPatternFactory.ValidName,
@@ -92,6 +100,8 @@ public sealed class OilPatternTests
     [Fact(DisplayName = "Create assigns a new non-empty OilPatternId when inputs are valid")]
     public void Create_ShouldAssignNewId_WhenInputsAreValid()
     {
+        // Arrange
+
         // Act
         var result = OilPattern.Create(
             OilPatternFactory.ValidName,
@@ -108,6 +118,8 @@ public sealed class OilPatternTests
     [Fact(DisplayName = "Create leaves KegelId null when not provided")]
     public void Create_ShouldLeaveKegelIdNull_WhenNotProvided()
     {
+        // Arrange
+
         // Act
         var result = OilPattern.Create(
             OilPatternFactory.ValidName,

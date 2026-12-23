@@ -2,7 +2,8 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -29,6 +30,13 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
 {
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
     private ServiceProvider _serviceProvider = null!;
+    private readonly FakeLogger<SetTournamentOilPatternCommandHandler> _logger = new();
+
+    private void ShouldHaveLogged(string message)
+    {
+        var record = _logger.Collector.GetSnapshot().Where(r => r.Message.Contains(message, StringComparison.Ordinal)).ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+    }
 
     public async ValueTask InitializeAsync()
     {
@@ -57,7 +65,7 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
             scheduler ?? new Mock<IBackgroundJobScheduler>(MockBehavior.Strict).Object,
             new FakeTimeProvider(Now),
             Options.Create(new OilPatternAnnouncementSettings()),
-            NullLogger<SetTournamentOilPatternCommandHandler>.Instance);
+            _logger);
 
     private static SetTournamentOilPatternCommand Command(
         TournamentId tournamentId, OilPatternId oilPatternId, DateTimeOffset? revealAt = null)
@@ -177,6 +185,7 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
         // Assert
         result.FirstError.Code.ShouldBe("Tournament.OilPatternNotFound");
         result.FirstError.Type.ShouldBe(ErrorType.Conflict);
+        ShouldHaveLogged("was deleted while being set");
     }
 
     [Fact(DisplayName = "HandleAsync returns a conflict and keeps the old pattern when the new one is not in the library")]

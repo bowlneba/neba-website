@@ -5,6 +5,7 @@
   Volume: 18.560029139537377873558909868,
   LeftRatio: 3.1754356227700763493082547485,
   RightRatio: 3.2800985990465147401629053545,
+  KegelId: Guid_1,
   LengthCategory: Short,
   RatioCategory: Sport,
   Version: 939,

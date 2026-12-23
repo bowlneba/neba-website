@@ -85,7 +85,13 @@ public sealed class GetOilPatternRecordQueryHandlerTests(AppDbContextFixture fix
         result.Value.Version.ShouldBeGreaterThan(0u);
         result.Value.LengthCategory.ShouldBe("Medium");
         result.Value.RatioCategory.ShouldBe("Sport");
+        result.Value.Id.ShouldBe(id);
+        result.Value.Name.ShouldBe(OilPatternFactory.ValidName);
+        result.Value.Length.ShouldBe(40);
+        result.Value.Volume.ShouldBe(OilPatternFactory.ValidVolume);
+        result.Value.LeftRatio.ShouldBe(2m);
         result.Value.RightRatio.ShouldBe(3m);
+        result.Value.KegelId.ShouldNotBeNull();
     }
 
     [Fact(DisplayName = "A missing pattern should return not found")]

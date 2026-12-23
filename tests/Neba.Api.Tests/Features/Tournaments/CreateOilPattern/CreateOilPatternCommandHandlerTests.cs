@@ -304,4 +304,20 @@ public sealed class CreateOilPatternCommandHandlerTests(AppDbContextFixture fixt
         result.FirstError.Code.ShouldBe(errorCode);
         (await _dbContext.OilPatterns.CountAsync(ct)).ShouldBe(0);
     }
+
+    [Fact(DisplayName = "HandleAsync saves with no warning when Kegel matches the pattern")]
+    public async Task HandleAsync_ShouldSaveWithoutWarnings_WhenKegelMatches()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var kegelId = Guid.NewGuid();
+        var handler = CreateHandler(KegelAnswering(KegelCheckResultFactory.Create(KegelCheckOutcome.Matched)));
+
+        // Act
+        var result = await handler.HandleAsync(ValidCommand(kegelId: kegelId), ct);
+
+        // Assert
+        result.Value.Warnings.ShouldBeEmpty();
+        (await _dbContext.OilPatterns.CountAsync(ct)).ShouldBe(1);
+    }
 }

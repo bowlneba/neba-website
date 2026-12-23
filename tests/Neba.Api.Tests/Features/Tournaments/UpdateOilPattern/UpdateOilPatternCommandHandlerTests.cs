@@ -2,7 +2,8 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Database;
@@ -26,6 +27,13 @@ public sealed class UpdateOilPatternCommandHandlerTests(AppDbContextFixture fixt
 {
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
     private ServiceProvider _serviceProvider = null!;
+    private readonly FakeLogger<UpdateOilPatternCommandHandler> _logger = new();
+
+    private void ShouldHaveLogged(string message)
+    {
+        var record = _logger.Collector.GetSnapshot().Where(r => r.Message.Contains(message, StringComparison.Ordinal)).ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+    }
 
     public async ValueTask InitializeAsync()
     {
@@ -51,7 +59,7 @@ public sealed class UpdateOilPatternCommandHandlerTests(AppDbContextFixture fixt
             _dbContext,
             kegel ?? new Mock<IKegelPatternLibrary>(MockBehavior.Strict).Object,
             Cache,
-            NullLogger<UpdateOilPatternCommandHandler>.Instance);
+            _logger);
 
     private static IKegelPatternLibrary KegelAnswering(Guid kegelId, string name, KegelCheckResult result)
     {
@@ -181,6 +189,7 @@ public sealed class UpdateOilPatternCommandHandlerTests(AppDbContextFixture fixt
         // Assert
         result.FirstError.Code.ShouldBe("OilPattern.ConcurrentChange");
         (await ReadAsync(pattern.Id)).Length.ShouldBe(45);
+        ShouldHaveLogged("changed while it was being saved");
     }
 
     [Fact(DisplayName = "HandleAsync refuses another pattern's Kegel ID")]
@@ -198,6 +207,7 @@ public sealed class UpdateOilPatternCommandHandlerTests(AppDbContextFixture fixt
 
         // Assert
         result.FirstError.Code.ShouldBe("OilPattern.KegelId.AlreadyExists");
+        ShouldHaveLogged("already exists");
     }
 
     [Fact(DisplayName = "HandleAsync returns not found for a missing pattern")]
@@ -245,5 +255,53 @@ public sealed class UpdateOilPatternCommandHandlerTests(AppDbContextFixture fixt
         {
             (await Cache.GetOrSetAsync(tag + ":key", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh", tag);
         }
+    }
+
+    [Fact(DisplayName = "HandleAsync saves with no warning when Kegel matches the pattern")]
+    public async Task HandleAsync_ShouldSaveWithoutWarnings_WhenKegelMatches()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var pattern = await SeedAsync();
+        var kegelId = Guid.NewGuid();
+        var kegel = KegelAnswering(kegelId, pattern.Name, KegelCheckResultFactory.Create(KegelCheckOutcome.Matched));
+
+        // Act
+        var result = await CreateHandler(kegel).HandleAsync(Command(pattern, kegelId: kegelId), ct);
+
+        // Assert
+        result.Value.Warnings.ShouldBeEmpty();
+        (await ReadAsync(pattern.Id)).KegelId.ShouldBe(kegelId);
+    }
+
+    [Fact(DisplayName = "HandleAsync saves nothing when a value breaks a domain rule")]
+    public async Task HandleAsync_ShouldSaveNothing_WhenADomainRuleIsBroken()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var pattern = await SeedAsync();
+
+        // Act
+        var result = await CreateHandler().HandleAsync(Command(pattern, length: 61), ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("OilPattern.Length.TooLong");
+        (await ReadAsync(pattern.Id)).Length.ShouldBe(pattern.Length);
+    }
+
+    [Fact(DisplayName = "HandleAsync clears the Kegel ID without asking Kegel")]
+    public async Task HandleAsync_ShouldClearKegelId_WithoutKegelCheck()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var pattern = await SeedAsync(Guid.NewGuid());
+        var command = Command(pattern) with { KegelId = null };
+
+        // Act
+        var result = await CreateHandler().HandleAsync(command, ct);
+
+        // Assert
+        result.Value.Warnings.ShouldBeEmpty();
+        (await ReadAsync(pattern.Id)).KegelId.ShouldBeNull();
     }
 }

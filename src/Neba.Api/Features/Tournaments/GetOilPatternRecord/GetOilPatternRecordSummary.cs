@@ -15,7 +15,7 @@ internal sealed class GetOilPatternRecordSummary : Summary<GetOilPatternRecordEn
 
         ExampleRequest = new GetOilPatternRecordRequest { OilPatternId = "01J7ZK8X6ZQJ8V3F8N9T9C9R2E" };
 
-        Response(200, "The pattern.", contentType: MediaTypeNames.Application.Json,
+        Response<OilPatternRecordResponse>(200, "The pattern.", contentType: MediaTypeNames.Application.Json,
             example: new OilPatternRecordResponse
             {
                 OilPatternId = "01J7ZK8X6ZQJ8V3F8N9T9C9R2E",
@@ -29,9 +29,9 @@ internal sealed class GetOilPatternRecordSummary : Summary<GetOilPatternRecordEn
                 Version = 731,
                 Tournaments = []
             });
-        Response(400, "The ID is not well formed.");
-        Response(401, "No valid bearer token provided.");
-        Response(403, "Authenticated user does not have the OilPatterns.View permission.");
-        Response(404, "No such pattern.");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(400, "The ID is not well formed.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(401, "No valid bearer token provided.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(403, "Authenticated user does not have the OilPatterns.View permission.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "No such pattern.", "application/problem+json");
     }
 }

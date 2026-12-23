@@ -2,7 +2,8 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Tournaments.DeleteOilPattern;
@@ -23,6 +24,13 @@ public sealed class DeleteOilPatternCommandHandlerTests(AppDbContextFixture fixt
 {
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
     private ServiceProvider _serviceProvider = null!;
+    private readonly FakeLogger<DeleteOilPatternCommandHandler> _logger = new();
+
+    private void ShouldHaveLogged(string message)
+    {
+        var record = _logger.Collector.GetSnapshot().Where(r => r.Message.Contains(message, StringComparison.Ordinal)).ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+    }
 
     public async ValueTask InitializeAsync()
     {
@@ -43,7 +51,7 @@ public sealed class DeleteOilPatternCommandHandlerTests(AppDbContextFixture fixt
     private IFusionCache Cache => _serviceProvider.GetRequiredService<IFusionCache>();
 
     private Task<ErrorOr<Deleted>> HandleAsync(OilPatternId id)
-        => new DeleteOilPatternCommandHandler(_dbContext, Cache, NullLogger<DeleteOilPatternCommandHandler>.Instance)
+        => new DeleteOilPatternCommandHandler(_dbContext, Cache, _logger)
             .HandleAsync(new DeleteOilPatternCommand { OilPatternId = id }, TestContext.Current.CancellationToken);
 
     private async Task<OilPatternId> SeedPatternAsync()
@@ -133,6 +141,7 @@ public sealed class DeleteOilPatternCommandHandlerTests(AppDbContextFixture fixt
         result.FirstError.Code.ShouldBe("OilPattern.InUse");
         result.FirstError.Description.ShouldContain("Fall Open");
         (await ExistsAsync(id)).ShouldBeTrue();
+        ShouldHaveLogged("taken by a tournament");
     }
 
     [Fact(DisplayName = "HandleAsync refuses when the pattern changes during the delete")]
@@ -153,6 +162,7 @@ public sealed class DeleteOilPatternCommandHandlerTests(AppDbContextFixture fixt
         // Assert
         result.FirstError.Code.ShouldBe("OilPattern.ConcurrentChange");
         (await ExistsAsync(id)).ShouldBeTrue();
+        ShouldHaveLogged("changed while being deleted");
     }
 
     [Fact(DisplayName = "HandleAsync reports deleted when someone else deletes the pattern first")]
@@ -171,5 +181,19 @@ public sealed class DeleteOilPatternCommandHandlerTests(AppDbContextFixture fixt
 
         // Assert
         result.IsError.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "HandleAsync evicts the pattern list when the pattern is already gone")]
+    public async Task HandleAsync_ShouldEvict_WhenPatternIsMissing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await Cache.GetOrSetAsync("list", _ => Task.FromResult("stale"), tags: ["neba:oil-patterns"], token: ct);
+
+        // Act
+        await HandleAsync(OilPatternId.New());
+
+        // Assert
+        (await Cache.GetOrSetAsync("list", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
     }
 }

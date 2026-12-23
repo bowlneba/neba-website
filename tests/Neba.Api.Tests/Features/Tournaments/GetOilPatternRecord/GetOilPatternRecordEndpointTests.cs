@@ -22,7 +22,7 @@ public sealed class GetOilPatternRecordEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var dto = OilPatternRecordDtoFactory.Bogus(1, 325).Single();
+        var dto = OilPatternRecordDtoFactory.Bogus(1, 325).Single() with { KegelId = new Guid("fec2cae3-d052-ec11-8c62-000d3a5afd36") };
         _handler
             .Setup(h => h.HandleAsync(new GetOilPatternRecordQuery { OilPatternId = dto.Id }, ct))
             .ReturnsAsync(dto);

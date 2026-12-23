@@ -14,7 +14,7 @@ internal sealed class CreateOilPatternSummary : Summary<CreateOilPatternEndpoint
         Description = "Creates a reusable oil pattern catalog entry with its length, volume, and left/right ratios. Length and ratio categories are derived automatically. Requires the OilPatterns.Create permission.";
 
 #pragma warning disable S1075 // URIs should not be hardcoded
-        Response(201, "Oil pattern created.",
+        Response<CreatedOilPatternResponse>(201, "Oil pattern created.",
             contentType: MediaTypeNames.Application.Json,
             example: new CreatedOilPatternResponse
             {
@@ -27,10 +27,10 @@ internal sealed class CreateOilPatternSummary : Summary<CreateOilPatternEndpoint
             });
 #pragma warning restore S1075 // URIs should not be hardcoded
 
-        Response(400, "Name, length, volume, or a ratio field failed structural validation (e.g. missing, too long, too large, or negative).");
-        Response(401, "No valid bearer token provided.");
-        Response(403, "Authenticated user does not have the OilPatterns.Create permission.");
-        Response(409, "A pattern with the given Kegel ID already exists.");
-        Response(422, "A value breaks a domain rule, or the Kegel ID does not open a pattern.");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(400, "Name, length, volume, or a ratio field failed structural validation (e.g. missing, too long, too large, or negative).", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(401, "No valid bearer token provided.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(403, "Authenticated user does not have the OilPatterns.Create permission.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "A pattern with the given Kegel ID already exists.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(422, "A value breaks a domain rule, or the Kegel ID does not open a pattern.", "application/problem+json");
     }
 }
