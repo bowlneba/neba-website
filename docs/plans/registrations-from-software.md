@@ -82,7 +82,7 @@ Run the full suite once, after commit 13. Run `npm run test:e2e` once too, becau
 
 - [x] 1. Plan registrations from the management software
 - [x] 2. Make feature plans review the Software when it is involved
-- [ ] 3. Add the Registration domain model
+- [x] 3. Add the Registration domain model
 - [ ] 4. Store registrations
 - [ ] 5. Sync a check-in from the Software to a registration
 - [ ] 6. Link registrations to memberships as either one arrives or goes
