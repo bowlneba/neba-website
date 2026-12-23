@@ -14,7 +14,7 @@ internal static class TaxPayCountRules
             _ when facts.Status == TournamentStatus.Cancelled => null,
             _ when facts.Status == TournamentStatus.Scheduled => TaxPayCountGap.Unfinished,
             { ResultsRecorded: false } => TaxPayCountGap.NoResults,
-            // People bowled, so none paid means the registrations did not reach the website.
+            // People bowled, so no paid registration means they were not sent or not marked paid.
             { Entries: 0 } => TaxPayCountGap.NoRegistrations,
             _ => null,
         };
