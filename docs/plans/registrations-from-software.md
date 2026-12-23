@@ -86,7 +86,7 @@ Run the full suite once, after commit 13. Run `npm run test:e2e` once too, becau
 - [x] 4. Store registrations
 - [x] 5. Sync a check-in from the Software to a registration
 - [x] 6. Link registrations to memberships as either one arrives or goes
-- [ ] 7. Accept registration calls from the Software
+- [x] 7. Accept registration calls from the Software
 - [ ] 8. Catch missed registration calls in the weekly sync
 - [ ] 9. Count 1099 pay entries from paid registrations
 - [ ] 10. Remove the Baker entry count copied from the Software
@@ -1892,7 +1892,7 @@ Do these in order. Each builds and passes its own tests. Stage files by name, ne
   - `src/Neba.Api/Legacy/Registrations/`: `NewRegistration.cs`, `UpdateRegistration.cs`, `DeleteRegistration.cs`
   - `src/Neba.Api/Legacy/LegacyEndpoints.cs`, `src/Neba.Api/Legacy/LegacyConfiguration.cs`
   - `tests/Neba.Api.Tests/Legacy/Registrations/RegistrationEndpointTests.cs`
-  - Every test file that calls `MapLegacyGroup()`: they must register the new validators in this commit, or they all fail. There were 13 on 2026-12-23.
+  - Every test file that calls `MapLegacyGroup()`: they must register the new validators in this commit, or they all fail. There are 12 (`HealthTests.cs` only names it in a comment).
 
 - **8. Catch missed registration calls in the weekly sync** (Legacy sync)
   A call that never arrives would otherwise stay missing.
