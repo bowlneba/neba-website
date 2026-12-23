@@ -30,7 +30,6 @@ internal static class LegacyEndpoints
             app.MapSyncSquadScores();
             app.MapCompleteTournament();
             app.MapSyncTournamentResults();
-            app.MapSyncPaidEntryCount(); // TEMPORARY: remove when registrations move to the website
             app.MapUpdateTournamentStats();
 
             app.MapCompleteSeason();

@@ -89,7 +89,7 @@ Run the full suite once, after commit 13. Run `npm run test:e2e` once too, becau
 - [x] 7. Accept registration calls from the Software
 - [x] 8. Catch missed registration calls in the weekly sync
 - [x] 9. Count 1099 pay entries from paid registrations
-- [ ] 10. Remove the Baker entry count copied from the Software
+- [x] 10. Remove the Baker entry count copied from the Software
 - [ ] 11. Add the registration port script
 - [ ] 12. Document registrations and the new entry count
 - [ ] 13. Run dotnet format
@@ -1915,7 +1915,7 @@ Do these in order. Each builds and passes its own tests. Stage files by name, ne
   - `src/Neba.Api/Legacy/LegacyEndpoints.cs`, `src/Neba.Api/Legacy/Tournaments/Complete/CompleteTournamentSyncJob.cs`
   - `src/Neba.Api/Features/Tournaments/Domain/`: `Tournament.cs`, `TournamentErrors.cs`
   - `src/Neba.Api/Database/Configurations/TournamentConfiguration.cs`, migration `DropTournamentPaidEntryCount` and the model snapshot
-  - `tests/Neba.TestFactory/Tournaments/TournamentFactory.cs`, `tests/Neba.Api.Tests/Features/TaxReporting/TaxPaySeed.cs`, the `AuditClassificationInventoryTests` snapshot, `tests/Neba.Api.Tests/Legacy/Tournaments/Complete/CompleteTournamentSyncJobTests.cs`
+  - `tests/Neba.TestFactory/Tournaments/TournamentFactory.cs`, `tests/Neba.Api.Tests/Features/TaxReporting/TaxPaySeed.cs`, the `AuditClassificationInventoryTests` snapshot, `tests/Neba.Api.Tests/Database/Migrations/AddTaxPayMigrationTests.cs`, `tests/Neba.Api.Tests/Legacy/Tournaments/Complete/CompleteTournamentSyncJobTests.cs`
   - Delete `TournamentPaidEntryCountConfigurationTests.cs`, `TournamentPaidEntryCountTests.cs`, `SyncPaidEntryCountTests.cs`
 
 - **11. Add the registration port script** (Port script)

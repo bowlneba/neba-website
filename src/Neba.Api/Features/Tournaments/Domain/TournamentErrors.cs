@@ -228,21 +228,6 @@ internal static class TournamentErrors
             code: "Tournament.NotFinalized",
             description: "Results may only be recorded for a completed or truncated tournament.");
 
-    public static Error PaidEntryCountNotBaker
-        => Error.Validation(
-            code: "Tournament.PaidEntryCount.NotBaker",
-            description: "Only a Baker keeps a paid entry count.");
-
-    public static Error PaidEntryCountNegative
-        => Error.Validation(
-            code: "Tournament.PaidEntryCount.Negative",
-            description: "The paid entry count cannot be negative.");
-
-    public static Error NotFinished
-        => Error.Conflict(
-            code: "Tournament.NotFinished",
-            description: "The tournament has not finished.");
-
     public static Error ResultAlreadyRecorded(BowlerId bowlerId)
         => Error.Conflict(
             code: "Tournament.Result.AlreadyRecorded",

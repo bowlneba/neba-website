@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223185334_AddRegistrations";
+    public override string LastMigrationId => "20261223191120_DropTournamentPaidEntryCount";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3070,14 +3070,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("oil_pattern_reveal_date_utc");
 
-                b.Property<int?>("PaidEntryCount")
-                    .HasColumnType("integer")
-                    .HasColumnName("paid_entry_count");
-
-                b.Property<DateTimeOffset?>("PaidEntryCountCopiedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("paid_entry_count_copied_at_utc");
-
                 b.Property<int?>("PatternLengthCategory")
                     .HasColumnType("integer")
                     .HasColumnName("pattern_length_category");
@@ -3170,10 +3162,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SeasonId")
                     .HasDatabaseName("ix_tournaments_season_id");
 
-                b.ToTable("tournaments", "app", t =>
-                    {
-                        t.HasCheckConstraint("ck_tournaments_paid_entry_count_nonnegative", "paid_entry_count IS NULL OR paid_entry_count >= 0");
-                    });
+                b.ToTable("tournaments", "app");
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentOilPattern", b =>

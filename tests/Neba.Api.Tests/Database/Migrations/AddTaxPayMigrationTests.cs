@@ -66,8 +66,8 @@ public sealed class AddTaxPayMigrationTests(AppDbContextFixture fixture)
         afterDown.ShouldBe(0);
     }
 
-    // TEMPORARY: the paid_entry_count columns go when registrations move to the website.
-    [Fact(DisplayName = "Up should add nullable Baker count columns and a pay column that defaults to zero")]
+    // DropTournamentPaidEntryCount removes the Baker count columns AddTaxPay added, so only pay is left to check.
+    [Fact(DisplayName = "Up should add a pay column that defaults to zero")]
     public async Task Up_ShouldAddColumns()
     {
         // Arrange
@@ -79,13 +79,12 @@ public sealed class AddTaxPayMigrationTests(AppDbContextFixture fixture)
             """
             SELECT column_name || ':' || is_nullable || ':' || COALESCE(column_default, '') AS "Value"
             FROM information_schema.columns
-            WHERE (table_schema = 'app' AND table_name = 'tournaments' AND column_name LIKE 'paid_entry_count%')
-               OR (table_schema = 'financial' AND table_name = 'tax_returns' AND column_name = 'pay')
+            WHERE table_schema = 'financial' AND table_name = 'tax_returns' AND column_name = 'pay'
             """).ToListAsync(ct);
         var check = await ReturnAmountsCheckAsync(context, ct);
 
         // Assert
-        columns.ShouldBe(["paid_entry_count:YES:", "paid_entry_count_copied_at_utc:YES:", "pay:NO:0.0"], ignoreOrder: true);
+        columns.ShouldBe(["pay:NO:0.0"]);
         check.ShouldContain("+ pay");
     }
 

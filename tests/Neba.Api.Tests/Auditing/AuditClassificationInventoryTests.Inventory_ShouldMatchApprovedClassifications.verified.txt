@@ -376,8 +376,6 @@
   app | Neba.Api.Features.Tournaments.Domain.Tournament | neba_added_money | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | oil_pattern_announced_at_utc | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | oil_pattern_reveal_date_utc | Public,
-  app | Neba.Api.Features.Tournaments.Domain.Tournament | paid_entry_count | Public,
-  app | Neba.Api.Features.Tournaments.Domain.Tournament | paid_entry_count_copied_at_utc | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | pattern_length_category | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | pattern_ratio_category | Public,
   app | Neba.Api.Features.Tournaments.Domain.Tournament | previous_tournament_id | Public,
