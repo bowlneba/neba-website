@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -76,6 +77,21 @@ public sealed class KegelPatternLibraryTests : IDisposable
 
         // Assert
         result.ShouldBe(new KegelCheckResult(KegelCheckOutcome.NameMismatch, KegelPages.PatternName));
+    }
+
+    [Theory(DisplayName = "CheckAsync should read a title that arrives in pieces")]
+    [InlineData(1, TestDisplayName = "one byte a read")]
+    [InlineData(5, TestDisplayName = "closing tag split")]
+    public async Task CheckAsync_ShouldMatch_WhenTitleArrivesInPieces(int chunkSize)
+    {
+        // Arrange
+        _handler.RespondWithBody(() => new ChunkedStream(Encoding.UTF8.GetBytes(KegelPages.Pattern), chunkSize));
+
+        // Act
+        var result = await CheckAsync();
+
+        // Assert
+        result.Outcome.ShouldBe(KegelCheckOutcome.Matched);
     }
 
     [Theory(DisplayName = "CheckAsync should report not found for a missing page")]
@@ -209,6 +225,15 @@ public sealed class KegelPatternLibraryTests : IDisposable
         // Assert
         result.Outcome.ShouldBe(KegelCheckOutcome.NotChecked);
         _handler.Requests.Count.ShouldBe(1);
+    }
+
+    private sealed class ChunkedStream(byte[] content, int chunkSize) : MemoryStream(content)
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            => base.ReadAsync(buffer[..Math.Min(chunkSize, buffer.Length)], cancellationToken);
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
     }
 
     private sealed class BrokenStream(bool fails) : MemoryStream

@@ -17,6 +17,7 @@ internal sealed partial class KegelPatternLibrary(
     private const string LibraryName = "Kegel Pattern Library";
     private const string TitleSuffix = "| " + LibraryName;
     private const int MaxCharacters = 512 * 1024;
+    private const string TitleClose = "</title>";
 
     // Covers the body too: with ResponseHeadersRead, the pipeline's timeouts end at the headers.
     private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(7);
@@ -113,6 +114,14 @@ internal sealed partial class KegelPatternLibrary(
             && (read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
         {
             page.Append(buffer, 0, read);
+
+            // Search the page only once a closing tag has arrived, which may straddle two reads.
+            var from = Math.Max(0, page.Length - read - TitleClose.Length + 1);
+
+            if (!page.ToString(from, page.Length - from).Contains(TitleClose, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
 
             var match = TitleElement().Match(page.ToString());
 
