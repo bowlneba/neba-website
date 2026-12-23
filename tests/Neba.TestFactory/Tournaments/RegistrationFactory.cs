@@ -9,6 +9,7 @@ namespace Neba.TestFactory.Tournaments;
 public static class RegistrationFactory
 {
     public const int ValidLegacyId = 1;
+    public static readonly RegistrationStatus ValidStatus = RegistrationStatus.Paid;
 
     // The squad and bowler must exist before the registration is saved, as with SquadScoreFactory.
     public static Registration Create(
@@ -17,14 +18,15 @@ public static class RegistrationFactory
         RegistrationStatus? status = null,
         LaneAssignment? laneAssignment = null,
         BowlerMembershipId? bowlerMembershipId = null,
-        int? legacyId = null)
+        int? legacyId = null,
+        bool hasLane = true)
     {
         var result = Registration.CreateFromLegacy(
             legacyId ?? ValidLegacyId,
             squadId ?? SquadId.New(),
             bowlerId ?? BowlerId.New(),
-            status ?? RegistrationStatus.Paid,
-            laneAssignment ?? LaneAssignmentFactory.Create(),
+            status ?? ValidStatus,
+            hasLane ? laneAssignment ?? LaneAssignmentFactory.Create() : null,
             bowlerMembershipId);
 
         return result.IsError

@@ -19,15 +19,18 @@ public sealed record LaneAssignment
     /// </summary>
     public const int MaxSpotLetterLength = 2;
 
+    private LaneAssignment()
+    { }
+
     /// <summary>
     /// The lane number.
     /// </summary>
-    public short LaneNumber { get; init; }
+    public short LaneNumber { get; private init; }
 
     /// <summary>
     /// The spot on the lane, one or two capital letters.
     /// </summary>
-    public string SpotLetter { get; init; } = string.Empty;
+    public string SpotLetter { get; private init; } = string.Empty;
 
     internal static ErrorOr<LaneAssignment> Create(short laneNumber, string spotLetter)
     {

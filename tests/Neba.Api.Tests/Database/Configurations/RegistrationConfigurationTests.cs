@@ -32,8 +32,8 @@ public sealed class RegistrationConfigurationTests(AppDbContextFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         var (squadId, bowlerIds) = await SeedSquadAsync(1, ct);
         var lane = hasLane ? LaneAssignmentFactory.Create() : null;
-        var registration = Registration.CreateFromLegacy(
-            RegistrationFactory.ValidLegacyId, squadId, bowlerIds[0], RegistrationStatus.Reserved, lane, null).Value;
+        var registration = RegistrationFactory.Create(
+            squadId, bowlerIds[0], status: RegistrationStatus.Reserved, laneAssignment: lane, hasLane: hasLane);
 
         // Act
         await SaveAsync(ct, registration);
@@ -123,6 +123,28 @@ public sealed class RegistrationConfigurationTests(AppDbContextFixture fixture)
         await using var verify = fixture.CreateDbContext();
         var saved = await verify.Registrations.SingleAsync(ct);
         saved.BowlerMembershipId.ShouldBeNull();
+    }
+
+    [Theory(DisplayName = "Deleting a squad or bowler deletes the registration")]
+    [InlineData(true, TestDisplayName = "Squad")]
+    [InlineData(false, TestDisplayName = "Bowler")]
+    public async Task DeleteParent_ShouldDeleteRegistration(bool deleteSquad)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (squadId, bowlerIds) = await SeedSquadAsync(1, ct);
+        var bowlerId = bowlerIds[0];
+        await SaveAsync(ct, RegistrationFactory.Create(squadId, bowlerId));
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        var deleted = deleteSquad
+            ? await db.Set<Squad>().Where(squad => squad.Id == squadId).ExecuteDeleteAsync(ct)
+            : await db.Bowlers.Where(bowler => bowler.Id == bowlerId).ExecuteDeleteAsync(ct);
+
+        // Assert
+        deleted.ShouldBe(1);
+        (await db.Registrations.AnyAsync(ct)).ShouldBeFalse();
     }
 
     private async Task<(SquadId SquadId, IReadOnlyList<BowlerId> BowlerIds)> SeedSquadAsync(
