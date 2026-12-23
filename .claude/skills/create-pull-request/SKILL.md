@@ -95,3 +95,7 @@ Do not comment on the issue, edit the PR body or add `Closes #<n>`.
 Once `gh` prints the PR link, delete `pr-description.md`. If creation failed, keep the file and show the error.
 
 Reply with the PR link, the title, the base, the labels applied, the milestone, and whether the issue is linked.
+
+## Scope
+
+Create only the PR. Do not push other branches, merge, or change code. If the diff holds files the linked issue does not explain, list them in the confirm step (6) so the owner can decide before the PR exists.

@@ -12,8 +12,23 @@ Why `CLAUDE.md` has a Working Style section, what ships with it, and what it is 
 | Idea or attachment to GitHub issue, ticket only | `/issue` |
 | Pasted-output debugging without probe-per-turn | `/debug-paste` |
 | Full-problem prompt templates | `.claude/prompts/README.md` |
+| Intake for any new work | `/start-work` |
 
 Everything is additive and reversible: delete the section and files to undo.
+
+## Where each step lives in the existing flows
+
+| Flow | Step added |
+|---|---|
+| Start any work | `/start-work`: goal, judged-on, self-check, scope, then routes to the skill below |
+| Idea to ticket | `/issue` (ticket only) |
+| Planning | `feature-plan` step 12b: `/critique` on plan and mockups |
+| New page | `new-blazor-page`: render light, dark, phone, then `/critique` |
+| Bug | `bug-report`: cold reread of `issue.md`, `/critique` for QA text |
+| Before a PR | `pull-request-prep` step 4b: `fresh-critic` plus scope check, new review section |
+| PR text | `write-pr`: cold reread; `create-pull-request`: unexplained files listed before creation |
+| Release | `release-notes` step 5b: `/critique` |
+| Not wired on purpose | `hotfix` (speed and no extra steps), `new-endpoint` and migrations (no visible output; covered by `convention-reviewer`) |
 
 ## Ranking (hours per week are guesses, not measurements)
 

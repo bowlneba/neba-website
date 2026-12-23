@@ -109,6 +109,10 @@ Tell the user:
 - How to classify the opening issue (Issue Type "Bug" if enabled, otherwise the `bug` label) and the suggested label(s) for the closing comment, including any proposed-new-label rationale from Step 4.3.
 - A reminder that these are meant to be copy-pasted by hand (`issue.md` → the issue description, `closing-comment.md` → the comment that closes it) — this skill never creates or comments on the GitHub issue itself.
 
+## Fresh eyes
+
+Before Step 5, reread `issue.md` cold: it must hold zero implementation detail and stay on the reported symptom. For anything the QA reader will see, run `/critique` on it.
+
 ## Rules
 
 - Never blend the two documents' concerns: `issue.md` must not mention the fix or any internal mechanism; `closing-comment.md` should read as a technical postmortem, not a repro guide (a brief nod to the symptom for context is fine, but don't re-explain reproduction steps there).
