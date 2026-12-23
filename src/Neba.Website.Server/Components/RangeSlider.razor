@@ -105,7 +105,15 @@
 
         _mustPush = false;
         _onScreen = _given;
-        await _slider.InvokeVoidAsync("set", Low, High);
+
+        try
+        {
+            await _slider.InvokeVoidAsync("set", Low, High);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, so there is nothing to move.
+        }
     }
 
     [JSInvokable]

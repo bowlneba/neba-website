@@ -96,8 +96,24 @@ public sealed class RangeSliderTests : IDisposable
         _slider.Invocations["set"].ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "A push after the circuit is gone should be ignored")]
+    public void Render_ShouldNotThrow_WhenCircuitIsGone()
+    {
+        // Arrange
+        _slider.SetupVoid("set", _ => true).SetException(new JSDisconnectedException("gone"));
+        var cut = Render();
+
+        // Act
+        var push = () => cut.Render(p => p.Add(c => c.Low, 35m));
+
+        // Assert
+        push.ShouldNotThrow();
+        _slider.Invocations["set"].ShouldHaveSingleItem();
+    }
+
     // Holds initialize open, so a test can act while the script is still starting.
-#pragma warning disable CA2012 // Moq hands each ValueTask to its one caller.
+// Moq hands each ValueTask to its one caller, and mock setups describe JS calls without making one.
+#pragma warning disable CA2012, BL0016
     private (Mock<IJSObjectReference> Slider, TaskCompletionSource<IJSObjectReference> Start) HoldStart()
     {
         var start = new TaskCompletionSource<IJSObjectReference>();
@@ -118,7 +134,7 @@ public sealed class RangeSliderTests : IDisposable
 
         return (slider, start);
     }
-#pragma warning restore CA2012
+#pragma warning restore CA2012, BL0016
 
     [Fact(DisplayName = "A value that arrives while the script starts should still be pushed")]
     public async Task Render_ShouldPushValue_ThatArrivedDuringStart()
@@ -132,8 +148,10 @@ public sealed class RangeSliderTests : IDisposable
         await cut.InvokeAsync(() => start.SetResult(slider.Object));
 
         // Assert
+#pragma warning disable BL0016 // A mock verification, not a JS call.
         await cut.WaitForAssertionAsync(() => slider.Verify(
             x => x.InvokeAsync<IJSVoidResult>("set", It.Is<object?[]?>(args => (decimal?)args![0] == 35m)), Times.Once));
+#pragma warning restore BL0016
     }
 
     [Fact(DisplayName = "A slider that finishes starting after the page is left should be released")]
