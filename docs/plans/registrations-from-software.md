@@ -131,6 +131,7 @@ One field, `RegistrationStatus`. *Supersedes* the `EntryFeePaid` flag in `docs/p
 ### Entry count for the 1099-NEC pay page
 
 - Paid registrations replace squad scores and the Baker count copied from the Software. The count is **the number of paid registrations**, for every format. One entry is one paid bowler in one squad: 20 Baker teams are 100 entries, so at $5 an entry the pay is $500. It is never divided by team size.
+- A finished tournament with results and no paid registrations is not final: the panel says **No paid registrations**. Added after review, 2026-12-23.
 - This keeps #301's rule for what an entry is. Only the source changes. The tournament page still counts teams, so its number differs on purpose.
 
 ### Deletes
@@ -171,7 +172,7 @@ Rules the code below follows:
 
 - New and update run the same job. If the row is gone, that job changes nothing: only a delete call deletes. A late update must not remove a reservation the Software cleared at completion.
 - Delete confirms the row is gone. If it is still there, it runs the update instead.
-- Calls can arrive in any order. A check-in that arrives before its membership is saved without the link, and the membership job adds it.
+- Calls can arrive in any order. A check-in that arrives before its membership is saved without the link, and the membership job adds it. It queues the link on every run, and the weekly membership sync queues it too, so a failed or missed link is made later. Added after review, 2026-12-23.
 - A registration with no `LegacyId` was made on the website and is never changed or deleted by the sync.
 - Completing a tournament needs no change: the Software sends no delete calls for the reservations it clears, so ours stay.
 - Alerts and logs carry legacy IDs, never names.

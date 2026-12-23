@@ -31,6 +31,7 @@ public sealed class TaxPayDisplayTests
     [Theory(DisplayName = "A count gap should read as its label, and an unknown one as itself")]
     [InlineData(TaxPayCountGapValues.Unfinished, "Not finished yet", TestDisplayName = "Unfinished")]
     [InlineData(TaxPayCountGapValues.NoResults, "No results yet", TestDisplayName = "No results")]
+    [InlineData(TaxPayCountGapValues.NoRegistrations, "No paid registrations", TestDisplayName = "No registrations")]
     [InlineData("somethingNew", "somethingNew", TestDisplayName = "Unknown")]
     public void GapLabel_ShouldLabelGap(string gap, string expected)
     {

@@ -1000,10 +1000,10 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         (await WebsiteMembershipsAsync()).ShouldHaveSingleItem().LegacyId.ShouldBe(10);
     }
 
-    [Theory(DisplayName = "UpsertAsync should queue a registration update for the check-in only when it creates the membership")]
+    [Theory(DisplayName = "UpsertAsync should queue a registration update for the check-in, again on a run that changes nothing")]
     [InlineData(true, TestDisplayName = "A check-in bought it")]
     [InlineData(false, TestDisplayName = "No check-in")]
-    public async Task UpsertAsync_ShouldQueueRegistrationLink_WhenItCreatesTheMembership(bool hasCheckIn)
+    public async Task UpsertAsync_ShouldQueueRegistrationLink_OnEveryRun(bool hasCheckIn)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -1023,7 +1023,9 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
 
         // Assert
         queued.Select(q => (q.Method.Name, (int)q.Args[0])).ShouldBe(
-            hasCheckIn ? [(nameof(RegistrationSyncJob.UpsertAsync), 100)] : []);
+            hasCheckIn
+                ? [(nameof(RegistrationSyncJob.UpsertAsync), 100), (nameof(RegistrationSyncJob.UpsertAsync), 100)]
+                : []);
     }
 
     [Theory(DisplayName = "DeleteAsync should queue a registration delete only for a linked check-in")]

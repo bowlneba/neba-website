@@ -13,7 +13,7 @@ internal sealed class GetTaxPayEntryCountSummary
     public GetTaxPayEntryCountSummary()
     {
         Summary = "Gets a year's entry count.";
-        Description = "Returns each tournament that ends in the year with its entries, and the total. An entry is one paid bowler in one squad. A tournament that has not finished or has no results is named and keeps the total from being final. Requires the Tax.ViewReadiness permission.";
+        Description = "Returns each tournament that ends in the year with its entries, and the total. An entry is one paid bowler in one squad. A tournament that has not finished, has no results, or has results but no paid registrations is named and keeps the total from being final. Requires the Tax.ViewReadiness permission.";
 
         ExampleRequest = new GetTaxPayEntryCountRequest { Year = 2026 };
 

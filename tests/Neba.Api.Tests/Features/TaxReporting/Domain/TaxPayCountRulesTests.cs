@@ -35,17 +35,17 @@ public sealed class TaxPayCountRulesTests
         gap.ShouldBe(TaxPayCountGap.NoResults);
     }
 
-    [Fact(DisplayName = "Gap should be null for a Baker with a count of 0")]
-    public void Gap_ShouldBeNull_WhenBakerCountIsZero()
+    [Fact(DisplayName = "Gap should be NoRegistrations for a finished tournament with results and no entries")]
+    public void Gap_ShouldBeNoRegistrations_WhenResultsRecordedWithNoEntries()
     {
         // Arrange
-        var facts = TaxPayTournamentFactsFactory.Create(type: TournamentType.Baker, entries: 0);
+        var facts = TaxPayTournamentFactsFactory.Create(entries: 0);
 
         // Act
         var gap = TaxPayCountRules.Gap(facts);
 
         // Assert
-        gap.ShouldBeNull();
+        gap.ShouldBe(TaxPayCountGap.NoRegistrations);
     }
 
     [Fact(DisplayName = "Gap should be null for a Completed tournament with entries")]

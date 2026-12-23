@@ -52,7 +52,7 @@ public sealed class GetTaxPayEntryCountQueryHandlerTests(AppDbContextFixture fix
         [
             ("Scored", null),
             ("Empty", TaxPayCountGapValues.NoResults),
-            ("Unpaid", null),
+            ("Unpaid", TaxPayCountGapValues.NoRegistrations),
             ("Unfinished", TaxPayCountGapValues.Unfinished),
         ]);
         dto.Tournaments[0].Source.ShouldBe(TaxPayEntrySourceValues.Registrations);

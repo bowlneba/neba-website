@@ -11,4 +11,7 @@ public static class TaxPayCountGapValues
 
     /// <summary>The tournament has no results.</summary>
     public const string NoResults = "noResults";
+
+    /// <summary>The tournament has results and no paid registrations.</summary>
+    public const string NoRegistrations = "noRegistrations";
 }

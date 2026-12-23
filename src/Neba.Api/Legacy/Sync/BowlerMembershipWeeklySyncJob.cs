@@ -16,6 +16,7 @@ using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
+using Neba.Api.Legacy.Registrations;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -267,12 +268,18 @@ internal sealed class BowlerMembershipWeeklySyncJob(
         foreach (var chunk in rows.Chunk(SaveBatchSize))
         {
             var createdLegacyBowlerIds = new HashSet<int>();
+            var appliedLegacyIds = new List<int>();
 
             foreach (var (row, outcome, created) in await SaveChunkAsync(chunk, ct))
             {
                 if (created)
                 {
                     createdLegacyBowlerIds.Add(row.BowlerId);
+                }
+
+                if (outcome != LegacyMembershipOutcome.Failed)
+                {
+                    appliedLegacyIds.Add(row.Id);
                 }
 
                 switch (outcome)
@@ -299,6 +306,9 @@ internal sealed class BowlerMembershipWeeklySyncJob(
             }
 
             createdAny |= createdLegacyBowlerIds.Count > 0;
+
+            // Unchanged ones too: a retry after a failure here finds them already saved.
+            await RegistrationLinkQueue.EnqueueAsync(legacyConnection, jobs, appliedLegacyIds);
         }
 
         if (createdAny)

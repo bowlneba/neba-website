@@ -55,6 +55,7 @@ internal static partial class TaxPayDisplay
         {
             TaxPayCountGapValues.Unfinished => "Not finished yet",
             TaxPayCountGapValues.NoResults => "No results yet",
+            TaxPayCountGapValues.NoRegistrations => "No paid registrations",
             _ => gap,
         };
 
@@ -64,6 +65,7 @@ internal static partial class TaxPayDisplay
         {
             TaxPayCountGapValues.Unfinished => "not finished yet",
             TaxPayCountGapValues.NoResults => "no results yet",
+            TaxPayCountGapValues.NoRegistrations => "no paid registrations",
             _ => gap,
         };
 

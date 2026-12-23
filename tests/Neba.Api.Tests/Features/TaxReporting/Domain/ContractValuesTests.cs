@@ -46,7 +46,7 @@ public sealed class ContractValuesTests
     public void TaxPayCountGapValues_ShouldMatchTaxPayCountGapNames()
     {
         // Arrange
-        string[] values = [TaxPayCountGapValues.Unfinished, TaxPayCountGapValues.NoResults];
+        string[] values = [TaxPayCountGapValues.Unfinished, TaxPayCountGapValues.NoResults, TaxPayCountGapValues.NoRegistrations];
 
         // Act
         var names = TaxPayCountGap.List.Select(gap => gap.Name);

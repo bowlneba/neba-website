@@ -21,6 +21,7 @@ using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
+using Neba.Api.Legacy.Registrations;
 using Neba.Api.Legacy.Sync;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
@@ -126,6 +127,10 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
             CREATE TABLE Memberships (
                 Id int PRIMARY KEY,
                 Cost decimal(9,2) NOT NULL
+            );
+            CREATE TABLE CheckIns (
+                Id int PRIMARY KEY,
+                MembershipDue_Id int NULL
             );
             CREATE TABLE BowlerMemberships (
                 Id int PRIMARY KEY,
@@ -367,6 +372,30 @@ public sealed class BowlerMembershipWeeklySyncJobTests(AppDbContextFixture fixtu
         var records = logger.Collector.GetSnapshot();
         records.ShouldContain(record => record.Message.Contains("AddressUnreadable", StringComparison.Ordinal));
         records.ShouldAllBe(record => !record.Message.Contains("Secret", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact(DisplayName = "SyncAsync should queue a registration update for the check-in that bought a membership")]
+    public async Task SyncAsync_ShouldQueueRegistrationLink()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteBowlerAsync(1);
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyMembershipAsync(10, Since.AddDays(1));
+        await using (var insert = _legacyConnection.CreateCommand())
+        {
+            insert.CommandText = "INSERT INTO CheckIns (Id, MembershipDue_Id) VALUES (100, 10)";
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+        var queued = new List<Job>();
+
+        // Act
+        await CreateJob(jobs: LegacyJobClientMocks.Accepting(queued)).SyncAsync(Since, ct);
+
+        // Assert
+        var job = queued.ShouldHaveSingleItem();
+        job.Type.ShouldBe(typeof(RegistrationSyncJob));
+        job.Args[0].ShouldBe(100);
     }
 
     // ---- window query ----

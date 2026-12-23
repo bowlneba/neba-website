@@ -211,38 +211,19 @@ internal sealed class BowlerMembershipSyncJob(
             db.Set<Bowler>().Add(bowler);
         }
 
-        if (outcome == LegacyMembershipOutcome.Unchanged)
+        if (outcome != LegacyMembershipOutcome.Unchanged)
         {
-            return;
+            await db.SaveChangesAsync(ct);
+
+            if (bowlerCreated)
+            {
+                await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
+                jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(row.BowlerId, CancellationToken.None));
+            }
         }
 
-        await db.SaveChangesAsync(ct);
-
-        if (bowlerCreated)
-        {
-            await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
-            jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(row.BowlerId, CancellationToken.None));
-        }
-
-        if (outcome == LegacyMembershipOutcome.Created)
-        {
-            await QueueRegistrationLinkAsync(legacyId);
-        }
-    }
-
-    // The check-in that bought this membership usually syncs first and is saved without the link.
-    private async Task QueueRegistrationLinkAsync(int legacyId)
-    {
-#pragma warning disable DAP005
-        var checkInIds = await legacyConnection.QueryAsync<int>(
-            "SELECT Id FROM CheckIns WHERE MembershipDue_Id = @Id",
-            new { Id = legacyId });
-#pragma warning restore DAP005
-
-        foreach (var checkInId in checkInIds)
-        {
-            jobs.Enqueue<RegistrationSyncJob>(job => job.UpsertAsync(checkInId, CancellationToken.None));
-        }
+        // Also when nothing changed: a retry after a failure here finds the membership already saved.
+        await RegistrationLinkQueue.EnqueueAsync(legacyConnection, jobs, [legacyId]);
     }
 
     public async Task DeleteAsync(int legacyId, CancellationToken ct)

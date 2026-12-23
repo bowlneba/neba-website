@@ -12,6 +12,8 @@ internal sealed class TaxPayCountGap
 
     public static readonly TaxPayCountGap NoResults = new(TaxPayCountGapValues.NoResults, 1);
 
+    public static readonly TaxPayCountGap NoRegistrations = new(TaxPayCountGapValues.NoRegistrations, 2);
+
     private TaxPayCountGap(string name, int value)
         : base(name, value)
     { }

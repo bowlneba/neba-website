@@ -3040,9 +3040,9 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 ### Count Not Final
 
-**Definition**: A year's [Paid Entry Count](#paid-entry-count) that may still change: a tournament is not finished or has no results.
+**Definition**: A year's [Paid Entry Count](#paid-entry-count) that may still change: a tournament is not finished, has no results, or has results and no paid registrations.
 
-**In Code**: `TaxPayCountGap` (Unfinished, No results), `TaxPayCountRules.IsFinal`
+**In Code**: `TaxPayCountGap` (Unfinished, No results, No registrations), `TaxPayCountRules.IsFinal`
 
 ---
 
