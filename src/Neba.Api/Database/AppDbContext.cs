@@ -82,6 +82,9 @@ internal sealed class AppDbContext(
     public DbSet<SquadScore> SquadScores
         => Set<SquadScore>();
 
+    public DbSet<Registration> Registrations
+        => Set<Registration>();
+
     internal DbSet<BowlerTaxProfile> BowlerTaxProfiles
         => Set<BowlerTaxProfile>();
 
@@ -132,6 +135,7 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new ArticleConfiguration());
         modelBuilder.ApplyConfiguration(new SquadConfiguration());
         modelBuilder.ApplyConfiguration(new SquadScoreConfiguration());
+        modelBuilder.ApplyConfiguration(new RegistrationConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new SkippedTournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new TaxReportingThresholdConfiguration());
@@ -234,6 +238,9 @@ internal sealed class AppDbContext(
 
         configurationBuilder.Properties<SquadScoreId>()
             .HaveConversion<UlidTypedIdConverter<SquadScoreId>>();
+
+        configurationBuilder.Properties<RegistrationId>()
+            .HaveConversion<UlidTypedIdConverter<RegistrationId>>();
 
         configurationBuilder.Properties<TournamentResultId>()
             .HaveConversion<UlidTypedIdConverter<TournamentResultId>>();

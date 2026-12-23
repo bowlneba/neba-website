@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222223531_AddOilPatternVersionAndRestrictDelete";
+    public override string LastMigrationId => "20261223185334_AddRegistrations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2661,6 +2661,88 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("oil_patterns", "app");
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Registration", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<string>("BowlerId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_id")
+                    .IsFixedLength();
+
+                b.Property<string>("BowlerMembershipId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_membership_id")
+                    .IsFixedLength();
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<int?>("LegacyId")
+                    .HasColumnType("integer")
+                    .HasColumnName("legacy_id");
+
+                b.Property<string>("SquadId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("squad_id")
+                    .IsFixedLength();
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer")
+                    .HasColumnName("status");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "LaneAssignment", "Neba.Api.Features.Tournaments.Domain.Registration.LaneAssignment#LaneAssignment", b1 =>
+                    {
+                        b1.Property<short>("LaneNumber")
+                            .HasColumnType("smallint")
+                            .HasColumnName("lane_number");
+
+                        b1.Property<string>("SpotLetter")
+                            .IsRequired()
+                            .HasMaxLength(2)
+                            .HasColumnType("character varying(2)")
+                            .HasColumnName("spot_letter");
+                    });
+
+                b.HasKey("db_id")
+                    .HasName("pk_registrations");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_registrations_domain_id");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_registrations_bowler_id");
+
+                b.HasIndex("BowlerMembershipId")
+                    .HasDatabaseName("ix_registrations_bowler_membership_id");
+
+                var index = b.HasIndex("LegacyId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_registrations_legacy_id");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, true);
+
+                b.HasIndex("SquadId", "BowlerId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_registrations_squad_id_bowler_id");
+
+                b.ToTable("registrations", "app");
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.SideCut", b =>
             {
                 var db_id = b.Property<int>("db_id")
@@ -4134,6 +4216,36 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_tax_returns_tax_filings_prepared_filing_id");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Registration", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_registrations_bowlers_bowler_id");
+
+                b.HasOne("Neba.Api.Features.Memberships.Domain.BowlerMembership", null)
+                    .WithMany()
+                    .HasForeignKey("BowlerMembershipId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_registrations_bowler_memberships_bowler_membership_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Squad", "Squad")
+                    .WithMany()
+                    .HasForeignKey("SquadId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_registrations_squads_squad_id");
+
+                b.Navigation("Bowler");
+
+                b.Navigation("Squad");
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.SideCutCriteria", b =>
