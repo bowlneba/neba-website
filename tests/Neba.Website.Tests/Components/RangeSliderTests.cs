@@ -1,5 +1,9 @@
 using Bunit;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using Microsoft.JSInterop.Infrastructure;
+
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Components;
 
@@ -90,5 +94,60 @@ public sealed class RangeSliderTests : IDisposable
 
         // Assert
         _slider.Invocations["set"].ShouldBeEmpty();
+    }
+
+    // Holds initialize open, so a test can act while the script is still starting.
+#pragma warning disable CA2012 // Moq hands each ValueTask to its one caller.
+    private (Mock<IJSObjectReference> Slider, TaskCompletionSource<IJSObjectReference> Start) HoldStart()
+    {
+        var start = new TaskCompletionSource<IJSObjectReference>();
+        var slider = new Mock<IJSObjectReference>(MockBehavior.Strict);
+        slider.Setup(x => x.InvokeAsync<IJSVoidResult>(It.IsAny<string>(), It.IsAny<object?[]?>()))
+            .Returns(ValueTask.FromResult<IJSVoidResult>(null!));
+        slider.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        var module = new Mock<IJSObjectReference>(MockBehavior.Strict);
+        module.Setup(x => x.InvokeAsync<IJSObjectReference>("initialize", It.IsAny<object?[]?>()))
+            .Returns(new ValueTask<IJSObjectReference>(start.Task));
+        module.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        var runtime = new Mock<IJSRuntime>(MockBehavior.Strict);
+        runtime.Setup(x => x.InvokeAsync<IJSObjectReference>("import", It.IsAny<object?[]?>()))
+            .Returns(ValueTask.FromResult(module.Object));
+        _ctx.Services.AddSingleton(runtime.Object);
+
+        return (slider, start);
+    }
+#pragma warning restore CA2012
+
+    [Fact(DisplayName = "A value that arrives while the script starts should still be pushed")]
+    public async Task Render_ShouldPushValue_ThatArrivedDuringStart()
+    {
+        // Arrange
+        var (slider, start) = HoldStart();
+        var cut = Render();
+        cut.Render(p => p.Add(c => c.Low, 35m));
+
+        // Act
+        await cut.InvokeAsync(() => start.SetResult(slider.Object));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => slider.Verify(
+            x => x.InvokeAsync<IJSVoidResult>("set", It.Is<object?[]?>(args => (decimal?)args![0] == 35m)), Times.Once));
+    }
+
+    [Fact(DisplayName = "A slider that finishes starting after the page is left should be released")]
+    public async Task Dispose_ShouldReleaseSlider_ThatStartedLate()
+    {
+        // Arrange
+        var (slider, start) = HoldStart();
+        var cut = Render();
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+
+        // Act
+        await cut.InvokeAsync(() => start.SetResult(slider.Object));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => slider.Verify(x => x.DisposeAsync(), Times.Once));
     }
 }

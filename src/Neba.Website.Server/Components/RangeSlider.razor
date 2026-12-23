@@ -21,6 +21,7 @@
     private (decimal? Low, decimal? High) _given;
     private (decimal? Low, decimal? High) _onScreen;
     private bool _mustPush;
+    private bool _isDisposed;
 
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
     [Parameter, EditorRequired] public decimal Min { get; set; }
@@ -52,18 +53,59 @@
     {
         if (firstRender)
         {
-            _onScreen = _given;
-            _mustPush = false;
-            _module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/RangeSlider.razor.js");
-            _self = DotNetObjectReference.Create(this);
-            _slider = await _module.InvokeAsync<IJSObjectReference>("initialize", _root, _self, Low, High);
+            await StartAsync();
         }
-        else if (_mustPush && _slider is not null)
+        else if (_slider is not null)
         {
-            _mustPush = false;
-            _onScreen = _given;
-            await _slider.InvokeVoidAsync("set", Low, High);
+            await PushAsync();
         }
+    }
+
+    // The page can leave, or give a new value, while the script is still loading.
+    private async Task StartAsync()
+    {
+        _onScreen = _given;
+        _mustPush = false;
+
+        try
+        {
+            _module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/RangeSlider.razor.js");
+
+            if (_isDisposed)
+            {
+                await _module.DisposeAsync();
+                return;
+            }
+
+            _self = DotNetObjectReference.Create(this);
+            var slider = await _module.InvokeAsync<IJSObjectReference>("initialize", _root, _self, Low, High);
+
+            if (_isDisposed)
+            {
+                await slider.InvokeVoidAsync("dispose");
+                await slider.DisposeAsync();
+                return;
+            }
+
+            _slider = slider;
+            await PushAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, so there is nothing to draw.
+        }
+    }
+
+    private async Task PushAsync()
+    {
+        if (!_mustPush || _slider is null)
+        {
+            return;
+        }
+
+        _mustPush = false;
+        _onScreen = _given;
+        await _slider.InvokeVoidAsync("set", Low, High);
     }
 
     [JSInvokable]
@@ -77,6 +119,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        _isDisposed = true;
+
         try
         {
             if (_slider is not null)
