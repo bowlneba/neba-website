@@ -218,6 +218,10 @@ Replace the placeholder under `## Commit plan` with an ordered list of logical c
 
 Show it in chat and ask: **"Does this commit plan look right? Once you confirm, I'll write the implementation guide and check the plan for a fresh session."** Do not proceed until confirmed.
 
+## Step 12b — Fresh-eyes check on the plan and mockups
+
+Before the handoff, run `/critique` on the plan file and the mockups. The critic checks that the plan is complete, every requirement is measurable, mockups match the plan text in light, dark and phone width, and nothing outside the ask crept in. Fix findings, one more round at most, then report what is still weak.
+
 ## Step 13 — Implementation guide and handoff check
 
 Once the commit plan is confirmed, read `references/implementation-guide.md` and follow it: a consistency pass over the plan, the `## Implementing this plan` section, a paste-ready prompt for a fresh session, and the closing report. Step 13 is not optional.

@@ -94,3 +94,7 @@ Tell the user:
 - The file is ready to copy and paste into GitHub
 - Remind them to delete `pr-description.md` after opening the PR (it should not be committed)
 - The label(s) recommended from step 2, in alphabetical order (the order GitHub lists them), with a one-line reason each; if recommending a new label, say so explicitly and note it needs to be created first
+
+## Fresh eyes
+
+Before you confirm, reread the title and description cold as a reviewer who has not seen the diff. Cut implementation detail the reviewer did not need and any claim you did not verify (for example "all tests pass" without a run you can point to). If the PR changes visible UI or docs and `pull-request-prep` did not run `fresh-critic`, run `/critique` on the description plus the changed visible files first.

@@ -37,6 +37,10 @@ Read `docs/learnings/blazor-ui.md` and the "Blazor and UI" rules in `CLAUDE.md`.
 - E2E failure tests use a 4xx (a 5xx retries past the expect timeout). `MOCK_UPCOMING_TOURNAMENTS` stays empty.
 - `reference/components/` (`NebaDropdown`, `NebaSegmentedControl`) holds design sketches, not production code. Use `NebaAutocomplete` for long pickers.
 
+## Before you call it done
+
+Render the page (Playwright) in light, dark and phone width and click through it. Then run `/critique` on it (`fresh-critic`). Two rounds max.
+
 ## Checklist
 
 - [ ] `@page`, `@rendermode`, `<PageTitle>`
