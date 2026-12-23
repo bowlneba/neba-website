@@ -229,6 +229,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] TIN matching and name ownership
   - [x] 1099-MISC review and filing
   - [x] 1099-NEC pay entry and filing
+  - [x] Oil pattern library
 
 ### Platform & Operational
 

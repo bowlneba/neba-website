@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
+import { useMockLock } from './mock-lock';
+
+// One test here fails the pattern list, which the Lane Pattern spec reads too.
+useMockLock('oil-patterns');
 
 const VIEW = 'OilPatterns.View';
 const EDIT = 'OilPatterns.Edit';
@@ -8,6 +12,9 @@ const CREATE = 'OilPatterns.Create';
 const LIST = '/management/oil-patterns';
 const USED = `${LIST}/01JX0000000000000000000201`;
 const UNUSED = `${LIST}/01JX0000000000000000000202`;
+const TAKEN = `${LIST}/01JX0000000000000000000203`;
+const FAIL_LIST = 'http://localhost:5151/__mock/fail?path=/oil-patterns&status=400';
+const RESET_LIST = 'http://localhost:5151/__mock/reset?path=/oil-patterns';
 
 async function signIn(page: Page, ...permissions: string[]): Promise<void> {
   await page.request.post(`/__test/login?permissions=${permissions.join(',')}`);
@@ -74,6 +81,42 @@ test.describe('Oil Patterns list', () => {
   });
 });
 
+test.describe('Oil Patterns list failure', () => {
+  test.afterEach(async ({ page }) => {
+    await page.request.post(RESET_LIST);
+  });
+
+  test('says the list could not be loaded, and Try again loads it', async ({ page }) => {
+    await signIn(page, VIEW);
+    await page.request.post(FAIL_LIST);
+    await gotoInteractive(page, LIST);
+    await expect(page.getByRole('alert')).toContainText('Oil patterns could not be loaded');
+
+    await page.request.post(RESET_LIST);
+    await page.getByRole('button', { name: 'Try again' }).click();
+
+    await expect(names(page)).toHaveCount(3);
+  });
+});
+
+test.describe('Oil Patterns access', () => {
+  test('sends a signed-out visitor to sign in', async ({ page }) => {
+    await page.goto(LIST);
+
+    await expect(page).toHaveURL(/\/account\/login/);
+  });
+
+  test('refuses someone without the View permission', async ({ page }) => {
+    await signIn(page, CREATE);
+
+    for (const address of [LIST, `${LIST}/new`, UNUSED]) {
+      await page.goto(address);
+      await expect(page.locator('.patterns-table, #pattern-name')).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible();
+    }
+  });
+});
+
 test.describe('Oil pattern page', () => {
   test('edits, and keeps typing after a stale save', async ({ page }) => {
     await signIn(page, VIEW, EDIT);
@@ -84,13 +127,40 @@ test.describe('Oil pattern page', () => {
     expect((await page.locator('.lane-big .lane').boundingBox())?.height).toBe(14);
 
     await name.fill('Cheetah II');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await name.press('Enter');
     await expect(page.getByText('The changes were saved.')).toBeVisible();
+    // The save locks and reloads the form; neither may take the focus away.
+    await expect(name).toBeFocused();
 
     await name.fill('Stale Pattern');
     await page.getByRole('button', { name: 'Save changes' }).click();
-    await expect(page.getByText('This pattern was changed by someone else. Your typing is still here.')).toBeVisible();
+    await expect(page.getByText('Someone else may have changed this pattern.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
     await expect(name).toHaveValue('Stale Pattern');
+  });
+
+  test('requires a name before saving', async ({ page }) => {
+    await signIn(page, VIEW, EDIT);
+    await gotoInteractive(page, UNUSED);
+    const name = page.locator('#pattern-name');
+    await expect(name).toHaveValue('Cheetah');
+
+    await name.fill('');
+    await name.blur();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page.getByText('Name is required.').first()).toBeVisible();
+    await expect(page.getByText('The changes were saved.')).toHaveCount(0);
+  });
+
+  test('says why a delete was refused', async ({ page }) => {
+    await signIn(page, VIEW, DELETE);
+    await gotoInteractive(page, TAKEN);
+    await page.getByRole('button', { name: 'Delete pattern' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete pattern' }).click();
+
+    await expect(page.getByRole('alert')).toContainText('It is used by: NEBA Spring Classic.');
+    await expect(page).toHaveURL(TAKEN);
   });
 
   test('blocks delete while used, and deletes an unused pattern', async ({ page }) => {
@@ -150,6 +220,18 @@ test.describe('Add oil pattern page', () => {
 
     await expect(page).toHaveURL(`${LIST}/01JX0000000000000000000299`);
     await expect(page.getByText('Saved, but the Kegel ID was not checked.')).toBeVisible();
+  });
+
+  test('requires the fields before adding', async ({ page }) => {
+    await signIn(page, VIEW, CREATE);
+    await gotoInteractive(page, `${LIST}/new`);
+
+    await page.getByRole('button', { name: 'Add pattern' }).click();
+
+    for (const message of ['Name is required.', 'Distance is required.', 'Volume is required.']) {
+      await expect(page.getByText(message).first()).toBeVisible();
+    }
+    await expect(page).toHaveURL(`${LIST}/new`);
   });
 
   test('keeps the input when the add is refused', async ({ page }) => {

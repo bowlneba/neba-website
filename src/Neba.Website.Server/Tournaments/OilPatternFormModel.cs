@@ -51,17 +51,23 @@ public sealed class OilPatternFormModel
     /// <summary>The fields of a pattern already in the library.</summary>
     public static OilPatternFormModel From(OilPatternRecordResponse record)
     {
+        var model = new OilPatternFormModel();
+        model.Load(record);
+
+        return model;
+    }
+
+    /// <summary>Takes the library's values, keeping the same model so the form on screen stays.</summary>
+    public void Load(OilPatternRecordResponse record)
+    {
         ArgumentNullException.ThrowIfNull(record);
 
-        return new()
-        {
-            Name = record.Name,
-            KegelId = record.KegelId?.ToString(),
-            Length = record.Length,
-            Volume = record.Volume,
-            LeftRatio = record.LeftRatio,
-            RightRatio = record.RightRatio,
-        };
+        Name = record.Name;
+        KegelId = record.KegelId?.ToString();
+        Length = record.Length;
+        Volume = record.Volume;
+        LeftRatio = record.LeftRatio;
+        RightRatio = record.RightRatio;
     }
 
     /// <summary>Call only on a valid model.</summary>

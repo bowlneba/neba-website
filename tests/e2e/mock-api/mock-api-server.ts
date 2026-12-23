@@ -1881,7 +1881,7 @@ const MOCK_OIL_PATTERNS = {
       rightRatio: 5,
       kegelId: null,
       lengthCategory: 'Medium',
-      ratioCategory: 'Medium',
+      ratioCategory: 'Challenge',
     },
     {
       oilPatternId: '01JX0000000000000000000202',
@@ -3040,6 +3040,8 @@ const MOCK_ROLES = {
   ],
 };
 
+const mockOilPatternVersions = new Map<string, number>();
+
 // Bodies of the last non-GET request per "METHOD /path", so specs can assert what the UI sent.
 const lastRequestBodies = new Map<string, string>();
 
@@ -3413,15 +3415,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       name: oilPattern.name ?? '',
       length: oilPattern.length ?? 0,
       lengthCategory: 'Medium',
-      ratioCategory: 'Medium',
+      ratioCategory: 'Challenge',
       // This name stands for a save made while Kegel's site was down.
       warnings: oilPattern.name === 'Unchecked Pattern' ? [{ code: 'kegelNotChecked' }] : [],
     }, 201);
     return;
   }
 
-  // One pattern's read, save and delete. Nothing is kept, so parallel specs cannot disturb each other.
-  // Typhoon is the pattern a tournament uses; a save named 'Stale Pattern' stands for someone else saving first.
+  // One pattern's read, save and delete. Only a stale save is kept, as a newer version, so parallel specs cannot
+  // disturb each other. Typhoon is the pattern a tournament uses; a save named 'Stale Pattern' stands for someone
+  // else saving first; deleting Badger stands for a tournament taking it after the page opened.
   const oilPatternMatch = /^\/oil-patterns\/([^/]+)$/.exec(pathname);
   if (oilPatternMatch && req.method !== 'POST') {
     if (sendMockOverrideErrorIfSet(res, pathname)) return;
@@ -3438,7 +3441,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       const isUsed = pattern.name === 'Typhoon';
       sendJsonResponse(res, {
         ...pattern,
-        version: 1,
+        version: mockOilPatternVersions.get(pattern.oilPatternId) ?? 1,
         tournaments: isUsed
           ? [{ tournamentId: MOCK_TOURNAMENT_ID, name: 'NEBA Spring Classic', season: '2024-2025 Season', startDate: '2024-09-21', endDate: '2024-09-21' }]
           : [],
@@ -3449,11 +3452,17 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if (req.method === 'PUT') {
       const body = JSON.parse(await readRequestBody(req)) as { oilPattern?: { name?: string } };
       if (body.oilPattern?.name === 'Stale Pattern') {
-        sendJsonResponse(res, { status: 409, errors: [{ name: 'generalErrors', reason: 'This pattern was changed by someone else.' }] }, 409);
+        mockOilPatternVersions.set(pattern.oilPatternId, (mockOilPatternVersions.get(pattern.oilPatternId) ?? 1) + 1);
+        sendJsonResponse(res, { status: 409, errors: [{ name: 'generalErrors', reason: 'Someone else changed this pattern. Reload it and try again.' }] }, 409);
         return;
       }
 
       sendJsonResponse(res, { warnings: [] });
+      return;
+    }
+
+    if (pattern.name === 'Badger') {
+      sendJsonResponse(res, { status: 409, errors: [{ name: 'generalErrors', reason: 'This pattern cannot be deleted. It is used by: NEBA Spring Classic.' }] }, 409);
       return;
     }
 

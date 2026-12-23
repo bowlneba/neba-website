@@ -59,6 +59,13 @@
                 <button type="button" class="neba-btn neba-btn-secondary" @onclick="LoadAsync">Try again</button>
             </div>
         }
+        else if (_patterns.Count == 0)
+        {
+            <div class="mgmt-sheet empty">
+                <h2>No patterns yet</h2>
+                <p class="mgmt-muted">The library is empty.</p>
+            </div>
+        }
         else if (_matches.Count == 0)
         {
             <div class="mgmt-sheet empty">
@@ -104,10 +111,13 @@
     </ChildContent>
 </DelayedSkeleton>
 
-<div class="pager">
-    <ManagementPager PageNumber="@_page" PageSize="PageSize" TotalItems="@_matches.Count"
-                     PageHref="@(page => (_query with { Page = page }).ToHref())" ShowPageNumber="true" AriaLabel="Oil pattern pages" />
-</div>
+@if (!_isLoading && _matches.Count > 0)
+{
+    <div class="pager">
+        <ManagementPager PageNumber="@_page" PageSize="PageSize" TotalItems="@_matches.Count"
+                         PageHref="@(page => (_query with { Page = page }).ToHref())" ShowPageNumber="true" AriaLabel="Oil pattern pages" />
+    </div>
+}
 
 @code {
     private const int PageSize = 25;
@@ -143,9 +153,16 @@
     private string RangeText
         => _isLoading || _hasFailed ? string.Empty : ManagementPager.RangeText(_page, PageSize, _matches.Count);
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    // The address is read before the load, so the controls show it and a change made meanwhile keeps its filters.
+    protected override Task OnInitializedAsync()
+    {
+        ReadAddress();
+        return LoadAsync();
+    }
 
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => ReadAddress();
+
+    private void ReadAddress()
     {
         // On the way to another page, this one still hears the new address.
         if (!IsAtThisPage())

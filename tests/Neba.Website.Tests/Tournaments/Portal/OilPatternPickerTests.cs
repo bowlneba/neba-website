@@ -287,4 +287,47 @@ public sealed class OilPatternPickerTests : IDisposable
         // Assert
         cut.FindAll(".mgmt-note-warn").ShouldBeEmpty();
     }
+
+    [Fact(DisplayName = "Should add once when the form is submitted twice")]
+    public async Task Submit_ShouldAddOnce_WhenSubmittedTwice()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource<ErrorOr<CreatedOilPatternResponse>>();
+        var calls = 0;
+        var cut = Render(onCreate: (_, _) =>
+        {
+            calls++;
+#pragma warning disable VSTHRD003 // The test completes this task itself.
+            return answer.Task;
+#pragma warning restore VSTHRD003
+        });
+        Press(cut, "Add new");
+        FillNewPatternForm(cut);
+        var form = cut.Find("form");
+
+        // Act
+        var first = form.SubmitAsync();
+        var second = form.SubmitAsync();
+        answer.SetResult(CreatedOilPatternResponseFactory.Create());
+        await Task.WhenAll(first, second);
+
+        // Assert
+        calls.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Should say the pattern may have been added when the outcome is unknown")]
+    public void Click_ShouldSayOutcomeIsUnknown_WhenCreateFails()
+    {
+        // Arrange
+        var cut = Render(onCreate: (_, _) => Task.FromResult<ErrorOr<CreatedOilPatternResponse>>(
+            Error.Failure(description: "socket closed")));
+        Press(cut, "Add new");
+        FillNewPatternForm(cut);
+
+        // Act
+        cut.Find("form").Submit();
+
+        // Assert
+        cut.Find("p.text-red-600").TextContent.ShouldContain("may or may not have been added");
+    }
 }

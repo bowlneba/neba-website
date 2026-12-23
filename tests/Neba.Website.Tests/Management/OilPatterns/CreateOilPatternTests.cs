@@ -172,4 +172,27 @@ public sealed class CreateOilPatternTests : IDisposable
         // Assert
         cut.Find(".mgmt-note-bad a").GetAttribute("href").ShouldBe("/management/oil-patterns");
     }
+
+    [Fact(DisplayName = "A save that finishes after the page is left should still be announced")]
+    public async Task Submit_ShouldShowToast_WhenPageWasLeft()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource<Refit.IApiResponse<CreatedOilPatternResponse>>();
+        _api.Setup(x => x.CreateOilPatternAsync(It.IsAny<CreateOilPatternRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(answer.Task);
+        var cut = _ctx.Render<CreateOilPatternPage>();
+#pragma warning disable CA2025 // Awaited below, before the context goes.
+        var submit = SubmitAsync(cut);
+#pragma warning restore CA2025
+        var before = Navigation.Uri;
+
+        // Act
+        await cut.InvokeAsync(() => ((IDisposable)cut.Instance).Dispose());
+        answer.SetResult(_responses.Ok(CreatedOilPatternResponseFactory.Create()));
+        await submit;
+
+        // Assert
+        _toasts.Current!.Title.ShouldBe("Pattern Added");
+        Navigation.Uri.ShouldBe(before);
+    }
 }

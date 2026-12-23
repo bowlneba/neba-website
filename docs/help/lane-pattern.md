@@ -49,6 +49,7 @@ Click **Remove pattern** and confirm. The reveal time goes with it, and bowlers 
 | "Click 'Add to library' to add the new pattern first..." | You clicked **Save pattern** while **Add new** held details not yet in the library. Add them, or switch to **Pick existing**. Nothing was saved. |
 | "The 'Show to bowlers from' time does not exist on that day..." | The clocks move forward that night and skip the time you entered. Choose another. Nothing was saved. |
 | "Enter the Kegel ID or the pattern's Kegel link, or leave it blank." | What you pasted is neither. Paste the whole ID or the address of the pattern's page. |
+| "The pattern may or may not have been added." | The connection failed during an add. Reload the page, which clears an unsaved **Show to bowlers from** time, and look for it under **Pick existing**. |
 | "A pattern with this Kegel ID already exists." | The library already has it. Switch to **Pick existing**. |
 | No **Add new** | You don't hold `OilPatterns.Create`. |
 | "Finish the 'Show to bowlers from' date and time, or clear it." | Part of the date or time is missing or not real. Nothing was saved. |

@@ -33,7 +33,8 @@ namespace Neba.Website.Tests.Management.OilPatterns;
 public sealed class OilPatternRecordTests : IDisposable
 {
     private const string Id = "01J7ZK8X6ZQJ8V3F8N9T9C9R2E";
-    private const string StaleReason = "This pattern was changed by someone else.";
+    private const string StaleReason = "Someone else changed this pattern. Reload it and try again.";
+    private const string TakenReason = "A pattern with this Kegel ID already exists.";
     private const string InUseReason = "A tournament uses this pattern.";
 
     private readonly BunitContext _ctx = new();
@@ -87,7 +88,7 @@ public sealed class OilPatternRecordTests : IDisposable
 
     private void SetupUpdate()
         => _api.Setup(x => x.UpdateOilPatternAsync(Id, It.IsAny<UpdateOilPatternRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_responses.Ok(new UpdatedOilPatternResponse { Warnings = [] }));
+            .ReturnsAsync(_responses.Ok(UpdatedOilPatternResponseFactory.Create()));
 
     private async Task SetupStaleUpdateAsync()
     {
@@ -145,21 +146,37 @@ public sealed class OilPatternRecordTests : IDisposable
             .ShouldNotContain("Delete pattern");
     }
 
-    [Fact(DisplayName = "Save should send the loaded version")]
-    public async Task Save_ShouldSendLoadedVersion()
+    [Fact(DisplayName = "Save should send the loaded version and every field, then say it saved")]
+    public async Task Save_ShouldSendLoadedVersionAndFields()
     {
         // Arrange
-        var record = OilPatternRecordResponseFactory.Create(version: 42);
+        var kegelId = Guid.NewGuid();
+        var record = OilPatternRecordResponseFactory.Create(
+            name: "Typhoon", length: 41, volume: 24.5m, leftRatio: 2.5m, rightRatio: 3.5m, kegelId: kegelId, version: 42);
         SetupRecords(record, record);
-        SetupUpdate();
+        UpdateOilPatternRequest? sent = null;
+        _api.Setup(x => x.UpdateOilPatternAsync(Id, It.IsAny<UpdateOilPatternRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<string, UpdateOilPatternRequest, CancellationToken>((_, request, _) => sent = request)
+            .ReturnsAsync(_responses.Ok(UpdatedOilPatternResponseFactory.Create([OilPatternKegelWarningResponseFactory.Create()])));
         var cut = Render();
 
         // Act
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        _api.Verify(x => x.UpdateOilPatternAsync(
-            Id, It.Is<UpdateOilPatternRequest>(request => request.Version == 42), It.IsAny<CancellationToken>()), Times.Once);
+        sent!.Version.ShouldBe(42u);
+        sent.OilPattern.ShouldBe(new OilPatternInput
+        {
+            Name = "Typhoon",
+            Length = 41,
+            Volume = 24.5m,
+            LeftRatio = 2.5m,
+            RightRatio = 3.5m,
+            KegelId = kegelId
+        });
+        _toasts.Current!.Title.ShouldBe("Pattern Saved");
+        cut.Find(".mgmt-note-warn").TextContent.ShouldContain(OilPatternKegelWarningResponseFactory.ValidKegelName);
+        cut.Find("#pattern-name").GetAttribute("value").ShouldBe("Typhoon");
     }
 
     [Fact(DisplayName = "Typing should tell the leave guard")]
@@ -180,7 +197,7 @@ public sealed class OilPatternRecordTests : IDisposable
     public async Task Save_ShouldKeepInput_WhenStale()
     {
         // Arrange
-        SetupRecords(OilPatternRecordResponseFactory.Create());
+        SetupRecords(OilPatternRecordResponseFactory.Create(version: 1), OilPatternRecordResponseFactory.Create(version: 2));
         await SetupStaleUpdateAsync();
         var cut = Render();
         await cut.Find("#pattern-name").ChangeAsync("My Name");
@@ -190,7 +207,7 @@ public sealed class OilPatternRecordTests : IDisposable
 
         // Assert
         cut.Find("#pattern-name").GetAttribute("value").ShouldBe("My Name");
-        cut.Find(".mgmt-note-bad").TextContent.ShouldContain(StaleReason);
+        cut.Find(".mgmt-note-bad").TextContent.ShouldContain("Someone else may have changed this pattern.");
         cut.FindAll("button").Select(button => button.TextContent.Trim()).ShouldContain("Reload");
     }
 
@@ -259,5 +276,133 @@ public sealed class OilPatternRecordTests : IDisposable
 
         // Assert
         cut.Find("p[role=status]").TextContent.ShouldBe("Oil pattern not found.");
+    }
+
+    private async Task SetupUpdateProblemAsync(HttpStatusCode status, string reason)
+        => SetupUpdateResponse(await _responses.ProblemAsync<UpdatedOilPatternResponse>(status, reason));
+
+    private void SetupUpdateResponse(IApiResponse<UpdatedOilPatternResponse> response)
+        => _api.Setup(x => x.UpdateOilPatternAsync(Id, It.IsAny<UpdateOilPatternRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+
+    private static IEnumerable<string> Buttons(IRenderedComponent<OilPatternRecordPage> cut)
+        => cut.FindAll("button").Select(button => button.TextContent.Trim());
+
+    [Fact(DisplayName = "A taken Kegel ID should show the reason and offer no Reload")]
+    public async Task Save_ShouldNotOfferReload_WhenKegelIdIsTaken()
+    {
+        // Arrange
+        var record = OilPatternRecordResponseFactory.Create();
+        SetupRecords(record, record);
+        await SetupUpdateProblemAsync(HttpStatusCode.Conflict, TakenReason);
+        var cut = Render();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find(".mgmt-note-bad").TextContent.ShouldContain(TakenReason);
+        Buttons(cut).ShouldNotContain("Reload");
+    }
+
+    [Fact(DisplayName = "A refused value should show the reason and offer no Reload")]
+    public async Task Save_ShouldShowReason_WhenValueIsRefused()
+    {
+        // Arrange
+        const string reason = "Kegel has no pattern with this ID.";
+        SetupRecords(OilPatternRecordResponseFactory.Create());
+        await SetupUpdateProblemAsync(HttpStatusCode.UnprocessableEntity, reason);
+        var cut = Render();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find(".mgmt-note-bad").TextContent.ShouldContain(reason);
+        Buttons(cut).ShouldNotContain("Reload");
+    }
+
+    [Fact(DisplayName = "An unknown save outcome should offer Reload")]
+    public async Task Save_ShouldOfferReload_WhenOutcomeIsUnknown()
+    {
+        // Arrange
+        SetupRecords(OilPatternRecordResponseFactory.Create());
+        SetupUpdateResponse(_responses.Failed<UpdatedOilPatternResponse>(HttpStatusCode.InternalServerError));
+        var cut = Render();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find(".mgmt-note-bad").TextContent.ShouldContain("may or may not have gone through");
+        Buttons(cut).ShouldContain("Reload");
+    }
+
+    [Fact(DisplayName = "Saving a pattern that is gone should say not found")]
+    public async Task Save_ShouldSayNotFound_WhenPatternIsGone()
+    {
+        // Arrange
+        SetupRecords(OilPatternRecordResponseFactory.Create());
+        SetupUpdateResponse(_responses.Failed<UpdatedOilPatternResponse>(HttpStatusCode.NotFound));
+        var cut = Render();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find("p[role=status]").TextContent.ShouldBe("Oil pattern not found.");
+    }
+
+    [Fact(DisplayName = "An unknown delete outcome should say it may have happened")]
+    public async Task Delete_ShouldSayOutcomeIsUnknown_WhenItFails()
+    {
+        // Arrange
+        SetupRecords(OilPatternRecordResponseFactory.Create());
+        SetupDelete(_responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = Render();
+
+        // Act
+        await ConfirmDeleteAsync(cut);
+
+        // Assert
+        cut.Find(".mgmt-note-bad").TextContent.ShouldContain("may or may not have been deleted");
+        Buttons(cut).ShouldContain("Reload");
+    }
+
+    [Fact(DisplayName = "A failed load should offer another try")]
+    public async Task Render_ShouldLoadAgain_WhenTryAgainIsClicked()
+    {
+        // Arrange
+        var failed = _responses.Failed<OilPatternRecordResponse>(HttpStatusCode.InternalServerError);
+        var loaded = _responses.Ok(OilPatternRecordResponseFactory.Create(name: "Typhoon"));
+        _api.SetupSequence(x => x.GetOilPatternRecordAsync(Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(failed)
+            .ReturnsAsync(loaded);
+        var cut = Render();
+
+        // Act
+        await PressAsync(cut, "Try again");
+
+        // Assert
+        cut.Find("#pattern-name").GetAttribute("value").ShouldBe("Typhoon");
+    }
+
+    [Fact(DisplayName = "A viewer should see None for a missing Kegel ID and the dates of a two-day tournament")]
+    public void Render_ShouldShowNoneAndDateRange_WithViewPermission()
+    {
+        // Arrange
+        _authorization.SetPolicies();
+        SetupRecords(OilPatternRecordResponseFactory.Create(tournaments:
+        [
+            OilPatternTournamentResponseFactory.Create(
+                season: "2026 Season", startDate: new DateOnly(2026, 3, 14), endDate: new DateOnly(2026, 3, 15))
+        ]));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Find(".mgmt-facts dd").TextContent.ShouldBe("None");
+        cut.Find(".uses div").TextContent.ShouldBe("2026 Season, Mar 14 to Mar 15, 2026");
     }
 }

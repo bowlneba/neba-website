@@ -69,7 +69,7 @@ When you save a pattern with a Kegel ID, the site looks it up in Kegel's library
 
 A change shows on every tournament that uses the pattern, including past ones. **Used by** lists them.
 
-If someone else saved the pattern after you opened it, yours is refused with "Your typing is still here." Note what you typed, click **Reload** to see their version, then make your change again. **Reload** replaces your typing.
+If someone else saved the pattern after you opened it, yours is refused with "Someone else may have changed this pattern." Your typing stays on the page. Copy what you need, click **Reload** to see their version, then make your change again. **Reload** replaces your typing.
 
 ## Delete a pattern
 
@@ -87,10 +87,14 @@ Otherwise click **Delete pattern**, then confirm. This cannot be undone.
 | --- | --- |
 | No **Oil Patterns** link | You don't hold `OilPatterns.View`. If you were just given it, sign out and in again. |
 | "Oil patterns could not be loaded" | The list did not load. Click **Try again**. |
+| "This pattern could not be loaded." | The pattern's page did not load. Click **Try again**. |
+| "No patterns yet" | The library is empty. |
 | "No patterns match" | Your search or filters leave nothing. Widen a range or click **Clear filters**. |
 | "Oil pattern not found." | Someone deleted it, or the address is wrong. |
 | "The pattern may or may not have been added." | The connection failed during an add. Check the list before adding it again. |
-| "The save may or may not have gone through." | The connection failed during a save. Click **Reload** to check. |
+| "The save may or may not have gone through." | The connection failed during a save. Copy what you need, then click **Reload** to check. |
+| "The pattern may or may not have been deleted." | The connection failed during a delete. Click **Reload** to check. |
+| "A pattern with this Kegel ID already exists." | Another pattern has that ID. Correct the ID, or use the other pattern. |
 | "This pattern cannot be deleted. It is used by: ..." | A tournament took the pattern after you opened it. Remove it from that tournament first. |
 | "Discard unsaved changes?" | You typed something and did not save it. |
 

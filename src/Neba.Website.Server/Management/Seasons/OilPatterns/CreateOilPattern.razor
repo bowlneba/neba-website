@@ -36,9 +36,9 @@
 
         <EditForm EditContext="_editContext" OnValidSubmit="AddAsync" class="mgmt-sheet mgmt-pad" style="max-width:720px">
             <DataAnnotationsValidator />
-            <OilPatternFields Model="@_model" />
+            <OilPatternFields Model="@_model" ReadOnly="@_isSaving" />
             <div class="flex flex-wrap gap-3 mt-4">
-                <button type="submit" class="neba-btn neba-btn-primary" disabled="@_isSaving">@(_isSaving ? "Adding..." : "Add pattern")</button>
+                <button type="submit" class="neba-btn neba-btn-primary" aria-disabled="@(_isSaving ? "true" : null)">@(_isSaving ? "Adding..." : "Add pattern")</button>
                 <a class="neba-btn neba-btn-secondary" href="@OilPatternsModule.Route">Cancel</a>
             </div>
         </EditForm>
@@ -87,6 +87,12 @@
         var result = await Executor.ExecuteAsync(
             "OilPatterns", "CreateOilPattern", ct => PatternsApi.CreateOilPatternAsync(request, ct), CancellationToken.None);
 
+        // Said even to someone who has left the page: the save carried on without them.
+        if (!result.IsError)
+        {
+            Toasts.Show("Pattern Added", result.Value.Name + " was added.", NotifySeverity.Success);
+        }
+
         if (_isDisposed)
         {
             return;
@@ -96,9 +102,13 @@
 
         if (result.IsError)
         {
-            if (result.FirstError.Type is ErrorType.Validation or ErrorType.Conflict)
+            if (result.FirstError.Type is ErrorType.Validation or ErrorType.Conflict || result.FirstError.IsTooManyRequests)
             {
                 _refusal = result.FirstError.Description;
+            }
+            else if (result.FirstError.IsPermissionRefusal)
+            {
+                _refusal = "You do not have permission to do this.";
             }
             else
             {
@@ -110,7 +120,6 @@
 
         _isDirty = false;
         Handoff.Hold(result.Value.OilPatternId, result.Value.Warnings);
-        Toasts.Show("Pattern Added", result.Value.Name + " was added.", NotifySeverity.Success);
         Navigation.NavigateTo(OilPatternsModule.RecordHref(result.Value.OilPatternId));
     }
 

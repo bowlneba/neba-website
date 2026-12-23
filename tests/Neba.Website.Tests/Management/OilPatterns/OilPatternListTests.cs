@@ -14,6 +14,7 @@ using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.OilPatterns;
 using Neba.Website.Server.Clock;
+using Neba.Website.Server.Components;
 using Neba.Website.Server.Help;
 using Neba.Website.Server.Services;
 
@@ -163,7 +164,7 @@ public sealed class OilPatternListTests : IDisposable
 
     [Theory(DisplayName = "Failed and empty lists should say so")]
     [InlineData(true, "Oil patterns could not be loaded", TestDisplayName = "Failed")]
-    [InlineData(false, "No patterns match", TestDisplayName = "Empty")]
+    [InlineData(false, "No patterns yet", TestDisplayName = "Empty")]
     public void Render_ShouldSayWhyNothingShows(bool fails, string heading)
     {
         // Arrange
@@ -210,5 +211,69 @@ public sealed class OilPatternListTests : IDisposable
         var cells = cut.FindAll("tbody tr td:last-child");
         cells[0].QuerySelector("a")!.GetAttribute("href").ShouldBe("https://patternlibrary.kegel.net/pattern/" + kegelId);
         cells[1].TextContent.Trim().ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Filters that match nothing should say so and show no pager")]
+    public void Render_ShouldSayNothingMatches_WhenFiltersExcludeEveryPattern()
+    {
+        // Arrange
+        SetupPatterns(Numbered(3));
+        Navigate(Route + "?search=zzz");
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Find(".empty h2").TextContent.ShouldBe("No patterns match");
+        cut.FindAll(".pager").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Each slider should filter its own values")]
+    [InlineData("Distance", "?minLength=3&maxLength=4", TestDisplayName = "Distance")]
+    [InlineData("Ratio", "?minRatio=3&maxRatio=4", TestDisplayName = "Ratio")]
+    [InlineData("Volume", "?minVolume=3&maxVolume=4", TestDisplayName = "Volume")]
+    public async Task Slider_ShouldFilterItsOwnValues(string label, string query)
+    {
+        // Arrange
+        SetupPatterns(Numbered(3));
+        var cut = Render();
+        var slider = cut.FindComponents<RangeSlider>().Single(c => c.Instance.Label == label);
+
+        // Act
+        await cut.InvokeAsync(() => slider.Instance.NotifyRangeChanged(3, 4));
+
+        // Assert
+        Navigation.Uri.ShouldEndWith(Route + query);
+    }
+
+    [Fact(DisplayName = "Clear filters should show every pattern again")]
+    public async Task Clear_ShouldShowEveryPattern()
+    {
+        // Arrange
+        SetupPatterns(Numbered(3));
+        Navigate(Route + "?search=01");
+        var cut = Render();
+
+        // Act
+        await cut.FindAll("button").Single(button => button.TextContent.Trim() == "Clear filters").ClickAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => Names(cut).Count().ShouldBe(3));
+        Navigation.Uri.ShouldEndWith(Route);
+    }
+
+    [Fact(DisplayName = "A failed list should load on another try")]
+    public async Task TryAgain_ShouldLoadTheList()
+    {
+        // Arrange
+        SetupPatterns([], fails: true);
+        var cut = Render();
+        SetupPatterns(Numbered(2));
+
+        // Act
+        await cut.FindAll("button").Single(button => button.TextContent.Trim() == "Try again").ClickAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => Names(cut).Count().ShouldBe(2));
     }
 }

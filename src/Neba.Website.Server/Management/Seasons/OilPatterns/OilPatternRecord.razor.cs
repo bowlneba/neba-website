@@ -32,6 +32,8 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
     private string? _saveError;
     private string? _deleteError;
     private bool _offerReload;
+    private bool _isDeleteUnsure;
+    private bool _isSaveUnsure;
     private bool _canEdit;
     private bool _canDelete;
     private bool _isDirty;
@@ -84,7 +86,10 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    private Task LoadAsync() => ReadAsync(keepPage: false);
+
+    // keepPage re-reads after a save without blanking the page, which would also drop focus.
+    private async Task ReadAsync(bool keepPage)
     {
         var id = _loadedId = OilPatternId;
         var earlier = _loadWork;
@@ -97,9 +102,15 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
             earlier.Dispose();
         }
 
-        _status = RecordStatus.Loading;
-        _record = null;
+        if (!keepPage)
+        {
+            _status = RecordStatus.Loading;
+            _record = null;
+        }
+
         _isDirty = false;
+        _isDeleteUnsure = false;
+        _isSaveUnsure = false;
         _saveError = _deleteError = null;
 
         var result = await Executor.ExecuteAsync(
@@ -112,15 +123,27 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
 
         if (result.IsError)
         {
+            _record = null;
             _status = result.FirstError.Type == ErrorType.NotFound ? RecordStatus.NotFound : RecordStatus.Failed;
             return;
         }
 
         _record = result.Value;
-        _model = OilPatternFormModel.From(_record);
-        Unsubscribe();
-        _editContext = new EditContext(_model);
-        _editContext.OnFieldChanged += MarkDirty;
+
+        // A new EditContext rebuilds the whole form, which drops focus.
+        if (keepPage && _editContext is not null)
+        {
+            _model.Load(_record);
+            _editContext.MarkAsUnmodified();
+        }
+        else
+        {
+            _model = OilPatternFormModel.From(_record);
+            Unsubscribe();
+            _editContext = new EditContext(_model);
+            _editContext.OnFieldChanged += MarkDirty;
+        }
+
         _status = RecordStatus.Loaded;
     }
 
@@ -148,6 +171,8 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
 
         _isBusy = true;
         _saveError = _deleteError = null;
+        _isDeleteUnsure = false;
+        _isSaveUnsure = false;
         _warnings = [];
         var request = new UpdateOilPatternRequest
         {
@@ -161,18 +186,38 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
             "OilPatterns", "UpdateOilPattern",
             ct => PatternsApi.UpdateOilPatternAsync(record.OilPatternId, request, ct), CancellationToken.None);
 
+        // Said even to someone who has left the page: the save carried on without them.
+        if (!result.IsError)
+        {
+            Toasts.Show("Pattern Saved", "The changes were saved.", NotifySeverity.Success);
+        }
+
         if (_isDisposed)
         {
             return;
         }
 
-        _isBusy = false;
-
         if (!result.IsError)
         {
             _warnings = result.Value.Warnings;
-            Toasts.Show("Pattern Saved", "The changes were saved.", NotifySeverity.Success);
-            await LoadAsync();
+            await ReadAsync(keepPage: true);
+            _isBusy = false;
+            return;
+        }
+
+        if (result.FirstError.Type == ErrorType.Conflict)
+        {
+            await ShowConflictAsync(record, result.FirstError.Description);
+            _isBusy = false;
+            return;
+        }
+
+        _isBusy = false;
+
+        if (RefusalMessage(result.FirstError) is { } refusal)
+        {
+            _saveError = refusal;
+            _offerReload = false;
             return;
         }
 
@@ -187,15 +232,42 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
                 _saveError = result.FirstError.Description;
                 _offerReload = false;
                 break;
-            case ErrorType.Conflict:
-                _saveError = result.FirstError.Description;
-                _offerReload = true;
-                break;
             default:
-                _saveError = "The save may or may not have gone through. Reload to check.";
+                _isSaveUnsure = true;
+                _saveError = "The save may or may not have gone through. Reload to check. Reloading replaces what you typed, so copy anything you need first.";
                 _offerReload = true;
                 break;
         }
+    }
+
+    // Two things conflict: someone else's change, which a reload fixes, and a Kegel ID another pattern has,
+    // which it does not. Only the first moves the version.
+    private async Task ShowConflictAsync(OilPatternRecordResponse record, string description)
+    {
+        var fresh = await Executor.ExecuteAsync(
+            "OilPatterns", "GetOilPatternRecord",
+            ct => PatternsApi.GetOilPatternRecordAsync(record.OilPatternId, ct), CancellationToken.None);
+
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _offerReload = fresh.IsError || fresh.Value.Version != record.Version;
+        _saveError = _offerReload
+            ? "Someone else may have changed this pattern. Reloading replaces what you typed, so copy anything you need first."
+            : description;
+    }
+
+    // Null when the answer does not say whether the change happened.
+    private static string? RefusalMessage(Error error)
+    {
+        if (error.IsPermissionRefusal)
+        {
+            return "You do not have permission to do this.";
+        }
+
+        return error.IsTooManyRequests ? error.Description : null;
     }
 
     private async Task DeleteAsync()
@@ -207,10 +279,16 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
 
         _isBusy = true;
         _saveError = _deleteError = null;
+        _isDeleteUnsure = false;
 
         var result = await Executor.ExecuteAsync(
             "OilPatterns", "DeleteOilPattern",
             ct => PatternsApi.DeleteOilPatternAsync(record.OilPatternId, ct), CancellationToken.None);
+
+        if (!result.IsError)
+        {
+            Toasts.Show("Pattern Deleted", record.Name + " was deleted.", NotifySeverity.Success);
+        }
 
         if (_isDisposed)
         {
@@ -223,17 +301,20 @@ public sealed partial class OilPatternRecord : ComponentBase, IDisposable
         if (!result.IsError)
         {
             _isDirty = false;
-            Toasts.Show("Pattern Deleted", record.Name + " was deleted.", NotifySeverity.Success);
             Navigation.NavigateTo(OilPatternsModule.Route);
             return;
         }
 
-        _deleteError = result.FirstError.Description;
-
         if (result.FirstError.Type != ErrorType.Conflict)
         {
+            _deleteError = result.FirstError.Type == ErrorType.Validation
+                ? result.FirstError.Description
+                : RefusalMessage(result.FirstError);
+            _isDeleteUnsure = _deleteError is null;
             return;
         }
+
+        _deleteError = result.FirstError.Description;
 
         var fresh = await Executor.ExecuteAsync(
             "OilPatterns", "GetOilPatternRecord",

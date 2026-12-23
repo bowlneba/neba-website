@@ -3,15 +3,19 @@ using System.Net;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Options;
 
 using Neba.Api.Contracts.AddressLookups;
 using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.Documents;
+using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.OilPatterns;
 using Neba.Website.Server.Account.Session;
 using Neba.Website.Server.Services;
 
@@ -270,5 +274,32 @@ public sealed class ApiServicesConfigurationTests
 
         // Assert
         exception.Content.ShouldNotBeNull().ShouldContain("body");
+    }
+
+    [Fact(DisplayName = "A failed oil pattern add should be sent once")]
+    public async Task OilPatternsClient_ShouldSendPostOnce_WhenItFails()
+    {
+        // Arrange
+        using var handler = new StubHttpMessageHandler();
+        handler.Respond(HttpStatusCode.ServiceUnavailable)
+            .Respond(HttpStatusCode.ServiceUnavailable);
+        var services = new ServiceCollection();
+        services.AddHttpContextAccessor();
+        services.AddLogging();
+        services.AddApiServices(BuildConfiguration("https://api.example.com"));
+        // Added last, so it wins over the socket handler each client sets for itself.
+        services.ConfigureAll<HttpClientFactoryOptions>(options =>
+            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = handler));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var api = scope.ServiceProvider.GetRequiredService<IOilPatternsApi>();
+
+        // Act
+        using var response = await api.CreateOilPatternAsync(
+            CreateOilPatternRequestFactory.Create(), TestContext.Current.CancellationToken);
+
+        // Assert
+        response.IsSuccessStatusCode.ShouldBeFalse();
+        handler.Requests.ShouldHaveSingleItem();
     }
 }

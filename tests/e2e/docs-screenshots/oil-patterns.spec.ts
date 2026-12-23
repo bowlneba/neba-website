@@ -31,6 +31,8 @@ test.describe('oil-patterns help screenshots', () => {
 
     await gotoInteractive(page, `${LIST}?minLength=35&maxRatio=6&sort=length`);
     await expect(page.locator('.patterns-table tbody tr')).toHaveCount(1);
+    // The slider script draws the readouts and the blue range after the page arrives.
+    await expect(page.getByText('35 ft or more')).toBeVisible();
     await shot(page, 'filtered');
 
     await gotoInteractive(page, `${LIST}/new`);
@@ -53,7 +55,8 @@ test.describe('oil-patterns help screenshots', () => {
 
     await page.getByRole('button', { name: 'Delete pattern' }).click();
     await expect(page.getByText('This cannot be undone.')).toBeVisible();
-    await page.screenshot({ path: path.join(outDir, 'delete-confirm.png') });
+    // The dialog fades in; this finishes the fade before the shot.
+    await page.screenshot({ path: path.join(outDir, 'delete-confirm.png'), animations: 'disabled' });
 
     await gotoInteractive(page, `${LIST}/01JX0000000000000000000201`);
     await expect(page.getByText('Used by 1 tournament')).toBeVisible();

@@ -7,6 +7,7 @@ import {
   perProjectTournamentId,
 } from './mock-api/mock-api-server';
 import { fillDateTimeInput } from './fixtures/date-input-helpers';
+import { useMockLock } from './mock-lock';
 
 const STATUS = 'Tournaments.ManageTournamentStatus';
 const LANE_PATTERN = 'Tournaments.SetLanePattern';
@@ -180,6 +181,9 @@ test.describe('Tournament-level sample pages', () => {
 });
 
 test.describe('Lane Pattern', () => {
+  // The Oil Patterns spec fails the pattern list on purpose for a moment.
+  useMockLock('oil-patterns');
+
   const addressFor = (projectName: string) =>
     `/tournaments/${perProjectTournamentId(MOCK_TOURNAMENT_LANE_PATTERN_ID, projectName)}/portal/lane-pattern`;
 

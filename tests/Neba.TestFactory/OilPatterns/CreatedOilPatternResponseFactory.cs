@@ -21,4 +21,25 @@ public static class CreatedOilPatternResponseFactory
             RatioCategory = ratioCategory ?? "Challenge",
             Warnings = warnings ?? []
         };
+
+    public static IReadOnlyCollection<CreatedOilPatternResponse> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker<CreatedOilPatternResponse>()
+            .CustomInstantiator(f => new()
+            {
+                OilPatternId = Ulid.BogusString(f),
+                Name = f.Random.Words(2),
+                Length = f.Random.Int(30, 50),
+                LengthCategory = f.PickRandom("Short", "Medium", "Long"),
+                RatioCategory = f.PickRandom("Sport", "Challenge", "Recreation"),
+                Warnings = []
+            });
+
+        if (seed.HasValue)
+        {
+            faker.UseSeed(seed.Value);
+        }
+
+        return faker.Generate(count);
+    }
 }

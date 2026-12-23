@@ -29,7 +29,7 @@ public static class OilPatternTournamentResponseFactory
         var faker = new Faker<OilPatternTournamentResponse>()
             .CustomInstantiator(f =>
             {
-                var start = f.Date.PastDateOnly();
+                var start = f.Date.BetweenDateOnly(new DateOnly(2020, 1, 1), new DateOnly(2026, 12, 31));
 
                 return new()
                 {
