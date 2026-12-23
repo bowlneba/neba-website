@@ -12,7 +12,6 @@ public static class TaxPayCountGapValues
     /// <summary>The tournament has no results.</summary>
     public const string NoResults = "noResults";
 
-    // TEMPORARY: remove when registrations move to the website.
-    /// <summary>A Baker has no copied entry count.</summary>
-    public const string CountMissing = "countMissing";
+    /// <summary>The tournament has results and no paid registrations.</summary>
+    public const string NoRegistrations = "noRegistrations";
 }

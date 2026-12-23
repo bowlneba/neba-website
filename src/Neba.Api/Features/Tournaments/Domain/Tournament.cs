@@ -138,12 +138,6 @@ public sealed class Tournament
     /// </summary>
     public DateTimeOffset? ResultsRecordedAt { get; private set; }
 
-    /// <summary>TEMPORARY: remove when registrations move to the website. Paid Software check-ins of a Baker.</summary>
-    public int? PaidEntryCount { get; private set; }
-
-    /// <summary>TEMPORARY: remove when registrations move to the website. When the count was copied.</summary>
-    public DateTimeOffset? PaidEntryCountCopiedAtUtc { get; private set; }
-
     private readonly List<TournamentSponsor> _sponsors = [];
 
     /// <summary>
@@ -852,30 +846,6 @@ public sealed class Tournament
         return result is null
             ? TournamentResultErrors.NotFound
             : result.SetScholarship(isScholarship, dateOfBirth, EndDate.Year);
-    }
-
-    /// <summary>TEMPORARY: remove when registrations move to the website. Stores a Baker's paid check-in count.</summary>
-    public ErrorOr<Updated> RecordPaidEntryCount(int count, DateTimeOffset now)
-    {
-        if (TournamentType != TournamentType.Baker)
-        {
-            return TournamentErrors.PaidEntryCountNotBaker;
-        }
-
-        if (Status == TournamentStatus.Scheduled)
-        {
-            return TournamentErrors.NotFinished;
-        }
-
-        if (count < 0)
-        {
-            return TournamentErrors.PaidEntryCountNegative;
-        }
-
-        PaidEntryCount = count;
-        PaidEntryCountCopiedAtUtc = TruncateToMicroseconds(now);
-
-        return Result.Updated;
     }
 
     /// <summary>

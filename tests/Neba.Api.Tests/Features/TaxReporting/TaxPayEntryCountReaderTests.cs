@@ -3,6 +3,7 @@ using Neba.Api.Features.TaxReporting.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.TaxReporting;
 
@@ -40,7 +41,7 @@ public sealed class TaxPayEntryCountReaderTests(AppDbContextFixture fixture)
         // Assert
         var line = facts.ShouldHaveSingleItem();
         line.Entries.ShouldBe(4);
-        line.Source.ShouldBe(TaxPayEntrySource.SquadScores);
+        line.Source.ShouldBe(TaxPayEntrySource.Registrations);
         TaxPayCountRules.Gap(line).ShouldBeNull();
     }
 
@@ -62,7 +63,7 @@ public sealed class TaxPayEntryCountReaderTests(AppDbContextFixture fixture)
         var facts = await ReadAsync(2026, ct);
 
         // Assert
-        facts.Select(line => line.Entries).SingleOrDefault().ShouldBe(expected);
+        facts.Select(line => (int?)line.Entries).SingleOrDefault().ShouldBe(expected);
         facts.Count.ShouldBe(expected is null ? 0 : 1);
         // Pins the SQL status filter to the C# rule.
         facts.Any(line => line.Entries > 0).ShouldBe(TournamentEarningsRules.Counts(tournamentStatus));
@@ -104,28 +105,49 @@ public sealed class TaxPayEntryCountReaderTests(AppDbContextFixture fixture)
         inOther.ShouldBeEmpty();
     }
 
-    // TEMPORARY: remove when registrations move to the website.
-    [Theory(DisplayName = "ReadAsync should use the stored count for a Baker and ignore its squad scores")]
-    [InlineData(48, TestDisplayName = "Stored count")]
-    [InlineData(0, TestDisplayName = "Stored zero is final")]
-    [InlineData(null, TestDisplayName = "No stored count")]
-    public async Task ReadAsync_ShouldUseStoredCountForBaker(int? stored)
+    [Fact(DisplayName = "ReadAsync should count only paid registrations")]
+    public async Task ReadAsync_ShouldCountOnlyPaidRegistrations()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
-        var bowlers = await TaxPaySeed.SeedBowlersAsync(fixture, 2, ct);
-        await TaxPaySeed.SeedTournamentAsync(fixture, season, EndDate, ct,
-            squads: [bowlers], type: TournamentType.Baker, paidEntryCount: stored);
+        var bowlers = await TaxPaySeed.SeedBowlersAsync(fixture, 4, ct);
+        var tournament = await TaxPaySeed.SeedTournamentAsync(fixture, season, EndDate, ct,
+            squads: [[bowlers[0], bowlers[1]]]);
+        await using (var db = fixture.CreateDbContext())
+        {
+            db.Registrations.Add(RegistrationFactory.Create(
+                tournament.Squads.Single().Id, bowlers[2], status: RegistrationStatus.Reserved, legacyId: 100_000));
+            // Paid with no score: the count comes from registrations, not from scores.
+            db.Registrations.Add(RegistrationFactory.Create(
+                tournament.Squads.Single().Id, bowlers[3], legacyId: 100_001));
+            await db.SaveChangesAsync(ct);
+        }
 
         // Act
         var facts = await ReadAsync(2026, ct);
 
         // Assert
-        var line = facts.ShouldHaveSingleItem();
-        line.Entries.ShouldBe(stored);
-        line.Source.ShouldBe(TaxPayEntrySource.SoftwareCheckIns);
-        TaxPayCountRules.Gap(line).ShouldBe(stored is null ? TaxPayCountGap.CountMissing : null);
+        facts.ShouldHaveSingleItem().Entries.ShouldBe(3);
+    }
+
+    [Theory(DisplayName = "ReadAsync should count every paid bowler, never dividing by team size")]
+    [InlineData("Baker", 100, TestDisplayName = "Twenty Baker teams")]
+    [InlineData("Doubles", 2, TestDisplayName = "One doubles team")]
+    public async Task ReadAsync_ShouldCountPaidBowlers(string type, int bowlerCount)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
+        var bowlers = await TaxPaySeed.SeedBowlersAsync(fixture, bowlerCount, ct);
+        await TaxPaySeed.SeedTournamentAsync(fixture, season, EndDate, ct,
+            squads: [bowlers], type: TournamentType.FromName(type));
+
+        // Act
+        var facts = await ReadAsync(2026, ct);
+
+        // Assert
+        facts.ShouldHaveSingleItem().Entries.ShouldBe(bowlerCount);
     }
 
     [Fact(DisplayName = "ReadAsync should order by end date and send two commands")]

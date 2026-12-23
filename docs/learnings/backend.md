@@ -269,7 +269,7 @@ Sign-in, sign-out, a failed password and any token write give a user a new `Conc
 
 ## 1099-NEC pay (#301)
 
-- `tournaments.paid_entry_count` and `paid_entry_count_copied_at_utc`, and everything marked `TEMPORARY: remove when registrations move to the website`, go when check-ins move to the website (`docs/plans/1099-nec-pay.md`, "Removing the temporary Baker count"). The registrations plan must list their removal.
+- The pay entry count is paid registrations, one per bowler per squad, for every format. Never divide it by team size.
 - A deceased bowler cannot be given a new pay amount (422). Changing or removing one already saved is allowed: it is history. The picker is `GET /bowlers`.
 - The audit store redacts private columns, so it cannot show what an amount was. Amount history needs its own table (`tax_pay_amount_changes`).
 

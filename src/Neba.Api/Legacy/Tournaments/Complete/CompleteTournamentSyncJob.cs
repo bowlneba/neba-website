@@ -76,14 +76,6 @@ internal sealed class CompleteTournamentSyncJob(
 
         jobs.Enqueue<SyncTournamentResultsJob>(job => job.SyncAsync(legacyTournamentId, CancellationToken.None));
 
-        // TEMPORARY: remove when registrations move to the website.
-        // A Baker has no squad scores; its entry count is the Software's paid check-ins. Runs in both branches above,
-        // so the already-complete re-fire also refreshes it.
-        if (tournament.TournamentType == TournamentType.Baker)
-        {
-            jobs.Enqueue<SyncPaidEntryCountJob>(job => job.SyncAsync(legacyTournamentId, CancellationToken.None));
-        }
-
         // Scheduled, not enqueued: gives SyncTournamentResultsJob time to finish placing/writing
         // TournamentResult rows before GenerateSeasonStatsJob reads them. See the plan's "Ordering"
         // discussion - this is a data-freshness improvement, not a correctness dependency, since

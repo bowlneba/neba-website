@@ -82,6 +82,20 @@ Scope the review to what this feature plausibly touches — do not scan the whol
 - `src/Neba.Api.Contracts/` for existing response/request shapes that might be reused per the "Lightweight Collection Projections" convention in `docs/learnings/backend.md` (reuse-and-project-down over a parallel endpoint).
 - `src/Neba.Website.Server/` for existing pages/components in the same area, if Phase 2 is expected to extend an existing page rather than create a new one.
 - `docs/policies/README.md` if the feature implies a new or existing authorization policy.
+- **The Software (`nebamgmt-v3`), whenever the user mentions the Software, the legacy database or one of its tables.** See below.
+
+### Reviewing the Software
+
+The Software is the WinForms app in `/Users/kippermand/Projects/bowlneba/nebamgmt-v3` (read only: never edit it from here). When the feature touches it, review the parts in scope before asking design questions, because its behavior often changes the design. Find out:
+
+- **Structure:** the table and entity (`Data/NEBA.Data/NEBADataModel.edmx.sql` and the entity class), with column types, nullability, foreign keys, cascade deletes and missing unique rules. Say which facts come from the schema script and were not checked on the live database.
+- **Behavior:** every path that creates, changes or deletes the record, including indirect ones (a cascade, a cleanup when a tournament completes, a merge script, a batch job). Follow step 2 of `.claude/skills/backdoor-feature/SKILL.md`.
+- **Existing calls to the website:** what `Common/NEBA.Common/Adapters/WebsiteSyncAdapter.cs` already sends for these paths, and what is missing.
+- **Gaps:** what the feature needs that the Software does not store or cannot tell us.
+
+Tell the user what you found in plain terms before the first draft. Example: for check-ins (#309), this review showed that unpaid reservations share the table, that completing a tournament deletes them, and that deleting a membership also deletes its check-in with no call for it.
+
+If the Software must change, the plan needs a Software prompt (Step 8).
 
 Keep this focused — a handful of targeted lookups, not an exhaustive audit. The goal is to know what already exists so the plan proposes extending it, not duplicating it.
 
@@ -150,6 +164,7 @@ Draft, at functional level:
 - Authorization approach (policy name, new or existing).
 - Test factories needed (new types always need one, per CLAUDE.md).
 - Anything this phase deliberately defers to Phase 2 or out of scope entirely.
+- If the Software must change: each place in `nebamgmt-v3` that needs a new or changed call, and when it fires.
 - If Step 2 ran: how each confirmed NFR target is satisfied here — e.g. the query is listed as an `ICachedQuery` because of the performance target, a concurrency token is added to the aggregate because of the concurrency target, a new `[PrivateData]` classification is applied because of the security target. Don't restate the targets — show the concrete decision each one produced.
 
 **Who drafts what** (see Agent routing): ask `efcore` for any table, configuration, migration or query shape, and `backend-api` for endpoints, handlers, validators and domain types. If the feature has both, run `efcore` first and pass its entity shape to `backend-api`. Ask `test-writer` for the test list: one line per commit-sized group, with the factories and any e2e mock change. Merge the drafts into the one functional breakdown below. Add `aspire` only if the AppHost changes.
@@ -167,6 +182,8 @@ Do not proceed until confirmed.
 Once Step 7 is confirmed, expand each item in the Phase 1 section into actual code: real class/record signatures, method bodies where the logic isn't obvious boilerplate, route strings, validator rules, and factory method signatures (handlers register by scanning, so there are no DI snippets). Send each layer's items back to the agent that drafted them (still planning only, text back) and merge the results. Use the patterns and templates in the `new-endpoint` and `vsa-ddd` skills as the baseline shape, adapted to this feature's actual types and rules — don't reproduce their placeholder syntax verbatim.
 
 Replace the Step 7 functional bullets in `docs/plans/{feature-name}.md` under `## Phase 1: API` with this code-level detail (keep the layer-grouped structure, but each item is now a fenced code block instead of a one-line bullet).
+
+**If the Software must change**, also write a `## Prompt for the Software (nebamgmt-v3)` section, after `## Phase 2: UI` in the plan. It is pasted into a new session in that repo, so it must stand alone. Include the goal, each route with its request body, every call site (file, method, and "after the save succeeds"), the `WebsiteSyncAdapter` methods to add, paths that need no call and why, tests, release order (the website deploys first), and open items to check rather than assume. Follow steps 5 and 6 of `.claude/skills/backdoor-feature/SKILL.md`. If the Software was reviewed but needs no change, say so in the plan.
 
 Show the update in chat and ask: **"Does the Phase 1 code look right? Once you confirm, I'll move on to Phase 2 (UI)."**
 
@@ -228,6 +245,7 @@ Once the commit plan is confirmed, read `references/implementation-guide.md` and
 
 ## Gotchas
 
+- A feature that mentions the Software or its database needs the Step 3 review of `nebamgmt-v3` first, and a Software prompt if that app must change.
 - A plan that says "as discussed", "see above", or names a temp file or agent id fails the fresh-session test. Write names and reasons into the file.
 - A decision that changes after a draft exists leaves the old name in the code blocks. Grep for the old name and fix it.
 - Agents guess helper, extension and namespace names. Grep the riskiest ones before the plan is final.

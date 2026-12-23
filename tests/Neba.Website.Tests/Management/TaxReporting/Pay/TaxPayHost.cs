@@ -252,7 +252,7 @@ internal sealed class TaxPayHost : IDisposable
         => TaxPayResponseFactory.Create(year: Year, isComplete: true, amounts: amounts);
 
     public static TaxPayTournamentEntryResponse Line(
-        string name, int? entries, string? gap = null, TournamentType? type = null, string? source = null)
+        string name, int entries, string? gap = null, TournamentType? type = null, string? source = null)
         => TaxPayTournamentEntryResponseFactory.Create(name: name, type: type, entries: entries, source: source, gap: gap);
 
     public static TaxPayEntryCountResponse Count(int year, params TaxPayTournamentEntryResponse[] lines)
@@ -260,12 +260,12 @@ internal sealed class TaxPayHost : IDisposable
 
     public static TaxPayEntryCountResponse Count(params TaxPayTournamentEntryResponse[] lines) => Count(Year, lines);
 
-    /// <summary>One final line and one not finished, one Baker with no count: not final, 40 entries.</summary>
+    /// <summary>One final line and one not finished, one Baker with no results: not final, 40 entries.</summary>
     public static TaxPayEntryCountResponse NotFinal()
         => Count(
             Line("Spring Open", 40),
             Line("Fall Singles", 0, gap: TaxPayCountGapValues.Unfinished),
-            Line("Baker Classic", null, gap: TaxPayCountGapValues.CountMissing, type: TournamentType.Baker));
+            Line("Baker Classic", 0, gap: TaxPayCountGapValues.NoResults, type: TournamentType.Baker));
 
     public static BowlerSearchResponse Found(string id, string name)
         => BowlerSearchResponseFactory.Create(bowlerId: id, name: name, usbcId: null);

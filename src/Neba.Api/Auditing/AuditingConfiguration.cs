@@ -67,7 +67,7 @@ internal static class AuditingConfiguration
         typeof(HighBlockAward), typeof(BowlerOfTheYearAward), typeof(BowlingCenter),
         typeof(LaneConfiguration), typeof(LaneRange), typeof(Sponsor), typeof(ContactInfo),
         typeof(PhoneNumber), typeof(EmailAddress), typeof(Article), typeof(ArticleAttachment),
-        typeof(PendingUpload), typeof(Squad), typeof(SquadScore), typeof(TournamentResult),
+        typeof(PendingUpload), typeof(Squad), typeof(SquadScore), typeof(Registration), typeof(TournamentResult),
         typeof(TaxReturn), typeof(TaxFiling), typeof(TaxPayAmount), typeof(TaxPayYear)
     ];
 

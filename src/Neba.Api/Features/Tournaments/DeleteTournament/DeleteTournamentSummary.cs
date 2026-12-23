@@ -7,7 +7,7 @@ internal sealed class DeleteTournamentSummary : Summary<DeleteTournamentEndpoint
     public DeleteTournamentSummary()
     {
         Summary = "Deletes a tournament.";
-        Description = "Permanently deletes the tournament, its sponsor links, and oil pattern assignments. " +
+        Description = "Permanently deletes the tournament, its sponsor links, oil pattern assignments, and registrations. " +
                       "Returns 204 whether or not a tournament with the given ID existed, so callers cannot use this " +
                       "endpoint to probe for tournament existence. Refuses with 409 if the tournament has recorded " +
                       "championship, entry, or result history, or if the tournament is a Stage in a Series (remove it from the " +

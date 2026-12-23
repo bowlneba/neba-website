@@ -7,6 +7,7 @@
   hall_of_fame_inductions.bowler_id (HallOfFameInduction),
   high_average_awards.bowler_id (HighAverageAward),
   high_block_awards.bowler_id (HighBlockAward),
+  registrations.bowler_id (Registration),
   series_field_entries.bowler_id (SeriesFieldEntry),
   series_payouts.bowler_id (SeriesPayout),
   series_points_list_overrides.bowler_id (PointsListOverride),

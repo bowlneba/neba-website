@@ -322,10 +322,8 @@ Each is an unchecked box in its ticket.
 
 | # | Question | Ticket |
 | --- | --- | --- |
-| Q-7 | Do reservations come to the website, and who sees them? A list before the tournament may have value | #309's Q1, #310's Q2 |
+| Q-7 | Who sees reservations? A list before the tournament may have value. That they come to the website is settled (D-90) | #310's Q2 |
 | Q-38 | Confirm the target: 10 seconds or less from saving in the management software to showing on the page | #310's Q1 |
-| Q-44 | Is money captured with a registration now or later? | #309's Q3 |
-| Q-46 | Is "check-in" called Registration for staff too? | #309's Q2 |
 | Q-47 | Squad scores: where will at large and side cuts sit? | #311's Q2 |
 | Q-48 | Pattern: one or several, changes after the reveal, Mark Truncated | #307's Q1, Q2 and Q4 |
 | Q-51 | Recording "did not finish" on a registration when scores come over | #309's Q5 |
@@ -335,7 +333,7 @@ Each is an unchecked box in its ticket.
 | Q-56 | What do the create and edit pages offer while the portal's feature flag is off? | #307's Q5 |
 | Q-57 | Walk through USBC's portal: what it shows and asks for, and what changes so the website's figures agree (including the $67.65 prize fee per entry) | #319's Q1 |
 
-Two more are only in the tickets: the names of the areas and permissions and who holds them (#306's Q1), and whether past tournaments' registrations come over (#309's Q4).
+One more is only in its ticket: the names of the areas and permissions and who holds them (#306's Q1).
 
 ### Not blocking
 
@@ -481,3 +479,8 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-86 | 2026-12-22 | A tournament has one lane pattern. Only the Masters has had two. The database still records rounds, so a later ticket can add a second | PO (#307) |
 | D-87 | 2026-12-22 | The lane pattern and its reveal time can change at any time, also after the reveal and after the tournament starts. The Discord announcement is posted once only. No feature flag | PO (#307) |
 | D-88 | 2026-12-22 | The portal's other sample areas stay until their tickets build them, marked with an asterisk in the sidebar. None reaches production | PO (#307) |
+| D-89 | 2026-12-23 | The record is a Registration and an unpaid one is a Reservation. "Check in" stays the name of the action at the desk | PO (#309). Settles Q-46 |
+| D-90 | 2026-12-23 | Reservations come over as well as paid check-ins, and every past check-in in the management software is loaded | PO (#309). Settles part of Q-7 |
+| D-91 | 2026-12-23 | A registration records Reserved or Paid and the membership bought with it. An entry NEBA pays for, a pre-paid entry and USBC's participation fee come with the tickets that let staff set them (#318, #319) | PO (#309). Settles Q-44 |
+| D-92 | 2026-12-23 | A reservation still unpaid when the tournament completes is kept. Nothing marks a no-show until the Complete Tournament page (#374). Staff leave a no-show's reservation in the management software and delete one only when the bowler cancels | PO (#309) |
+| D-93 | 2026-12-23 | The 1099-NEC entry count is the number of paid registrations, for every format, never divided by team size | PO (#309) |

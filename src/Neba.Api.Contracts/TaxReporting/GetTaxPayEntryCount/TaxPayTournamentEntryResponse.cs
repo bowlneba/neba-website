@@ -19,12 +19,12 @@ public sealed record TaxPayTournamentEntryResponse
     /// <example>Singles</example>
     public required string Type { get; init; }
 
-    /// <summary>Its entries, or null when a Baker has no count yet.</summary>
+    /// <summary>Its entries: one per paid registration.</summary>
     /// <example>48</example>
-    public int? Entries { get; init; }
+    public required int Entries { get; init; }
 
     /// <summary>Where the count comes from (TaxPayEntrySourceValues).</summary>
-    /// <example>squadScores</example>
+    /// <example>registrations</example>
     public required string Source { get; init; }
 
     /// <summary>Why the count is not final (TaxPayCountGapValues), or null.</summary>

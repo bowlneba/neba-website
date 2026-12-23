@@ -32,24 +32,10 @@ public sealed class TaxPayEntryCountTests : IDisposable
         // Assert
         var rows = CountTable(cut).QuerySelectorAll("tbody tr");
         rows[0].TextContent.ShouldContain("Spring Open");
-        rows[0].TextContent.ShouldContain("Squad scores");
+        rows[0].TextContent.ShouldContain("Singles, Paid registrations");
         rows[0].TextContent.ShouldContain("40");
-        rows[1].TextContent.ShouldContain("Baker, Software check-ins (paid)");
+        rows[1].TextContent.ShouldContain("Baker, Paid registrations");
         CountTable(cut).QuerySelector("tfoot")!.TextContent.ShouldContain("76");
-    }
-
-    [Fact(DisplayName = "A tournament with no count should show a dash")]
-    public void Panel_ShouldShowDash_WhenEntriesAreNull()
-    {
-        // Arrange
-        _host.SetupCount(Year, _host.Ok(Count(
-            Line("Baker Classic", null, gap: TaxPayCountGapValues.CountMissing, type: TournamentType.Baker))));
-
-        // Act
-        var cut = _host.Render();
-
-        // Assert
-        CountTable(cut).QuerySelectorAll("tbody td")[^1].TextContent.Trim().ShouldBe("-");
     }
 
     [Fact(DisplayName = "A count that is not final should name each gap tournament with its reason")]
@@ -65,7 +51,7 @@ public sealed class TaxPayEntryCountTests : IDisposable
         var notice = cut.Find(".pc-notice").TextContent;
         notice.ShouldContain("Count not final.");
         notice.ShouldContain("Fall Singles (not finished yet)");
-        notice.ShouldContain("Baker Classic (entry count missing)");
+        notice.ShouldContain("Baker Classic (no results yet)");
     }
 
     [Fact(DisplayName = "A final count should show no notice")]

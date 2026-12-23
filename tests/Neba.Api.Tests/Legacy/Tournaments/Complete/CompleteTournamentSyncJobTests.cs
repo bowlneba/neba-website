@@ -178,32 +178,6 @@ public sealed class CompleteTournamentSyncJobTests(AppDbContextFixture fixture, 
         scheduledState.EnqueueAt.ShouldBeGreaterThan(DateTime.UtcNow.AddMinutes(9));
     }
 
-    // TEMPORARY: remove when registrations move to the website.
-    [Theory(DisplayName = "SyncAsync should also enqueue SyncPaidEntryCountJob for a Baker, even when already complete")]
-    [InlineData(false, TestDisplayName = "First completion")]
-    [InlineData(true, TestDisplayName = "Already complete")]
-    public async Task SyncAsync_ShouldEnqueuePaidEntryCount_ForBaker(bool alreadyComplete)
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await CreateTournamentAsync(legacyTournamentId: 42, TournamentType.Baker, ct);
-        var (jobsMock, capturedJobs) = CreateJobsMock();
-        var job = CreateJob(jobsMock.Object);
-
-        if (alreadyComplete)
-        {
-            await job.SyncAsync(42, ct);
-        }
-
-        var before = capturedJobs().Count;
-
-        // Act
-        await job.SyncAsync(42, ct);
-
-        // Assert
-        capturedJobs().Skip(before).Count(chained => chained.Job.Type == typeof(SyncPaidEntryCountJob)).ShouldBe(1);
-    }
-
     [Fact(DisplayName = "SyncAsync should set TitleEligible false when entries fall short of the tournament type's MinimumEntries")]
     public async Task SyncAsync_ShouldSetTitleEligibleFalse_WhenEntriesFallShortOfMinimum()
     {

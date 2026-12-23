@@ -10,7 +10,7 @@ You need the `Tournaments.DeleteTournament` permission, enforced via the dynamic
 
 1. Go to the tournament's detail page (`/tournaments/{id}`) and click **Open in Tournament Portal**.
 2. On the portal's **Overview**, find the **Danger zone** at the bottom and click **Delete Tournament**.
-3. A confirmation dialog titled **"Delete tournament?"** appears, naming the specific tournament and warning that its sponsor links and oil pattern assignments are removed too. Review it — this step exists because deletion is not reversible.
+3. A confirmation dialog titled **"Delete tournament?"** appears, naming the specific tournament and warning that its sponsor links, oil pattern assignments and registrations (paid ones included) are removed too. Review it — this step exists because deletion is not reversible.
 4. Click **Delete** to confirm, or **Cancel** to back out and leave the tournament untouched.
 
 ![The danger zone on the Tournament Portal's Overview](images/delete-tournament/danger-zone.png)

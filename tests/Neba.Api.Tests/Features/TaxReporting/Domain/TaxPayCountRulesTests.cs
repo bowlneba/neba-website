@@ -35,30 +35,17 @@ public sealed class TaxPayCountRulesTests
         gap.ShouldBe(TaxPayCountGap.NoResults);
     }
 
-    [Fact(DisplayName = "Gap should be CountMissing for a Baker with a null count")]
-    public void Gap_ShouldBeCountMissing_WhenBakerHasNoCount()
+    [Fact(DisplayName = "Gap should be NoRegistrations for a finished tournament with results and no entries")]
+    public void Gap_ShouldBeNoRegistrations_WhenResultsRecordedWithNoEntries()
     {
         // Arrange
-        var facts = TaxPayTournamentFactsFactory.CreateBakerCountMissing();
+        var facts = TaxPayTournamentFactsFactory.Create(entries: 0);
 
         // Act
         var gap = TaxPayCountRules.Gap(facts);
 
         // Assert
-        gap.ShouldBe(TaxPayCountGap.CountMissing);
-    }
-
-    [Fact(DisplayName = "Gap should be null for a Baker with a count of 0")]
-    public void Gap_ShouldBeNull_WhenBakerCountIsZero()
-    {
-        // Arrange
-        var facts = TaxPayTournamentFactsFactory.Create(type: TournamentType.Baker, entries: 0);
-
-        // Act
-        var gap = TaxPayCountRules.Gap(facts);
-
-        // Assert
-        gap.ShouldBeNull();
+        gap.ShouldBe(TaxPayCountGap.NoRegistrations);
     }
 
     [Fact(DisplayName = "Gap should be null for a Completed tournament with entries")]
@@ -96,8 +83,7 @@ public sealed class TaxPayCountRulesTests
             TaxPayTournamentFactsFactory.Create(entries: 10),
             TaxPayTournamentFactsFactory.Create(status: TournamentStatus.Truncated, entries: 5),
             TaxPayTournamentFactsFactory.Create(status: TournamentStatus.Cancelled, entries: 100),
-            TaxPayTournamentFactsFactory.Create(status: TournamentStatus.Scheduled, entries: 100),
-            TaxPayTournamentFactsFactory.CreateBakerCountMissing()
+            TaxPayTournamentFactsFactory.Create(status: TournamentStatus.Scheduled, entries: 100)
         ];
 
         // Act
@@ -111,7 +97,7 @@ public sealed class TaxPayCountRulesTests
     public void IsFinal_ShouldBeFalse_WhenAnyTournamentHasGap()
     {
         // Arrange
-        TaxPayTournamentFacts[] facts = [TaxPayTournamentFactsFactory.Create(), TaxPayTournamentFactsFactory.CreateBakerCountMissing()];
+        TaxPayTournamentFacts[] facts = [TaxPayTournamentFactsFactory.Create(), TaxPayTournamentFactsFactory.Create(resultsRecorded: false)];
 
         // Act
         var final = TaxPayCountRules.IsFinal(facts);

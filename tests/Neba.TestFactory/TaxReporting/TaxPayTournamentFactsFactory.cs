@@ -9,7 +9,7 @@ internal static class TaxPayTournamentFactsFactory
     public const int ValidEntries = 40;
     public static readonly DateOnly ValidEndDate = new(2026, 6, 14);
 
-    // A completed singles tournament with scored entries: it counts and has no gap.
+    // A completed singles tournament with entries: it counts and has no gap.
     public static TaxPayTournamentFacts Create(
         TournamentId? id = null,
         string? name = null,
@@ -17,7 +17,7 @@ internal static class TaxPayTournamentFactsFactory
         TournamentType? type = null,
         TournamentStatus? status = null,
         bool? resultsRecorded = null,
-        int? entries = ValidEntries,
+        int entries = ValidEntries,
         TaxPayEntrySource? source = null)
     {
         var tournamentType = type ?? TournamentType.Singles;
@@ -30,14 +30,8 @@ internal static class TaxPayTournamentFactsFactory
             status ?? TournamentStatus.Completed,
             resultsRecorded ?? true,
             entries,
-            source ?? (tournamentType == TournamentType.Baker
-                ? TaxPayEntrySource.SoftwareCheckIns
-                : TaxPayEntrySource.SquadScores));
+            source ?? TaxPayEntrySource.Registrations);
     }
-
-    // A completed Baker with no stored count.
-    public static TaxPayTournamentFacts CreateBakerCountMissing()
-        => Create(type: TournamentType.Baker, resultsRecorded: false, entries: null);
 
     public static IReadOnlyCollection<TaxPayTournamentFacts> Bogus(int count, int? seed = null)
     {

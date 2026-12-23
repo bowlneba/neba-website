@@ -7,8 +7,8 @@ using Neba.Api.Features.Tournaments.Domain;
 namespace Neba.Api.Features.TaxReporting;
 
 /// <summary>
-/// One line per tournament ending in a tax year, with its entry count: distinct (bowler, squad) pairs from squad scores,
-/// or for a Baker the paid check-in count copied from the Software. Read fresh on every request; never cached.
+/// One line per tournament ending in a tax year, with its entry count: one per paid registration. Read fresh on every
+/// request; never cached.
 /// </summary>
 internal sealed class TaxPayEntryCountReader(AppDbContext appDbContext)
 {
@@ -36,47 +36,33 @@ internal sealed class TaxPayEntryCountReader(AppDbContext appDbContext)
                 Type = tournament.TournamentType,
                 Status = tournament.Status,
                 ResultsRecorded = tournament.ResultsRecordedAt != null,
-                PaidEntryCount = tournament.PaidEntryCount,
             })
             .ToListAsync(cancellationToken);
 
-        // Command 2: distinct (tournament, squad, bowler) rows first, then count per tournament. Game rows never multiply.
-        // A Baker has no squad scores, so it is left out; its count is stored.
-        var scored = await inYear
+        // Command 2: paid registrations per tournament. A bowler has one registration per squad, so rows are not repeated.
+        var paid = await inYear
             // Copies TournamentEarningsRules.Counts. Only a Completed or Truncated tournament counts.
-            .Where(tournament => (tournament.Status == TournamentStatus.Completed || tournament.Status == TournamentStatus.Truncated)
-                && tournament.TournamentType != TournamentType.Baker)
+            .Where(tournament => tournament.Status == TournamentStatus.Completed || tournament.Status == TournamentStatus.Truncated)
             .SelectMany(tournament => tournament.Squads.Select(squad => new { TournamentId = tournament.Id, SquadId = squad.Id }))
             .Join(
-                appDbContext.SquadScores.AsNoTracking(),
+                appDbContext.Registrations.AsNoTracking()
+                    .Where(registration => registration.Status == RegistrationStatus.Paid),
                 squad => squad.SquadId,
-                score => score.SquadId,
-                (squad, score) => new { squad.TournamentId, squad.SquadId, score.BowlerId })
-            .Distinct()
-            .GroupBy(entry => entry.TournamentId)
-            .Select(entries => new { TournamentId = entries.Key, Entries = entries.Count() })
-            .ToDictionaryAsync(entries => entries.TournamentId, entries => entries.Entries, cancellationToken);
+                registration => registration.SquadId,
+                (squad, _) => squad.TournamentId)
+            .GroupBy(tournamentId => tournamentId)
+            .Select(registrations => new { TournamentId = registrations.Key, Bowlers = registrations.Count() })
+            .ToDictionaryAsync(row => row.TournamentId, row => row.Bowlers, cancellationToken);
 
-        return [.. tournaments.Select(row => ToFacts(row, scored))];
+        return [.. tournaments.Select(row => ToFacts(row, paid))];
     }
 
-    private static TaxPayTournamentFacts ToFacts(TournamentRow row, IReadOnlyDictionary<TournamentId, int> scored)
-    {
-        var isBaker = row.Type == TournamentType.Baker;
-
-        // A tournament that does not count shows 0 entries. A Baker uses the stored count; null stays null so
-        // TaxPayCountRules can report CountMissing. Anything else with no score rows has zero.
-        int? entries = 0;
-
-        if (TournamentEarningsRules.Counts(row.Status))
-        {
-            entries = isBaker ? row.PaidEntryCount : scored.GetValueOrDefault(row.Id);
-        }
-
-        return new TaxPayTournamentFacts(
-            row.Id, row.Name, row.EndDate, row.Type, row.Status, row.ResultsRecorded, entries,
-            isBaker ? TaxPayEntrySource.SoftwareCheckIns : TaxPayEntrySource.SquadScores);
-    }
+    // An entry is one paid bowler in one squad, so a Baker team is five. Never divided by team size.
+    private static TaxPayTournamentFacts ToFacts(TournamentRow row, IReadOnlyDictionary<TournamentId, int> paid)
+        => new(
+            row.Id, row.Name, row.EndDate, row.Type, row.Status, row.ResultsRecorded,
+            paid.GetValueOrDefault(row.Id),
+            TaxPayEntrySource.Registrations);
 
     // A query-only shape, a member-init type so EF can project into it (as YearlyEarningsReader's records).
     private sealed record TournamentRow
@@ -87,6 +73,5 @@ internal sealed class TaxPayEntryCountReader(AppDbContext appDbContext)
         public required TournamentType Type { get; init; }
         public required TournamentStatus Status { get; init; }
         public required bool ResultsRecorded { get; init; }
-        public required int? PaidEntryCount { get; init; }
     }
 }

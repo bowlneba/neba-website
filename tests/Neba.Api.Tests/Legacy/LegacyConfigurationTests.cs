@@ -1,5 +1,7 @@
 using System.Data;
 
+using FluentValidation;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -10,6 +12,7 @@ using Microsoft.Extensions.Options;
 using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Series;
 using Neba.Api.Legacy;
+using Neba.Api.Legacy.Registrations;
 using Neba.Api.Legacy.Tournaments;
 using Neba.TestFactory.Attributes;
 
@@ -37,6 +40,22 @@ public sealed class LegacyConfigurationTests
         using var serviceProvider = builder.Services.BuildServiceProvider();
         using var scope = serviceProvider.CreateScope();
         scope.ServiceProvider.GetRequiredService<IDbConnection>().ShouldBeOfType<SqlConnection>();
+    }
+
+    [Theory(DisplayName = "AddLegacy should register the registration request validators")]
+    [InlineData(typeof(IValidator<NewRegistrationRequest>), TestDisplayName = "New")]
+    [InlineData(typeof(IValidator<UpdateRegistrationRequest>), TestDisplayName = "Update")]
+    [InlineData(typeof(IValidator<DeleteRegistrationRequest>), TestDisplayName = "Delete")]
+    public void AddLegacy_ShouldRegisterRegistrationValidators(Type validator)
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder();
+
+        // Act
+        builder.AddLegacy();
+
+        // Assert
+        builder.Services.ShouldContain(sd => sd.ServiceType == validator && sd.Lifetime == ServiceLifetime.Scoped);
     }
 
     [Fact(DisplayName = "AddLegacy should register the legacy match play source as the Placement Round's source")]

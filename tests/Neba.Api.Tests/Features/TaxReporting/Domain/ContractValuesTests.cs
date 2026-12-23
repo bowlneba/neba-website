@@ -33,7 +33,7 @@ public sealed class ContractValuesTests
     public void TaxPayEntrySourceValues_ShouldMatchTaxPayEntrySourceNames()
     {
         // Arrange
-        string[] values = [TaxPayEntrySourceValues.SquadScores, TaxPayEntrySourceValues.SoftwareCheckIns];
+        string[] values = [TaxPayEntrySourceValues.Registrations];
 
         // Act
         var names = TaxPayEntrySource.List.Select(source => source.Name);
@@ -46,7 +46,7 @@ public sealed class ContractValuesTests
     public void TaxPayCountGapValues_ShouldMatchTaxPayCountGapNames()
     {
         // Arrange
-        string[] values = [TaxPayCountGapValues.Unfinished, TaxPayCountGapValues.NoResults, TaxPayCountGapValues.CountMissing];
+        string[] values = [TaxPayCountGapValues.Unfinished, TaxPayCountGapValues.NoResults, TaxPayCountGapValues.NoRegistrations];
 
         // Act
         var names = TaxPayCountGap.List.Select(gap => gap.Name);

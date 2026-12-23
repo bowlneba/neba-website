@@ -35,7 +35,7 @@ public sealed class GetTaxPayEntryCountQueryHandlerTests(AppDbContextFixture fix
         await TaxPaySeed.SeedTournamentAsync(
             fixture, season, new DateOnly(2026, 9, 1), ct, status: TournamentStatus.Scheduled, name: "Unfinished");
         await TaxPaySeed.SeedTournamentAsync(
-            fixture, season, new DateOnly(2026, 6, 1), ct, type: TournamentType.Baker, name: "Missing");
+            fixture, season, new DateOnly(2026, 6, 1), ct, type: TournamentType.Baker, name: "Unpaid");
         await TaxPaySeed.SeedTournamentAsync(
             fixture, season, new DateOnly(2026, 3, 1), ct, resultsRecorded: false, name: "Empty");
         await TaxPaySeed.SeedTournamentAsync(
@@ -52,10 +52,9 @@ public sealed class GetTaxPayEntryCountQueryHandlerTests(AppDbContextFixture fix
         [
             ("Scored", null),
             ("Empty", TaxPayCountGapValues.NoResults),
-            ("Missing", TaxPayCountGapValues.CountMissing),
+            ("Unpaid", TaxPayCountGapValues.NoRegistrations),
             ("Unfinished", TaxPayCountGapValues.Unfinished),
         ]);
-        dto.Tournaments[0].Source.ShouldBe(TaxPayEntrySourceValues.SquadScores);
-        dto.Tournaments[2].Source.ShouldBe(TaxPayEntrySourceValues.SoftwareCheckIns);
+        dto.Tournaments[0].Source.ShouldBe(TaxPayEntrySourceValues.Registrations);
     }
 }

@@ -26,6 +26,7 @@ using Neba.Api.Legacy;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Legacy.HallOfFame;
+using Neba.Api.Legacy.Registrations;
 using Neba.Api.Legacy.Seasons.Complete;
 using Neba.Api.Legacy.Tournaments;
 using Neba.Api.Legacy.Tournaments.Complete;
@@ -33,6 +34,8 @@ using Neba.Api.Legacy.Tournaments.Stats;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Infrastructure;
+using Neba.TestFactory.Seasons;
+using Neba.TestFactory.Tournaments;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -314,6 +317,9 @@ public sealed class BowlerMembershipEndpointTests : IAsyncLifetime
         builder.Services.AddScoped<IValidator<NewBowlerMembershipRequest>, NewBowlerMembershipRequestValidator>();
         builder.Services.AddScoped<IValidator<UpdateBowlerMembershipRequest>, UpdateBowlerMembershipRequestValidator>();
         builder.Services.AddScoped<IValidator<DeleteBowlerMembershipRequest>, DeleteBowlerMembershipRequestValidator>();
+        builder.Services.AddScoped<IValidator<NewRegistrationRequest>, NewRegistrationRequestValidator>();
+        builder.Services.AddScoped<IValidator<UpdateRegistrationRequest>, UpdateRegistrationRequestValidator>();
+        builder.Services.AddScoped<IValidator<DeleteRegistrationRequest>, DeleteRegistrationRequestValidator>();
         // MapLegacyGroup() maps every endpoint in the group, and an unregistered sibling validator
         // throws when route metadata builds on the first request.
         builder.Services.AddScoped<IValidator<NewBowlerRequest>, NewBowlerRequestValidator>();
@@ -533,6 +539,10 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
                 MembershipId int NOT NULL,
                 BeginDate datetime NOT NULL,
                 EndDate datetime NOT NULL
+            );
+            CREATE TABLE CheckIns (
+                Id int PRIMARY KEY,
+                MembershipDue_Id int NULL
             );
             """;
         await create.ExecuteNonQueryAsync();
@@ -988,6 +998,75 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         // Assert
         (await _dbContext.Set<Bowler>().CountAsync(ct)).ShouldBe(1);
         (await WebsiteMembershipsAsync()).ShouldHaveSingleItem().LegacyId.ShouldBe(10);
+    }
+
+    [Theory(DisplayName = "UpsertAsync should queue a registration update for the check-in, again on a run that changes nothing")]
+    [InlineData(true, TestDisplayName = "A check-in bought it")]
+    [InlineData(false, TestDisplayName = "No check-in")]
+    public async Task UpsertAsync_ShouldQueueRegistrationLink_OnEveryRun(bool hasCheckIn)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteBowlerAsync(1);
+        await InsertLegacyBowlerAsync(1);
+        await InsertLegacyMembershipAsync(10);
+        if (hasCheckIn)
+        {
+            await InsertLegacyCheckInAsync(100, membershipId: 10);
+        }
+        var queued = new List<Job>();
+        var job = CreateJob(jobs: LegacyJobClientMocks.Accepting(queued));
+
+        // Act
+        await job.UpsertAsync(10, ct);
+        await job.UpsertAsync(10, ct);
+
+        // Assert
+        queued.Select(q => (q.Method.Name, (int)q.Args[0])).ShouldBe(
+            hasCheckIn
+                ? [(nameof(RegistrationSyncJob.UpsertAsync), 100), (nameof(RegistrationSyncJob.UpsertAsync), 100)]
+                : []);
+    }
+
+    [Theory(DisplayName = "DeleteAsync should queue a registration delete only for a linked check-in")]
+    [InlineData(true, TestDisplayName = "Linked")]
+    [InlineData(false, TestDisplayName = "Not linked")]
+    public async Task DeleteAsync_ShouldQueueRegistrationDelete_WhenACheckInIsLinked(bool linked)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteMembershipAsync(bowlerLegacyId: 1, membershipLegacyId: 10);
+        if (linked)
+        {
+            var membershipId = await _dbContext.Set<BowlerMembership>().Select(m => m.Id).SingleAsync(ct);
+            var bowlerId = await _dbContext.Set<Bowler>().Select(b => b.Id).SingleAsync(ct);
+            var season = SeasonFactory.Create();
+            var tournament = TournamentFactory.Create(seasonId: season.Id, squads: [SquadFactory.Create()]);
+            _dbContext.Add(season);
+            _dbContext.Add(tournament);
+            _dbContext.Add(RegistrationFactory.Create(
+                tournament.Squads.Single().Id, bowlerId, bowlerMembershipId: membershipId, legacyId: 100));
+            await _dbContext.SaveChangesAsync(ct);
+            _dbContext.ChangeTracker.Clear();
+        }
+        var queued = new List<Job>();
+
+        // Act
+        await CreateJob(jobs: LegacyJobClientMocks.Accepting(queued)).DeleteAsync(10, ct);
+
+        // Assert
+        queued.Select(q => (q.Method.Name, (int)q.Args[0])).ShouldBe(
+            linked ? [(nameof(RegistrationSyncJob.DeleteAsync), 100)] : []);
+        (await WebsiteMembershipsAsync()).ShouldBeEmpty();
+    }
+
+    private async Task InsertLegacyCheckInAsync(int id, int membershipId)
+    {
+        await using var insert = _legacyConnection.CreateCommand();
+        insert.CommandText = "INSERT INTO CheckIns (Id, MembershipDue_Id) VALUES (@Id, @MembershipId)";
+        insert.Parameters.AddWithValue("@Id", id);
+        insert.Parameters.AddWithValue("@MembershipId", membershipId);
+        await insert.ExecuteNonQueryAsync();
     }
 
     [Fact(DisplayName = "DeleteAsync should remove the website membership with that legacy id and leave the bowler")]

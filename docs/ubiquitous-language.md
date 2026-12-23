@@ -919,6 +919,62 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 
 ---
 
+### Registration
+
+**Definition**: One bowler's place in one [Squad](#squad), reserved or paid. "Check in" is the action staff take at the desk, not the record. "Check-in" is the management software's row. In tournament play an entry can be a whole team, so this record is not called an entry. For pay, each paid Registration counts as one [Paid Entry](#paid-entry-count).
+
+**Rules**:
+
+- A bowler has at most one Registration in a Squad
+- Has a [Registration Status](#registration-status) and, usually, a [Lane Assignment](#lane-assignment)
+- May point to the Bowler Membership bought with it. The membership does not point back
+- Today every Registration comes from the management software, each made from a check-in there; the website skips a second check-in for the same bowler and squad. An unpaid one is kept when the tournament completes, although the management software removes its own
+
+**In Code**:
+
+- Namespace: `Neba.Api.Features.Tournaments.Domain`
+- Type: `Registration` (aggregate root)
+- Identity type: `RegistrationId` (ULID-backed strongly-typed ID)
+- Properties: `SquadId`, `BowlerId`, `Status`, `LaneAssignment`, `BowlerMembershipId`, `LegacyId`
+- Table: `registrations`
+
+---
+
+### Registration Status
+
+**Definition**: Whether a [Registration](#registration) has been paid.
+
+| Status | Meaning |
+| --- | --- |
+| Reserved | Holds a spot and has not paid |
+| Paid | Has paid. Does not say where or how, or that the bowler arrived |
+
+**In Code**: `RegistrationStatus` (SmartEnum). The website project has an unrelated `RegistrationStatus` for whether online sign-up is open.
+
+---
+
+### Reservation
+
+**Definition**: A [Registration](#registration) that has not been paid.
+
+**In Code**: `Registration` with `RegistrationStatus.Reserved`
+
+---
+
+### Lane Assignment
+
+**Definition**: The lane and spot a bowler starts a [Squad](#squad) on, such as 12A.
+
+**Rules**:
+
+- A lane number from 1 to 99 and a spot of one or two letters
+- Kept as sent. The website does not work out spot letters
+- Not unique in a Squad: two bowlers can hold one spot for a moment while staff swap them
+
+**In Code**: `LaneAssignment` (value object): `LaneNumber`, `SpotLetter`
+
+---
+
 ### Tournament Result
 
 **Definition**: One bowler's outcome in a completed Tournament — finishing Place, prize money earned, and points earned toward season standings. Covers 2026-forward tournaments run entirely on this site, as full participants in the domain rather than historical facts; pre-2026 results stay on the existing `HistoricalTournamentResult` (`historical.tournament_results`) table.
@@ -2974,19 +3030,19 @@ The Earnings view for staff: what each bowler was paid in a calendar year, who i
 
 ### Paid Entry Count
 
-**Definition**: How many entries a year's tournaments had, used to work out pay. One [Bowler](#bowler) in one squad is one entry, so a doubles team is two. Tournaments count in the year of their end date; Completed and Truncated ones count, Cancelled ones do not.
+**Definition**: How many entries a year's tournaments had, used to work out pay. One paid [Bowler](#bowler) in one squad is one entry, so a doubles team is two. Tournaments count in the year of their end date; Completed and Truncated ones count, Cancelled ones do not.
 
-**Rules**: A Baker has no squad scores. Its entries are the paid check-ins in the management software, copied to the tournament when it completes. **Temporary**: the copy goes when registrations move to the website.
+**Rules**: The count comes from the tournament's paid [Registrations](#registration), for every format. A Baker team is five entries. It is never divided by team size.
 
-**In Code**: `TaxPayCountRules.Total`; for a Baker, `Tournament.PaidEntryCount`
+**In Code**: `TaxPayCountRules.Total`, `TaxPayEntryCountReader`
 
 ---
 
 ### Count Not Final
 
-**Definition**: A year's [Paid Entry Count](#paid-entry-count) that may still change: a tournament is not finished, has no results, or is a Baker with no copied count.
+**Definition**: A year's [Paid Entry Count](#paid-entry-count) that may still change: a tournament is not finished, has no results, or has results and no paid registrations.
 
-**In Code**: `TaxPayCountGap` (Unfinished, No results, Count missing), `TaxPayCountRules.IsFinal`
+**In Code**: `TaxPayCountGap` (Unfinished, No results, No registrations), `TaxPayCountRules.IsFinal`
 
 ---
 
