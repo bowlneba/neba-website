@@ -85,7 +85,7 @@
                         {
                             <tr @key="pattern.OilPatternId">
                                 <td><a class="neba-link font-semibold" href="@OilPatternsModule.RecordHref(pattern.OilPatternId)">@pattern.Name</a></td>
-                                <td><span class="lane-cell"><LaneStrip Length="@pattern.Length" /><b>@pattern.Length ft</b></span></td>
+                                <td><span class="lane-cell"><b>@pattern.Length ft</b><LaneStrip Length="@pattern.Length" /></span></td>
                                 <td>@pattern.Volume.ToString("0.00#", CultureInfo.InvariantCulture) mL</td>
                                 <td>@Ratio(pattern.LeftRatio) / @Ratio(pattern.RightRatio)</td>
                                 <td>@pattern.LengthCategory, @pattern.RatioCategory</td>
