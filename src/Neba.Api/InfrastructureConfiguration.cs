@@ -18,6 +18,7 @@ using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.Tournaments;
 using Neba.Api.Kegel;
 using Neba.Api.Legacy;
+using Neba.Api.LiveUpdates;
 using Neba.Api.RateLimiting;
 using Neba.Api.Storage;
 using Neba.Api.TaxBandits;
@@ -62,6 +63,7 @@ public static class InfrastructureConfiguration
 
             builder.Services.AddCaching();
             builder.Services.AddBackgroundJobs(builder.Configuration);
+            builder.Services.AddLiveUpdates();
             builder.Services.AddGoogleDrive(builder.Configuration);
             builder.Services.AddNews(builder.Configuration);
             builder.Services.AddTournaments(builder.Configuration);
