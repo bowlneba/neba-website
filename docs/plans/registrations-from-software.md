@@ -1720,25 +1720,7 @@ Existing tests to change:
 - `docs/api/software-backdoor-plan.md`, removal list: add `Registration.CreateFromLegacy`, `Registration.UpdateFromLegacy` and the `legacy_id` column on `registrations`; under "Replace first", add that registrations arrive only through `/legacy`. Take off the paid entry count items.
 - `CLAUDE.md`, "Software data migration": add registrations to "Migrated so far" (the 1099 pay count reads them).
 - `docs/learnings/backend.md`, "1099-NEC pay": the bullet on the two paid entry count columns becomes: the entry count is paid registrations, one per bowler per squad, never divided by team size.
-- `docs/go-live/v1.6.0.md`:
-
-```markdown
-## Registrations from the management software (#309)
-
-- [ ] Before the deploy: write down each tournament's entry count for the open tax year from the 1099 Pay page. The deploy removes
-      the stored Baker counts, so they cannot be read afterward.
-- [ ] After the deploy: run `data-migration/v1.6.0- Registration Port.linq` as a dry run. Decide every duplicate, check that
-      Reconciles is true, and note the NoSquad and NoBowler totals: those check-ins do not load. Then set `Commit = true` and run it once. The 1099 Pay page shows zero entries for past
-      tournaments until this is done.
-- [ ] After the script: compare each tournament's entry count with the one written down, and explain every difference.
-- [ ] Then release the management software change. Before that, no new check-in reaches the website.
-- [ ] After that release: run the script again, with the same IDs in `SkippedCheckIns`. It loads check-ins added in between. It
-      does not update or delete, so also use "send registrations again" for each squad still open. Monday's sync corrects the rest.
-- [ ] Check one live squad: add a reservation, pay it, move the lane and delete it, and see each on the website's table.
-- [ ] Tell staff to leave a no-show's reservation in the management software, and to delete one only when the bowler cancels.
-- [ ] Tell whoever enters 1099 pay that entries now come from paid registrations. A count may change a little, and saved
-      amounts may then ask to be saved again.
-```
+- `docs/go-live/v1.6.0.md`: the release steps, in its section "Registrations from the management software (#309)".
 
 ### Not checked
 

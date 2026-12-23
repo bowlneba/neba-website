@@ -921,7 +921,7 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 
 ### Registration
 
-**Definition**: One bowler's place in one [Squad](#squad), reserved or paid. "Check in" is the action staff take at the desk, not the record. "Check-in" is the management software's row. It is not an entry: one entry can be a whole team.
+**Definition**: One bowler's place in one [Squad](#squad), reserved or paid. "Check in" is the action staff take at the desk, not the record. "Check-in" is the management software's row. In tournament play an entry can be a whole team, so this record is not called an entry. For pay, each paid Registration counts as one [Paid Entry](#paid-entry-count).
 
 **Rules**:
 
