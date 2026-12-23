@@ -15,6 +15,7 @@ using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Legacy.Bowlers;
+using Neba.Api.Legacy.Registrations;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -222,6 +223,26 @@ internal sealed class BowlerMembershipSyncJob(
             await cache.RemoveByTagAsync(CacheDescriptors.Bowlers.Tag, token: ct);
             jobs.Enqueue<BowlerSsnSyncJob>(job => job.SyncAsync(row.BowlerId, CancellationToken.None));
         }
+
+        if (outcome == LegacyMembershipOutcome.Created)
+        {
+            await QueueRegistrationLinkAsync(legacyId);
+        }
+    }
+
+    // The check-in that bought this membership usually syncs first and is saved without the link.
+    private async Task QueueRegistrationLinkAsync(int legacyId)
+    {
+#pragma warning disable DAP005
+        var checkInIds = await legacyConnection.QueryAsync<int>(
+            "SELECT Id FROM CheckIns WHERE MembershipDue_Id = @Id",
+            new { Id = legacyId });
+#pragma warning restore DAP005
+
+        foreach (var checkInId in checkInIds)
+        {
+            jobs.Enqueue<RegistrationSyncJob>(job => job.UpsertAsync(checkInId, CancellationToken.None));
+        }
     }
 
     public async Task DeleteAsync(int legacyId, CancellationToken ct)
@@ -238,9 +259,22 @@ internal sealed class BowlerMembershipSyncJob(
             return;
         }
 
+        // Read first: the delete clears the link.
+        var linkedCheckInIds = await db.Registrations
+            .Where(r => r.BowlerMembershipId == existing.Id && r.LegacyId != null)
+            .Select(r => r.LegacyId!.Value)
+            .ToListAsync(ct);
+
         // Not ExecuteDeleteAsync: it skips Audit.EntityFramework, so no audit event would record the delete.
         db.Set<BowlerMembership>().Remove(existing);
         await db.SaveChangesAsync(ct);
+
+        // The Software can delete the check-in with its membership and send no call for it. The job deletes the
+        // registration only if the check-in is gone.
+        foreach (var checkInId in linkedCheckInIds)
+        {
+            jobs.Enqueue<RegistrationSyncJob>(job => job.DeleteAsync(checkInId, CancellationToken.None));
+        }
     }
 
     private async Task<Bowler?> CreateBowlerAsync(LegacyBowlerMembershipRow membership)
