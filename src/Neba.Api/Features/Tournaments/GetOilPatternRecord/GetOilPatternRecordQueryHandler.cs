@@ -42,24 +42,21 @@ internal sealed class GetOilPatternRecordQueryHandler(AppDbContext appDbContext)
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (row is null)
-        {
-            return OilPatternErrors.NotFound(query.OilPatternId);
-        }
-
-        return new OilPatternRecordDto
-        {
-            Id = row.Id,
-            Name = row.Name,
-            Length = row.Length,
-            Volume = row.Volume,
-            LeftRatio = row.LeftRatio,
-            RightRatio = row.RightRatio,
-            KegelId = row.KegelId,
-            LengthCategory = PatternLengthCategory.FromLength(row.Length).Name,
-            RatioCategory = PatternRatioCategory.FromRatios(row.LeftRatio, row.RightRatio).Name,
-            Version = row.Version,
-            Tournaments = row.Tournaments
-        };
+        return row is null
+            ? OilPatternErrors.NotFound(query.OilPatternId)
+            : new OilPatternRecordDto
+            {
+                Id = row.Id,
+                Name = row.Name,
+                Length = row.Length,
+                Volume = row.Volume,
+                LeftRatio = row.LeftRatio,
+                RightRatio = row.RightRatio,
+                KegelId = row.KegelId,
+                LengthCategory = PatternLengthCategory.FromLength(row.Length).Name,
+                RatioCategory = PatternRatioCategory.FromRatios(row.LeftRatio, row.RightRatio).Name,
+                Version = row.Version,
+                Tournaments = row.Tournaments
+            };
     }
 }

@@ -27,10 +27,10 @@ internal sealed class CreateOilPatternSummary : Summary<CreateOilPatternEndpoint
             });
 #pragma warning restore S1075 // URIs should not be hardcoded
 
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(400, "Name, length, volume, or a ratio field failed structural validation (e.g. missing, too long, too large, or negative).", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(401, "No valid bearer token provided.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(403, "Authenticated user does not have the OilPatterns.Create permission.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "A pattern with the given Kegel ID already exists.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(422, "A value breaks a domain rule, or the Kegel ID does not open a pattern.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(400, "Name, length, volume, or a ratio field failed structural validation (e.g. missing, too long, too large, or negative).", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(401, "No valid bearer token provided.", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(403, "Authenticated user does not have the OilPatterns.Create permission.", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "A pattern with the given Kegel ID already exists.", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(422, "A value breaks a domain rule, or the Kegel ID does not open a pattern.", MediaTypeNames.Application.ProblemJson);
     }
 }

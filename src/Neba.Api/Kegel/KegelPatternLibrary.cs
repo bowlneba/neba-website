@@ -99,9 +99,11 @@ internal sealed partial class KegelPatternLibrary(
             return new(KegelCheckOutcome.NotAPattern);
         }
 
-        return string.Equals(kegelName, Normalize(name), StringComparison.OrdinalIgnoreCase)
-            ? new(KegelCheckOutcome.Matched, kegelName)
-            : new(KegelCheckOutcome.NameMismatch, kegelName);
+        var outcome = string.Equals(kegelName, Normalize(name), StringComparison.OrdinalIgnoreCase)
+            ? KegelCheckOutcome.Matched
+            : KegelCheckOutcome.NameMismatch;
+
+        return new(outcome, kegelName);
     }
 
     private static string Normalize(string value)

@@ -53,12 +53,9 @@ internal sealed class DeleteOilPatternCommandHandler(
         {
             logger.LogOilPatternChangedDuringDelete(exception, command.OilPatternId);
 
-            if (await appDbContext.OilPatterns.AnyAsync(p => p.Id == command.OilPatternId, cancellationToken))
-            {
-                return OilPatternErrors.ConcurrentChange;
-            }
-
-            return Result.Deleted;
+            return await appDbContext.OilPatterns.AnyAsync(p => p.Id == command.OilPatternId, cancellationToken)
+                ? OilPatternErrors.ConcurrentChange
+                : Result.Deleted;
         }
 
         await cache.RemoveByTagAsync("neba:oil-patterns", token: CancellationToken.None);
@@ -66,8 +63,8 @@ internal sealed class DeleteOilPatternCommandHandler(
         return Result.Deleted;
     }
 
-    private async Task<List<string>> TournamentNamesAsync(OilPatternId id, CancellationToken cancellationToken)
-        => await appDbContext.Tournaments
+    private Task<List<string>> TournamentNamesAsync(OilPatternId id, CancellationToken cancellationToken)
+        => appDbContext.Tournaments
             .AsNoTracking()
             .Where(t => t.OilPatterns.Any(p => p.OilPatternId == id))
             .OrderByDescending(t => t.StartDate)

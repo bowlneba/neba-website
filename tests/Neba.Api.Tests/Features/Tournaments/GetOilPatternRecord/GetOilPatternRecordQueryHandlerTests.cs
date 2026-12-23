@@ -45,10 +45,10 @@ public sealed class GetOilPatternRecordQueryHandlerTests(AppDbContextFixture fix
         var id = await SeedPatternAsync();
         var season = SeasonFactory.Create(description: "2025-2026 Season",
             startDate: new DateOnly(2025, 9, 1), endDate: new DateOnly(2026, 8, 31));
-        var older = TournamentFactory.Create(name: "Fall Open", seasonId: season.Id,
-            startDate: new DateOnly(2025, 10, 4), endDate: new DateOnly(2025, 10, 5));
-        var newer = TournamentFactory.Create(name: "Spring Classic", seasonId: season.Id,
-            startDate: new DateOnly(2026, 3, 14), endDate: new DateOnly(2026, 3, 15));
+        var older = TournamentFactory.Create(name: "Fall Open",
+            startDate: new DateOnly(2025, 10, 4), endDate: new DateOnly(2025, 10, 5), seasonId: season.Id);
+        var newer = TournamentFactory.Create(name: "Spring Classic",
+            startDate: new DateOnly(2026, 3, 14), endDate: new DateOnly(2026, 3, 15), seasonId: season.Id);
         older.AddOilPattern(id, TournamentRound.Qualifying);
         newer.AddOilPattern(id, TournamentRound.Qualifying);
 

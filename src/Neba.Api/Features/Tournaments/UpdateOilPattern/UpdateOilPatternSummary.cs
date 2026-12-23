@@ -30,11 +30,11 @@ internal sealed class UpdateOilPatternSummary : Summary<UpdateOilPatternEndpoint
 
         Response<UpdatedOilPatternResponse>(200, "Saved.", contentType: MediaTypeNames.Application.Json,
             example: new UpdatedOilPatternResponse { Warnings = [] });
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(400, "The request is not well formed.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(401, "No valid bearer token provided.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(403, "Authenticated user does not have the OilPatterns.Edit permission.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "No such pattern.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "The pattern changed since it was opened, or the Kegel ID is taken.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(422, "A value breaks a domain rule, or the Kegel ID does not open a pattern.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(400, "The request is not well formed.", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(401, "No valid bearer token provided.", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(403, "Authenticated user does not have the OilPatterns.Edit permission.", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "No such pattern.", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "The pattern changed since it was opened, or the Kegel ID is taken.", MediaTypeNames.Application.ProblemJson);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(422, "A value breaks a domain rule, or the Kegel ID does not open a pattern.", MediaTypeNames.Application.ProblemJson);
     }
 }

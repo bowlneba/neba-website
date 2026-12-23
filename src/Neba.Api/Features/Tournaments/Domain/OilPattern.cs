@@ -101,21 +101,18 @@ public sealed class OilPattern
     {
         var valid = Validate(name, length, volume, leftRatio, rightRatio);
 
-        if (valid.IsError)
-        {
-            return valid.Errors;
-        }
-
-        return new OilPattern
-        {
-            Id = OilPatternId.New(),
-            Name = name,
-            Length = length,
-            Volume = volume,
-            LeftRatio = leftRatio,
-            RightRatio = rightRatio,
-            KegelId = kegelId
-        };
+        return valid.IsError
+            ? valid.Errors
+            : new OilPattern
+            {
+                Id = OilPatternId.New(),
+                Name = name,
+                Length = length,
+                Volume = volume,
+                LeftRatio = leftRatio,
+                RightRatio = rightRatio,
+                KegelId = kegelId
+            };
     }
 
     /// <summary>Replaces the pattern's details, under the same rules as <see cref="Create"/>.</summary>
@@ -201,12 +198,9 @@ public sealed class OilPattern
             return OilPatternErrors.RightRatioInvalid;
         }
 
-        if (rightRatio >= RatioLimit)
-        {
-            return OilPatternErrors.RightRatioTooLarge;
-        }
-
-        return Result.Success;
+        return rightRatio >= RatioLimit
+            ? OilPatternErrors.RightRatioTooLarge
+            : Result.Success;
     }
 
     /// <summary>
