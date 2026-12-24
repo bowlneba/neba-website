@@ -1,4 +1,5 @@
 using FastEndpoints;
+
 using FluentValidation;
 
 using Neba.Api.Features.Fines.Domain;

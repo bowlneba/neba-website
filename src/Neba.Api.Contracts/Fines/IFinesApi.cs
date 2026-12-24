@@ -1,5 +1,3 @@
-using Refit;
-
 using Neba.Api.Contracts.Fines.CreateFineTemplate;
 using Neba.Api.Contracts.Fines.EditFine;
 using Neba.Api.Contracts.Fines.GetFineCounts;
@@ -9,6 +7,8 @@ using Neba.Api.Contracts.Fines.ListRegisteredBowlers;
 using Neba.Api.Contracts.Fines.RecordFinePayment;
 using Neba.Api.Contracts.Fines.UpdateFineTemplate;
 using Neba.Api.Contracts.Fines.WaiveFine;
+
+using Refit;
 
 namespace Neba.Api.Contracts.Fines;
 

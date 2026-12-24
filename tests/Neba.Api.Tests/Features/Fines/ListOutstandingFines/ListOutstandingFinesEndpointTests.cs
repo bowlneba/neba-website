@@ -1,5 +1,7 @@
 using ErrorOr;
+
 using FastEndpoints;
+
 using Microsoft.AspNetCore.Http;
 
 using Neba.Api.Features.Fines;

@@ -1,5 +1,7 @@
 using Asp.Versioning;
+
 using ErrorOr;
+
 using FastEndpoints;
 using FastEndpoints.AspVersioning;
 

@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Neba.Api.Database;
-using Neba.Api.Features.Fines.Domain;
 using Neba.Api.Features.Fines.CreateFineTemplate;
+using Neba.Api.Features.Fines.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Fines;

@@ -3,10 +3,10 @@ using System.Security.Claims;
 
 using Bunit;
 using Bunit.TestDoubles;
+
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Refit;
 
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.Fines;
@@ -21,6 +21,8 @@ using Neba.Website.Server.Management.Bowlers.Fines;
 using Neba.Website.Server.Notifications;
 using Neba.Website.Server.Services;
 using Neba.Website.Tests.TestSupport;
+
+using Refit;
 
 namespace Neba.Website.Tests.Management.Bowlers.Fines;
 

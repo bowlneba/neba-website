@@ -1,7 +1,6 @@
 using System.Net;
 
 using Microsoft.Extensions.Logging.Abstractions;
-using Refit;
 
 using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.Fines.GetFineCounts;
@@ -11,6 +10,8 @@ using Neba.Website.Server.Clock;
 using Neba.Website.Server.Management.Bowlers.Fines;
 using Neba.Website.Server.Services;
 using Neba.Website.Tests.TestSupport;
+
+using Refit;
 
 namespace Neba.Website.Tests.Management.Bowlers.Fines;
 

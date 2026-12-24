@@ -1,4 +1,5 @@
 using EntityFramework.Exceptions.Common;
+
 using ErrorOr;
 
 using Neba.Api.Database;

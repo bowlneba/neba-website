@@ -1,4 +1,5 @@
 using ErrorOr;
+
 using FastEndpoints;
 
 using Neba.Api.Features.Fines.DeleteFine;

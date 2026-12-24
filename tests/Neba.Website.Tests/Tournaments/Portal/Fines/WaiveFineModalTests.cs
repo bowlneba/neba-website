@@ -1,5 +1,7 @@
 using Bunit;
+
 using ErrorOr;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Fines;

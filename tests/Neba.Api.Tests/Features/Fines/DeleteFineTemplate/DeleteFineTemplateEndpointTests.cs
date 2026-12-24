@@ -2,8 +2,8 @@ using ErrorOr;
 
 using FastEndpoints;
 
-using Neba.Api.Features.Fines.Domain;
 using Neba.Api.Features.Fines.DeleteFineTemplate;
+using Neba.Api.Features.Fines.Domain;
 using Neba.TestFactory.Attributes;
 
 using NebaMessaging = Neba.Api.Messaging;
