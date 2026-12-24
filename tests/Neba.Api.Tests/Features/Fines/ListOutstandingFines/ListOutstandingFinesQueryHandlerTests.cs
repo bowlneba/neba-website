@@ -9,7 +9,7 @@ namespace Neba.Api.Tests.Features.Fines.ListOutstandingFines;
 [IntegrationTest]
 [Component("Fines")]
 public sealed class ListOutstandingFinesQueryHandlerTests(AppDbContextFixture fixture)
-    : FineQueryTestBase(fixture), IClassFixture<AppDbContextFixture>
+    : FineDatabaseTestBase(fixture), IClassFixture<AppDbContextFixture>
 {
     [Fact(DisplayName = "The list should hold the unpaid fines of registered bowlers, once each, from no later tournament")]
     public async Task HandleAsync_ShouldReturnWhatRegisteredBowlersOwe()

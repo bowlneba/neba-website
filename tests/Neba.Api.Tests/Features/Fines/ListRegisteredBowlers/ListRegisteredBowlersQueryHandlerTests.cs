@@ -9,7 +9,7 @@ namespace Neba.Api.Tests.Features.Fines.ListRegisteredBowlers;
 [IntegrationTest]
 [Component("Fines")]
 public sealed class ListRegisteredBowlersQueryHandlerTests(AppDbContextFixture fixture)
-    : FineQueryTestBase(fixture), IClassFixture<AppDbContextFixture>
+    : FineDatabaseTestBase(fixture), IClassFixture<AppDbContextFixture>
 {
     [Fact(DisplayName = "The list should hold each living registered bowler once, by name")]
     public async Task HandleAsync_ShouldReturnLivingBowlersOnce()

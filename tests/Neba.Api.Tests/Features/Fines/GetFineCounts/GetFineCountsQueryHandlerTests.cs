@@ -8,7 +8,7 @@ namespace Neba.Api.Tests.Features.Fines.GetFineCounts;
 [IntegrationTest]
 [Component("Fines")]
 public sealed class GetFineCountsQueryHandlerTests(AppDbContextFixture fixture)
-    : FineQueryTestBase(fixture), IClassFixture<AppDbContextFixture>
+    : FineDatabaseTestBase(fixture), IClassFixture<AppDbContextFixture>
 {
     [Fact(DisplayName = "The count should hold the unpaid fines from any year")]
     public async Task HandleAsync_ShouldCountUnpaid()

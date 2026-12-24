@@ -11,7 +11,7 @@ namespace Neba.Api.Tests.Features.Fines.ListFines;
 [IntegrationTest]
 [Component("Fines")]
 public sealed class ListFinesQueryHandlerTests(AppDbContextFixture fixture)
-    : FineQueryTestBase(fixture), IClassFixture<AppDbContextFixture>
+    : FineDatabaseTestBase(fixture), IClassFixture<AppDbContextFixture>
 {
     private async Task<List<BowlerFine>> SeedYearsAsync()
     {

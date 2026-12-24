@@ -1,10 +1,13 @@
 using Refit;
 
 using Neba.Api.Contracts.Fines.CreateFineTemplate;
+using Neba.Api.Contracts.Fines.EditFine;
 using Neba.Api.Contracts.Fines.GetFineCounts;
+using Neba.Api.Contracts.Fines.GiveFine;
 using Neba.Api.Contracts.Fines.ListFineTemplates;
 using Neba.Api.Contracts.Fines.ListRegisteredBowlers;
 using Neba.Api.Contracts.Fines.UpdateFineTemplate;
+using Neba.Api.Contracts.Fines.WaiveFine;
 
 namespace Neba.Api.Contracts.Fines;
 
@@ -63,4 +66,32 @@ public interface IFinesApi
     /// <summary>Counts the unpaid fines. Requires Fines.View.</summary>
     [Get("/fines/counts")]
     Task<IApiResponse<FineCountsResponse>> GetFineCountsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Gives a registered or walk-in bowler a fine. Requires Fines.Give.</summary>
+    [Post("/tournaments/{tournamentId}/fines")]
+    Task<IApiResponse<GivenFineResponse>> GiveFineAsync(
+        string tournamentId,
+        [Body] GiveFineRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Changes an unpaid fine. Requires Fines.Edit.</summary>
+    [Put("/fines/{fineId}")]
+    Task<IApiResponse> EditFineAsync(
+        string fineId,
+        [Body] EditFineRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes an unpaid fine. Requires Fines.Delete.</summary>
+    [Delete("/fines/{fineId}")]
+    Task<IApiResponse> DeleteFineAsync(
+        string fineId,
+        uint version,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Waives an unpaid fine. Requires Fines.Waive.</summary>
+    [Put("/fines/{fineId}/waiver")]
+    Task<IApiResponse> WaiveFineAsync(
+        string fineId,
+        [Body] WaiveFineRequest request,
+        CancellationToken cancellationToken = default);
 }

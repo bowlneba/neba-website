@@ -11,21 +11,21 @@ using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.Fines;
 
-/// <summary>Seeds the bowlers, tournaments and fines the fine queries read.</summary>
-public abstract class FineQueryTestBase(AppDbContextFixture fixture) : IAsyncLifetime
+/// <summary>Seeds the bowlers, tournaments and fines the fine handlers work on.</summary>
+public abstract class FineDatabaseTestBase(AppDbContextFixture fixture) : IAsyncLifetime
 {
     private protected AppDbContext DbContext { get; } = fixture.CreateDbContext();
 
     private readonly Season _season = SeasonFactory.Create(startDate: new DateOnly(2026, 1, 1), endDate: new DateOnly(2027, 12, 31));
-    private FineTemplate _template = null!;
+    private protected FineTemplate Template { get; private set; } = null!;
     private int _nextLegacyId = 1;
 
     public virtual async ValueTask InitializeAsync()
     {
         await fixture.ResetAsync();
 
-        _template = FineTemplateFactory.Create();
-        await SaveAsync(_season, _template);
+        Template = FineTemplateFactory.Create();
+        await SaveAsync(_season, Template);
     }
 
     public virtual async ValueTask DisposeAsync()
@@ -34,6 +34,9 @@ public abstract class FineQueryTestBase(AppDbContextFixture fixture) : IAsyncLif
         await fixture.ResetAsync();
         await DbContext.DisposeAsync();
     }
+
+    private protected AppDbContext NewContext(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors)
+        => fixture.CreateDbContext(interceptors);
 
     private protected async Task SaveAsync(params object[] entities)
     {
@@ -75,5 +78,5 @@ public abstract class FineQueryTestBase(AppDbContextFixture fixture) : IAsyncLif
 
     /// <summary>A fine given at the tournament, which the caller may pay or waive before saving.</summary>
     private protected BowlerFine Fine(Bowler bowler, Tournament given, SquadId? squadId = null)
-        => BowlerFineFactory.Create(bowler.Id, _template, givenTournamentId: given.Id, givenSquadId: squadId);
+        => BowlerFineFactory.Create(bowler.Id, Template, givenTournamentId: given.Id, givenSquadId: squadId);
 }
