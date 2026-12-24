@@ -25,15 +25,8 @@
 
 h2 {
     margin: 0;
-    padding: 0.625rem 0.75rem 0.125rem;
+    padding: 0.625rem 0.75rem 0.5rem;
     font: 700 1rem/1.3 var(--neba-font-display);
-}
-
-p {
-    margin: 0;
-    padding: 0 0.75rem 0.5rem;
-    color: var(--neba-text-muted);
-    font-size: 0.84375rem;
 }
 
 ul {

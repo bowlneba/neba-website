@@ -226,6 +226,38 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         await cut.WaitForAssertionAsync(() => cut.FindAll(".pair").Count.ShouldBe(2));
     }
 
+    [Fact(DisplayName = "Bowlers with no lane should be listed apart from the pairs")]
+    public void Render_ShouldListThem_WhenBowlersHaveNoLane()
+    {
+        // Arrange
+        _answer = () => _responses.Ok(SquadRegistrationsResponseFactory.Create(
+            registrations:
+            [
+                RegistrationResponseFactory.Create(registrationId: "placed", bowlerName: "Pat Jones", laneNumber: 5),
+                RegistrationResponseFactory.Create(registrationId: "waiting", bowlerName: "Sam Lee", hasLane: false)
+            ],
+            lanePairs: [LanePairResponseFactory.Create(firstLane: 5)]));
+
+        // Act
+        var cut = Render(First);
+
+        // Assert
+        cut.Find(".no-lane h2").TextContent.ShouldBe("No lane yet");
+        cut.FindAll(".no-lane li").ShouldHaveSingleItem().TextContent.Trim().ShouldBe("Sam Lee");
+    }
+
+    [Fact(DisplayName = "With everyone on a lane there should be no No lane yet list")]
+    public void Render_ShouldShowNoList_WhenEveryoneHasALane()
+    {
+        // Arrange
+
+        // Act
+        var cut = Render(First);
+
+        // Assert
+        cut.FindAll(".no-lane").ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "A squad the server no longer has should say so, and show no names")]
     public void Render_ShouldSayUnknownSquad_WhenTheReadFindsNone()
     {

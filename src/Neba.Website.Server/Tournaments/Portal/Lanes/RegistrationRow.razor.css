@@ -35,7 +35,7 @@
 }
 
 .row b {
-    color: var(--row-link);
+    color: var(--neba-text);
 }
 
 .row mark {
