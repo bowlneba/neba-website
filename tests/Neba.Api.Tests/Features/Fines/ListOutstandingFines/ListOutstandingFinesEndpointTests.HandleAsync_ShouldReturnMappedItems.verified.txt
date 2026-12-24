@@ -1,0 +1,33 @@
+﻿{
+  Items: [
+    {
+      Id: 0RPAE8GA5KRWEDRKNCKK1VM2BK,
+      BowlerId: 01222G089QE4QPCP47B6VNB132,
+      BowlerName: Pell, Marcus,
+      FineTemplateId: 01JZ8K3M4N5P6Q7R8S9T0V1W2X,
+      Name: Fine 1,
+      Amount: 70.0,
+      Note: Exercitationem dolore odit magni harum.,
+      Status: Unpaid,
+      GivenTournamentId: 01JZ8K3M4N5P6Q7R8S9T0V1W2X,
+      GivenTournamentName: January Singles,
+      GivenTournamentStartDate: Date_1,
+      Version: 976
+    },
+    {
+      Id: 0T7E723RK5NAEXN6XXK9WFYN0Z,
+      BowlerId: 00TNZ1MAGRW58W57D8FNPM4Z3C,
+      BowlerName: Pell, Marcus,
+      FineTemplateId: 01JZ8K3M4N5P6Q7R8S9T0V1W2X,
+      Name: Fine 2,
+      Amount: 35.0,
+      Note: Quo placeat corrupti officiis omnis nihil et.,
+      Status: Unpaid,
+      GivenTournamentId: 01JZ8K3M4N5P6Q7R8S9T0V1W2X,
+      GivenTournamentName: January Singles,
+      GivenTournamentStartDate: Date_1,
+      Version: 78
+    }
+  ],
+  TotalItems: 2
+}

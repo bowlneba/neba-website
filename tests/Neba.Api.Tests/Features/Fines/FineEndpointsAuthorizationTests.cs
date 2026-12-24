@@ -15,11 +15,19 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Security;
+using Neba.Api.Features.Fines;
 using Neba.Api.Features.Fines.CreateFineTemplate;
 using Neba.Api.Features.Fines.DeleteFineTemplate;
 using Neba.Api.Features.Fines.Domain;
+using Neba.Api.Features.Fines.GetFineCounts;
 using Neba.Api.Features.Fines.ListFineTemplates;
+using Neba.Api.Features.Fines.ListFines;
+using Neba.Api.Features.Fines.ListOutstandingFines;
+using Neba.Api.Features.Fines.ListRegisteredBowlers;
+using Neba.Api.Features.Fines.ListTournamentFines;
 using Neba.Api.Features.Fines.UpdateFineTemplate;
+using Neba.Api.Features.Tournaments;
+using Neba.Api.Messaging;
 using Neba.Api.Security;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Attributes;
@@ -40,6 +48,7 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
     : IClassFixture<SecurityDbContextFixture>, IAsyncLifetime
 {
     private const string TemplateId = CreatedFineTemplateResponseFactory.ValidId;
+    private const string TournamentId = ListTournamentFinesRequestFactory.ValidTournamentId;
 
     private WebApplication _app = null!;
     private HttpClient _client = null!;
@@ -67,7 +76,12 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
             typeof(ListFineTemplatesEndpoint),
             typeof(CreateFineTemplateEndpoint),
             typeof(UpdateFineTemplateEndpoint),
-            typeof(DeleteFineTemplateEndpoint)
+            typeof(DeleteFineTemplateEndpoint),
+            typeof(ListTournamentFinesEndpoint),
+            typeof(ListOutstandingFinesEndpoint),
+            typeof(ListRegisteredBowlersEndpoint),
+            typeof(ListFinesEndpoint),
+            typeof(GetFineCountsEndpoint)
         ];
 
         builder.Services
@@ -128,6 +142,31 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
         delete.Setup(h => h.HandleAsync(It.IsAny<DeleteFineTemplateCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Deleted);
         services.AddSingleton(delete.Object);
+
+        var listTournamentFines = new Mock<NebaMessaging.IQueryHandler<ListTournamentFinesQuery, ErrorOr<IReadOnlyCollection<BowlerFineDto>>>>(MockBehavior.Strict);
+        listTournamentFines.Setup(h => h.HandleAsync(It.IsAny<ListTournamentFinesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(((IReadOnlyCollection<BowlerFineDto>)[]).ToErrorOr());
+        services.AddSingleton(listTournamentFines.Object);
+
+        var listOutstandingFines = new Mock<NebaMessaging.IQueryHandler<ListOutstandingFinesQuery, ErrorOr<IReadOnlyCollection<BowlerFineDto>>>>(MockBehavior.Strict);
+        listOutstandingFines.Setup(h => h.HandleAsync(It.IsAny<ListOutstandingFinesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(((IReadOnlyCollection<BowlerFineDto>)[]).ToErrorOr());
+        services.AddSingleton(listOutstandingFines.Object);
+
+        var listRegisteredBowlers = new Mock<NebaMessaging.IQueryHandler<ListRegisteredBowlersQuery, ErrorOr<IReadOnlyCollection<RegisteredBowlerDto>>>>(MockBehavior.Strict);
+        listRegisteredBowlers.Setup(h => h.HandleAsync(It.IsAny<ListRegisteredBowlersQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(((IReadOnlyCollection<RegisteredBowlerDto>)[]).ToErrorOr());
+        services.AddSingleton(listRegisteredBowlers.Object);
+
+        var listFines = new Mock<NebaMessaging.IQueryHandler<ListFinesQuery, PagedResult<BowlerFineDto>>>(MockBehavior.Strict);
+        listFines.Setup(h => h.HandleAsync(It.IsAny<ListFinesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PagedResult<BowlerFineDto>([], 0));
+        services.AddSingleton(listFines.Object);
+
+        var getFineCounts = new Mock<NebaMessaging.IQueryHandler<GetFineCountsQuery, FineCountsDto>>(MockBehavior.Strict);
+        getFineCounts.Setup(h => h.HandleAsync(It.IsAny<GetFineCountsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(FineCountsDtoFactory.Create());
+        services.AddSingleton(getFineCounts.Object);
     }
 
     private static (HttpMethod Method, string Route, object? Body, Permissions Needs, HttpStatusCode Success) Call(string endpoint)
@@ -140,6 +179,11 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
                 Permissions.EditFineTemplates, HttpStatusCode.NoContent),
             "DeleteFineTemplate" => (HttpMethod.Delete, $"/fine-templates/{TemplateId}", null,
                 Permissions.DeleteFineTemplates, HttpStatusCode.NoContent),
+            "ListTournamentFines" => (HttpMethod.Get, $"/tournaments/{TournamentId}/fines", null, Permissions.ViewFines, HttpStatusCode.OK),
+            "ListOutstandingFines" => (HttpMethod.Get, $"/tournaments/{TournamentId}/outstanding-fines", null, Permissions.ViewFines, HttpStatusCode.OK),
+            "ListRegisteredBowlers" => (HttpMethod.Get, $"/tournaments/{TournamentId}/registered-bowlers", null, Permissions.GiveFines, HttpStatusCode.OK),
+            "ListFines" => (HttpMethod.Get, "/fines?year=2027", null, Permissions.ViewFines, HttpStatusCode.OK),
+            "GetFineCounts" => (HttpMethod.Get, "/fines/counts", null, Permissions.ViewFines, HttpStatusCode.OK),
             _ => throw new ArgumentOutOfRangeException(nameof(endpoint))
         };
 
@@ -169,6 +213,11 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
     [InlineData("CreateFineTemplate")]
     [InlineData("UpdateFineTemplate")]
     [InlineData("DeleteFineTemplate")]
+    [InlineData("ListTournamentFines")]
+    [InlineData("ListOutstandingFines")]
+    [InlineData("ListRegisteredBowlers")]
+    [InlineData("ListFines")]
+    [InlineData("GetFineCounts")]
     public async Task Endpoint_ShouldRequireItsPermission(string endpoint)
     {
         // Arrange

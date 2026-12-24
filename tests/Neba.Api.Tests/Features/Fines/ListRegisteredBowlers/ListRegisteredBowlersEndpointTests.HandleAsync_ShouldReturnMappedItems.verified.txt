@@ -1,0 +1,15 @@
+﻿{
+  Items: [
+    {
+      BowlerId: 0900NPCRNQ4M73999T7MDZW7PP,
+      BowlerName: Walsh, Marilie,
+      UsbcId: 7333-5677
+    },
+    {
+      BowlerId: 06JCJ9WGX9CHP166SS0E9DRAY1,
+      BowlerName: Bergstrom, Jamarcus,
+      UsbcId: 3470-5350
+    }
+  ],
+  TotalItems: 2
+}
