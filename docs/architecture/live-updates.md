@@ -18,7 +18,7 @@ The interceptor sends for a save that adds, changes or removes a registration, a
 
 Renaming or deleting a bowler sends nothing either: the list shows names, but the interceptor does not watch bowlers. Open pages catch up at their next regular read, within 60 seconds.
 
-Inside a caller's own transaction the send is wrapped in a savepoint, so a failed send does not stop the commit.
+Inside a caller's own transaction the send is wrapped in a savepoint, so a failed send does not stop the commit. The savepoint is released after each send.
 
 ## Endpoints
 

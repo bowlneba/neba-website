@@ -317,6 +317,31 @@ public sealed class LiveUpdateInterceptorTests(AppDbContextFixture fixture)
         logger.Collector.GetSnapshot().ShouldContain(record => record.Level == LogLevel.Warning);
     }
 
+    [Theory(DisplayName = "A save inside a transaction should leave no savepoint behind")]
+    [InlineData(false, TestDisplayName = "Message sent")]
+    [InlineData(true, TestDisplayName = "Message refused")]
+    public async Task SaveChangesAsync_ShouldReleaseTheSavepoint_WhenInATransaction(bool sendFails)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(ct);
+        var interceptor = new LiveUpdateInterceptor(NullLogger<LiveUpdateInterceptor>.Instance);
+        await using var db = sendFails
+            ? fixture.CreateDbContext(interceptor, new BrokenSend())
+            : fixture.CreateDbContext(interceptor);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        db.Remove(await db.Registrations.SingleAsync(ct));
+
+        // Act
+        await db.SaveChangesAsync(ct);
+
+        // Assert
+        // Postgres refuses to roll back to a savepoint that is gone (3B001: no such savepoint).
+        var error = await Should.ThrowAsync<PostgresException>(
+            () => transaction.RollbackToSavepointAsync("live_update", ct));
+        error.SqlState.ShouldBe(PostgresErrorCodes.InvalidSavepointSpecification);
+    }
+
     private static string Payload(TournamentId tournamentId)
         => new LiveUpdate(tournamentId, TournamentChangeKinds.Lanes).ToPayload();
 

@@ -73,7 +73,8 @@ internal sealed class LiveUpdateInterceptor(ILogger<LiveUpdateInterceptor> logge
             using var timeout = new CancellationTokenSource(SendTimeout);
 
             // Inside a caller's transaction, a failed statement would leave Postgres refusing to commit. Rolling
-            // back to a savepoint undoes only the message.
+            // back to a savepoint undoes only the message. The savepoint is released either way: Postgres keeps
+            // each one until the transaction ends, and slows down when there are many.
             var transaction = context.Database.CurrentTransaction;
 
             if (transaction is not null)
@@ -84,11 +85,17 @@ internal sealed class LiveUpdateInterceptor(ILogger<LiveUpdateInterceptor> logge
             try
             {
                 await NotifyAsync(context, changes, timeout.Token);
+
+                if (transaction is not null)
+                {
+                    await transaction.ReleaseSavepointAsync(Savepoint, timeout.Token);
+                }
             }
             catch when (transaction is not null)
             {
                 // Not the timeout's token: it may be what ran out.
                 await transaction.RollbackToSavepointAsync(Savepoint, CancellationToken.None);
+                await transaction.ReleaseSavepointAsync(Savepoint, CancellationToken.None);
                 throw;
             }
         }
