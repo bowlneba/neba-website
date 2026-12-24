@@ -1,0 +1,5 @@
+.fine-form-pair { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; }
+.fine-form-bowler { margin-bottom: 1rem; }
+.fine-form-label { margin: 0 0 0.25rem; font-size: 0.875rem; font-weight: 500; }
+.fine-form-hint { margin: 0.25rem 0 0; color: var(--neba-gray-600); font-size: 0.8125rem; }
+@media (max-width: 767px) { .fine-form-pair { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,214 @@
+@using ErrorOr
+@using Neba.Api.Contracts.Fines
+@using Neba.Api.Contracts.Fines.ListFineTemplates
+@using Neba.Api.Contracts.Fines.ListRegisteredBowlers
+@using Neba.Website.Server.Fines
+@using Neba.Website.Server.Services
+@implements IDisposable
+@inject ApiExecutor Executor
+@inject IFinesApi FinesApi
+
+<FineDialog Title="@(Fine is null ? "Give a fine" : "Change fine")" SaveLabel="@(Fine is null ? "Give fine" : "Save changes")"
+            IsDirty="@_isDirty" IsReady="@(_templates is not null)"
+            OnSaveAsync="SaveAsync" OnClose="OnClose" OnReload="OnReload">
+    @if (_hasFailed)
+    {
+        <div role="alert">
+            <p>The list of fines could not be loaded.</p>
+            <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+        </div>
+    }
+    else if (_templates is null)
+    {
+        @* The dialog waits for aria-busy to go before it moves focus to the first field. *@
+        <div aria-busy="true"><NebaSkeletonLoader Type="SkeletonType.Text" Rows="6" /></div>
+    }
+    else
+    {
+        if (Fine is null)
+        {
+            <FineBowlerField Registered="@_registered" Value="@_bowler" ValueChanged="ChooseBowler" Problem="@_bowlerProblem" />
+        }
+        else
+        {
+            <div class="fine-form-bowler">
+                <p class="fine-form-label">Bowler</p>
+                <strong>@Fine.BowlerName</strong>
+                <p class="fine-form-hint">Wrong bowler? Delete this fine and give it again.</p>
+            </div>
+        }
+
+        <FineField InputId="fine-template" Label="Fine" Required="true" Problem="@_templateProblem">
+            <select id="fine-template" class="neba-select" aria-invalid="@(_templateProblem is null ? null : "true")"
+                    aria-describedby="@FineField.DescribedBy("fine-template", null, _templateProblem)"
+                    @bind:get="_templateId" @bind:set="ChooseTemplate">
+                <option value="">Choose a fine</option>
+                @foreach (var template in Choices)
+                {
+                    <option @key="template.Id" value="@template.Id">@NameOf(template)</option>
+                }
+            </select>
+        </FineField>
+
+        <div class="fine-form-pair">
+            <FineAmountField Id="fine-amount" Text="@_amountText" TextChanged="ChangeAmount" Problem="@_amountProblem" />
+            <FineField InputId="fine-squad" Label="Squad">
+                <select id="fine-squad" class="neba-select" @bind="_squadId" @bind:after="MarkDirty">
+                    <option value="">No squad</option>
+                    @foreach (var squad in Squads)
+                    {
+                        <option @key="squad.Id" value="@squad.Id">@squad.Name, @squad.When</option>
+                    }
+                </select>
+            </FineField>
+        </div>
+
+        <FineField InputId="fine-note" Label="Note" Hint="@NoteHint">
+            <textarea id="fine-note" class="neba-textarea" rows="2" maxlength="@FineLimits.MaxNoteLength"
+                      aria-describedby="@FineField.DescribedBy("fine-note", NoteHint, null)"
+                      @bind="_note" @bind:event="oninput" @bind:after="MarkDirty"></textarea>
+        </FineField>
+    }
+</FineDialog>
+
+@code {
+    private const string NoteHint = "Staff who can see fines can read it.";
+
+    private readonly CancellationTokenSource _leaving = new();
+
+    private IReadOnlyCollection<FineTemplateResponse>? _templates;
+    private IReadOnlyCollection<RegisteredBowlerResponse> _registered = [];
+    private bool _hasFailed;
+
+    private FineBowler? _bowler;
+    private string _templateId = string.Empty;
+    private string _amountText = string.Empty;
+    private string _squadId = string.Empty;
+    private string? _note;
+
+    private string? _bowlerProblem;
+    private string? _templateProblem;
+    private string? _amountProblem;
+    private bool _isDirty;
+
+    /// <summary>The fine to change, or null to give a new one.</summary>
+    [Parameter]
+    public BowlerFineResponse? Fine { get; set; }
+
+    /// <summary>The tournament a new fine is given at. Its registered bowlers are the choices.</summary>
+    [Parameter]
+    public string? TournamentId { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PortalSquad> Squads { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<FineFormEntry, Task<ErrorOr<Success>>> OnSaveAsync { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnReload { get; set; }
+
+    // A retired fine can't be given, but one given before it was retired keeps it.
+    private IEnumerable<FineTemplateResponse> Choices
+        => (_templates ?? [])
+            .Where(template => !template.IsRetired || template.Id == Fine?.FineTemplateId)
+            .OrderBy(NameOf, StringComparer.OrdinalIgnoreCase);
+
+    // A fine keeps the name it was given under, even after the list's entry is renamed.
+    private string NameOf(FineTemplateResponse template)
+        => Fine is not null && template.Id == Fine.FineTemplateId ? Fine.Name : template.Name;
+
+    protected override Task OnInitializedAsync()
+    {
+        if (Fine is not null)
+        {
+            _bowler = new(Fine.BowlerId, Fine.BowlerName);
+            _templateId = Fine.FineTemplateId;
+            _amountText = FineDisplay.AmountText(Fine.Amount);
+            _squadId = Fine.GivenSquadId ?? string.Empty;
+            _note = Fine.Note;
+        }
+
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _hasFailed = false;
+
+        var templatesTask = Executor.ExecuteAsync("Fines", "ListFineTemplates", FinesApi.ListFineTemplatesAsync, _leaving.Token);
+
+        if (Fine is null && TournamentId is not null)
+        {
+            var registered = await Executor.ExecuteAsync(
+                "Fines", "ListRegisteredBowlers", ct => FinesApi.ListRegisteredBowlersAsync(TournamentId, ct), _leaving.Token);
+
+            // Search all bowlers still works without this list, but an empty one would say that nobody is registered.
+            _hasFailed = registered.IsError;
+            _registered = registered.IsError ? [] : registered.Value.Items;
+        }
+
+        var templates = await templatesTask;
+        _hasFailed = _hasFailed || templates.IsError;
+        _templates = _hasFailed ? null : templates.Value.Items;
+    }
+
+    private void MarkDirty() => _isDirty = true;
+
+    private void ChooseBowler(FineBowler? bowler)
+    {
+        _bowler = bowler;
+        _bowlerProblem = null;
+        MarkDirty();
+    }
+
+    private void ChooseTemplate(string? templateId)
+    {
+        _templateId = templateId ?? string.Empty;
+        _templateProblem = null;
+        MarkDirty();
+
+        if (_templates?.FirstOrDefault(template => template.Id == _templateId) is { } chosen)
+        {
+            // Going back to the fine it already was brings its own amount back, not the list's.
+            _amountText = FineDisplay.AmountText(chosen.Id == Fine?.FineTemplateId ? Fine.Amount : chosen.DefaultAmount);
+            _amountProblem = null;
+        }
+    }
+
+    private void ChangeAmount(string text)
+    {
+        _amountText = text;
+        MarkDirty();
+    }
+
+    private async Task<ErrorOr<Success>?> SaveAsync()
+    {
+        _bowlerProblem = _bowler is null ? "Choose a bowler." : null;
+        _templateProblem = _templateId.Length == 0 ? "Choose a fine." : null;
+        var hasAmount = FineDisplay.TryParseAmount(_amountText, out var amount, out _amountProblem);
+        StateHasChanged();
+
+        if (_bowler is null || _templateProblem is not null || !hasAmount)
+        {
+            return null;
+        }
+
+        return await OnSaveAsync(new(_bowler.Id, _bowler.Name, new BowlerFineInput
+        {
+            FineTemplateId = _templateId,
+            Amount = amount,
+            SquadId = _squadId.Length == 0 ? null : _squadId,
+            Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim(),
+        }));
+    }
+
+    public void Dispose()
+    {
+        _leaving.Cancel();
+        _leaving.Dispose();
+    }
+}
