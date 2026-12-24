@@ -69,4 +69,16 @@ public sealed class LiveStatusTests : IDisposable
         cut.Markup.ShouldContain("Last updated 9:42 AM.");
         cut.Find("[role=status]").TextContent.ShouldNotContain("Last updated");
     }
+
+    [Fact(DisplayName = "A space should part the status from the last read time")]
+    public void Render_ShouldPutASpaceBeforeTheLastReadTime()
+    {
+        // Arrange
+
+        // Act
+        var cut = Render(LiveState.Reconnecting);
+
+        // Assert
+        cut.Find(".live-status").TextContent.ShouldContain("Reconnecting… Last updated 9:42 AM.");
+    }
 }
