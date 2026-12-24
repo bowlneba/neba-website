@@ -65,33 +65,12 @@ internal sealed class RegistrationWeeklySyncJob(
         var websiteBowlers = website.ToDictionary(row => row.LegacyId, row => row.LegacyBowlerId);
         var softwareIds = software.Select(row => row.Id).ToHashSet();
 
-        // A known duplicate is not missing: the website holds the bowler's other check-in in that squad.
-        var held = software
-            .Where(row => websiteBowlers.ContainsKey(row.Id))
-            .Select(row => (row.BowlerId, row.SquadId))
-            .ToHashSet();
-
-        // A paid check-in takes the place of an unpaid one (RegistrationSyncJob.ClearSpotAsync), so a paid
-        // duplicate of an unpaid registration is still queued.
-        var unpaidIds = website
-            .Where(row => row.Status == RegistrationStatus.Reserved)
-            .Select(row => row.LegacyId)
-            .ToHashSet();
-        var heldUnpaid = software
-            .Where(row => unpaidIds.Contains(row.Id))
-            .Select(row => (row.BowlerId, row.SquadId))
-            .ToHashSet();
-
         // The Software's bowler merge moves check-ins without touching the timestamp, so compare the bowler too.
         var changed = software
             .Where(row => websiteBowlers.TryGetValue(row.Id, out var bowlerId) && (row.Changed || bowlerId != row.BowlerId))
             .Select(row => row.Id)
             .ToList();
-        var notOnWebsite = software
-            .Where(row => !websiteBowlers.ContainsKey(row.Id)
-                && (!held.Contains((row.BowlerId, row.SquadId))
-                    || (row.Paid && heldUnpaid.Contains((row.BowlerId, row.SquadId)))))
-            .ToList();
+        var notOnWebsite = FindNotOnWebsite(software, website);
 
         // These cannot load until the squad is on the website, so they are not queued and do not count toward the limit.
         // Only recent ones alert: past ones would repeat every Monday.
@@ -134,6 +113,33 @@ internal sealed class RegistrationWeeklySyncJob(
         {
             await AlertAsync($"more than {MaxDeletesPerRun} registrations are no longer in the Software; none were deleted", extra, ct);
         }
+    }
+
+    private static List<CheckInKey> FindNotOnWebsite(List<CheckInKey> software, List<WebsiteRow> website)
+    {
+        var websiteIds = website.Select(row => row.LegacyId).ToHashSet();
+
+        // A known duplicate is not missing: the website holds the bowler's other check-in in that squad.
+        var held = software
+            .Where(row => websiteIds.Contains(row.Id))
+            .Select(row => (row.BowlerId, row.SquadId))
+            .ToHashSet();
+
+        // A paid check-in takes the place of an unpaid one (RegistrationSyncJob.ClearSpotAsync), so a paid
+        // duplicate of an unpaid registration is still queued.
+        var unpaidIds = website
+            .Where(row => row.Status == RegistrationStatus.Reserved)
+            .Select(row => row.LegacyId)
+            .ToHashSet();
+        var heldUnpaid = software
+            .Where(row => unpaidIds.Contains(row.Id))
+            .Select(row => (row.BowlerId, row.SquadId))
+            .ToHashSet();
+
+        return [.. software
+            .Where(row => !websiteIds.Contains(row.Id)
+                && (!held.Contains((row.BowlerId, row.SquadId))
+                    || (row.Paid && heldUnpaid.Contains((row.BowlerId, row.SquadId)))))];
     }
 
     private async Task<List<int>> FindExtraAsync(IEnumerable<WebsiteRow> notInSoftware)
