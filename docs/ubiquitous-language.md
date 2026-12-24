@@ -1379,6 +1379,53 @@ The patterns on file form NEBA's pattern library. A name is at most 63 character
 
 ---
 
+## Fines
+
+### Fine Template
+
+**Definition**: An entry in the list of fines: something a bowler can be fined for, with a name, a description and a default amount. Staff pages call these "the list of fines". A retired entry stays on record and cannot be given. One that has been given can be retired, not deleted.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Features.Fines.Domain`
+- Type: `FineTemplate` (aggregate root)
+- Identity type: `FineTemplateId` (ULID-backed strongly-typed ID)
+- Operations: `FineTemplate.Create(...)`, `FineTemplate.Update(...)`, `FineTemplate.EnsureCanDelete(hasBeenGiven)`
+
+---
+
+### Bowler Fine
+
+**Definition**: One fine given to one bowler at a [Tournament](#tournament), optionally on a [Squad](#squad). It keeps its own copy of the name and amount, so a later change to the list leaves it alone. It can be paid in full in cash, waived with a reason, changed while unpaid, or deleted if it was entered by mistake.
+
+**Rules**:
+
+- A tournament takes fines once it starts, unless it is cancelled
+- A completed tournament takes no new payments, and a payment made at one cannot be undone
+- A bowler can also pay between tournaments, which has a date and no tournament
+
+**In Code**:
+
+- Namespace: `Neba.Api.Features.Fines.Domain`
+- Type: `BowlerFine` (aggregate root)
+- Identity type: `BowlerFineId` (ULID-backed strongly-typed ID)
+
+---
+
+### Fine Status
+
+**Definition**: Whether a [Bowler Fine](#bowler-fine) is still owed.
+
+| Status | Meaning |
+| --- | --- |
+| Unpaid | The bowler owes it |
+| Paid | Paid in full, in cash |
+| Waived | The bowler was let off, with a reason. It cannot be undone |
+
+**In Code**: `FineStatus` (SmartEnum), `BowlerFine.Status`
+
+---
+
 ## Series
 
 The **Vincent Hall Memorial Series** (formerly the Paul Forry Memorial Cup) is a sponsor-funded competition that runs across chosen NEBA tournaments in one season. Bowlers qualify by finishing position, are cut down by squad score over one or more Survivor Rounds, and are ranked and paid by tournament position in a Placement Round. A Series may also have a **Finale**, a last event bowled outside the system. If it does, the top finishers of the Placement Round go to it and its result sets their final order. If it does not, the Placement Round positions are the final standings and everyone is paid from them. Earlier Series had no Finale. The system tracks the field at each stage, the prize amount set for each Series Position and the payout each bowler was awarded.

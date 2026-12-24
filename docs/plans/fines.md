@@ -101,7 +101,7 @@ Tests for any commit: "Tests" in its phase.
 **Progress**
 
 - [x] 1. Add the fines plan and mockups
-- [ ] 2. List a tournament's squads
+- [x] 2. List a tournament's squads
 - [ ] 3. Add fines to the domain
 - [ ] 4. Store fines and the starting list
 - [ ] 5. Refuse to delete a tournament that has fines
