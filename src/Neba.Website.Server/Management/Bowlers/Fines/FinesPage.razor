@@ -8,7 +8,9 @@
 
 <PageTitle>Fines - BowlNEBA</PageTitle>
 
-<ManagementPageHeader Title="Fines" Description="Fines given or paid in the year, and every unpaid one" HelpDocName="manage-fines" />
+<ManagementPageHeader Title="Fines" Description="Fines given or paid in the year, and every unpaid one" HelpDocName="manage-fines">
+    <Actions><a class="neba-btn neba-btn-secondary" href="@FinesModule.ListRoute">List of fines</a></Actions>
+</ManagementPageHeader>
 
 @if (_query is { } query)
 {

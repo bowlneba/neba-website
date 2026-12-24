@@ -5,7 +5,7 @@ import { useMockLock } from './mock-lock';
 import { MOCK_FINE_BOWLERS, mockFineSet } from './mock-api/mock-fines';
 
 const MOCK_API = 'http://localhost:5151';
-const PERMISSIONS = 'Fines.View,Fines.RecordPayment';
+const PERMISSIONS = 'Fines.View,Fines.RecordPayment,FineTemplates.Create,FineTemplates.Edit,FineTemplates.Delete';
 const set = mockFineSet('manage', 'chrome');
 // Always with the year: after December the current year has no mock fines.
 const YEAR_PAGE = `/management/fines?year=${set.year}`;
@@ -106,5 +106,49 @@ test.describe('Management Portal: fines', () => {
     const response = await page.goto(YEAR_PAGE);
 
     expect(response?.status()).toBe(403);
+  });
+});
+
+test.describe('Management Portal: list of fines', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.request.post(`/__test/login?permissions=${PERMISSIONS}`);
+  });
+
+  test('a fine is added, changed, retired, brought back and deleted', async ({ page }, testInfo) => {
+    // The list is one for everyone and the mock keeps it between runs, so the name is this run's own.
+    const name = `Late check-in ${testInfo.project.name} ${Date.now()}`;
+    const fineRow = page.getByRole('listitem').filter({ hasText: name });
+
+    await gotoInteractive(page, '/management/fines');
+    await page.getByRole('link', { name: 'List of fines' }).click();
+    await page.getByRole('button', { name: 'Add a fine' }).click();
+
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Name').fill(name);
+    await dialog.getByLabel('Description').fill('Checked in after the squad started.');
+    await dialog.getByLabel('Default amount').fill('5');
+    await dialog.getByRole('button', { name: 'Add fine' }).click();
+
+    await expect(fineRow).toContainText('$5.00');
+
+    await fineRow.getByRole('button', { name: /^Edit/ }).click();
+    await dialog.getByLabel('Default amount').fill('7.50');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(fineRow).toContainText('$7.50');
+
+    await fineRow.getByRole('button', { name: /^Retire/ }).click();
+    await fineRow.getByRole('button', { name: /^Bring back/ }).click();
+    await fineRow.getByRole('button', { name: /^Delete/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+
+    await expect(fineRow).toHaveCount(0);
+  });
+
+  test('a fine that has been given cannot be deleted', async ({ page }) => {
+    await gotoInteractive(page, '/management/fines/list');
+    const given = page.getByRole('listitem').filter({ hasText: 'Improper shirt' });
+
+    await expect(given.getByRole('button', { name: /^Delete/ })).toHaveAttribute('aria-disabled', 'true');
   });
 });

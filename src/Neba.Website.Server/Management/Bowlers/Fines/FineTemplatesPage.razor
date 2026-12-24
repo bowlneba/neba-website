@@ -1,0 +1,270 @@
+@page "/management/fines/list"
+@using System.Diagnostics.CodeAnalysis
+@using ErrorOr
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Fines
+@using Neba.Api.Contracts.Fines.CreateFineTemplate
+@using Neba.Api.Contracts.Fines.ListFineTemplates
+@using Neba.Api.Contracts.Fines.UpdateFineTemplate
+@using Neba.Api.Contracts.Security
+@using Neba.Website.Server.Fines
+@using Neba.Website.Server.Services
+@attribute [Authorize(Policy = FinesModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IDisposable
+@inject ApiExecutor Executor
+@inject IFinesApi FinesApi
+@inject ToastService Toasts
+
+<PageTitle>List of Fines - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="List of Fines" Description="What staff can choose from when they give a fine" HelpDocName="manage-fines">
+    <Actions>
+        <a class="neba-btn neba-btn-secondary" href="@FinesModule.Route">Back to fines</a>
+        <AuthorizeView Policy="@Permissions.CreateFineTemplates.PolicyName">
+            <button type="button" class="neba-btn neba-btn-primary" @onclick="@(() => _isAdding = true)">Add a fine</button>
+        </AuthorizeView>
+    </Actions>
+</ManagementPageHeader>
+
+<FineSaveAlert Problem="@_problem" OnReload="ReloadAsync" />
+
+@if (_hasFailed)
+{
+    <div class="mgmt-sheet mgmt-state" role="alert">
+        <p>The list of fines could not be loaded.</p>
+        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+    </div>
+}
+else
+{
+    <DelayedSkeleton IsLoading="@(_templates is null)" Label="Loading the list of fines">
+        <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="5" /></div></Skeleton>
+        <ChildContent>
+            @if (_templates is not null)
+            {
+                <FineSection Title="In use" SummaryId="@DeleteReasonId"
+                             Summary="A fine that has been given can't be deleted. Retire it instead.">
+                    @if (InUse.Any())
+                    {
+                        <ul class="mgmt-sheet fines-list">@Rows(InUse)</ul>
+                    }
+                    else
+                    {
+                        <p class="mgmt-sheet fines-empty">No fines to choose from.</p>
+                    }
+                </FineSection>
+                @if (Retired.Any())
+                {
+                    <FineSection Title="Retired" Summary="Can't be given. Fines already given keep them.">
+                        <ul class="mgmt-sheet fines-list">@Rows(Retired)</ul>
+                    </FineSection>
+                }
+            }
+        </ChildContent>
+    </DelayedSkeleton>
+}
+
+@if (_isAdding)
+{
+    <FineTemplateModal TakenNames="@TakenNames(null)" OnSaveAsync="AddAsync" OnClose="CloseDialogs" OnReload="ReloadAsync" />
+}
+else if (_editing is { } editing)
+{
+    <FineTemplateModal Template="@editing" TakenNames="@TakenNames(editing)"
+                       OnSaveAsync="@(input => EditAsync(editing, input))" OnClose="CloseDialogs" OnReload="ReloadAsync" />
+}
+else if (_deleting is { } deleting)
+{
+    <ConfirmFineModal Title="Delete this fine from the list?" ConfirmLabel="Delete"
+                      Message="@(deleting.Name + " has never been given, so it can be deleted.")"
+                      OnConfirmAsync="@(() => DeleteAsync(deleting))" OnClose="CloseDialogs" OnReload="ReloadAsync" />
+}
+
+@code {
+    private const string ApiName = "Fines";
+    private const string DeleteReasonId = "why-no-delete";
+
+    private readonly CancellationTokenSource _leaving = new();
+
+    private IReadOnlyCollection<FineTemplateResponse>? _templates;
+    private bool _hasFailed;
+    private FineSaveProblem? _problem;
+    private string? _changedId;
+
+    private bool _isAdding;
+    private FineTemplateResponse? _editing;
+    private FineTemplateResponse? _deleting;
+    private bool _isRetiring;
+
+    private bool _mayEdit;
+    private bool _mayDelete;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private IEnumerable<FineTemplateResponse> InUse => ByName(isRetired: false);
+
+    private IEnumerable<FineTemplateResponse> Retired => ByName(isRetired: true);
+
+    private IEnumerable<FineTemplateResponse> ByName(bool isRetired)
+        => (_templates ?? [])
+            .Where(template => template.IsRetired == isRetired)
+            .OrderBy(template => template.Name, StringComparer.OrdinalIgnoreCase);
+
+    // Every other name in the list, retired ones too.
+    private IReadOnlyCollection<string> TakenNames(FineTemplateResponse? except)
+        => [.. (_templates ?? []).Where(template => template.Id != except?.Id).Select(template => template.Name)];
+
+    private RenderFragment Rows(IEnumerable<FineTemplateResponse> templates) => @<text>
+        @foreach (var template in templates)
+        {
+            <FineRow @key="template.Id" Title="@template.Name" Amount="@template.DefaultAmount" IsChanged="@(template.Id == _changedId)">
+                <ChildContent><span>@template.Description</span></ChildContent>
+                <Actions>
+                    @if (_mayEdit && !template.IsRetired)
+                    {
+                        <FineButton Text="Edit" About="@template.Name" OnClick="@(() => Edit(template))" />
+                    }
+                    @if (_mayEdit)
+                    {
+                        <FineButton Text="@(template.IsRetired ? "Bring back" : "Retire")" About="@template.Name"
+                                    OnClick="@(() => SetRetiredAsync(template, !template.IsRetired))" />
+                    }
+                    @if (_mayDelete)
+                    {
+                        <FineButton Text="Delete" About="@template.Name" Look="FineButtonLook.Danger"
+                                    ReasonId="@(template.HasBeenGiven ? DeleteReasonId : null)" OnClick="@(() => Delete(template))" />
+                    }
+                </Actions>
+            </FineRow>
+        }
+    </text>;
+
+    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The cascading authentication state is the Blazor way to read the user.")]
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthenticationState).User;
+        _mayEdit = user.HasAnyPermission([Permissions.EditFineTemplates]);
+        _mayDelete = user.HasAnyPermission([Permissions.DeleteFineTemplates]);
+
+        await LoadAsync();
+    }
+
+    // Rows stay on the page while a later load runs.
+    private async Task LoadAsync()
+    {
+        _hasFailed = false;
+        _problem = null;
+        StateHasChanged();
+
+        var result = await Executor.ExecuteAsync(ApiName, "ListFineTemplates", FinesApi.ListFineTemplatesAsync, _leaving.Token);
+
+        if (_leaving.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _hasFailed = result.IsError;
+        _templates = result.IsError ? null : result.Value.Items;
+        StateHasChanged();
+    }
+
+    private void Edit(FineTemplateResponse template) => _editing = template;
+
+    private void Delete(FineTemplateResponse template) => _deleting = template;
+
+    private void CloseDialogs()
+    {
+        _isAdding = false;
+        _editing = null;
+        _deleting = null;
+    }
+
+    private Task ReloadAsync()
+    {
+        CloseDialogs();
+        return LoadAsync();
+    }
+
+    private async Task<ErrorOr<Success>> AddAsync(FineTemplateInput input)
+    {
+        var request = new CreateFineTemplateRequest { FineTemplate = input };
+        var added = await Executor.ExecuteAsync(ApiName, "CreateFineTemplate", ct => FinesApi.CreateFineTemplateAsync(request, ct));
+
+        return added.IsError ? added.Errors : await FinishAsync(added.Value.Id, "Fine Added", input.Name + " added to the list.");
+    }
+
+    private async Task<ErrorOr<Success>> EditAsync(FineTemplateResponse template, FineTemplateInput input)
+    {
+        var saved = await UpdateAsync(template, input, template.IsRetired);
+
+        return saved.IsError ? saved : await FinishAsync(template.Id, "Fine Changed", "Changes saved.");
+    }
+
+    private async Task<ErrorOr<Success>> DeleteAsync(FineTemplateResponse template)
+    {
+        var deleted = await Executor.ExecuteAsync(ApiName, "DeleteFineTemplate", ct => FinesApi.DeleteFineTemplateAsync(template.Id, ct));
+
+        return deleted.IsError ? deleted : await FinishAsync(null, "Fine Deleted", template.Name + " deleted from the list.");
+    }
+
+    // One press, with no dialog: it can be reversed with the button that takes its place.
+    private async Task SetRetiredAsync(FineTemplateResponse template, bool isRetired)
+    {
+        if (_isRetiring)
+        {
+            return;
+        }
+
+        _isRetiring = true;
+        _problem = null;
+
+        var input = new FineTemplateInput { Name = template.Name, Description = template.Description, DefaultAmount = template.DefaultAmount };
+        var saved = await UpdateAsync(template, input, isRetired);
+
+        if (saved.IsError)
+        {
+            _problem = FineSaveProblem.From(saved.FirstError);
+        }
+        else
+        {
+            await FinishAsync(template.Id, isRetired ? "Fine Retired" : "Fine Brought Back",
+                template.Name + (isRetired ? " can no longer be given." : " can be given again."));
+        }
+
+        _isRetiring = false;
+    }
+
+    private Task<ErrorOr<Success>> UpdateAsync(FineTemplateResponse template, FineTemplateInput input, bool isRetired)
+    {
+        var request = new UpdateFineTemplateRequest
+        {
+            FineTemplateId = template.Id,
+            Version = template.Version,
+            FineTemplate = input,
+            IsRetired = isRetired,
+        };
+
+        return Executor.ExecuteAsync(ApiName, "UpdateFineTemplate", ct => FinesApi.UpdateFineTemplateAsync(template.Id, request, ct));
+    }
+
+    private async Task<ErrorOr<Success>> FinishAsync(string? changedId, string title, string message)
+    {
+        _changedId = changedId;
+        Toasts.Show(title, message, NotifySeverity.Success);
+
+        if (!_leaving.IsCancellationRequested)
+        {
+            await ReloadAsync();
+        }
+
+        return Result.Success;
+    }
+
+    public void Dispose()
+    {
+        _leaving.Cancel();
+        _leaving.Dispose();
+    }
+}
