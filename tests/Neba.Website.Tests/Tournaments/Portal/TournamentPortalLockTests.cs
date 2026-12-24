@@ -165,7 +165,7 @@ public sealed class TournamentPortalLockTests
             .OfType<RouteEndpoint>()
             .ToList();
 
-        // The real page declares the sample policy; the lock adds the owning area's on top of it.
+        // This catalog's lanes permission differs from the page's own, so finding it proves the lock added it.
         endpoints.Single(endpoint => endpoint.RoutePattern.RawText == "/tournaments/{Id}/portal/lanes")
             .Metadata.OfType<AuthorizeAttribute>()
             .Select(attribute => attribute.Policy)
