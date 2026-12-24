@@ -29,6 +29,14 @@ public static class LanePairViewModelFactory
 
         var first = faker.Random.Int(0, 10);
 
-        return [.. Enumerable.Range(0, count).Select(i => Create(firstLane: ((first + i) * 2) + 1))];
+        // Each pair's bowler gets an ID of their own.
+        return [.. Enumerable.Range(0, count).Select(i => Create(
+            firstLane: ((first + i) * 2) + 1,
+            bowlers:
+            [
+                RegistrationViewModelFactory.Create(
+                    registrationId: faker.Random.String2(26, "0123456789ABCDEFGHJKMNPQRSTVWXYZ"),
+                    firstLane: ((first + i) * 2) + 1)
+            ]))];
     }
 }

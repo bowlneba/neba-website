@@ -673,6 +673,18 @@ The USBC API only returns open (active) bowling centers. NEBA has a 60-year hist
 - Namespace: `Neba.Api.Features.BowlingCenters.Domain`
 - Type: `LaneRange` (sealed record)
 
+
+---
+
+### Lane Pair
+
+**Definition**: Two adjacent lanes bowled together, an odd lane and the next even one, such as lanes 5 and 6 ("5-6"). A squad's bowlers are assigned to a pair, each with a spot letter.
+
+**Characteristics**:
+
+- **Named by its odd lane** in code (`FirstLane`, `OddLane`)
+- **Most bowlers**: Set by the team size, and for singles and doubles also by the bowling center's lane count. Unknown for singles and doubles when the center's lanes are not known
+
 ---
 
 ## USBC Source Mapping — Bowling Centers

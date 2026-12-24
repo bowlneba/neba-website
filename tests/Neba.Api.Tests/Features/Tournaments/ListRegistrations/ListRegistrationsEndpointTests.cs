@@ -76,6 +76,23 @@ public sealed class ListRegistrationsEndpointTests
         row.HallOfFame.ShouldBe(hallOfFame);
     }
 
+    [Fact(DisplayName = "HandleAsync should say when not every pair is known, and give no most")]
+    public async Task HandleAsync_ShouldKeepTheUnknowns_WhenTheCenterIsNotKnown()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var dto = SquadRegistrationsDtoFactory.Create(
+            lanePairs: [LanePairDtoFactory.Create(hasMax: false)], allPairsKnown: false);
+        var endpoint = Factory.Create<ListRegistrationsEndpoint>(HandlerReturning(dto, ct).Object);
+
+        // Act
+        await endpoint.HandleAsync(Request(), ct);
+
+        // Assert
+        endpoint.Response.AllPairsKnown.ShouldBeFalse();
+        endpoint.Response.LanePairs.Single().MaxBowlers.ShouldBeNull();
+    }
+
     [Fact(DisplayName = "HandleAsync should pass both route IDs to the query")]
     public async Task HandleAsync_ShouldBuildQuery_WhenRouteHasIds()
     {

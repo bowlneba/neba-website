@@ -46,6 +46,7 @@ internal sealed class ListRegistrationsQueryHandler(AppDbContext appDbContext)
             .Select(other => other.Id)
             .ToList();
 
+        // No Take: these are one squad's entries, and a cap would hide bowlers from staff.
         var rows = await appDbContext.Registrations
             .AsNoTracking()
             .Where(registration => registration.SquadId == query.SquadId)

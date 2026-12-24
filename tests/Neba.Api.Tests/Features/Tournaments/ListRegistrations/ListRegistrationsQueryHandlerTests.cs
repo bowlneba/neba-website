@@ -317,6 +317,20 @@ public sealed class ListRegistrationsQueryHandlerTests(AppDbContextFixture fixtu
         result.Value.LanePairs.ShouldAllBe(pair => pair.MaxBowlers == 5);
     }
 
+    [Fact(DisplayName = "A doubles pair in a 32 lane center should hold 4")]
+    public async Task HandleAsync_ShouldHoldFour_WhenDoublesInA32LaneCenter()
+    {
+        // Arrange
+        var tournament = await SeedTournamentAsync(
+            [Morning], tournamentType: TournamentType.Doubles, center: Center(null, (1, 32)));
+
+        // Act
+        var result = await HandleAsync(tournament.Id, tournament.Squads.Single().Id);
+
+        // Assert
+        result.Value.LanePairs.ShouldAllBe(pair => pair.MaxBowlers == 4);
+    }
+
     [Fact(DisplayName = "With no center, only pairs in use should show, with no most")]
     public async Task HandleAsync_ShouldShowOnlyPairsInUse_WhenThereIsNoCenter()
     {
