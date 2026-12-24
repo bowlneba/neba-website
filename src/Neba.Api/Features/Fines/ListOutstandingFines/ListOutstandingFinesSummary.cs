@@ -12,12 +12,14 @@ namespace Neba.Api.Features.Fines.ListOutstandingFines;
 internal sealed class ListOutstandingFinesSummary
     : Summary<ListOutstandingFinesEndpoint>
 {
+    private const string ExampleId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X";
+
     public ListOutstandingFinesSummary()
     {
         Summary = "Lists unpaid fines of the bowlers registered at a tournament.";
         Description = "Fines given up to the tournament's last day, wherever they were given. Requires the Fines.View permission.";
 
-        ExampleRequest = new ListOutstandingFinesRequest { TournamentId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X" };
+        ExampleRequest = new ListOutstandingFinesRequest { TournamentId = ExampleId };
 
         Response<CollectionResponse<BowlerFineResponse>>(200, "Lists unpaid fines of the bowlers registered at a tournament.",
             contentType: MediaTypeNames.Application.Json,
@@ -27,14 +29,14 @@ internal sealed class ListOutstandingFinesSummary
                 [
                     new BowlerFineResponse
                     {
-                        Id = "01JZ8K3M4N5P6Q7R8S9T0V1W2X",
-                        BowlerId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X",
+                        Id = ExampleId,
+                        BowlerId = ExampleId,
                         BowlerName = "Doe, Jane",
                         FineTemplateId = "01MAJNHX00GSTKNDXGQV1KTCZM",
                         Name = "Improper shirt",
                         Amount = 10m,
                         Status = "Unpaid",
-                        GivenTournamentId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X",
+                        GivenTournamentId = ExampleId,
                         GivenTournamentName = "January Singles",
                         GivenTournamentStartDate = new DateOnly(2027, 1, 9),
                         Version = 731
