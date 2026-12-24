@@ -16,6 +16,7 @@ public sealed record BowlerFineResponse
 
     /// <summary>The last name first.</summary>
     /// <example>Pell, Marcus</example>
+    [PersonalData]
     public required string BowlerName { get; init; }
 
     /// <summary>Which entry in the list it is.</summary>

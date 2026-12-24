@@ -230,10 +230,25 @@ public sealed class FinesPageTests : IDisposable
         // Assert
         sent.ShouldNotBeNull();
         sent.Version.ShouldBe(7u);
-        sent.PaidOn.ShouldBe(new DateOnly(2027, 3, 1));
-        sent.TournamentId.ShouldBeNull();
+        sent.Payment.PaidOn.ShouldBe(new DateOnly(2027, 3, 1));
+        sent.Payment.TournamentId.ShouldBeNull();
         _calls.Count.ShouldBe(2);
         cut.FindAll(".fine-dialog-save").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A change of address should close the open dialog")]
+    public async Task AddressChange_ShouldCloseTheDialog()
+    {
+        // Arrange
+        SetupList(1, BowlerFineResponseFactory.Create());
+        var cut = Render();
+        await PressAsync(cut, "Mark paid");
+
+        // Act
+        await cut.InvokeAsync(() => Navigation.NavigateTo(FinesModule.Route + "?status=Paid"));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".fine-dialog-save").ShouldBeEmpty());
     }
 
     [Fact(DisplayName = "Undoing a payment should send the version and load again")]

@@ -229,7 +229,7 @@ public sealed class FineFormModalTests : IDisposable
         await cut.Find("[role=alert] button").ClickAsync();
 
         // Assert
-        alert.ShouldBe("The list of fines could not be loaded.");
+        alert.ShouldBe("The form could not be loaded.");
         blocked.ShouldBeTrue();
         cut.FindAll("#fine-template option").Count.ShouldBe(2);
     }

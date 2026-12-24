@@ -27,6 +27,7 @@ internal sealed class UndoFinePaymentCommandHandler(
             return BowlerFineErrors.ConcurrentChange;
         }
 
+        // Accepted gap: a tournament can complete between reading its status and saving. No lock is taken.
         var paidTournamentStatus = fine.PaidTournamentId is { } paidId
             ? await appDbContext.Tournaments
                 .Where(tournament => tournament.Id == paidId)

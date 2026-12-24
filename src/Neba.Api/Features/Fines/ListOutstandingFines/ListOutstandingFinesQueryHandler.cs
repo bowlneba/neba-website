@@ -14,12 +14,7 @@ internal sealed class ListOutstandingFinesQueryHandler(AppDbContext appDbContext
     public async Task<ErrorOr<IReadOnlyCollection<BowlerFineDto>>> HandleAsync(
         ListOutstandingFinesQuery query, CancellationToken cancellationToken)
     {
-        // Squad.Tournament is not a mapped navigation, so go through the tournament's squads.
-        var tournament = await appDbContext.Tournaments
-            .AsNoTracking()
-            .Where(tournament => tournament.Id == query.TournamentId)
-            .Select(tournament => new { tournament.EndDate, SquadIds = tournament.Squads.Select(squad => squad.Id).ToList() })
-            .SingleOrDefaultAsync(cancellationToken);
+        var tournament = await appDbContext.ReadFineTournamentAsync(query.TournamentId, cancellationToken);
 
         if (tournament is null)
         {

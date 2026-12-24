@@ -286,9 +286,7 @@ public sealed class TournamentFinesTests : IDisposable
         {
             FineId = "unpaid",
             Version = BowlerFineResponseFactory.ValidVersion,
-            PaidOn = StartDate,
-            TournamentId = TournamentId,
-            SquadId = "squad",
+            Payment = new FinePaymentInput { PaidOn = StartDate, TournamentId = TournamentId, SquadId = "squad" },
         });
         _loads.ShouldBe(2);
     }
@@ -313,7 +311,7 @@ public sealed class TournamentFinesTests : IDisposable
         {
             FineId = "unpaid",
             Version = BowlerFineResponseFactory.ValidVersion,
-            Reason = "Director's call",
+            Waiver = new FineWaiverInput { Reason = "Director's call" },
         });
         _loads.ShouldBe(2);
     }

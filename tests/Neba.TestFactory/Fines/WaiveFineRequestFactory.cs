@@ -1,5 +1,6 @@
 using Bogus;
 
+using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.Fines.WaiveFine;
 
 namespace Neba.TestFactory.Fines;
@@ -17,7 +18,7 @@ public static class WaiveFineRequestFactory
         {
             FineId = fineId ?? ValidId,
             Version = version ?? ValidVersion,
-            Reason = reason ?? BowlerFineFactory.ValidWaiveReason
+            Waiver = new FineWaiverInput { Reason = reason ?? BowlerFineFactory.ValidWaiveReason }
         };
 
     public static IReadOnlyCollection<WaiveFineRequest> Bogus(int count, int? seed = null)

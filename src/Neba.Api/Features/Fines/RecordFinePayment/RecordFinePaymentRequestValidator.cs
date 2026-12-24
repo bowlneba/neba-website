@@ -13,11 +13,8 @@ internal sealed class RecordFinePaymentRequestValidator
     {
         RuleFor(r => r.FineId).IsUlid("Fine ID", "RecordFinePaymentRequest.FineId");
 
-        RuleFor(r => r.TournamentId).IsUlidWhenGiven("Tournament ID", "RecordFinePaymentRequest.TournamentId");
-
-        RuleFor(r => r.SquadId).IsUlidWhenGiven("Squad ID", "RecordFinePaymentRequest.SquadId");
-
-        RuleFor(r => r.PaidOn)
-            .NotEmpty().WithErrorCode("RecordFinePaymentRequest.PaidOnRequired").WithMessage("The date paid is required.");
+        RuleFor(r => r.Payment)
+            .NotNull().WithErrorCode("RecordFinePaymentRequest.PaymentRequired").WithMessage("Payment is required.")
+            .SetValidator(new FinePaymentInputValidator());
     }
 }

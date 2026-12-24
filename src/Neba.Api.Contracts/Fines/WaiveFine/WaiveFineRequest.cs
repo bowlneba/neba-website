@@ -1,5 +1,3 @@
-using Neba.Api.Contracts.Compliance;
-
 namespace Neba.Api.Contracts.Fines.WaiveFine;
 
 /// <summary>Lets a bowler off a fine.</summary>
@@ -14,7 +12,5 @@ public sealed record WaiveFineRequest
     public required uint Version { get; init; }
 
     /// <summary>Why the bowler is let off.</summary>
-    /// <example>First time.</example>
-    [PrivateData]
-    public required string Reason { get; init; }
+    public required FineWaiverInput Waiver { get; init; }
 }

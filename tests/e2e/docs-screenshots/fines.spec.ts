@@ -20,7 +20,8 @@ const PERMISSIONS = 'Fines.View,Fines.Give,Fines.Edit,Fines.Delete,Fines.Waive,F
 // The dialog fades in; capture it once that has finished.
 async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map((animation) => animation.finished));
+    // A cancelled animation rejects, and there is nothing left of it to wait for.
+    await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
   });
 }
 

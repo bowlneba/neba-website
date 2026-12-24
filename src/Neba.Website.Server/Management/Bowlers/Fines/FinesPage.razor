@@ -108,11 +108,11 @@ else
                                         @if (MayMarkPaid(fine))
                                         {
                                             <FineButton Text="Mark paid" About="@About(fine)" Look="FineButtonLook.Primary"
-                                                        OnClick="@(() => Open(fine, undoes: false))" />
+                                                        OnClick="@(() => OpenMarkPaid(fine))" />
                                         }
                                         else if (MayUndo(fine))
                                         {
-                                            <FineButton Text="Undo payment" About="@About(fine)" OnClick="@(() => Open(fine, undoes: true))" />
+                                            <FineButton Text="Undo payment" About="@About(fine)" OnClick="@(() => OpenUndo(fine))" />
                                         }
                                     </td>
                                 </tr>

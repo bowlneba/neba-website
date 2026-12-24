@@ -14,6 +14,7 @@ internal sealed class BowlerFineConfiguration : IEntityTypeConfiguration<BowlerF
         builder.ToTable("bowler_fines", AppDbContext.DefaultSchema, table =>
         {
             table.HasCheckConstraint("ck_bowler_fines_amount_positive", "amount > 0");
+            table.HasCheckConstraint("ck_bowler_fines_status_known", "status IN (0, 1, 2)");
             table.HasCheckConstraint("ck_bowler_fines_paid_on_when_paid", "(status = 1) = (paid_on IS NOT NULL)");
             table.HasCheckConstraint("ck_bowler_fines_reason_when_waived", "(status = 2) = (waive_reason IS NOT NULL)");
             table.HasCheckConstraint("ck_bowler_fines_paid_place_when_paid", "paid_tournament_id IS NULL OR paid_on IS NOT NULL");

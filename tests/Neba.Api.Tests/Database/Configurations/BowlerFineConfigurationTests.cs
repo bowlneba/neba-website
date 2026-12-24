@@ -91,6 +91,7 @@ public sealed class BowlerFineConfigurationTests(AppDbContextFixture fixture)
     [InlineData("waive_reason = 'x'", "ck_bowler_fines_reason_when_waived", TestDisplayName = "Reason while paid")]
     [InlineData("status = 0, paid_on = NULL, paid_squad_id = NULL", "ck_bowler_fines_paid_place_when_paid", TestDisplayName = "Place while unpaid")]
     [InlineData("paid_tournament_id = NULL", "ck_bowler_fines_paid_squad_has_tournament", TestDisplayName = "Squad with no tournament")]
+    [InlineData("status = 3, paid_on = NULL, paid_tournament_id = NULL, paid_squad_id = NULL", "ck_bowler_fines_status_known", TestDisplayName = "Unknown status")]
     public async Task Update_ShouldBeRefused_WhenItBreaksACheck(string assignment, string constraint)
     {
         // Arrange
@@ -106,6 +107,22 @@ public sealed class BowlerFineConfigurationTests(AppDbContextFixture fixture)
 
         // Assert
         exception.ConstraintName.ShouldBe(constraint);
+    }
+
+    [Fact(DisplayName = "The database should refuse a template with no default amount")]
+    public async Task Update_ShouldBeRefused_WhenATemplateHasNoAmount()
+    {
+        // Arrange
+        await SeedAsync();
+        await using var context = fixture.CreateDbContext();
+        Task act() => context.Database.ExecuteSqlRawAsync(
+            "UPDATE app.fine_templates SET default_amount = 0", TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await Should.ThrowAsync<PostgresException>(act);
+
+        // Assert
+        exception.ConstraintName.ShouldBe("ck_fine_templates_default_amount_positive");
     }
 
     [Theory(DisplayName = "Nothing a fine points at should be deletable")]

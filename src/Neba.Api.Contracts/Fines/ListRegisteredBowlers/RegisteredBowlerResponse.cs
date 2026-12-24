@@ -1,3 +1,5 @@
+using Neba.Api.Contracts.Compliance;
+
 namespace Neba.Api.Contracts.Fines.ListRegisteredBowlers;
 
 /// <summary>A bowler registered at a tournament, to pick from.</summary>
@@ -9,6 +11,7 @@ public sealed record RegisteredBowlerResponse
 
     /// <summary>The last name first.</summary>
     /// <example>Pell, Marcus</example>
+    [PersonalData]
     public required string BowlerName { get; init; }
 
     /// <summary>Tells two bowlers with one name apart.</summary>

@@ -529,6 +529,7 @@ partial class AddFines
                 b.ToTable("bowler_fines", "app", t =>
                     {
                         t.HasCheckConstraint("ck_bowler_fines_amount_positive", "amount > 0");
+                        t.HasCheckConstraint("ck_bowler_fines_status_known", "status IN (0, 1, 2)");
 
                         t.HasCheckConstraint("ck_bowler_fines_paid_on_when_paid", "(status = 1) = (paid_on IS NOT NULL)");
 

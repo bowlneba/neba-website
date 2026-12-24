@@ -44,7 +44,7 @@ public sealed class RecordFinePaymentRequestValidatorTests
         var result = new RecordFinePaymentRequestValidator().Validate(request);
 
         // Assert
-        result.Errors.ShouldContain(error => error.ErrorCode == "RecordFinePaymentRequest.TournamentIdInvalidFormat");
+        result.Errors.ShouldContain(error => error.ErrorCode == "FinePaymentInput.TournamentIdInvalidFormat");
     }
 
     [Fact(DisplayName = "Validate should refuse a bad squad ID")]
@@ -57,7 +57,7 @@ public sealed class RecordFinePaymentRequestValidatorTests
         var result = new RecordFinePaymentRequestValidator().Validate(request);
 
         // Assert
-        result.Errors.ShouldContain(error => error.ErrorCode == "RecordFinePaymentRequest.SquadIdInvalidFormat");
+        result.Errors.ShouldContain(error => error.ErrorCode == "FinePaymentInput.SquadIdInvalidFormat");
     }
 
     [Fact(DisplayName = "Validate should refuse a missing date")]
@@ -70,6 +70,6 @@ public sealed class RecordFinePaymentRequestValidatorTests
         var result = new RecordFinePaymentRequestValidator().Validate(request);
 
         // Assert
-        result.Errors.ShouldContain(error => error.ErrorCode == "RecordFinePaymentRequest.PaidOnRequired");
+        result.Errors.ShouldContain(error => error.ErrorCode == "FinePaymentInput.PaidOnRequired");
     }
 }

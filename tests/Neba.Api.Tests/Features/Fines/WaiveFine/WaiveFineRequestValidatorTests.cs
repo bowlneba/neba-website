@@ -45,7 +45,7 @@ public sealed class WaiveFineRequestValidatorTests
         var result = new WaiveFineRequestValidator().Validate(request);
 
         // Assert
-        result.Errors.ShouldContain(error => error.ErrorCode == "WaiveFineRequest.ReasonRequired");
+        result.Errors.ShouldContain(error => error.ErrorCode == "FineWaiverInput.ReasonRequired");
     }
 
     [Fact(DisplayName = "Validate should refuse a reason that is too long")]
@@ -58,6 +58,6 @@ public sealed class WaiveFineRequestValidatorTests
         var result = new WaiveFineRequestValidator().Validate(request);
 
         // Assert
-        result.Errors.ShouldContain(error => error.ErrorCode == "WaiveFineRequest.ReasonTooLong");
+        result.Errors.ShouldContain(error => error.ErrorCode == "FineWaiverInput.ReasonTooLong");
     }
 }

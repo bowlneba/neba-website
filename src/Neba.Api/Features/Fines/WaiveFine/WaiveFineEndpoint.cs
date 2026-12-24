@@ -46,7 +46,7 @@ internal sealed class WaiveFineEndpoint(Messaging.ICommandHandler<WaiveFineComma
             {
                 FineId = new BowlerFineId(req.FineId),
                 Version = req.Version,
-                Reason = req.Reason
+                Reason = req.Waiver.Reason
             },
             ct);
 

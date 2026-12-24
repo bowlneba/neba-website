@@ -371,14 +371,14 @@ export async function handleFinesRequest(
   if (action === 'payment') {
     Object.assign(fine, {
       status: 'Paid',
-      paidOn: body.paidOn,
-      paidTournamentId: body.tournamentId ?? null,
-      paidTournamentName: findTournament(body.tournamentId ?? '')?.name ?? null,
-      paidSquadId: body.squadId ?? null,
-      paidSquadStartsAt: squadStart(body.tournamentId ?? '', body.squadId ?? null),
+      paidOn: body.payment.paidOn,
+      paidTournamentId: body.payment.tournamentId ?? null,
+      paidTournamentName: findTournament(body.payment.tournamentId ?? '')?.name ?? null,
+      paidSquadId: body.payment.squadId ?? null,
+      paidSquadStartsAt: squadStart(body.payment.tournamentId ?? '', body.payment.squadId ?? null),
     });
   } else if (action === 'waiver') {
-    Object.assign(fine, { status: 'Waived', waiveReason: body.reason });
+    Object.assign(fine, { status: 'Waived', waiveReason: body.waiver.reason });
   } else if (method === 'PUT') {
     const template = templates.get(body.fine.fineTemplateId);
     if (!template) return refuse(422, 'This fine is no longer in the list.');

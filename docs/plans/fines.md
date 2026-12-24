@@ -648,6 +648,7 @@ internal sealed class BowlerFineConfiguration : IEntityTypeConfiguration<BowlerF
         builder.ToTable("bowler_fines", AppDbContext.DefaultSchema, table =>
         {
             table.HasCheckConstraint("ck_bowler_fines_amount_positive", "amount > 0");
+            table.HasCheckConstraint("ck_bowler_fines_status_known", "status IN (0, 1, 2)");
             table.HasCheckConstraint("ck_bowler_fines_paid_on_when_paid", "(status = 1) = (paid_on IS NOT NULL)");
             table.HasCheckConstraint("ck_bowler_fines_reason_when_waived", "(status = 2) = (waive_reason IS NOT NULL)");
             table.HasCheckConstraint("ck_bowler_fines_paid_place_when_paid", "paid_tournament_id IS NULL OR paid_on IS NOT NULL");
@@ -988,15 +989,13 @@ public sealed record WaiveFineRequest
 {
     public required string FineId { get; init; }
     public required uint Version { get; init; }
-    [PrivateData] public required string Reason { get; init; }
+    public required FineWaiverInput Waiver { get; init; }     // Reason
 }
 public sealed record RecordFinePaymentRequest
 {
     public required string FineId { get; init; }
     public required uint Version { get; init; }
-    public required DateOnly PaidOn { get; init; }
-    public string? TournamentId { get; init; }                // null: paid between tournaments
-    public string? SquadId { get; init; }                     // null with a tournament: paid during the finals
+    public required FinePaymentInput Payment { get; init; }   // PaidOn, TournamentId?, SquadId?
 }
 
 /// <summary>What the year's list can be narrowed to. The names of FineStatus.</summary>

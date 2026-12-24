@@ -183,9 +183,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
         {
             FineId = fine.Id,
             Version = fine.Version,
-            PaidOn = entry.PaidOn,
-            TournamentId = Id,
-            SquadId = entry.SquadId,
+            Payment = new FinePaymentInput { PaidOn = entry.PaidOn, TournamentId = Id, SquadId = entry.SquadId },
         };
         var paid = await Executor.ExecuteAsync(ApiName, "RecordFinePayment", ct => FinesApi.RecordFinePaymentAsync(fine.Id, request, ct), CancellationToken.None);
 
@@ -194,7 +192,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
 
     private async Task<ErrorOr<Success>> WaiveAsync(BowlerFineResponse fine, string reason)
     {
-        var request = new WaiveFineRequest { FineId = fine.Id, Version = fine.Version, Reason = reason };
+        var request = new WaiveFineRequest { FineId = fine.Id, Version = fine.Version, Waiver = new FineWaiverInput { Reason = reason } };
         var waived = await Executor.ExecuteAsync(ApiName, "WaiveFine", ct => FinesApi.WaiveFineAsync(fine.Id, request, ct), CancellationToken.None);
 
         return waived.IsError ? waived : await FinishAsync(fine.Id, "Fine Waived", "Fine for " + fine.BowlerName + " waived.");

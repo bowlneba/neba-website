@@ -2,6 +2,7 @@ using System.Net.Mime;
 
 using FastEndpoints;
 
+using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.Fines.RecordFinePayment;
 
 using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
@@ -16,7 +17,7 @@ internal sealed class RecordFinePaymentSummary
         Summary = "Marks a fine paid in full.";
         Description = "Records the day, and the tournament and squad when it was paid at one. Requires the Fines.RecordPayment permission.";
 
-        ExampleRequest = new RecordFinePaymentRequest { FineId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X", Version = 731, PaidOn = new DateOnly(2027, 1, 9), TournamentId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X" };
+        ExampleRequest = new RecordFinePaymentRequest { FineId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X", Version = 731, Payment = new FinePaymentInput { PaidOn = new DateOnly(2027, 1, 9), TournamentId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X" } };
 
         Response(204, "The fine is paid.");
         Response<ProblemDetails>(400, "A value is missing or malformed.", contentType: MediaTypeNames.Application.ProblemJson);

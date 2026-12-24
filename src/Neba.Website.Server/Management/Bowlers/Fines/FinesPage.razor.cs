@@ -76,7 +76,14 @@ public sealed partial class FinesPage : ComponentBase, IDisposable
 
         var query = FineListQuery.Parse(Year, Status, Page, Today.Year);
 
-        return query == _query ? Task.CompletedTask : LoadAsync(query);
+        if (query == _query)
+        {
+            return Task.CompletedTask;
+        }
+
+        // Back and Forward change the list under an open dialog.
+        CloseDialog();
+        return LoadAsync(query);
     }
 
     private bool IsAtThisPage()
@@ -170,7 +177,9 @@ public sealed partial class FinesPage : ComponentBase, IDisposable
         ShowChanges();
     }
 
-    private void Open(BowlerFineResponse fine, bool undoes) => _dialog = new(fine, undoes);
+    private void OpenMarkPaid(BowlerFineResponse fine) => _dialog = new(fine, Undoes: false);
+
+    private void OpenUndo(BowlerFineResponse fine) => _dialog = new(fine, Undoes: true);
 
     private void CloseDialog() => _dialog = null;
 
@@ -182,7 +191,7 @@ public sealed partial class FinesPage : ComponentBase, IDisposable
 
     private async Task<ErrorOr<Success>> MarkPaidAsync(BowlerFineResponse fine, FinePaymentEntry entry)
     {
-        var request = new RecordFinePaymentRequest { FineId = fine.Id, Version = fine.Version, PaidOn = entry.PaidOn };
+        var request = new RecordFinePaymentRequest { FineId = fine.Id, Version = fine.Version, Payment = new FinePaymentInput { PaidOn = entry.PaidOn } };
         var paid = await Executor.ExecuteAsync(ApiName, "RecordFinePayment", ct => FinesApi.RecordFinePaymentAsync(fine.Id, request, ct), CancellationToken.None);
 
         return paid.IsError ? paid : await FinishAsync(fine.Id, "Fine Paid", "Fine for " + fine.BowlerName + " marked paid.");

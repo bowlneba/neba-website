@@ -2,6 +2,7 @@ using System.Net.Mime;
 
 using FastEndpoints;
 
+using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.Fines.WaiveFine;
 
 using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
@@ -16,7 +17,7 @@ internal sealed class WaiveFineSummary
         Summary = "Waives an unpaid fine.";
         Description = "Records why the bowler was let off. Requires the Fines.Waive permission.";
 
-        ExampleRequest = new WaiveFineRequest { FineId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X", Version = 731, Reason = "First time." };
+        ExampleRequest = new WaiveFineRequest { FineId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X", Version = 731, Waiver = new FineWaiverInput { Reason = "First time." } };
 
         Response(204, "The fine was waived.");
         Response<ProblemDetails>(400, "A value is missing or malformed.", contentType: MediaTypeNames.Application.ProblemJson);

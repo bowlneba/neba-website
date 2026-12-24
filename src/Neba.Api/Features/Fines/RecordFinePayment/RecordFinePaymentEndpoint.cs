@@ -47,9 +47,9 @@ internal sealed class RecordFinePaymentEndpoint(Messaging.ICommandHandler<Record
             {
                 FineId = new BowlerFineId(req.FineId),
                 Version = req.Version,
-                PaidOn = req.PaidOn,
-                TournamentId = req.TournamentId is { } tournamentId ? new TournamentId(tournamentId) : null,
-                SquadId = req.SquadId is { } squadId ? new SquadId(squadId) : null
+                PaidOn = req.Payment.PaidOn,
+                TournamentId = req.Payment.TournamentId is { } tournamentId ? new TournamentId(tournamentId) : null,
+                SquadId = req.Payment.SquadId is { } squadId ? new SquadId(squadId) : null
             },
             ct);
 

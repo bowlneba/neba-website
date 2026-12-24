@@ -60,6 +60,7 @@ public partial class AddFines : Migration
                 table.PrimaryKey("pk_bowler_fines", x => x.id);
                 table.UniqueConstraint("ak_bowler_fines_domain_id", x => x.domain_id);
                 table.CheckConstraint("ck_bowler_fines_amount_positive", "amount > 0");
+                table.CheckConstraint("ck_bowler_fines_status_known", "status IN (0, 1, 2)");
                 table.CheckConstraint("ck_bowler_fines_paid_on_when_paid", "(status = 1) = (paid_on IS NOT NULL)");
                 table.CheckConstraint("ck_bowler_fines_paid_place_when_paid", "paid_tournament_id IS NULL OR paid_on IS NOT NULL");
                 table.CheckConstraint("ck_bowler_fines_paid_squad_has_tournament", "paid_squad_id IS NULL OR paid_tournament_id IS NOT NULL");

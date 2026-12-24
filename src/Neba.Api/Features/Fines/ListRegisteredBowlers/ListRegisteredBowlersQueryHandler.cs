@@ -14,11 +14,7 @@ internal sealed class ListRegisteredBowlersQueryHandler(AppDbContext appDbContex
     public async Task<ErrorOr<IReadOnlyCollection<RegisteredBowlerDto>>> HandleAsync(
         ListRegisteredBowlersQuery query, CancellationToken cancellationToken)
     {
-        var tournament = await appDbContext.Tournaments
-            .AsNoTracking()
-            .Where(tournament => tournament.Id == query.TournamentId)
-            .Select(tournament => new { SquadIds = tournament.Squads.Select(squad => squad.Id).ToList() })
-            .SingleOrDefaultAsync(cancellationToken);
+        var tournament = await appDbContext.ReadFineTournamentAsync(query.TournamentId, cancellationToken);
 
         if (tournament is null)
         {

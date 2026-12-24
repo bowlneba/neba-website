@@ -1,5 +1,6 @@
 using Bogus;
 
+using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.Fines.RecordFinePayment;
 
 namespace Neba.TestFactory.Fines;
@@ -19,9 +20,12 @@ public static class RecordFinePaymentRequestFactory
         {
             FineId = fineId ?? ValidId,
             Version = version ?? ValidVersion,
-            PaidOn = paidOn ?? new DateOnly(2027, 1, 9),
-            TournamentId = tournamentId,
-            SquadId = squadId
+            Payment = new FinePaymentInput
+            {
+                PaidOn = paidOn ?? new DateOnly(2027, 1, 9),
+                TournamentId = tournamentId,
+                SquadId = squadId
+            }
         };
 
     public static IReadOnlyCollection<RecordFinePaymentRequest> Bogus(int count, int? seed = null)
