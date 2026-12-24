@@ -13,6 +13,7 @@ using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.Cache;
 using Neba.Api.Contracts.Documents;
+using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.HallOfFame;
 using Neba.Api.Contracts.Memberships;
 using Neba.Api.Contracts.News;
@@ -64,7 +65,7 @@ internal static class ApiServicesConfiguration
         }
     };
 
-    // Responses from these paths can hold addresses, tokens, recovery codes, or names beside earnings. The public
+    // Responses from these paths can hold addresses, tokens, recovery codes, or names beside earnings or fines. The public
     // /bowling-centers list is not one of them.
     private static bool CarriesPrivateData(Uri? uri)
     {
@@ -83,8 +84,15 @@ internal static class ApiServicesConfiguration
             || (path.StartsWith("/bowling-centers/", StringComparison.OrdinalIgnoreCase)
                 && path.EndsWith("/address", StringComparison.OrdinalIgnoreCase))
             || path.Equals("/tax-years", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("/tax-years/", StringComparison.OrdinalIgnoreCase);
+            || path.StartsWith("/tax-years/", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/fines", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/fines/", StringComparison.OrdinalIgnoreCase)
+            || IsTournamentFines(path);
     }
+
+    // Names beside fines, notes and waive reasons. IFinesApi writes these addresses, so their case is known.
+    private static bool IsTournamentFines(string path)
+        => path.Split('/') is ["", "tournaments", _, "fines" or "outstanding-fines" or "registered-bowlers"];
 
     // ApiExecutor reads these for the reason of a 422 or 409, and the API's messages never repeat the private value.
     private static bool IsClientProblem(ApiException exception)
@@ -151,6 +159,8 @@ internal static class ApiServicesConfiguration
             services.RegisterApiEndpoint<IHallOfFameApi>();
             // A resent create could add the pattern twice.
             services.RegisterApiEndpoint<IOilPatternsApi>(resilience: DisableUnsafeRetries);
+            // The same fine can be given twice, so a resent POST could charge a bowler twice.
+            services.RegisterApiEndpoint<IFinesApi>(resilience: DisableUnsafeRetries);
             services.RegisterApiEndpoint<IAwardsApi>();
             services.RegisterApiEndpoint<IReferenceDataApi>();
             services.RegisterApiEndpoint<ISeasonsApi>();

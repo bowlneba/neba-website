@@ -10,10 +10,12 @@ using Neba.Api.Contracts.AddressLookups;
 using Neba.Api.Contracts.Bowlers;
 using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.Documents;
+using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Fines;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.OilPatterns;
 using Neba.Website.Server.Account.Session;
@@ -88,6 +90,7 @@ public sealed class ApiServicesConfigurationTests
         var centersApi = provider.GetRequiredService<IBowlingCentersApi>();
         var lookupsApi = provider.GetRequiredService<IAddressLookupsApi>();
         var taxReportingApi = provider.GetRequiredService<ITaxReportingApi>();
+        var finesApi = provider.GetRequiredService<IFinesApi>();
 
         // Assert
         documentsApi.ShouldNotBeNull();
@@ -96,6 +99,7 @@ public sealed class ApiServicesConfigurationTests
         centersApi.ShouldNotBeNull();
         lookupsApi.ShouldNotBeNull();
         taxReportingApi.ShouldNotBeNull();
+        finesApi.ShouldNotBeNull();
     }
 
     [Fact(DisplayName = "AddApiServices should throw on start validation when BaseUrl is missing")]
@@ -245,6 +249,11 @@ public sealed class ApiServicesConfigurationTests
     [InlineData("/tax-years/2026/earnings/counts", TestDisplayName = "Yearly earnings counts")]
     [InlineData("/tax-years/2026/earnings/01JSTX1234567890ABCDEFGHJK", TestDisplayName = "A bowler's earnings")]
     [InlineData("/tax-years/2026/readiness", TestDisplayName = "Readiness")]
+    [InlineData("/fines?year=2027", TestDisplayName = "A year's fines")]
+    [InlineData("/fines/01JSTX1234567890ABCDEFGHJK/payment", TestDisplayName = "A fine")]
+    [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/fines", TestDisplayName = "A tournament's fines")]
+    [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/outstanding-fines", TestDisplayName = "Outstanding fines")]
+    [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/registered-bowlers", TestDisplayName = "Registered bowlers")]
     public async Task ExceptionRedactor_ShouldClearBody_ForPrivateDataPaths(string path)
     {
         // Arrange
@@ -265,6 +274,8 @@ public sealed class ApiServicesConfigurationTests
     [InlineData("/bowling-centers/12345/address", HttpStatusCode.Conflict, TestDisplayName = "409 on a center")]
     [InlineData("/documents/bylaws", HttpStatusCode.InternalServerError, TestDisplayName = "Documents")]
     [InlineData("/bowling-centers", HttpStatusCode.InternalServerError, TestDisplayName = "Public center list")]
+    [InlineData("/tournaments/01JSTX1234567890ABCDEFGHJK/squads", HttpStatusCode.InternalServerError, TestDisplayName = "Squads")]
+    [InlineData("/fine-templates", HttpStatusCode.InternalServerError, TestDisplayName = "The list of fines")]
     public async Task ExceptionRedactor_ShouldKeepBody(string path, HttpStatusCode status)
     {
         // Arrange
@@ -274,6 +285,33 @@ public sealed class ApiServicesConfigurationTests
 
         // Assert
         exception.Content.ShouldNotBeNull().ShouldContain("body");
+    }
+
+    [Fact(DisplayName = "A failed fine should be sent once, so no bowler is charged twice")]
+    public async Task FinesClient_ShouldSendPostOnce_WhenItFails()
+    {
+        // Arrange
+        using var handler = new StubHttpMessageHandler();
+        handler.Respond(HttpStatusCode.ServiceUnavailable)
+            .Respond(HttpStatusCode.ServiceUnavailable);
+        var services = new ServiceCollection();
+        services.AddHttpContextAccessor();
+        services.AddLogging();
+        services.AddApiServices(BuildConfiguration("https://api.example.com"));
+        // Added last, so it wins over the socket handler each client sets for itself.
+        services.ConfigureAll<HttpClientFactoryOptions>(options =>
+            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = handler));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var api = scope.ServiceProvider.GetRequiredService<IFinesApi>();
+
+        // Act
+        using var response = await api.GiveFineAsync(
+            GiveFineRequestFactory.ValidId, GiveFineRequestFactory.Create(), TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        handler.Requests.Count.ShouldBe(1);
     }
 
     [Fact(DisplayName = "A failed oil pattern add should be sent once")]
