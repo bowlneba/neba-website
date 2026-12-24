@@ -4,13 +4,13 @@ Shows where each bowler starts in a tournament, squad by squad. The list updates
 
 ## Prerequisites
 
-None. The page is public: you do not need to sign in. The list shows only while the tournament is still to be finished.
+None. The page is public: you do not need to sign in. The list shows until the tournament ends or is cancelled.
 
 ## Steps
 
-1. Open the tournament: pick it on the Tournaments list, or go to `/tournaments/{id}`.
+1. Open the tournament from the Tournaments list.
 2. Go to **Lane assignments**, near the top of the page.
-3. Find your squad by its day and time. All times are Eastern time. Select a squad's heading to open or close it.
+3. Find your squad by its day and time. All times are Eastern time. Only the first squad is open. If yours is another one, tap its heading to open it.
 4. Find your name. The large numbers at the left are your pair of lanes, such as **5-6**. The letter beside your name is your spot on that pair. If you are not sure where to stand, ask at the tournament desk.
 
    ![The lane assignments section with the first squad open and bowlers listed by pair of lanes](images/find-your-lane/list.png)
@@ -25,8 +25,16 @@ To go straight to a name, type it in **Find a bowler**. The list keeps only the 
 | --- | --- |
 | **Live: lane changes show here as they happen.** | You see the latest list. You do not need to reload the page. |
 | **Updated: lanes 5-6 and 9-10** | Those pairs just changed. The new rows are highlighted for a few seconds. |
-| **Reconnecting…** | The page has lost its link and shows the last list it got, with the time. It keeps trying. |
-| **Live updates are off. Reload the page to see changes.** | The page has been without a link for some minutes. Reload it. |
+| **Reconnecting…** | The page has lost its link. It keeps trying. Any list you see is the last one it got, with its time. |
+| **Live updates are off. Reload the page to see changes.** | The page has been without a link for five minutes. Reload it. |
+
+## Messages in place of the list
+
+| Message | What it means |
+| --- | --- |
+| **Loading lane assignments…** | The list is on its way. |
+| **The lane assignments could not be loaded.** | The page keeps trying, and the list shows once it gets through. |
+| **No lanes are assigned yet.** | Nobody has a lane yet. The list fills in by itself. |
 
 ![A highlighted row after a bowler moved](images/find-your-lane/updated.png)
 
@@ -39,14 +47,10 @@ To go straight to a name, type it in **Find a bowler**. The list keeps only the 
 | **Up next** | The next squad to start. |
 | **Later** | A squad after that one. |
 | **Bowling now** | The squad has started. |
-| **Earlier** | A later squad has taken over, or the squad started four hours ago or more. |
+| **Earlier** | The squad has started, and either the next squad starts within an hour or four hours have passed. It may still be bowling. |
 
 ## If your name is missing
 
 - **Check your squad.** Your name shows only under the squad you entered. Search for your name to look in all squads at once.
 - **Lanes may not be assigned yet.** A bowler with no lane is not listed. The list fills in by itself as lanes are assigned.
 - **Ask at the tournament desk** if other bowlers in your squad have lanes and you do not.
-
-## When the list is not there
-
-The page drops the list once the tournament is completed, truncated or cancelled.

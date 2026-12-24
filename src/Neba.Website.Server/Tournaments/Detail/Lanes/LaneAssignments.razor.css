@@ -65,8 +65,9 @@
     color: var(--neba-text-muted);
 }
 
+/* Stays in the page while empty: screen readers can miss the first text of a status that was hidden. */
 .lanes__found:empty {
-    display: none;
+    margin: 0;
 }
 
 @media (max-width: 767px) {

@@ -19,7 +19,8 @@ const section = (page: Page) => page.locator('#lane-assignments');
 test.describe.configure({ mode: 'serial' });
 
 test.describe('find-your-lane help screenshots', () => {
-  test.use({ viewport: { width: 1200, height: 800 } });
+  // A phone's width: most bowlers read this in the center, and the help window is that narrow.
+  test.use({ viewport: { width: 375, height: 800 } });
 
   test.beforeEach(async ({ page }) => {
     await page.request.post(`${MOCK_API}/__mock/reset?path=${encodeURIComponent(`/tournaments/${tournamentId()}/changes`)}`);

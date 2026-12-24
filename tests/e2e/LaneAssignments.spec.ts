@@ -96,6 +96,14 @@ test.describe('Lane assignments on a tournament page', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Help' })).toBeVisible();
 
+    // The page is public, so the help pictures must load for someone who is not signed in.
+    const pictures = page.getByRole('dialog', { name: 'Help' }).locator('img');
+    await expect(pictures).toHaveCount(4);
+    for (const picture of await pictures.all()) {
+      await picture.scrollIntoViewIfNeeded();
+      await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    }
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });

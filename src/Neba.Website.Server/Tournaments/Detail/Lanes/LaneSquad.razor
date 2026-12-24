@@ -23,6 +23,7 @@
                             @foreach (var row in pair)
                             {
                                 <li class="lane-squad__row @(ChangedRows.Contains((Squad.Id, row)) ? "lane-squad__row--new" : null)">
+                                    <span class="sr-only">Spot </span>
                                     <span class="lane-squad__letter">@row.SpotLetter</span>
                                     <span class="lane-squad__name">@row.BowlerName</span>
                                 </li>
