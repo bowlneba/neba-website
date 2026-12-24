@@ -40,15 +40,15 @@ public sealed class RegistrationRowTests : IDisposable
     public void Render_ShouldShowEveryMark()
     {
         // Arrange
-        var registration = RegistrationViewModelFactory.Create(isPaid: false, boughtMembership: true, hallOfFame: true);
+        var registration = RegistrationViewModelFactory.Create(isPaid: false, boughtMembership: true, isReentry: true, hallOfFame: true);
 
         // Act
         var cut = Render(registration, isMoved: true);
 
         // Assert
-        cut.FindAll(".tag").Select(tag => tag.TextContent).ShouldBe(["Moved", "Reserved", "Membership"]);
+        cut.FindAll(".tag").Select(tag => tag.TextContent).ShouldBe(["Moved", "Reserved", "Re-entry", "Membership"]);
         cut.Find("img").GetAttribute("alt").ShouldBe("Hall of Fame");
-        cut.Find(".who").TextContent.ShouldContain(" Moved Reserved Membership");
+        cut.Find(".who").TextContent.ShouldContain(" Moved Reserved Re-entry Membership");
     }
 
     [Fact(DisplayName = "A match should be marked")]

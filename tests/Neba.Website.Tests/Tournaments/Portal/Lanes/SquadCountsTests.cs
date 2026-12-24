@@ -39,7 +39,7 @@ public sealed class SquadCountsTests : IDisposable
             .ShouldBe(
             [
                 ("Paid", "3"), ("Reserved", "1"), ("Re-entries", "1"), ("Memberships", "1"),
-                ("Pairs in use", "1 of 2"), ("Hall of Fame", "1")
+                ("Pairs in use", "1 of 2"), ("Paid Hall of Famers", "1")
             ]);
     }
 

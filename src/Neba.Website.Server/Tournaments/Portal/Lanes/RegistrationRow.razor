@@ -26,6 +26,10 @@
         {
             @(" ")<span class="tag reserved">Reserved</span>
         }
+        @if (Registration.IsReentry)
+        {
+            @(" ")<span class="tag">Re-entry</span>
+        }
         @if (Registration.BoughtMembership)
         {
             @(" ")<span class="tag">Membership</span>
