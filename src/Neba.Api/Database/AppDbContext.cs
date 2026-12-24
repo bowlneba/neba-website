@@ -10,6 +10,7 @@ using Neba.Api.Database.Entities;
 using Neba.Api.Domain;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.BowlingCenters.Domain;
+using Neba.Api.Features.Fines.Domain;
 using Neba.Api.Features.HallOfFame.Domain;
 using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Features.News.Domain;
@@ -85,6 +86,12 @@ internal sealed class AppDbContext(
     public DbSet<Registration> Registrations
         => Set<Registration>();
 
+    public DbSet<FineTemplate> FineTemplates
+        => Set<FineTemplate>();
+
+    public DbSet<BowlerFine> BowlerFines
+        => Set<BowlerFine>();
+
     internal DbSet<BowlerTaxProfile> BowlerTaxProfiles
         => Set<BowlerTaxProfile>();
 
@@ -136,6 +143,8 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new SquadConfiguration());
         modelBuilder.ApplyConfiguration(new SquadScoreConfiguration());
         modelBuilder.ApplyConfiguration(new RegistrationConfiguration());
+        modelBuilder.ApplyConfiguration(new FineTemplateConfiguration());
+        modelBuilder.ApplyConfiguration(new BowlerFineConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new SkippedTournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new TaxReportingThresholdConfiguration());
@@ -241,6 +250,12 @@ internal sealed class AppDbContext(
 
         configurationBuilder.Properties<RegistrationId>()
             .HaveConversion<UlidTypedIdConverter<RegistrationId>>();
+
+        configurationBuilder.Properties<FineTemplateId>()
+            .HaveConversion<UlidTypedIdConverter<FineTemplateId>>();
+
+        configurationBuilder.Properties<BowlerFineId>()
+            .HaveConversion<UlidTypedIdConverter<BowlerFineId>>();
 
         configurationBuilder.Properties<TournamentResultId>()
             .HaveConversion<UlidTypedIdConverter<TournamentResultId>>();

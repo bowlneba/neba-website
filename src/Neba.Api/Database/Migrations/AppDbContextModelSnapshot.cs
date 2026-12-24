@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223191120_DropTournamentPaidEntryCount";
+    public override string LastMigrationId => "20261224175626_AddFines";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -409,6 +409,192 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 NpgsqlIndexBuilderExtensions.AreNullsDistinct(index0, true);
 
                 b.ToTable("bowling_centers", "app");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Fines.Domain.BowlerFine", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(6, 2)
+                    .HasColumnType("numeric(6,2)")
+                    .HasColumnName("amount");
+
+                b.Property<string>("BowlerId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_id")
+                    .IsFixedLength();
+
+                b.Property<string>("FineTemplateId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("fine_template_id")
+                    .IsFixedLength();
+
+                b.Property<string>("GivenSquadId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("given_squad_id")
+                    .IsFixedLength();
+
+                b.Property<string>("GivenTournamentId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("given_tournament_id")
+                    .IsFixedLength();
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(63)
+                    .HasColumnType("character varying(63)")
+                    .HasColumnName("name");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("note");
+
+                b.Property<DateOnly?>("PaidOn")
+                    .HasColumnType("date")
+                    .HasColumnName("paid_on");
+
+                b.Property<string>("PaidSquadId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("paid_squad_id")
+                    .IsFixedLength();
+
+                b.Property<string>("PaidTournamentId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("paid_tournament_id")
+                    .IsFixedLength();
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer")
+                    .HasColumnName("status");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<string>("WaiveReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("waive_reason");
+
+                b.HasKey("db_id")
+                    .HasName("pk_bowler_fines");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_bowler_fines_domain_id");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_bowler_fines_bowler_id");
+
+                b.HasIndex("FineTemplateId")
+                    .HasDatabaseName("ix_bowler_fines_fine_template_id");
+
+                b.HasIndex("GivenSquadId")
+                    .HasDatabaseName("ix_bowler_fines_given_squad_id");
+
+                b.HasIndex("GivenTournamentId")
+                    .HasDatabaseName("ix_bowler_fines_given_tournament_id");
+
+                b.HasIndex("PaidSquadId")
+                    .HasDatabaseName("ix_bowler_fines_paid_squad_id");
+
+                b.HasIndex("PaidTournamentId")
+                    .HasDatabaseName("ix_bowler_fines_paid_tournament_id");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("ix_bowler_fines_status");
+
+                b.ToTable("bowler_fines", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_bowler_fines_amount_positive", "amount > 0");
+
+                        t.HasCheckConstraint("ck_bowler_fines_paid_on_when_paid", "(status = 1) = (paid_on IS NOT NULL)");
+
+                        t.HasCheckConstraint("ck_bowler_fines_paid_place_when_paid", "paid_tournament_id IS NULL OR paid_on IS NOT NULL");
+
+                        t.HasCheckConstraint("ck_bowler_fines_paid_squad_has_tournament", "paid_squad_id IS NULL OR paid_tournament_id IS NOT NULL");
+
+                        t.HasCheckConstraint("ck_bowler_fines_reason_when_waived", "(status = 2) = (waive_reason IS NOT NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Fines.Domain.FineTemplate", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<decimal>("DefaultAmount")
+                    .HasPrecision(6, 2)
+                    .HasColumnType("numeric(6,2)")
+                    .HasColumnName("default_amount");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("description");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(63)
+                    .HasColumnType("character varying(63)")
+                    .HasColumnName("name");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("db_id")
+                    .HasName("pk_fine_templates");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_fine_templates_domain_id");
+
+                b.ToTable("fine_templates", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_fine_templates_default_amount_positive", "default_amount > 0");
+                    });
             });
 
         modelBuilder.Entity("Neba.Api.Features.HallOfFame.Domain.HallOfFameInduction", b =>
@@ -3566,6 +3752,64 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("PhoneNumbers");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Fines.Domain.BowlerFine", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("fk_bowler_fines_bowlers_bowler_id");
+
+                b.HasOne("Neba.Api.Features.Fines.Domain.FineTemplate", null)
+                    .WithMany()
+                    .HasForeignKey("FineTemplateId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("fk_bowler_fines_fine_templates_fine_template_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Squad", "GivenSquad")
+                    .WithMany()
+                    .HasForeignKey("GivenSquadId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .HasConstraintName("fk_bowler_fines_squads_given_squad_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", "GivenTournament")
+                    .WithMany()
+                    .HasForeignKey("GivenTournamentId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("fk_bowler_fines_tournaments_given_tournament_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Squad", "PaidSquad")
+                    .WithMany()
+                    .HasForeignKey("PaidSquadId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .HasConstraintName("fk_bowler_fines_squads_paid_squad_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", "PaidTournament")
+                    .WithMany()
+                    .HasForeignKey("PaidTournamentId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .HasConstraintName("fk_bowler_fines_tournaments_paid_tournament_id");
+
+                b.Navigation("Bowler");
+
+                b.Navigation("GivenSquad");
+
+                b.Navigation("GivenTournament");
+
+                b.Navigation("PaidSquad");
+
+                b.Navigation("PaidTournament");
             });
 
         modelBuilder.Entity("Neba.Api.Features.HallOfFame.Domain.HallOfFameInduction", b =>

@@ -15,6 +15,7 @@ using Neba.Api.Database.Interceptors;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.BowlingCenters.Domain;
+using Neba.Api.Features.Fines.Domain;
 using Neba.Api.Features.HallOfFame.Domain;
 using Neba.Api.Features.Memberships.Domain;
 using Neba.Api.Features.News.Domain;
@@ -68,7 +69,8 @@ internal static class AuditingConfiguration
         typeof(LaneConfiguration), typeof(LaneRange), typeof(Sponsor), typeof(ContactInfo),
         typeof(PhoneNumber), typeof(EmailAddress), typeof(Article), typeof(ArticleAttachment),
         typeof(PendingUpload), typeof(Squad), typeof(SquadScore), typeof(Registration), typeof(TournamentResult),
-        typeof(TaxReturn), typeof(TaxFiling), typeof(TaxPayAmount), typeof(TaxPayYear)
+        typeof(TaxReturn), typeof(TaxFiling), typeof(TaxPayAmount), typeof(TaxPayYear), typeof(FineTemplate),
+        typeof(BowlerFine)
     ];
 
     internal static readonly IReadOnlyList<Type> SecurityDbContextAuditedTypes =
