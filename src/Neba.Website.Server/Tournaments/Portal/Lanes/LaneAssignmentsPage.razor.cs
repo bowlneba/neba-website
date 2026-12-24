@@ -269,14 +269,12 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
     }
 
     private LiveReadResult AfterLoad(ErrorOr<Success> loaded)
-    {
-        if (loaded.IsError)
+        => (loaded.IsError, _hasEnded) switch
         {
-            return LiveReadResult.Failed;
-        }
-
-        return _hasEnded ? LiveReadResult.Finished : LiveReadResult.Worked;
-    }
+            (true, _) => LiveReadResult.Failed,
+            (false, true) => LiveReadResult.Finished,
+            _ => LiveReadResult.Worked
+        };
 
     private async Task<LiveReadResult> ReadAsync(CancellationToken visit)
     {

@@ -309,7 +309,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
     }
 
     [Fact(DisplayName = "Going on from a removed squad should not come back to it")]
-    public async Task GoToCurrent_ShouldReadTheSquadsAgain_WhenTheSquadWasRemoved()
+    public Task GoToCurrent_ShouldReadTheSquadsAgain_WhenTheSquadWasRemoved()
     {
         // Arrange
         _answer = () => _responses.Failed<SquadRegistrationsResponse>(HttpStatusCode.NotFound);
@@ -322,7 +322,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         cut.Render(parameters => parameters.Add(page => page.SquadId, (string?)null));
 
         // Assert
-        await cut.WaitForAssertionAsync(() => navigation.Uri.ShouldEndWith(Second + "/lanes"));
+        return cut.WaitForAssertionAsync(() => navigation.Uri.ShouldEndWith(Second + "/lanes"));
     }
 
     [Fact(DisplayName = "Live updates that break should be logged, and the page should say they are off")]
@@ -434,7 +434,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
     }
 
     [Fact(DisplayName = "A squad added later should show at the next change")]
-    public async Task Update_ShouldShowTheNewSquad_WhenOneIsAdded()
+    public Task Update_ShouldShowTheNewSquad_WhenOneIsAdded()
     {
         // Arrange
         _squads = () => _responses.Ok(Squads(First));
@@ -446,7 +446,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         _streams.Watches.Single().Listen();
 
         // Assert
-        await cut.WaitForAssertionAsync(() => cut.FindAll(".squad-row a").Count.ShouldBe(2));
+        return cut.WaitForAssertionAsync(() => cut.FindAll(".squad-row a").Count.ShouldBe(2));
     }
 
     [Fact(DisplayName = "A squad removed while the page is open should take its names off the screen")]
@@ -620,7 +620,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         // Arrange
 
         // Act
-        var policy = TournamentAreas.LaneAssignmentsPolicy;
+        const string policy = TournamentAreas.LaneAssignmentsPolicy;
 
         // Assert
         policy.ShouldBe(Neba.Api.Contracts.Security.Permissions.ViewRegistrations.PolicyName);
