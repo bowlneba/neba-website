@@ -79,7 +79,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 - [x] 2. List a tournament's squads
 - [x] 3. Add the View Registrations permission
 - [x] 4. List a squad's registrations and lane pairs
-- [ ] 5. Move the live reading rules into LiveReader
+- [x] 5. Move the live reading rules into LiveReader
 - [ ] 6. Share the current squad rule and the change wording
 - [ ] 7. Work out what the staff board shows
 - [ ] 8. Draw the lane pair boxes, counts and No lane yet list
@@ -2879,7 +2879,7 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: `ListRegistrations/` in `Neba.Api.Contracts` and `Neba.Api`, with `LanePairCapacity`; `ITournamentsApi.ListRegistrationsAsync`; the registration, lane pair and squad registrations factories; the `ListRegistrations` tests; the `Registrations.View` row in `docs/policies/README.md`.
   - Why: the public list leaves out payment and goes empty when a tournament ends, so staff need their own.
 
-- [ ] **5. Move the live reading rules into LiveReader**
+- [x] **5. Move the live reading rules into LiveReader**
   - Files: `LiveUpdates/LiveReader.cs` and `LiveReadResult.cs`; `LaneAssignmentsFeed.cs`; `TestSupport/FakeTournamentChangeStreams.cs`; `LaneAssignmentsFeedTests.cs`; `LiveReaderTests.cs`; `docs/architecture/live-updates.md`.
   - Why: a page that reads under a person's sign-in cannot use the shared feed, and a second copy of the timing rules would drift. The public page must not change.
 

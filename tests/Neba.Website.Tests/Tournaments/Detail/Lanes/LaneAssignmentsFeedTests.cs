@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Threading.Channels;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,7 +114,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
         // Arrange
         using var page = Page.Open(_feed);
         var watch = await LiveAsync(page);
-        _timeProvider.Advance(LaneAssignmentsFeed.BetweenReads);
+        _timeProvider.Advance(LiveReader.BetweenReads);
 
         // Act
         watch.Change();
@@ -151,7 +150,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
         // Assert
         // One second of slack: the test's clock can move between the feed timing a read and making it.
         (_timeProvider.GetUtcNow() - readAt)
-            .ShouldBeInRange(LaneAssignmentsFeed.CheckWhileUp - OneSecond, LaneAssignmentsFeed.CheckWhileUp + TimeSpan.FromSeconds(10));
+            .ShouldBeInRange(LiveReader.CheckWhileUp - OneSecond, LiveReader.CheckWhileUp + TimeSpan.FromSeconds(10));
     }
 
     [Fact(DisplayName = "While the stream is down the list should be read every 15 seconds")]
@@ -168,7 +167,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
 
         // Assert
         (_timeProvider.GetUtcNow() - readAt)
-            .ShouldBeInRange(LaneAssignmentsFeed.CheckWhileDown - OneSecond, LaneAssignmentsFeed.CheckWhileDown + TimeSpan.FromSeconds(10));
+            .ShouldBeInRange(LiveReader.CheckWhileDown - OneSecond, LiveReader.CheckWhileDown + TimeSpan.FromSeconds(10));
         page.Last!.State.ShouldBe(LiveState.Reconnecting);
     }
 
@@ -436,40 +435,5 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
         }
 
         public void Dispose() => _subscription.Dispose();
-    }
-
-    private sealed class FakeStreams : ITournamentChangeStreams
-    {
-        private readonly ConcurrentQueue<FakeWatch> _watches = new();
-
-        public IReadOnlyList<FakeWatch> Watches => [.. _watches];
-
-        public ITournamentChangeWatch Watch(string tournamentId)
-        {
-            var watch = new FakeWatch();
-            _watches.Enqueue(watch);
-
-            return watch;
-        }
-    }
-
-    private sealed class FakeWatch : ITournamentChangeWatch
-    {
-        private readonly Channel<ChangeSignal> _signals = Channel.CreateUnbounded<ChangeSignal>();
-        private volatile bool _isDisposed;
-
-        public ChannelReader<ChangeSignal> Signals => _signals.Reader;
-
-        public bool IsDisposed => _isDisposed;
-
-        public void Listen() => _signals.Writer.TryWrite(new ChangeSignal(ChangeSignalType.Listening));
-
-        public void Change(string kind = "lanes") => _signals.Writer.TryWrite(new ChangeSignal(ChangeSignalType.Changed, kind));
-
-        public void Down() => _signals.Writer.TryWrite(new ChangeSignal(ChangeSignalType.Down));
-
-        public void Fail() => _signals.Writer.TryComplete(new InvalidOperationException("The stream's channel broke."));
-
-        public void Dispose() => _isDisposed = true;
     }
 }
