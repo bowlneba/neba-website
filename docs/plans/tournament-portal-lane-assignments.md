@@ -78,7 +78,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 - [x] 1. Plan the Lane Assignments page
 - [x] 2. List a tournament's squads
 - [x] 3. Add the View Registrations permission
-- [ ] 4. List a squad's registrations and lane pairs
+- [x] 4. List a squad's registrations and lane pairs
 - [ ] 5. Move the live reading rules into LiveReader
 - [ ] 6. Share the current squad rule and the change wording
 - [ ] 7. Work out what the staff board shows
@@ -2875,7 +2875,7 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: `Permission.cs`, `SecurityRoleSeeder.cs`, `SecurityRoleSeederTests.cs`, the permission lists in `mock-api-server.ts`, the section in `docs/go-live/v1.6.0.md`.
   - Why: who has not paid is private, and no current permission covers it.
 
-- [ ] **4. List a squad's registrations and lane pairs**
+- [x] **4. List a squad's registrations and lane pairs**
   - Files: `ListRegistrations/` in `Neba.Api.Contracts` and `Neba.Api`, with `LanePairCapacity`; `ITournamentsApi.ListRegistrationsAsync`; the registration, lane pair and squad registrations factories; the `ListRegistrations` tests; the `Registrations.View` row in `docs/policies/README.md`.
   - Why: the public list leaves out payment and goes empty when a tournament ends, so staff need their own.
 
