@@ -7,6 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Neba.Api.Features.Tournaments.GetTournament;
 using Neba.Api.Features.Tournaments.ListEligibleBowlers;
 using Neba.Api.Features.Tournaments.ListLaneAssignments;
+using Neba.Api.Features.Tournaments.StreamTournamentChanges;
+using Neba.Api.LiveUpdates;
 using Neba.TestFactory.Attributes;
 
 using NebaMessaging = Neba.Api.Messaging;
@@ -26,6 +28,7 @@ public sealed class TournamentPageRateLimitTests
     [InlineData("/tournaments/" + TournamentId, TestDisplayName = "Tournament")]
     [InlineData("/tournaments/" + TournamentId + "/eligible-bowlers", TestDisplayName = "Eligible bowlers")]
     [InlineData("/tournaments/" + TournamentId + "/lane-assignments", TestDisplayName = "Lane assignments")]
+    [InlineData("/tournaments/" + TournamentId + "/changes", TestDisplayName = "Change stream")]
     public async Task TournamentPageRoute_ShouldAllowAFullCenter_WithTheDefaultLimit(string route)
     {
         // Arrange
@@ -51,6 +54,7 @@ public sealed class TournamentPageRateLimitTests
     [InlineData("/tournaments/" + TournamentId, TestDisplayName = "Tournament")]
     [InlineData("/tournaments/" + TournamentId + "/eligible-bowlers", TestDisplayName = "Eligible bowlers")]
     [InlineData("/tournaments/" + TournamentId + "/lane-assignments", TestDisplayName = "Lane assignments")]
+    [InlineData("/tournaments/" + TournamentId + "/changes", TestDisplayName = "Change stream")]
     public async Task TournamentPageRoute_ShouldReturn429_WhenItsOwnLimitIsExceeded(string route)
     {
         // Arrange
@@ -92,17 +96,27 @@ public sealed class TournamentPageRateLimitTests
             .Setup(h => h.HandleAsync(It.IsAny<ListLaneAssignmentsQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Error.NotFound());
 
+        var exists = new Mock<NebaMessaging.IQueryHandler<TournamentExistsQuery, bool>>(MockBehavior.Strict);
+        exists
+            .Setup(h => h.HandleAsync(It.IsAny<TournamentExistsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
         return RateLimitedEndpointHost.StartAsync(
             policySettingPrefix,
             services => services
                 .AddSingleton(tournament.Object)
                 .AddSingleton(eligible.Object)
-                .AddSingleton(lanes.Object),
+                .AddSingleton(lanes.Object)
+                .AddSingleton(exists.Object)
+                .AddSingleton(new LiveUpdateHub())
+                .AddSingleton(TimeProvider.System),
             typeof(GetTournamentEndpoint),
             typeof(GetTournamentRequestValidator),
             typeof(ListEligibleBowlersEndpoint),
             typeof(ListEligibleBowlersRequestValidator),
             typeof(ListLaneAssignmentsEndpoint),
-            typeof(ListLaneAssignmentsRequestValidator));
+            typeof(ListLaneAssignmentsRequestValidator),
+            typeof(StreamTournamentChangesEndpoint),
+            typeof(StreamTournamentChangesRequestValidator));
     }
 }
