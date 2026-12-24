@@ -84,6 +84,25 @@ public sealed class LiveUpdateHubTests
         other.ShouldNotBeNull();
     }
 
+    [Fact(DisplayName = "Nine addresses holding their full share should not fill a copy")]
+    public void Subscribe_ShouldStillHaveRoom_WhenNineAddressesHoldTheirShare()
+    {
+        // Arrange
+        var hub = new LiveUpdateHub();
+        var tournamentId = TournamentId.New();
+
+        for (var i = 0; i < 9 * LiveUpdateHub.MaxStreamsPerAddress; i++)
+        {
+            hub.Subscribe(tournamentId, $"10.0.{i / LiveUpdateHub.MaxStreamsPerAddress}.1");
+        }
+
+        // Act
+        var subscription = hub.Subscribe(tournamentId, "10.1.0.1");
+
+        // Assert
+        subscription.ShouldNotBeNull();
+    }
+
     [Fact(DisplayName = "Disposing a stream should free its place, and doing it twice should be safe")]
     public void Dispose_ShouldFreeThePlaceOnce_WhenCalledTwice()
     {
