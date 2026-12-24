@@ -40,7 +40,7 @@ public static class LaneAssignmentResponseFactory
 
         // Each bowler gets a spot of their own.
         return [.. Enumerable.Range(0, count).Select(i => Create(
-            laneNumber: (firstPair + (i / SpotLetters.Length)) * 2 + 1,
+            laneNumber: ((firstPair + (i / SpotLetters.Length)) * 2) + 1,
             spotLetter: SpotLetters[i % SpotLetters.Length].ToString(),
             bowlerName: faker.Name.FullName()))];
     }

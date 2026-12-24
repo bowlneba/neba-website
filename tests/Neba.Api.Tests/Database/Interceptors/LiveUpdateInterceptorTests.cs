@@ -96,8 +96,8 @@ public sealed class LiveUpdateInterceptorTests(AppDbContextFixture fixture)
         var (first, second) = (await SeedBowlerAsync(2, ct), await SeedBowlerAsync(3, ct));
         await using var probe = await Probe.StartAsync(fixture.ConnectionString, ct);
         await using var db = CreateDbContext();
-        db.Add(RegistrationFactory.Create(seed.SquadId, first, legacyId: 2, laneAssignment: LaneAssignmentFactory.Create(13)));
-        db.Add(RegistrationFactory.Create(seed.SquadId, second, legacyId: 3, laneAssignment: LaneAssignmentFactory.Create(14)));
+        db.Add(RegistrationFactory.Create(seed.SquadId, first, laneAssignment: LaneAssignmentFactory.Create(13), legacyId: 2));
+        db.Add(RegistrationFactory.Create(seed.SquadId, second, laneAssignment: LaneAssignmentFactory.Create(14), legacyId: 3));
 
         // Act
         await db.SaveChangesAsync(ct);
