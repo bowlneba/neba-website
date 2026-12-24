@@ -1,3 +1,4 @@
+using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.LiveUpdates;
 using Neba.Website.Server.Tournaments.Detail.Lanes;
 
@@ -11,6 +12,9 @@ internal sealed class FakeLaneAssignmentsFeed : ILaneAssignmentsFeed
 
     public int SubscriberCount => _subscriptions.Count;
 
+    /// <summary>The newest subscriber's callback, kept after it unsubscribes: the real feed can be mid-call then.</summary>
+    public Action<LaneAssignmentsSnapshot>? LastCallback { get; private set; }
+
     public string? LastTournamentId { get; private set; }
 
     public ILaneAssignmentsSubscription Subscribe(string tournamentId, Action<LaneAssignmentsSnapshot> onChange)
@@ -18,6 +22,7 @@ internal sealed class FakeLaneAssignmentsFeed : ILaneAssignmentsFeed
         LastTournamentId = tournamentId;
         var subscription = new Subscription(this, onChange);
         _subscriptions.Add(subscription);
+        LastCallback = onChange;
 
         return subscription;
     }
@@ -33,7 +38,7 @@ internal sealed class FakeLaneAssignmentsFeed : ILaneAssignmentsFeed
     }
 
     public void Show(LaneAssignmentsViewModel lanes, LiveState state = LiveState.Live)
-        => Publish(new LaneAssignmentsSnapshot { State = state, Lanes = lanes });
+        => Publish(LaneAssignmentsSnapshotFactory.Create(state, lanes));
 
     private sealed class Subscription(FakeLaneAssignmentsFeed feed, Action<LaneAssignmentsSnapshot> onChange)
         : ILaneAssignmentsSubscription

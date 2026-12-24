@@ -77,16 +77,27 @@ internal sealed class LaneAssignmentsFeed(
 #pragma warning restore CA1031
         {
             logger.LogLaneFeedStopped(watched.TournamentId, ex);
+
+            // Forgotten first, so that no page joins a feed that has nothing more to say.
+            Forget(watched);
+
+            // The open pages would otherwise go on saying they are live.
+            Publish(watched, LiveState.Off);
         }
         finally
         {
-            // The next page to open must start a new one, not join this one.
-            lock (_gate)
+            Forget(watched);
+        }
+    }
+
+    // The next page to open must start a new one, not join this one.
+    private void Forget(Watched watched)
+    {
+        lock (_gate)
+        {
+            if (_watched.GetValueOrDefault(watched.TournamentId) == watched)
             {
-                if (_watched.GetValueOrDefault(watched.TournamentId) == watched)
-                {
-                    _watched.Remove(watched.TournamentId);
-                }
+                _watched.Remove(watched.TournamentId);
             }
         }
     }
@@ -244,24 +255,31 @@ internal sealed class LaneAssignmentsFeed(
 
     private void Remove(Subscription subscription, Watched watched)
     {
+        int departure;
+
         lock (_gate)
         {
             if (!watched.Subscriptions.Remove(subscription) || watched.Subscriptions.Count > 0)
             {
                 return;
             }
+
+            departure = ++watched.Departures;
         }
 
-        _ = DetachedTask.StartAsync(() => StopIfStillUnwatchedAsync(watched));
+        _ = DetachedTask.StartAsync(() => StopIfStillUnwatchedAsync(watched, departure));
     }
 
-    private async Task StopIfStillUnwatchedAsync(Watched watched)
+    private async Task StopIfStillUnwatchedAsync(Watched watched, int departure)
     {
         await Task.Delay(KeepAfterLastPage, timeProvider);
 
         lock (_gate)
         {
-            if (watched.Subscriptions.Count > 0 || _watched.GetValueOrDefault(watched.TournamentId) != watched)
+            // A later departure has its own wait, so an earlier one must not cut it short.
+            if (watched.Departures != departure
+                || watched.Subscriptions.Count > 0
+                || _watched.GetValueOrDefault(watched.TournamentId) != watched)
             {
                 return;
             }
@@ -279,6 +297,9 @@ internal sealed class LaneAssignmentsFeed(
         public HashSet<Subscription> Subscriptions { get; } = [];
 
         public CancellationTokenSource Stop { get; } = new();
+
+        /// <summary>How many times the last page has left.</summary>
+        public int Departures { get; set; }
 
         public LaneAssignmentsSnapshot Snapshot { get; set; } = LaneAssignmentsSnapshot.Initial;
     }

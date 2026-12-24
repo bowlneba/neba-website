@@ -1,4 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts.Tournaments.StreamTournamentChanges;
@@ -17,10 +18,11 @@ public sealed class TournamentChangeStreamsTests : IDisposable
 
     private readonly FakeTimeProvider _timeProvider = new();
     private readonly FakeTournamentChangeSource _source = new();
+    private readonly FakeLogger<TournamentChangeStreams> _logger = new();
     private readonly TournamentChangeStreams _streams;
 
     public TournamentChangeStreamsTests()
-        => _streams = new TournamentChangeStreams(_source, _timeProvider, NullLogger<TournamentChangeStreams>.Instance);
+        => _streams = new TournamentChangeStreams(_source, _timeProvider, _logger);
 
     public void Dispose() => _streams.Dispose();
 
@@ -106,6 +108,11 @@ public sealed class TournamentChangeStreamsTests : IDisposable
         // Assert
         signal.Type.ShouldBe(ChangeSignalType.Down);
         (_timeProvider.GetUtcNow() - downAt).ShouldBeGreaterThanOrEqualTo(TournamentChangeStreams.RetryDelay);
+
+        // A stream that only ended early threw nothing, so there is nothing to report.
+        _logger.Collector.GetSnapshot().Count(record => record.Level == LogLevel.Warning
+                && record.Message.StartsWith("The live update stream for tournament", StringComparison.Ordinal))
+            .ShouldBe(drops ? 1 : 0);
     }
 
     [Fact(DisplayName = "A minute of silence should count as a dead link")]

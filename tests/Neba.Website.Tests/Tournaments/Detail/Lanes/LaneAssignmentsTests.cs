@@ -51,7 +51,7 @@ public sealed class LaneAssignmentsTests : IDisposable
 
     private IRenderedComponent<LaneAssignments> Render(LaneAssignmentsViewModel? lanes = null, LiveState state = LiveState.Live)
     {
-        _feed.Current = new LaneAssignmentsSnapshot { State = state, Lanes = lanes };
+        _feed.Current = LaneAssignmentsSnapshotFactory.Create(state, lanes);
 
         return _ctx.Render<LaneAssignments>(parameters => parameters
             .Add(c => c.TournamentId, TournamentId)
@@ -250,11 +250,42 @@ public sealed class LaneAssignmentsTests : IDisposable
         Names(cut).ShouldBe(["John Smith"]);
     }
 
+    [Fact(DisplayName = "A change in a closed squad should not be announced")]
+    public void Update_ShouldSayNothing_WhenTheSquadIsClosed()
+    {
+        // Arrange
+        var cut = Render(Lanes());
+
+        // Act
+        _feed.Show(Lanes(second: [MovedDoe]), LiveState.Reconnecting);
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindComponent<LiveStatus>().Instance.State.ShouldBe(LiveState.Reconnecting));
+        cut.FindComponent<LiveStatus>().Instance.UpdatedText.ShouldBeNull();
+        OpenStates(cut).ShouldBe(["true", "false"]);
+    }
+
+#nullable disable
+    [Fact(DisplayName = "An update that fails should be handed to Blazor")]
+    public async Task Update_ShouldDispatchTheError_WhenItFails()
+    {
+        // Arrange
+        Render(Lanes());
+
+        // Act
+        _feed.Show(LaneAssignmentsViewModelFactory.Create() with { Squads = null });
+        var error = await _ctx.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(30), Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        error.ShouldBeOfType<ArgumentNullException>();
+    }
+#nullable enable
+
     [Fact(DisplayName = "While someone types, the count should keep the term it was made with")]
     public async Task Search_ShouldKeepTheLastTermsText_WhileTyping()
     {
         // Arrange
-        _feed.Current = new LaneAssignmentsSnapshot { State = LiveState.Live, Lanes = Lanes() };
+        _feed.Current = LaneAssignmentsSnapshotFactory.Create(lanes: Lanes());
         var cut = _ctx.Render<LaneAssignments>(parameters => parameters
             .Add(c => c.TournamentId, TournamentId)
             .Add(c => c.DebounceMilliseconds, 200));
@@ -278,11 +309,12 @@ public sealed class LaneAssignmentsTests : IDisposable
 
         // Act
         cut.Instance.Dispose();
-        _feed.Show(Lanes(first: [Smith, MovedDoe]));
+        var subscribers = _feed.SubscriberCount;
+        _feed.LastCallback!(LaneAssignmentsSnapshotFactory.Create(lanes: Lanes(first: [Smith, MovedDoe])));
         await cut.InvokeAsync(() => { });
 
         // Assert
-        _feed.SubscriberCount.ShouldBe(0);
+        subscribers.ShouldBe(0);
         cut.RenderCount.ShouldBe(renders);
     }
 }

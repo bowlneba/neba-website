@@ -41,14 +41,18 @@ test.describe('Lane assignments on a tournament page', () => {
     await expect(pair(page, '5-6')).not.toContainText('Jane Doe');
   });
 
-  test('says nothing about a move that the search hides', async ({ page }) => {
+  test('says nothing about a move that the search hides', async ({ page, context }) => {
+    // A second page with no search: once it shows the move, the move has reached the server's open pages.
+    const unfiltered = await context.newPage();
+    await unfiltered.goto(`/tournaments/${tournamentId()}`);
+    await expect(pair(unfiltered, '5-6')).toContainText('Jane Doe');
+
     await search(page).pressSequentially('smith');
     await expect(section(page).locator('.lanes__found')).toHaveText('1 bowler matches');
 
     await changeLanes(page, 'move');
 
-    // The move reaches the server at once; give it time to have shown if it were going to.
-    await page.waitForTimeout(1000);
+    await expect(pair(unfiltered, '9-10')).toContainText('Jane Doe');
     await expect(status(page)).toHaveText('Live: lane changes show here as they happen.');
     await expect(section(page).locator('.lane-squad__name')).toHaveText(['John Smith']);
 

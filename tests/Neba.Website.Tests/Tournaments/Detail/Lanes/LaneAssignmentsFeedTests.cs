@@ -4,7 +4,8 @@ using System.Threading.Channels;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts.Tournaments;
@@ -30,6 +31,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
     private static readonly TimeSpan OneSecond = TimeSpan.FromSeconds(1);
 
     private readonly FakeTimeProvider _timeProvider = new();
+    private readonly FakeLogger<LaneAssignmentsFeed> _logger = new();
     private readonly FakeStreams _streams = new();
     private readonly ApiResponses _responses = new();
     private readonly Mock<ITournamentsApi> _api = new(MockBehavior.Strict);
@@ -62,7 +64,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
             _streams,
             _provider.GetRequiredService<IServiceScopeFactory>(),
             _timeProvider,
-            NullLogger<LaneAssignmentsFeed>.Instance);
+            _logger);
     }
 
     private int Reads => Volatile.Read(ref _reads);
@@ -298,7 +300,75 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
 
         // Assert
         page.Last!.Lanes.ShouldNotBeNull();
+        ShouldHaveLogged(LogLevel.Error, "An open page could not take a lane update");
     }
+
+    [Fact(DisplayName = "A read that throws should be logged and tried again")]
+    public async Task Subscribe_ShouldLogAndReadAgain_WhenAReadThrows()
+    {
+        // Arrange
+        // An answer the API client accepts but the feed cannot turn into a list.
+        var answer = _answer;
+#nullable disable
+        _answer = () => _responses.Ok(LaneAssignmentsResponseFactory.Create() with { Squads = null });
+#nullable enable
+        using var page = Page.Open(_feed);
+        (await WatchAsync()).Listen();
+        await AdvanceUntilAsync(() => page.Last is not null);
+        var afterFailure = page.Last!;
+
+        // Act
+        _answer = answer;
+        await AdvanceUntilAsync(() => page.IsLive);
+
+        // Assert
+        afterFailure.State.ShouldBe(LiveState.Reconnecting);
+        afterFailure.Lanes.ShouldBeNull();
+        ShouldHaveLogged(LogLevel.Warning, "Lane assignments for tournament");
+    }
+
+    [Fact(DisplayName = "A feed that dies should tell its pages updates are off, and a later page should start another")]
+    public async Task Subscribe_ShouldSayOff_WhenTheFeedStops()
+    {
+        // Arrange
+        using var page = Page.Open(_feed);
+        var watch = await LiveAsync(page);
+
+        // Act
+        watch.Fail();
+        await AdvanceUntilAsync(() => page.Last!.State == LiveState.Off);
+        using var later = Page.Open(_feed);
+        await WaitUntilAsync(() => _streams.Watches.Count == 2);
+
+        // Assert
+        page.Last!.Lanes.ShouldNotBeNull();
+        later.Current.State.ShouldBe(LiveState.Connecting);
+        ShouldHaveLogged(LogLevel.Error, "Lane updates for tournament");
+    }
+
+    [Fact(DisplayName = "A second departure should get its own full 30 seconds")]
+    public async Task Dispose_ShouldWaitAfresh_WhenAPageComesAndGoesAgain()
+    {
+        // Arrange
+        var page = Page.Open(_feed);
+        var watch = await LiveAsync(page);
+        page.Dispose();
+        await AdvanceAsync(TimeSpan.FromSeconds(20));
+        var next = Page.Open(_feed);
+        next.Dispose();
+        var leftAt = _timeProvider.GetUtcNow();
+
+        // Act
+        await AdvanceUntilAsync(() => watch.IsDisposed);
+
+        // Assert
+        (_timeProvider.GetUtcNow() - leftAt).ShouldBeGreaterThanOrEqualTo(LaneAssignmentsFeed.KeepAfterLastPage);
+    }
+
+    private void ShouldHaveLogged(LogLevel level, string start)
+        => _logger.Collector.GetSnapshot()
+            .ShouldContain(record => record.Level == level
+                && record.Message.StartsWith(start, StringComparison.Ordinal));
 
     private async Task<FakeWatch> WatchAsync()
     {
@@ -397,6 +467,8 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
         public void Change(string kind = "lanes") => _signals.Writer.TryWrite(new ChangeSignal(ChangeSignalType.Changed, kind));
 
         public void Down() => _signals.Writer.TryWrite(new ChangeSignal(ChangeSignalType.Down));
+
+        public void Fail() => _signals.Writer.TryComplete(new InvalidOperationException("The stream's channel broke."));
 
         public void Dispose() => _isDisposed = true;
     }

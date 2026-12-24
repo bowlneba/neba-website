@@ -69,6 +69,8 @@ Work that outlives one visitor starts through `DetachedTask.StartAsync`, so it d
 | Page shows Off | After 5 minutes with no good read |
 | Feed kept after its last page leaves | 30 seconds |
 
+If a feed stops on an error, it logs it and its open pages show Off at once. The next page to open starts a new one.
+
 ## Adding the next live page
 
 1. Add a kind to `TournamentChangeKinds` and to its `All`.

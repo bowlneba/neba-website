@@ -91,34 +91,51 @@ public sealed partial class LaneAssignments : ComponentBase, IDisposable
 
     // Runs on the feed's thread, so it only queues the work for this page's circuit.
     private void OnFeedChanged(LaneAssignmentsSnapshot snapshot)
-        => _ = InvokeAsync(async () =>
+        => _ = InvokeAsync(() => ShowAsync(snapshot));
+
+    // Nothing waits for this, so an error has to be handed to Blazor or it is never seen.
+    private async Task ShowAsync(LaneAssignmentsSnapshot snapshot)
+    {
+        if (_disposed.IsCancellationRequested)
         {
-            if (_disposed.IsCancellationRequested)
-            {
-                return;
-            }
+            return;
+        }
 
-            var changes = _snapshot.Lanes is { } before && snapshot.Lanes is { HasEnded: false } after
-                ? LaneChanges.Between(before, after)
-                : LaneChanges.None;
+        try
+        {
+            await ApplyAsync(snapshot);
+        }
+#pragma warning disable CA1031 // Blazor takes it from here, as it does for an error in an event handler.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            await DispatchExceptionAsync(ex);
+        }
+    }
 
-            _snapshot = snapshot;
-            Arrange();
+    private async Task ApplyAsync(LaneAssignmentsSnapshot snapshot)
+    {
+        var changes = _snapshot.Lanes is { } before && snapshot.Lanes is { HasEnded: false } after
+            ? LaneChanges.Between(before, after)
+            : LaneChanges.None;
 
-            // Only what the visitor can see: a hidden change says nothing.
-            var text = changes.Describe((squadId, row) => IsOpen(squadId) && row.Matches(_words));
+        _snapshot = snapshot;
+        Arrange();
 
-            if (text is null)
-            {
-                StateHasChanged();
-                return;
-            }
+        // Only what the visitor can see: a hidden change says nothing.
+        var text = changes.Describe((squadId, row) => IsOpen(squadId) && row.Matches(_words));
 
-            _updatedText = text;
-            _changedRows = changes.Added;
+        if (text is null)
+        {
             StateHasChanged();
-            await EndHighlightLaterAsync();
-        });
+            return;
+        }
+
+        _updatedText = text;
+        _changedRows = changes.Added;
+        StateHasChanged();
+        await EndHighlightLaterAsync();
+    }
 
     private async Task EndHighlightLaterAsync()
     {
@@ -132,6 +149,12 @@ public sealed partial class LaneAssignments : ComponentBase, IDisposable
         catch (OperationCanceledException)
         {
             return; // A newer change took over, or the visitor left.
+        }
+
+        // The wait can finish just before a newer change cancels it. The newer highlight is not this one's to clear.
+        if (_highlight != highlight)
+        {
+            return;
         }
 
         _updatedText = null;
