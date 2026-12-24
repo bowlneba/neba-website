@@ -23,7 +23,7 @@ public sealed class SquadOrderTests
     [InlineData(179, "morning", TestDisplayName = "An hour and a minute before the second")]
     [InlineData(180, "afternoon", TestDisplayName = "An hour before the second")]
     [InlineData(300, "afternoon", TestDisplayName = "Second bowling")]
-    [InlineData(23 * 60, "next-day", TestDisplayName = "An hour before the next day")]
+    [InlineData(23 * 60, "next-day", TestDisplayName = "An hour before the next day's squad")]
     [InlineData(72 * 60, "next-day", TestDisplayName = "After the last")]
     public void Current_ShouldPickTheSquadThatMattersNow(int minutesAfterNine, string expected)
     {

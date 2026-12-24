@@ -34,7 +34,7 @@ public sealed class ListLaneAssignmentsEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var dto = LaneAssignmentsDtoFactory.Bogus(1, 3101).Single();
+        var dto = LaneAssignmentsDtoFactory.Bogus(1, 7310).Single();
         var endpoint = Factory.Create<ListLaneAssignmentsEndpoint>(HandlerReturning(dto, ct).Object);
 
         // Act

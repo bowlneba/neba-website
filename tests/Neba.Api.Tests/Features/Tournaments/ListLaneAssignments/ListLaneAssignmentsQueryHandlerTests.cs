@@ -37,7 +37,7 @@ public sealed class ListLaneAssignmentsQueryHandlerTests(AppDbContextFixture fix
         await _dbContext.DisposeAsync();
     }
 
-    [Fact(DisplayName = "Squads should come in the order they bowl, including one with nobody")]
+    [Fact(DisplayName = "Squads with nobody in them should still come, in the order they bowl")]
     public async Task HandleAsync_ShouldOrderSquadsByStart_WhenSeededOutOfOrder()
     {
         // Arrange
@@ -125,6 +125,24 @@ public sealed class ListLaneAssignmentsQueryHandlerTests(AppDbContextFixture fix
         result.Value.Squads.Single().Bowlers.Select(bowler => bowler.BowlerName).ShouldBe(["Al Doe", "Bea Doe"]);
     }
 
+    [Fact(DisplayName = "Bowlers on one spot should be in last name order, then first name")]
+    public async Task HandleAsync_ShouldOrderByLastNameThenFirst_WhenTheyShareASpot()
+    {
+        // Arrange
+        var tournament = await SeedTournamentAsync([Morning]);
+        var squadId = tournament.Squads.Single().Id;
+        await SeedRegistrationAsync(squadId, 3, "A", firstName: "Al", lastName: "Young");
+        await SeedRegistrationAsync(squadId, 3, "A", firstName: "Zed", lastName: "adams");
+        await SeedRegistrationAsync(squadId, 3, "A", firstName: "Amy", lastName: "Young");
+
+        // Act
+        var result = await HandleAsync(tournament.Id);
+
+        // Assert
+        result.Value.Squads.Single().Bowlers.Select(bowler => bowler.BowlerName)
+            .ShouldBe(["Zed adams", "Al Young", "Amy Young"]);
+    }
+
     [Theory(DisplayName = "An ended tournament should give no squads")]
     [InlineData("Completed", TestDisplayName = "Completed")]
     [InlineData("Truncated", TestDisplayName = "Truncated")]
@@ -198,10 +216,11 @@ public sealed class ListLaneAssignmentsQueryHandlerTests(AppDbContextFixture fix
         short? lane,
         string? spot,
         RegistrationStatus? status = null,
-        string? firstName = null)
+        string? firstName = null,
+        string? lastName = null)
     {
         _legacyId++;
-        var bowler = BowlerFactory.Create(name: NameFactory.Create(firstName: firstName), legacyId: _legacyId);
+        var bowler = BowlerFactory.Create(name: NameFactory.Create(firstName: firstName, lastName: lastName), legacyId: _legacyId);
         _dbContext.Add(bowler);
         _dbContext.Add(RegistrationFactory.Create(
             squadId,
