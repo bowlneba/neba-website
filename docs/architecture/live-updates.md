@@ -1,6 +1,6 @@
 # Live updates
 
-Open pages change within about two seconds of the website saving a change. This page is the API's half. [ADR-0013](../adr/0013-live-updates.md) says why it is built this way.
+Open pages change within about two seconds of the website saving a change. This page covers the API's half, then the web server's. [ADR-0013](../adr/0013-live-updates.md) says why it is built this way.
 
 "The website" below is `Neba.Website.Server`. It reads the API's stream and updates its open pages; a visitor's phone never reads the API.
 
@@ -40,10 +40,36 @@ A reader loads its data after `listening`, so no change falls between the two. A
 
 The meter `Neba.Api.LiveUpdates` counts open streams and messages received.
 
+## The web server's half
+
+The web server holds one stream for each tournament, not one for each visitor. A full bowling center therefore costs the API one stream and one read for each change.
+
+| Part | Job |
+| --- | --- |
+| `LiveUpdates/TournamentChangeSource` | Opens the API's stream and yields its events. Its HTTP client has no retry or timeout handlers, which would cut a long stream |
+| `LiveUpdates/TournamentChangeStreams` | One stream for each tournament, shared by every watcher. Opens it again when it ends |
+| `Tournaments/Detail/Lanes/LaneAssignmentsFeed` | One lane list for each tournament. Reads it on `listening` and `changed`, and hands it to every open page |
+| `Tournaments/Detail/Lanes/LaneAssignments` | The section on the page. Keeps the visitor's search and open squads, and names what changed |
+| `Components/LiveStatus` | The note that says whether the page is up to date. Knows nothing about lanes |
+
+Work that outlives one visitor starts through `DetachedTask.StartAsync`, so it does not carry that visitor's address or token.
+
+| Value | Setting |
+| --- | --- |
+| Time to hear `listening` | 10 seconds |
+| Silence that means the stream is dead | 60 seconds |
+| Wait before opening a failed stream again | 15 seconds |
+| Extra read while all is well | Every 60 seconds |
+| Extra read while the stream or the last read has failed | Every 15 seconds |
+| Gap between two reads | At least 1 second |
+| Page shows Off | After 5 minutes with no good read |
+| Feed kept after its last page leaves | 30 seconds |
+
 ## Adding the next live page
 
 1. Add a kind to `TournamentChangeKinds` and to its `All`.
 2. Send it: a new rule in `LiveUpdateInterceptor`, or another sender of the same `LiveUpdate` payload.
-3. The page reads its own data again when it hears that kind.
+3. In the web server, add a feed beside `LaneAssignmentsFeed` that watches the same stream through `ITournamentChangeStreams` and reads its own data when it hears that kind. Register it as a singleton.
+4. On the page, subscribe to the feed and show `LiveStatus` with the page's own "Live" text.
 
 Each stream belongs to one tournament. A live page about something else needs a change to how streams are keyed. `LiveUpdateHub` holds 16 waiting messages for each stream: with a second kind, check that a channel full of one kind cannot drop the other.
