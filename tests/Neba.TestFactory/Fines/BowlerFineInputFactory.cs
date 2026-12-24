@@ -26,7 +26,7 @@ public static class BowlerFineInputFactory
         var faker = new Faker();
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
 
-        return [.. Enumerable.Range(1, count).Select(number => Create(
+        return [.. Enumerable.Range(1, count).Select(_ => Create(
             fineTemplateId: faker.Random.String2(25, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").Insert(0, "0"),
             amount: faker.Random.Int(1, 20) * 5m,
             squadId: faker.Random.String2(25, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").Insert(0, "0"),

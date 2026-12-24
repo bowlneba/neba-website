@@ -25,7 +25,7 @@ public static class RegisteredBowlerResponseFactory
         var faker = new Faker();
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
 
-        return [.. Enumerable.Range(1, count).Select(number => Create(
+        return [.. Enumerable.Range(1, count).Select(_ => Create(
             bowlerId: faker.Random.String2(25, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").Insert(0, "0"),
             bowlerName: $"{faker.Name.LastName()}, {faker.Name.FirstName()}",
             usbcId: faker.Random.Replace("####-####")))];

@@ -25,7 +25,7 @@ public static class GiveFineRequestFactory
         var faker = new Faker();
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
 
-        return [.. Enumerable.Range(1, count).Select(number => Create(
+        return [.. Enumerable.Range(1, count).Select(_ => Create(
             tournamentId: faker.Random.String2(25, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").Insert(0, "0"),
             bowlerId: faker.Random.String2(25, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").Insert(0, "0"),
             fine: BowlerFineInputFactory.Create(amount: faker.Random.Int(1, 20) * 5m)))];

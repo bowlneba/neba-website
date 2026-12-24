@@ -20,7 +20,7 @@ internal static class FineCountsDtoFactory
         var faker = new Faker();
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
 
-        return [.. Enumerable.Range(1, count).Select(number => Create(
+        return [.. Enumerable.Range(1, count).Select(_ => Create(
             unpaid: faker.Random.Int(0, 40)))];
     }
 }

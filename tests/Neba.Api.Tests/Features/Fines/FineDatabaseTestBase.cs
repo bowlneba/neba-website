@@ -72,8 +72,8 @@ public abstract class FineDatabaseTestBase(AppDbContextFixture fixture) : IAsync
         return tournament;
     }
 
-    private protected async Task RegisterAsync(Bowler bowler, Squad squad, RegistrationStatus? status = null)
-        => await SaveAsync(RegistrationFactory.Create(
+    private protected Task RegisterAsync(Bowler bowler, Squad squad, RegistrationStatus? status = null)
+        => SaveAsync(RegistrationFactory.Create(
             squad.Id, bowler.Id, status ?? RegistrationStatus.Paid, legacyId: _nextLegacyId++));
 
     /// <summary>A fine given at the tournament, which the caller may pay or waive before saving.</summary>

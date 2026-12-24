@@ -89,7 +89,7 @@ public sealed class TournamentFinesTests : IDisposable
     }
 
     private static BowlerFineResponse Unpaid(string id = "unpaid", string bowler = "Pell, Marcus", string given = TournamentId)
-        => BowlerFineResponseFactory.Create(id: id, bowlerName: bowler, givenTournamentId: given, amount: 10m);
+        => BowlerFineResponseFactory.Create(id: id, bowlerName: bowler, amount: 10m, givenTournamentId: given);
 
     private static BowlerFineResponse PaidHere
         => BowlerFineResponseFactory.Create(id: "paid", bowlerName: "Haddad, Lena", amount: 5m, status: FineStatusValues.Paid,

@@ -30,8 +30,8 @@ public sealed class ListFinesQueryHandlerTests(AppDbContextFixture fixture)
         return [oldPaid, oldUnpaid, paidNextYear, waived];
     }
 
-    private async Task<PagedResult<BowlerFineDto>> ListAsync(int year, FineStatus? status = null, int page = 1, int pageSize = 25)
-        => await new ListFinesQueryHandler(DbContext).HandleAsync(
+    private Task<PagedResult<BowlerFineDto>> ListAsync(int year, FineStatus? status = null, int page = 1, int pageSize = 25)
+        => new ListFinesQueryHandler(DbContext).HandleAsync(
             new ListFinesQuery { Year = year, Status = status, Page = page, PageSize = pageSize },
             TestContext.Current.CancellationToken);
 

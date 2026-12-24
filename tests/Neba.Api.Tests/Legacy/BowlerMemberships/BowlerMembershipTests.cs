@@ -1082,8 +1082,8 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         _dbContext.Add(RegistrationFactory.Create(
             tournament.Squads.Single().Id,
             bowlerId,
-            bowlerMembershipId: membershipId,
             status: paid ? RegistrationStatus.Paid : RegistrationStatus.Reserved,
+            bowlerMembershipId: membershipId,
             legacyId: 100));
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();

@@ -26,7 +26,7 @@ internal static class ListFinesRequestFactory
         var faker = new Faker();
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
 
-        return [.. Enumerable.Range(1, count).Select(number => Create(
+        return [.. Enumerable.Range(1, count).Select(_ => Create(
             year: faker.Random.Int(2000, 2100),
             page: faker.Random.Int(1, 5),
             pageSize: faker.Random.Int(1, 100)))];

@@ -29,10 +29,6 @@ public sealed class MarkFinePaidModalTests : IDisposable
 
     public void Dispose() => _ctx.Dispose();
 
-    private static Task PressAsync<TComponent>(IRenderedComponent<TComponent> cut, string text)
-        where TComponent : Microsoft.AspNetCore.Components.IComponent
-        => cut.FindAll("button").First(button => button.TextContent.Trim() == text).ClickAsync();
-
     private static readonly DateOnly StartingDate = new(2027, 1, 10);
     private static readonly PortalSquad Squad = PortalSquadFactory.Create(startsAt: new DateTime(2027, 1, 9, 9, 0, 0, DateTimeKind.Unspecified));
     private FinePaymentEntry? _saved;
