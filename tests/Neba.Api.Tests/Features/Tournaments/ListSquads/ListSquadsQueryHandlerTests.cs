@@ -46,6 +46,8 @@ public sealed class ListSquadsQueryHandlerTests(AppDbContextFixture fixture)
 
         // Assert
         result.Value.Select(squad => squad.StartsAt).ShouldBe([Morning, Morning.AddHours(4)]);
+        result.Value.Select(squad => squad.Id)
+            .ShouldBe(tournament.Squads.OrderBy(squad => squad.BowlingDateTimeUtc).Select(squad => squad.Id));
     }
 
     [Fact(DisplayName = "A tournament with no squads should give an empty list")]

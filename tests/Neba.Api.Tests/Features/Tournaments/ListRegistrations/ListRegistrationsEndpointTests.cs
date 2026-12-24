@@ -48,6 +48,34 @@ public sealed class ListRegistrationsEndpointTests
         await Verify(endpoint.Response);
     }
 
+    [Theory(DisplayName = "HandleAsync should keep each mark in its own field")]
+    [InlineData(true, false, false, TestDisplayName = "Membership")]
+    [InlineData(false, true, false, TestDisplayName = "Re-entry")]
+    [InlineData(false, false, true, TestDisplayName = "Hall of Fame")]
+    public async Task HandleAsync_ShouldKeepTheMarksApart_WhenARowHasOne(bool membership, bool reentry, bool hallOfFame)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var dto = SquadRegistrationsDtoFactory.Create(registrations:
+        [
+            RegistrationDtoFactory.Create(
+                status: "Reserved", boughtMembership: membership, isReentry: reentry, hallOfFame: hallOfFame, hasLane: false)
+        ]);
+        var endpoint = Factory.Create<ListRegistrationsEndpoint>(HandlerReturning(dto, ct).Object);
+
+        // Act
+        await endpoint.HandleAsync(Request(), ct);
+
+        // Assert
+        var row = endpoint.Response.Registrations.Single();
+        row.Status.ShouldBe("Reserved");
+        row.LaneNumber.ShouldBeNull();
+        row.SpotLetter.ShouldBeNull();
+        row.BoughtMembership.ShouldBe(membership);
+        row.IsReentry.ShouldBe(reentry);
+        row.HallOfFame.ShouldBe(hallOfFame);
+    }
+
     [Fact(DisplayName = "HandleAsync should pass both route IDs to the query")]
     public async Task HandleAsync_ShouldBuildQuery_WhenRouteHasIds()
     {

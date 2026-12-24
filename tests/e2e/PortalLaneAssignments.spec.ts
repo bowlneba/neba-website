@@ -36,3 +36,22 @@ test('shows a lane move with no reload and tags the bowler', async ({ page }) =>
   await expect(pair('9-10')).toContainText('Moved');
   await expect(pair('5-6')).not.toContainText('Jane Doe');
 });
+
+test('says so when the squad cannot be read, and reads it on Try again', async ({ page }) => {
+  const id = perProjectTournamentId(MOCK_TOURNAMENT_PORTAL_LANES_LIVE_ID, test.info().project.name);
+  const path = encodeURIComponent(`/tournaments/${id}/squads/${MOCK_PORTAL_SQUAD_IDS[0]}/registrations`);
+  await signIn(page, 'Registrations.View');
+  // A 4xx: a 5xx is retried for longer than the wait for the message.
+  await page.request.post(`http://localhost:5151/__mock/fail?path=${path}&status=400`);
+
+  try {
+    await gotoInteractive(page, `/tournaments/${id}/portal/squads/${MOCK_PORTAL_SQUAD_IDS[0]}/lanes`);
+    await expect(page.getByText('Unable to Load')).toBeVisible();
+  } finally {
+    await page.request.post(`http://localhost:5151/__mock/reset?path=${path}`);
+  }
+
+  await page.getByRole('button', { name: 'Try again' }).click();
+
+  await expect(page.getByRole('list', { name: 'Lane pairs' })).toContainText('John Smith');
+});

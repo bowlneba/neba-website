@@ -66,6 +66,40 @@ public sealed class ListRegistrationsQueryHandlerTests(AppDbContextFixture fixtu
         result.Value.Registrations.Single().IsReentry.ShouldBe(expected);
     }
 
+    [Fact(DisplayName = "Another bowler's earlier squad should not make a re-entry")]
+    public async Task HandleAsync_ShouldNotMarkReentry_WhenSomeoneElseBowledEarlier()
+    {
+        // Arrange
+        var tournament = await SeedTournamentAsync([Morning, Morning.AddHours(4)]);
+        var squads = tournament.Squads.OrderBy(squad => squad.BowlingDateTimeUtc).ToArray();
+        await SeedRegistrationAsync(squads[0].Id, await SeedBowlerAsync());
+        await SeedRegistrationAsync(squads[1].Id, await SeedBowlerAsync());
+
+        // Act
+        var result = await HandleAsync(tournament.Id, squads[1].Id);
+
+        // Assert
+        result.Value.Registrations.Single().IsReentry.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "A row should carry its registration's and bowler's IDs")]
+    public async Task HandleAsync_ShouldGiveTheIds_WhenABowlerIsRegistered()
+    {
+        // Arrange
+        var (tournament, squadId) = await SeedOneSquadAsync();
+        var bowler = await SeedBowlerAsync();
+        await SeedRegistrationAsync(squadId, bowler);
+        var registration = await _dbContext.Registrations.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await HandleAsync(tournament.Id, squadId);
+
+        // Assert
+        var row = result.Value.Registrations.Single();
+        row.Id.ShouldBe(registration.Id);
+        row.BowlerId.ShouldBe(bowler.Id);
+    }
+
     [Fact(DisplayName = "Lanes should be in number order")]
     public async Task HandleAsync_ShouldOrderLanesAsNumbers()
     {

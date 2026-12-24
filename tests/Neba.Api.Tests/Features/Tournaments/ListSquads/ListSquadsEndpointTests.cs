@@ -41,6 +41,9 @@ public sealed class ListSquadsEndpointTests
         await endpoint.HandleAsync(Request(), ct);
 
         // Assert
+        // The snapshot hides the times, so they are checked here.
+        endpoint.Response.Items.Select(squad => (squad.StartsAt, squad.StartsAt.Offset))
+            .ShouldBe(dto.Select(squad => (squad.StartsAt, squad.StartsAt.Offset)));
         await Verify(endpoint.Response);
     }
 

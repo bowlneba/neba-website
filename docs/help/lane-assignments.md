@@ -45,7 +45,7 @@ The most a pair holds comes from the management software's rule: 10 for teams of
 | **Reserved** | Bowlers in this squad who have not paid. |
 | **Re-entries** | Bowlers who have paid for this squad and also paid for an earlier squad of this tournament. An earlier reservation that nobody paid does not count. |
 | **Memberships** | Entries that came with a membership. |
-| **Pairs in use** | Pairs with at least one bowler, out of all the center's pairs ("3 of 5"). Without the center's lanes, only the first number shows. |
+| **Pairs in use** | Pairs with at least one bowler, out of all the center's pairs ("3 of 5"). A pair outside the center's lanes that has a bowler adds to both numbers. Without the center's lanes, only the first number shows. |
 | **Hall of Fame** | Hall of Famers in this squad who have paid. A Hall of Famer who has only reserved is marked on the list but not counted. |
 
 ## Find a bowler

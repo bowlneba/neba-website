@@ -5,7 +5,9 @@ using Bunit.TestDoubles;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Contracts;
@@ -42,6 +44,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
     private readonly ApiResponses _responses = new();
     private readonly FakeTimeProvider _timeProvider = new(Nine);
     private readonly FakeStreams _streams = new();
+    private readonly FakeLogger<LaneAssignmentsPage> _logger = new();
 
     private Func<IApiResponse<SquadRegistrationsResponse>> _answer;
     private Func<IApiResponse<CollectionResponse<SquadResponse>>> _squads;
@@ -74,6 +77,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         _ctx.Services.AddSingleton<TimeProvider>(_timeProvider);
         _ctx.Services.AddSingleton<ITournamentChangeStreams>(_streams);
         _ctx.Services.AddSingleton<HelpDocumentService>();
+        _ctx.Services.AddSingleton<ILogger<LaneAssignmentsPage>>(_logger);
         _ctx.Services.AddSingleton(sp => new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddScoped<PortalTournamentLoader>();
     }
@@ -114,17 +118,20 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         cut.Markup.ShouldContain("This tournament has no squads yet.");
     }
 
-    [Fact(DisplayName = "An address with no squad should go on to the current one, replacing the address")]
-    public void Render_ShouldGoToTheCurrentSquad_WhenTheAddressNamesNone()
+    [Theory(DisplayName = "An address with no squad should go on to the current one, replacing the address")]
+    [InlineData(0, First, TestDisplayName = "As the first squad starts")]
+    [InlineData(3, Second, TestDisplayName = "An hour before the second")]
+    public void Render_ShouldGoToTheCurrentSquad_WhenTheAddressNamesNone(int hoursLater, string current)
     {
         // Arrange
+        _timeProvider.Advance(TimeSpan.FromHours(hoursLater));
         var navigation = _ctx.Services.GetRequiredService<BunitNavigationManager>();
 
         // Act
         Render(null);
 
         // Assert
-        navigation.Uri.ShouldEndWith($"/tournaments/{Id}/portal/squads/{First}/lanes");
+        navigation.Uri.ShouldEndWith($"/tournaments/{Id}/portal/squads/{current}/lanes");
         navigation.History.Single().Options.ReplaceHistoryEntry.ShouldBeTrue();
     }
 
@@ -183,6 +190,70 @@ public sealed class LaneAssignmentsPageTests : IDisposable
 
         // Assert
         await cut.WaitForAssertionAsync(() => cut.FindAll(".pair").Count.ShouldBe(2));
+    }
+
+    [Fact(DisplayName = "A squad list that cannot be loaded should offer to try again")]
+    public async Task TryAgain_ShouldLoadAgain_WhenTheSquadListFailed()
+    {
+        // Arrange
+        _squads = () => _responses.Failed<CollectionResponse<SquadResponse>>(HttpStatusCode.InternalServerError);
+        var cut = Render(First);
+        cut.Markup.ShouldContain("Unable to Load");
+        _squads = () => _responses.Ok(Squads(First, Second));
+
+        // Act
+        await cut.FindAll("button").Single(button => button.TextContent == "Try again").ClickAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".pair").Count.ShouldBe(2));
+    }
+
+    [Fact(DisplayName = "A squad the server no longer has should say so, and show no names")]
+    public void Render_ShouldSayUnknownSquad_WhenTheReadFindsNone()
+    {
+        // Arrange
+        _answer = () => _responses.Failed<SquadRegistrationsResponse>(HttpStatusCode.NotFound);
+
+        // Act
+        var cut = Render(First);
+
+        // Assert
+        cut.Markup.ShouldContain("That squad is not in this tournament.");
+        cut.Markup.ShouldNotContain(RegistrationResponseFactory.ValidBowlerName);
+        _streams.Watches.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "Going on from a removed squad should not come back to it")]
+    public async Task GoToCurrent_ShouldReadTheSquadsAgain_WhenTheSquadWasRemoved()
+    {
+        // Arrange
+        _answer = () => _responses.Failed<SquadRegistrationsResponse>(HttpStatusCode.NotFound);
+        var cut = Render(First);
+        _squads = () => _responses.Ok(Squads(Second));
+        var navigation = _ctx.Services.GetRequiredService<BunitNavigationManager>();
+
+        // Act
+        cut.Render(parameters => parameters.Add(page => page.SquadId, (string?)null));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => navigation.Uri.ShouldEndWith(Second + "/lanes"));
+    }
+
+    [Fact(DisplayName = "Live updates that break should be logged, and the page should say they are off")]
+    public async Task Update_ShouldSayUpdatesAreOff_WhenTheStreamBreaks()
+    {
+        // Arrange
+        var cut = Render(First);
+
+        // Act
+        _streams.Watches.Single().Fail();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".live-status [role=status]").TextContent
+            .ShouldBe("Live updates are off. Reload the page to see changes."));
+        var record = _logger.Collector.GetSnapshot().Single(entry => entry.Level == LogLevel.Error);
+        record.Message.ShouldContain(Id);
+        record.Exception.ShouldBeOfType<InvalidOperationException>();
     }
 
     [Fact(DisplayName = "A later failed read should keep the list and say Reconnecting")]

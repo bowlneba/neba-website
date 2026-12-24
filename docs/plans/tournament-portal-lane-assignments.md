@@ -2903,6 +2903,7 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: `LaneAssignmentsPage` (`.razor`, `.razor.cs`, `.razor.css`); `TournamentAreas.cs`, `TournamentAreaCatalog.cs`; everything under "Sidebar and sample pages"; `LaneAssignmentsPageTests.cs` and the tests that name the sample area; `TournamentPortal.spec.ts`, `PortalLaneAssignments.spec.ts`; `docs/policies/can-access-tournament-portal.md`.
   - Why: both pages own the same address, so they swap in one commit. Leave `HelpDocName` off the page header until commit 11, because the help page does not exist yet.
   - Changed while building: `Matches` is a method, not a property (analyzer S2365). The mock's registrations answer also sends `allPairsKnown`. bUnit leaves element IDs blank, so the focus test counts the call and Playwright checks the target.
+  - Changed in review: an address with no squad reads the squads again, so "Go to the current squad" cannot return to a removed one. The box a search jumps to has an outline.
 
 - [x] **11. Explain the Lane Assignments page in the help**
   - Files: `docs/help/lane-assignments.md` and its images; `docs-screenshots/lane-assignments.spec.ts`; `HelpDocName` on the page; the page and help link in the `Registrations.View` row of `docs/policies/README.md`.

@@ -62,6 +62,46 @@ public sealed class SquadLanesMappingExtensionsTests
         result.Pairs.Single().Bowlers.Select(bowler => bowler.SpotLetter).ShouldBe(["A", "C", "AA"]);
     }
 
+    [Theory(DisplayName = "A bowler's name and each mark should carry over to its own field")]
+    [InlineData(true, false, false, TestDisplayName = "Membership")]
+    [InlineData(false, true, false, TestDisplayName = "Re-entry")]
+    [InlineData(false, false, true, TestDisplayName = "Hall of Fame")]
+    public void ToViewModel_ShouldKeepTheMarksApart(bool membership, bool reentry, bool hallOfFame)
+    {
+        // Arrange
+        var response = RegistrationResponseFactory.Create(
+            registrationId: "r1", bowlerName: "Pat Jones",
+            boughtMembership: membership, isReentry: reentry, hallOfFame: hallOfFame);
+
+        // Act
+        var result = response.ToViewModel();
+
+        // Assert
+        result.RegistrationId.ShouldBe("r1");
+        result.BowlerName.ShouldBe("Pat Jones");
+        result.BoughtMembership.ShouldBe(membership);
+        result.IsReentry.ShouldBe(reentry);
+        result.HallOfFame.ShouldBe(hallOfFame);
+    }
+
+    [Theory(DisplayName = "A pair's most and whether every pair is known should carry over")]
+    [InlineData(4, true, TestDisplayName = "Known")]
+    [InlineData(null, false, TestDisplayName = "Not known")]
+    public void ToViewModel_ShouldGiveThePairLimits(int? most, bool allKnown)
+    {
+        // Arrange
+        var response = SquadRegistrationsResponseFactory.Create(
+            lanePairs: [LanePairResponseFactory.Create(firstLane: 5, maxBowlers: most, hasMax: most is not null)],
+            allPairsKnown: allKnown);
+
+        // Act
+        var result = response.ToViewModel();
+
+        // Assert
+        result.Pairs.Single(pair => pair.FirstLane == 5).MaxBowlers.ShouldBe(most);
+        result.AllPairsKnown.ShouldBe(allKnown);
+    }
+
     [Theory(DisplayName = "Only a paid registration should be paid")]
     [InlineData("Paid", true, TestDisplayName = "Paid")]
     [InlineData("Reserved", false, TestDisplayName = "Reserved")]

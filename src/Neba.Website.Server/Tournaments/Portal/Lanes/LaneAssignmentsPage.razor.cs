@@ -118,7 +118,8 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
     {
         var visit = StartVisit();
 
-        if (_squads is null && !await LoadTournamentAsync(visit))
+        // Read again with no squad in the address: the one that was current may since have been removed.
+        if ((_squads is null || SquadId is null) && !await LoadTournamentAsync(visit))
         {
             return;
         }

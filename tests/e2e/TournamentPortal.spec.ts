@@ -429,5 +429,10 @@ test.describe('Lane Assignments', () => {
 
     expect(response?.status()).toBe(403);
     await expectNoAccess(page, lanes(first));
+
+    await gotoInteractive(page, lanes(first).replace(/\/portal\/.*$/, '/portal'));
+    await showMenu(page);
+    await expect(menu(page).getByRole('link', { name: 'Overview' })).toBeVisible();
+    await expect(menu(page).getByRole('link', { name: 'Lane Assignments' })).toHaveCount(0);
   });
 });
