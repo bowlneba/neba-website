@@ -1,0 +1,78 @@
+# See a Squad's Lane Assignments
+
+Shows staff who is on each pair of lanes in a squad, who has not paid, and who has no lane yet, on the Tournament Portal's **Lane Assignments** page. The page is for reading only: lanes are still assigned in the management software.
+
+## Prerequisites
+
+You need the `Registrations.View` permission, enforced via the dynamic `Permission:Registrations.View` policy — see the `Permission:Registrations.View` row in [`docs/policies/README.md`](../policies/README.md). Admins, webmasters, managers and tournament directors hold it. Without it, the portal's sidebar has no "Lane Assignments" link. If you were just given it, sign out and in again.
+
+Bowlers do not use this page. They have their own, public list: see [Find your lane](find-your-lane.md).
+
+## Steps
+
+1. Go to the tournament's detail page (`/tournaments/{id}`) and click **Open in Tournament Portal**.
+2. In the sidebar, under **Competition**, click **Lane Assignments**.
+3. The page opens on the squad that matters now: the last squad to start, until an hour before the next one. Before the first squad, it is the first one. To see another, choose it at the top (on a phone, from the **Squad** list). The address holds the squad, so you can reload or share it.
+
+   ![A squad's counts, the bowlers with no lane yet and the lane pairs](images/lane-assignments/board.png)
+
+## Read a lane pair
+
+Each box is a pair of lanes, such as **5-6**. Its bowlers are listed by their letter.
+
+| What you see | What it means |
+| --- | --- |
+| A filled bar next to the pair | A bowler who has paid. |
+| An outlined bar | A bowler who has reserved and not paid. |
+| An empty, faded bar | Room for another bowler. |
+| "3 of 5" | Three bowlers on a pair that holds five. |
+| "3 bowlers" | The most the pair holds is not known. |
+| "6 of 5, over the limit" | More bowlers than the pair holds. Fix it in the management software. |
+| **Reserved** | Has not paid. |
+| **Membership** | Bought a membership with this entry. |
+| The Hall of Fame logo | A member of the Hall of Fame. |
+| **Moved** | Changed lanes or letter a few seconds ago. |
+
+The most a pair holds comes from the management software's rule: 10 for teams of five and 6 for trios. For singles and doubles it depends on the bowling center: with 32 lanes or more, 5 for singles and 4 for doubles; with fewer, 6. When the tournament has no bowling center, or the center has no lanes entered, singles and doubles boxes say "3 bowlers" in place of "3 of 5", and the page lists only the pairs that have bowlers.
+
+**No lane yet** lists everyone registered for the squad who has no lane. It shows only when there is someone to list.
+
+## The counts
+
+| Count | What it counts |
+| --- | --- |
+| **Paid** | Bowlers in this squad who have paid. |
+| **Reserved** | Bowlers in this squad who have not paid. |
+| **Re-entries** | Bowlers who have paid for this squad and also paid for an earlier squad of this tournament. An earlier reservation that nobody paid does not count. |
+| **Memberships** | Entries that came with a membership. |
+| **Pairs in use** | Pairs with at least one bowler, out of all the center's pairs ("3 of 5"). Without the center's lanes, only the first number shows. |
+| **Hall of Fame** | Hall of Famers in this squad who have paid. A Hall of Famer who has only reserved is marked on the list but not counted. |
+
+## Find a bowler
+
+Type part of a name in **Find a bowler**. Capitals do not matter, and you can type the words in any order: "smi jo" finds John Smith. The page says how many bowlers match, marks each one, and gives a button for each of the first eight. Click a button to jump to that bowler's pair, or to **No lane yet**.
+
+![A search that matches two bowlers](images/lane-assignments/search.png)
+
+## Changes show by themselves
+
+While the tournament is scheduled, changes made in the management software show on the page with no reload. The line under the squads says what changed, such as "Updated: lanes 5-6 and 9-10", and **Moved** marks the bowler for a few seconds.
+
+## Troubleshooting
+
+| What you see | What it means |
+| --- | --- |
+| No "Lane Assignments" link | You don't hold `Registrations.View`. If you were just given it, sign out and in again. |
+| "No Access" | Your sign-in ended or your permission was removed. The list is taken off the screen. Sign in again, or ask an admin. |
+| "Unable to Load" | The server could not be reached. Click **Try again**. |
+| "This tournament has no squads yet." | No squad has been entered for the tournament. |
+| "That squad is not in this tournament." | The address is wrong or the squad was removed. Click **Go to the current squad**. |
+| "Nobody is registered for this squad yet." | No registrations have reached the website for this squad. |
+| "Reconnecting…" | The page lost its connection and is trying again. It says when it last updated. |
+| "Live updates are off. Reload the page to see changes." | Reload the page. |
+| "This tournament has ended." | The list no longer updates by itself. |
+
+## Related
+
+- [Find your lane](find-your-lane.md) — the public list bowlers see.
+- [`docs/policies/README.md`](../policies/README.md) — the policy this page requires.

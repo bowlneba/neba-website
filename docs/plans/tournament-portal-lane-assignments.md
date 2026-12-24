@@ -85,7 +85,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 - [x] 8. Draw the lane pair boxes, counts and No lane yet list
 - [x] 9. Give the mock API squads with registrations
 - [x] 10. Replace the sample Lane Assignments page with the real one
-- [ ] 11. Explain the Lane Assignments page in the help
+- [x] 11. Explain the Lane Assignments page in the help
 - [ ] 12. Record the lane assignment decisions and define Re-entry
 - [ ] 13. Run dotnet format
 
@@ -2904,7 +2904,7 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Why: both pages own the same address, so they swap in one commit. Leave `HelpDocName` off the page header until commit 11, because the help page does not exist yet.
   - Changed while building: `Matches` is a method, not a property (analyzer S2365). The mock's registrations answer also sends `allPairsKnown`. bUnit leaves element IDs blank, so the focus test counts the call and Playwright checks the target.
 
-- [ ] **11. Explain the Lane Assignments page in the help**
+- [x] **11. Explain the Lane Assignments page in the help**
   - Files: `docs/help/lane-assignments.md` and its images; `docs-screenshots/lane-assignments.spec.ts`; `HelpDocName` on the page; the page and help link in the `Registrations.View` row of `docs/policies/README.md`.
   - Why: the pictures need the finished page.
 
