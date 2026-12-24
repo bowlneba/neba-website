@@ -89,6 +89,21 @@ public sealed class NebaAutocompleteTests : IDisposable
         options[0].TextContent.ShouldBe("Bravo Bowl");
     }
 
+    [Theory(DisplayName = "Should match each typed word wherever it falls in the display text")]
+    [InlineData("lanes alpha", TestDisplayName = "Words out of order")]
+    [InlineData("  al   lan ", TestDisplayName = "Parts of words and extra spaces")]
+    public void Input_ShouldMatchEachWord(string typed)
+    {
+        // Arrange
+        var cut = RenderAutocomplete();
+
+        // Act
+        cut.Find("input").Input(typed);
+
+        // Assert
+        cut.FindAll(".neba-autocomplete-option").ShouldHaveSingleItem().TextContent.ShouldBe("Alpha Lanes");
+    }
+
     [Fact(DisplayName = "Should show the no-results message when nothing matches the typed text")]
     public void Input_ShouldShowNoResultsMessage_WhenNothingMatches()
     {

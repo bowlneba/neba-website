@@ -212,11 +212,13 @@
         _ = FilterTextChanged.InvokeAsync(_filterText);
     }
 
+    // Each typed word matches on its own, so "John Smith" finds "Smith, John".
     private void UpdateFilteredItems()
     {
-        _filteredItems = ItemsAreFiltered || string.IsNullOrWhiteSpace(_filterText)
+        var words = _filterText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        _filteredItems = ItemsAreFiltered
             ? Items.ToList()
-            : Items.Where(item => GetDisplayText(item).Contains(_filterText, StringComparison.OrdinalIgnoreCase)).ToList();
+            : Items.Where(item => Array.TrueForAll(words, word => GetDisplayText(item).Contains(word, StringComparison.OrdinalIgnoreCase))).ToList();
 
         _highlightedIndex = 0;
     }
