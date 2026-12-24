@@ -207,23 +207,267 @@ export interface FinesMockHelpers {
   bowlerName: (bowlerId: string) => string | undefined;
 }
 
-export async function handleFinesRequest(
-  req: IncomingMessage, res: ServerResponse, url: URL, helpers: FinesMockHelpers): Promise<boolean> {
-  const { pathname, searchParams } = url;
-  const method = req.method ?? 'GET';
+// What each route needs to answer.
+interface Exchange {
+  res: ServerResponse;
+  method: string;
+  searchParams: URLSearchParams;
+  helpers: FinesMockHelpers;
+  refuse: (status: number, reason: string) => true;
+  noContent: () => true;
+  ok: (data: unknown, status?: number) => true;
+  readJson: () => Promise<any>;
+}
 
-  if (method === 'POST' && pathname === '/__mock/fines/reset') {
-    const name = searchParams.get('set');
+function exchangeFor(req: IncomingMessage, res: ServerResponse, url: URL, helpers: FinesMockHelpers): Exchange {
+  const method = req.method ?? 'GET';
+  return {
+    res,
+    method,
+    searchParams: url.searchParams,
+    helpers,
+    refuse: (status, reason) => {
+      res.writeHead(status, { 'Content-Type': 'application/problem+json' });
+      res.end(JSON.stringify({ status, errors: [{ name: 'generalErrors', reason }] }));
+      return true;
+    },
+    noContent: () => {
+      res.writeHead(204).end();
+      return true;
+    },
+    ok: (data, status = 200) => {
+      helpers.sendJson(res, data, status);
+      return true;
+    },
+    readJson: async () => {
+      const body = await helpers.readBody(req);
+      helpers.record(`${method} ${url.pathname}`, body);
+      return JSON.parse(body);
+    },
+  };
+}
+
+// The routes a spec uses to set the mock up.
+function handleControl(exchange: Exchange, pathname: string): boolean {
+  if (exchange.method !== 'POST') return false;
+
+  if (pathname === '/__mock/fines/reset') {
+    const name = exchange.searchParams.get('set');
     const set = sets.find((candidate) => candidate.name === name);
     if (set) fines.set(set.name, seed(set));
-    res.writeHead(204).end();
-    return true;
+    return exchange.noContent();
   }
-  if (method === 'POST' && (pathname === '/__mock/fines/counts' || pathname === '/__mock/fines/counts/reset')) {
-    unpaidCount = Number(searchParams.get('unpaid') ?? 0);
-    res.writeHead(204).end();
-    return true;
+  if (pathname === '/__mock/fines/counts' || pathname === '/__mock/fines/counts/reset') {
+    unpaidCount = Number(exchange.searchParams.get('unpaid') ?? 0);
+    return exchange.noContent();
   }
+  return false;
+}
+
+const hasBeenGiven = (templateId: string) => allFines().some((fine) => fine.fineTemplateId === templateId);
+const isNameTaken = (name: string, exceptId: string | undefined) =>
+  [...templates.values()].some((t) => t.id !== exceptId && t.name.toLowerCase() === name.trim().toLowerCase());
+const NAME_TAKEN = 'Another fine in the list already has this name.';
+
+function listTemplates(exchange: Exchange) {
+  const items = [...templates.values()]
+    .sort((a, b) => Number(a.isRetired) - Number(b.isRetired) || a.name.localeCompare(b.name))
+    .map((template) => ({ ...template, hasBeenGiven: hasBeenGiven(template.id) }));
+  return exchange.ok(collection(items));
+}
+
+async function createTemplate(exchange: Exchange) {
+  const { fineTemplate } = await exchange.readJson();
+  if (isNameTaken(fineTemplate.name, undefined)) return exchange.refuse(409, NAME_TAKEN);
+  const created = { id: newId(), ...fineTemplate, isRetired: false, version: 1 };
+  templates.set(created.id, created);
+  return exchange.ok({ id: created.id }, 201);
+}
+
+async function updateTemplate(exchange: Exchange, id: string | undefined) {
+  const { version, fineTemplate, isRetired } = await exchange.readJson();
+  const template = id ? templates.get(id) : undefined;
+  if (!template) return exchange.refuse(404, 'The fine was not found.');
+  if (template.version !== version) return exchange.refuse(409, 'Someone else changed this fine. Reload it and try again.');
+  if (isNameTaken(fineTemplate.name, id)) return exchange.refuse(409, NAME_TAKEN);
+  Object.assign(template, fineTemplate, { isRetired, version: version + 1 });
+  return exchange.noContent();
+}
+
+function deleteTemplate(exchange: Exchange, id: string) {
+  if (hasBeenGiven(id)) return exchange.refuse(409, 'This fine has been given, so it cannot be deleted. Retire it instead.');
+  templates.delete(id);
+  return exchange.noContent();
+}
+
+async function handleTemplates(exchange: Exchange, id: string | undefined): Promise<boolean> {
+  const { method } = exchange;
+  if (method === 'GET' && !id) return listTemplates(exchange);
+  if (method === 'POST' && !id) return createTemplate(exchange);
+  if (method === 'PUT') return updateTemplate(exchange, id);
+  if (method === 'DELETE' && id) return deleteTemplate(exchange, id);
+  return false;
+}
+
+function squadsOf(tournamentId: string) {
+  const tournament = findTournament(tournamentId);
+  return collection((tournament?.squadIds ?? []).map((squadId, index) => (
+    { squadId, startsAt: startsAt(tournament!.date, index) })));
+}
+
+function finesAt(tournamentId: string) {
+  return collection(inListOrder(allFines().filter(
+    (fine) => fine.givenTournamentId === tournamentId || fine.paidTournamentId === tournamentId)));
+}
+
+function outstandingFinesAt(tournamentId: string) {
+  const tournament = findTournament(tournamentId);
+  const registered = new Set(registeredBowlers(tournamentId).map((bowler) => bowler.bowlerId));
+  return collection(inListOrder(allFines().filter((fine) => fine.status === 'Unpaid'
+    && registered.has(fine.bowlerId)
+    && fine.givenTournamentStartDate <= tournament!.date)));
+}
+
+const TOURNAMENT_LISTS: Record<string, (tournamentId: string) => unknown> = {
+  squads: squadsOf,
+  'registered-bowlers': (tournamentId) => collection(registeredBowlers(tournamentId)),
+  fines: finesAt,
+  'outstanding-fines': outstandingFinesAt,
+};
+
+const givenBowlerName = (tournamentId: string, bowlerId: string, helpers: FinesMockHelpers) =>
+  registeredBowlers(tournamentId).find((bowler) => bowler.bowlerId === bowlerId)?.bowlerName
+  ?? helpers.bowlerName(bowlerId)
+  ?? 'Walk-in, Pat';
+
+async function giveFine(exchange: Exchange, tournamentId: string) {
+  const { bowlerId, fine } = await exchange.readJson();
+  const tournament = findTournament(tournamentId);
+  const set = setOfTournament(tournamentId);
+  const template = templates.get(fine.fineTemplateId);
+  if (!set || !tournament) return exchange.refuse(404, 'The tournament was not found.');
+  if (!template) return exchange.refuse(422, 'This fine is no longer in the list.');
+  const id = newId();
+  fines.get(set.name)!.push({
+    id,
+    bowlerId,
+    bowlerName: givenBowlerName(tournamentId, bowlerId, exchange.helpers),
+    fineTemplateId: template.id,
+    name: template.name,
+    amount: fine.amount,
+    note: fine.note ?? null,
+    status: 'Unpaid',
+    givenTournamentId: tournamentId,
+    givenTournamentName: tournament.name,
+    givenTournamentStartDate: tournament.date,
+    givenSquadId: fine.squadId ?? null,
+    givenSquadStartsAt: squadStart(tournamentId, fine.squadId ?? null),
+    paidOn: null, paidTournamentId: null, paidTournamentName: null, paidSquadId: null, paidSquadStartsAt: null,
+    waiveReason: null,
+    version: 1,
+  });
+  return exchange.ok({ id }, 201);
+}
+
+async function handleTournament(exchange: Exchange, tournamentId: string, part: string): Promise<boolean> {
+  if (exchange.method === 'GET') return exchange.ok(TOURNAMENT_LISTS[part](tournamentId));
+  if (exchange.method === 'POST' && part === 'fines') return giveFine(exchange, tournamentId);
+  return false;
+}
+
+interface FineChange {
+  exchange: Exchange;
+  list: Fine[];
+  fine: Fine;
+  body: any;
+}
+
+function undoPayment({ exchange, fine }: FineChange) {
+  if (fine.status !== 'Paid') return exchange.refuse(409, 'This fine is not paid.');
+  if (findTournament(fine.paidTournamentId ?? '')?.status === 'Completed') {
+    return exchange.refuse(409, 'The tournament is complete, so its payments cannot change.');
+  }
+  Object.assign(fine, {
+    status: 'Unpaid', paidOn: null, paidTournamentId: null, paidTournamentName: null,
+    paidSquadId: null, paidSquadStartsAt: null, version: fine.version + 1,
+  });
+  return exchange.noContent();
+}
+
+function saved({ exchange, fine }: FineChange, changes: Partial<Fine>) {
+  Object.assign(fine, changes, { version: fine.version + 1 });
+  return exchange.noContent();
+}
+
+function recordPayment(change: FineChange) {
+  const { paidOn, tournamentId, squadId } = change.body.payment;
+  return saved(change, {
+    status: 'Paid',
+    paidOn,
+    paidTournamentId: tournamentId ?? null,
+    paidTournamentName: findTournament(tournamentId ?? '')?.name ?? null,
+    paidSquadId: squadId ?? null,
+    paidSquadStartsAt: squadStart(tournamentId ?? '', squadId ?? null),
+  });
+}
+
+function editFine(change: FineChange) {
+  const { exchange, fine, body } = change;
+  const template = templates.get(body.fine.fineTemplateId);
+  if (!template) return exchange.refuse(422, 'This fine is no longer in the list.');
+  return saved(change, {
+    fineTemplateId: template.id,
+    name: template.id === fine.fineTemplateId ? fine.name : template.name,
+    amount: body.fine.amount,
+    note: body.fine.note ?? null,
+    givenSquadId: body.fine.squadId ?? null,
+    givenSquadStartsAt: squadStart(fine.givenTournamentId, body.fine.squadId ?? null),
+  });
+}
+
+function deleteFine({ exchange, list, fine }: FineChange) {
+  list.splice(list.indexOf(fine), 1);
+  return exchange.noContent();
+}
+
+// Everything but an undo starts from an unpaid fine.
+function changeUnpaidFine(change: FineChange, action: string | undefined) {
+  const { exchange, fine } = change;
+  if (fine.status !== 'Unpaid') {
+    return exchange.refuse(409, fine.status === 'Waived' ? 'This fine is already waived.' : 'This fine is already paid.');
+  }
+  if (action === 'payment') return recordPayment(change);
+  if (action === 'waiver') return saved(change, { status: 'Waived', waiveReason: change.body.waiver.reason });
+  return exchange.method === 'PUT' ? editFine(change) : deleteFine(change);
+}
+
+async function handleFine(exchange: Exchange, fineId: string, action: string | undefined): Promise<boolean> {
+  const { method, searchParams } = exchange;
+  const list = [...fines.values()].find((candidates) => candidates.some((fine) => fine.id === fineId));
+  const fine = list?.find((candidate) => candidate.id === fineId);
+  const body = method === 'DELETE' ? { version: Number(searchParams.get('version')) } : await exchange.readJson();
+
+  if (!list || !fine) {
+    return method === 'DELETE' && !action ? exchange.noContent() : exchange.refuse(404, 'The fine was not found.');
+  }
+  if (fine.version !== body.version) return exchange.refuse(409, 'Someone else changed this fine. Reload it and try again.');
+
+  const change = { exchange, list, fine, body };
+  return action === 'payment' && method === 'DELETE' ? undoPayment(change) : changeUnpaidFine(change, action);
+}
+
+async function handleFines(exchange: Exchange, fineId: string | undefined, action: string | undefined): Promise<boolean> {
+  const { method, searchParams } = exchange;
+  if (method === 'GET' && !fineId) return exchange.ok(yearPage(searchParams));
+  if (method === 'GET' && fineId === 'counts') return exchange.ok({ unpaid: unpaidCount });
+  return fineId ? handleFine(exchange, fineId, action) : false;
+}
+
+export async function handleFinesRequest(
+  req: IncomingMessage, res: ServerResponse, url: URL, helpers: FinesMockHelpers): Promise<boolean> {
+  const { pathname } = url;
+  const exchange = exchangeFor(req, res, url, helpers);
+  if (handleControl(exchange, pathname)) return true;
 
   const templateMatch = /^\/fine-templates(?:\/([^/]+))?$/.exec(pathname);
   const tournamentMatch = /^\/tournaments\/([^/]+)\/(fines|outstanding-fines|registered-bowlers|squads)$/.exec(pathname);
@@ -231,170 +475,7 @@ export async function handleFinesRequest(
   if (!templateMatch && !tournamentMatch && !fineMatch) return false;
   if (helpers.sendOverride(res, pathname)) return true;
 
-  const refuse = (status: number, reason: string) => {
-    res.writeHead(status, { 'Content-Type': 'application/problem+json' });
-    res.end(JSON.stringify({ status, errors: [{ name: 'generalErrors', reason }] }));
-    return true;
-  };
-  const noContent = () => {
-    res.writeHead(204).end();
-    return true;
-  };
-  const readJson = async () => {
-    const body = await helpers.readBody(req);
-    helpers.record(`${method} ${pathname}`, body);
-    return JSON.parse(body);
-  };
-  const ok = (data: unknown, status = 200) => {
-    helpers.sendJson(res, data, status);
-    return true;
-  };
-
-  if (templateMatch) {
-    const id = templateMatch[1];
-    const hasBeenGiven = (templateId: string) => allFines().some((fine) => fine.fineTemplateId === templateId);
-    const nameTaken = (name: string) =>
-      [...templates.values()].some((t) => t.id !== id && t.name.toLowerCase() === name.trim().toLowerCase());
-    const taken = 'Another fine in the list already has this name.';
-
-    if (method === 'GET' && !id) {
-      const items = [...templates.values()]
-        .sort((a, b) => Number(a.isRetired) - Number(b.isRetired) || a.name.localeCompare(b.name))
-        .map((template) => ({ ...template, hasBeenGiven: hasBeenGiven(template.id) }));
-      return ok(collection(items));
-    }
-    if (method === 'POST' && !id) {
-      const { fineTemplate } = await readJson();
-      if (nameTaken(fineTemplate.name)) return refuse(409, taken);
-      const created = { id: newId(), ...fineTemplate, isRetired: false, version: 1 };
-      templates.set(created.id, created);
-      return ok({ id: created.id }, 201);
-    }
-
-    const template = id ? templates.get(id) : undefined;
-    if (method === 'PUT') {
-      const { version, fineTemplate, isRetired } = await readJson();
-      if (!template) return refuse(404, 'The fine was not found.');
-      if (template.version !== version) return refuse(409, 'Someone else changed this fine. Reload it and try again.');
-      if (nameTaken(fineTemplate.name)) return refuse(409, taken);
-      Object.assign(template, fineTemplate, { isRetired, version: version + 1 });
-      return noContent();
-    }
-    if (method === 'DELETE' && id) {
-      if (hasBeenGiven(id)) return refuse(409, 'This fine has been given, so it cannot be deleted. Retire it instead.');
-      templates.delete(id);
-      return noContent();
-    }
-    return false;
-  }
-
-  if (tournamentMatch) {
-    const [, tournamentId, part] = tournamentMatch;
-    const tournament = findTournament(tournamentId);
-
-    if (method === 'GET' && part === 'squads') {
-      return ok(collection((tournament?.squadIds ?? []).map((squadId, index) => (
-        { squadId, startsAt: startsAt(tournament!.date, index) }))));
-    }
-    if (method === 'GET' && part === 'registered-bowlers') return ok(collection(registeredBowlers(tournamentId)));
-    if (method === 'GET' && part === 'fines') {
-      return ok(collection(inListOrder(allFines().filter(
-        (fine) => fine.givenTournamentId === tournamentId || fine.paidTournamentId === tournamentId))));
-    }
-    if (method === 'GET' && part === 'outstanding-fines') {
-      const registered = new Set(registeredBowlers(tournamentId).map((bowler) => bowler.bowlerId));
-      return ok(collection(inListOrder(allFines().filter((fine) => fine.status === 'Unpaid'
-        && registered.has(fine.bowlerId)
-        && fine.givenTournamentStartDate <= tournament!.date))));
-    }
-    if (method === 'POST' && part === 'fines') {
-      const { bowlerId, fine } = await readJson();
-      const set = setOfTournament(tournamentId);
-      const template = templates.get(fine.fineTemplateId);
-      if (!set || !tournament) return refuse(404, 'The tournament was not found.');
-      if (!template) return refuse(422, 'This fine is no longer in the list.');
-      const id = newId();
-      fines.get(set.name)!.push({
-        id,
-        bowlerId,
-        bowlerName: registeredBowlers(tournamentId).find((b) => b.bowlerId === bowlerId)?.bowlerName
-          ?? helpers.bowlerName(bowlerId) ?? 'Walk-in, Pat',
-        fineTemplateId: template.id,
-        name: template.name,
-        amount: fine.amount,
-        note: fine.note ?? null,
-        status: 'Unpaid',
-        givenTournamentId: tournamentId,
-        givenTournamentName: tournament.name,
-        givenTournamentStartDate: tournament.date,
-        givenSquadId: fine.squadId ?? null,
-        givenSquadStartsAt: squadStart(tournamentId, fine.squadId ?? null),
-        paidOn: null, paidTournamentId: null, paidTournamentName: null, paidSquadId: null, paidSquadStartsAt: null,
-        waiveReason: null,
-        version: 1,
-      });
-      return ok({ id }, 201);
-    }
-    return false;
-  }
-
-  const [, fineId, action] = fineMatch!;
-  if (method === 'GET' && !fineId) return ok(yearPage(searchParams));
-  if (method === 'GET' && fineId === 'counts') return ok({ unpaid: unpaidCount });
-  if (!fineId) return false;
-
-  const list = [...fines.values()].find((candidates) => candidates.some((fine) => fine.id === fineId));
-  const fine = list?.find((candidate) => candidate.id === fineId);
-  const body = method === 'DELETE' ? { version: Number(searchParams.get('version')) } : await readJson();
-
-  if (!fine) {
-    return method === 'DELETE' && !action ? noContent() : refuse(404, 'The fine was not found.');
-  }
-  if (fine.version !== body.version) return refuse(409, 'Someone else changed this fine. Reload it and try again.');
-
-  if (action === 'payment' && method === 'DELETE') {
-    if (fine.status !== 'Paid') return refuse(409, 'This fine is not paid.');
-    if (findTournament(fine.paidTournamentId ?? '')?.status === 'Completed') {
-      return refuse(409, 'The tournament is complete, so its payments cannot change.');
-    }
-    Object.assign(fine, {
-      status: 'Unpaid', paidOn: null, paidTournamentId: null, paidTournamentName: null,
-      paidSquadId: null, paidSquadStartsAt: null, version: fine.version + 1,
-    });
-    return noContent();
-  }
-
-  if (fine.status !== 'Unpaid') {
-    return refuse(409, fine.status === 'Waived' ? 'This fine is already waived.' : 'This fine is already paid.');
-  }
-
-  if (action === 'payment') {
-    Object.assign(fine, {
-      status: 'Paid',
-      paidOn: body.payment.paidOn,
-      paidTournamentId: body.payment.tournamentId ?? null,
-      paidTournamentName: findTournament(body.payment.tournamentId ?? '')?.name ?? null,
-      paidSquadId: body.payment.squadId ?? null,
-      paidSquadStartsAt: squadStart(body.payment.tournamentId ?? '', body.payment.squadId ?? null),
-    });
-  } else if (action === 'waiver') {
-    Object.assign(fine, { status: 'Waived', waiveReason: body.waiver.reason });
-  } else if (method === 'PUT') {
-    const template = templates.get(body.fine.fineTemplateId);
-    if (!template) return refuse(422, 'This fine is no longer in the list.');
-    Object.assign(fine, {
-      fineTemplateId: template.id,
-      name: template.id === fine.fineTemplateId ? fine.name : template.name,
-      amount: body.fine.amount,
-      note: body.fine.note ?? null,
-      givenSquadId: body.fine.squadId ?? null,
-      givenSquadStartsAt: squadStart(fine.givenTournamentId, body.fine.squadId ?? null),
-    });
-  } else {
-    list!.splice(list!.indexOf(fine), 1);
-    return noContent();
-  }
-
-  fine.version += 1;
-  return noContent();
+  if (templateMatch) return handleTemplates(exchange, templateMatch[1]);
+  if (tournamentMatch) return handleTournament(exchange, tournamentMatch[1], tournamentMatch[2]);
+  return handleFines(exchange, fineMatch![1], fineMatch![2]);
 }
