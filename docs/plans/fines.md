@@ -112,7 +112,7 @@ Tests for any commit: "Tests" in its phase.
 - [x] 10. Record and undo a fine's payment through the API
 - [x] 11. Connect the website to the fines API
 - [x] 12. Answer the fines routes in the e2e mock API
-- [ ] 13. Add the parts the fines pages share
+- [x] 13. Add the parts the fines pages share
 - [ ] 14. Add the Fines page to the Management Portal
 - [ ] 15. Add the List of Fines page
 - [ ] 16. Work out what a tournament's fines page shows
@@ -2010,7 +2010,7 @@ public sealed record FineSaveProblem(string Message, bool CanReload, bool CanSav
         <span class="fine-money-sign" aria-hidden="true">$</span>
         <input id="@Id" class="neba-input fine-money-input" type="text" inputmode="decimal" autocomplete="off" maxlength="10"
                aria-invalid="@(Problem is null ? null : "true")" aria-describedby="@FineField.DescribedBy(Id, Hint, Problem)"
-               @bind:get="Text" @bind:set="TextChanged" @bind:event="oninput" />
+               @bind:get="Text" @bind:set="TextChanged.InvokeAsync" @bind:event="oninput" />
     </div>
 </FineField>
 

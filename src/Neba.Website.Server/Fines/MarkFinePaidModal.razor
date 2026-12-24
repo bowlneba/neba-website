@@ -1,0 +1,104 @@
+@using ErrorOr
+@using Neba.Api.Contracts.Fines
+@using Neba.Website.Server.Tournaments.Portal
+
+@* The first text box is the month, and the date is already filled in. Focus stays on the dialog, so Tab goes to the squads. *@
+<FineDialog Title="Mark paid" SaveLabel="Mark paid" IsDirty="@_isDirty" FocusFirstField="false"
+            OnSaveAsync="SaveAsync" OnClose="OnClose" OnReload="OnReload">
+    <FineSummary Fine="@Fine" ShowTournament="@ShowTournament" />
+
+    @if (Squads is null)
+    {
+        <p class="paid-note">For a payment between tournaments. Mark one made at a tournament on that tournament's fines page.</p>
+    }
+    else
+    {
+        <fieldset class="paid-squads" aria-describedby="@(_squadProblem is null ? null : "fine-paid-squad-problem")">
+            <legend>Paid on <span class="paid-required">(required)</span></legend>
+            @foreach (var squad in Squads)
+            {
+                <label class="paid-choice" @key="squad.Id">
+                    <input type="radio" name="fine-paid-squad" value="@squad.Id" checked="@(_choice == squad.Id)"
+                           @onchange="@(() => Choose(squad.Id, DateOnly.FromDateTime(squad.StartsAt)))" />
+                    <b>@squad.Name</b> @squad.When
+                </label>
+            }
+            <label class="paid-choice">
+                <input type="radio" name="fine-paid-squad" value="@Finals" checked="@(_choice == Finals)"
+                       @onchange="@(() => Choose(Finals, StartingDate))" />
+                <b>Finals</b>
+            </label>
+            @if (_squadProblem is not null)
+            {
+                <p id="fine-paid-squad-problem" class="paid-problem validation-message" role="alert">@_squadProblem</p>
+            }
+        </fieldset>
+    }
+
+    <FineField InputId="fine-paid-on" Label="Date paid" Required="true" Problem="@_dateProblem">
+        <div class="paid-date">
+            <NebaDateInput id="fine-paid-on" aria-describedby="@FineField.DescribedBy("fine-paid-on", null, _dateProblem)"
+                           @bind-Value="_paidOn" @bind-Value:after="MarkDirty" />
+        </div>
+    </FineField>
+</FineDialog>
+
+@code {
+    private const string Finals = "finals";
+
+    private string? _choice;
+    private DateOnly? _paidOn;
+    private string? _squadProblem;
+    private string? _dateProblem;
+    private bool _isDirty;
+
+    [Parameter, EditorRequired]
+    public BowlerFineResponse Fine { get; set; } = default!;
+
+    [Parameter]
+    public bool ShowTournament { get; set; }
+
+    /// <summary>The tournament's squads, or null for a payment between tournaments.</summary>
+    [Parameter]
+    public IReadOnlyList<PortalSquad>? Squads { get; set; }
+
+    /// <summary>The date to start with: for Finals when there are squads, otherwise as soon as the dialog opens.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly StartingDate { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<FinePaymentEntry, Task<ErrorOr<Success>>> OnSaveAsync { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnReload { get; set; }
+
+    protected override void OnInitialized() => _paidOn = Squads is null ? StartingDate : null;
+
+    private void MarkDirty() => _isDirty = true;
+
+    private void Choose(string choice, DateOnly date)
+    {
+        _choice = choice;
+        _paidOn = date;
+        _squadProblem = null;
+        _dateProblem = null;
+        MarkDirty();
+    }
+
+    private async Task<ErrorOr<Success>?> SaveAsync()
+    {
+        _squadProblem = Squads is not null && _choice is null ? "Choose a squad or Finals." : null;
+        _dateProblem = _paidOn is null ? "Enter the date paid." : null;
+        StateHasChanged();
+
+        if (_squadProblem is not null || _paidOn is not { } paidOn)
+        {
+            return null;
+        }
+
+        return await OnSaveAsync(new(paidOn, (_choice is null or Finals) ? null : _choice));
+    }
+}

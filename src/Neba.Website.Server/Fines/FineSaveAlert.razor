@@ -1,0 +1,18 @@
+@if (Problem is not null)
+{
+    <div class="fine-save-alert" role="alert">
+        <p>@Problem.Message</p>
+        @if (Problem.CanReload)
+        {
+            <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnReload">Reload</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public FineSaveProblem? Problem { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnReload { get; set; }
+}

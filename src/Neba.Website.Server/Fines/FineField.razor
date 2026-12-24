@@ -1,0 +1,41 @@
+<div class="fine-field">
+    <FormLabel TValue="string" TargetId="@InputId" Required="@Required">@Label</FormLabel>
+    @ChildContent
+    @if (Hint is not null)
+    {
+        <p id="@(InputId + "-hint")" class="fine-field-hint">@Hint</p>
+    }
+    @if (Problem is not null)
+    {
+        <p id="@(InputId + "-problem")" class="fine-field-problem validation-message" role="alert">@Problem</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string InputId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Required { get; set; }
+
+    [Parameter]
+    public string? Hint { get; set; }
+
+    [Parameter]
+    public string? Problem { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The input's <c>aria-describedby</c>: only what is on the page now.</summary>
+    internal static string? DescribedBy(string inputId, string? hint, string? problem)
+    {
+        var ids = string.Join(' ', new[] { hint is null ? null : inputId + "-hint", problem is null ? null : inputId + "-problem" }
+            .Where(id => id is not null));
+
+        return ids.Length == 0 ? null : ids;
+    }
+}

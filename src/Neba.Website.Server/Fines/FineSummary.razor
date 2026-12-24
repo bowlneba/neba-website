@@ -1,0 +1,16 @@
+@using Neba.Api.Contracts.Fines
+
+<div class="fine-summary">
+    <strong>@Fine.BowlerName</strong>
+    <span class="fine-summary-name">@(ShowTournament ? Fine.Name + ", " + Fine.GivenTournamentName : Fine.Name)</span>
+    <span class="fine-summary-amount">@FineDisplay.Money(Fine.Amount)</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public BowlerFineResponse Fine { get; set; } = default!;
+
+    /// <summary>Whether to name the tournament where it was given.</summary>
+    [Parameter]
+    public bool ShowTournament { get; set; }
+}

@@ -1,0 +1,37 @@
+<section class="fine-section" aria-labelledby="@_headingId">
+    <div class="fine-section-head">
+        <h2 id="@_headingId">@Title</h2>
+        @if (Summary is not null)
+        {
+            <span id="@SummaryId" class="fine-section-summary">@Summary</span>
+        }
+    </div>
+    @if (Reason is not null)
+    {
+        <p id="@ReasonId" class="fine-section-reason">@Reason</p>
+    }
+    @ChildContent
+</section>
+
+@code {
+    private readonly string _headingId = "fines-" + Guid.NewGuid().ToString("N");
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Summary { get; set; }
+
+    [Parameter]
+    public string? SummaryId { get; set; }
+
+    /// <summary>Why buttons in this list are off. They point at it with <see cref="ReasonId"/>.</summary>
+    [Parameter]
+    public RenderFragment? Reason { get; set; }
+
+    [Parameter]
+    public string? ReasonId { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,108 @@
+@using ErrorOr
+
+<DirtyFormGuard IsDirty="@IsDirty" />
+
+<ConfirmActionModal IsOpen="@_isDiscardOpen"
+                    Title="Discard unsaved changes?"
+                    Message="You have unsaved changes. If you close this dialog now, they will be lost."
+                    ConfirmLabel="Discard"
+                    CancelLabel="Keep Editing"
+                    OnConfirm="OnClose"
+                    OnCancel="@(() => _isDiscardOpen = false)" />
+
+<NebaModal IsOpen="true" OnClose="RequestCloseAsync" Title="@Title" MaxWidth="500px" CompactSize="true"
+           FocusFirstField="@FocusFirstField">
+    <ChildContent>
+        <FineSaveAlert Problem="@_problem" OnReload="OnReload" />
+        @ChildContent
+    </ChildContent>
+    <FooterContent>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="neba-btn neba-btn-secondary" disabled="@_isBusy" @onclick="RequestCloseAsync">Cancel</button>
+            <button type="button" class="neba-btn neba-btn-primary fine-dialog-save" disabled="@(!MaySave)" @onclick="SaveAsync">
+                @(_isBusy ? "Saving..." : SaveLabel)
+            </button>
+        </div>
+    </FooterContent>
+</NebaModal>
+
+@code {
+    private FineSaveProblem? _problem;
+    private bool _isBusy;
+    private bool _isDiscardOpen;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string SaveLabel { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public bool IsDirty { get; set; }
+
+    /// <summary>False while the form is still loading what it needs.</summary>
+    [Parameter]
+    public bool IsReady { get; set; } = true;
+
+    /// <summary>See <see cref="NebaModal.FocusFirstField"/>.</summary>
+    [Parameter]
+    public bool FocusFirstField { get; set; } = true;
+
+    /// <summary>Checks the form and saves it. Null means the form found a mistake and sent nothing.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task<ErrorOr<Success>?>> OnSaveAsync { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Closes the dialog and loads the page's lists again.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnReload { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool MaySave => IsReady && !_isBusy && _problem is not { CanSaveAgain: false };
+
+    private async Task SaveAsync()
+    {
+        if (!MaySave)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _problem = null;
+
+        var result = await OnSaveAsync();
+
+        _isBusy = false;
+
+        if (result is { IsError: true } failed)
+        {
+            _problem = FineSaveProblem.From(failed.FirstError);
+        }
+    }
+
+    private Task RequestCloseAsync()
+    {
+        if (_isBusy)
+        {
+            return Task.CompletedTask;
+        }
+
+        // The save may have worked, so the lists behind the dialog cannot be trusted.
+        if (_problem is { CanSaveAgain: false })
+        {
+            return OnReload.InvokeAsync();
+        }
+
+        if (IsDirty)
+        {
+            _isDiscardOpen = true;
+            return Task.CompletedTask;
+        }
+
+        return OnClose.InvokeAsync();
+    }
+}

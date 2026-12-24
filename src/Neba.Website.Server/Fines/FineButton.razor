@@ -1,0 +1,33 @@
+<button type="button" class="@CssClass" aria-disabled="@(ReasonId is null ? null : "true")" aria-describedby="@ReasonId"
+        @onclick="ClickAsync">@Text<span class="sr-only">@(" " + About)</span></button>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>What the button acts on, for a screen reader: "Pell, Marcus, Improper shirt".</summary>
+    [Parameter, EditorRequired]
+    public string About { get; set; } = string.Empty;
+
+    [Parameter]
+    public FineButtonLook Look { get; set; }
+
+    /// <summary>The ID of the text that says why the button is off; null when it is on.</summary>
+    [Parameter]
+    public string? ReasonId { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClick { get; set; }
+
+    private string CssClass
+        => (Look switch
+        {
+            FineButtonLook.Primary => "fine-button neba-btn neba-btn-sm neba-btn-primary",
+            FineButtonLook.Danger => "fine-button fine-button-link fine-button-danger",
+            _ => "fine-button fine-button-link",
+        }) + (ReasonId is null ? null : " fine-button-off");
+
+    // aria-disabled and not disabled, as in BlockableButton: a disabled button takes no focus, so a keyboard or screen
+    // reader user would never hear the reason.
+    private Task ClickAsync() => ReasonId is null ? OnClick.InvokeAsync() : Task.CompletedTask;
+}

@@ -1,0 +1,5 @@
+.fine-section + .fine-section { margin-top: 2.25rem; }
+.fine-section-head { display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; align-items: baseline; margin-bottom: 0.625rem; }
+.fine-section-head h2 { margin: 0; font: 700 1.0625rem/1.25 var(--neba-font-display); }
+.fine-section-summary { color: var(--neba-text-muted); font-size: 0.875rem; }
+.fine-section-reason { margin: 0 0 0.625rem; color: #b45309; font-size: 0.875rem; }
