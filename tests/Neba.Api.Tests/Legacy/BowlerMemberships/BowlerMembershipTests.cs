@@ -544,6 +544,9 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
                 Id int PRIMARY KEY,
                 MembershipDue_Id int NULL
             );
+            CREATE TABLE Tournaments (Id int PRIMARY KEY, Completed bit NOT NULL);
+            CREATE TABLE Squads_SinglesSquad (Id int PRIMARY KEY, TournamentId int NOT NULL);
+            CREATE TABLE Squads_TeamSquad (Id int PRIMARY KEY, TournamentId int NOT NULL);
             """;
         await create.ExecuteNonQueryAsync();
     }
@@ -1057,6 +1060,48 @@ public sealed class BowlerMembershipSyncJobTests(AppDbContextFixture fixture, Le
         // Assert
         queued.Select(q => (q.Method.Name, (int)q.Args[0])).ShouldBe(
             linked ? [(nameof(RegistrationSyncJob.DeleteAsync), 100)] : []);
+        (await WebsiteMembershipsAsync()).ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "DeleteAsync should not queue a delete for an unpaid registration in a completed tournament")]
+    [InlineData(true, false, false, TestDisplayName = "Unpaid, completed: kept")]
+    [InlineData(true, true, true, TestDisplayName = "Paid, completed: queued")]
+    [InlineData(false, false, true, TestDisplayName = "Unpaid, open: queued")]
+    public async Task DeleteAsync_ShouldKeepUnpaidRegistrationInCompletedTournament(bool completed, bool paid, bool queuesDelete)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteMembershipAsync(bowlerLegacyId: 1, membershipLegacyId: 10);
+        var membershipId = await _dbContext.Set<BowlerMembership>().Select(m => m.Id).SingleAsync(ct);
+        var bowlerId = await _dbContext.Set<Bowler>().Select(b => b.Id).SingleAsync(ct);
+        var season = SeasonFactory.Create();
+        var tournament = TournamentFactory.Create(seasonId: season.Id, squads: [SquadFactory.Create(legacyId: 500)]);
+        _dbContext.Add(season);
+        _dbContext.Add(tournament);
+        _dbContext.Add(RegistrationFactory.Create(
+            tournament.Squads.Single().Id,
+            bowlerId,
+            bowlerMembershipId: membershipId,
+            status: paid ? RegistrationStatus.Paid : RegistrationStatus.Reserved,
+            legacyId: 100));
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        await using var insert = _legacyConnection.CreateCommand();
+        insert.CommandText = """
+            INSERT INTO Tournaments (Id, Completed) VALUES (1, @Completed);
+            INSERT INTO Squads_SinglesSquad (Id, TournamentId) VALUES (500, 1);
+            """;
+        insert.Parameters.AddWithValue("@Completed", completed);
+        await insert.ExecuteNonQueryAsync(ct);
+        var queued = new List<Job>();
+
+        // Act
+        await CreateJob(jobs: LegacyJobClientMocks.Accepting(queued)).DeleteAsync(10, ct);
+
+        // Assert
+        queued.Select(q => (q.Method.Name, (int)q.Args[0])).ShouldBe(
+            queuesDelete ? [(nameof(RegistrationSyncJob.DeleteAsync), 100)] : []);
         (await WebsiteMembershipsAsync()).ShouldBeEmpty();
     }
 
