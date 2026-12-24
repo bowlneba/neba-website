@@ -23,7 +23,9 @@ using Neba.Website.Server.Services;
 using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments;
 using Neba.Website.Server.Tournaments.Detail;
+using Neba.Website.Server.Tournaments.Detail.Lanes;
 using Neba.Website.Server.Tournaments.Portal;
+using Neba.Website.Tests.TestSupport;
 
 using Refit;
 using Refit.Testing;
@@ -71,6 +73,8 @@ public sealed class TournamentDetailTests : IDisposable
         _ctx.Services.AddSingleton(sp => new ApiExecutor(mockStopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
         _ctx.Services.AddSingleton(_toastService);
         _ctx.Services.AddSingleton<HelpDocumentService>();
+        _ctx.Services.AddSingleton<ILaneAssignmentsFeed>(new FakeLaneAssignmentsFeed());
+        _ctx.Services.AddSingleton(TimeProvider.System);
     }
 
     public void Dispose()
@@ -197,6 +201,24 @@ public sealed class TournamentDetailTests : IDisposable
         var cards = cut.Find(".td-help-cards");
         cards.QuerySelector(".td-rules-link")!.TextContent.ShouldContain("Doubles rules");
         cards.QuerySelector(".td-team-link")!.TextContent.ShouldContain("Pick your two bowlers");
+    }
+
+    [Theory(DisplayName = "Lane assignments should show only while the tournament is scheduled")]
+    [InlineData("Scheduled", 1, TestDisplayName = "Scheduled")]
+    [InlineData("Completed", 0, TestDisplayName = "Completed")]
+    [InlineData("Truncated", 0, TestDisplayName = "Truncated")]
+    [InlineData("Cancelled", 0, TestDisplayName = "Cancelled")]
+    public void Render_ShouldShowLaneAssignments_OnlyWhenScheduled(string statusName, int expected)
+    {
+        // Arrange
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(status: TournamentStatus.FromName(statusName)));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindComponents<LaneAssignments>().Count.ShouldBe(expected));
+        cut.WaitForAssertion(() => cut.FindAll(".td-body__main").ShouldNotBeEmpty());
     }
 
     [Theory(DisplayName = "Should not show the team eligibility link or defending champions once the tournament is no longer scheduled")]

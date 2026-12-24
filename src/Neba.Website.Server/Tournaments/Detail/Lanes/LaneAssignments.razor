@@ -1,0 +1,48 @@
+@using Neba.Website.Server.LiveUpdates
+
+@if (_snapshot.Lanes is not { HasEnded: true })
+{
+    <section id="lane-assignments" class="lanes" aria-labelledby="lane-assignments-title">
+        <div class="lanes__head">
+            <div>
+                <div class="lanes__title">
+                    <h2 id="lane-assignments-title">Lane assignments</h2>
+                    <HelpButton DocName="find-your-lane" />
+                </div>
+                @if (ShowStatus)
+                {
+                    <LiveStatus State="@_snapshot.State" UpdatedText="@_updatedText" LastUpdatedAt="@_snapshot.LastReadAt"
+                                LiveText="Live: lane changes show here as they happen." />
+                }
+            </div>
+            @if (HasLanes)
+            {
+                <div class="lanes__find">
+                    <label for="lane-assignments-search">Find a bowler</label>
+                    <input id="lane-assignments-search" type="search" class="neba-input" placeholder="Search by name"
+                           autocomplete="off" @bind="_term" @bind:event="oninput" @bind:after="SearchAsync" />
+                </div>
+            }
+        </div>
+
+        @if (_snapshot.Lanes is null)
+        {
+            <p class="lanes__note">
+                @(_snapshot.State == LiveState.Connecting ? "Loading lane assignments…" : "The lane assignments could not be loaded.")
+            </p>
+        }
+        else if (!HasLanes)
+        {
+            <p class="lanes__note">No lanes are assigned yet. This list fills in by itself as they are.</p>
+        }
+        else
+        {
+            <p class="lanes__found" role="status">@FoundText</p>
+            @foreach (var squad in _shown)
+            {
+                <LaneSquad @key="squad.Id" Squad="@squad" Label="@LabelOf(squad)" IsOpen="@IsOpen(squad.Id)"
+                           ChangedRows="@_changedRows" OnToggle="@(() => Toggle(squad.Id))" />
+            }
+        }
+    </section>
+}

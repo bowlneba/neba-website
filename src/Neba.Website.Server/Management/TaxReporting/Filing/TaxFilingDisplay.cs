@@ -5,19 +5,18 @@ using Humanizer;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.TaxReporting.GetFilingReview;
 using Neba.Website.Server.Management.TaxReporting.Earnings;
+using Neba.Website.Server.Time;
 
 namespace Neba.Website.Server.Management.TaxReporting.Filing;
 
 /// <summary>Text for the 1099 Filing page. Unknown API values fall back to the raw string.</summary>
 internal static class TaxFilingDisplay
 {
-    private static readonly TimeZoneInfo Eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-
     public static DateOnly EasternDate(DateTimeOffset utc)
-        => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, Eastern).DateTime);
+        => DateOnly.FromDateTime(EasternDateTime(utc));
 
     /// <summary>Eastern wall-clock time, for stamps with a time of day.</summary>
-    public static DateTime EasternDateTime(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, Eastern).DateTime;
+    public static DateTime EasternDateTime(DateTimeOffset utc) => EasternTime.From(utc).DateTime;
 
     /// <summary>January to April opens on the year just ended.</summary>
     public static int DefaultYear(DateTimeOffset utcNow)

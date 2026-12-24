@@ -110,12 +110,14 @@ public sealed class RateLimitingConfigurationValidationTests
             .Message.ShouldContain("AuthenticatedWindowSeconds");
     }
 
-    [Theory(DisplayName = "AddRateLimiting throws when a password recovery or recent two-factor code setting is zero or negative")]
+    [Theory(DisplayName = "AddRateLimiting throws when a password recovery, recent two-factor code or tournament page setting is zero or negative")]
     [InlineData("RateLimiting:PasswordRecoveryPermitLimit", "PasswordRecoveryPermitLimit")]
     [InlineData("RateLimiting:PasswordRecoveryWindowSeconds", "PasswordRecoveryWindowSeconds")]
     [InlineData("RateLimiting:RecentTwoFactorCodePermitLimit", "RecentTwoFactorCodePermitLimit")]
     [InlineData("RateLimiting:RecentTwoFactorCodeWindowSeconds", "RecentTwoFactorCodeWindowSeconds")]
-    public void AddRateLimiting_ShouldThrow_WhenPasswordRecoveryOrRecentCodeSettingIsNotPositive(string key, string expectedInMessage)
+    [InlineData("RateLimiting:TournamentPagePermitLimit", "TournamentPagePermitLimit")]
+    [InlineData("RateLimiting:TournamentPageWindowSeconds", "TournamentPageWindowSeconds")]
+    public void AddRateLimiting_ShouldThrow_WhenPolicySettingIsNotPositive(string key, string expectedInMessage)
     {
         // Arrange
         var config = new ConfigurationBuilder()
@@ -280,6 +282,8 @@ public sealed class RateLimitingConfigurationAuthenticatedPartitionTests : IAsyn
                 ["RateLimiting:WindowSeconds"] = "60",
                 ["RateLimiting:AuthenticatedPermitLimit"] = "10",
                 ["RateLimiting:AuthenticatedWindowSeconds"] = "60",
+                ["RateLimiting:TournamentPagePermitLimit"] = "1",
+                ["RateLimiting:TournamentPageWindowSeconds"] = "60",
             })
             .Build();
 
@@ -313,6 +317,8 @@ public sealed class RateLimitingConfigurationAuthenticatedPartitionTests : IAsyn
         _app.UseRateLimiter();
         _app.MapGet("/probe", () => Results.Ok())
             .RequireRateLimiting(RateLimitingConfiguration.PublicPolicy);
+        _app.MapGet("/tournament-probe", () => Results.Ok())
+            .RequireRateLimiting(RateLimitingConfiguration.TournamentPagePolicy);
 
         await _app.StartAsync();
 
@@ -349,6 +355,30 @@ public sealed class RateLimitingConfigurationAuthenticatedPartitionTests : IAsyn
         // succeeds because it's on the higher authenticated ceiling, not the anonymous one.
         first.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
         second.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact(DisplayName = "A signed-in caller to a tournament page gets their own bucket at the authenticated limit")]
+    public async Task TournamentPageLimit_ShouldNotCountAgainstTheAddress_WhenCallerIsSignedIn()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var uri = new Uri("/tournament-probe", UriKind.Relative);
+        await _client.GetAsync(uri, ct);
+        using var anonymous = await _client.GetAsync(uri, ct);
+        var signedIn = new List<HttpStatusCode>();
+
+        // Act
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            request.Headers.Add(AuthenticateHeaderName, "user-1");
+            using var response = await _client.SendAsync(request, ct);
+            signedIn.Add(response.StatusCode);
+        }
+
+        // Assert
+        anonymous.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        signedIn.ShouldAllBe(status => status == HttpStatusCode.OK);
     }
 
     [Fact(DisplayName = "Different authenticated users are partitioned independently")]

@@ -9,6 +9,7 @@ using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Messaging;
+using Neba.Api.RateLimiting;
 
 using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
 
@@ -27,7 +28,8 @@ internal sealed class GetTournamentEndpoint(
 
         Options(options => options
             .WithVersionSet("Tournaments")
-            .MapToApiVersion(new ApiVersion(1, 0)));
+            .MapToApiVersion(new ApiVersion(1, 0))
+            .RequireOwnRateLimiting(RateLimitingConfiguration.TournamentPagePolicy));
 
         AllowAnonymous();
 
@@ -37,6 +39,7 @@ internal sealed class GetTournamentEndpoint(
             .Produces<TournamentDetailResponse>(StatusCodes.Status200OK)
             .ProducesProblemDetails(StatusCodes.Status400BadRequest)
             .ProducesProblemDetails(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status429TooManyRequests)
             .ProducesProblemDetails(StatusCodes.Status500InternalServerError));
     }
 

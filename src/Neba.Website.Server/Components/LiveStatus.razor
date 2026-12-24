@@ -1,0 +1,43 @@
+@using System.Globalization
+@using Neba.Website.Server.LiveUpdates
+@using Neba.Website.Server.Time
+
+<p class="live-status live-status--@State.ToString().ToLowerInvariant()">
+    <span class="live-status__mark" aria-hidden="true"></span>
+    <span>
+        <span class="@(IsUpdate ? "live-status__update" : null)" role="status">@Text</span>
+        @if (State is LiveState.Reconnecting or LiveState.Off && LastUpdatedAt is { } time)
+        {
+            @* Outside the status: it changes on every check, and a screen reader would read it out each time. *@
+            @(" ")<span>Last updated @EasternTime.From(time).ToString("h:mm tt", CultureInfo.GetCultureInfo("en-US")).</span>
+        }
+    </span>
+</p>
+
+@code {
+    /// <summary>Whether the page is being kept up to date.</summary>
+    [Parameter, EditorRequired]
+    public LiveState State { get; set; }
+
+    /// <summary>What just changed, in place of the "Live" text for a few seconds.</summary>
+    [Parameter]
+    public string? UpdatedText { get; set; }
+
+    /// <summary>When the data was last read.</summary>
+    [Parameter]
+    public DateTimeOffset? LastUpdatedAt { get; set; }
+
+    /// <summary>The "Live" text: what changes on this page.</summary>
+    [Parameter, EditorRequired]
+    public string LiveText { get; set; } = string.Empty;
+
+    private bool IsUpdate => State == LiveState.Live && UpdatedText is not null;
+
+    private string Text => State switch
+    {
+        LiveState.Live => UpdatedText ?? LiveText,
+        LiveState.Reconnecting => "Reconnecting…",
+        LiveState.Off => "Live updates are off. Reload the page to see changes.",
+        _ => "Connecting…"
+    };
+}

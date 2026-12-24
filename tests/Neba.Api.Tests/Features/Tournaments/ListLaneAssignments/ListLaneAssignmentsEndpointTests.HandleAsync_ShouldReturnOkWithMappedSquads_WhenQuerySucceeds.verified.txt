@@ -1,0 +1,57 @@
+﻿{
+  HasEnded: false,
+  Squads: [
+    {
+      SquadId: 01GDJC6BYTJWQ12AXQ4B2NH7JC,
+      StartsAt: DateTimeOffset_1,
+      Bowlers: [
+        {
+          LaneNumber: 11,
+          SpotLetter: A,
+          BowlerName: Stefanie Leuschke
+        },
+        {
+          LaneNumber: 11,
+          SpotLetter: B,
+          BowlerName: Oran Gottlieb
+        },
+        {
+          LaneNumber: 11,
+          SpotLetter: C,
+          BowlerName: Marquise Dicki
+        },
+        {
+          LaneNumber: 11,
+          SpotLetter: D,
+          BowlerName: Kellie Sawayn
+        }
+      ]
+    },
+    {
+      SquadId: 01JZ2P9DN1AS4P6RT2E4RDXD5Q,
+      StartsAt: DateTimeOffset_2,
+      Bowlers: [
+        {
+          LaneNumber: 21,
+          SpotLetter: A,
+          BowlerName: Renee Gaylord
+        },
+        {
+          LaneNumber: 21,
+          SpotLetter: B,
+          BowlerName: Brittany Maggio
+        },
+        {
+          LaneNumber: 21,
+          SpotLetter: C,
+          BowlerName: Dianna Collins
+        },
+        {
+          LaneNumber: 21,
+          SpotLetter: D,
+          BowlerName: Cleo Metz
+        }
+      ]
+    }
+  ]
+}

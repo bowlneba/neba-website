@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 using Neba.Api.Encryption;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Geography;
+using Neba.Api.LiveUpdates;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests;
@@ -63,6 +65,23 @@ public sealed class InfrastructureConfigurationTests
 
         // Assert
         builder.Services.ShouldContain(sd => sd.ServiceType == typeof(ITinMatcher));
+    }
+
+    [Fact(DisplayName = "AddInfrastructure should register the live update hub and its listener")]
+    public void AddInfrastructure_ShouldRegisterLiveUpdates_WhenCalled()
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration.Sources.Clear();
+        builder.Services.AddDomain().AddApplication();
+
+        // Act
+        builder.AddInfrastructure();
+
+        // Assert
+        builder.Services.ShouldContain(sd => sd.ServiceType == typeof(LiveUpdateHub));
+        builder.Services.ShouldContain(sd =>
+            sd.ServiceType == typeof(IHostedService) && sd.ImplementationType == typeof(LiveUpdateListener));
     }
 
     [Theory(DisplayName = "Only the vaults with a connection string should load")]

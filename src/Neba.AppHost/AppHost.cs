@@ -370,6 +370,10 @@ if (builder.ExecutionContext.IsPublishMode)
     api.PublishAsAzureContainerApp(configureScale + ((_, app) => apiDomain?.ApplyTo(app)));
     web.PublishAsAzureContainerApp(configureScale + ((_, app) =>
     {
+        // A Blazor circuit lives on one copy of the site. Without this, a reconnecting visitor can reach a copy that
+        // does not know them as soon as a second copy starts.
+        app.Configuration.Ingress.StickySessionsAffinity = StickySessionAffinity.Sticky;
+
         webDomain?.ApplyTo(app);
         webWwwDomain?.ApplyTo(app);
     }));

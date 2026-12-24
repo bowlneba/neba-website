@@ -9,7 +9,13 @@ internal static class HelpImageEndpoints
     extension(WebApplication app)
     {
         public void MapHelpImageEndpoints()
-            => app.MapGet("/help/images/{doc}/{file}", GetImage).RequireAuthorization();
+        {
+            app.MapGet("/help/images/{doc}/{file}", GetImage).RequireAuthorization();
+
+            // This help page is on a public page, so its pictures must load without signing in.
+            app.MapGet("/help/images/find-your-lane/{file}", (string file) => GetImage("find-your-lane", file))
+                .AllowAnonymous();
+        }
     }
 
     internal static IResult GetImage(string doc, string file)

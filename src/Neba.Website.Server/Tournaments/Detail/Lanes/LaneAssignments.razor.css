@@ -1,0 +1,86 @@
+/* Custom properties set here pass down to LaneSquad. */
+.lanes {
+    --lanes-mark: #FBEFC9;
+    --lanes-mark-line: #B8860B;
+    --lanes-link: var(--neba-blue-700);
+    border-top: 2px solid var(--neba-surface-highest);
+    padding-top: 0.75rem;
+    scroll-margin-top: 1rem;
+}
+
+.dark .lanes {
+    --lanes-mark: #3D3212;
+    --lanes-mark-line: #E0B454;
+    --lanes-link: var(--neba-blue-300);
+}
+
+.lanes ::deep :focus-visible {
+    outline: 2px solid var(--lanes-link);
+    outline-offset: 2px;
+}
+
+.lanes__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: 0.25rem 1.5rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+
+.lanes__title {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.lanes__title h2 {
+    margin: 0;
+    font: 600 1.125rem/1.4 var(--neba-font-display);
+    color: var(--neba-text);
+}
+
+.lanes ::deep .neba-help-btn {
+    color: var(--neba-text-muted);
+}
+
+.lanes__find label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.lanes__find input {
+    min-height: 2.75rem;
+}
+
+.lanes__note {
+    margin: 0.5rem 0 0;
+    color: var(--neba-text-muted);
+}
+
+.lanes__found {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    color: var(--neba-text-muted);
+}
+
+/* Stays in the page while empty: screen readers can miss the first text of a status that was hidden. */
+.lanes__found:empty {
+    margin: 0;
+}
+
+@media (max-width: 767px) {
+    .lanes__head {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lanes__find {
+        margin-top: 0.5rem;
+    }
+
+    /* Smaller text makes iOS zoom in on focus. */
+    .lanes__find input {
+        font-size: 1rem;
+    }
+}

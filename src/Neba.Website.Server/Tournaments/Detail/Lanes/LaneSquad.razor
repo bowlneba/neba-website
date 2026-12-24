@@ -1,0 +1,59 @@
+<section class="lane-squad">
+    <h3 class="lane-squad__heading">
+        <button type="button" class="lane-squad__toggle" aria-expanded="@(IsOpen ? "true" : "false")"
+                aria-controls="@BodyId" @onclick="OnToggle">
+            <span class="material-symbols-outlined lane-squad__arrow" aria-hidden="true">chevron_right</span>
+            <span class="lane-squad__time">@Squad.Heading</span>
+            <span class="lane-squad__label">@Label</span>
+        </button>
+    </h3>
+    <div id="@BodyId" hidden="@(!IsOpen)">
+        @if (Squad.Rows.Count == 0)
+        {
+            <p class="lane-squad__none">No lanes assigned yet.</p>
+        }
+        else if (IsOpen)
+        {
+            <ul class="lane-squad__pairs">
+                @foreach (var pair in Squad.Rows.GroupBy(row => row.PairStart))
+                {
+                    <li class="lane-squad__pair" @key="pair.Key">
+                        <h4><span class="sr-only">Lanes </span>@pair.First().Pair</h4>
+                        <ul>
+                            @foreach (var row in pair)
+                            {
+                                <li class="lane-squad__row @(ChangedRows.Contains((Squad.Id, row)) ? "lane-squad__row--new" : null)">
+                                    <span class="sr-only">Spot </span>
+                                    <span class="lane-squad__letter">@row.SpotLetter</span>
+                                    <span class="lane-squad__name">@row.BowlerName</span>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</section>
+
+@code {
+    private string BodyId => "lane-squad-" + Squad.Id;
+
+    /// <summary>The squad, with only the rows to show.</summary>
+    [Parameter, EditorRequired]
+    public LaneSquadViewModel Squad { get; set; } = default!;
+
+    /// <summary>The short text at the right of the heading.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Rows to highlight because they just changed.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlySet<(string SquadId, LaneRowViewModel Row)> ChangedRows { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+}

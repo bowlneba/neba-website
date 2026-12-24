@@ -18,6 +18,7 @@ internal static class RateLimitingConfiguration
     internal const string BowlerSearchPolicy = "bowler-search";
     internal const string TwoFactorSignInPolicy = "two-factor-sign-in";
     internal const string RecentTwoFactorCodePolicy = "recent-two-factor-code";
+    internal const string TournamentPagePolicy = "tournament-page";
 
     private const string UnknownIp = "unknown";
 
@@ -44,6 +45,9 @@ internal static class RateLimitingConfiguration
             // A code is six digits, so the second sign-in step gets its own tight limit on top of account lockout.
             var twoFactorSignInLimit = config.GetLimit("TwoFactorSignIn", 10, 300);
             var recentTwoFactorCodeLimit = config.GetLimit("RecentTwoFactorCode", 10, 300);
+
+            // A bowling center's visitors share one address, and a full squad opens the tournament's page at once.
+            var tournamentPageLimit = config.GetLimit("TournamentPage", 600, 60);
 
             // Trust X-Forwarded-For only from RFC 1918 private networks (Azure load balancers
             // and Container Apps infrastructure). RemoteIpAddress is rewritten by
@@ -101,6 +105,9 @@ internal static class RateLimitingConfiguration
                 options.AddPolicy(BowlerSearchPolicy,
                     context => BowlerSearchPartition(context, bowlerSearchLimit, authenticatedLimit));
 
+                options.AddPolicy(TournamentPagePolicy,
+                    context => TournamentPagePartition(context, tournamentPageLimit, authenticatedLimit));
+
                 options.AddPolicy(PublicPolicy,
                     context => PublicPartition(context, publicLimit, authenticatedLimit));
             });
@@ -143,6 +150,16 @@ internal static class RateLimitingConfiguration
             : FixedWindow($"bowler-search:{ClientIp(context)}", anonymousLimit);
     }
 
+    private static RateLimitPartition<string> TournamentPagePartition(
+        HttpContext context, Limit anonymousLimit, Limit authenticatedLimit)
+    {
+        var userId = SignedInClaim(context, ClaimTypes.NameIdentifier);
+
+        return userId is not null
+            ? FixedWindow($"tournament-page:user:{userId}", authenticatedLimit)
+            : FixedWindow($"tournament-page:{ClientIp(context)}", anonymousLimit);
+    }
+
     private static RateLimitPartition<string> PublicPartition(
         HttpContext context, Limit anonymousLimit, Limit authenticatedLimit)
     {
@@ -163,7 +180,7 @@ internal static class RateLimitingConfiguration
             ? context.User.FindFirstValue(claimType)
             : null;
 
-    private static string ClientIp(HttpContext context)
+    internal static string ClientIp(HttpContext context)
         => context.Connection.RemoteIpAddress?.ToString() ?? UnknownIp;
 
     private static RateLimitPartition<string> FixedWindow(string key, Limit limit)

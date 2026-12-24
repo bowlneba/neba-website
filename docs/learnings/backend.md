@@ -284,3 +284,12 @@ A description-only `Response(429, "...")` registers response metadata with no bo
 ## Response compression
 
 The API compresses anonymous `GET` responses only (`Compression/ResponseCompressionConfiguration.cs`). Compressed size over HTTPS can leak content (BREACH), so a request with `Authorization`, `Cookie` or an `access_token` query value (the background jobs dashboard signs in that way), and every non-`GET`, stays plain. Do not widen this to signed-in responses, and do not add an anonymous `GET` that returns a secret. A .NET caller gets compression only if its handler sets `AutomaticDecompression`; the website's API clients do.
+
+## Live updates
+
+The path, endpoints and limits are in `docs/architecture/live-updates.md`.
+
+- `ExecuteUpdate`, `ExecuteDelete` and the synchronous `SaveChanges` send no message: `LiveUpdateInterceptor` reads the change tracker in the async save. Open pages catch up within 60 seconds.
+- The message is not a domain event. Do not raise one for it, queue a job for it, or send it through `IDomainEventPublisher`.
+- Do not save registrations, squads or tournaments inside your own transaction without reading the interceptor. Inside one, a failed `pg_notify` would make Postgres refuse the commit.
+- A rule added to the interceptor runs in every save. A failure there must never fail the save.

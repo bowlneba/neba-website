@@ -182,16 +182,17 @@ To settle at design: what happens to bowlers already placed if the most per pair
 | Point | Status |
 | --- | --- |
 | Bowlers see lane assignments live, first from the management software and later from the portal | Decided (D-7) |
-| The public gets changes through server-sent events (SSE), one way, from the API | Decided (D-30) |
+| The public gets changes through server-sent events (SSE), one way. The web server reads the API's stream and updates its open pages; the browser does not read it ([ADR-0013](../../adr/0013-live-updates.md)) | Decided (D-30); the browser's part superseded 2026-12-23 (#310) |
 | As soon as an update is saved, every connected page is told | Decided (D-36) |
 | People entering scores use a WebSocket (SignalR), for notices and for who is working where | Decided (D-30), the PO's preference |
 | Saves go over plain HTTP, even from the score entry page | Proposed (D-30) |
-| One stream for each tournament. Squads run one at a time, so it needs no more | Proposed |
-| A message says that something changed, never what. The page then asks again | Proposed |
-| A page that reconnects asks again, and checks now and then in case it missed a message | Proposed |
+| How score entry gets its notices is open (#368's Q11). Tournament Director does it with one HTTP save for each score and a one-way stream, with no WebSocket | Open |
+| One stream for each tournament. Squads run one at a time, so it needs no more | Built (#310) |
+| A message says that something changed, never what. The page then asks again | Built (#310) |
+| A page that reconnects asks again, and checks now and then in case it missed a message | Built (#310) |
 | A live change never overwrites what someone is typing | Proposed |
 | Squad scores do not update live in v1.6.0 | Decided (D-31) |
-| Feature flags can hide lane assignments during an event, enforced in the API | Decided (D-35) |
+| Feature flags can hide lane assignments during an event, enforced in the API | Superseded 2026-12-23 (#310): no switch. Taking the list down takes a deploy |
 
 ### Offline
 
@@ -420,12 +421,12 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-27 | 2026-12-01 | An outage plan is a general question for the whole system, outside the portal | PO |
 | D-28 | 2026-12-01 | The Management Portal rule is reworded to match "What belongs where" | PO |
 | D-29 | 2026-12-01 | The Tournament Director's Excel reports are incorporated when the portal tickets are written | PO |
-| D-30 | 2026-12-01 | SSE for the public. WebSocket (SignalR) for people entering scores, for notices and presence; saves over HTTP. WebAssembly only for score entry | SSE: PO. WebSocket: PO's preference, adopted. HTTP saves and WebAssembly: proposed |
+| D-30 | 2026-12-01 | SSE for the public. WebSocket (SignalR) for people entering scores, for notices and presence; saves over HTTP. WebAssembly only for score entry | SSE: PO. WebSocket: PO's preference, adopted. HTTP saves and WebAssembly: proposed. The browser reading the stream is superseded (#310, ADR-0013) |
 | D-31 | 2026-12-01 | The portal starts in v1.6.0: a parent ticket with sub-issues, as v1.5.0 did for Management. It includes bringing over registrations with lane assignments, and displaying squad scores with no SSE | PO. Extends D-22 |
 | D-32 | 2026-12-01 | Earlier squads' lanes stay until the tournament ends. Name and lane only for now; side cut marks come when the website does advancement | PO |
 | D-33 | 2026-12-01 | A lane shows publicly as soon as it is assigned. In the portal, dropping on a pair picks the letter from the max per pair | PO |
 | D-34 | 2026-12-01 | The real Registration model is built, not a temporary table. "Check-in" may be renamed Registration | PO |
-| D-35 | 2026-12-01 | The problem with evening squads on a tournament's last day (#308) is fixed in v1.6.0. The feature flag can hide lanes mid-event, enforced in the API | PO |
+| D-35 | 2026-12-01 | The problem with evening squads on a tournament's last day (#308) is fixed in v1.6.0. The feature flag can hide lanes mid-event, enforced in the API | PO. The flag's part is superseded (#310) |
 | D-36 | 2026-12-01 | After an update from the management software is saved, the event is pushed so connected pages update at once | PO. How to shorten the wait before the work starts is proposed |
 | D-37 | 2026-12-01 | The portal ships in v1.6.0 with the functions that belong in it as if it had always existed. First: the actual lane pattern and its reveal time. Pattern categories stay on create and edit. Prize fund is in the portal, but later than v1.6.0 | PO. Settles Q-43, refines D-6 and D-24 |
 | D-38 | 2026-12-01 | Spot letters by max per pair: 2 is A-B; 3 to 5 fill A-C-B-D-E with E on the right lane; 6 adds F, with E on the left and F on the right. Baker is A to E and AA to EE. For lanes assigned on the website | PO. Refines D-33. **The six case is superseded by D-40** |

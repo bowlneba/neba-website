@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lane assignments - BowlNEBA mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css">
+<link rel="stylesheet" href="lanes.css">
+</head>
+<body data-layout="board">
+<main class="page">
+  <header class="hero">
+    <p class="hero__when">2026-2027 Season, January 9-10</p>
+    <h1>Winter Singles</h1>
+    <p>Sample Lanes, Springfield, MA</p>
+  </header>
+  <div class="body">
+    <div class="main">
+      <section class="lanes" id="lane-assignments" aria-label="Lane assignments" tabindex="-1"></section>
+      <section class="rest"><h2>Oil Pattern</h2><p>The rest of the tournament page follows, unchanged.</p></section>
+    </div>
+    <aside class="rail"><strong>$85</strong><span>Entry fee</span></aside>
+  </div>
+</main>
+<details class="mock" open>
+  <summary>Mockup controls</summary>
+  <div class="mock__row"><span>Lanes</span><button data-set="list:lanes">Assigned</button><button data-set="list:none">None yet</button><button data-set="list:loading">Loading</button><button data-set="list:failed">Failed</button></div>
+  <div class="mock__row"><span>First squad</span><button data-set="started:false">Not started</button><button data-set="started:true">Started</button></div>
+  <div class="mock__row"><span>Lane change</span><button data-do="move">Jane Doe moves</button><button data-do="other">Someone else moves</button></div>
+  <div class="mock__row"><span>Connection</span><button data-set="conn:live">Live</button><button data-set="conn:reconnecting">Reconnecting</button><button data-set="conn:off">Off</button></div>
+  <div class="mock__row"><span>Tournament</span><button data-set="ended:false">Running</button><button data-set="ended:true">Over</button></div>
+  <div class="mock__row"><span>Format</span><button data-set="format:singles">Singles</button><button data-set="format:baker">Baker</button></div>
+  <div class="mock__row"><span>Theme</span><button data-set="theme:light">Light</button><button data-set="theme:dark">Dark</button></div>
+</details>
+<script src="lanes.js"></script>
+</body>
+</html>

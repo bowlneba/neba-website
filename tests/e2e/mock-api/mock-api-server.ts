@@ -2437,6 +2437,96 @@ const PER_PROJECT_INVITATIONAL_ERRORS_TOURNAMENTS: [string, object][] = E2E_PROJ
   },
 ]);
 
+// LaneAssignments.spec.ts: one tournament for each browser project, because its tests move bowlers.
+export const MOCK_TOURNAMENT_LANES_ID = '01JX0000000000000000000074';
+
+type MockLane = { laneNumber: number; spotLetter: string; bowlerName: string };
+type MockSquad = { squadId: string; startsAt: string; bowlers: MockLane[] };
+
+const freshLanes = (): MockSquad[] => [
+  {
+    squadId: '01JX0000000000000000000801',
+    startsAt: '2099-01-10T09:00:00-05:00',
+    bowlers: [
+      { laneNumber: 5, spotLetter: 'A', bowlerName: 'John Smith' },
+      { laneNumber: 6, spotLetter: 'C', bowlerName: 'Jane Doe' },
+      { laneNumber: 7, spotLetter: 'A', bowlerName: 'Chris Baxter' },
+    ],
+  },
+  { squadId: '01JX0000000000000000000802', startsAt: '2099-01-10T13:00:00-05:00', bowlers: [] },
+];
+
+const laneSquads = new Map<string, MockSquad[]>();
+const laneStreams = new Map<string, Set<ServerResponse>>();
+
+// The find-your-lane help pictures: nobody has a lane in one, and the other is set up to fail its read.
+export const MOCK_TOURNAMENT_NO_LANES_ID = '01JX0000000000000000000076';
+export const MOCK_TOURNAMENT_UNREADABLE_LANES_ID = '01JX0000000000000000000077';
+
+const emptyLaneTournaments: [string, object][] = [MOCK_TOURNAMENT_NO_LANES_ID, MOCK_TOURNAMENT_UNREADABLE_LANES_ID]
+  .map((id) => {
+    laneSquads.set(id, freshLanes().map((squad) => ({ ...squad, bowlers: [] })));
+    return [id, {
+      ...MOCK_TOURNAMENT_STATUS_ACTIONS,
+      id,
+      name: 'NEBA Live Lanes Open',
+      startDate: '2099-01-10',
+      endDate: '2099-01-10',
+      status: 'Scheduled',
+    }];
+  });
+
+const lanesTournaments: [string, object][] = E2E_PROJECT_NAMES.map((projectName) => {
+  const id = perProjectTournamentId(MOCK_TOURNAMENT_LANES_ID, projectName);
+  laneSquads.set(id, freshLanes());
+  return [id, {
+    ...MOCK_TOURNAMENT_STATUS_ACTIONS,
+    id,
+    name: 'NEBA Live Lanes Open',
+    startDate: '2099-01-10',
+    endDate: '2099-01-10',
+    status: 'Scheduled',
+  }];
+});
+
+function sendLaneEvent(res: ServerResponse, name: string, kind = ''): void {
+  // The API's own format, empty id and retry lines included.
+  res.write(`id: \nevent: ${name}\ndata: ${JSON.stringify({ kind })}\nretry: \n\n`);
+}
+
+function tellLanesChanged(tournamentId: string): void {
+  laneStreams.get(tournamentId)?.forEach((res) => sendLaneEvent(res, 'changed', 'lanes'));
+}
+
+function openLaneStream(req: IncomingMessage, res: ServerResponse, tournamentId: string): void {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+  const open = laneStreams.get(tournamentId) ?? new Set<ServerResponse>();
+  laneStreams.set(tournamentId, open.add(res));
+  sendLaneEvent(res, 'listening');
+  const heartbeat = setInterval(() => sendLaneEvent(res, 'heartbeat'), 25_000);
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    open.delete(res);
+  });
+}
+
+function changeLanes(res: ServerResponse, tournamentId: string, action: string): void {
+  if (action === 'drop') {
+    laneStreams.get(tournamentId)?.forEach((stream) => stream.destroy());
+  } else {
+    if (action === 'reset') {
+      laneSquads.set(tournamentId, freshLanes());
+    } else if (action === 'move') {
+      const jane = laneSquads.get(tournamentId)?.[0].bowlers.find((bowler) => bowler.bowlerName === 'Jane Doe');
+      if (jane) Object.assign(jane, { laneNumber: 9, spotLetter: 'B' });
+    }
+    tellLanesChanged(tournamentId);
+  }
+
+  res.writeHead(200);
+  res.end();
+}
+
 // The Tournament Portal's Lane Pattern page sets and removes the pattern, so each project has its own tournament.
 export const MOCK_TOURNAMENT_LANE_PATTERN_ID = '01JX0000000000000000000095';
 // Never changes: the tests that save nothing use it, one of which sets a /__mock/fail override on it (keyed by path).
@@ -2460,6 +2550,8 @@ const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAM
 
 const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
   ...laneTournaments,
+  ...lanesTournaments,
+  ...emptyLaneTournaments,
   [
     MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID,
     { ...MOCK_TOURNAMENT_INVITATIONAL_UPCOMING, id: MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID },
@@ -2513,6 +2605,18 @@ function resolveEligibleBowlersRoute(pathname: string): object | null {
       { name: 'Carla Cole', usbcId: '2222-00003' },
     ],
   };
+}
+
+// The lane list on a tournament's page: none unless a test's tournament, and ended unless Scheduled.
+function resolveLaneAssignmentsRoute(pathname: string): object | null {
+  const match = /^\/tournaments\/([^/]+)\/lane-assignments$/.exec(pathname);
+  if (!match) return null;
+
+  const tournament = resolveTournamentDetailRoute(`/tournaments/${match[1]}`) as { status?: string } | null;
+  if (tournament === null) return null;
+
+  const hasEnded = tournament.status !== 'Scheduled';
+  return { hasEnded, squads: hasEnded ? [] : (laneSquads.get(match[1]) ?? []) };
 }
 
 type SeasonVariants = {
@@ -3167,6 +3271,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
     resolveSeasonTournamentsRoute(pathname) ??
     resolveTeamEligibilityRoute(pathname, searchParams) ??
     resolveEligibleBowlersRoute(pathname) ??
+    resolveLaneAssignmentsRoute(pathname) ??
     resolveBowlerSearchRoute(pathname, searchParams) ??
     resolveStaticGetRoute(pathname) ??
     resolveAdvancementRoute(pathname) ??
@@ -3746,6 +3851,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if (tournament !== null) {
       tournament.status = 'Truncated';
       tournament.titleEligible = false;
+      tellLanesChanged(tournamentId);
     }
 
     res.writeHead(204);
@@ -3764,6 +3870,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if (tournament !== null) {
       tournament.status = 'Cancelled';
       tournament.titleEligible = false;
+      tellLanesChanged(tournamentId);
     }
 
     res.writeHead(204);
@@ -3832,9 +3939,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       if (tournament !== null) {
         tournament.status = 'Scheduled';
         tournament.titleEligible = false;
+        tellLanesChanged(id);
       }
       res.writeHead(200);
       res.end();
+      return;
+    }
+
+    if (pathname === '/__mock/lanes') {
+      changeLanes(res, requestUrl.searchParams.get('id') ?? '', requestUrl.searchParams.get('action') ?? '');
       return;
     }
 
@@ -3902,6 +4015,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     }
 
     if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+    const changes = /^\/tournaments\/([^/]+)\/changes$/.exec(pathname);
+    if (changes) {
+      openLaneStream(req, res, changes[1]);
+      return;
+    }
 
     const data = resolveGetRoute(pathname, requestUrl.searchParams);
     if (data !== null) {
@@ -4100,6 +4219,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
 
 function closeServer(server: ReturnType<typeof createServer>): Promise<void> {
   return new Promise((resolve) => {
+    // An open change stream would otherwise keep the server from closing.
+    server.closeAllConnections();
     server.close(() => {
       console.log('Mock API server closed');
       resolve();
