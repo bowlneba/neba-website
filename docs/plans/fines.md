@@ -115,7 +115,7 @@ Tests for any commit: "Tests" in its phase.
 - [x] 13. Add the parts the fines pages share
 - [x] 14. Add the Fines page to the Management Portal
 - [x] 15. Add the List of Fines page
-- [ ] 16. Work out what a tournament's fines page shows
+- [x] 16. Work out what a tournament's fines page shows
 - [ ] 17. Add the dialogs to give, change and waive a fine
 - [ ] 18. Replace the sample Fines page in the Tournament Portal
 - [ ] 19. Write the help pages for fines
