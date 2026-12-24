@@ -2459,6 +2459,23 @@ const freshLanes = (): MockSquad[] => [
 const laneSquads = new Map<string, MockSquad[]>();
 const laneStreams = new Map<string, Set<ServerResponse>>();
 
+// The find-your-lane help pictures: nobody has a lane in one, and the other is set up to fail its read.
+export const MOCK_TOURNAMENT_NO_LANES_ID = '01JX0000000000000000000076';
+export const MOCK_TOURNAMENT_UNREADABLE_LANES_ID = '01JX0000000000000000000077';
+
+const emptyLaneTournaments: [string, object][] = [MOCK_TOURNAMENT_NO_LANES_ID, MOCK_TOURNAMENT_UNREADABLE_LANES_ID]
+  .map((id) => {
+    laneSquads.set(id, freshLanes().map((squad) => ({ ...squad, bowlers: [] })));
+    return [id, {
+      ...MOCK_TOURNAMENT_STATUS_ACTIONS,
+      id,
+      name: 'NEBA Live Lanes Open',
+      startDate: '2099-01-10',
+      endDate: '2099-01-10',
+      status: 'Scheduled',
+    }];
+  });
+
 const lanesTournaments: [string, object][] = E2E_PROJECT_NAMES.map((projectName) => {
   const id = perProjectTournamentId(MOCK_TOURNAMENT_LANES_ID, projectName);
   laneSquads.set(id, freshLanes());
@@ -2534,6 +2551,7 @@ const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAM
 const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
   ...laneTournaments,
   ...lanesTournaments,
+  ...emptyLaneTournaments,
   [
     MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID,
     { ...MOCK_TOURNAMENT_INVITATIONAL_UPCOMING, id: MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID },

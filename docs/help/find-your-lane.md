@@ -32,6 +32,8 @@ To go straight to a name, type it in **Find a bowler**. The list keeps only the 
 
 ![The note while the page is reconnecting](images/find-your-lane/reconnecting.png)
 
+![The note after live updates have stopped](images/find-your-lane/off.png)
+
 ## Messages in place of the list
 
 | Message | What it means |
@@ -39,6 +41,10 @@ To go straight to a name, type it in **Find a bowler**. The list keeps only the 
 | **Loading lane assignments…** | The list is on its way. |
 | **The lane assignments could not be loaded.** | The page keeps trying, and the list shows once it gets through. |
 | **No lanes are assigned yet.** | Nobody has a lane yet. The list fills in by itself. |
+
+![The section before anyone has a lane](images/find-your-lane/no-lanes.png)
+
+![The section when the list could not be loaded](images/find-your-lane/not-loaded.png)
 
 ## The labels beside a squad
 

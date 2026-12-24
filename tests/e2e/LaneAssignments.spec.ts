@@ -102,7 +102,7 @@ test.describe('Lane assignments on a tournament page', () => {
 
     // The page is public, so the help pictures must load for someone who is not signed in.
     const pictures = page.getByRole('dialog', { name: 'Help' }).locator('img');
-    await expect(pictures).toHaveCount(4);
+    await expect(pictures).toHaveCount(7);
     for (const picture of await pictures.all()) {
       await picture.scrollIntoViewIfNeeded();
       await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
