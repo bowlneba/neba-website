@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using ErrorOr;
 
 using Neba.Api.Contracts.Compliance;
@@ -60,6 +62,7 @@ public sealed class BowlerFine : AggregateRoot
     internal Tournament? PaidTournament { get; init; }
     internal Squad? PaidSquad { get; init; }
 
+    [SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters", Justification = "Each parameter is a separate fact an invariant checks; a parameter object would only hide the count.")]
     internal static ErrorOr<BowlerFine> Give(
         BowlerId bowlerId, bool isBowlerDeceased, FineTemplate template, decimal amount, string? note,
         FineTournamentFacts tournament, SquadId? squadId, DateOnly today)
@@ -101,14 +104,12 @@ public sealed class BowlerFine : AggregateRoot
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(givenTournament);
 
-        if (Status != FineStatus.Unpaid)
+        return template switch
         {
-            return BowlerFineErrors.NotUnpaid(Status);
-        }
-
-        return template.IsRetired && template.Id != FineTemplateId
-            ? BowlerFineErrors.TemplateRetired
-            : SetDetails(template, amount, note, givenTournament, squadId);
+            _ when Status != FineStatus.Unpaid => BowlerFineErrors.NotUnpaid(Status),
+            { IsRetired: true } when template.Id != FineTemplateId => BowlerFineErrors.TemplateRetired,
+            _ => SetDetails(template, amount, note, givenTournament, squadId),
+        };
     }
 
     /// <summary>Marks an unpaid fine paid in full.</summary>
