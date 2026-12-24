@@ -16,17 +16,14 @@ internal static class SquadOrder
     /// <summary>The current squad, then later ones, then earlier ones.</summary>
     public static IReadOnlyList<LaneSquadViewModel> Arrange(IReadOnlyList<LaneSquadViewModel> squads, DateTimeOffset now)
     {
-        if (Current(squads, now) is not { } current)
-        {
-            return [];
-        }
-
-        return
-        [
-            current,
-            .. squads.Where(squad => squad != current && squad.StartsAt >= current.StartsAt).OrderBy(squad => squad.StartsAt),
-            .. squads.Where(squad => squad.StartsAt < current.StartsAt).OrderBy(squad => squad.StartsAt)
-        ];
+        return Current(squads, now) is { } current
+            ?
+            [
+                current,
+                .. squads.Where(squad => squad != current && squad.StartsAt >= current.StartsAt).OrderBy(squad => squad.StartsAt),
+                .. squads.Where(squad => squad.StartsAt < current.StartsAt).OrderBy(squad => squad.StartsAt)
+            ]
+            : [];
     }
 
     public static string Label(LaneSquadViewModel squad, IReadOnlyList<LaneSquadViewModel> squads, DateTimeOffset now)

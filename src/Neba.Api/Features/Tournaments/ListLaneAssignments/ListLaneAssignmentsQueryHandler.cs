@@ -37,7 +37,7 @@ internal sealed class ListLaneAssignmentsQueryHandler(AppDbContext appDbContext)
             return new LaneAssignmentsDto { HasEnded = true, Squads = [] };
         }
 
-        var squadIds = tournament.Squads.Select(squad => squad.Id).ToList();
+        var squadIds = tournament.Squads.ConvertAll(squad => squad.Id);
 
         // Reserved bowlers are listed like paid ones. The answer must not say, or hint, who has not paid.
         var rows = await appDbContext.Registrations

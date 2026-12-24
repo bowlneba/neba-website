@@ -408,10 +408,10 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
         }
     }
 
-    private async Task AdvanceAsync(TimeSpan duration)
+    private Task AdvanceAsync(TimeSpan duration)
     {
         var until = _timeProvider.GetUtcNow() + duration;
-        await AdvanceUntilAsync(() => _timeProvider.GetUtcNow() >= until);
+        return AdvanceUntilAsync(() => _timeProvider.GetUtcNow() >= until);
     }
 
     private sealed class Page : IDisposable

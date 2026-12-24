@@ -113,7 +113,7 @@ public sealed partial class LaneAssignments : ComponentBase, IDisposable
         }
     }
 
-    private async Task ApplyAsync(LaneAssignmentsSnapshot snapshot)
+    private Task ApplyAsync(LaneAssignmentsSnapshot snapshot)
     {
         var changes = _snapshot.Lanes is { } before && snapshot.Lanes is { HasEnded: false } after
             ? LaneChanges.Between(before, after)
@@ -128,13 +128,13 @@ public sealed partial class LaneAssignments : ComponentBase, IDisposable
         if (text is null)
         {
             StateHasChanged();
-            return;
+            return Task.CompletedTask;
         }
 
         _updatedText = text;
         _changedRows = changes.Added;
         StateHasChanged();
-        await EndHighlightLaterAsync();
+        return EndHighlightLaterAsync();
     }
 
     private async Task EndHighlightLaterAsync()

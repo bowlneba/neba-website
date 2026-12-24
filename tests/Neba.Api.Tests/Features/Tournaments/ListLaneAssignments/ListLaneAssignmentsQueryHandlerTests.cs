@@ -200,11 +200,11 @@ public sealed class ListLaneAssignmentsQueryHandlerTests(AppDbContextFixture fix
     {
         var day = DateOnly.FromDateTime(squadStarts.First().UtcDateTime);
         var tournament = TournamentFactory.Create(
-            seasonId: _season.Id,
             startDate: day,
             endDate: day.AddDays(1),
-            status: status,
-            squads: [.. squadStarts.Select(start => SquadFactory.Create(bowlingDateTime: start))]);
+            seasonId: _season.Id,
+            squads: [.. squadStarts.Select(start => SquadFactory.Create(bowlingDateTime: start))],
+            status: status);
         _dbContext.Add(tournament);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 

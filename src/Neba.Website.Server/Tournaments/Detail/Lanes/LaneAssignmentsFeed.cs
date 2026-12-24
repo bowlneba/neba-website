@@ -104,80 +104,87 @@ internal sealed class LaneAssignmentsFeed(
 
     private async Task FollowAsync(Watched watched, ITournamentChangeWatch changes, CancellationToken stop)
     {
-        var streamIsUp = false;
-        var lastReadWorked = false;
-        var hasRead = false;
-        var lastSuccess = timeProvider.GetTimestamp();
-        long? lastRead = null;
+        var progress = new Progress { LastSuccess = timeProvider.GetTimestamp() };
 
-        while (true)
+        do
         {
-            var checkEvery = streamIsUp && lastReadWorked ? CheckWhileUp : CheckWhileDown;
+            var checkEvery = progress.IsLive ? CheckWhileUp : CheckWhileDown;
 
-            // Counted from the last read, not from the last signal: a stream that keeps failing sends one each time.
-            var untilCheck = lastRead is { } start ? checkEvery - timeProvider.GetElapsedTime(start) : checkEvery;
+            await WaitForNextLookAsync(changes, progress.LastRead, checkEvery, stop);
 
-            if (untilCheck > TimeSpan.Zero)
-            {
-                await WaitForSignalAsync(changes, untilCheck, stop);
-            }
-
-            var mustRead = false;
-
-            // Several messages close together make one read. The first is acted on at once.
-            if (lastRead is { } previous && BetweenReads - timeProvider.GetElapsedTime(previous) is { Ticks: > 0 } wait)
-            {
-                await Task.Delay(wait, timeProvider, stop);
-            }
-
-            while (changes.Signals.TryRead(out var signal))
-            {
-                streamIsUp = signal.Type switch
-                {
-                    ChangeSignalType.Listening => true,
-                    ChangeSignalType.Down => false,
-                    _ => streamIsUp
-                };
-
-                mustRead |= signal is { Type: ChangeSignalType.Listening }
-                    or { Type: ChangeSignalType.Changed, Kind: TournamentChangeKinds.Lanes };
-            }
-
-            mustRead |= lastRead is { } last && timeProvider.GetElapsedTime(last) >= checkEvery;
+            var mustRead = TakeSignals(changes, progress);
+            mustRead |= progress.LastRead is { } last && timeProvider.GetElapsedTime(last) >= checkEvery;
 
             // With no stream at the start, read anyway: a list that is not live is better than none.
-            if (mustRead || !hasRead)
+            if (mustRead || progress.LastRead is null)
             {
-                hasRead = true;
-                lastRead = timeProvider.GetTimestamp();
-                var lanes = await ReadAsync(watched.TournamentId, stop);
-                lastReadWorked = lanes is not null;
-
-                if (lanes is not null)
-                {
-                    lastSuccess = timeProvider.GetTimestamp();
-                    watched.Snapshot = watched.Snapshot with { Lanes = lanes, LastReadAt = timeProvider.GetUtcNow() };
-                }
+                await RefreshAsync(watched, progress, stop);
             }
 
-            Publish(watched, StateOf(streamIsUp && lastReadWorked, timeProvider.GetElapsedTime(lastSuccess)));
+            Publish(watched, StateOf(progress.IsLive, timeProvider.GetElapsedTime(progress.LastSuccess)));
+        }
+        while (watched.Snapshot.Lanes is not { HasEnded: true });
+    }
 
-            if (watched.Snapshot.Lanes is { HasEnded: true })
+    private async Task WaitForNextLookAsync(
+        ITournamentChangeWatch changes, long? lastRead, TimeSpan checkEvery, CancellationToken stop)
+    {
+        // Counted from the last read, not from the last signal: a stream that keeps failing sends one each time.
+        var untilCheck = lastRead is { } start ? checkEvery - timeProvider.GetElapsedTime(start) : checkEvery;
+
+        if (untilCheck > TimeSpan.Zero)
+        {
+            await WaitForSignalAsync(changes, untilCheck, stop);
+        }
+
+        // Several messages close together make one read. The first is acted on at once.
+        if (lastRead is { } previous && BetweenReads - timeProvider.GetElapsedTime(previous) is { Ticks: > 0 } wait)
+        {
+            await Task.Delay(wait, timeProvider, stop);
+        }
+    }
+
+    // Takes every waiting signal, and says whether any of them calls for a read.
+    private static bool TakeSignals(ITournamentChangeWatch changes, Progress progress)
+    {
+        var mustRead = false;
+
+        while (changes.Signals.TryRead(out var signal))
+        {
+            progress.StreamIsUp = signal.Type switch
             {
-                return;
-            }
+                ChangeSignalType.Listening => true,
+                ChangeSignalType.Down => false,
+                _ => progress.StreamIsUp
+            };
+
+            mustRead |= signal is { Type: ChangeSignalType.Listening }
+                or { Type: ChangeSignalType.Changed, Kind: TournamentChangeKinds.Lanes };
+        }
+
+        return mustRead;
+    }
+
+    private async Task RefreshAsync(Watched watched, Progress progress, CancellationToken stop)
+    {
+        progress.LastRead = timeProvider.GetTimestamp();
+        var lanes = await ReadAsync(watched.TournamentId, stop);
+        progress.LastReadWorked = lanes is not null;
+
+        if (lanes is not null)
+        {
+            progress.LastSuccess = timeProvider.GetTimestamp();
+            watched.Snapshot = watched.Snapshot with { Lanes = lanes, LastReadAt = timeProvider.GetUtcNow() };
         }
     }
 
     private static LiveState StateOf(bool isUp, TimeSpan sinceLastSuccess)
-    {
-        if (isUp)
+        => (isUp, sinceLastSuccess >= OffAfter) switch
         {
-            return LiveState.Live;
-        }
-
-        return sinceLastSuccess >= OffAfter ? LiveState.Off : LiveState.Reconnecting;
-    }
+            (true, _) => LiveState.Live,
+            (false, true) => LiveState.Off,
+            _ => LiveState.Reconnecting
+        };
 
     // Returns at the first signal, or when the time runs out.
     private async Task WaitForSignalAsync(ITournamentChangeWatch changes, TimeSpan limit, CancellationToken stop)
@@ -288,6 +295,21 @@ internal sealed class LaneAssignmentsFeed(
         }
 
         await watched.Stop.CancelAsync();
+    }
+
+    // What one feed knows about its stream and its reads.
+    private sealed class Progress
+    {
+        public bool StreamIsUp { get; set; }
+
+        public bool LastReadWorked { get; set; }
+
+        /// <summary>Null until the first read.</summary>
+        public long? LastRead { get; set; }
+
+        public long LastSuccess { get; set; }
+
+        public bool IsLive => StreamIsUp && LastReadWorked;
     }
 
     private sealed class Watched(string tournamentId)
