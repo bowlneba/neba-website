@@ -462,12 +462,12 @@ public sealed class ListRegistrationsQueryHandlerTests(AppDbContextFixture fixtu
 
         var day = DateOnly.FromDateTime(squadStarts.First().UtcDateTime);
         var tournament = TournamentFactory.Create(
+            tournamentType: tournamentType,
             startDate: day,
             endDate: day.AddDays(1),
+            bowlingCenterId: center?.CertificationNumber,
             seasonId: _season.Id,
             squads: [.. squadStarts.Select(start => SquadFactory.Create(bowlingDateTime: start))],
-            tournamentType: tournamentType,
-            bowlingCenterId: center?.CertificationNumber,
             status: status);
         _dbContext.Add(tournament);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);

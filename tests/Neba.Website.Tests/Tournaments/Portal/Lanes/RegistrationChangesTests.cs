@@ -157,7 +157,7 @@ public sealed class RegistrationChangesTests
     }
 
     private static RegistrationViewModel At(string id, int firstLane, string spot = "A", bool isPaid = true)
-        => RegistrationViewModelFactory.Create(registrationId: id, firstLane: firstLane, spotLetter: spot, isPaid: isPaid);
+        => RegistrationViewModelFactory.Create(registrationId: id, isPaid: isPaid, firstLane: firstLane, spotLetter: spot);
 
     private static RegistrationViewModel NoLane(string id)
         => RegistrationViewModelFactory.Create(registrationId: id, hasLane: false);

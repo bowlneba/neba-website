@@ -46,7 +46,7 @@ public sealed class LanePairBoxTests : IDisposable
     public void Render_ShouldPinOnlyBowlers_WhenTheMostIsNotKnown()
     {
         // Arrange
-        var pair = LanePairViewModelFactory.Create(hasMax: false, bowlers: RegistrationViewModelFactory.Bogus(3, 3811));
+        var pair = LanePairViewModelFactory.Create(bowlers: RegistrationViewModelFactory.Bogus(3, 3811), hasMax: false);
 
         // Act
         var cut = Render(pair);

@@ -23,7 +23,7 @@ public sealed class SquadCountsTests : IDisposable
             [
                 LanePairViewModelFactory.Create(bowlers:
                 [
-                    RegistrationViewModelFactory.Create(registrationId: "a", hallOfFame: true, boughtMembership: true),
+                    RegistrationViewModelFactory.Create(registrationId: "a", boughtMembership: true, hallOfFame: true),
                     RegistrationViewModelFactory.Create(registrationId: "b", isPaid: false, hallOfFame: true),
                     RegistrationViewModelFactory.Create(registrationId: "c", isReentry: true)
                 ]),

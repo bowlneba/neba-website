@@ -20,7 +20,7 @@ public sealed class LanePairViewModelTests
 
         // Act
         var pair = LanePairViewModelFactory.Create(
-            maxBowlers: most, hasMax: most is not null, bowlers: RegistrationViewModelFactory.Bogus(bowlers, 3731));
+            maxBowlers: most, bowlers: RegistrationViewModelFactory.Bogus(bowlers, 3731), hasMax: most is not null);
 
         // Assert
         pair.CountText.ShouldBe(expected);
