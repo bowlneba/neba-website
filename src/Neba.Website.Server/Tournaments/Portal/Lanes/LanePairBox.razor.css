@@ -1,0 +1,88 @@
+.pair {
+    --pair-edge: #b98c2d;
+    --pair-line: #dfe3ea;
+    --pair-pin: var(--neba-blue-brand);
+    --pair-open: #c9ced8;
+    --pair-over: #b3090b;
+    /* Clears the frame's fixed top bar when a search jumps here. */
+    scroll-margin-top: 7rem;
+    border: 1px solid var(--pair-line);
+    border-top: 4px solid var(--pair-edge);
+    background: var(--neba-surface);
+}
+
+.dark .pair {
+    --pair-edge: #e0b454;
+    --pair-line: #30363d;
+    --pair-pin: #a5aeeb;
+    --pair-open: #3a424d;
+    --pair-over: #ff9c9c;
+}
+
+/* Wraps for a Baker pair, which has ten pins. */
+.top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.625rem 0.375rem;
+}
+
+h2 {
+    margin: 0;
+    font: 800 1.3125rem/1.2 var(--neba-font-display);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+
+.count {
+    margin-left: auto;
+    color: var(--neba-text-muted);
+    font-size: 0.84375rem;
+}
+
+.over .count {
+    color: var(--pair-over);
+    font-weight: 700;
+}
+
+.pins {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.pins i {
+    width: 7px;
+    height: 15px;
+    border: 2px solid var(--pair-open);
+    border-radius: 4px 4px 2px 2px;
+}
+
+.pins .paid {
+    border-color: var(--pair-pin);
+    background: var(--pair-pin);
+}
+
+.pins .reserved {
+    border-color: var(--pair-pin);
+}
+
+.pins .extra {
+    border-color: var(--pair-over);
+    background: var(--pair-over);
+}
+
+ul {
+    min-height: 3.875rem;
+    margin: 0;
+    padding: 0 2px 0.5rem;
+    list-style: none;
+}
+
+p {
+    min-height: 3.875rem;
+    margin: 0;
+    padding: 0.375rem 0.625rem;
+    color: var(--neba-text-muted);
+    font-size: 0.875rem;
+}

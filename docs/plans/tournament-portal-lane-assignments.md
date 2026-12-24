@@ -82,7 +82,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 - [x] 5. Move the live reading rules into LiveReader
 - [x] 6. Share the current squad rule and the change wording
 - [x] 7. Work out what the staff board shows
-- [ ] 8. Draw the lane pair boxes, counts and No lane yet list
+- [x] 8. Draw the lane pair boxes, counts and No lane yet list
 - [ ] 9. Give the mock API squads with registrations
 - [ ] 10. Replace the sample Lane Assignments page with the real one
 - [ ] 11. Explain the Lane Assignments page in the help
@@ -2891,7 +2891,7 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: the view models, `SquadLanesMappingExtensions.cs` and `RegistrationChanges.cs` in `Tournaments/Portal/Lanes/`; the three view model factories; the mapping, `RegistrationChanges` and view model tests.
   - Why: pairs, counts and moves are plain functions, so they are tested without a page.
 
-- [ ] **8. Draw the lane pair boxes, counts and No lane yet list**
+- [x] **8. Draw the lane pair boxes, counts and No lane yet list**
   - Files: `RegistrationRow`, `LanePairBox`, `LaneBoard`, `NoLaneList` and `SquadCounts`, each with its `.razor.css`, and their bUnit tests.
   - Why: the same parts take the editing controls later. Nothing shows them yet.
 

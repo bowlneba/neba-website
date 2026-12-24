@@ -1,0 +1,47 @@
+<li class="row @(Registration.SpotLetter is null ? "no-spot" : null) @(IsMatch ? "match" : null)">
+    @if (Registration.SpotLetter is { } letter)
+    {
+        <b>@letter</b>
+    }
+    <span class="who">
+        <span>
+            @if (IsMatch)
+            {
+                <mark>@Registration.BowlerName</mark>
+            }
+            else
+            {
+                @Registration.BowlerName
+            }
+            @if (Registration.HallOfFame)
+            {
+                @(" ")<img src="/images/neba-hof-480.jpg" alt="Hall of Fame" title="Hall of Fame" width="24" height="22" />
+            }
+        </span>
+        @if (IsMoved)
+        {
+            @(" ")<span class="tag moved">Moved</span>
+        }
+        @if (!Registration.IsPaid)
+        {
+            @(" ")<span class="tag reserved">Reserved</span>
+        }
+        @if (Registration.BoughtMembership)
+        {
+            @(" ")<span class="tag">Membership</span>
+        }
+    </span>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public RegistrationViewModel Registration { get; set; } = default!;
+
+    /// <summary>Whether the search found this bowler.</summary>
+    [Parameter]
+    public bool IsMatch { get; set; }
+
+    /// <summary>Whether the bowler has just changed lanes.</summary>
+    [Parameter]
+    public bool IsMoved { get; set; }
+}

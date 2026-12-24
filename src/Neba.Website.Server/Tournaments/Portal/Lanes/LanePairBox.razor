@@ -1,0 +1,57 @@
+<li @ref="_box" class="pair @(Pair.IsOver ? "over" : null)" tabindex="-1">
+    <div class="top">
+        <h2><span class="sr-only">Lanes </span>@Pair.Label</h2>
+        <span class="pins" aria-hidden="true">
+            @for (var place = 0; place < Math.Max(Pair.MaxBowlers ?? 0, Pair.Bowlers.Count); place++)
+            {
+                <i class="@PinClass(place)"></i>
+            }
+        </span>
+        <span class="count">@Pair.CountText</span>
+    </div>
+    @if (Pair.Bowlers.Count == 0)
+    {
+        <p>Empty</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var bowler in Pair.Bowlers)
+            {
+                <RegistrationRow @key="bowler.RegistrationId" Registration="@bowler"
+                                 IsMatch="@bowler.Matches(SearchWords)" IsMoved="@MovedIds.Contains(bowler.RegistrationId)" />
+            }
+        </ul>
+    }
+</li>
+
+@code {
+    private ElementReference _box;
+
+    [Parameter, EditorRequired]
+    public LanePairViewModel Pair { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> SearchWords { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlySet<string> MovedIds { get; set; } = default!;
+
+    /// <summary>Moves focus here, which also scrolls the page to it.</summary>
+    public ValueTask FocusAsync() => _box.FocusAsync();
+
+    private string? PinClass(int place)
+    {
+        if (place >= Pair.Bowlers.Count)
+        {
+            return null;
+        }
+
+        if (place >= Pair.MaxBowlers)
+        {
+            return "extra";
+        }
+
+        return Pair.Bowlers[place].IsPaid ? "paid" : "reserved";
+    }
+}
