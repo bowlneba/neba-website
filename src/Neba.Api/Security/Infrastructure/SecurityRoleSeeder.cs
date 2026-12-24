@@ -68,7 +68,17 @@ internal static class SecurityRoleSeeder
             Permissions.ViewOilPatterns,
             Permissions.CreateOilPatterns,
             Permissions.EditOilPatterns,
-            Permissions.DeleteOilPatterns
+            Permissions.DeleteOilPatterns,
+
+            Permissions.CreateFineTemplates,
+            Permissions.EditFineTemplates,
+            Permissions.DeleteFineTemplates,
+            Permissions.ViewFines,
+            Permissions.GiveFines,
+            Permissions.EditFines,
+            Permissions.DeleteFines,
+            Permissions.WaiveFines,
+            Permissions.RecordFinePayments
         ],
 
         [Roles.Manager] =
@@ -115,7 +125,17 @@ internal static class SecurityRoleSeeder
             Permissions.ViewOilPatterns,
             Permissions.CreateOilPatterns,
             Permissions.EditOilPatterns,
-            Permissions.DeleteOilPatterns
+            Permissions.DeleteOilPatterns,
+
+            Permissions.CreateFineTemplates,
+            Permissions.EditFineTemplates,
+            Permissions.DeleteFineTemplates,
+            Permissions.ViewFines,
+            Permissions.GiveFines,
+            Permissions.EditFines,
+            Permissions.DeleteFines,
+            Permissions.WaiveFines,
+            Permissions.RecordFinePayments
         ],
 
         [Roles.TournamentDirector] =
@@ -139,7 +159,17 @@ internal static class SecurityRoleSeeder
             Permissions.ViewOilPatterns,
             Permissions.CreateOilPatterns,
             Permissions.EditOilPatterns,
-            Permissions.DeleteOilPatterns
+            Permissions.DeleteOilPatterns,
+
+            Permissions.CreateFineTemplates,
+            Permissions.EditFineTemplates,
+            Permissions.DeleteFineTemplates,
+            Permissions.ViewFines,
+            Permissions.GiveFines,
+            Permissions.EditFines,
+            Permissions.DeleteFines,
+            Permissions.WaiveFines,
+            Permissions.RecordFinePayments
         ],
 
         [Roles.Journalist] =

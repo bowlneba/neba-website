@@ -348,6 +348,55 @@ public sealed class Permissions
 
     #endregion
 
+    #region Fines
+
+    /// <summary>
+    /// Permission to add to the list of fines. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions CreateFineTemplates = new("FineTemplates.Create", "Add to the List of Fines");
+
+    /// <summary>
+    /// Permission to change, retire or bring back an entry in the list of fines. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions EditFineTemplates = new("FineTemplates.Edit", "Edit the List of Fines");
+
+    /// <summary>
+    /// Permission to delete a fine never given from the list of fines. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions DeleteFineTemplates = new("FineTemplates.Delete", "Delete from the List of Fines");
+
+    /// <summary>
+    /// Permission to see bowler fines and the list of fines. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions ViewFines = new("Fines.View", "View Fines");
+
+    /// <summary>
+    /// Permission to give a bowler a fine. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions GiveFines = new("Fines.Give", "Give Fines");
+
+    /// <summary>
+    /// Permission to change an unpaid bowler fine. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions EditFines = new("Fines.Edit", "Edit Fines");
+
+    /// <summary>
+    /// Permission to delete an unpaid bowler fine entered by mistake. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions DeleteFines = new("Fines.Delete", "Delete Fines");
+
+    /// <summary>
+    /// Permission to waive an unpaid bowler fine. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions WaiveFines = new("Fines.Waive", "Waive Fines");
+
+    /// <summary>
+    /// Permission to mark a fine paid or undo it. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions RecordFinePayments = new("Fines.RecordPayment", "Record Fine Payments");
+
+    #endregion
+
     #region Cache
 
     /// <summary>
