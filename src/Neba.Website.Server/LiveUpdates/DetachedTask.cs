@@ -10,7 +10,10 @@ internal static class DetachedTask
     {
         using (ExecutionContext.SuppressFlow())
         {
+            // The flow must be restored on the thread that suppressed it, so this cannot await inside the using.
+#pragma warning disable RCS1229
             return Task.Run(work);
+#pragma warning restore RCS1229
         }
     }
 }
