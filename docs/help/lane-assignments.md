@@ -67,7 +67,7 @@ While the tournament is scheduled, changes made in the management software show 
 | "No Access" | Your permission was removed. The list is taken off the screen. Ask an admin. |
 | The site signs you out | Your sign-in ended. Sign in again. |
 | "Unable to Load" | The server could not be reached. Click **Try again**. |
-| "This tournament has no squads yet." | No squad has been entered for the tournament. |
+| "This tournament has no squads yet." | No squad has been entered for the tournament. The page opens the first one when it is entered. |
 | "That squad is not in this tournament." | The address is wrong or the squad was removed. Click **Go to the current squad**. |
 | "Nobody is registered for this squad yet." | No registrations have reached the website for this squad. |
 | "Reconnecting…" | The page lost its connection and is trying again. It says when it last updated. |

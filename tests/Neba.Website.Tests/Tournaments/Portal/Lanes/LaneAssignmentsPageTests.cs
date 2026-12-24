@@ -118,6 +118,41 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         cut.Markup.ShouldContain("This tournament has no squads yet.");
     }
 
+    [Fact(DisplayName = "A load that ends after the person has left should not pull them back")]
+    public async Task Render_ShouldStayAway_WhenThePersonLeftWhileLoading()
+    {
+        // Arrange
+        var squads = new TaskCompletionSource<IApiResponse<CollectionResponse<SquadResponse>>>();
+        _api.Setup(api => api.ListSquadsAsync(Id, It.IsAny<CancellationToken>())).Returns(squads.Task);
+        var navigation = _ctx.Services.GetRequiredService<BunitNavigationManager>();
+        var cut = Render(null);
+        navigation.NavigateTo($"/tournaments/{Id}/portal");
+
+        // Act
+        await cut.InvokeAsync(() => squads.SetResult(_responses.Ok(Squads(First))));
+
+        // Assert
+        navigation.Uri.ShouldEndWith($"/tournaments/{Id}/portal");
+    }
+
+    [Fact(DisplayName = "The first squad entered while the page is open should be opened")]
+    public async Task Update_ShouldOpenTheSquad_WhenTheFirstOneIsAdded()
+    {
+        // Arrange
+        _squads = () => _responses.Ok(Squads());
+        var navigation = _ctx.Services.GetRequiredService<BunitNavigationManager>();
+        Render(null);
+        _squads = () => _responses.Ok(Squads(First));
+
+        // Act
+        _streams.Watches.Single().Listen();
+
+        // Assert
+        await _ctx.Renderer.Dispatcher.InvokeAsync(() => { });
+        SpinWait.SpinUntil(() => navigation.Uri.EndsWith(First + "/lanes", StringComparison.Ordinal), TimeSpan.FromSeconds(5))
+            .ShouldBeTrue();
+    }
+
     [Theory(DisplayName = "An address with no squad should go on to the current one, replacing the address")]
     [InlineData(0, First, TestDisplayName = "As the first squad starts")]
     [InlineData(3, Second, TestDisplayName = "An hour before the second")]
@@ -132,7 +167,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
 
         // Assert
         navigation.Uri.ShouldEndWith($"/tournaments/{Id}/portal/squads/{current}/lanes");
-        navigation.History.Single().Options.ReplaceHistoryEntry.ShouldBeTrue();
+        navigation.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "A squad ID in another letter case should still be found")]
@@ -281,6 +316,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         var cut = Render(First);
         _squads = () => _responses.Ok(Squads(Second));
         var navigation = _ctx.Services.GetRequiredService<BunitNavigationManager>();
+        navigation.NavigateTo(TournamentAreas.LaneAssignments.Href(Id));
 
         // Act
         cut.Render(parameters => parameters.Add(page => page.SquadId, (string?)null));
@@ -426,6 +462,24 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         // Assert
         await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("That squad is not in this tournament."));
         cut.Markup.ShouldNotContain(RegistrationResponseFactory.ValidBowlerName);
+    }
+
+    [Fact(DisplayName = "After the shown squad is removed, later squads should still show")]
+    public async Task Update_ShouldKeepFollowing_WhenTheSquadIsRemoved()
+    {
+        // Arrange
+        var cut = Render(First);
+        _squads = () => _responses.Ok(Squads(Second));
+        _streams.Watches.Single().Listen();
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("That squad is not in this tournament."));
+        _squads = () => _responses.Ok(Squads(Second, "01JX0000000000000000000813"));
+
+        // Act
+        _timeProvider.Advance(LiveReader.BetweenReads);
+        _streams.Watches.Single().Change();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".squad-row a").Count.ShouldBe(2));
     }
 
     [Fact(DisplayName = "A tournament that ends while the page is open should say so and stop following")]
@@ -583,9 +637,17 @@ public sealed class LaneAssignmentsPageTests : IDisposable
     }
 
     private IRenderedComponent<LaneAssignmentsPage> Render(string? squadId)
-        => _ctx.Render<LaneAssignmentsPage>(parameters => parameters
+    {
+        if (squadId is null)
+        {
+            // The page goes on to a squad only from its own address.
+            _ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(TournamentAreas.LaneAssignments.Href(Id));
+        }
+
+        return _ctx.Render<LaneAssignmentsPage>(parameters => parameters
             .Add(page => page.Id, Id)
             .Add(page => page.SquadId, squadId));
+    }
 
     private static CollectionResponse<SquadResponse> Squads(params string[] ids)
         => new()

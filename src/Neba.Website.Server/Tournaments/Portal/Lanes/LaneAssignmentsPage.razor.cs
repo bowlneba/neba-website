@@ -138,8 +138,12 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         {
             if (_currentSquadId is not null)
             {
-                // The squad belongs in the address, so that a refresh or a shared link keeps it.
-                Navigation.NavigateTo(HrefFor(_currentSquadId), replace: true);
+                GoToSquad(_currentSquadId);
+            }
+            else if (!_hasEnded)
+            {
+                // No squads yet. Watch for the first one.
+                _ = FollowAsync(visit);
             }
 
             return;
@@ -152,6 +156,18 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         {
             // Not through DetachedTask: these reads need this person's sign-in.
             _ = FollowAsync(visit);
+        }
+    }
+
+    // The squad belongs in the address, so that a refresh or a shared link keeps it.
+    private void GoToSquad(string squadId)
+    {
+        // A slow load can end after the person has clicked away. They must not be pulled back.
+        var path = new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/');
+
+        if (path.EndsWith(TournamentAreas.LaneAssignments.Href(Id), StringComparison.OrdinalIgnoreCase))
+        {
+            Navigation.NavigateTo(HrefFor(squadId), replace: true);
         }
     }
 
@@ -214,6 +230,11 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
     // The signal that calls for a new read also covers the squads, and whether the tournament is over.
     private async Task<LiveReadResult> RefreshAsync(CancellationToken visit)
     {
+        if (_squad is null)
+        {
+            return await RefreshSquadsAsync(visit);
+        }
+
         // Read together, so that a change shows sooner. A removed squad's list is thrown away below.
         var loadTask = LoadTournamentAsync(visit);
         var readTask = ReadAsync(visit);
@@ -226,16 +247,29 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         {
             _isUnknownSquad = true;
             _lanes = null;
-            return LiveReadResult.Finished;
+            return AfterLoad(loaded);
         }
 
         var read = await readTask;
 
-        if (read != LiveReadResult.Worked)
+        return read == LiveReadResult.Worked ? AfterLoad(loaded) : read;
+    }
+
+    // With no squad to read, either none entered yet or the shown one removed, the squad list is still followed.
+    private async Task<LiveReadResult> RefreshSquadsAsync(CancellationToken visit)
+    {
+        var loaded = await LoadTournamentAsync(visit);
+
+        if (!loaded.IsError && SquadId is null && _currentSquadId is not null)
         {
-            return read;
+            GoToSquad(_currentSquadId);
         }
 
+        return AfterLoad(loaded);
+    }
+
+    private LiveReadResult AfterLoad(ErrorOr<Success> loaded)
+    {
         if (loaded.IsError)
         {
             return LiveReadResult.Failed;
