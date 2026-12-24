@@ -1,4 +1,6 @@
 @using ErrorOr
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
 
 <DirtyFormGuard IsDirty="@IsDirty" />
 
@@ -14,7 +16,8 @@
            FocusFirstField="@FocusFirstField">
     <ChildContent>
         <FineSaveAlert Problem="@_problem" OnReload="OnReload" />
-        @ChildContent
+        @* No box of its own: the dialog's body lays the fields out. *@
+        <div style="display: contents" @ref="_body">@ChildContent</div>
     </ChildContent>
     <FooterContent>
         <div class="flex justify-end gap-2">
@@ -30,6 +33,9 @@
     private FineSaveProblem? _problem;
     private bool _isBusy;
     private bool _isDiscardOpen;
+    private bool _focusesProblem;
+    private ElementReference _body;
+    private IJSObjectReference? _module;
 
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
@@ -77,10 +83,49 @@
         var result = await OnSaveAsync();
 
         _isBusy = false;
+        _focusesProblem = result is null;
 
         if (result is { IsError: true } failed)
         {
             _problem = FineSaveProblem.From(failed.FirstError);
+        }
+    }
+
+    // After the render that shows the problems, so that the fields are marked by then.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusesProblem)
+        {
+            return;
+        }
+
+        _focusesProblem = false;
+
+        try
+        {
+            _module ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./Fines/FineDialog.razor.js");
+            await _module.InvokeVoidAsync("focusFirstProblem", _body);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException)
+        {
+            // The dialog is gone, so there is nothing to focus.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the module with it.
         }
     }
 

@@ -14,6 +14,7 @@
                   Items="@Visible()" ItemsAreFiltered="true" ValueChanged="PickAsync" FilterTextChanged="SearchAsync"
                   DisplayText="@(bowler => bowler.UsbcId is null ? bowler.Name : bowler.Name + " (" + bowler.UsbcId + ")")"
                   ItemValue="@(bowler => bowler.BowlerId)"
+                  Invalid="@Invalid" DescribedBy="@DescribedBy"
                   Placeholder="@Placeholder" EmptyLabel="@EmptyLabel" NoResultsText="@_message" />
 
 @code {
@@ -30,6 +31,12 @@
 
     /// <summary>A screen-reader-only label. Leave null when the caller draws its own (a <c>FormLabel</c>).</summary>
     [Parameter] public string? Label { get; set; }
+
+    /// <summary>See <c>NebaAutocomplete.Invalid</c>.</summary>
+    [Parameter] public bool Invalid { get; set; }
+
+    /// <summary>See <c>NebaAutocomplete.DescribedBy</c>.</summary>
+    [Parameter] public string? DescribedBy { get; set; }
 
     [Parameter] public string Placeholder { get; set; } = "Type at least 3 letters";
     [Parameter] public string EmptyLabel { get; set; } = "Find a bowler by name";

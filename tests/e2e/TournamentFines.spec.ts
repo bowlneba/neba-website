@@ -114,6 +114,17 @@ test.describe('Tournament Portal: fines', () => {
     await expect(unpaid(page).getByRole('link', { name: 'Management Portal' })).toBeVisible();
   });
 
+  test('a failed check puts focus on the first field to fix', async ({ page }, testInfo) => {
+    await open(page, testInfo.project.name);
+
+    await page.getByRole('button', { name: 'Give a fine' }).click();
+    const give = dialogNamed(page, 'Give a fine');
+    await give.getByRole('button', { name: 'Give fine' }).click();
+
+    await expect(page.locator('#fine-bowler')).toBeFocused();
+    await expect(page.locator('#fine-bowler')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   test('closing a dialog with unsaved input asks first', async ({ page }, testInfo) => {
     await open(page, testInfo.project.name);
 

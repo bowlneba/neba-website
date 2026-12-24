@@ -14,7 +14,9 @@
 .fines-table tbody td { vertical-align: top; }
 .fines-table tbody td:first-child { font-weight: 600; }
 .fines-table .fines-amount { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.fines-when { display: block; color: var(--neba-gray-600); white-space: nowrap; }
+.fines-when { display: block; color: var(--neba-gray-600); }
+.fines-date { white-space: nowrap; }
+@media (min-width: 768px) { .fines-table tbody td:first-child { white-space: nowrap; } }
 .fines-pager { margin-top: 0.75rem; }
 .fines-changed { animation: fines-changed 1.6s ease-out; }
 @keyframes fines-changed { from { background: #f7e7c2; } to { background: transparent; } }

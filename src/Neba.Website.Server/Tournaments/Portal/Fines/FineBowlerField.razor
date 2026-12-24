@@ -19,15 +19,17 @@
             @if (_searchesAll)
             {
                 <BowlerPicker Id="fine-bowler" EmptyLabel="Find any bowler by name"
+                              Invalid="@(Problem is not null)" DescribedBy="@FineField.DescribedBy("fine-bowler", null, Problem)"
                               OnPicked="@(bowler => ChangeAsync(new FineBowler(bowler.BowlerId, bowler.Name)))" />
             }
             else
             {
                 <NebaAutocomplete Id="fine-bowler" TValue="string" TItem="RegisteredBowlerResponse" Items="@Registered"
                                   ValueChanged="PickRegisteredAsync"
+                                  Invalid="@(Problem is not null)" DescribedBy="@FineField.DescribedBy("fine-bowler", null, Problem)"
                                   DisplayText="@(bowler => bowler.UsbcId is null ? bowler.BowlerName : bowler.BowlerName + " (" + bowler.UsbcId + ")")"
                                   ItemValue="@(bowler => bowler.BowlerId)"
-                                  Placeholder="Search bowlers registered here" EmptyLabel="Choose a bowler registered here"
+                                  Placeholder="Search bowlers registered here" EmptyLabel="Search bowlers registered here"
                                   NoResultsText="No bowler registered here has that name." />
             }
             <button type="button" class="fine-bowler-switch" @onclick="@(() => _searchesAll = !_searchesAll)">

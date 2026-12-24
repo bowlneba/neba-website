@@ -101,6 +101,17 @@ public sealed partial class FinesPage : ComponentBase, IDisposable
     private static string UndoMessage(BowlerFineResponse fine)
         => "The " + FineDisplay.Money(fine.Amount) + " fine for " + fine.BowlerName + " (" + fine.Name + ") goes back to unpaid.";
 
+    // "No waived fines in 2026." The unpaid list is every year's, so it names no year.
+    private string NothingToShow
+    {
+        get
+        {
+            var fines = _query?.Status is { } status ? status.ToLower(DisplayCulture.English) + " fines" : "fines";
+
+            return _query is { IsEveryYear: false } query ? $"No {fines} in {query.Year}." : $"No {fines}.";
+        }
+    }
+
     private string PageHref(int page) => (_query! with { Page = page }).ToHref();
 
     private void ChooseYear(ChangeEventArgs change)

@@ -17,7 +17,7 @@ Go to the tournament's page, click **Open in Tournament Portal**, then **Fines**
 ### Give a fine
 
 1. Click **Give a fine**.
-2. Choose the bowler. The box offers bowlers registered here. For anyone else, click **Not registered here? Search all bowlers**.
+2. Choose the bowler. The box offers bowlers registered here. For anyone else, click **Not registered here? Search all bowlers** and type at least 3 letters.
 3. Choose the fine. The amount fills in, and you may change it.
 4. Choose a squad and add a note if you wish. Staff who can see fines can read the note.
 5. Click **Give fine**.
@@ -30,7 +30,7 @@ Click **Mark paid**, choose the squad or **Finals** where the bowler paid, check
 
 ### Change, waive or delete
 
-These work on any unpaid fine given here.
+These work on any unpaid fine given here, whatever the tournament's status.
 
 - **Change**: the fine, amount, squad or note. To fix a wrong bowler, delete the fine and give it again.
 - **Waive**: lets the bowler off. A reason is required, and a waive can't be undone.
@@ -58,6 +58,8 @@ Click **Undo payment** and confirm. The fine is unpaid again and comes off this 
 | "This may or may not have been saved..." | The connection failed during a save. Click **Reload** and check the list before you try again, so that nobody is fined or paid twice. |
 | A message that someone else changed the fine | Click **Reload**, then try again. |
 | "Discard unsaved changes?" | You typed in a dialog and did not save. |
+
+A bowler who pays at a tournament they are not registered in has no **Mark paid** there for an old fine. Mark it in the [Management Portal](manage-fines.md).
 
 ## Related
 

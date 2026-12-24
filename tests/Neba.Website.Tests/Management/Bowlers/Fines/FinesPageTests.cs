@@ -158,7 +158,7 @@ public sealed class FinesPageTests : IDisposable
         var cut = Render();
 
         // Assert
-        cut.Find(".mgmt-state").TextContent.ShouldContain("No fines to show.");
+        cut.Find(".mgmt-state").TextContent.ShouldContain("No fines in ");
     }
 
     [Fact(DisplayName = "A failed load should offer to try again")]

@@ -4,7 +4,7 @@ Shows a year of fines, records payments made between tournaments, and holds the 
 
 ## Prerequisites
 
-You need `Fines.View`. Marking a payment also needs `Fines.RecordPayment`, and changing the list needs `FineTemplates.Create`, `FineTemplates.Edit` or `FineTemplates.Delete`. See [`docs/policies/README.md`](../policies/README.md).
+You need `Fines.View`. Admins, webmasters, managers and tournament directors hold every fines permission. Marking a payment also needs `Fines.RecordPayment`, and changing the list needs `FineTemplates.Create`, `FineTemplates.Edit` or `FineTemplates.Delete`. See [`docs/policies/README.md`](../policies/README.md).
 
 ## The year's fines
 
@@ -21,7 +21,9 @@ Click a tournament's name to open its fines page, where you can [give, change, w
 
 ![Marking a payment between tournaments](images/manage-fines/mark-paid.png)
 
-This money counts toward no tournament. Mark a payment made at a tournament on that tournament's [fines page](tournament-fines.md). To reverse a payment between tournaments, click **Undo payment**.
+This money counts toward no tournament. Mark a payment made at a tournament on that tournament's [fines page](tournament-fines.md). If the bowler was not registered in that tournament, mark it here.
+
+To reverse a payment between tournaments, click **Undo payment**. To undo a payment made at a tournament, open the fines page of the tournament where it was paid (**Paid or waived** names it). You can't undo it once that tournament is complete.
 
 ## The list of fines
 
@@ -31,7 +33,7 @@ Click **List of fines**.
 
 - **Add a fine**: give a name, a description and a default amount.
 - **Edit**: fines already given keep their old name and amount.
-- **Retire**: the fine can no longer be given. **Bring back** reverses it.
+- **Retire**: the fine can no longer be given. **Bring back** reverses it; bring a retired fine back to edit it.
 - **Delete**: only for a fine that has never been given.
 
 ## Troubleshooting
@@ -39,7 +41,7 @@ Click **List of fines**.
 | What you see | What it means |
 | --- | --- |
 | **Delete** is grayed out | The fine has been given. Retire it instead. |
-| "The list already has a fine with this name." | Names must differ, whatever their capitals. |
+| "The list already has a fine with this name." | Names must differ, whatever their capitals. Retired fines count too. |
 | "This may or may not have been saved..." | Click **Reload** and check before you try again. |
 
 ## Related

@@ -59,7 +59,7 @@ else
         <ChildContent>
             @if (_list is { TotalItems: 0 })
             {
-                <div class="mgmt-sheet mgmt-state"><p>No fines to show.</p></div>
+                <div class="mgmt-sheet mgmt-state"><p>@NothingToShow</p></div>
             }
             else if (_list is not null)
             {
@@ -88,7 +88,7 @@ else
                                     <td>
                                         <span>
                                             <a class="neba-link" href="@TournamentAreas.Fines.Href(fine.GivenTournamentId)">@fine.GivenTournamentName</a>
-                                            <span class="fines-when">@FineDisplay.Date(fine.GivenTournamentStartDate)</span>
+                                            <span class="fines-when fines-date">@FineDisplay.Date(fine.GivenTournamentStartDate)</span>
                                         </span>
                                     </td>
                                     <td class="@(fine.Status == FineStatusValues.Unpaid ? "fines-blank" : null)">
