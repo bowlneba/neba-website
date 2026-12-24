@@ -22,6 +22,10 @@ else if (Squads.Count > 1)
     <div class="squad-select">
         <label for="squad-picker">Squad</label>
         <select id="squad-picker" class="neba-input" value="@CurrentId" @onchange="Choose">
+            @if (CurrentId is null)
+            {
+                <option value="">Choose a squad</option>
+            }
             @foreach (var squad in Squads)
             {
                 <option @key="squad.Id" value="@squad.Id">@squad.Name, @squad.When</option>

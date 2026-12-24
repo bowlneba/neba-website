@@ -78,4 +78,18 @@ public sealed class SquadPickerTests : IDisposable
         // Assert
         cut.Markup.Trim().ShouldBeEmpty();
     }
+
+    [Theory(DisplayName = "The dropdown should ask for a squad only when none is current")]
+    [InlineData(null, true, TestDisplayName = "None current")]
+    [InlineData("a", false, TestDisplayName = "One current")]
+    public void Render_ShouldOfferToChoose_WhenNoSquadIsCurrent(string? currentId, bool expected)
+    {
+        // Arrange
+
+        // Act
+        var cut = Render([First, Second], currentId);
+
+        // Assert
+        cut.FindAll("option").Any(option => option.TextContent == "Choose a squad").ShouldBe(expected);
+    }
 }

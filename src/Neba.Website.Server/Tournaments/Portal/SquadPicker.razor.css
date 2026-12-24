@@ -46,6 +46,26 @@
     color: var(--neba-text-muted);
 }
 
+.dark .squad-row {
+    border-bottom-color: #30363d;
+}
+
+.dark .squad-row a:hover {
+    background: var(--neba-surface-high);
+}
+
+.dark .squad-row a:focus-visible {
+    outline-color: #a5aeeb;
+}
+
+.dark .squad-row a[aria-current] {
+    border-bottom-color: #a5aeeb;
+}
+
+.dark .squad-row a[aria-current] .squad-name {
+    color: #a5aeeb;
+}
+
 .squad-select {
     display: none;
     margin-bottom: 1rem;
