@@ -7,7 +7,7 @@ internal sealed record RegistrationChanges
 {
     public static RegistrationChanges None { get; } = new() { Text = null, MovedIds = new HashSet<string>() };
 
-    /// <summary>"Updated: lanes 5-6 and 9-10", or null when nothing changed.</summary>
+    /// <summary>"Updated: lanes 5-6 and 9-10, plus No lane yet", or null when nothing changed.</summary>
     public required string? Text { get; init; }
 
     /// <summary>The registrations now on another pair or spot.</summary>
@@ -26,10 +26,17 @@ internal sealed record RegistrationChanges
 
         var oldPlaces = old.ToDictionary(registration => registration.RegistrationId, registration => registration.Place);
 
+        var pairs = LaneChanges.DescribePairs(changed.Select(registration => registration.FirstLane).OfType<int>());
+        var noLane = changed.Exists(registration => registration.FirstLane is null);
+
         return new RegistrationChanges
         {
-            Text = LaneChanges.DescribePairs(changed.Select(registration => registration.FirstLane).OfType<int>())
-                ?? "Updated: No lane yet",
+            Text = (pairs, noLane) switch
+            {
+                (null, _) => "Updated: No lane yet",
+                (_, true) => pairs + ", plus No lane yet",
+                _ => pairs
+            },
             MovedIds = current
                 .Where(registration => oldPlaces.TryGetValue(registration.RegistrationId, out var place)
                     && place != registration.Place)

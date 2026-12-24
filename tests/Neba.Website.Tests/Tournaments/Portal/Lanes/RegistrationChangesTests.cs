@@ -94,7 +94,7 @@ public sealed class RegistrationChangesTests
         var changes = RegistrationChanges.Between(before, after);
 
         // Assert
-        changes.Text.ShouldBe("Updated: lanes 5-6");
+        changes.Text.ShouldBe("Updated: lanes 5-6, plus No lane yet");
         changes.MovedIds.ShouldBe(["a"]);
     }
 
@@ -111,6 +111,20 @@ public sealed class RegistrationChangesTests
         // Assert
         changes.Text.ShouldBe("Updated: No lane yet");
         changes.MovedIds.ShouldBe([]);
+    }
+
+    [Fact(DisplayName = "A change to a pair and to the No lane yet list should name both")]
+    public void Between_ShouldNameBoth_WhenAPairAndTheNoLaneListChange()
+    {
+        // Arrange
+        var before = Squad(At("a", 5, isPaid: false));
+        var after = Squad(At("a", 5), NoLane("b"));
+
+        // Act
+        var changes = RegistrationChanges.Between(before, after);
+
+        // Assert
+        changes.Text.ShouldBe("Updated: lanes 5-6, plus No lane yet");
     }
 
     [Fact(DisplayName = "Four changed pairs should be counted, not named")]
