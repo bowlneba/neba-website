@@ -87,7 +87,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 - [x] 10. Replace the sample Lane Assignments page with the real one
 - [x] 11. Explain the Lane Assignments page in the help
 - [x] 12. Record the lane assignment decisions and define Re-entry
-- [ ] 13. Run dotnet format
+- [x] 13. Run dotnet format
 
 ## Decisions locked in during scoping
 
@@ -2912,5 +2912,5 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: `docs/design/tournament-portal/README.md`, `docs/ubiquitous-language.md`.
   - Why: the editing work starts from these decisions.
 
-- [ ] **13. Run dotnet format**
+- [x] **13. Run dotnet format**
   - Run `dotnet format` at the repo root and commit the files it changed, by name. If nothing changed, tick the box without a commit. CI fails a pull request that is not formatted.
