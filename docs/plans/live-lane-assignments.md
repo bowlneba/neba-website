@@ -103,7 +103,7 @@ For every commit from 2 to 7, "The rest" under Tests in Phase 1 lists what its t
 - [x] 13. Add an indicator for pages that update by themselves
 - [x] 14. Teach the mock API about lanes
 - [x] 15. Add the lane assignments section
-- [ ] 16. Show lane assignments on the tournament page
+- [x] 16. Show lane assignments on the tournament page
 - [ ] 17. Explain how to find your lane
 - [ ] 18. Record the steps to release live lane assignments
 - [ ] 19. Run dotnet format
