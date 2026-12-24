@@ -379,6 +379,12 @@ public sealed class Permissions
     public static readonly Permissions VerifyBowlingCenterAddress = new("BowlingCenters.VerifyAddress", "Verify Bowling Center Address");
 
     /// <summary>
+    /// Permission to see a tournament's registrations: who is in each squad, their lanes, and who has not paid.
+    /// Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions ViewRegistrations = new("Registrations.View", "View Registrations");
+
+    /// <summary>
     /// Permissions that let a caller look an address up.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> AddressLookupPermissions =
