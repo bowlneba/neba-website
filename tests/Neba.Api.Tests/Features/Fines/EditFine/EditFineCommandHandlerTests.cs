@@ -1,7 +1,7 @@
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Fines.Domain;
@@ -38,8 +38,10 @@ public sealed class EditFineCommandHandlerTests(AppDbContextFixture fixture)
             Note = "Changed."
         };
 
+    private readonly FakeLogger<EditFineCommandHandler> _logger = new();
+
     private Task<ErrorOr<Updated>> HandleAsync(EditFineCommand command, AppDbContext? context = null)
-        => new EditFineCommandHandler(context ?? DbContext, NullLogger<EditFineCommandHandler>.Instance)
+        => new EditFineCommandHandler(context ?? DbContext, _logger)
             .HandleAsync(command, TestContext.Current.CancellationToken);
 
     [Fact(DisplayName = "HandleAsync should save the change")]
@@ -100,6 +102,32 @@ public sealed class EditFineCommandHandlerTests(AppDbContextFixture fixture)
 
         // Assert
         result.FirstError.ShouldBe(BowlerFineErrors.ConcurrentChange);
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse a fine moved to one deleted from the list during the save")]
+    public async Task HandleAsync_ShouldRefuse_WhenTemplateDeletedDuringSave()
+    {
+        // Arrange
+        var fine = await SeedAsync();
+        var other = FineTemplateFactory.Create(name: "Moved to");
+        await using (var seed = NewContext())
+        {
+            seed.FineTemplates.Add(other);
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var context = NewContext(new BeforeSaveInterceptor(async ct =>
+        {
+            await using var deleting = NewContext();
+            await deleting.FineTemplates.Where(t => t.Id == other.Id).ExecuteDeleteAsync(ct);
+        }));
+
+        // Act
+        var result = await HandleAsync(Command(fine) with { FineTemplateId = other.Id }, context);
+
+        // Assert
+        result.FirstError.ShouldBe(BowlerFineErrors.TemplateNotFound);
+        _logger.LatestRecord.Message.ShouldContain("was deleted while a fine was moved to it");
     }
 
     [Fact(DisplayName = "HandleAsync should refuse a fine that left the list")]

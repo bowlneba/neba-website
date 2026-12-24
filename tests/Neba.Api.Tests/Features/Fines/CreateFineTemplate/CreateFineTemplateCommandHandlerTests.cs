@@ -1,7 +1,7 @@
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Fines.CreateFineTemplate;
@@ -41,8 +41,10 @@ public sealed class CreateFineTemplateCommandHandlerTests(AppDbContextFixture fi
         return template;
     }
 
+    private readonly FakeLogger<CreateFineTemplateCommandHandler> _logger = new();
+
     private Task<ErrorOr<FineTemplateId>> HandleAsync(string name)
-        => new CreateFineTemplateCommandHandler(_dbContext, NullLogger<CreateFineTemplateCommandHandler>.Instance)
+        => new CreateFineTemplateCommandHandler(_dbContext, _logger)
             .HandleAsync(
                 new CreateFineTemplateCommand { Name = name, Description = "What happened.", DefaultAmount = 5m },
                 TestContext.Current.CancellationToken);
@@ -73,6 +75,7 @@ public sealed class CreateFineTemplateCommandHandlerTests(AppDbContextFixture fi
 
         // Assert
         result.FirstError.ShouldBe(FineTemplateErrors.NameTaken);
+        _logger.LatestRecord.Message.ShouldContain("already has a fine with this name");
     }
 
     [Fact(DisplayName = "HandleAsync should save nothing when the fine is invalid")]

@@ -52,6 +52,23 @@ public sealed class BowlerPickerTests : IDisposable
         cut.FindAll("label.sr-only").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "The caller's failed check should be marked on the input")]
+    public void Render_ShouldPassTheProblemToTheInput()
+    {
+        // Arrange
+
+        // Act
+        var cut = _host.Ctx.Render<BowlerPicker>(p => p
+            .Add(x => x.Id, "picker")
+            .Add(x => x.Invalid, true)
+            .Add(x => x.DescribedBy, "picker-problem")
+            .Add(x => x.OnPicked, EventCallback.Factory.Create<BowlerSearchResponse>(this, _picked.Add)));
+
+        // Assert
+        cut.Find("#picker").GetAttribute("aria-invalid").ShouldBe("true");
+        cut.Find("#picker").GetAttribute("aria-describedby").ShouldBe("picker-problem");
+    }
+
     [Fact(DisplayName = "Fewer than 3 letters should send nothing")]
     public async Task Search_ShouldSendNothing_WhenTooShort()
     {

@@ -280,11 +280,11 @@ public sealed class BowlerFineTests
     }
 
     [Theory(DisplayName = "A payment should be undone unless its tournament is complete")]
-    [InlineData("Scheduled", true)]
-    [InlineData("Truncated", true)]
-    [InlineData("Cancelled", true)]
-    [InlineData(null, true)]
-    [InlineData("Completed", false)]
+    [InlineData("Scheduled", true, TestDisplayName = "Scheduled")]
+    [InlineData("Truncated", true, TestDisplayName = "Truncated")]
+    [InlineData("Cancelled", true, TestDisplayName = "Cancelled")]
+    [InlineData(null, true, TestDisplayName = "No tournament")]
+    [InlineData("Completed", false, TestDisplayName = "Completed")]
     public void UndoPayment_ShouldFollowTournamentStatus(string? status, bool accepted)
     {
         // Arrange

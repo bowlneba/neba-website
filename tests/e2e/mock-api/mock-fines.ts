@@ -49,6 +49,8 @@ export function fineSetNamed(name: string) {
     open: { id: id(1), name: `Mock Winter Singles ${year}`, date: `${year}-02-06`, status: 'Scheduled' },
     complete: { id: id(2), name: `Mock Spring Doubles ${year}`, date: `${year}-03-06`, status: 'Completed' },
     earlier: { id: id(3), name: `Mock New Year Open ${year}`, date: `${year}-01-09`, status: 'Completed' },
+    // The set's seeded fines, numbered as in seed().
+    fineId: (number: number) => id(60 + number),
     squadIds: (tournament: 1 | 2 | 3) => [id(tournament * 10 + 1), id(tournament * 10 + 2)],
     bowlerId: (name: string) => id(50 + BOWLER_NAMES.indexOf(name)),
   };

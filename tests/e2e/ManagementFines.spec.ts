@@ -93,6 +93,23 @@ test.describe('Management Portal: fines', () => {
     await expect(row(page, MOCK_FINE_BOWLERS.owes).getByRole('button', { name: /^Mark paid/ })).toBeVisible();
   });
 
+  test('a refused payment shows the reason and keeps the dialog open', async ({ page }) => {
+    const payment = `/fines/${set.fineId(1)}/payment`;
+    await gotoInteractive(page, YEAR_PAGE);
+    await page.request.post(`${MOCK_API}/__mock/fail?path=${payment}&status=422&detail=Refused by the mock.`);
+
+    try {
+      await openRow(page, MOCK_FINE_BOWLERS.owes);
+      await row(page, MOCK_FINE_BOWLERS.owes).getByRole('button', { name: /^Mark paid/ }).click();
+      const dialog = page.getByRole('dialog', { name: 'Mark paid' });
+      await dialog.getByRole('button', { name: 'Mark paid' }).click();
+
+      await expect(dialog.getByRole('alert')).toContainText('Refused by the mock.');
+    } finally {
+      await page.request.post(`${MOCK_API}/__mock/reset?path=${payment}`);
+    }
+  });
+
   test('the page has no sideways scroll', async ({ page }) => {
     await gotoInteractive(page, YEAR_PAGE);
     await expect(row(page, MOCK_FINE_BOWLERS.owes)).toBeVisible();
@@ -154,6 +171,47 @@ test.describe('Management Portal: list of fines', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
 
     await expect(fineRow).toHaveCount(0);
+  });
+
+  test('an empty fine is not added, and each field says why', async ({ page }) => {
+    await gotoInteractive(page, '/management/fines/list');
+    await page.getByRole('button', { name: 'Add a fine' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Add a fine' });
+    await dialog.getByRole('button', { name: 'Add fine' }).click();
+
+    await expect(dialog).toContainText('Enter a name.');
+    await expect(dialog).toContainText('Enter a description.');
+    await expect(dialog.getByLabel('Name')).toBeFocused();
+  });
+
+  test('a refused change shows the reason and keeps the dialog open', async ({ page }) => {
+    // Improper shirt. Only this test sets a failure on it, and the specs that read the list do not call this route.
+    const template = '/fine-templates/01MAJNHX00GSTKNDXGQV1KTCZM';
+    await gotoInteractive(page, '/management/fines/list');
+    await page.request.post(`${MOCK_API}/__mock/fail?path=${template}&status=422&detail=Refused by the mock.`);
+
+    try {
+      await page.getByRole('listitem').filter({ hasText: 'Improper shirt' }).getByRole('button', { name: /^Edit/ }).click();
+      const dialog = page.getByRole('dialog', { name: 'Edit fine' });
+      await dialog.getByRole('button', { name: 'Save changes' }).click();
+
+      await expect(dialog.getByRole('alert')).toContainText('Refused by the mock.');
+    } finally {
+      await page.request.post(`${MOCK_API}/__mock/reset?path=${template}`);
+    }
+  });
+
+  test('without the other permissions there is nothing to change, and without View no page', async ({ page }) => {
+    await page.request.post('/__test/login?permissions=Fines.View');
+    await gotoInteractive(page, '/management/fines/list');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Improper shirt' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(Add a fine|Edit|Retire|Delete)/ })).toHaveCount(0);
+
+    await page.request.post('/__test/login?permissions=System.GetUsers');
+    const response = await page.goto('/management/fines/list');
+
+    expect(response?.status()).toBe(403);
   });
 
   test('a fine that has been given cannot be deleted', async ({ page }) => {

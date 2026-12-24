@@ -125,6 +125,26 @@ test.describe('Tournament Portal: fines', () => {
     await expect(page.locator('#fine-bowler')).toHaveAttribute('aria-invalid', 'true');
   });
 
+  test('a refused save shows the reason and keeps the dialog open', async ({ page }, testInfo) => {
+    const set = mockFineSet('portal', testInfo.project.name);
+    // The first fine of the set: the owing bowler's. Its waiver route answers nothing else.
+    const waiver = `/fines/${set.fineId(1)}/waiver`;
+    await open(page, testInfo.project.name);
+    await page.request.post(`${MOCK_API}/__mock/fail?path=${waiver}&status=422&detail=Refused by the mock.`);
+
+    try {
+      await rowIn(unpaid(page), MOCK_FINE_BOWLERS.owes).getByRole('button', { name: /^Waive/ }).click();
+      const waive = dialogNamed(page, 'Waive fine');
+      await waive.getByLabel(/^Reason/).fill('Fixed the name tag.');
+      await waive.getByRole('button', { name: 'Waive fine' }).click();
+
+      await expect(waive.getByRole('alert')).toContainText('Refused by the mock.');
+      await expect(waive.getByLabel(/^Reason/)).toHaveValue('Fixed the name tag.');
+    } finally {
+      await page.request.post(`${MOCK_API}/__mock/reset?path=${waiver}`);
+    }
+  });
+
   test('closing a dialog with unsaved input asks first', async ({ page }, testInfo) => {
     await open(page, testInfo.project.name);
 

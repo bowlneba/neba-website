@@ -10,18 +10,18 @@ namespace Neba.Api.Tests.Features.Fines.Domain;
 public sealed class FineTournamentFactsTests
 {
     [Theory(DisplayName = "A tournament should take fines once started, unless cancelled")]
-    [InlineData("Scheduled", -1, "BowlerFine.Tournament.NotStarted")]
-    [InlineData("Scheduled", 0, null)]
-    [InlineData("Scheduled", 1, null)]
-    [InlineData("Truncated", -1, "BowlerFine.Tournament.NotStarted")]
-    [InlineData("Truncated", 0, null)]
-    [InlineData("Truncated", 1, null)]
-    [InlineData("Completed", -1, "BowlerFine.Tournament.NotStarted")]
-    [InlineData("Completed", 0, null)]
-    [InlineData("Completed", 1, null)]
-    [InlineData("Cancelled", -1, "BowlerFine.Tournament.Cancelled")]
-    [InlineData("Cancelled", 0, "BowlerFine.Tournament.Cancelled")]
-    [InlineData("Cancelled", 1, "BowlerFine.Tournament.Cancelled")]
+    [InlineData("Scheduled", -1, "BowlerFine.Tournament.NotStarted", TestDisplayName = "Scheduled, day -1")]
+    [InlineData("Scheduled", 0, null, TestDisplayName = "Scheduled, day 0")]
+    [InlineData("Scheduled", 1, null, TestDisplayName = "Scheduled, day 1")]
+    [InlineData("Truncated", -1, "BowlerFine.Tournament.NotStarted", TestDisplayName = "Truncated, day -1")]
+    [InlineData("Truncated", 0, null, TestDisplayName = "Truncated, day 0")]
+    [InlineData("Truncated", 1, null, TestDisplayName = "Truncated, day 1")]
+    [InlineData("Completed", -1, "BowlerFine.Tournament.NotStarted", TestDisplayName = "Completed, day -1")]
+    [InlineData("Completed", 0, null, TestDisplayName = "Completed, day 0")]
+    [InlineData("Completed", 1, null, TestDisplayName = "Completed, day 1")]
+    [InlineData("Cancelled", -1, "BowlerFine.Tournament.Cancelled", TestDisplayName = "Cancelled, day -1")]
+    [InlineData("Cancelled", 0, "BowlerFine.Tournament.Cancelled", TestDisplayName = "Cancelled, day 0")]
+    [InlineData("Cancelled", 1, "BowlerFine.Tournament.Cancelled", TestDisplayName = "Cancelled, day 1")]
     public void EnsureTakesFines_ShouldFollowStatusAndStartDate(string status, int daysFromStart, string? expected)
     {
         // Arrange
@@ -35,18 +35,18 @@ public sealed class FineTournamentFactsTests
     }
 
     [Theory(DisplayName = "A tournament should take payments as it takes fines, but not once complete")]
-    [InlineData("Scheduled", -1, "BowlerFine.Tournament.NotStarted")]
-    [InlineData("Scheduled", 0, null)]
-    [InlineData("Scheduled", 1, null)]
-    [InlineData("Truncated", -1, "BowlerFine.Tournament.NotStarted")]
-    [InlineData("Truncated", 0, null)]
-    [InlineData("Truncated", 1, null)]
-    [InlineData("Completed", -1, "BowlerFine.Tournament.Complete")]
-    [InlineData("Completed", 0, "BowlerFine.Tournament.Complete")]
-    [InlineData("Completed", 1, "BowlerFine.Tournament.Complete")]
-    [InlineData("Cancelled", -1, "BowlerFine.Tournament.Cancelled")]
-    [InlineData("Cancelled", 0, "BowlerFine.Tournament.Cancelled")]
-    [InlineData("Cancelled", 1, "BowlerFine.Tournament.Cancelled")]
+    [InlineData("Scheduled", -1, "BowlerFine.Tournament.NotStarted", TestDisplayName = "Scheduled, day -1")]
+    [InlineData("Scheduled", 0, null, TestDisplayName = "Scheduled, day 0")]
+    [InlineData("Scheduled", 1, null, TestDisplayName = "Scheduled, day 1")]
+    [InlineData("Truncated", -1, "BowlerFine.Tournament.NotStarted", TestDisplayName = "Truncated, day -1")]
+    [InlineData("Truncated", 0, null, TestDisplayName = "Truncated, day 0")]
+    [InlineData("Truncated", 1, null, TestDisplayName = "Truncated, day 1")]
+    [InlineData("Completed", -1, "BowlerFine.Tournament.Complete", TestDisplayName = "Completed, day -1")]
+    [InlineData("Completed", 0, "BowlerFine.Tournament.Complete", TestDisplayName = "Completed, day 0")]
+    [InlineData("Completed", 1, "BowlerFine.Tournament.Complete", TestDisplayName = "Completed, day 1")]
+    [InlineData("Cancelled", -1, "BowlerFine.Tournament.Cancelled", TestDisplayName = "Cancelled, day -1")]
+    [InlineData("Cancelled", 0, "BowlerFine.Tournament.Cancelled", TestDisplayName = "Cancelled, day 0")]
+    [InlineData("Cancelled", 1, "BowlerFine.Tournament.Cancelled", TestDisplayName = "Cancelled, day 1")]
     public void EnsureTakesPayments_ShouldFollowStatusAndStartDate(string status, int daysFromStart, string? expected)
     {
         // Arrange

@@ -1,7 +1,8 @@
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Database;
 using Neba.Api.Features.Fines.DeleteFineTemplate;
@@ -32,6 +33,8 @@ public sealed class DeleteFineTemplateCommandHandlerTests(AppDbContextFixture fi
         await _dbContext.DisposeAsync();
     }
 
+    private readonly FakeLogger<DeleteFineTemplateCommandHandler> _logger = new();
+
     private async Task<FineTemplate> SeedAsync(string? name = null, bool isRetired = false)
     {
         var template = FineTemplateFactory.Create(name: name, isRetired: isRetired);
@@ -60,7 +63,7 @@ public sealed class DeleteFineTemplateCommandHandlerTests(AppDbContextFixture fi
     }
 
     private Task<ErrorOr<Deleted>> HandleAsync(FineTemplateId id, AppDbContext? context = null)
-        => new DeleteFineTemplateCommandHandler(context ?? _dbContext, NullLogger<DeleteFineTemplateCommandHandler>.Instance)
+        => new DeleteFineTemplateCommandHandler(context ?? _dbContext, _logger)
             .HandleAsync(new DeleteFineTemplateCommand { FineTemplateId = id }, TestContext.Current.CancellationToken);
 
     [Fact(DisplayName = "HandleAsync should delete a fine never given")]
@@ -115,5 +118,28 @@ public sealed class DeleteFineTemplateCommandHandlerTests(AppDbContextFixture fi
 
         // Assert
         result.FirstError.ShouldBe(FineTemplateErrors.HasBeenGiven);
+        _logger.LatestRecord.Level.ShouldBe(LogLevel.Information);
+        _logger.LatestRecord.Message.ShouldContain("was given while it was being deleted");
+    }
+
+    [Fact(DisplayName = "HandleAsync should refuse when someone else changes the fine during the delete")]
+    public async Task HandleAsync_ShouldRefuse_WhenChangedDuringDelete()
+    {
+        // Arrange
+        var template = await SeedAsync();
+        await using var context = fixture.CreateDbContext(new BeforeSaveInterceptor(async ct =>
+        {
+            await using var other = fixture.CreateDbContext();
+            var same = await other.FineTemplates.SingleAsync(t => t.Id == template.Id, ct);
+            same.Update("Renamed", same.Description, same.DefaultAmount, same.IsRetired);
+            await other.SaveChangesAsync(ct);
+        }));
+
+        // Act
+        var result = await HandleAsync(template.Id, context);
+
+        // Assert
+        result.FirstError.ShouldBe(FineTemplateErrors.ConcurrentChange);
+        _logger.LatestRecord.Message.ShouldStartWith("A fine changed while it was being saved");
     }
 }

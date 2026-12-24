@@ -28,6 +28,8 @@ Go to the tournament's page, click **Open in Tournament Portal**, then **Fines**
 
 Click **Mark paid**, choose the squad or **Finals** where the bowler paid, check the date and click **Mark paid**. Fines are paid in full. The money counts as this tournament's income.
 
+![The Mark paid dialog](images/tournament-fines/mark-paid.png)
+
 ### Change, waive or delete
 
 These work on any unpaid fine given here, whatever the tournament's status.
@@ -36,9 +38,17 @@ These work on any unpaid fine given here, whatever the tournament's status.
 - **Waive**: lets the bowler off. A reason is required, and a waive can't be undone.
 - **Delete**: only for a fine entered by mistake.
 
+![The Change fine dialog](images/tournament-fines/change.png)
+
+![The Waive fine dialog](images/tournament-fines/waive.png)
+
+![The Delete this fine question](images/tournament-fines/delete.png)
+
 ### Undo a payment
 
 Click **Undo payment** and confirm. The fine is unpaid again and comes off this tournament's income.
+
+![The Undo this payment question](images/tournament-fines/undo.png)
 
 ## What each tournament status allows
 

@@ -240,6 +240,25 @@ public sealed class NebaAutocompleteTests : IDisposable
         module.VerifyNoOtherCalls();
     }
 
+    [Theory(DisplayName = "Should mark the input only when the caller says the choice failed its check")]
+    [InlineData(true, "picker-problem", "true", TestDisplayName = "Failed")]
+    [InlineData(false, null, null, TestDisplayName = "Passed")]
+    public void Render_ShouldMarkTheInput(bool invalid, string? describedBy, string? expectedInvalid)
+    {
+        // Arrange
+
+        // Act
+        var cut = RenderAutocomplete(p =>
+        {
+            p.Add(x => x.Invalid, invalid);
+            p.Add(x => x.DescribedBy, describedBy);
+        });
+
+        // Assert
+        cut.Find("input").GetAttribute("aria-invalid").ShouldBe(expectedInvalid);
+        cut.Find("input").GetAttribute("aria-describedby").ShouldBe(describedBy);
+    }
+
     private IRenderedComponent<NebaAutocomplete<string, Item>> RenderAutocomplete(
         Action<ComponentParameterCollectionBuilder<NebaAutocomplete<string, Item>>>? configure = null)
         => _ctx.Render<NebaAutocomplete<string, Item>>(p =>

@@ -1,3 +1,5 @@
+using EntityFramework.Exceptions.Common;
+
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +46,23 @@ internal sealed class EditFineCommandHandler(
             return changed.Errors;
         }
 
-        var saved = await appDbContext.SaveFineChangesAsync(BowlerFineErrors.ConcurrentChange, logger, cancellationToken);
-        return saved.IsError ? saved.Errors : Result.Updated;
+        try
+        {
+            var saved = await appDbContext.SaveFineChangesAsync(BowlerFineErrors.ConcurrentChange, logger, cancellationToken);
+            return saved.IsError ? saved.Errors : Result.Updated;
+        }
+        catch (ReferenceConstraintException exception)
+        {
+            // Staff deleted the fine from the list after the read above.
+            logger.LogTemplateGoneDuringEdit(exception, command.FineTemplateId);
+            return BowlerFineErrors.TemplateNotFound;
+        }
     }
+}
+
+internal static partial class EditFineLogMessages
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = "Fine template {FineTemplateId} was deleted while a fine was moved to it.")]
+    public static partial void LogTemplateGoneDuringEdit(
+        this ILogger<EditFineCommandHandler> logger, Exception exception, FineTemplateId fineTemplateId);
 }

@@ -44,6 +44,21 @@ test.describe('fines help screenshots', () => {
     await expect(dialog.getByLabel(/^Fine/)).toBeVisible();
     await settle(page);
     await page.screenshot({ path: path.join(tournamentDir, 'give.png') });
+
+    for (const [region, bowler, button, title, file] of [
+      ['Unpaid', 'Pell', /^Mark paid/, 'Mark paid', 'mark-paid'],
+      ['Unpaid', 'Pell', /^Change/, 'Change fine', 'change'],
+      ['Unpaid', 'Pell', /^Waive/, 'Waive fine', 'waive'],
+      ['Unpaid', 'Pell', /^Delete/, 'Delete this fine?', 'delete'],
+      ['Paid or waived', 'Haddad', /^Undo payment/, 'Undo this payment?', 'undo'],
+    ] as const) {
+      await gotoInteractive(page, `/tournaments/${fineSetNamed('docs').open.id}/portal/fines`);
+      await page.getByRole('region', { name: region }).getByRole('listitem').filter({ hasText: bowler })
+        .getByRole('button', { name: button }).click();
+      await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+      await settle(page);
+      await page.screenshot({ path: path.join(tournamentDir, `${file}.png`) });
+    }
   });
 
   test('the Management Portal', async ({ page }) => {
@@ -60,5 +75,16 @@ test.describe('fines help screenshots', () => {
     await gotoInteractive(page, '/management/fines/list');
     await expect(page.getByRole('listitem').filter({ hasText: 'Improper shirt' })).toBeVisible();
     await page.screenshot({ path: path.join(manageDir, 'list.png'), fullPage: true });
+
+    await page.getByRole('button', { name: 'Add a fine' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a fine' })).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: path.join(manageDir, 'add.png') });
+
+    await gotoInteractive(page, `/management/fines?year=${set.year}`);
+    await page.getByRole('button', { name: /^Undo payment/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Undo this payment?' })).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: path.join(manageDir, 'undo.png') });
   });
 });

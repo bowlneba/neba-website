@@ -1,7 +1,7 @@
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Database;
@@ -39,9 +39,11 @@ public sealed class GiveFineCommandHandlerTests(AppDbContextFixture fixture)
         };
     }
 
+    private readonly FakeLogger<GiveFineCommandHandler> _logger = new();
+
     private Task<ErrorOr<BowlerFineId>> HandleAsync(GiveFineCommand command, AppDbContext? context = null)
         => new GiveFineCommandHandler(
-                context ?? DbContext, new FakeTimeProvider(LateEvening), NullLogger<GiveFineCommandHandler>.Instance)
+                context ?? DbContext, new FakeTimeProvider(LateEvening), _logger)
             .HandleAsync(command, TestContext.Current.CancellationToken);
 
     [Fact(DisplayName = "HandleAsync should save the fine with the name from the list")]
@@ -141,5 +143,6 @@ public sealed class GiveFineCommandHandlerTests(AppDbContextFixture fixture)
 
         // Assert
         result.FirstError.ShouldBe(BowlerFineErrors.TemplateNotFound);
+        _logger.LatestRecord.Message.ShouldContain("left the list");
     }
 }

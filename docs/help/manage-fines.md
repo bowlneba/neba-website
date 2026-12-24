@@ -25,6 +25,8 @@ This money counts toward no tournament. Mark a payment made at a tournament on t
 
 To reverse a payment between tournaments, click **Undo payment**. To undo a payment made at a tournament, open the fines page of the tournament where it was paid (**Paid or waived** names it). You can't undo it once that tournament is complete.
 
+![The Undo this payment question](images/manage-fines/undo.png)
+
 ## The list of fines
 
 Click **List of fines**.
@@ -35,6 +37,8 @@ Click **List of fines**.
 - **Edit**: fines already given keep their old name and amount.
 - **Retire**: the fine can no longer be given. **Bring back** reverses it; bring a retired fine back to edit it.
 - **Delete**: only for a fine that has never been given.
+
+![The Add a fine dialog](images/manage-fines/add.png)
 
 ## Troubleshooting
 

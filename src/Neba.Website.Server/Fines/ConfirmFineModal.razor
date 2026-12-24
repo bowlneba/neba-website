@@ -41,6 +41,12 @@
 
     private async Task ConfirmAsync()
     {
+        // A second click can be on its way before the button shows that it is busy.
+        if (_isBusy)
+        {
+            return;
+        }
+
         _isBusy = true;
         _problem = null;
 
