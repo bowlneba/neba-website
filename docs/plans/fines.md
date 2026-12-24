@@ -111,7 +111,7 @@ Tests for any commit: "Tests" in its phase.
 - [x] 9. Give, change, waive and delete a fine through the API
 - [x] 10. Record and undo a fine's payment through the API
 - [x] 11. Connect the website to the fines API
-- [ ] 12. Answer the fines routes in the e2e mock API
+- [x] 12. Answer the fines routes in the e2e mock API
 - [ ] 13. Add the parts the fines pages share
 - [ ] 14. Add the Fines page to the Management Portal
 - [ ] 15. Add the List of Fines page
