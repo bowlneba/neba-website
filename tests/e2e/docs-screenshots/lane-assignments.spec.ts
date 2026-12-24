@@ -24,7 +24,9 @@ test.describe('lane-assignments help screenshots', () => {
     await expect(page.getByText('Live: changes show here as they happen.')).toBeVisible();
     await page.screenshot({ path: path.join(outDir, 'board.png'), fullPage: true });
 
-    await page.getByRole('searchbox', { name: 'Find a bowler' }).pressSequentially('smith');
+    const search = page.getByRole('searchbox', { name: 'Find a bowler' });
+    await expect(search).toBeVisible();
+    await search.pressSequentially('smith');
     await expect(page.getByText('2 bowlers match.')).toBeVisible();
     await page.screenshot({ path: path.join(outDir, 'search.png'), fullPage: true });
   });

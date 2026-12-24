@@ -51,20 +51,21 @@ The most a pair holds comes from the management software's rule: 10 for teams of
 
 ## Find a bowler
 
-Type part of a name in **Find a bowler**. Capitals do not matter, and you can type the words in any order: "smi jo" finds John Smith. The page says how many bowlers match, marks each one, and gives a button for each of the first eight. Click a button to jump to that bowler's pair, or to **No lane yet**, which then gets a thick outline.
+Type part of a name in **Find a bowler**. Capitals do not matter, and you can type the words in any order: "smi jo" finds John Smith. The search looks at the name shown. A bowler with a nickname shows by it in place of their first name, so search by nickname or last name. The page says how many bowlers match, marks each one, and gives a button for each of the first eight. Click a button to jump to that bowler's pair, or to **No lane yet**, which then gets a thick outline.
 
 ![A search that matches two bowlers](images/lane-assignments/search.png)
 
 ## Changes show by themselves
 
-While the tournament is scheduled, changes made in the management software show on the page with no reload. The line under the squads says what changed, such as "Updated: lanes 5-6 and 9-10", and **Moved** marks the bowler for a few seconds.
+While the tournament is scheduled, changes made in the management software show on the page with no reload. The line under the squads says what changed, such as "Updated: lanes 5-6 and 9-10", and **Moved** marks the bowler for a few seconds. A squad that is added or removed, and the end of the tournament, show too.
 
 ## Troubleshooting
 
 | What you see | What it means |
 | --- | --- |
 | No "Lane Assignments" link | You don't hold `Registrations.View`. If you were just given it, sign out and in again. |
-| "No Access" | Your sign-in ended or your permission was removed. The list is taken off the screen. Sign in again, or ask an admin. |
+| "No Access" | Your permission was removed. The list is taken off the screen. Ask an admin. |
+| The site signs you out | Your sign-in ended. Sign in again. |
 | "Unable to Load" | The server could not be reached. Click **Try again**. |
 | "This tournament has no squads yet." | No squad has been entered for the tournament. |
 | "That squad is not in this tournament." | The address is wrong or the squad was removed. Click **Go to the current squad**. |
