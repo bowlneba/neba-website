@@ -192,21 +192,39 @@ else if (_deleting is { } deleting)
         var request = new CreateFineTemplateRequest { FineTemplate = input };
         var added = await Executor.ExecuteAsync(ApiName, "CreateFineTemplate", ct => FinesApi.CreateFineTemplateAsync(request, ct));
 
-        return added.IsError ? added.Errors : await FinishAsync(added.Value.Id, "Fine Added", input.Name + " added to the list.");
+        if (added.IsError)
+        {
+            return added.Errors;
+        }
+
+        CloseDialogs();
+        return await FinishAsync(added.Value.Id, "Fine Added", input.Name + " added to the list.");
     }
 
     private async Task<ErrorOr<Success>> EditAsync(FineTemplateResponse template, FineTemplateInput input)
     {
         var saved = await UpdateAsync(template, input, template.IsRetired);
 
-        return saved.IsError ? saved : await FinishAsync(template.Id, "Fine Changed", "Changes saved.");
+        if (saved.IsError)
+        {
+            return saved;
+        }
+
+        CloseDialogs();
+        return await FinishAsync(template.Id, "Fine Changed", "Changes saved.");
     }
 
     private async Task<ErrorOr<Success>> DeleteAsync(FineTemplateResponse template)
     {
         var deleted = await Executor.ExecuteAsync(ApiName, "DeleteFineTemplate", ct => FinesApi.DeleteFineTemplateAsync(template.Id, ct));
 
-        return deleted.IsError ? deleted : await FinishAsync(null, "Fine Deleted", template.Name + " deleted from the list.");
+        if (deleted.IsError)
+        {
+            return deleted;
+        }
+
+        CloseDialogs();
+        return await FinishAsync(null, "Fine Deleted", template.Name + " deleted from the list.");
     }
 
     // One press, with no dialog: it can be reversed with the button that takes its place.
@@ -249,6 +267,7 @@ else if (_deleting is { } deleting)
         return Executor.ExecuteAsync(ApiName, "UpdateFineTemplate", ct => FinesApi.UpdateFineTemplateAsync(template.Id, request, ct));
     }
 
+    // Leaves dialogs alone: a retire can finish after one has been opened.
     private async Task<ErrorOr<Success>> FinishAsync(string? changedId, string title, string message)
     {
         _changedId = changedId;
@@ -256,7 +275,7 @@ else if (_deleting is { } deleting)
 
         if (!_leaving.IsCancellationRequested)
         {
-            await ReloadAsync();
+            await LoadAsync();
         }
 
         return Result.Success;

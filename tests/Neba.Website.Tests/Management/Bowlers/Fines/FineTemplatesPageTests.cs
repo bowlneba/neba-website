@@ -161,6 +161,28 @@ public sealed class FineTemplatesPageTests : IDisposable
         _loads.ShouldBe(2);
     }
 
+    [Fact(DisplayName = "A retire that finishes late should leave an open dialog alone")]
+    public async Task SetRetired_ShouldKeepOpenDialog_WhenSaveFinishes()
+    {
+        // Arrange
+        SetupList(FineTemplateResponseFactory.Create());
+        var save = new TaskCompletionSource<IApiResponse>();
+        _api.Setup(x => x.UpdateFineTemplateAsync(
+                FineTemplateResponseFactory.ValidId, It.IsAny<UpdateFineTemplateRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(save.Task);
+        var cut = _ctx.Render<FineTemplatesPage>();
+        var retiring = PressAsync(cut, "Retire");
+        await PressAsync(cut, "Add a fine");
+
+        // Act
+        save.SetResult(_responses.Accepted());
+        await retiring;
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => _loads.ShouldBe(2));
+        cut.FindComponents<FineTemplateModal>().ShouldHaveSingleItem();
+    }
+
     [Fact(DisplayName = "Deleting should ask first, then delete and load again")]
     public async Task Delete_ShouldSendAndReload()
     {
@@ -176,6 +198,7 @@ public sealed class FineTemplatesPageTests : IDisposable
 
         // Assert
         _loads.ShouldBe(2);
+        cut.FindAll(".confirm-action-modal-confirm").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "A failed load should offer to try again")]
