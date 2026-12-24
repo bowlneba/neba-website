@@ -8,6 +8,7 @@ using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount;
 using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.ListChampions;
 using Neba.Api.Contracts.Tournaments.ListEligibleBowlers;
+using Neba.Api.Contracts.Tournaments.ListLaneAssignments;
 using Neba.Api.Contracts.Tournaments.ListTournamentTypes;
 using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern;
 using Neba.Api.Contracts.Uploads;
@@ -68,6 +69,16 @@ public interface ITournamentsApi
     /// <returns>The requirements and the eligible bowlers, sorted by last then first name.</returns>
     [Get("/tournaments/{tournamentId}/eligible-bowlers")]
     Task<IApiResponse<EligibleBowlersResponse>> ListEligibleBowlersAsync(
+        string tournamentId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets each squad's bowlers with their lanes. Empty once the tournament is over.
+    /// </summary>
+    /// <param name="tournamentId">The tournament's ID.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    [Get("/tournaments/{tournamentId}/lane-assignments")]
+    Task<IApiResponse<LaneAssignmentsResponse>> ListLaneAssignmentsAsync(
         string tournamentId,
         CancellationToken cancellationToken = default);
 

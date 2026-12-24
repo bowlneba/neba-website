@@ -1,0 +1,57 @@
+﻿{
+  HasEnded: false,
+  Squads: [
+    {
+      SquadId: 01FX4F3H32P7GJS3686QNNH9N6,
+      StartsAt: DateTimeOffset_1,
+      Bowlers: [
+        {
+          LaneNumber: 11,
+          SpotLetter: A,
+          BowlerName: Hazle Sauer
+        },
+        {
+          LaneNumber: 11,
+          SpotLetter: B,
+          BowlerName: Lauretta Ortiz
+        },
+        {
+          LaneNumber: 11,
+          SpotLetter: C,
+          BowlerName: Gonzalo Morar
+        },
+        {
+          LaneNumber: 11,
+          SpotLetter: D,
+          BowlerName: Lily Bashirian
+        }
+      ]
+    },
+    {
+      SquadId: 01FH667K7B1CXB5WTT1Z3RGZVV,
+      StartsAt: DateTimeOffset_2,
+      Bowlers: [
+        {
+          LaneNumber: 7,
+          SpotLetter: A,
+          BowlerName: Ebony Reynolds
+        },
+        {
+          LaneNumber: 7,
+          SpotLetter: B,
+          BowlerName: Isaac Cremin
+        },
+        {
+          LaneNumber: 7,
+          SpotLetter: C,
+          BowlerName: Naomi Quitzon
+        },
+        {
+          LaneNumber: 7,
+          SpotLetter: D,
+          BowlerName: Golda Rau
+        }
+      ]
+    }
+  ]
+}
