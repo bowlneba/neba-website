@@ -214,7 +214,12 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
     // The signal that calls for a new read also covers the squads, and whether the tournament is over.
     private async Task<LiveReadResult> RefreshAsync(CancellationToken visit)
     {
-        var loaded = await LoadTournamentAsync(visit);
+        // Read together, so that a change shows sooner. A removed squad's list is thrown away below.
+        var loadTask = LoadTournamentAsync(visit);
+        var readTask = ReadAsync(visit);
+        await Task.WhenAll(loadTask, readTask);
+
+        var loaded = await loadTask;
         _squad = FindSquad();
 
         if (_squad is null)
@@ -224,7 +229,7 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
             return LiveReadResult.Finished;
         }
 
-        var read = await ReadAsync(visit);
+        var read = await readTask;
 
         if (read != LiveReadResult.Worked)
         {
@@ -241,8 +246,10 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
 
     private async Task<LiveReadResult> ReadAsync(CancellationToken visit)
     {
+        // Held here: a refresh changes _squad while this read is still out.
+        var squadId = _squad!.Id;
         var result = await ApiExecutor.ExecuteAsync(
-            "TournamentsApi", "ListRegistrations", ct => TournamentsApi.ListRegistrationsAsync(Id, _squad!.Id, ct), visit);
+            "TournamentsApi", "ListRegistrations", ct => TournamentsApi.ListRegistrationsAsync(Id, squadId, ct), visit);
 
         // The answer to an earlier visit must not show on this one.
         visit.ThrowIfCancellationRequested();
