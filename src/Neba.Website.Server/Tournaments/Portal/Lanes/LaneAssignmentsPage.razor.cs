@@ -76,6 +76,10 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
             ? []
             : [.. _lanes.Registrations.Where(registration => registration.Matches(_words))];
 
+    // Nothing to show yet, and no reason why not.
+    private bool IsLoading
+        => _lanes is null && !_isRefused && !_isUnknownSquad && _errorMessage is null && _squads is not { Count: 0 };
+
     private string FoundText
     {
         get
@@ -119,9 +123,15 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         var visit = StartVisit();
 
         // Read again with no squad in the address: the one that was current may since have been removed.
-        if ((_squads is null || SquadId is null) && !await LoadTournamentAsync(visit))
+        if (_squads is null || SquadId is null)
         {
-            return;
+            var loaded = await LoadTournamentAsync(visit);
+
+            if (loaded.IsError)
+            {
+                _errorMessage = loaded.FirstError.Description;
+                return;
+            }
         }
 
         if (SquadId is null)
@@ -135,7 +145,7 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
             return;
         }
 
-        _squad = _squads!.FirstOrDefault(squad => string.Equals(squad.Id, SquadId, StringComparison.OrdinalIgnoreCase));
+        _squad = FindSquad();
         _isUnknownSquad = _squad is null;
 
         if (_squad is not null && await ReadAsync(visit) == LiveReadResult.Worked && !_hasEnded)
@@ -174,7 +184,10 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         return _visit.Token;
     }
 
-    private async Task<bool> LoadTournamentAsync(CancellationToken visit)
+    private PortalSquad? FindSquad()
+        => _squads!.FirstOrDefault(squad => string.Equals(squad.Id, SquadId, StringComparison.OrdinalIgnoreCase));
+
+    private async Task<ErrorOr<Success>> LoadTournamentAsync(CancellationToken visit)
     {
         // Neither call needs the other, so both run at once.
         var tournamentTask = TournamentLoader.LoadAsync(Id, visit);
@@ -188,15 +201,42 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
 
         if (tournament.IsError || squads.IsError)
         {
-            _errorMessage = (tournament.IsError ? tournament.FirstError : squads.FirstError).Description;
-            return false;
+            return tournament.IsError ? tournament.FirstError : squads.FirstError;
         }
 
         _hasEnded = tournament.Value.Status != ScheduledStatus;
         _squads = PortalSquad.ListFrom(squads.Value.Items);
         _currentSquadId = SquadOrder.Current(squads.Value.Items, squad => squad.StartsAt, TimeProvider.GetUtcNow())?.SquadId;
 
-        return true;
+        return Result.Success;
+    }
+
+    // The signal that calls for a new read also covers the squads, and whether the tournament is over.
+    private async Task<LiveReadResult> RefreshAsync(CancellationToken visit)
+    {
+        var loaded = await LoadTournamentAsync(visit);
+        _squad = FindSquad();
+
+        if (_squad is null)
+        {
+            _isUnknownSquad = true;
+            _lanes = null;
+            return LiveReadResult.Finished;
+        }
+
+        var read = await ReadAsync(visit);
+
+        if (read != LiveReadResult.Worked)
+        {
+            return read;
+        }
+
+        if (loaded.IsError)
+        {
+            return LiveReadResult.Failed;
+        }
+
+        return _hasEnded ? LiveReadResult.Finished : LiveReadResult.Worked;
     }
 
     private async Task<LiveReadResult> ReadAsync(CancellationToken visit)
@@ -253,7 +293,7 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         try
         {
             using var changes = ChangeStreams.Watch(Id);
-            await new LiveReader(changes, TimeProvider).RunAsync(ReadAsync, ShowState, visit);
+            await new LiveReader(changes, TimeProvider).RunAsync(RefreshAsync, ShowState, visit);
         }
         catch (OperationCanceledException) when (visit.IsCancellationRequested)
         {

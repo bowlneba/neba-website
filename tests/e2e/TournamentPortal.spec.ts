@@ -70,11 +70,16 @@ for (const [size, viewport] of Object.entries({
       await signIn(page, `${STATUS},Registrations.View`);
       const lanesTournament = perProjectTournamentId(MOCK_TOURNAMENT_PORTAL_LANES_ID, test.info().project.name);
 
-      for (const address of [PORTAL, `/tournaments/${lanesTournament}/portal/squads/${MOCK_PORTAL_SQUAD_IDS[0]}/lanes`]) {
-        await page.goto(address);
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-      }
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+      await page.goto(PORTAL);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect(await sideways()).toBe(0);
+
+      // The heading draws before the lane boxes, and it is the boxes that could be too wide.
+      await page.goto(`/tournaments/${lanesTournament}/portal/squads/${MOCK_PORTAL_SQUAD_IDS[0]}/lanes`);
+      await expect(page.getByRole('list', { name: 'Lane pairs' })).toContainText('Jane Doe');
+      expect(await sideways()).toBe(0);
     });
   });
 }

@@ -208,6 +208,24 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         await cut.WaitForAssertionAsync(() => cut.FindAll(".pair").Count.ShouldBe(2));
     }
 
+    [Fact(DisplayName = "A tournament that cannot be loaded should offer to try again")]
+    public async Task TryAgain_ShouldLoadAgain_WhenTheTournamentFailed()
+    {
+        // Arrange
+        _api.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(_responses.Failed<TournamentDetailResponse>(HttpStatusCode.InternalServerError)));
+        var cut = Render(First);
+        cut.Markup.ShouldContain("Unable to Load");
+        _api.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(_responses.Ok(TournamentDetailResponseFactory.Create())));
+
+        // Act
+        await cut.FindAll("button").Single(button => button.TextContent == "Try again").ClickAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".pair").Count.ShouldBe(2));
+    }
+
     [Fact(DisplayName = "A squad the server no longer has should say so, and show no names")]
     public void Render_ShouldSayUnknownSquad_WhenTheReadFindsNone()
     {
@@ -328,6 +346,87 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         await cut.WaitForAssertionAsync(() => cut.FindAll(".tag.moved").ShouldBeEmpty());
     }
 
+    [Fact(DisplayName = "A second move should be marked for its own full time")]
+    public async Task Update_ShouldKeepTheNewMark_WhenASecondMoveComesBeforeTheFirstEnds()
+    {
+        // Arrange
+        var cut = Render(First);
+        _streams.Watches.Single().Listen();
+        await cut.WaitForAssertionAsync(() => Reads.ShouldBe(2));
+        await MoveAsync(cut, 9, "Updated: lanes 5-6 and 9-10");
+        var first = LaneAssignmentsPage.ShowMovesFor - TimeSpan.FromSeconds(2);
+        _timeProvider.Advance(first);
+        await MoveAsync(cut, 5, "Updated: lanes 5-6 and 9-10");
+
+        // Act: past the end of the first mark's time, and short of the second's.
+        _timeProvider.Advance(TimeSpan.FromSeconds(3));
+
+        // Assert
+        cut.FindAll(".tag.moved").ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "A squad added later should show at the next change")]
+    public async Task Update_ShouldShowTheNewSquad_WhenOneIsAdded()
+    {
+        // Arrange
+        _squads = () => _responses.Ok(Squads(First));
+        var cut = Render(First);
+        cut.FindAll(".squad-row a").ShouldBeEmpty();
+        _squads = () => _responses.Ok(Squads(First, Second));
+
+        // Act
+        _streams.Watches.Single().Listen();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".squad-row a").Count.ShouldBe(2));
+    }
+
+    [Fact(DisplayName = "A squad removed while the page is open should take its names off the screen")]
+    public async Task Update_ShouldSayUnknownSquad_WhenTheSquadIsRemoved()
+    {
+        // Arrange
+        var cut = Render(First);
+        _squads = () => _responses.Ok(Squads(Second));
+
+        // Act
+        _streams.Watches.Single().Listen();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("That squad is not in this tournament."));
+        cut.Markup.ShouldNotContain(RegistrationResponseFactory.ValidBowlerName);
+    }
+
+    [Fact(DisplayName = "A tournament that ends while the page is open should say so and stop following")]
+    public async Task Update_ShouldStopFollowing_WhenTheTournamentEnds()
+    {
+        // Arrange
+        var cut = Render(First);
+        _status = "Completed";
+
+        // Act
+        _streams.Watches.Single().Listen();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("This tournament has ended."));
+        cut.Markup.ShouldContain(RegistrationResponseFactory.ValidBowlerName);
+        SpinWait.SpinUntil(() => _streams.Watches.Single().IsDisposed, TimeSpan.FromSeconds(5)).ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "A later failed tournament read should keep the list and say Reconnecting")]
+    public async Task Update_ShouldSayReconnecting_WhenALaterTournamentReadFails()
+    {
+        // Arrange
+        var cut = Render(First);
+        _squads = () => _responses.Failed<CollectionResponse<SquadResponse>>(HttpStatusCode.InternalServerError);
+
+        // Act
+        _streams.Watches.Single().Listen();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".live-status [role=status]").TextContent.ShouldBe("Reconnecting…"));
+        cut.Markup.ShouldContain(RegistrationResponseFactory.ValidBowlerName);
+    }
+
     [Fact(DisplayName = "Another squad should clear the search and stop the first squad's updates")]
     public async Task ChangeSquad_ShouldStartAfresh_WhenTheAddressChanges()
     {
@@ -439,6 +538,16 @@ public sealed class LaneAssignmentsPageTests : IDisposable
 
         // Assert
         policy.ShouldBe(Neba.Api.Contracts.Security.Permissions.ViewRegistrations.PolicyName);
+    }
+
+    private async Task MoveAsync(IRenderedComponent<LaneAssignmentsPage> cut, int lane, string updated)
+    {
+        var reads = Reads;
+        _answer = () => _responses.Ok(OnLane(lane, "B"));
+        _timeProvider.Advance(LiveReader.BetweenReads);
+        _streams.Watches.Single().Change();
+        await cut.WaitForAssertionAsync(() => Reads.ShouldBeGreaterThan(reads));
+        await cut.WaitForAssertionAsync(() => cut.Find(".live-status [role=status]").TextContent.ShouldBe(updated));
     }
 
     private IRenderedComponent<LaneAssignmentsPage> Render(string? squadId)
