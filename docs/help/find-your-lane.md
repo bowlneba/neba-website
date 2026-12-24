@@ -28,6 +28,10 @@ To go straight to a name, type it in **Find a bowler**. The list keeps only the 
 | **Reconnecting…** | The page has lost its link. It keeps trying. Any list you see is the last one it got, with its time. |
 | **Live updates are off. Reload the page to see changes.** | The page has been without a link for five minutes. Reload it. |
 
+![A highlighted row after a bowler moved](images/find-your-lane/updated.png)
+
+![The note while the page is reconnecting](images/find-your-lane/reconnecting.png)
+
 ## Messages in place of the list
 
 | Message | What it means |
@@ -35,10 +39,6 @@ To go straight to a name, type it in **Find a bowler**. The list keeps only the 
 | **Loading lane assignments…** | The list is on its way. |
 | **The lane assignments could not be loaded.** | The page keeps trying, and the list shows once it gets through. |
 | **No lanes are assigned yet.** | Nobody has a lane yet. The list fills in by itself. |
-
-![A highlighted row after a bowler moved](images/find-your-lane/updated.png)
-
-![The note while the page is reconnecting](images/find-your-lane/reconnecting.png)
 
 ## The labels beside a squad
 

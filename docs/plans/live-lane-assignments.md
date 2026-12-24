@@ -2958,11 +2958,11 @@ import { chromium } from '@playwright/test';
 const [address, count = '300'] = process.argv.slice(2);
 const total = Number(count);
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 375, height: 800 } });
-await context.route(/\.(png|jpe?g|webp|woff2?)(\?|$)/, (route) => route.abort());
-
 const open = async (index) => {
   await new Promise((resolve) => setTimeout(resolve, (index * 55_000) / total));
+  // A context each, so no two pages share cookies: shared ones would pin every page to one copy of the website.
+  const context = await browser.newContext({ viewport: { width: 375, height: 800 } });
+  await context.route(/\.(png|jpe?g|webp|woff2?)(\?|$)/, (route) => route.abort());
   const page = await context.newPage();
   await page.goto(address, { timeout: 60_000 });
   await page.locator('#lane-assignments .lane-squad').first().waitFor({ timeout: 60_000 });
