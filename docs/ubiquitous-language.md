@@ -961,6 +961,14 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 
 ---
 
+### Re-entry
+
+**Definition**: A bowler with a paid [Registration](#registration) in a [Squad](#squad) who also has a paid Registration in an earlier squad of the same tournament. An earlier [Reservation](#reservation) that nobody paid does not count: the bowler did not show.
+
+**In Code**: not stored. The squad's registration list works it out for each registration (`IsReentry`).
+
+---
+
 ### Lane Assignment
 
 **Definition**: The lane and spot a bowler starts a [Squad](#squad) on, such as 12A.

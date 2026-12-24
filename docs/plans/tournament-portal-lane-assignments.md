@@ -86,7 +86,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 - [x] 9. Give the mock API squads with registrations
 - [x] 10. Replace the sample Lane Assignments page with the real one
 - [x] 11. Explain the Lane Assignments page in the help
-- [ ] 12. Record the lane assignment decisions and define Re-entry
+- [x] 12. Record the lane assignment decisions and define Re-entry
 - [ ] 13. Run dotnet format
 
 ## Decisions locked in during scoping
@@ -2908,7 +2908,7 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: `docs/help/lane-assignments.md` and its images; `docs-screenshots/lane-assignments.spec.ts`; `HelpDocName` on the page; the page and help link in the `Registrations.View` row of `docs/policies/README.md`.
   - Why: the pictures need the finished page.
 
-- [ ] **12. Record the lane assignment decisions and define Re-entry**
+- [x] **12. Record the lane assignment decisions and define Re-entry**
   - Files: `docs/design/tournament-portal/README.md`, `docs/ubiquitous-language.md`.
   - Why: the editing work starts from these decisions.
 
