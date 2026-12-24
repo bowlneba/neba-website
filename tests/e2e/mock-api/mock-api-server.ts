@@ -2489,6 +2489,87 @@ const lanesTournaments: [string, object][] = E2E_PROJECT_NAMES.map((projectName)
   }];
 });
 
+// TournamentPortal.spec.ts reads the first and never changes it. PortalLaneAssignments.spec.ts moves a bowler in the second.
+export const MOCK_TOURNAMENT_PORTAL_LANES_ID = '01JX0000000000000000000078';
+export const MOCK_TOURNAMENT_PORTAL_LANES_LIVE_ID = '01JX0000000000000000000079';
+export const MOCK_PORTAL_SQUAD_IDS = [
+  '01JX0000000000000000000811', '01JX0000000000000000000812', '01JX0000000000000000000813',
+] as const;
+
+const PORTAL_SQUAD_STARTS = ['2099-01-10T10:00:00-05:00', '2099-01-10T14:00:00-05:00', '2099-01-11T09:00:00-05:00'];
+
+type MockRegistration = {
+  registrationId: string;
+  bowlerId: string;
+  bowlerName: string;
+  status: 'Paid' | 'Reserved';
+  laneNumber: number | null;
+  spotLetter: string | null;
+  boughtMembership: boolean;
+  isReentry: boolean;
+  hallOfFame: boolean;
+};
+
+const registration = (
+  key: number, bowlerName: string, lane: [number, string] | null, marks: Partial<MockRegistration> = {},
+): MockRegistration => ({
+  registrationId: `01JX00000000000000000009${key}`,
+  bowlerId: `01JX0000000000000000000A${key}`,
+  bowlerName,
+  status: 'Paid',
+  laneNumber: lane?.[0] ?? null,
+  spotLetter: lane?.[1] ?? null,
+  boughtMembership: false,
+  isReentry: false,
+  hallOfFame: false,
+  ...marks,
+});
+
+// One list for each squad. Lanes 3-4 stay empty.
+const freshRegistrations = (): MockRegistration[][] => [
+  [
+    registration(11, 'John Smith', [1, 'A'], { hallOfFame: true }),
+    registration(12, 'Jane Doe', [5, 'A']),
+    registration(13, 'Chris Baxter', [6, 'C'], { status: 'Reserved' }),
+    registration(14, 'Pat Smith', [7, 'A'], { boughtMembership: true }),
+    registration(15, 'Lee Wong', null),
+  ],
+  [registration(21, 'John Smith', [1, 'A'], { hallOfFame: true, isReentry: true })],
+  [],
+];
+
+const portalRegistrations = new Map<string, MockRegistration[][]>();
+
+const portalLanesTournaments: [string, object][] = E2E_PROJECT_NAMES.flatMap((projectName) =>
+  [MOCK_TOURNAMENT_PORTAL_LANES_ID, MOCK_TOURNAMENT_PORTAL_LANES_LIVE_ID].map((baseId): [string, object] => {
+    const id = perProjectTournamentId(baseId, projectName);
+    portalRegistrations.set(id, freshRegistrations());
+    return [id, {
+      ...MOCK_TOURNAMENT_STATUS_ACTIONS,
+      id,
+      name: 'NEBA Portal Lanes Open',
+      startDate: '2099-01-10',
+      endDate: '2099-01-11',
+      status: 'Scheduled',
+    }];
+  }));
+
+function resolvePortalSquadRoutes(pathname: string): object | null {
+  const match = /^\/tournaments\/([^/]+)\/squads(?:\/([^/]+)\/registrations)?$/.exec(pathname);
+  const squads = match && portalRegistrations.get(match[1]);
+  if (!match || !squads) return null;
+
+  if (!match[2]) {
+    const items = MOCK_PORTAL_SQUAD_IDS.map((squadId, index) => ({ squadId, startsAt: PORTAL_SQUAD_STARTS[index] }));
+    return { items, totalItems: items.length };
+  }
+
+  const registrations = squads[MOCK_PORTAL_SQUAD_IDS.findIndex((squadId) => squadId === match[2])];
+  return registrations
+    ? { registrations, lanePairs: [1, 3, 5, 7, 9].map((firstLane) => ({ firstLane, maxBowlers: 5 })) }
+    : null;
+}
+
 function sendLaneEvent(res: ServerResponse, name: string, kind = ''): void {
   // The API's own format, empty id and retry lines included.
   res.write(`id: \nevent: ${name}\ndata: ${JSON.stringify({ kind })}\nretry: \n\n`);
@@ -2515,9 +2596,11 @@ function changeLanes(res: ServerResponse, tournamentId: string, action: string):
     laneStreams.get(tournamentId)?.forEach((stream) => stream.destroy());
   } else {
     if (action === 'reset') {
-      laneSquads.set(tournamentId, freshLanes());
+      if (portalRegistrations.has(tournamentId)) portalRegistrations.set(tournamentId, freshRegistrations());
+      else laneSquads.set(tournamentId, freshLanes());
     } else if (action === 'move') {
-      const jane = laneSquads.get(tournamentId)?.[0].bowlers.find((bowler) => bowler.bowlerName === 'Jane Doe');
+      const jane = laneSquads.get(tournamentId)?.[0].bowlers.find((bowler) => bowler.bowlerName === 'Jane Doe')
+        ?? portalRegistrations.get(tournamentId)?.[0].find((bowler) => bowler.bowlerName === 'Jane Doe');
       if (jane) Object.assign(jane, { laneNumber: 9, spotLetter: 'B' });
     }
     tellLanesChanged(tournamentId);
@@ -2551,6 +2634,7 @@ const laneTournaments = new Map<string, Record<string, unknown>>(E2E_PROJECT_NAM
 const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
   ...laneTournaments,
   ...lanesTournaments,
+  ...portalLanesTournaments,
   ...emptyLaneTournaments,
   [
     MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID,
@@ -3275,6 +3359,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
     resolveSeasonTournamentsRoute(pathname) ??
     resolveTeamEligibilityRoute(pathname, searchParams) ??
     resolveEligibleBowlersRoute(pathname) ??
+    resolvePortalSquadRoutes(pathname) ??
     resolveLaneAssignmentsRoute(pathname) ??
     resolveBowlerSearchRoute(pathname, searchParams) ??
     resolveStaticGetRoute(pathname) ??

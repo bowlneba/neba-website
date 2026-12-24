@@ -83,7 +83,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 - [x] 6. Share the current squad rule and the change wording
 - [x] 7. Work out what the staff board shows
 - [x] 8. Draw the lane pair boxes, counts and No lane yet list
-- [ ] 9. Give the mock API squads with registrations
+- [x] 9. Give the mock API squads with registrations
 - [ ] 10. Replace the sample Lane Assignments page with the real one
 - [ ] 11. Explain the Lane Assignments page in the help
 - [ ] 12. Record the lane assignment decisions and define Re-entry
@@ -2895,7 +2895,7 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: `RegistrationRow`, `LanePairBox`, `LaneBoard`, `NoLaneList` and `SquadCounts`, each with its `.razor.css`, and their bUnit tests.
   - Why: the same parts take the editing controls later. Nothing shows them yet.
 
-- [ ] **9. Give the mock API squads with registrations**
+- [x] **9. Give the mock API squads with registrations**
   - Files: `mock-api-server.ts`: the two routes, the data and `changeLanes`, for both tournaments (base IDs ending 78 and 79).
   - Why: the page's browser tests need it, so it lands before the page.
 
