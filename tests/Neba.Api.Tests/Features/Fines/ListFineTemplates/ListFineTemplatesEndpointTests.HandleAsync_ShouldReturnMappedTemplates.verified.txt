@@ -1,0 +1,23 @@
+﻿{
+  Items: [
+    {
+      Id: 0B1M13SYKN6NTFV4GXDCFGKNQ3,
+      Name: Fine 1,
+      Description: Ad eum ab voluptas impedit incidunt delectus aut recusandae quia.,
+      DefaultAmount: 15.0,
+      IsRetired: true,
+      HasBeenGiven: false,
+      Version: 318
+    },
+    {
+      Id: 0BR060Q87Y0P037GQCXX3G4HXF,
+      Name: Fine 2,
+      Description: Officiis officia et qui qui est.,
+      DefaultAmount: 55.0,
+      IsRetired: true,
+      HasBeenGiven: true,
+      Version: 754
+    }
+  ],
+  TotalItems: 2
+}

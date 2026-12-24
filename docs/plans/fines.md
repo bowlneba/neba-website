@@ -105,7 +105,7 @@ Tests for any commit: "Tests" in its phase.
 - [x] 3. Add fines to the domain
 - [x] 4. Store fines and the starting list
 - [x] 5. Refuse to delete a tournament that has fines
-- [ ] 6. Add the fines permissions
+- [x] 6. Add the fines permissions
 - [ ] 7. Let staff change the list of fines through the API
 - [ ] 8. List bowler fines through the API
 - [ ] 9. Give, change, waive and delete a fine through the API
