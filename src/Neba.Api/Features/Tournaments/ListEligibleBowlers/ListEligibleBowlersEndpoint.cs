@@ -36,6 +36,7 @@ internal sealed class ListEligibleBowlersEndpoint(
             .Produces<EligibleBowlersResponse>(StatusCodes.Status200OK)
             .ProducesProblemDetails(StatusCodes.Status400BadRequest)
             .ProducesProblemDetails(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status429TooManyRequests)
             .ProducesProblemDetails(StatusCodes.Status500InternalServerError));
     }
 

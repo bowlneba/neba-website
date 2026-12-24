@@ -10,7 +10,9 @@ public sealed class StreamTournamentChangesSummaryTests
     [Fact(DisplayName = "Constructor should set the summary and description")]
     public void Constructor_ShouldSetSummaryAndDescription_WhenConstructed()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var summary = new StreamTournamentChangesSummary();
 
         // Assert
@@ -21,7 +23,9 @@ public sealed class StreamTournamentChangesSummaryTests
     [Fact(DisplayName = "Constructor should set an example request")]
     public void Constructor_ShouldSetExampleRequest_WhenConstructed()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var summary = new StreamTournamentChangesSummary();
 
         // Assert
@@ -36,7 +40,9 @@ public sealed class StreamTournamentChangesSummaryTests
     [InlineData(503, TestDisplayName = "503")]
     public void Constructor_ShouldRegisterResponse_WhenConstructed(int statusCode)
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var summary = new StreamTournamentChangesSummary();
 
         // Assert

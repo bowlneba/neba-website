@@ -10,7 +10,9 @@ public sealed class ListLaneAssignmentsSummaryTests
     [Fact(DisplayName = "Constructor should set the summary and description")]
     public void Constructor_ShouldSetSummaryAndDescription_WhenConstructed()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var summary = new ListLaneAssignmentsSummary();
 
         // Assert
@@ -21,7 +23,9 @@ public sealed class ListLaneAssignmentsSummaryTests
     [Fact(DisplayName = "Constructor should set an example request")]
     public void Constructor_ShouldSetExampleRequest_WhenConstructed()
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var summary = new ListLaneAssignmentsSummary();
 
         // Assert
@@ -35,7 +39,9 @@ public sealed class ListLaneAssignmentsSummaryTests
     [InlineData(429, TestDisplayName = "429")]
     public void Constructor_ShouldRegisterResponse_WhenConstructed(int statusCode)
     {
-        // Arrange & Act
+        // Arrange
+
+        // Act
         var summary = new ListLaneAssignmentsSummary();
 
         // Assert

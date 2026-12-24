@@ -7,5 +7,6 @@ public sealed record TournamentChangedEvent
     public static TournamentChangedEvent None { get; } = new() { Kind = string.Empty };
 
     /// <summary>What to read again; one of <see cref="TournamentChangeKinds"/>. Ignore one you do not know.</summary>
+    /// <example>lanes</example>
     public required string Kind { get; init; }
 }

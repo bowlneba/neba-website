@@ -4,6 +4,8 @@ using FastEndpoints;
 
 using Neba.Api.Contracts.Tournaments.ListLaneAssignments;
 
+using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
+
 namespace Neba.Api.Features.Tournaments.ListLaneAssignments;
 
 internal sealed class ListLaneAssignmentsSummary
@@ -38,8 +40,11 @@ internal sealed class ListLaneAssignmentsSummary
                 ]
             });
 
-        Response(400, "The tournament ID is not a 26-character ULID.");
-        Response(404, "The tournament was not found.");
-        Response(429, "Too many requests from this address.");
+        Response<ProblemDetails>(400, "The tournament ID is not a 26-character ULID.",
+            contentType: MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(404, "The tournament was not found.",
+            contentType: MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(429, "Too many requests from this address.",
+            contentType: MediaTypeNames.Application.ProblemJson);
     }
 }

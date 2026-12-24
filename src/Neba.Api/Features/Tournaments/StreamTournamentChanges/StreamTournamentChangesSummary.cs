@@ -4,6 +4,8 @@ using FastEndpoints;
 
 using Neba.Api.Contracts.Tournaments.StreamTournamentChanges;
 
+using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
+
 namespace Neba.Api.Features.Tournaments.StreamTournamentChanges;
 
 internal sealed class StreamTournamentChangesSummary
@@ -23,9 +25,13 @@ internal sealed class StreamTournamentChangesSummary
             contentType: MediaTypeNames.Text.EventStream,
             example: new TournamentChangedEvent { Kind = TournamentChangeKinds.Lanes });
 
-        Response(400, "The tournament ID is not a 26-character ULID.");
-        Response(404, "The tournament was not found.");
-        Response(429, "Too many requests from this address.");
-        Response(503, "Too many live connections. Try again shortly.");
+        Response<ProblemDetails>(400, "The tournament ID is not a 26-character ULID.",
+            contentType: MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(404, "The tournament was not found.",
+            contentType: MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(429, "Too many requests from this address.",
+            contentType: MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(503, "Too many live connections. Try again shortly.",
+            contentType: MediaTypeNames.Application.ProblemJson);
     }
 }

@@ -38,6 +38,7 @@ internal sealed class StreamTournamentChangesEndpoint(
             .ProducesProblemDetails(StatusCodes.Status400BadRequest)
             .ProducesProblemDetails(StatusCodes.Status404NotFound)
             .ProducesProblemDetails(StatusCodes.Status429TooManyRequests)
+            .ProducesProblemDetails(StatusCodes.Status500InternalServerError)
             .ProducesProblemDetails(StatusCodes.Status503ServiceUnavailable));
     }
 
