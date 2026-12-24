@@ -11,6 +11,12 @@
     background: var(--neba-surface);
 }
 
+/* Shows where a search jumped to. Not :focus-visible, which a click on a search answer does not set. */
+.pair:focus {
+    outline: 4px solid var(--neba-text);
+    outline-offset: 2px;
+}
+
 .dark .pair {
     --pair-edge: #e0b454;
     --pair-line: #30363d;

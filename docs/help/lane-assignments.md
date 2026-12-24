@@ -4,7 +4,7 @@ Shows staff who is on each pair of lanes in a squad, who has not paid, and who h
 
 ## Prerequisites
 
-You need the `Registrations.View` permission, enforced via the dynamic `Permission:Registrations.View` policy — see the `Permission:Registrations.View` row in [`docs/policies/README.md`](../policies/README.md). Admins, webmasters, managers and tournament directors hold it. Without it, the portal's sidebar has no "Lane Assignments" link. If you were just given it, sign out and in again.
+You need the View Registrations permission (`Registrations.View`) — see the `Permission:Registrations.View` row in [`docs/policies/README.md`](../policies/README.md). Admins, webmasters, managers and tournament directors hold it. Without it, the portal's sidebar has no "Lane Assignments" link. If you were just given it, sign out and in again.
 
 Bowlers do not use this page. They have their own, public list: see [Find your lane](find-your-lane.md).
 
@@ -24,7 +24,7 @@ Each box is a pair of lanes, such as **5-6**. Its bowlers are listed by their le
 | --- | --- |
 | A filled bar next to the pair | A bowler who has paid. |
 | An outlined bar | A bowler who has reserved and not paid. |
-| An empty, faded bar | Room for another bowler. |
+| An empty, faded bar | A place with no bowler. The page does not know whether the lanes are in play. |
 | "3 of 5" | Three bowlers on a pair that holds five. |
 | "3 bowlers" | The most the pair holds is not known. |
 | "6 of 5, over the limit" | More bowlers than the pair holds. Fix it in the management software. |
@@ -33,7 +33,7 @@ Each box is a pair of lanes, such as **5-6**. Its bowlers are listed by their le
 | The Hall of Fame logo | A member of the Hall of Fame. |
 | **Moved** | Changed lanes or letter a few seconds ago. |
 
-The most a pair holds comes from the management software's rule: 10 for teams of five and 6 for trios. For singles and doubles it depends on the bowling center: with 32 lanes or more, 5 for singles and 4 for doubles; with fewer, 6. When the tournament has no bowling center, or the center has no lanes entered, singles and doubles boxes say "3 bowlers" in place of "3 of 5", and the page lists only the pairs that have bowlers.
+The most a pair holds comes from the management software's rule: 10 for teams of five and 6 for trios. For singles and doubles it depends on the bowling center: with 32 lanes or more, 5 for singles and 4 for doubles; with fewer, 6. When the tournament has no bowling center, or the center has no lanes entered, the page lists only the pairs that have bowlers, and singles and doubles boxes say "3 bowlers" in place of "3 of 5".
 
 **No lane yet** lists everyone registered for the squad who has no lane. It shows only when there is someone to list.
 
@@ -50,7 +50,7 @@ The most a pair holds comes from the management software's rule: 10 for teams of
 
 ## Find a bowler
 
-Type part of a name in **Find a bowler**. Capitals do not matter, and you can type the words in any order: "smi jo" finds John Smith. The page says how many bowlers match, marks each one, and gives a button for each of the first eight. Click a button to jump to that bowler's pair, or to **No lane yet**.
+Type part of a name in **Find a bowler**. Capitals do not matter, and you can type the words in any order: "smi jo" finds John Smith. The page says how many bowlers match, marks each one, and gives a button for each of the first eight. Click a button to jump to that bowler's pair, or to **No lane yet**, which then gets a thick outline.
 
 ![A search that matches two bowlers](images/lane-assignments/search.png)
 
@@ -70,7 +70,7 @@ While the tournament is scheduled, changes made in the management software show 
 | "Nobody is registered for this squad yet." | No registrations have reached the website for this squad. |
 | "Reconnecting…" | The page lost its connection and is trying again. It says when it last updated. |
 | "Live updates are off. Reload the page to see changes." | Reload the page. |
-| "This tournament has ended." | The list no longer updates by itself. |
+| "This tournament has ended." | The tournament is completed, truncated or cancelled. The list no longer updates by itself. |
 
 ## Related
 

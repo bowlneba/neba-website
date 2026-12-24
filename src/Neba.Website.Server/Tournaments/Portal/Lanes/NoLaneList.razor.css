@@ -12,6 +12,12 @@
     background: var(--neba-surface);
 }
 
+/* The same mark as a lane pair's, for a search that jumps here. */
+.no-lane:focus {
+    outline: 4px solid var(--neba-text);
+    outline-offset: 2px;
+}
+
 .dark .no-lane {
     --list-edge: #a5aeeb;
     --list-line: #30363d;
