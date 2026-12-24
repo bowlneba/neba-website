@@ -473,6 +473,8 @@ export async function handleFinesRequest(
   const tournamentMatch = /^\/tournaments\/([^/]+)\/(fines|outstanding-fines|registered-bowlers|squads)$/.exec(pathname);
   const fineMatch = /^\/fines(?:\/([^/]+))?(?:\/(waiver|payment))?$/.exec(pathname);
   if (!templateMatch && !tournamentMatch && !fineMatch) return false;
+  // Other mocks list squads for their own tournaments.
+  if (tournamentMatch?.[2] === 'squads' && !findTournament(tournamentMatch[1])) return false;
   if (helpers.sendOverride(res, pathname)) return true;
 
   if (templateMatch) return handleTemplates(exchange, templateMatch[1]);
