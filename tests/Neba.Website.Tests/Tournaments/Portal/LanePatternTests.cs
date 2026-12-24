@@ -375,7 +375,8 @@ public sealed class LanePatternTests : IDisposable
         cut.Find(".confirm-action-modal-confirm").Click();
 
         // Assert
-        cut.Markup.ShouldContain("Not Saved");
+        cut.Markup.ShouldContain("Not Removed");
+        cut.Markup.ShouldNotContain("Not Saved");
         cut.FindAll(".lane-pattern-remove").Count.ShouldBe(1);
     }
 
