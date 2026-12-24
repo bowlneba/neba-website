@@ -1,0 +1,87 @@
+@page "/tournaments/{Id}/portal/lanes"
+@page "/tournaments/{Id}/portal/squads/{SquadId}/lanes"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.LiveUpdates
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = TournamentAreas.LaneAssignmentsPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Lane Assignments - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Lane Assignments" />
+
+@if (_squads is { } squads && (_squad is not null || squads.Count > 1))
+{
+    <SquadPicker Squads="@squads" CurrentId="@_squad?.Id" HrefFor="@HrefFor" />
+}
+
+@if (_isRefused)
+{
+    <NebaAlert Severity="NotifySeverity.Warning" Title="No Access" Dismissible="false"
+               Message="You no longer have access to this list. Sign in again, or ask an admin." />
+}
+else if (_errorMessage is not null)
+{
+    <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_errorMessage" Dismissible="false" />
+    <button type="button" class="neba-btn neba-btn-secondary" @onclick="OpenAsync">Try again</button>
+}
+else if (_squads is { Count: 0 })
+{
+    <p>This tournament has no squads yet.</p>
+}
+else if (_isUnknownSquad)
+{
+    <p>That squad is not in this tournament. <a href="@TournamentAreas.LaneAssignments.Href(Id)">Go to the current squad</a></p>
+}
+else if (_lanes is null)
+{
+    <NebaSkeletonLoader Type="SkeletonType.Text" Rows="6" />
+}
+else
+{
+    <div class="status">
+        @if (_hasEnded)
+        {
+            <p>This tournament has ended.</p>
+        }
+        else
+        {
+            <LiveStatus State="@_state" UpdatedText="@_updatedText" LastUpdatedAt="@_lastReadAt"
+                        LiveText="Live: changes show here as they happen." />
+        }
+        <p>Lanes are assigned in the management software and show here.</p>
+    </div>
+
+    <SquadCounts Lanes="@_lanes" />
+
+    @if (!_lanes.Registrations.Any())
+    {
+        <p>Nobody is registered for this squad yet.</p>
+    }
+    else
+    {
+        <div class="tools">
+            <div class="find">
+                <label for="lane-assignments-find">Find a bowler</label>
+                <input id="lane-assignments-find" type="search" class="neba-input" autocomplete="off"
+                       @bind="_term" @bind:event="oninput" @bind:after="Search" />
+            </div>
+            <div class="found">
+                <p role="status">@FoundText</p>
+                @foreach (var match in Matches().Take(MostAnswers))
+                {
+                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @key="match.RegistrationId"
+                            @onclick="@(() => JumpToAsync(match))">@match.BowlerName, @match.Place</button>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="@(_lanes.NoLane.Count > 0 ? "with-list" : null)">
+        @if (_lanes.NoLane.Count > 0)
+        {
+            <NoLaneList @ref="_noLane" Bowlers="@_lanes.NoLane" SearchWords="@_words" MovedIds="@_movedIds" />
+        }
+        <LaneBoard @ref="_board" Pairs="@_lanes.Pairs" SearchWords="@_words" MovedIds="@_movedIds" />
+    </div>
+}

@@ -43,6 +43,19 @@ public sealed class TournamentPortalPolicyTests
         passed.ShouldBeTrue();
     }
 
+    [Fact(DisplayName = "A person who may only view registrations should pass")]
+    public async Task AccessPolicy_ShouldPass_WhenPersonMayOnlyViewRegistrations()
+    {
+        // Arrange
+        var user = User([Permissions.ViewRegistrations]);
+
+        // Act
+        var passed = await AuthorizeAsync(TournamentPortal.AccessPolicy, user);
+
+        // Assert
+        passed.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "A person with permissions that open no area should be refused")]
     public async Task AccessPolicy_ShouldRefuse_WhenPermissionsOpenNoArea()
     {

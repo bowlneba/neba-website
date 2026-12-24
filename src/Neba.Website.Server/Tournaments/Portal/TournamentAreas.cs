@@ -18,4 +18,17 @@ internal static class TournamentAreas
         Icon = "water_drop",
         Permission = Permissions.SetLanePattern
     };
+
+    /// <summary>The value of <c>Permissions.ViewRegistrations.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string LaneAssignmentsPolicy = "Permission:Registrations.View";
+
+    public static readonly TournamentArea LaneAssignments = new()
+    {
+        Name = "Lane Assignments",
+        Group = TournamentAreaGroups.Competition,
+        Path = "lanes",
+        IsPerSquad = true,
+        Icon = "view_column",
+        Permission = Permissions.ViewRegistrations
+    };
 }

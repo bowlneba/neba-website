@@ -11,7 +11,8 @@ namespace Neba.Website.Server.Tournaments.Portal;
 internal sealed class TournamentAreaCatalog(IReadOnlyCollection<TournamentArea> areas)
 {
     // Every area goes here, in sidebar order. A portal address that no area owns is refused.
-    private static readonly IReadOnlyCollection<TournamentArea> Registered = [TournamentAreas.LanePattern, .. SampleAreas.All];
+    private static readonly IReadOnlyCollection<TournamentArea> Registered = 
+        [TournamentAreas.LanePattern, TournamentAreas.LaneAssignments, .. SampleAreas.All];
 
     public static TournamentAreaCatalog Create() => new(Registered);
 

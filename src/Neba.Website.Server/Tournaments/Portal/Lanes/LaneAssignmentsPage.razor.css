@@ -1,0 +1,66 @@
+.status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-bottom: 1rem;
+    color: var(--neba-text-muted);
+    font-size: 0.875rem;
+}
+
+.status p {
+    margin: 0;
+}
+
+.tools {
+    display: grid;
+    grid-template-columns: 18.75rem minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+
+.find label {
+    color: var(--neba-text-muted);
+    font-size: 0.84375rem;
+}
+
+.find input {
+    width: 100%;
+    min-height: 2.5rem;
+}
+
+.found {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 0.625rem;
+    align-items: center;
+    min-height: 2.5rem;
+    font-size: 0.90625rem;
+}
+
+.found p {
+    margin: 0;
+}
+
+.with-list {
+    display: grid;
+    grid-template-columns: 14.75rem minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+/* The width at which the portal's sidebar becomes a drawer. The "No lane yet" list goes above the board. */
+@media (max-width: 900px) {
+    .tools,
+    .with-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .found {
+        min-height: 0;
+    }
+
+    .found button {
+        min-height: 2.5rem;
+    }
+}

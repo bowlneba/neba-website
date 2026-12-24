@@ -2566,7 +2566,7 @@ function resolvePortalSquadRoutes(pathname: string): object | null {
 
   const registrations = squads[MOCK_PORTAL_SQUAD_IDS.findIndex((squadId) => squadId === match[2])];
   return registrations
-    ? { registrations, lanePairs: [1, 3, 5, 7, 9].map((firstLane) => ({ firstLane, maxBowlers: 5 })) }
+    ? { registrations, lanePairs: [1, 3, 5, 7, 9].map((firstLane) => ({ firstLane, maxBowlers: 5 })), allPairsKnown: true }
     : null;
 }
 

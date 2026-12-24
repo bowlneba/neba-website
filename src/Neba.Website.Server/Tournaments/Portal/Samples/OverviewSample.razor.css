@@ -28,21 +28,11 @@ h2 {
     background: conic-gradient(from 150deg at 50% 0, #8a6212 60deg, transparent 0) center / 22px 12px repeat-x;
 }
 
-.lanes a,
 .lanes strong {
     display: block;
     width: fit-content;
     font: 800 1.1875rem/1.2 var(--neba-font-display);
     color: inherit;
-}
-
-.lanes a {
-    text-decoration: underline;
-}
-
-.lanes a:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 2px;
 }
 
 .lanes p {

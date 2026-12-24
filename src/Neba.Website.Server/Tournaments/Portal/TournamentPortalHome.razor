@@ -11,7 +11,7 @@
 
 <ManagementPageHeader Title="Overview" Description="@Description" />
 
-@* The sample links to the sample areas, so it shows only to someone who may open them. *@
+@* It shows only to someone who may open the sample areas. *@
 <AuthorizeView Policy="@SampleAreas.Policy">
     <SampleNotice>
         @* Only a holder of Set Lane Pattern gets the lane pattern row. *@
@@ -22,7 +22,7 @@
         Everything else on this page is a sample.
     </SampleNotice>
 
-    <OverviewSample TournamentId="@Id" />
+    <OverviewSample />
 </AuthorizeView>
 
 <OverviewChecklist TournamentId="@Id" />

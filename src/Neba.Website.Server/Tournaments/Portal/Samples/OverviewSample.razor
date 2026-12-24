@@ -3,7 +3,7 @@
     @foreach (var squad in SampleSquads.All)
     {
         <li class="@(squad.Number == 1 ? "now" : null)">
-            <a href="@SampleAreas.LaneAssignments.Href(TournamentId, squad.Id)">@squad.Name</a>
+            <strong>@squad.Name</strong>
             @squad.When
             <p>@(squad.Number == 1 ? "Next. " : null)@SampleSquads.BowlersIn(squad) of 60 bowlers.</p>
         </li>
@@ -14,8 +14,3 @@
         <p>Waits for the cut.</p>
     </li>
 </ol>
-
-@code {
-    [Parameter, EditorRequired]
-    public string TournamentId { get; set; } = string.Empty;
-}

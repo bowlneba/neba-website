@@ -20,6 +20,7 @@ Whoever holds one of these. No role is granted the policy itself.
 | --- | --- |
 | Overview's danger zone: truncate and cancel | `Tournaments.ManageTournamentStatus` |
 | Overview's danger zone: delete | `Tournaments.DeleteTournament` |
+| Lane Assignments | `Registrations.View` |
 | Sample areas, until #307 removes them | `Tournaments.ManageTournamentStatus` |
 
 ## Where it's enforced

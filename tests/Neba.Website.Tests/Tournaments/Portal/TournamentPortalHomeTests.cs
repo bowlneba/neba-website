@@ -92,7 +92,7 @@ public sealed class TournamentPortalHomeTests : IDisposable
         // Assert
         cut.Markup.ShouldContain("Running order");
         var links = cut.FindAll("a").Select(link => link.GetAttribute("href")).ToArray();
-        links.ShouldContain($"/tournaments/{Id}/portal/squads/1/lanes");
+        links.ShouldNotContain(href => href!.Contains("/squads/", StringComparison.Ordinal));
         cut.FindAll("strong").Select(item => item.TextContent).ShouldNotContain("Lane pattern");
     }
 

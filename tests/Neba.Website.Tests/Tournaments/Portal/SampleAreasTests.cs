@@ -8,7 +8,7 @@ namespace Neba.Website.Tests.Tournaments.Portal;
 [Component("Website.Tournaments.Portal.SampleAreas")]
 public sealed class SampleAreasTests
 {
-    [Fact(DisplayName = "Every sample area is marked a placeholder, and the real area is not")]
+    [Fact(DisplayName = "Every sample area is marked a placeholder, and the real areas are not")]
     public void All_ShouldBePlaceholders_WhenComparedWithRealArea()
     {
         // Arrange
@@ -20,5 +20,6 @@ public sealed class SampleAreasTests
         // Assert
         samples.ShouldAllBe(area => area.IsPlaceholder);
         real.IsPlaceholder.ShouldBeFalse();
+        TournamentAreas.LaneAssignments.IsPlaceholder.ShouldBeFalse();
     }
 }
