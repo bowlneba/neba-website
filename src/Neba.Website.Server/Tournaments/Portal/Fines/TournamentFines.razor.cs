@@ -23,6 +23,7 @@ namespace Neba.Website.Server.Tournaments.Portal.Fines;
 public sealed partial class TournamentFines : ComponentBase, IDisposable
 {
     private const string ApiName = "Fines";
+    private const string FineFor = "Fine for ";
 
     private enum DialogKind { Give, Change, MarkPaid, Waive, Delete, UndoPayment }
 
@@ -187,7 +188,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
         };
         var paid = await Executor.ExecuteAsync(ApiName, "RecordFinePayment", ct => FinesApi.RecordFinePaymentAsync(fine.Id, request, ct), CancellationToken.None);
 
-        return paid.IsError ? paid : await FinishAsync(fine.Id, "Fine Paid", "Fine for " + fine.BowlerName + " marked paid.");
+        return paid.IsError ? paid : await FinishAsync(fine.Id, "Fine Paid", FineFor + fine.BowlerName + " marked paid.");
     }
 
     private async Task<ErrorOr<Success>> WaiveAsync(BowlerFineResponse fine, string reason)
@@ -195,21 +196,21 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
         var request = new WaiveFineRequest { FineId = fine.Id, Version = fine.Version, Waiver = new FineWaiverInput { Reason = reason } };
         var waived = await Executor.ExecuteAsync(ApiName, "WaiveFine", ct => FinesApi.WaiveFineAsync(fine.Id, request, ct), CancellationToken.None);
 
-        return waived.IsError ? waived : await FinishAsync(fine.Id, "Fine Waived", "Fine for " + fine.BowlerName + " waived.");
+        return waived.IsError ? waived : await FinishAsync(fine.Id, "Fine Waived", FineFor + fine.BowlerName + " waived.");
     }
 
     private async Task<ErrorOr<Success>> DeleteAsync(BowlerFineResponse fine)
     {
         var deleted = await Executor.ExecuteAsync(ApiName, "DeleteFine", ct => FinesApi.DeleteFineAsync(fine.Id, fine.Version, ct), CancellationToken.None);
 
-        return deleted.IsError ? deleted : await FinishAsync(null, "Fine Deleted", "Fine for " + fine.BowlerName + " deleted.");
+        return deleted.IsError ? deleted : await FinishAsync(null, "Fine Deleted", FineFor + fine.BowlerName + " deleted.");
     }
 
     private async Task<ErrorOr<Success>> UndoAsync(BowlerFineResponse fine)
     {
         var undone = await Executor.ExecuteAsync(ApiName, "UndoFinePayment", ct => FinesApi.UndoFinePaymentAsync(fine.Id, fine.Version, ct), CancellationToken.None);
 
-        return undone.IsError ? undone : await FinishAsync(fine.Id, "Payment Undone", "Fine for " + fine.BowlerName + " is unpaid again.");
+        return undone.IsError ? undone : await FinishAsync(fine.Id, "Payment Undone", FineFor + fine.BowlerName + " is unpaid again.");
     }
 
     private async Task<ErrorOr<Success>> FinishAsync(string? changedId, string title, string message)
