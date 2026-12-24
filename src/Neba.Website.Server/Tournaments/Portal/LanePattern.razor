@@ -81,7 +81,7 @@ else
 
         @if (_errorMessage is not null)
         {
-            <NebaAlert Severity="NotifySeverity.Error" Title="Not Saved" Message="@_errorMessage" Dismissible="false" />
+            <NebaAlert Severity="NotifySeverity.Error" Title="@_errorTitle" Message="@_errorMessage" Dismissible="false" />
         }
 
         <div class="flex flex-wrap gap-3">
@@ -121,6 +121,7 @@ else
     private DateTime? _savedRevealLocal;
     private string? _loadErrorMessage;
     private string? _errorMessage;
+    private string _errorTitle = string.Empty;
     private string? _patternsErrorMessage;
     private bool _isLoading = true;
     private bool _isBusy;
@@ -206,6 +207,7 @@ else
 
     private async Task SaveAsync()
     {
+        _errorTitle = "Not Saved";
         _errorMessage = null;
 
         // Saving now would keep the pattern chosen before and lose what was typed.
@@ -273,6 +275,7 @@ else
 
     private async Task RemoveAsync()
     {
+        _errorTitle = "Not Removed";
         _errorMessage = null;
         _isBusy = true;
 

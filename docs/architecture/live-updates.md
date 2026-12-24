@@ -38,13 +38,13 @@ A reader loads its data after `listening`, so no change falls between the two. A
 | Heartbeat | 25 seconds |
 | A stream ends itself | After 200 seconds, before the ingress's 240-second limit |
 | Streams on one copy | 500, then 503 |
-| Streams from one address on one copy | 100, then 503 |
+| Streams from one address on one copy | 50, then 503 |
 | Listener retry after a lost connection | 2 seconds; it then tells every stream that anything may have changed |
 | Listener checks its connection | Every 30 seconds |
 
 The meter `Neba.Api.LiveUpdates` counts open streams and messages received.
 
-**Accepted risk:** the stream is open to anyone, though only the website reads it. Five addresses can take all 500 places on a copy and keep them by opening each stream again. The website then gets 503 for new streams from that copy, including ones it reopens. Its pages show "Reconnecting…" and read the list every 15 seconds, so changes still arrive, later. Limiting streams to the website would need a secret shared by the two, which is not worth it for this loss.
+**Accepted risk:** the stream is open to anyone, though only the website reads it. Ten addresses can take all 500 places on a copy and keep them by opening each stream again. The website then gets 503 for new streams from that copy, including ones it reopens. Its pages show "Reconnecting…" and read the list every 15 seconds, so changes still arrive, later. Limiting streams to the website would need a secret shared by the two, which is not worth it for this loss.
 
 ## The web server's half
 

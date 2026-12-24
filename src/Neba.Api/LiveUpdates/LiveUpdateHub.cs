@@ -18,9 +18,9 @@ internal sealed class LiveUpdateHub
 
     /// <summary>
     /// The most streams one address holds, so that one outsider cannot take every place. A copy of the website opens
-    /// all of its streams from one address, one for each tournament being watched.
+    /// all of its streams from one address, one for each scheduled tournament being watched.
     /// </summary>
-    internal const int MaxStreamsPerAddress = 100;
+    internal const int MaxStreamsPerAddress = 50;
 
     // The reader asks for everything again, so one waiting message of a kind is as good as ten.
     internal const int MaxWaitingMessages = 16;

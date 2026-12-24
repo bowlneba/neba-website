@@ -22,6 +22,7 @@ using Neba.Api.Database;
 using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Memberships.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;

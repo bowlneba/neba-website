@@ -67,10 +67,7 @@ internal sealed class RegistrationSyncJob(
             return;
         }
 
-        var place = await db.Registrations
-            .Where(r => r.LegacyId == legacyCheckInId)
-            .Select(r => new { Registration = r, LegacySquadId = r.Squad.LegacyId, LegacyBowlerId = r.Bowler.LegacyId })
-            .SingleOrDefaultAsync(ct);
+        var place = await FindPlaceAsync(legacyCheckInId, ct);
 
         if (place is null)
         {
@@ -79,16 +76,23 @@ internal sealed class RegistrationSyncJob(
         }
 
         await RemoveAsync(place.Registration, ct);
-
-        if (place.LegacySquadId is { } legacySquadId && place.LegacyBowlerId is { } legacyBowlerId)
-        {
-            await QueueOtherCheckInAsync(legacySquadId, legacyBowlerId);
-        }
+        await QueueOtherCheckInAsync(place);
     }
 
+    private Task<Place?> FindPlaceAsync(int legacyCheckInId, CancellationToken ct)
+        => db.Registrations
+            .Where(r => r.LegacyId == legacyCheckInId)
+            .Select(r => new Place(r, r.Squad.LegacyId, r.Bowler.LegacyId))
+            .SingleOrDefaultAsync(ct);
+
     // The bowler may have a second check-in in the squad, refused as a duplicate while this one held the place.
-    private async Task QueueOtherCheckInAsync(int legacySquadId, int legacyBowlerId)
+    private async Task QueueOtherCheckInAsync(Place left)
     {
+        if (left.LegacySquadId is not { } legacySquadId || left.LegacyBowlerId is not { } legacyBowlerId)
+        {
+            return;
+        }
+
 #pragma warning disable DAP005
         var checkInIds = await legacyConnection.QueryAsync<int>(
             "SELECT Id FROM CheckIns WHERE SquadId = @SquadId AND BowlerId = @BowlerId ORDER BY Id",
@@ -111,6 +115,14 @@ internal sealed class RegistrationSyncJob(
         if (squad is null)
         {
             logger.LogLegacySquadNotSyncedForRegistration(row.SquadId, row.Id);
+
+            // It has moved, so it no longer belongs in the squad the website has it in.
+            if (await FindPlaceAsync(row.Id, ct) is { } stale)
+            {
+                await RemoveAsync(stale.Registration, ct);
+                await QueueOtherCheckInAsync(stale);
+            }
+
             await AlertUnknownSquadAsync(row, ct);
             return;
         }
@@ -130,7 +142,8 @@ internal sealed class RegistrationSyncJob(
             return;
         }
 
-        var existing = await db.Registrations.SingleOrDefaultAsync(r => r.LegacyId == row.Id, ct);
+        var place = await FindPlaceAsync(row.Id, ct);
+        var existing = place?.Registration;
 
         if (existing is not null && (existing.BowlerId != bowlerId || existing.SquadId != squad.Id))
         {
@@ -145,6 +158,8 @@ internal sealed class RegistrationSyncJob(
                 await AfterBowlerCreatedAsync(row.BowlerId, ct);
                 bowlerCreated = false;
             }
+
+            await QueueOtherCheckInAsync(place!);
         }
 
         if (existing is null && !await ClearSpotAsync(row, squad.Id, bowlerId, ct))
@@ -428,6 +443,9 @@ internal sealed class RegistrationSyncJob(
             new { Id = legacyMembershipId }) > 0;
 #pragma warning restore DAP005
     }
+
+    // A registration and the Software's IDs for the squad and bowler it sits under.
+    private sealed record Place(Registration Registration, int? LegacySquadId, int? LegacyBowlerId);
 
     private static string Text(int value)
         => value.ToString(CultureInfo.InvariantCulture);

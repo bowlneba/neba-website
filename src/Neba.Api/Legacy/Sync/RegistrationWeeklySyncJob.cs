@@ -42,6 +42,7 @@ internal sealed class RegistrationWeeklySyncJob(
                 Id,
                 BowlerId,
                 SquadId,
+                Paid,
                 CAST(CASE WHEN Audit_UpdatedTimestamp >= @Since THEN 1 ELSE 0 END AS bit) AS Changed
             FROM
                 CheckIns
@@ -70,13 +71,26 @@ internal sealed class RegistrationWeeklySyncJob(
             .Select(row => (row.BowlerId, row.SquadId))
             .ToHashSet();
 
+        // A paid check-in takes the place of an unpaid one (RegistrationSyncJob.ClearSpotAsync), so a paid
+        // duplicate of an unpaid registration is still queued.
+        var unpaidIds = website
+            .Where(row => row.Status == RegistrationStatus.Reserved)
+            .Select(row => row.LegacyId)
+            .ToHashSet();
+        var heldUnpaid = software
+            .Where(row => unpaidIds.Contains(row.Id))
+            .Select(row => (row.BowlerId, row.SquadId))
+            .ToHashSet();
+
         // The Software's bowler merge moves check-ins without touching the timestamp, so compare the bowler too.
         var changed = software
             .Where(row => websiteBowlers.TryGetValue(row.Id, out var bowlerId) && (row.Changed || bowlerId != row.BowlerId))
             .Select(row => row.Id)
             .ToList();
         var notOnWebsite = software
-            .Where(row => !websiteBowlers.ContainsKey(row.Id) && !held.Contains((row.BowlerId, row.SquadId)))
+            .Where(row => !websiteBowlers.ContainsKey(row.Id)
+                && (!held.Contains((row.BowlerId, row.SquadId))
+                    || (row.Paid && heldUnpaid.Contains((row.BowlerId, row.SquadId)))))
             .ToList();
 
         // These cannot load until the squad is on the website, so they are not queued and do not count toward the limit.
@@ -122,25 +136,9 @@ internal sealed class RegistrationWeeklySyncJob(
         }
     }
 
-    // The Software clears unpaid check-ins when a tournament completes. The website keeps those on purpose.
     private async Task<List<int>> FindExtraAsync(IEnumerable<WebsiteRow> notInSoftware)
     {
-#pragma warning disable DAP005
-        var completedSquadIds = (await legacyConnection.QueryAsync<int>(
-            """
-            SELECT
-                squad.Id
-            FROM
-                (
-                    SELECT Id, TournamentId FROM Squads_SinglesSquad
-                    UNION ALL
-                    SELECT Id, TournamentId FROM Squads_TeamSquad
-                ) squad
-            INNER JOIN Tournaments tournament ON tournament.Id = squad.TournamentId
-            WHERE
-                tournament.Completed = 1
-            """)).ToHashSet();
-#pragma warning restore DAP005
+        var completedSquadIds = await LegacyCompletedSquads.ReadAsync(legacyConnection);
 
         return [.. notInSoftware
             .Where(row => row.Status != RegistrationStatus.Reserved
@@ -166,7 +164,7 @@ internal sealed class RegistrationWeeklySyncJob(
             ct);
     }
 
-    private sealed record CheckInKey(int Id, int BowlerId, int SquadId, bool Changed);
+    private sealed record CheckInKey(int Id, int BowlerId, int SquadId, bool Paid, bool Changed);
 
     private sealed record WebsiteRow
     {
