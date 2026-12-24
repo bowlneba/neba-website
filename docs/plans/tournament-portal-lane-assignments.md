@@ -76,7 +76,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 **Progress**
 
 - [x] 1. Plan the Lane Assignments page
-- [ ] 2. List a tournament's squads
+- [x] 2. List a tournament's squads
 - [ ] 3. Add the View Registrations permission
 - [ ] 4. List a squad's registrations and lane pairs
 - [ ] 5. Move the live reading rules into LiveReader
@@ -2866,9 +2866,10 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: this plan, and `docs/plans/mockups/tournament-portal-lane-assignments/`.
   - Why: the reasons and the chosen layout travel with the code.
 
-- [ ] **2. List a tournament's squads**
+- [x] **2. List a tournament's squads**
   - Files: `ListSquads/` in `Neba.Api.Contracts` and `Neba.Api`; `ITournamentsApi.ListSquadsAsync`; `SquadDtoFactory` and `SquadResponseFactory`; the `ListSquads` tests; `TournamentPageRateLimitTests.cs`; the rate limit sentence in `docs/architecture/live-updates.md`.
   - Why: fines (#321) needs this route too, so it stands alone and can be taken without the rest.
+  - Built from the fines branch's commit `3e9482f7`, which had the route first. Its internal query and DTO use `Id`, not the `TournamentId` and `SquadId` in the drafts. A test line changed to pass the analyzers, so fines takes this branch's copy.
 
 - [ ] **3. Add the View Registrations permission**
   - Files: `Permission.cs`, `SecurityRoleSeeder.cs`, `SecurityRoleSeederTests.cs`, the permission lists in `mock-api-server.ts`, the section in `docs/go-live/v1.6.0.md`.

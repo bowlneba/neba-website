@@ -1,0 +1,108 @@
+using ErrorOr;
+
+using FastEndpoints;
+
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.ListSquads;
+using Neba.Api.Messaging;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Tournaments;
+
+namespace Neba.Api.Tests.Features.Tournaments.ListSquads;
+
+[UnitTest]
+[Component("Tournaments")]
+public sealed class ListSquadsEndpointTests
+{
+    private static Mock<IQueryHandler<ListSquadsQuery, ErrorOr<IReadOnlyCollection<SquadDto>>>> HandlerReturning(
+        ErrorOr<IReadOnlyCollection<SquadDto>> result,
+        CancellationToken ct,
+        Action<ListSquadsQuery>? capture = null)
+    {
+        var mock = new Mock<IQueryHandler<ListSquadsQuery, ErrorOr<IReadOnlyCollection<SquadDto>>>>(MockBehavior.Strict);
+        mock.Setup(handler => handler.HandleAsync(It.IsAny<ListSquadsQuery>(), ct))
+            .Callback<ListSquadsQuery, CancellationToken>((query, _) => capture?.Invoke(query))
+            .ReturnsAsync(result);
+        return mock;
+    }
+
+    private static ListSquadsRequest Request(TournamentId? id = null)
+        => new() { TournamentId = (id ?? TournamentId.New()).Value.ToString() };
+
+    [Fact(DisplayName = "HandleAsync should return OK with the mapped squads when the query succeeds")]
+    public async Task HandleAsync_ShouldReturnOkWithMappedSquads_WhenQuerySucceeds()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        IReadOnlyCollection<SquadDto> dto = SquadDtoFactory.Bogus(2, 3211);
+        var endpoint = Factory.Create<ListSquadsEndpoint>(HandlerReturning(dto.ToErrorOr(), ct).Object);
+
+        // Act
+        await endpoint.HandleAsync(Request(), ct);
+
+        // Assert
+        await Verify(endpoint.Response);
+    }
+
+    [Fact(DisplayName = "HandleAsync should pass the route tournament ID to the query")]
+    public async Task HandleAsync_ShouldBuildQuery_WhenRouteHasId()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournamentId = TournamentId.New();
+        ListSquadsQuery? captured = null;
+        var handler = HandlerReturning(SquadDtoFactory.Bogus(1).ToList(), ct, query => captured = query);
+        var endpoint = Factory.Create<ListSquadsEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(Request(tournamentId), ct);
+
+        // Assert
+        captured.ShouldNotBeNull();
+        captured.Id.ShouldBe(tournamentId);
+    }
+
+    [Fact(DisplayName = "HandleAsync should return 404 when the tournament does not exist")]
+    public async Task HandleAsync_ShouldReturn404_WhenTournamentDoesNotExist()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var endpoint = Factory.Create<ListSquadsEndpoint>(HandlerReturning(Error.NotFound(), ct).Object);
+
+        // Act
+        await endpoint.HandleAsync(Request(), ct);
+
+        // Assert
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(404);
+    }
+
+    [Fact(DisplayName = "HandleAsync should return 500 when the query returns a non-NotFound error")]
+    public async Task HandleAsync_ShouldReturn500_WhenQueryReturnsOtherError()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var endpoint = Factory.Create<ListSquadsEndpoint>(
+            HandlerReturning(Error.Unexpected(description: "An unexpected error occurred."), ct).Object);
+
+        // Act
+        await endpoint.HandleAsync(Request(), ct);
+
+        // Assert
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(500);
+    }
+
+    [Fact(DisplayName = "Configure should register an anonymous GET route ending in squads")]
+    public void Configure_ShouldRegisterAnonymousGetRoute_WhenCreated()
+    {
+        // Arrange
+        var handler = new Mock<IQueryHandler<ListSquadsQuery, ErrorOr<IReadOnlyCollection<SquadDto>>>>(MockBehavior.Strict);
+
+        // Act
+        var endpoint = Factory.Create<ListSquadsEndpoint>(handler.Object);
+
+        // Assert
+        endpoint.Definition.Verbs.ShouldContain("GET");
+        endpoint.Definition.Routes.ShouldContain(route => route.EndsWith("/squads", StringComparison.Ordinal));
+        endpoint.Definition.AnonymousVerbs.ShouldNotBeEmpty();
+    }
+}

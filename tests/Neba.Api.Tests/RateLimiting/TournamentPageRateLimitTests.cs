@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Neba.Api.Features.Tournaments.GetTournament;
 using Neba.Api.Features.Tournaments.ListEligibleBowlers;
 using Neba.Api.Features.Tournaments.ListLaneAssignments;
+using Neba.Api.Features.Tournaments.ListSquads;
 using Neba.Api.Features.Tournaments.StreamTournamentChanges;
 using Neba.Api.LiveUpdates;
 using Neba.TestFactory.Attributes;
@@ -28,6 +29,7 @@ public sealed class TournamentPageRateLimitTests
     [InlineData("/tournaments/" + TournamentId, TestDisplayName = "Tournament")]
     [InlineData("/tournaments/" + TournamentId + "/eligible-bowlers", TestDisplayName = "Eligible bowlers")]
     [InlineData("/tournaments/" + TournamentId + "/lane-assignments", TestDisplayName = "Lane assignments")]
+    [InlineData("/tournaments/" + TournamentId + "/squads", TestDisplayName = "Squads")]
     [InlineData("/tournaments/" + TournamentId + "/changes", TestDisplayName = "Change stream")]
     public async Task TournamentPageRoute_ShouldAllowAFullCenter_WithTheDefaultLimit(string route)
     {
@@ -54,6 +56,7 @@ public sealed class TournamentPageRateLimitTests
     [InlineData("/tournaments/" + TournamentId, TestDisplayName = "Tournament")]
     [InlineData("/tournaments/" + TournamentId + "/eligible-bowlers", TestDisplayName = "Eligible bowlers")]
     [InlineData("/tournaments/" + TournamentId + "/lane-assignments", TestDisplayName = "Lane assignments")]
+    [InlineData("/tournaments/" + TournamentId + "/squads", TestDisplayName = "Squads")]
     [InlineData("/tournaments/" + TournamentId + "/changes", TestDisplayName = "Change stream")]
     public async Task TournamentPageRoute_ShouldReturn429_WhenItsOwnLimitIsExceeded(string route)
     {
@@ -96,6 +99,12 @@ public sealed class TournamentPageRateLimitTests
             .Setup(h => h.HandleAsync(It.IsAny<ListLaneAssignmentsQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Error.NotFound());
 
+        var squads = new Mock<NebaMessaging.IQueryHandler<ListSquadsQuery, ErrorOr<IReadOnlyCollection<SquadDto>>>>(
+            MockBehavior.Strict);
+        squads
+            .Setup(h => h.HandleAsync(It.IsAny<ListSquadsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Error.NotFound());
+
         var exists = new Mock<NebaMessaging.IQueryHandler<TournamentExistsQuery, bool>>(MockBehavior.Strict);
         exists
             .Setup(h => h.HandleAsync(It.IsAny<TournamentExistsQuery>(), It.IsAny<CancellationToken>()))
@@ -107,6 +116,7 @@ public sealed class TournamentPageRateLimitTests
                 .AddSingleton(tournament.Object)
                 .AddSingleton(eligible.Object)
                 .AddSingleton(lanes.Object)
+                .AddSingleton(squads.Object)
                 .AddSingleton(exists.Object)
                 .AddSingleton(new LiveUpdateHub())
                 .AddSingleton(TimeProvider.System),
@@ -116,6 +126,8 @@ public sealed class TournamentPageRateLimitTests
             typeof(ListEligibleBowlersRequestValidator),
             typeof(ListLaneAssignmentsEndpoint),
             typeof(ListLaneAssignmentsRequestValidator),
+            typeof(ListSquadsEndpoint),
+            typeof(ListSquadsRequestValidator),
             typeof(StreamTournamentChangesEndpoint),
             typeof(StreamTournamentChangesRequestValidator));
     }

@@ -22,7 +22,7 @@ Inside a caller's own transaction the send is wrapped in a savepoint, so a faile
 
 ## Endpoints
 
-Both are public and share the `tournament-page` rate limit (600 a minute for each address) with the two other routes the tournament page calls.
+Both are public and share the `tournament-page` rate limit (600 a minute for each address) with the tournament, eligible bowlers and squads routes.
 
 | Route | Gives |
 | --- | --- |
