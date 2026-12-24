@@ -22,9 +22,13 @@ You need permission for at least one part of the portal. Without one, there is n
 
 ## Home
 
-Home lists the work waiting for you, such as "12 bowler addresses are not verified" "2 invitations have not been accepted" or "2 bowlers differ from the Software". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
+Home lists the work waiting for you, such as "12 bowler addresses are not verified" "2 invitations have not been accepted", "2 bowlers differ from the Software" or "3 unpaid fines". Click a line to open that work. When there is none, Home says **Nothing is waiting**.
 
 ![Home with nothing waiting](images/management-portal/nothing-waiting.png)
+
+## Bowlers
+
+- **Fines**: [see a year of fines, record payments between tournaments and keep the list of fines](manage-fines.md). Staff with the **Fines.View** permission see it.
 
 ## Seasons
 

@@ -118,7 +118,7 @@ Tests for any commit: "Tests" in its phase.
 - [x] 16. Work out what a tournament's fines page shows
 - [x] 17. Add the dialogs to give, change and waive a fine
 - [x] 18. Replace the sample Fines page in the Tournament Portal
-- [ ] 19. Write the help pages for fines
+- [x] 19. Write the help pages for fines
 - [ ] 20. Run dotnet format
 
 ## Decisions locked in during scoping
