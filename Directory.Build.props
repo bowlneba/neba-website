@@ -83,4 +83,13 @@
     </ItemGroup>
   </Target>
 
+  <!-- Worktrees under .claude/worktrees/ sit inside the main checkout: read this tree's .globalconfig only. Two
+       copies that set the same key cancel each other, and the Blazor warnings come back as errors. -->
+  <PropertyGroup>
+    <DiscoverGlobalAnalyzerConfigFiles>false</DiscoverGlobalAnalyzerConfigFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory).globalconfig" />
+  </ItemGroup>
+
 </Project>
