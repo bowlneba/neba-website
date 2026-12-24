@@ -105,8 +105,8 @@ For every commit from 2 to 7, "The rest" under Tests in Phase 1 lists what its t
 - [x] 15. Add the lane assignments section
 - [x] 16. Show lane assignments on the tournament page
 - [x] 17. Explain how to find your lane
-- [ ] 18. Record the steps to release live lane assignments
-- [ ] 19. Run dotnet format
+- [x] 18. Record the steps to release live lane assignments
+- [x] 19. Run dotnet format
 
 ## Decisions locked in during scoping
 
