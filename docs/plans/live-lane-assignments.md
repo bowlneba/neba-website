@@ -94,7 +94,7 @@ For every commit from 2 to 7, "The rest" under Tests in Phase 1 lists what its t
 - [x] 4. Send a live update when a save changes lanes
 - [x] 5. Let a full bowling center open a tournament's page
 - [x] 6. Add an endpoint to list a tournament's lane assignments
-- [ ] 7. Add an endpoint that streams a tournament's changes
+- [x] 7. Add an endpoint that streams a tournament's changes
 - [ ] 8. Keep each visitor on one copy of the website
 - [ ] 9. Document how live updates reach the web server
 - [ ] 10. Read a tournament's change stream on the web server
