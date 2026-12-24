@@ -221,3 +221,7 @@ A static form with `DataAnnotationsValidator` also validates in the browser. We 
 ## Text inputs: bind, never `value` with `@oninput`
 
 An `<input>` with `value="@text"` and its own `@oninput` handler can lose keystrokes in Blazor Server: a late render writes an older value over newer typing. Use `@bind:get`, `@bind:set` and `@bind:event="oninput"`. `NebaAutocomplete` had this: mobile Safari turned "Unlisted" into "Unlted" (`TinMatching.spec.ts`).
+
+## Work started from a page carries that visitor
+
+A task started while handling a visitor's click or page load carries their ambient context: every HTTP call it makes, for as long as it runs, sends their address and sign-in token. Work that belongs to the whole server (a stream or a list shared by every visitor) starts through `DetachedTask.StartAsync`, and its HTTP client has no `ClientIpForwardingHandler` or `BearerTokenHandler`.

@@ -7,6 +7,7 @@ using Neba.Website.Server.Clock;
 using Neba.Website.Server.Documents;
 using Neba.Website.Server.FeatureManagement;
 using Neba.Website.Server.Help;
+using Neba.Website.Server.LiveUpdates;
 using Neba.Website.Server.Management;
 using Neba.Website.Server.Management.Users;
 using Neba.Website.Server.Maps;
@@ -27,6 +28,7 @@ builder
     .AddFeatureManagement();
 
 builder.Services.AddApiServices(builder.Configuration);
+builder.Services.AddLiveUpdates();
 builder.Services.AddMaps(builder.Configuration);
 builder.Services.AddApexCharts();
 builder.Services.AddScoped<IStatsApiService, StatsApiService>();

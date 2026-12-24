@@ -96,7 +96,7 @@ For every commit from 2 to 7, "The rest" under Tests in Phase 1 lists what its t
 - [x] 6. Add an endpoint to list a tournament's lane assignments
 - [x] 7. Add an endpoint that streams a tournament's changes
 - [x] 8. Keep each visitor on one copy of the website
-- [ ] 9. Document how live updates reach the web server
+- [x] 9. Document how live updates reach the web server
 - [ ] 10. Read a tournament's change stream on the web server
 - [ ] 11. Work out squad order and lane changes
 - [ ] 12. Share one lane list among every open page
@@ -1563,7 +1563,7 @@ internal static class DetachedTask
     /// Starts work that belongs to the whole server, not to the visitor who happened to start it. Without this the
     /// work would carry that visitor's address and sign-in token on every call it makes, for as long as it runs.
     /// </summary>
-    public static Task Start(Func<Task> work)
+    public static Task StartAsync(Func<Task> work)
     {
         using (ExecutionContext.SuppressFlow())
         {
@@ -1680,7 +1680,7 @@ internal sealed class TournamentChangeStreams(
             if (!_streams.TryGetValue(tournamentId, out var stream))
             {
                 _streams[tournamentId] = stream = new TournamentStream(tournamentId);
-                _ = DetachedTask.Start(() => RunAsync(stream));
+                _ = DetachedTask.StartAsync(() => RunAsync(stream));
             }
 
             var watch = new ChangeWatch(this, stream);
@@ -2178,7 +2178,7 @@ internal sealed class LaneAssignmentsFeed(
             if (!_watched.TryGetValue(tournamentId, out var watched))
             {
                 _watched[tournamentId] = watched = new Watched(tournamentId);
-                _ = DetachedTask.Start(() => RunAsync(watched));
+                _ = DetachedTask.StartAsync(() => RunAsync(watched));
             }
 
             var subscription = new Subscription(this, watched, onChange, watched.Snapshot);
@@ -2394,7 +2394,7 @@ internal sealed class LaneAssignmentsFeed(
             }
         }
 
-        _ = DetachedTask.Start(() => StopIfStillUnwatchedAsync(watched));
+        _ = DetachedTask.StartAsync(() => StopIfStillUnwatchedAsync(watched));
     }
 
     private async Task StopIfStillUnwatchedAsync(Watched watched)
@@ -2996,7 +2996,7 @@ await browser.close();
 
 - `docs/help/find-your-lane.md`: find the page, find your name, what the letter means, what the indicator's words mean, and what to do when your name is missing. Pictures from `tests/e2e/docs-screenshots/find-your-lane.spec.ts`.
 - `docs/architecture/live-updates.md`: the web server's half, and how the next page joins: a new feed beside this one, on the same stream.
-- `docs/learnings/blazor-ui.md`: work started from a page carries that visitor's address and token unless the flow is suppressed (`DetachedTask.Start`).
+- `docs/learnings/blazor-ui.md`: work started from a page carries that visitor's address and token unless the flow is suppressed (`DetachedTask.StartAsync`).
 
 ### Not checked
 
