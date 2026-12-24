@@ -121,23 +121,25 @@ else if (_deleting is { } deleting)
         {
             <FineRow @key="template.Id" Title="@template.Name" Amount="@template.DefaultAmount" IsChanged="@(template.Id == _changedId)">
                 <ChildContent><span>@template.Description</span></ChildContent>
-                <Actions>
-                    @if (_mayEdit && !template.IsRetired)
-                    {
-                        <FineButton Text="Edit" About="@template.Name" OnClick="@(() => Edit(template))" />
-                    }
-                    @if (_mayEdit)
-                    {
-                        <FineButton Text="@(template.IsRetired ? "Bring back" : "Retire")" About="@template.Name"
-                                    OnClick="@(() => SetRetiredAsync(template, !template.IsRetired))" />
-                    }
-                    @if (_mayDelete)
-                    {
-                        <FineButton Text="Delete" About="@template.Name" Look="FineButtonLook.Danger"
-                                    ReasonId="@(template.HasBeenGiven ? DeleteReasonId : null)" OnClick="@(() => Delete(template))" />
-                    }
-                </Actions>
+                <Actions>@RowActions(template)</Actions>
             </FineRow>
+        }
+    </text>;
+
+    private RenderFragment RowActions(FineTemplateResponse template) => @<text>
+        @if (_mayEdit && !template.IsRetired)
+        {
+            <FineButton Text="Edit" About="@template.Name" OnClick="@(() => Edit(template))" />
+        }
+        @if (_mayEdit)
+        {
+            <FineButton Text="@(template.IsRetired ? "Bring back" : "Retire")" About="@template.Name"
+                        OnClick="@(() => SetRetiredAsync(template, !template.IsRetired))" />
+        }
+        @if (_mayDelete)
+        {
+            <FineButton Text="Delete" About="@template.Name" Look="FineButtonLook.Danger"
+                        ReasonId="@(template.HasBeenGiven ? DeleteReasonId : null)" OnClick="@(() => Delete(template))" />
         }
     </text>;
 
@@ -152,6 +154,7 @@ else if (_deleting is { } deleting)
     }
 
     // Rows stay on the page while a later load runs.
+    [SuppressMessage("Usage", "BL0012:StateHasChanged is unnecessary", Justification = "The dialogs save through a Func, which does not re-render this page on its own.")]
     private async Task LoadAsync()
     {
         _hasFailed = false;
