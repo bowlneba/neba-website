@@ -10,6 +10,8 @@ namespace Neba.Api.Features.Tournaments.Domain;
 
 internal static class TournamentErrors
 {
+    private const string TournamentIdKey = "TournamentId";
+
     private const string DateFormat = "yyyy-MM-dd";
 
     public static Error SkippedResultDuplicated(int legacyBowlerId)
@@ -24,7 +26,7 @@ internal static class TournamentErrors
             description: "Tournament was not found.",
             metadata: new Dictionary<string, object>
             {
-                { "TournamentId", id.ToString() }
+                { TournamentIdKey, id.ToString() }
             });
 
     public static Error InvalidTournamentDatesForSeason(DateOnly seasonStartDate, DateOnly seasonEndDate)
@@ -183,7 +185,7 @@ internal static class TournamentErrors
             description: "This tournament has recorded championship, entry, or result history and cannot be deleted.",
             metadata: new Dictionary<string, object>
             {
-                { "TournamentId", id.ToString() }
+                { TournamentIdKey, id.ToString() }
             });
 
     public static Error HasFines(TournamentId id)
@@ -192,7 +194,7 @@ internal static class TournamentErrors
             description: "This tournament has fines given or paid at it and cannot be deleted.",
             metadata: new Dictionary<string, object>
             {
-                { "TournamentId", id.ToString() }
+                { TournamentIdKey, id.ToString() }
             });
 
     public static Error IsSeriesStage(TournamentId id, string seriesName)
@@ -201,7 +203,7 @@ internal static class TournamentErrors
             description: $"This tournament is a Stage in the {seriesName} Series. Remove it from the Series before deleting it.",
             metadata: new Dictionary<string, object>
             {
-                { "TournamentId", id.ToString() },
+                { TournamentIdKey, id.ToString() },
                 { "SeriesName", seriesName }
             });
 
