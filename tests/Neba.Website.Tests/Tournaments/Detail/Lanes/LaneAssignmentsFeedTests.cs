@@ -37,6 +37,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
     private readonly LaneAssignmentsFeed _feed;
     private Func<IApiResponse<LaneAssignmentsResponse>> _answer;
     private int _reads;
+    private DateTimeOffset _lastReadAt;
 
     public LaneAssignmentsFeedTests()
     {
@@ -45,6 +46,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
             .Setup(api => api.ListLaneAssignmentsAsync(TournamentId, It.IsAny<CancellationToken>()))
             .Returns(() =>
             {
+                _lastReadAt = _timeProvider.GetUtcNow();
                 Interlocked.Increment(ref _reads);
                 return Task.FromResult(_answer());
             });
@@ -135,7 +137,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
         // Arrange
         using var page = Page.Open(_feed);
         var watch = await LiveAsync(page);
-        var readAt = _timeProvider.GetUtcNow();
+        var readAt = _lastReadAt;
 
         // Act
         await AdvanceUntilAsync(() =>
@@ -145,8 +147,9 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
         });
 
         // Assert
+        // One second of slack: the test's clock can move between the feed timing a read and making it.
         (_timeProvider.GetUtcNow() - readAt)
-            .ShouldBeInRange(LaneAssignmentsFeed.CheckWhileUp, LaneAssignmentsFeed.CheckWhileUp + TimeSpan.FromSeconds(10));
+            .ShouldBeInRange(LaneAssignmentsFeed.CheckWhileUp - OneSecond, LaneAssignmentsFeed.CheckWhileUp + TimeSpan.FromSeconds(10));
     }
 
     [Fact(DisplayName = "While the stream is down the list should be read every 15 seconds")]
@@ -155,7 +158,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
         // Arrange
         using var page = Page.Open(_feed);
         var watch = await LiveAsync(page);
-        var readAt = _timeProvider.GetUtcNow();
+        var readAt = _lastReadAt;
 
         // Act
         watch.Down();
@@ -163,7 +166,7 @@ public sealed class LaneAssignmentsFeedTests : IDisposable
 
         // Assert
         (_timeProvider.GetUtcNow() - readAt)
-            .ShouldBeInRange(LaneAssignmentsFeed.CheckWhileDown, LaneAssignmentsFeed.CheckWhileDown + TimeSpan.FromSeconds(10));
+            .ShouldBeInRange(LaneAssignmentsFeed.CheckWhileDown - OneSecond, LaneAssignmentsFeed.CheckWhileDown + TimeSpan.FromSeconds(10));
         page.Last!.State.ShouldBe(LiveState.Reconnecting);
     }
 
