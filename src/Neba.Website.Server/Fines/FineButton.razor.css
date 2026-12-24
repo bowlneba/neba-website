@@ -5,4 +5,5 @@
 .fine-button-link.fine-button-off, .fine-button-link.fine-button-off:hover { background: none; color: var(--neba-text-muted); cursor: not-allowed; }
 /* Three classes, to win over .neba-btn-primary's :hover rule in neba_theme.css. */
 .fine-button.neba-btn.fine-button-off, .fine-button.neba-btn.fine-button-off:hover { background: var(--neba-surface-highest); color: var(--neba-gray-600); box-shadow: none; transform: none; cursor: not-allowed; }
+.fine-button { white-space: nowrap; }
 @media (max-width: 767px) { .fine-button { min-height: 2.25rem; } }

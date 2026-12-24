@@ -57,6 +57,7 @@ public sealed class ManagementPortalPolicyTests
         sources.Select(source => source.ImplementationType).ShouldBe(
         [
             typeof(Neba.Website.Server.Management.Bowlers.Addresses.BowlerAddressWaitingWork),
+            typeof(Neba.Website.Server.Management.Bowlers.Fines.FinesWaitingWork),
             typeof(Neba.Website.Server.Management.TaxReporting.Earnings.TaxEarningsWaitingWork),
             typeof(Neba.Website.Server.Management.TaxReporting.Filing.TaxFilingWaitingWork),
             typeof(Neba.Website.Server.Management.Users.UserWaitingWork),
@@ -67,6 +68,7 @@ public sealed class ManagementPortalPolicyTests
     [Theory(DisplayName = "A person with one module's or tool's permission should pass")]
     [InlineData("Bowlers.ViewAddresses", TestDisplayName = "Addresses")]
     [InlineData("Memberships.View", TestDisplayName = "Membership")]
+    [InlineData("Fines.View", TestDisplayName = "Fines")]
     [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "Bowling Centers")]
     [InlineData("Tax.ViewReadiness", TestDisplayName = "Earnings")]
     [InlineData("System.GetUsers", TestDisplayName = "Users")]

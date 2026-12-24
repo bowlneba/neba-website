@@ -55,7 +55,7 @@ A module's page that needs more than the view permission, such as an add page, c
 
 ## Lists
 
-- Paged from day one.
+- Paged from day one. The list of fines (`/management/fines/list`) is an accepted exception: it has a handful of rows.
 - Create goes in the page header and never floats: `ManagementPageHeader`'s `Actions`, inside the `AuthorizeView` for its permission. Do not use `FabCreateButton` here.
 - Filter and page live in the address, so Home can link to the filtered list.
 
@@ -108,3 +108,6 @@ Public pages show a tournament's running data and never change it. The same acti
 One exception: a pattern is added in **Oil Patterns** and by the quick add on the Tournament Portal's Lane Pattern
 page, so a director is not sent away in the middle of setting a pattern. Both use the same fields
 (`OilPatternFields`), endpoint and permission (`OilPatterns.Create`).
+
+A second: a fine's payment made at a tournament is recorded in the Tournament Portal, and one made between tournaments in
+**Fines**. Both use the same dialog, endpoint and permission (`Fines.RecordPayment`).

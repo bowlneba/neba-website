@@ -1,10 +1,10 @@
-// Fines (#321). One data set for each spec and browser project, so the specs that run beside each other never meet.
-// A set has one year, an open tournament, a complete one and its own bowlers. Writes change the set; POST
+// Fines (#321). Data sets, so the specs that run beside each other never meet. A set has one year, an open tournament, a complete one and its own bowlers. Writes change the set; POST
 // /__mock/fines/reset?set= puts it back. The year's list holds only the fines of the set that owns the year, which the
 // real API would not do with unpaid fines: here it keeps the sets apart. Any tournament outside the sets has no fines.
-//   manage-0..2  2016..2018  ManagementFines.spec.ts
+//   manage       2026        ManagementFines.spec.ts and the Management help screenshot. The page's years start at
+//                            2026, so the browser projects share it behind useMockLock('fines').
 //   portal-0..2  2019..2021  TournamentFines.spec.ts
-//   docs         2025        the help screenshots
+//   docs         2025        the Tournament Portal help screenshot
 // The list of fines is one list for everyone, as in the API. A spec that adds to it uses a name of its own.
 // Home's count is 0 unless a spec sets it with POST /__mock/fines/counts?unpaid= and resets it after.
 // Made-up names: the help pages' screenshots show them.
@@ -14,11 +14,11 @@ import { E2E_PROJECT_NAMES, e2eProjectIndex } from './mock-projects';
 export type FineSetKind = 'manage' | 'portal';
 
 const SET_NAMES = [
-  ...E2E_PROJECT_NAMES.map((_, index) => `manage-${index}`),
+  'manage',
   ...E2E_PROJECT_NAMES.map((_, index) => `portal-${index}`),
   'docs',
 ];
-const YEARS = [2016, 2017, 2018, 2019, 2020, 2021, 2025];
+const YEARS = [2026, 2019, 2020, 2021, 2025];
 
 const ulid = (tail: number) => `01JX00000000000000000${tail}`;
 
@@ -34,7 +34,7 @@ const BOWLER_NAMES = Object.values(MOCK_FINE_BOWLERS);
 
 /** The IDs, names and year a spec reads for its project. */
 export function mockFineSet(kind: FineSetKind, projectName: string) {
-  return fineSetNamed(`${kind}-${e2eProjectIndex(projectName)}`);
+  return fineSetNamed(kind === 'manage' ? kind : `${kind}-${e2eProjectIndex(projectName)}`);
 }
 
 export function fineSetNamed(name: string) {

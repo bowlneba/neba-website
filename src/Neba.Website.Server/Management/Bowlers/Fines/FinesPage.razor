@@ -1,0 +1,146 @@
+@page "/management/fines"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Fines
+@using Neba.Website.Server.Fines
+@using Neba.Website.Server.Tournaments.Portal
+@attribute [Authorize(Policy = FinesModule.Policy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Fines - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Fines" Description="Fines given or paid in the year, and every unpaid one" HelpDocName="manage-fines" />
+
+@if (_query is { } query)
+{
+    <div class="fines-tools">
+        <nav class="fines-tabs" aria-label="Status">
+            @foreach (var status in Statuses)
+            {
+                <a @key="@(status ?? "All")" href="@((query with { Status = status, Page = 1 }).ToHref())"
+                   aria-current="@(status == query.Status ? "page" : null)">@(status ?? "All")</a>
+            }
+        </nav>
+        @if (query.IsEveryYear)
+        {
+            <span class="mgmt-muted">From every year</span>
+        }
+        else
+        {
+            <label class="fines-year">
+                Year
+                <select class="neba-select" value="@query.Year" @onchange="ChooseYear">
+                    @foreach (var year in query.Years)
+                    {
+                        <option @key="year" value="@year">@year</option>
+                    }
+                </select>
+            </label>
+        }
+        @if (_list is not null)
+        {
+            <span class="fines-range mgmt-muted mgmt-small">@ManagementPager.RangeText(_list.PageNumber, _list.PageSize, _list.TotalItems)</span>
+        }
+    </div>
+}
+
+@if (_hasFailed)
+{
+    <div class="mgmt-sheet mgmt-state" role="alert">
+        <p>The fines could not be loaded.</p>
+        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="ReloadAsync">Try again</button>
+    </div>
+}
+else
+{
+    <DelayedSkeleton IsLoading="@(_list is null)" Label="Loading fines">
+        <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="8" /></div></Skeleton>
+        <ChildContent>
+            @if (_list is { TotalItems: 0 })
+            {
+                <div class="mgmt-sheet mgmt-state"><p>No fines to show.</p></div>
+            }
+            else if (_list is not null)
+            {
+                <div class="mgmt-sheet fines-scroll">
+                    <table class="neba-table neba-data-table fines-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Bowler</th>
+                                <th scope="col">Fine</th>
+                                <th scope="col" class="fines-amount">Amount</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Given at</th>
+                                <th scope="col">Paid or waived</th>
+                                <th scope="col"><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var fine in _list.Items)
+                            {
+                                @* Each cell after the third holds one element, which the phone layout puts beside its label. *@
+                                <tr @key="fine.Id" class="@(fine.Id == _changedId ? "fines-changed" : null)">
+                                    <td>@fine.BowlerName</td>
+                                    <td>@fine.Name</td>
+                                    <td class="fines-amount">@FineDisplay.Money(fine.Amount)</td>
+                                    <td><span><span class="mgmt-pill @PillClass(fine.Status)">@fine.Status</span></span></td>
+                                    <td>
+                                        <span>
+                                            <a class="neba-link" href="@TournamentAreas.Fines.Href(fine.GivenTournamentId)">@fine.GivenTournamentName</a>
+                                            <span class="fines-when">@FineDisplay.Date(fine.GivenTournamentStartDate)</span>
+                                        </span>
+                                    </td>
+                                    <td class="@(fine.Status == FineStatusValues.Unpaid ? "fines-blank" : null)">
+                                        <span>
+                                            @if (fine.PaidOn is { } paidOn)
+                                            {
+                                                @FineDisplay.Date(paidOn)
+                                                <span class="fines-when">@(fine.PaidTournamentName is null ? "Between tournaments" : "At " + fine.PaidTournamentName)</span>
+                                            }
+                                            else
+                                            {
+                                                @fine.WaiveReason
+                                            }
+                                        </span>
+                                    </td>
+                                    <td class="@(MayMarkPaid(fine) || MayUndo(fine) ? null : "fines-blank")">
+                                        @if (MayMarkPaid(fine))
+                                        {
+                                            <FineButton Text="Mark paid" About="@About(fine)" Look="FineButtonLook.Primary"
+                                                        OnClick="@(() => Open(fine, undoes: false))" />
+                                        }
+                                        else if (MayUndo(fine))
+                                        {
+                                            <FineButton Text="Undo payment" About="@About(fine)" OnClick="@(() => Open(fine, undoes: true))" />
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (_list.TotalItems > PageSize)
+                {
+                    <div class="fines-pager">
+                        <ManagementPager PageNumber="@_list.PageNumber" PageSize="@_list.PageSize" TotalItems="@_list.TotalItems"
+                                         PageHref="@PageHref" ShowPageNumber="true" AriaLabel="Fines pages" />
+                    </div>
+                }
+            }
+        </ChildContent>
+    </DelayedSkeleton>
+}
+
+@if (_dialog is { } dialog)
+{
+    if (dialog.Undoes)
+    {
+        <ConfirmFineModal Title="Undo this payment?" Message="@UndoMessage(dialog.Fine)" ConfirmLabel="Undo payment"
+                          ConfirmButtonClass="neba-btn-primary"
+                          OnConfirmAsync="@(() => UndoAsync(dialog.Fine))" OnClose="CloseDialog" OnReload="ReloadAsync" />
+    }
+    else
+    {
+        <MarkFinePaidModal Fine="@dialog.Fine" ShowTournament="true" StartingDate="@Today"
+                           OnSaveAsync="@(entry => MarkPaidAsync(dialog.Fine, entry))" OnClose="CloseDialog" OnReload="ReloadAsync" />
+    }
+}

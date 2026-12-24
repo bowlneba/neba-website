@@ -113,7 +113,7 @@ Tests for any commit: "Tests" in its phase.
 - [x] 11. Connect the website to the fines API
 - [x] 12. Answer the fines routes in the e2e mock API
 - [x] 13. Add the parts the fines pages share
-- [ ] 14. Add the Fines page to the Management Portal
+- [x] 14. Add the Fines page to the Management Portal
 - [ ] 15. Add the List of Fines page
 - [ ] 16. Work out what a tournament's fines page shows
 - [ ] 17. Add the dialogs to give, change and waive a fine
@@ -4380,7 +4380,7 @@ Take the `FinesSample` line out of `SamplePageTests`. `SampleAreasTests`, `Tourn
 - `TournamentFines.spec.ts`: give a fine, mark it paid, undo it; change, waive with a reason, delete; the "search all bowlers" path; a complete tournament with Mark paid off and its reason; the unsaved input prompt; phone width with no sideways scroll; no access without the permission.
 - `ManagementFines.spec.ts`: filter and year in the address and after Back; mark paid with a date; the link to the tournament; add, edit, retire and delete in the list of fines; Home's line opens the unpaid list.
 - `TournamentPortal.spec.ts`: it opens the Fines sample today. Sign in with `Fines.View` as well.
-- `mock-api/mock-fines.ts` (new): every fines route, plus `GET /tournaments/{id}/squads`. Each spec and browser project gets its own tournaments and year, so nothing needs a shared lock. Refusals use 4xx.
+- `mock-api/mock-fines.ts` (new): every fines route, plus `GET /tournaments/{id}/squads`. The portal spec gives each browser project its own tournaments and year. The Management page's years start at 2026, so its spec shares one set behind `useMockLock`. Refusals use 4xx.
 
 ### Docs
 

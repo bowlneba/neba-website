@@ -2,6 +2,7 @@ using Neba.Api.Contracts.Security;
 using Neba.TestFactory.Attributes;
 using Neba.Website.Server.Management;
 using Neba.Website.Server.Management.Bowlers.Addresses;
+using Neba.Website.Server.Management.Bowlers.Fines;
 using Neba.Website.Server.Management.Bowlers.Membership;
 using Neba.Website.Server.Management.BowlingCenters;
 
@@ -21,7 +22,8 @@ public sealed class BowlingCentersModuleTests
         var module = catalog.FindOwner(BowlingCentersModule.RecordHref("12345"));
 
         // Assert
-        catalog.Modules.Take(3).ShouldBe([BowlerAddressesModule.Module, MembershipModule.Module, BowlingCentersModule.Module]);
+        catalog.Modules.Take(4).ShouldBe(
+            [BowlerAddressesModule.Module, MembershipModule.Module, FinesModule.Module, BowlingCentersModule.Module]);
         module.ShouldBe(BowlingCentersModule.Module);
         module!.Group.ShouldBeNull();
         module.Route.ShouldBe("/management/bowling-centers");
