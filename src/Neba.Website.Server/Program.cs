@@ -16,6 +16,7 @@ using Neba.Website.Server.Services;
 using Neba.Website.Server.Stats;
 using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments;
+using Neba.Website.Server.Tournaments.Detail.Lanes;
 using Neba.Website.Server.Tournaments.Portal;
 using Neba.Website.Server.Tournaments.TeamEligibility;
 
@@ -29,6 +30,7 @@ builder
 
 builder.Services.AddApiServices(builder.Configuration);
 builder.Services.AddLiveUpdates();
+builder.Services.AddSingleton<ILaneAssignmentsFeed, LaneAssignmentsFeed>();
 builder.Services.AddMaps(builder.Configuration);
 builder.Services.AddApexCharts();
 builder.Services.AddScoped<IStatsApiService, StatsApiService>();
