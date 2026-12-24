@@ -73,6 +73,7 @@ ADRs are numbered sequentially:
 - [ADR-0010](0010-humanizer-for-ui-display-formatting.md): Humanizer for UI Display Formatting
 - [ADR-0011](0011-envelope-encryption-for-sensitive-values.md): Envelope Encryption and a Second Key Vault for Sensitive Values
 - [ADR-0012](0012-questpdf-for-printed-reports.md): QuestPDF for Printed Reports
+- [ADR-0013](0013-live-updates.md): Live Updates over Postgres Notifications and Server-Sent Events
 
 ## Resources
 
