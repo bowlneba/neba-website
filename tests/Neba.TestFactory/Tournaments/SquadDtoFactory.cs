@@ -24,7 +24,7 @@ internal static class SquadDtoFactory
         if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
 
         return [.. Enumerable.Range(0, count).Select(index => Create(
-            id: new SquadId(faker.Random.String2(26, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").Remove(0, 1).Insert(0, "0")),
+            id: new SquadId("0" + faker.Random.String2(26, "0123456789ABCDEFGHJKMNPQRSTVWXYZ")[1..]),
             startsAt: ValidStartsAt.AddHours(index * 4)))];
     }
 }
