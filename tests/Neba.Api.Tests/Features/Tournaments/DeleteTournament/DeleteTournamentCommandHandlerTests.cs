@@ -5,6 +5,7 @@ using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
 using Neba.Api.Database;
 using Neba.Api.Database.Entities;
+using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;
 using Neba.Api.Features.Storage.Domain;
 using Neba.Api.Features.Tournaments.DeleteTournament;
@@ -12,6 +13,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.EditTournament;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.Fines;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
 using Neba.TestFactory.Series;
@@ -160,6 +162,45 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         var stillExists = await _dbContext.Tournaments.AsNoTracking()
             .AnyAsync(t => t.Id == existingTournament.Id, ct);
         stillExists.ShouldBeTrue();
+    }
+
+    [Theory(DisplayName = "HandleAsync refuses to delete a tournament with a fine given or paid at it")]
+    [InlineData(false, TestDisplayName = "Given there")]
+    [InlineData(true, TestDisplayName = "Paid there")]
+    public async Task HandleAsync_ShouldReturnConflictError_WhenTournamentHasFines(bool paidThere)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var given = await SeedTournamentAsync(ct);
+        var tournament = paidThere ? await SeedSecondTournamentAsync(given.SeasonId, ct) : given;
+        var bowler = BowlerFactory.Create();
+        var template = FineTemplateFactory.Create();
+        var fine = BowlerFineFactory.Create(bowler.Id, template, givenTournamentId: given.Id);
+
+        if (paidThere)
+        {
+            BowlerFineFactory.CreatePaid(fine, tournamentId: tournament.Id);
+        }
+
+        _dbContext.AddRange(bowler, template, fine);
+        await _dbContext.SaveChangesAsync(ct);
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Tournament.HasFines");
+        (await _dbContext.Tournaments.AnyAsync(t => t.Id == tournament.Id, ct)).ShouldBeTrue();
+    }
+
+    private async Task<Tournament> SeedSecondTournamentAsync(SeasonId seasonId, CancellationToken ct)
+    {
+        var tournament = TournamentFactory.Create(seasonId: seasonId);
+        _dbContext.Add(tournament);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return tournament;
     }
 
     [Fact(DisplayName = "HandleAsync returns a conflict error naming the Series when the tournament is a Series Stage")]

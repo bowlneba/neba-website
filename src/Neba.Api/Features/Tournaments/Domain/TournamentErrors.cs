@@ -186,6 +186,15 @@ internal static class TournamentErrors
                 { "TournamentId", id.ToString() }
             });
 
+    public static Error HasFines(TournamentId id)
+        => Error.Conflict(
+            code: "Tournament.HasFines",
+            description: "This tournament has fines given or paid at it and cannot be deleted.",
+            metadata: new Dictionary<string, object>
+            {
+                { "TournamentId", id.ToString() }
+            });
+
     public static Error IsSeriesStage(TournamentId id, string seriesName)
         => Error.Conflict(
             code: "Tournament.IsSeriesStage",

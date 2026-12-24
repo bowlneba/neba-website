@@ -27,7 +27,7 @@ You need the `Tournaments.DeleteTournament` permission, enforced via the dynamic
 | What you see | What it means |
 | --- | --- |
 | No "Delete Tournament" button on the Overview, or no "Open in Tournament Portal" link | You don't hold `Tournaments.DeleteTournament` — ask an admin to grant it if you believe you should have it. |
-| "Delete Failed" toast | The delete request was rejected by the server. Most commonly this means the tournament has recorded championship, entry, or result history and cannot be deleted (a 409 conflict). It can also mean a permission or state problem on the request. The tournament was not removed; try again or contact support if it persists. |
+| "Delete Failed" toast | The delete request was rejected by the server. Most commonly this means the tournament has recorded championship, entry, or result history, or has fines given or paid at it, and cannot be deleted (a 409 conflict). It can also mean a permission or state problem on the request. The tournament was not removed; try again or contact support if it persists. |
 
 ## Related
 
