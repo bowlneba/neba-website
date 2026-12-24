@@ -53,4 +53,20 @@ public sealed class ListLaneAssignmentsRequestValidatorTests
         // Assert
         result.Errors.ShouldContain(error => error.ErrorCode == "ListLaneAssignmentsRequest.TournamentIdInvalidLength");
     }
+
+    [Theory(DisplayName = "Validate should fail with TournamentIdInvalidFormat when 26 characters are not a ULID")]
+    [InlineData("!!!!!!!!!!!!!!!!!!!!!!!!!!", TestDisplayName = "Punctuation")]
+    [InlineData("01J7ZK8X6ZQJ8V3F8N9T9C9R2U", TestDisplayName = "Letter outside the alphabet")]
+    [InlineData("81J7ZK8X6ZQJ8V3F8N9T9C9R2E", TestDisplayName = "Timestamp overflow")]
+    public void Validate_ShouldFailWithInvalidFormat_WhenIdIsNotAUlid(string id)
+    {
+        // Arrange
+        var request = new ListLaneAssignmentsRequest { TournamentId = id };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldContain(error => error.ErrorCode == "ListLaneAssignmentsRequest.TournamentIdInvalidFormat");
+    }
 }
