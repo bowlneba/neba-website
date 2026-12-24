@@ -81,7 +81,7 @@ This file is about 2,900 lines. **Do not read it all.** Read, in this order:
 - [x] 4. List a squad's registrations and lane pairs
 - [x] 5. Move the live reading rules into LiveReader
 - [x] 6. Share the current squad rule and the change wording
-- [ ] 7. Work out what the staff board shows
+- [x] 7. Work out what the staff board shows
 - [ ] 8. Draw the lane pair boxes, counts and No lane yet list
 - [ ] 9. Give the mock API squads with registrations
 - [ ] 10. Replace the sample Lane Assignments page with the real one
@@ -2887,7 +2887,7 @@ Work in this order. Each commit builds and passes its own tests before the next 
   - Files: `SquadOrder.cs`, `LaneChanges.cs`, `PortalSquad.cs`, `SquadPicker.razor` and its `.razor.css`; `PortalSquadTests.cs`, `SquadPickerTests.cs`. `SquadOrderTests` and `LaneChangesTests` pass with no edit.
   - Why: the staff page and the public page must choose the same squad and describe a change the same way.
 
-- [ ] **7. Work out what the staff board shows**
+- [x] **7. Work out what the staff board shows**
   - Files: the view models, `SquadLanesMappingExtensions.cs` and `RegistrationChanges.cs` in `Tournaments/Portal/Lanes/`; the three view model factories; the mapping, `RegistrationChanges` and view model tests.
   - Why: pairs, counts and moves are plain functions, so they are tested without a page.
 
