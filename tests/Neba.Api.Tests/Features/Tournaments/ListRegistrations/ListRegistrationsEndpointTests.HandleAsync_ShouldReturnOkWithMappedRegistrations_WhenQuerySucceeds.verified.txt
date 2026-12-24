@@ -1,0 +1,52 @@
+﻿{
+  Registrations: [
+    {
+      RegistrationId: 0YR3KMQ44YTF8AJM001QJFDFFM,
+      BowlerId: 08GHEDF0FVW50BPKFPCK9YRDW7,
+      BowlerName: Karson Hills,
+      Status: Paid,
+      LaneNumber: 1,
+      SpotLetter: A,
+      BoughtMembership: false,
+      IsReentry: false,
+      HallOfFame: false
+    },
+    {
+      RegistrationId: 02H8MYGEKJGDZ7VQQT0P0Z0P2V,
+      BowlerId: 05F3M6V3SD9MH1V80W5ZM131N2,
+      BowlerName: Daryl Stiedemann,
+      Status: Paid,
+      LaneNumber: 1,
+      SpotLetter: B,
+      BoughtMembership: false,
+      IsReentry: false,
+      HallOfFame: false
+    },
+    {
+      RegistrationId: 081T5RKAYFXAHVEED39YTRZ4H3,
+      BowlerId: 0A1DEJY0SGBFEREG9GYVESJNMH,
+      BowlerName: Norval Grady,
+      Status: Paid,
+      LaneNumber: 1,
+      SpotLetter: C,
+      BoughtMembership: false,
+      IsReentry: false,
+      HallOfFame: false
+    }
+  ],
+  LanePairs: [
+    {
+      FirstLane: 13,
+      MaxBowlers: 5
+    },
+    {
+      FirstLane: 15,
+      MaxBowlers: 5
+    },
+    {
+      FirstLane: 17,
+      MaxBowlers: 5
+    }
+  ],
+  AllPairsKnown: true
+}

@@ -9,6 +9,8 @@ using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.ListChampions;
 using Neba.Api.Contracts.Tournaments.ListEligibleBowlers;
 using Neba.Api.Contracts.Tournaments.ListLaneAssignments;
+using Neba.Api.Contracts.Tournaments.ListRegistrations;
+using Neba.Api.Contracts.Tournaments.ListSquads;
 using Neba.Api.Contracts.Tournaments.ListTournamentTypes;
 using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern;
 using Neba.Api.Contracts.Uploads;
@@ -79,6 +81,28 @@ public interface ITournamentsApi
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     [Get("/tournaments/{tournamentId}/lane-assignments")]
     Task<IApiResponse<LaneAssignmentsResponse>> ListLaneAssignmentsAsync(
+        string tournamentId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets one squad's registrations and lane pairs. For staff.
+    /// </summary>
+    /// <param name="tournamentId">The tournament's ID.</param>
+    /// <param name="squadId">The squad's ID.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    [Get("/tournaments/{tournamentId}/squads/{squadId}/registrations")]
+    Task<IApiResponse<SquadRegistrationsResponse>> ListRegistrationsAsync(
+        string tournamentId,
+        string squadId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the tournament's squads in the order they bowl, also after it ends.
+    /// </summary>
+    /// <param name="tournamentId">The tournament's ID.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    [Get("/tournaments/{tournamentId}/squads")]
+    Task<IApiResponse<CollectionResponse<SquadResponse>>> ListSquadsAsync(
         string tournamentId,
         CancellationToken cancellationToken = default);
 

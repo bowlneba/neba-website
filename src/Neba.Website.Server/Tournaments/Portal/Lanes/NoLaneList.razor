@@ -1,0 +1,25 @@
+<section @ref="_list" class="no-lane" aria-labelledby="no-lane-title" tabindex="-1">
+    <h2 id="no-lane-title">No lane yet</h2>
+    <ul>
+        @foreach (var bowler in Bowlers)
+        {
+            <RegistrationRow @key="bowler.RegistrationId" Registration="@bowler"
+                             IsMatch="@bowler.Matches(SearchWords)" IsMoved="@MovedIds.Contains(bowler.RegistrationId)" />
+        }
+    </ul>
+</section>
+
+@code {
+    private ElementReference _list;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<RegistrationViewModel> Bowlers { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> SearchWords { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlySet<string> MovedIds { get; set; } = default!;
+
+    public ValueTask FocusAsync() => _list.FocusAsync();
+}

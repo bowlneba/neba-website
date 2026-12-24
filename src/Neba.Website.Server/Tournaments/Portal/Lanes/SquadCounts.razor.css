@@ -1,0 +1,45 @@
+.counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem 1.5rem;
+    margin: 0 0 0.875rem;
+}
+
+dt {
+    color: var(--neba-text-muted);
+    font-size: 0.84375rem;
+    font-weight: 400;
+}
+
+dd {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A line before the counts of who the bowlers are. #377 adds the side cuts to this group. */
+.group {
+    padding-left: 1.25rem;
+    border-left: 1px solid #dfe3ea;
+}
+
+.dark .group {
+    border-left-color: #30363d;
+}
+
+.group ~ .group {
+    padding-left: 0;
+    border: 0;
+}
+
+@media (max-width: 900px) {
+    .counts {
+        gap: 0.5rem 1.375rem;
+    }
+
+    .group {
+        padding: 0;
+        border: 0;
+    }
+}

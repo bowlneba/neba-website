@@ -9,9 +9,13 @@ internal static class SquadOrder
     /// <summary>
     /// The last squad to start, until an hour before the next one. Before the first squad, the first one.
     /// </summary>
+    public static T? Current<T>(IReadOnlyCollection<T> squads, Func<T, DateTimeOffset> startsAt, DateTimeOffset now)
+        where T : class
+        => squads.OrderBy(startsAt).LastOrDefault(squad => startsAt(squad) - ShowsBeforeStart <= now)
+            ?? squads.MinBy(startsAt);
+
     public static LaneSquadViewModel? Current(IReadOnlyList<LaneSquadViewModel> squads, DateTimeOffset now)
-        => squads.OrderBy(squad => squad.StartsAt).LastOrDefault(squad => squad.StartsAt - ShowsBeforeStart <= now)
-            ?? squads.MinBy(squad => squad.StartsAt);
+        => Current(squads, squad => squad.StartsAt, now);
 
     /// <summary>The current squad, then later ones, then earlier ones.</summary>
     public static IReadOnlyList<LaneSquadViewModel> Arrange(IReadOnlyList<LaneSquadViewModel> squads, DateTimeOffset now)

@@ -29,14 +29,14 @@ internal sealed record LaneChanges
 
     /// <summary>"Updated: lanes 5-6 and 9-10", from the changes the visitor can see; null when there are none.</summary>
     public string? Describe(Func<string, LaneRowViewModel, bool> isVisible)
-    {
-        var pairs = Added.Concat(Removed)
+        => DescribePairs(Added.Concat(Removed)
             .Where(change => isVisible(change.SquadId, change.Row))
-            .Select(change => change.Row.PairStart)
-            .Distinct()
-            .Order()
-            .Select(LaneRowViewModel.PairLabel)
-            .ToList();
+            .Select(change => change.Row.PairStart));
+
+    /// <summary>The same text for pairs given by their first lane, in any order.</summary>
+    internal static string? DescribePairs(IEnumerable<int> firstLanes)
+    {
+        var pairs = firstLanes.Distinct().Order().Select(LaneRowViewModel.PairLabel).ToList();
 
         return pairs.Count switch
         {

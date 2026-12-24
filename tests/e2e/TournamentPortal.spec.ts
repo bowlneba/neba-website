@@ -1,9 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
 import {
+  MOCK_PORTAL_SQUAD_IDS,
   MOCK_TOURNAMENT_ID,
   MOCK_TOURNAMENT_LANE_ERRORS_ID,
   MOCK_TOURNAMENT_LANE_PATTERN_ID,
+  MOCK_TOURNAMENT_PORTAL_LANES_ID,
   perProjectTournamentId,
 } from './mock-api/mock-api-server';
 import { fillDateTimeInput } from './fixtures/date-input-helpers';
@@ -65,13 +67,19 @@ for (const [size, viewport] of Object.entries({
     });
 
     test('never scrolls sideways', async ({ page }) => {
-      await signIn(page, STATUS);
+      await signIn(page, `${STATUS},Registrations.View`);
+      const lanesTournament = perProjectTournamentId(MOCK_TOURNAMENT_PORTAL_LANES_ID, test.info().project.name);
 
-      for (const address of [PORTAL, `${PORTAL}/squads/1/lanes`]) {
-        await page.goto(address);
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-      }
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+      await page.goto(PORTAL);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect(await sideways()).toBe(0);
+
+      // The heading draws before the lane boxes, and it is the boxes that could be too wide.
+      await page.goto(`/tournaments/${lanesTournament}/portal/squads/${MOCK_PORTAL_SQUAD_IDS[0]}/lanes`);
+      await expect(page.getByRole('list', { name: 'Lane pairs' })).toContainText('Jane Doe');
+      expect(await sideways()).toBe(0);
     });
   });
 }
@@ -355,54 +363,81 @@ test.describe('Tournament Portal drawer', () => {
   });
 });
 
-test.describe('Pages about one squad', () => {
-  test('the sidebar opens the first squad, and the squad stays in the address', async ({ page }) => {
-    await signIn(page, STATUS);
-    await gotoInteractive(page, PORTAL);
+test.describe('Lane Assignments', () => {
+  const VIEW = 'Registrations.View';
+  const [first, second, third] = MOCK_PORTAL_SQUAD_IDS;
+  const portal = () =>
+    `/tournaments/${perProjectTournamentId(MOCK_TOURNAMENT_PORTAL_LANES_ID, test.info().project.name)}/portal`;
+  const lanes = (squadId: string) => `${portal()}/squads/${squadId}/lanes`;
+  const pair = (page: Page, label: string) =>
+    page.getByRole('list', { name: 'Lane pairs' }).locator('> li')
+      .filter({ has: page.getByRole('heading', { name: `Lanes ${label}`, exact: true }) });
+
+  test('the sidebar opens the current squad, and the squad stays in the address', async ({ page }) => {
+    await signIn(page, VIEW);
+    await gotoInteractive(page, portal());
 
     await showMenu(page);
     await menu(page).getByRole('link', { name: 'Lane Assignments' }).click();
 
-    await expect(page).toHaveURL(`${PORTAL}/squads/1/lanes`);
+    await expect(page).toHaveURL(lanes(first));
     await expect(page).toHaveTitle('Lane Assignments - BowlNEBA');
+    await expect(pair(page, '5-6')).toContainText('Jane Doe');
   });
 
   test('wide screen: a squad link changes the squad, and Back returns to the one before', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 860 });
-    await signIn(page, STATUS);
-    await gotoInteractive(page, `${PORTAL}/squads/1/lanes`);
-    const squads = page.getByRole('navigation', { name: 'Squads' });
+    await signIn(page, VIEW);
+    await gotoInteractive(page, lanes(first));
+    await expect(pair(page, '5-6')).toContainText('Jane Doe');
 
-    await squads.getByRole('link', { name: 'Squad 2' }).click();
+    await page.getByRole('navigation', { name: 'Squads' }).getByRole('link', { name: 'Squad 2' }).click();
+    await expect(page).toHaveURL(lanes(second));
+    await expect(pair(page, '5-6')).toContainText('Empty');
 
-    await expect(page).toHaveURL(`${PORTAL}/squads/2/lanes`);
-    await expect(squads.getByRole('link', { name: 'Squad 2' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByText('1 to 30')).toBeVisible();
     await page.goBack();
-    await expect(squads.getByRole('link', { name: 'Squad 1' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByText('1 to 22')).toBeVisible();
+    await expect(page).toHaveURL(lanes(first));
+    await expect(pair(page, '5-6')).toContainText('Jane Doe');
   });
 
-  test('phone: the dropdown changes the squad', async ({ page }) => {
+  test('phone: the dropdown changes the squad, and nothing scrolls sideways', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await signIn(page, STATUS);
-    await gotoInteractive(page, `${PORTAL}/squads/1/lanes`);
+    await signIn(page, VIEW);
+    await gotoInteractive(page, lanes(first));
+    await expect(pair(page, '5-6')).toContainText('Jane Doe');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
     await page.getByLabel('Squad', { exact: true }).selectOption({ label: 'Squad 3, Sunday, 9:00 AM' });
 
-    await expect(page).toHaveURL(`${PORTAL}/squads/3/lanes`);
-    await expect(page.getByText('1 to 16')).toBeVisible();
-    await expect(page.getByLabel('Squad', { exact: true })).toHaveValue('3');
+    await expect(page).toHaveURL(lanes(third));
+    await expect(page.getByText('Nobody is registered for this squad yet.')).toBeVisible();
   });
 
-  test('finding a bowler marks them', async ({ page }) => {
-    await signIn(page, STATUS);
-    await gotoInteractive(page, `${PORTAL}/squads/1/lanes`);
-
+  test('finding a bowler lists each match and jumps to the lane', async ({ page }) => {
+    await signIn(page, VIEW);
+    await gotoInteractive(page, lanes(first));
     const find = page.getByRole('searchbox', { name: 'Find a bowler' });
     await expect(find).toBeVisible();
-    await find.pressSequentially('burke');
 
-    await expect(page.locator('mark').first()).toContainText('Burke');
+    await find.pressSequentially('smith');
+    await expect(page.getByText('2 bowlers match.')).toBeVisible();
+    await page.getByRole('button', { name: 'Pat Smith, 7-8 A' }).click();
+
+    await expect(pair(page, '7-8')).toBeFocused();
+    await expect(pair(page, '7-8')).toBeInViewport();
+  });
+
+  test('without the permission the page is refused and the sidebar leaves it out', async ({ page }) => {
+    await signIn(page, LANE_PATTERN);
+
+    const response = await page.goto(lanes(first));
+
+    expect(response?.status()).toBe(403);
+    await expectNoAccess(page, lanes(first));
+
+    await gotoInteractive(page, lanes(first).replace(/\/portal\/.*$/, '/portal'));
+    await showMenu(page);
+    await expect(menu(page).getByRole('link', { name: 'Overview' })).toBeVisible();
+    await expect(menu(page).getByRole('link', { name: 'Lane Assignments' })).toHaveCount(0);
   });
 });

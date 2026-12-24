@@ -1,7 +1,6 @@
 using ErrorOr;
 
 using Neba.Api.Contracts.Tournaments;
-using Neba.Api.Contracts.Tournaments.StreamTournamentChanges;
 using Neba.Website.Server.LiveUpdates;
 using Neba.Website.Server.Services;
 
@@ -18,11 +17,6 @@ internal sealed class LaneAssignmentsFeed(
     ILogger<LaneAssignmentsFeed> logger)
     : ILaneAssignmentsFeed, IDisposable
 {
-    internal static readonly TimeSpan CheckWhileUp = TimeSpan.FromSeconds(60);
-    internal static readonly TimeSpan CheckWhileDown = TimeSpan.FromSeconds(15);
-    internal static readonly TimeSpan BetweenReads = TimeSpan.FromSeconds(1);
-    internal static readonly TimeSpan OffAfter = TimeSpan.FromMinutes(5);
-
     // Someone who reloads, or the next visitor, should not have to start over.
     internal static readonly TimeSpan KeepAfterLastPage = TimeSpan.FromSeconds(30);
 
@@ -66,7 +60,8 @@ internal sealed class LaneAssignmentsFeed(
         try
         {
             using var changes = streams.Watch(watched.TournamentId);
-            await FollowAsync(watched, changes, stop);
+            await new LiveReader(changes, timeProvider)
+                .RunAsync(ct => RefreshAsync(watched, ct), state => Publish(watched, state), stop);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
@@ -102,104 +97,18 @@ internal sealed class LaneAssignmentsFeed(
         }
     }
 
-    private async Task FollowAsync(Watched watched, ITournamentChangeWatch changes, CancellationToken stop)
+    private async Task<LiveReadResult> RefreshAsync(Watched watched, CancellationToken stop)
     {
-        var progress = new Progress { LastSuccess = timeProvider.GetTimestamp() };
-
-        do
-        {
-            var checkEvery = progress.IsLive ? CheckWhileUp : CheckWhileDown;
-
-            await WaitForNextLookAsync(changes, progress.LastRead, checkEvery, stop);
-
-            var mustRead = TakeSignals(changes, progress);
-            mustRead |= progress.LastRead is { } last && timeProvider.GetElapsedTime(last) >= checkEvery;
-
-            // With no stream at the start, read anyway: a list that is not live is better than none.
-            if (mustRead || progress.LastRead is null)
-            {
-                await RefreshAsync(watched, progress, stop);
-            }
-
-            Publish(watched, StateOf(progress.IsLive, timeProvider.GetElapsedTime(progress.LastSuccess)));
-        }
-        while (watched.Snapshot.Lanes is not { HasEnded: true });
-    }
-
-    private async Task WaitForNextLookAsync(
-        ITournamentChangeWatch changes, long? lastRead, TimeSpan checkEvery, CancellationToken stop)
-    {
-        // Counted from the last read, not from the last signal: a stream that keeps failing sends one each time.
-        var untilCheck = lastRead is { } start ? checkEvery - timeProvider.GetElapsedTime(start) : checkEvery;
-
-        if (untilCheck > TimeSpan.Zero)
-        {
-            await WaitForSignalAsync(changes, untilCheck, stop);
-        }
-
-        // Several messages close together make one read. The first is acted on at once.
-        if (lastRead is { } previous && BetweenReads - timeProvider.GetElapsedTime(previous) is { Ticks: > 0 } wait)
-        {
-            await Task.Delay(wait, timeProvider, stop);
-        }
-    }
-
-    // Takes every waiting signal, and says whether any of them calls for a read.
-    private static bool TakeSignals(ITournamentChangeWatch changes, Progress progress)
-    {
-        var mustRead = false;
-
-        while (changes.Signals.TryRead(out var signal))
-        {
-            progress.StreamIsUp = signal.Type switch
-            {
-                ChangeSignalType.Listening => true,
-                ChangeSignalType.Down => false,
-                _ => progress.StreamIsUp
-            };
-
-            mustRead |= signal is { Type: ChangeSignalType.Listening }
-                or { Type: ChangeSignalType.Changed, Kind: TournamentChangeKinds.Lanes };
-        }
-
-        return mustRead;
-    }
-
-    private async Task RefreshAsync(Watched watched, Progress progress, CancellationToken stop)
-    {
-        progress.LastRead = timeProvider.GetTimestamp();
         var lanes = await ReadAsync(watched.TournamentId, stop);
-        progress.LastReadWorked = lanes is not null;
 
-        if (lanes is not null)
+        if (lanes is null)
         {
-            progress.LastSuccess = timeProvider.GetTimestamp();
-            watched.Snapshot = watched.Snapshot with { Lanes = lanes, LastReadAt = timeProvider.GetUtcNow() };
+            return LiveReadResult.Failed;
         }
-    }
 
-    private static LiveState StateOf(bool isUp, TimeSpan sinceLastSuccess)
-        => (isUp, sinceLastSuccess >= OffAfter) switch
-        {
-            (true, _) => LiveState.Live,
-            (false, true) => LiveState.Off,
-            _ => LiveState.Reconnecting
-        };
+        watched.Snapshot = watched.Snapshot with { Lanes = lanes, LastReadAt = timeProvider.GetUtcNow() };
 
-    // Returns at the first signal, or when the time runs out.
-    private async Task WaitForSignalAsync(ITournamentChangeWatch changes, TimeSpan limit, CancellationToken stop)
-    {
-        using var timer = new CancellationTokenSource(limit, timeProvider);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(stop, timer.Token);
-
-        try
-        {
-            await changes.Signals.WaitToReadAsync(linked.Token);
-        }
-        catch (OperationCanceledException) when (!stop.IsCancellationRequested)
-        {
-            // Time for the regular check.
-        }
+        return lanes.HasEnded ? LiveReadResult.Finished : LiveReadResult.Worked;
     }
 
     private async Task<LaneAssignmentsViewModel?> ReadAsync(string tournamentId, CancellationToken stop)
@@ -295,21 +204,6 @@ internal sealed class LaneAssignmentsFeed(
         }
 
         await watched.Stop.CancelAsync();
-    }
-
-    // What one feed knows about its stream and its reads.
-    private sealed class Progress
-    {
-        public bool StreamIsUp { get; set; }
-
-        public bool LastReadWorked { get; set; }
-
-        /// <summary>Null until the first read.</summary>
-        public long? LastRead { get; set; }
-
-        public long LastSuccess { get; set; }
-
-        public bool IsLive => StreamIsUp && LastReadWorked;
     }
 
     private sealed class Watched(string tournamentId)

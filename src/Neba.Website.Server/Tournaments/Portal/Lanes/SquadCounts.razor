@@ -1,0 +1,33 @@
+<dl class="counts">
+    <div><dt>Paid</dt><dd>@_paid</dd></div>
+    <div><dt>Reserved</dt><dd>@_reserved</dd></div>
+    <div><dt>Re-entries</dt><dd>@_reentries</dd></div>
+    <div><dt>Memberships</dt><dd>@_memberships</dd></div>
+    <div><dt>Pairs in use</dt><dd>@_pairsInUse@(Lanes.AllPairsKnown ? " of " + Lanes.Pairs.Count : null)</dd></div>
+    @* The tournament's side cuts go here, before the Hall of Famers (#377). *@
+    <div class="group"><dt>Paid Hall of Famers</dt><dd>@_hallOfFamers</dd></div>
+</dl>
+
+@code {
+    private int _paid;
+    private int _reserved;
+    private int _reentries;
+    private int _memberships;
+    private int _pairsInUse;
+    private int _hallOfFamers;
+
+    [Parameter, EditorRequired]
+    public SquadLanesViewModel Lanes { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        var registrations = Lanes.Registrations.ToList();
+        _paid = registrations.Count(registration => registration.IsPaid);
+        _reserved = registrations.Count - _paid;
+        _reentries = registrations.Count(registration => registration.IsReentry);
+        _memberships = registrations.Count(registration => registration.BoughtMembership);
+        _pairsInUse = Lanes.Pairs.Count(pair => pair.Bowlers.Count > 0);
+        // Paid ones only, as the side cuts will count.
+        _hallOfFamers = registrations.Count(registration => registration is { IsPaid: true, HallOfFame: true });
+    }
+}

@@ -1,0 +1,23 @@
+<ul class="board" aria-label="Lane pairs">
+    @foreach (var pair in Pairs)
+    {
+        <LanePairBox @key="pair.FirstLane" @ref="_boxes[pair.FirstLane]"
+                     Pair="@pair" SearchWords="@SearchWords" MovedIds="@MovedIds" />
+    }
+</ul>
+
+@code {
+    private readonly Dictionary<int, LanePairBox> _boxes = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LanePairViewModel> Pairs { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> SearchWords { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlySet<string> MovedIds { get; set; } = default!;
+
+    public ValueTask FocusAsync(int firstLane)
+        => _boxes.TryGetValue(firstLane, out var box) ? box.FocusAsync() : ValueTask.CompletedTask;
+}

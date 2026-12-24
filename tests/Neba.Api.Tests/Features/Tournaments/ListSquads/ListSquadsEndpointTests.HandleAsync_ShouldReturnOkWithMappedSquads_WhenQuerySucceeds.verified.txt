@@ -1,0 +1,13 @@
+﻿{
+  Items: [
+    {
+      SquadId: 0Z6XXMKB7AXA10JBMTKMEKNSCS,
+      StartsAt: DateTimeOffset_1
+    },
+    {
+      SquadId: 07E2K8GFVXVN75JS9MVGSRTKEX,
+      StartsAt: DateTimeOffset_2
+    }
+  ],
+  TotalItems: 2
+}

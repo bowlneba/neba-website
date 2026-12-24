@@ -22,6 +22,9 @@
     <AnalysisModeStyle>Default</AnalysisModeStyle>
     <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Read only this repo's .globalconfig. A git worktree sits inside the main checkout, so discovery also finds
+         that one, and the compiler drops every key that two global configs both set. -->
+    <DiscoverGlobalAnalyzerConfigFiles>false</DiscoverGlobalAnalyzerConfigFiles>
 
     <!-- Single source of the release version: AssemblyVersion, FileVersion and InformationalVersion
          (which the log enricher reports as BuildVersion). Bump it on every change that deploys;
@@ -47,6 +50,8 @@
     <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all"/>
 
     <PackageReference Include="Ulid" />
+
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory).globalconfig" />
   </ItemGroup>
 
 

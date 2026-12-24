@@ -22,7 +22,7 @@ Inside a caller's own transaction the send is wrapped in a savepoint, so a faile
 
 ## Endpoints
 
-Both are public and share the `tournament-page` rate limit (600 a minute for each address) with the two other routes the tournament page calls.
+Both are public and share the `tournament-page` rate limit (600 a minute for each address) with the tournament, eligible bowlers and squads routes.
 
 | Route | Gives |
 | --- | --- |
@@ -54,7 +54,8 @@ The web server holds one stream for each tournament, not one for each visitor. A
 | --- | --- |
 | `LiveUpdates/TournamentChangeSource` | Opens the API's stream and yields its events. Its HTTP client has no retry or timeout handlers, which would cut a long stream |
 | `LiveUpdates/TournamentChangeStreams` | One stream for each tournament, shared by every watcher. Opens it again when it ends |
-| `Tournaments/Detail/Lanes/LaneAssignmentsFeed` | One lane list for each tournament. Reads it on `listening` and `changed`, and hands it to every open page |
+| `LiveUpdates/LiveReader` | Reads one list on `listening` and `changed`, and says whether it is live. Holds the read timing values |
+| `Tournaments/Detail/Lanes/LaneAssignmentsFeed` | One lane list for each tournament. Reads it through `LiveReader` and hands it to every open page |
 | `Tournaments/Detail/Lanes/LaneAssignments` | The section on the page. Keeps the visitor's search and open squads, and names what changed |
 | `Components/LiveStatus` | The note that says whether the page is up to date. Knows nothing about lanes |
 
@@ -79,5 +80,7 @@ If a feed stops on an error, it logs it and its open pages show Off at once. The
 2. Send it: a new rule in `LiveUpdateInterceptor`, or another sender of the same `LiveUpdate` payload.
 3. In the web server, add a feed beside `LaneAssignmentsFeed` that watches the same stream through `ITournamentChangeStreams` and reads its own data when it hears that kind. Register it as a singleton.
 4. On the page, subscribe to the feed and show `LiveStatus` with the page's own "Live" text.
+
+A page whose read needs a sign-in takes no shared feed: the feed runs outside any person's session. It uses `LiveReader` itself, from the page, and never starts it with `DetachedTask`, which drops the sign-in.
 
 Each stream belongs to one tournament. A live page about something else needs a change to how streams are keyed. `LiveUpdateHub` holds 16 waiting messages for each stream: with a second kind, check that a channel full of one kind cannot drop the other.
