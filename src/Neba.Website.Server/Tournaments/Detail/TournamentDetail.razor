@@ -9,6 +9,7 @@
 @using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount
 @using Neba.Website.Server.Services
 @using Neba.Website.Server.Time
+@using Neba.Website.Server.Tournaments.Detail.Lanes
 @using Neba.Website.Server.Tournaments.Portal
 @using System.Globalization
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
@@ -291,6 +292,11 @@ else
             <div class="td-body @(HasRailContent ? "td-body--has-rail" : string.Empty)">
 
                 <div class="td-body__main">
+
+                    @if (_model.IsScheduled)
+                    {
+                        <LaneAssignments TournamentId="@_model.Id" />
+                    }
 
                     @if (_model.HasOilPatterns)
                     {
