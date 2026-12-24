@@ -120,6 +120,6 @@ public sealed class LiveUpdateHubTests
         }
 
         // Assert
-        subscription.Kinds.Count.ShouldBeInRange(1, 99);
+        subscription.Kinds.Count.ShouldBe(LiveUpdateHub.MaxWaitingMessages);
     }
 }

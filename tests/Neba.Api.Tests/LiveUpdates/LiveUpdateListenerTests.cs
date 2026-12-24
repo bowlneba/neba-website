@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Contracts.Tournaments.StreamTournamentChanges;
@@ -58,6 +59,7 @@ public sealed class LiveUpdateListenerTests : IAsyncLifetime
 
         // Assert
         (await NextAsync(subscription, ct)).ShouldBe(TournamentChangeKinds.Lanes);
+        ShouldHaveLogged(LogLevel.Information, "Listening for live updates.");
     }
 
     [Fact(DisplayName = "A listener that loses its connection should listen again and tell every stream")]
@@ -78,6 +80,7 @@ public sealed class LiveUpdateListenerTests : IAsyncLifetime
         (await NextAsync(subscription, ct)).ShouldBe(TournamentChangeKinds.Lanes);
         await NotifyAsync(LiveUpdateFactory.Create(tournamentId: tournamentId).ToPayload(), ct);
         (await NextAsync(subscription, ct)).ShouldBe(TournamentChangeKinds.Lanes);
+        ShouldHaveLogged(LogLevel.Warning, "The live update listener lost its connection; trying again.");
     }
 
     [Fact(DisplayName = "An unreadable message should be ignored")]
@@ -99,6 +102,10 @@ public sealed class LiveUpdateListenerTests : IAsyncLifetime
         _logger.Collector.GetSnapshot()
             .ShouldContain(record => record.Message == "A live update message could not be read; ignored.");
     }
+
+    private void ShouldHaveLogged(LogLevel level, string message)
+        => _logger.Collector.GetSnapshot()
+            .ShouldContain(record => record.Level == level && record.Message == message);
 
     // Once listening, the listener tells every stream that anything may have changed.
     private async Task StartListeningAsync(LiveUpdateHub.Subscription subscription, CancellationToken ct)

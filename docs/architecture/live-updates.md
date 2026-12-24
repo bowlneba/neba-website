@@ -16,6 +16,10 @@ Sending can hold a save for two seconds at most, and a failure to send never fai
 
 The interceptor sends for a save that adds, changes or removes a registration, a squad or a tournament. `ExecuteUpdate`, `ExecuteDelete` and the synchronous `SaveChanges` send nothing.
 
+Renaming or deleting a bowler sends nothing either: the list shows names, but the interceptor does not watch bowlers. Open pages catch up at their next regular read, within 60 seconds.
+
+Inside a caller's own transaction the send is wrapped in a savepoint, so a failed send does not stop the commit.
+
 ## Endpoints
 
 Both are public and share the `tournament-page` rate limit (600 a minute for each address) with the two other routes the tournament page calls.

@@ -296,6 +296,27 @@ public sealed class LiveUpdateInterceptorTests(AppDbContextFixture fixture)
             .ShouldBeInRange(TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(15));
     }
 
+    [Fact(DisplayName = "A send that fails inside a transaction should not stop the commit")]
+    public async Task SaveChangesAsync_ShouldStillCommit_WhenSendingFailsInATransaction()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(ct);
+        var logger = new FakeLogger<LiveUpdateInterceptor>();
+        await using var db = fixture.CreateDbContext(new LiveUpdateInterceptor(logger), new BrokenSend());
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        db.Remove(await db.Registrations.SingleAsync(ct));
+        await db.SaveChangesAsync(ct);
+
+        // Act
+        await transaction.CommitAsync(ct);
+
+        // Assert
+        await using var check = fixture.CreateDbContext();
+        (await check.Registrations.AnyAsync(ct)).ShouldBeFalse();
+        logger.Collector.GetSnapshot().ShouldContain(record => record.Level == LogLevel.Warning);
+    }
+
     private static string Payload(TournamentId tournamentId)
         => new LiveUpdate(tournamentId, TournamentChangeKinds.Lanes).ToPayload();
 
@@ -351,6 +372,24 @@ public sealed class LiveUpdateInterceptorTests(AppDbContextFixture fixture)
             => command.CommandText.Contains("pg_notify", StringComparison.Ordinal)
                 ? throw new InvalidOperationException("The message could not be sent.")
                 : ValueTask.FromResult(result);
+    }
+
+    // Unlike FailingSend, the database itself refuses the statement, which leaves a transaction unusable.
+    private sealed class BrokenSend : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("pg_notify", StringComparison.Ordinal))
+            {
+                command.CommandText = "SELECT no_such_function()";
+            }
+
+            return ValueTask.FromResult(result);
+        }
     }
 
     private sealed class HangingSend : DbCommandInterceptor

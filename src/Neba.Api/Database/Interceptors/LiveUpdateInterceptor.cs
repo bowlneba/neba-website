@@ -23,6 +23,8 @@ internal sealed class LiveUpdateInterceptor(ILogger<LiveUpdateInterceptor> logge
     // The database's own retries could otherwise hold the caller for the better part of a minute.
     internal static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(2);
 
+    private const string Savepoint = "live_update";
+
     // One interceptor serves every pooled context, so what a save changed is kept by context
     // (see PooledAuditSaveChangesInterceptor).
     private readonly ConditionalWeakTable<DbContext, Changes> _changes = [];
@@ -69,15 +71,26 @@ internal sealed class LiveUpdateInterceptor(ILogger<LiveUpdateInterceptor> logge
         {
             // The save is done, so a caller that gave up must not stop the message. Only the clock does.
             using var timeout = new CancellationTokenSource(SendTimeout);
-            var tournamentIds = await FindTournamentsAsync(context, changes, timeout.Token);
 
-            var payloads = tournamentIds
-                .Select(id => new LiveUpdate(id, TournamentChangeKinds.Lanes).ToPayload())
-                .ToArray();
+            // Inside a caller's transaction, a failed statement would leave Postgres refusing to commit. Rolling
+            // back to a savepoint undoes only the message.
+            var transaction = context.Database.CurrentTransaction;
 
-            await context.Database.ExecuteSqlAsync(
-                $"SELECT pg_notify({LiveUpdate.Channel}, payload) FROM unnest({payloads}) AS payload",
-                timeout.Token);
+            if (transaction is not null)
+            {
+                await transaction.CreateSavepointAsync(Savepoint, timeout.Token);
+            }
+
+            try
+            {
+                await NotifyAsync(context, changes, timeout.Token);
+            }
+            catch when (transaction is not null)
+            {
+                // Not the timeout's token: it may be what ran out.
+                await transaction.RollbackToSavepointAsync(Savepoint, CancellationToken.None);
+                throw;
+            }
         }
 #pragma warning disable CA1031 // The save already succeeded; a lost message must not make it look failed.
         catch (Exception ex)
@@ -85,6 +98,19 @@ internal sealed class LiveUpdateInterceptor(ILogger<LiveUpdateInterceptor> logge
         {
             logger.LogLiveUpdateNotSent(ex);
         }
+    }
+
+    private static async Task NotifyAsync(DbContext context, Changes changes, CancellationToken ct)
+    {
+        var tournamentIds = await FindTournamentsAsync(context, changes, ct);
+
+        var payloads = tournamentIds
+            .Select(id => new LiveUpdate(id, TournamentChangeKinds.Lanes).ToPayload())
+            .ToArray();
+
+        await context.Database.ExecuteSqlAsync(
+            $"SELECT pg_notify({LiveUpdate.Channel}, payload) FROM unnest({payloads}) AS payload",
+            ct);
     }
 
     private static async Task<IReadOnlyCollection<TournamentId>> FindTournamentsAsync(
@@ -110,20 +136,23 @@ internal sealed class LiveUpdateInterceptor(ILogger<LiveUpdateInterceptor> logge
 
         public static Changes In(DbContext context)
         {
-            var tracker = context.ChangeTracker;
+            // Asking for the entries looks for changes, so ask once.
+            var entries = context.ChangeTracker.Entries().ToList();
 
-            var squadIds = tracker.Entries<Registration>()
+            var squadIds = entries
                 .Where(entry => IsChanged(entry.State))
-                .Select(entry => entry.Entity.SquadId)
+                .Select(entry => entry.Entity)
+                .OfType<Registration>()
+                .Select(registration => registration.SquadId)
                 .Distinct()
                 .ToList();
 
             // A squad is only ever changed through its tournament, which is then tracked beside it.
-            var squadsChanged = tracker.Entries<Squad>().Any(entry => IsChanged(entry.State));
+            var squadsChanged = entries.Any(entry => entry.Entity is Squad && IsChanged(entry.State));
 
-            var tournamentIds = tracker.Entries<Tournament>()
-                .Where(entry => squadsChanged || IsChanged(entry.State))
-                .Select(entry => entry.Entity.Id)
+            var tournamentIds = entries
+                .Where(entry => entry.Entity is Tournament && (squadsChanged || IsChanged(entry.State)))
+                .Select(entry => ((Tournament)entry.Entity).Id)
                 .ToList();
 
             return new Changes(tournamentIds, squadIds);

@@ -23,7 +23,7 @@ internal sealed class LiveUpdateHub
     internal const int MaxStreamsPerAddress = 100;
 
     // The reader asks for everything again, so one waiting message of a kind is as good as ten.
-    private const int MaxWaitingMessages = 16;
+    internal const int MaxWaitingMessages = 16;
 
     private readonly Lock _gate = new();
     private readonly Dictionary<TournamentId, HashSet<Subscription>> _byTournament = [];

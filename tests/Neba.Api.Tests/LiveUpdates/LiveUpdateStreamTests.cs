@@ -45,7 +45,7 @@ public sealed class LiveUpdateStreamTests
 
         // Assert
         stream.Current.EventName.ShouldBe(TournamentStreamEvents.Changed);
-        stream.Current.Data.ShouldBeOfType<TournamentChangedEvent>().Kind.ShouldBe(TournamentChangeKinds.Lanes);
+        stream.Current.Data.ShouldBe(TournamentChangedEventFactory.Create());
     }
 
     [Fact(DisplayName = "A quiet stream should send a heartbeat after 25 seconds")]
