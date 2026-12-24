@@ -99,7 +99,7 @@ For every commit from 2 to 7, "The rest" under Tests in Phase 1 lists what its t
 - [x] 9. Document how live updates reach the web server
 - [x] 10. Read a tournament's change stream on the web server
 - [x] 11. Work out squad order and lane changes
-- [ ] 12. Share one lane list among every open page
+- [x] 12. Share one lane list among every open page
 - [ ] 13. Add an indicator for pages that update by themselves
 - [ ] 14. Teach the mock API about lanes
 - [ ] 15. Add the lane assignments section

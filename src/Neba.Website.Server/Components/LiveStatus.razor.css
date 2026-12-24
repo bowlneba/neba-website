@@ -1,0 +1,41 @@
+.live-status {
+    --live-ok: #15803D;
+    --live-wait: #B45309;
+    display: flex;
+    gap: .5rem;
+    min-height: 1.3125rem;
+    margin: 0;
+    font-size: .875rem;
+}
+
+.dark .live-status {
+    --live-ok: #4ADE80;
+    --live-wait: #FBBF24;
+}
+
+/* The shape changes with the state, not only the color. */
+.live-status__mark {
+    flex: none;
+    width: .625rem;
+    height: .625rem;
+    margin-top: .35rem;
+    border-radius: 50%;
+    background: var(--live-ok);
+}
+
+.live-status--connecting .live-status__mark,
+.live-status--reconnecting .live-status__mark {
+    background: none;
+    border: 2px solid var(--live-wait);
+}
+
+.live-status--off .live-status__mark {
+    height: 2px;
+    margin-top: .6rem;
+    border-radius: 0;
+    background: var(--neba-text-muted);
+}
+
+.live-status__update {
+    font-weight: 600;
+}
