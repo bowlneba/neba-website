@@ -1,4 +1,6 @@
-.fine-form-pair { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; }
+.fine-form-pair { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 0.75rem; }
+/* The longest squad, "Squad 2, Wednesday, 10:00 AM", needs the room. */
+.fine-form-pair select { padding-inline: 0.5rem 0; font-size: 0.9375rem; }
 .fine-form-bowler { margin-bottom: 1rem; }
 .fine-form-label { margin: 0 0 0.25rem; font-size: 0.875rem; font-weight: 500; }
 .fine-form-hint { margin: 0.25rem 0 0; color: var(--neba-gray-600); font-size: 0.8125rem; }

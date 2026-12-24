@@ -8,8 +8,10 @@
 @inject ApiExecutor Executor
 @inject IFinesApi FinesApi
 
+@* A new fine starts at the bowler field, which opens its list on focus and would cover the switch below it. Focus stays
+   on the dialog, so Tab goes to the field. *@
 <FineDialog Title="@(Fine is null ? "Give a fine" : "Change fine")" SaveLabel="@(Fine is null ? "Give fine" : "Save changes")"
-            IsDirty="@_isDirty" IsReady="@(_templates is not null)"
+            IsDirty="@_isDirty" IsReady="@(_templates is not null)" FocusFirstField="@(Fine is not null)"
             OnSaveAsync="SaveAsync" OnClose="OnClose" OnReload="OnReload">
     @if (_hasFailed)
     {

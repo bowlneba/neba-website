@@ -61,6 +61,17 @@ test.describe('Management Portal: fines', () => {
     await expect(row(page, MOCK_FINE_BOWLERS.waived)).toBeVisible();
   });
 
+  test('the tournament link opens its fines page in the Tournament Portal', async ({ page }) => {
+    await gotoInteractive(page, YEAR_PAGE);
+    await openRow(page, MOCK_FINE_BOWLERS.owes);
+
+    await row(page, MOCK_FINE_BOWLERS.owes).getByRole('link', { name: set.open.name }).click();
+
+    await expect(page).toHaveURL(`/tournaments/${set.open.id}/portal/fines`);
+    await expect(page.getByRole('heading', { name: 'Fines', level: 1 })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Unpaid' })).toContainText(MOCK_FINE_BOWLERS.owes);
+  });
+
   test('a payment between tournaments is marked paid with a date, then undone', async ({ page }) => {
     await gotoInteractive(page, YEAR_PAGE);
     await openRow(page, MOCK_FINE_BOWLERS.owes);

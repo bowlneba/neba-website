@@ -1,0 +1,4 @@
+.fines-list { margin: 0; padding: 0; list-style: none; }
+.fines-empty { margin: 0; padding: 1.5rem 1.125rem; color: var(--neba-gray-600); }
+/* Three classes, to win over FineRow's grey for the other lines. */
+.fines-list ::deep .fine-row-detail .fines-elsewhere { color: var(--neba-text); }

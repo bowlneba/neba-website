@@ -18,7 +18,6 @@ public sealed class SamplePageTests : IDisposable
 
     [Theory(DisplayName = "A sample page should be headed with its name and say that it is a sample")]
     [InlineData(typeof(FinalsSample), "Finals", TestDisplayName = "Finals")]
-    [InlineData(typeof(FinesSample), "Fines", TestDisplayName = "Fines")]
     [InlineData(typeof(ReportsSample), "Reports", TestDisplayName = "Reports")]
     public void Render_ShouldSayItIsSample_WhenPageOpens(Type page, string heading)
     {

@@ -117,7 +117,7 @@ Tests for any commit: "Tests" in its phase.
 - [x] 15. Add the List of Fines page
 - [x] 16. Work out what a tournament's fines page shows
 - [x] 17. Add the dialogs to give, change and waive a fine
-- [ ] 18. Replace the sample Fines page in the Tournament Portal
+- [x] 18. Replace the sample Fines page in the Tournament Portal
 - [ ] 19. Write the help pages for fines
 - [ ] 20. Run dotnet format
 
@@ -2862,7 +2862,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
     private async Task<ErrorOr<Success>> GiveAsync(FineFormEntry entry)
     {
         var request = new GiveFineRequest { TournamentId = Id, BowlerId = entry.BowlerId, Fine = entry.Fine };
-        var given = await Executor.ExecuteAsync(ApiName, "GiveFine", ct => FinesApi.GiveFineAsync(Id, request, ct));
+        var given = await Executor.ExecuteAsync(ApiName, "GiveFine", ct => FinesApi.GiveFineAsync(Id, request, ct), CancellationToken.None);
 
         return given.IsError
             ? given.Errors
@@ -2872,7 +2872,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
     private async Task<ErrorOr<Success>> ChangeAsync(BowlerFineResponse fine, FineFormEntry entry)
     {
         var request = new EditFineRequest { FineId = fine.Id, Version = fine.Version, Fine = entry.Fine };
-        var changed = await Executor.ExecuteAsync(ApiName, "EditFine", ct => FinesApi.EditFineAsync(fine.Id, request, ct));
+        var changed = await Executor.ExecuteAsync(ApiName, "EditFine", ct => FinesApi.EditFineAsync(fine.Id, request, ct), CancellationToken.None);
 
         return changed.IsError ? changed : await FinishAsync(fine.Id, "Fine Changed", "Changes saved.");
     }
@@ -2887,7 +2887,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
             TournamentId = Id,
             SquadId = entry.SquadId,
         };
-        var paid = await Executor.ExecuteAsync(ApiName, "RecordFinePayment", ct => FinesApi.RecordFinePaymentAsync(fine.Id, request, ct));
+        var paid = await Executor.ExecuteAsync(ApiName, "RecordFinePayment", ct => FinesApi.RecordFinePaymentAsync(fine.Id, request, ct), CancellationToken.None);
 
         return paid.IsError ? paid : await FinishAsync(fine.Id, "Fine Paid", "Fine for " + fine.BowlerName + " marked paid.");
     }
@@ -2895,21 +2895,21 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
     private async Task<ErrorOr<Success>> WaiveAsync(BowlerFineResponse fine, string reason)
     {
         var request = new WaiveFineRequest { FineId = fine.Id, Version = fine.Version, Reason = reason };
-        var waived = await Executor.ExecuteAsync(ApiName, "WaiveFine", ct => FinesApi.WaiveFineAsync(fine.Id, request, ct));
+        var waived = await Executor.ExecuteAsync(ApiName, "WaiveFine", ct => FinesApi.WaiveFineAsync(fine.Id, request, ct), CancellationToken.None);
 
         return waived.IsError ? waived : await FinishAsync(fine.Id, "Fine Waived", "Fine for " + fine.BowlerName + " waived.");
     }
 
     private async Task<ErrorOr<Success>> DeleteAsync(BowlerFineResponse fine)
     {
-        var deleted = await Executor.ExecuteAsync(ApiName, "DeleteFine", ct => FinesApi.DeleteFineAsync(fine.Id, fine.Version, ct));
+        var deleted = await Executor.ExecuteAsync(ApiName, "DeleteFine", ct => FinesApi.DeleteFineAsync(fine.Id, fine.Version, ct), CancellationToken.None);
 
         return deleted.IsError ? deleted : await FinishAsync(null, "Fine Deleted", "Fine for " + fine.BowlerName + " deleted.");
     }
 
     private async Task<ErrorOr<Success>> UndoAsync(BowlerFineResponse fine)
     {
-        var undone = await Executor.ExecuteAsync(ApiName, "UndoFinePayment", ct => FinesApi.UndoFinePaymentAsync(fine.Id, fine.Version, ct));
+        var undone = await Executor.ExecuteAsync(ApiName, "UndoFinePayment", ct => FinesApi.UndoFinePaymentAsync(fine.Id, fine.Version, ct), CancellationToken.None);
 
         return undone.IsError ? undone : await FinishAsync(fine.Id, "Payment Undone", "Fine for " + fine.BowlerName + " is unpaid again.");
     }
@@ -3074,8 +3074,10 @@ public sealed record FineBowler(string Id, string Name);
 @inject ApiExecutor Executor
 @inject IFinesApi FinesApi
 
+@* A new fine starts at the bowler field, which opens its list on focus and would cover the switch below it. Focus stays
+   on the dialog, so Tab goes to the field. *@
 <FineDialog Title="@(Fine is null ? "Give a fine" : "Change fine")" SaveLabel="@(Fine is null ? "Give fine" : "Save changes")"
-            IsDirty="@_isDirty" IsReady="@(_templates is not null)"
+            IsDirty="@_isDirty" IsReady="@(_templates is not null)" FocusFirstField="@(Fine is not null)"
             OnSaveAsync="SaveAsync" OnClose="OnClose" OnReload="OnReload">
     @if (_hasFailed)
     {
@@ -3281,7 +3283,9 @@ public sealed record FineBowler(string Id, string Name);
 ```
 
 ```css
-.fine-form-pair { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; }
+.fine-form-pair { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 0.75rem; }
+/* The longest squad, "Squad 2, Wednesday, 10:00 AM", needs the room. */
+.fine-form-pair select { padding-inline: 0.5rem 0; font-size: 0.9375rem; }
 .fine-form-bowler { margin-bottom: 1rem; }
 .fine-form-label { margin: 0 0 0.25rem; font-size: 0.875rem; font-weight: 500; }
 .fine-form-hint { margin: 0.25rem 0 0; color: var(--neba-gray-600); font-size: 0.8125rem; }
@@ -4402,7 +4406,7 @@ Take the `FinesSample` line out of `SamplePageTests`. `SampleAreasTests`, `Tourn
 - Nothing in this phase has been compiled, and no page has run. The mockups were looked at in a browser at 1280, 820 and 390 pixels.
 - Whether `NebaDateInput` works outside an `EditForm`. `NebaDateTimeInput` does, on the Lane Pattern page, and both derive from `InputBase`.
 - `NebaModal` lays its body out as a flex column, and the mockups do not. Compare the spacing in each dialog.
-- Opening **Give a fine** puts focus in the bowler field, which opens its list at once. Look at this on a phone.
+- Checked during commit 18: focus in the bowler field on opening **Give a fine** opened its list over **Search all bowlers**, so that dialog now leaves focus on itself.
 
 ## Commit plan
 
