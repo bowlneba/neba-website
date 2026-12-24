@@ -6,6 +6,7 @@ using Neba.Api.Contracts.Fines.GetFineCounts;
 using Neba.Api.Contracts.Fines.GiveFine;
 using Neba.Api.Contracts.Fines.ListFineTemplates;
 using Neba.Api.Contracts.Fines.ListRegisteredBowlers;
+using Neba.Api.Contracts.Fines.RecordFinePayment;
 using Neba.Api.Contracts.Fines.UpdateFineTemplate;
 using Neba.Api.Contracts.Fines.WaiveFine;
 
@@ -93,5 +94,19 @@ public interface IFinesApi
     Task<IApiResponse> WaiveFineAsync(
         string fineId,
         [Body] WaiveFineRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Marks an unpaid fine paid. Requires Fines.RecordPayment.</summary>
+    [Put("/fines/{fineId}/payment")]
+    Task<IApiResponse> RecordFinePaymentAsync(
+        string fineId,
+        [Body] RecordFinePaymentRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Puts a paid fine back to unpaid. Requires Fines.RecordPayment.</summary>
+    [Delete("/fines/{fineId}/payment")]
+    Task<IApiResponse> UndoFinePaymentAsync(
+        string fineId,
+        uint version,
         CancellationToken cancellationToken = default);
 }

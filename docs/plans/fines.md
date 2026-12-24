@@ -109,7 +109,7 @@ Tests for any commit: "Tests" in its phase.
 - [x] 7. Let staff change the list of fines through the API
 - [x] 8. List bowler fines through the API
 - [x] 9. Give, change, waive and delete a fine through the API
-- [ ] 10. Record and undo a fine's payment through the API
+- [x] 10. Record and undo a fine's payment through the API
 - [ ] 11. Connect the website to the fines API
 - [ ] 12. Answer the fines routes in the e2e mock API
 - [ ] 13. Add the parts the fines pages share

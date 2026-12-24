@@ -28,6 +28,8 @@ using Neba.Api.Features.Fines.ListFines;
 using Neba.Api.Features.Fines.ListOutstandingFines;
 using Neba.Api.Features.Fines.ListRegisteredBowlers;
 using Neba.Api.Features.Fines.ListTournamentFines;
+using Neba.Api.Features.Fines.RecordFinePayment;
+using Neba.Api.Features.Fines.UndoFinePayment;
 using Neba.Api.Features.Fines.UpdateFineTemplate;
 using Neba.Api.Features.Fines.WaiveFine;
 using Neba.Api.Features.Tournaments;
@@ -90,7 +92,9 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
             typeof(GiveFineEndpoint),
             typeof(EditFineEndpoint),
             typeof(WaiveFineEndpoint),
-            typeof(DeleteFineEndpoint)
+            typeof(DeleteFineEndpoint),
+            typeof(RecordFinePaymentEndpoint),
+            typeof(UndoFinePaymentEndpoint)
         ];
 
         builder.Services
@@ -196,6 +200,16 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
         deleteFine.Setup(h => h.HandleAsync(It.IsAny<DeleteFineCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Deleted);
         services.AddSingleton(deleteFine.Object);
+
+        var recordFinePayment = new Mock<NebaMessaging.ICommandHandler<RecordFinePaymentCommand, Updated>>(MockBehavior.Strict);
+        recordFinePayment.Setup(h => h.HandleAsync(It.IsAny<RecordFinePaymentCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Updated);
+        services.AddSingleton(recordFinePayment.Object);
+
+        var undoFinePayment = new Mock<NebaMessaging.ICommandHandler<UndoFinePaymentCommand, Updated>>(MockBehavior.Strict);
+        undoFinePayment.Setup(h => h.HandleAsync(It.IsAny<UndoFinePaymentCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Updated);
+        services.AddSingleton(undoFinePayment.Object);
     }
 
     private static (HttpMethod Method, string Route, object? Body, Permissions Needs, HttpStatusCode Success) Call(string endpoint)
@@ -221,6 +235,10 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
                 Permissions.WaiveFines, HttpStatusCode.NoContent),
             "DeleteFine" => (HttpMethod.Delete, $"/fines/{FineId}?version=731", null,
                 Permissions.DeleteFines, HttpStatusCode.NoContent),
+            "RecordFinePayment" => (HttpMethod.Put, $"/fines/{FineId}/payment", RecordFinePaymentRequestFactory.Create(),
+                Permissions.RecordFinePayments, HttpStatusCode.NoContent),
+            "UndoFinePayment" => (HttpMethod.Delete, $"/fines/{FineId}/payment?version=731", null,
+                Permissions.RecordFinePayments, HttpStatusCode.NoContent),
             _ => throw new ArgumentOutOfRangeException(nameof(endpoint))
         };
 
@@ -259,6 +277,8 @@ public sealed class FineEndpointsAuthorizationTests(SecurityDbContextFixture fix
     [InlineData("EditFine")]
     [InlineData("WaiveFine")]
     [InlineData("DeleteFine")]
+    [InlineData("RecordFinePayment")]
+    [InlineData("UndoFinePayment")]
     public async Task Endpoint_ShouldRequireItsPermission(string endpoint)
     {
         // Arrange
