@@ -44,6 +44,8 @@ A reader loads its data after `listening`, so no change falls between the two. A
 
 The meter `Neba.Api.LiveUpdates` counts open streams and messages received.
 
+**Accepted risk:** the stream is open to anyone, though only the website reads it. Five addresses can take all 500 places on a copy and keep them by opening each stream again. The website then gets 503 for new streams from that copy, including ones it reopens. Its pages show "Reconnecting…" and read the list every 15 seconds, so changes still arrive, later. Limiting streams to the website would need a secret shared by the two, which is not worth it for this loss.
+
 ## The web server's half
 
 The web server holds one stream for each tournament, not one for each visitor. A full bowling center therefore costs the API one stream and one read for each change.

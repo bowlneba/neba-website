@@ -25,8 +25,8 @@ To go straight to a name, type it in **Find a bowler**. The list keeps only the 
 | --- | --- |
 | **Live: lane changes show here as they happen.** | You see the latest list. You do not need to reload the page. |
 | **Updated: lanes 5-6 and 9-10** | Those pairs just changed. The new rows are highlighted for a few seconds. |
-| **Reconnecting…** | The page has lost its link. It keeps trying. Any list you see is the last one it got, with its time. |
-| **Live updates are off. Reload the page to see changes.** | The page has been without a link for five minutes. Reload it. |
+| **Reconnecting…** | The page has lost its live link. It keeps trying, and meanwhile checks for changes about every 15 seconds. Any list you see is the last one it got, with its time. |
+| **Live updates are off. Reload the page to see changes.** | The page has not been able to get the list for five minutes. Reload it. |
 
 ![A highlighted row after a bowler moved](images/find-your-lane/updated.png)
 
