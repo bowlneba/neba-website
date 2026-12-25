@@ -4154,7 +4154,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if (body === undefined) {
       sendJsonResponse(res, { error: 'No request recorded' }, 404);
     } else {
-      sendJsonResponse(res, JSON.parse(body));
+      // As sent: sendJsonResponse would drop the nulls a test reads back.
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(body);
     }
     return;
   }
