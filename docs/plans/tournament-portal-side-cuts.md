@@ -86,7 +86,7 @@ No secrets or new licenses are needed, and there is no decision still owed.
 
 - [x] 1. Add the side cuts plan and mockups.
 - [x] 2. Store a tournament's side cuts.
-- [ ] 3. Add the rules for a tournament's side cuts.
+- [x] 3. Add the rules for a tournament's side cuts.
 - [ ] 4. Work out which side cut a bowler is in.
 - [ ] 5. Add the Set Side Cuts permission.
 - [ ] 6. Add the side cut endpoints.
@@ -1439,7 +1439,7 @@ In order. Each commit builds and passes its own tests.
   (`SideCutPriorityOutOfRange`, `SideCutRatioOutOfRange`), `SideCut.DisplayOrder`, `Tournament.SideCuts`, the
   configurations, the migration, factories, migration and load tests, the audit inventory snapshot. Schema first, since EF picks up the new
   properties as soon as they exist.
-- [ ] **3. Add the rules for a tournament's side cuts.** `SetSideCuts`, `StartingSideCuts`, `UseStartingSideCuts`,
+- [x] **3. Add the rules for a tournament's side cuts.** `SetSideCuts`, `StartingSideCuts`, `UseStartingSideCuts`,
   `FollowTypeChange`, the type lock in `Update`, errors, unit tests.
 - [ ] **4. Work out which side cut a bowler is in.** `Matches`, `SideCutPlacement`, `SideCutProfile`, unit tests.
 - [ ] **5. Add the Set Side Cuts permission.** `Permission.cs`, `SecurityRoleSeeder`, their tests. Before the endpoints
