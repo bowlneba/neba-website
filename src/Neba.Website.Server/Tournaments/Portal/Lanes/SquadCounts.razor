@@ -4,7 +4,32 @@
     <div><dt>Re-entries</dt><dd>@_reentries</dd></div>
     <div><dt>Memberships</dt><dd>@_memberships</dd></div>
     <div><dt>Pairs in use</dt><dd>@_pairsInUse@(Lanes.AllPairsKnown ? " of " + Lanes.Pairs.Count : null)</dd></div>
-    @* The tournament's side cuts go here, before the Hall of Famers (#377). *@
+    @foreach (var pool in Lanes.SideCuts.GroupBy(cut => cut.Priority).OrderBy(pool => pool.Key))
+    {
+        var cuts = pool.OrderBy(cut => cut.DisplayOrder).ToList();
+        <div class="group">
+            @if (cuts.Count == 1)
+            {
+                <dt><span class="swatch" style="@("--cut:" + cuts[0].Color)" aria-hidden="true"></span>@cuts[0].Name</dt>
+                <dd>@PaidIn(cuts[0].Name)</dd>
+            }
+            else
+            {
+                <dt>Combined</dt>
+                <dd>@cuts.Sum(cut => PaidIn(cut.Name))</dd>
+                <dd class="parts">
+                    @foreach (var cut in cuts)
+                    {
+                        <span><span class="swatch" style="@("--cut:" + cut.Color)" aria-hidden="true"></span>@cut.Name @PaidIn(cut.Name)</span>
+                    }
+                </dd>
+            }
+        </div>
+    }
+    @if (_unknown > 0)
+    {
+        <div class="group"><dt>Side cut unknown</dt><dd>@_unknown</dd></div>
+    }
     <div class="group"><dt>Paid Hall of Famers</dt><dd>@_hallOfFamers</dd></div>
 </dl>
 
@@ -15,6 +40,7 @@
     private int _memberships;
     private int _pairsInUse;
     private int _hallOfFamers;
+    private int _unknown;
 
     [Parameter, EditorRequired]
     public SquadLanesViewModel Lanes { get; set; } = default!;
@@ -29,5 +55,9 @@
         _pairsInUse = Lanes.Pairs.Count(pair => pair.Bowlers.Count > 0);
         // Paid ones only, as the side cuts will count.
         _hallOfFamers = registrations.Count(registration => registration is { IsPaid: true, HallOfFame: true });
+        _unknown = registrations.Count(registration => registration is { IsPaid: true, SideCutUnknown: true });
     }
+
+    private int PaidIn(string sideCut) =>
+        Lanes.Registrations.Count(registration => registration.IsPaid && registration.SideCutName == sideCut);
 }

@@ -11,7 +11,10 @@ internal static class SquadLanesMappingExtensions
     {
         public SquadLanesViewModel ToViewModel()
         {
-            var bowlers = response.Registrations.Select(registration => registration.ToViewModel())
+            var sideCuts = response.SideCuts.ToDictionary(sideCut => sideCut.SideCutId);
+            var bowlers = response.Registrations
+                .Select(registration => registration.ToViewModel(
+                    registration.SideCutId is { } id ? sideCuts.GetValueOrDefault(id) : null))
                 .ToLookup(registration => registration.FirstLane);
 
             return new SquadLanesViewModel
@@ -26,6 +29,13 @@ internal static class SquadLanesMappingExtensions
                         .ThenBy(bowler => bowler.SpotLetter, StringComparer.Ordinal)]
                 })],
                 AllPairsKnown = response.AllPairsKnown,
+                SideCuts = [.. response.SideCuts.Select(sideCut => new SquadSideCutViewModel
+                {
+                    Name = sideCut.Name,
+                    Color = sideCut.Color,
+                    Priority = sideCut.Priority,
+                    DisplayOrder = sideCut.DisplayOrder
+                })],
                 NoLane = [.. bowlers[null]]
             };
         }
@@ -33,7 +43,7 @@ internal static class SquadLanesMappingExtensions
 
     extension(RegistrationResponse response)
     {
-        public RegistrationViewModel ToViewModel() => new()
+        public RegistrationViewModel ToViewModel(SquadSideCutResponse? sideCut = null) => new()
         {
             RegistrationId = response.RegistrationId,
             BowlerName = response.BowlerName,
@@ -43,7 +53,10 @@ internal static class SquadLanesMappingExtensions
             SpotLetter = response.SpotLetter,
             BoughtMembership = response.BoughtMembership,
             IsReentry = response.IsReentry,
-            HallOfFame = response.HallOfFame
+            HallOfFame = response.HallOfFame,
+            SideCutName = sideCut?.Name,
+            SideCutColor = sideCut?.Color,
+            SideCutUnknown = response.SideCutUnknown
         };
     }
 }

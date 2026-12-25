@@ -2597,9 +2597,9 @@ const MOCK_SIDE_CUT_IDS = {
 
 const MOCK_SIDE_CUTS = {
   sideCuts: [
-    { id: MOCK_SIDE_CUT_IDS.women, name: 'Women', color: '#FF69B4', displayOrder: 1 },
-    { id: MOCK_SIDE_CUT_IDS.superSenior, name: 'Super Senior', color: '#008000', displayOrder: 2 },
-    { id: MOCK_SIDE_CUT_IDS.senior, name: 'Senior', color: '#0000FF', displayOrder: 3 },
+    { id: MOCK_SIDE_CUT_IDS.women, name: 'Women', color: '#F9A6D8', displayOrder: 1 },
+    { id: MOCK_SIDE_CUT_IDS.superSenior, name: 'Super Senior', color: '#9298FB', displayOrder: 2 },
+    { id: MOCK_SIDE_CUT_IDS.senior, name: 'Senior', color: '#FBF592', displayOrder: 3 },
   ],
   profiles: [
     { gender: 'Female', minimumAge: null, maximumAge: 49, sideCutIds: [MOCK_SIDE_CUT_IDS.women] },
