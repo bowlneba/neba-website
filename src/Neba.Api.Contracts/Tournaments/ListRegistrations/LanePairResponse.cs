@@ -9,5 +9,5 @@ public sealed record LanePairResponse
 
     /// <summary>The most bowlers the pair holds, or null when the center's size is not known.</summary>
     /// <example>5</example>
-    public required int? MaxBowlers { get; init; }
+    public int? MaxBowlers { get; init; }
 }

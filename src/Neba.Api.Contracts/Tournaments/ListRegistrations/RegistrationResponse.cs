@@ -21,11 +21,11 @@ public sealed record RegistrationResponse
 
     /// <summary>The lane the bowler starts on, or null when none is assigned.</summary>
     /// <example>5</example>
-    public required int? LaneNumber { get; init; }
+    public int? LaneNumber { get; init; }
 
     /// <summary>The spot, one or two capital letters, or null when no lane is assigned.</summary>
     /// <example>A</example>
-    public required string? SpotLetter { get; init; }
+    public string? SpotLetter { get; init; }
 
     /// <summary>Whether the bowler bought a membership with this registration.</summary>
     /// <example>false</example>
@@ -41,7 +41,7 @@ public sealed record RegistrationResponse
 
     /// <summary>The side cut the bowler is in, or null when in none or it cannot be told.</summary>
     /// <example>01J7ZK8X6ZQJ8V3F8N9T9C9R2E</example>
-    public required string? SideCutId { get; init; }
+    public string? SideCutId { get; init; }
 
     /// <summary>Whether the bowler's record lacks the birth date or gender needed to tell their side cut.</summary>
     /// <example>false</example>
