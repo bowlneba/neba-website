@@ -1,0 +1,26 @@
+using Bogus;
+
+using Neba.Api.Features.Fines.ListTournamentFines;
+
+namespace Neba.TestFactory.Fines;
+
+internal static class ListTournamentFinesRequestFactory
+{
+    public const string ValidTournamentId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X";
+
+    public static ListTournamentFinesRequest Create(
+        string? tournamentId = null)
+        => new()
+        {
+            TournamentId = tournamentId ?? ValidTournamentId
+        };
+
+    public static IReadOnlyCollection<ListTournamentFinesRequest> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker();
+        if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
+
+        return [.. Enumerable.Range(1, count).Select(_ => Create(
+            tournamentId: faker.Random.String2(25, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").Insert(0, "0")))];
+    }
+}

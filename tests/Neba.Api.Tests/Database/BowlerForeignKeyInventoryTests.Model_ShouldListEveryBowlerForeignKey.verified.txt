@@ -1,4 +1,5 @@
-[
+﻿[
+  bowler_fines.bowler_id (BowlerFine),
   bowler_memberships.bowler_id (BowlerMembership),
   bowler_of_the_year_awards.bowler_id (BowlerOfTheYearAward),
   bowler_season_stats.bowler_id (BowlerSeasonStats),

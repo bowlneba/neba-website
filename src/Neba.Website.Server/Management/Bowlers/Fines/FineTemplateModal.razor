@@ -1,0 +1,92 @@
+@using ErrorOr
+@using Neba.Api.Contracts.Fines
+@using Neba.Api.Contracts.Fines.ListFineTemplates
+@using Neba.Website.Server.Fines
+
+<FineDialog Title="@(Template is null ? "Add a fine" : "Edit fine")" SaveLabel="@(Template is null ? "Add fine" : "Save changes")"
+            IsDirty="@_isDirty" OnSaveAsync="SaveAsync" OnClose="OnClose" OnReload="OnReload">
+    <FineField InputId="fine-name" Label="Name" Required="true" Problem="@_nameProblem">
+        <input id="fine-name" class="neba-input" type="text" autocomplete="off" maxlength="@FineLimits.MaxNameLength"
+               aria-invalid="@(_nameProblem is null ? null : "true")"
+               aria-describedby="@FineField.DescribedBy("fine-name", null, _nameProblem)"
+               @bind="_name" @bind:event="oninput" @bind:after="MarkDirty" />
+    </FineField>
+    <FineField InputId="fine-description" Label="Description" Required="true" Problem="@_descriptionProblem">
+        <textarea id="fine-description" class="neba-textarea" rows="4" maxlength="@FineLimits.MaxDescriptionLength"
+                  aria-invalid="@(_descriptionProblem is null ? null : "true")"
+                  aria-describedby="@FineField.DescribedBy("fine-description", null, _descriptionProblem)"
+                  @bind="_description" @bind:event="oninput" @bind:after="MarkDirty"></textarea>
+    </FineField>
+    <FineAmountField Id="fine-default-amount" Label="Default amount" Text="@_amountText" TextChanged="ChangeAmount" Problem="@_amountProblem"
+                     Hint="@(Template is null ? "Staff can change the amount for each bowler." : "Fines already given keep their name and amount.")" />
+</FineDialog>
+
+@code {
+    private string _name = string.Empty;
+    private string _description = string.Empty;
+    private string _amountText = string.Empty;
+    private string? _nameProblem;
+    private string? _descriptionProblem;
+    private string? _amountProblem;
+    private bool _isDirty;
+
+    /// <summary>The entry to change, or null to add one.</summary>
+    [Parameter]
+    public FineTemplateResponse? Template { get; set; }
+
+    /// <summary>The other names in the list. Two fines cannot share one, ignoring case.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<string> TakenNames { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<FineTemplateInput, Task<ErrorOr<Success>>> OnSaveAsync { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnReload { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Template is not null)
+        {
+            _name = Template.Name;
+            _description = Template.Description;
+            _amountText = FineDisplay.AmountText(Template.DefaultAmount);
+        }
+    }
+
+    private void MarkDirty() => _isDirty = true;
+
+    private void ChangeAmount(string text)
+    {
+        _amountText = text;
+        MarkDirty();
+    }
+
+    private string? NameProblem()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            return "Enter a name.";
+        }
+
+        return TakenNames.Contains(_name.Trim(), StringComparer.OrdinalIgnoreCase) ? "The list already has a fine with this name." : null;
+    }
+
+    private async Task<ErrorOr<Success>?> SaveAsync()
+    {
+        _nameProblem = NameProblem();
+        _descriptionProblem = string.IsNullOrWhiteSpace(_description) ? "Enter a description." : null;
+        var hasAmount = FineDisplay.TryParseAmount(_amountText, out var amount, out _amountProblem);
+        StateHasChanged();
+
+        if (_nameProblem is not null || _descriptionProblem is not null || !hasAmount)
+        {
+            return null;
+        }
+
+        return await OnSaveAsync(new() { Name = _name.Trim(), Description = _description.Trim(), DefaultAmount = amount });
+    }
+}

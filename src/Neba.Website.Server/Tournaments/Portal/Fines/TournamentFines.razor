@@ -1,0 +1,170 @@
+@page "/tournaments/{Id}/portal/fines"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Fines
+@using Neba.Website.Server.Fines
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Management.Bowlers.Fines
+@attribute [Authorize(Policy = TournamentAreas.FinesPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Fines - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Fines" HelpDocName="tournament-fines">
+    <Actions>
+        @if (_mayGive && _rules is not null)
+        {
+            <BlockableButton BlockedReason="@_rules.WhyNoGive" OnClick="@(() => Open(DialogKind.Give))">Give a fine</BlockableButton>
+        }
+    </Actions>
+</ManagementPageHeader>
+
+@if (_hasFailed)
+{
+    <div class="mgmt-sheet mgmt-state" role="alert">
+        <p>The fines could not be loaded.</p>
+        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+    </div>
+}
+else
+{
+    <DelayedSkeleton IsLoading="@(_lists is null)" Label="Loading fines">
+        <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="6" /></div></Skeleton>
+        <ChildContent>
+            @if (_lists is not null && _rules is not null)
+            {
+                <FineSection Title="Unpaid" Summary="@UnpaidSummary" Reason="@PayReason" ReasonId="@PayReasonId">
+                    @if (_lists.Unpaid.Count == 0)
+                    {
+                        <p class="mgmt-sheet fines-empty">Nobody registered here owes a fine.</p>
+                    }
+                    else
+                    {
+                        <ul class="mgmt-sheet fines-list">
+                            @foreach (var fine in _lists.Unpaid)
+                            {
+                                <FineRow @key="fine.Id" Title="@fine.BowlerName" Amount="@fine.Amount" IsChanged="@(fine.Id == _changedId)">
+                                    <ChildContent>@Detail(fine)</ChildContent>
+                                    <Actions>
+                                        @if (_mayRecordPayment)
+                                        {
+                                            <FineButton Text="Mark paid" About="@About(fine)" Look="FineButtonLook.Primary"
+                                                        ReasonId="@(_rules.WhyNoPay is null ? null : PayReasonId)"
+                                                        OnClick="@(() => Open(DialogKind.MarkPaid, fine))" />
+                                        }
+                                        @if (IsFromHere(fine))
+                                        {
+                                            if (_mayEdit)
+                                            {
+                                                <FineButton Text="Change" About="@About(fine)" OnClick="@(() => Open(DialogKind.Change, fine))" />
+                                            }
+                                            if (_mayWaive)
+                                            {
+                                                <FineButton Text="Waive" About="@About(fine)" OnClick="@(() => Open(DialogKind.Waive, fine))" />
+                                            }
+                                            if (_mayDelete)
+                                            {
+                                                <FineButton Text="Delete" About="@About(fine)" Look="FineButtonLook.Danger"
+                                                            OnClick="@(() => Open(DialogKind.Delete, fine))" />
+                                            }
+                                        }
+                                    </Actions>
+                                </FineRow>
+                            }
+                        </ul>
+                    }
+                </FineSection>
+
+                @if (_lists.Settled.Count > 0)
+                {
+                    <FineSection Title="Paid or waived" Summary="@(FineDisplay.Money(_lists.PaidAt(_tournamentId)) + " paid here")"
+                                 Reason="@UndoReason" ReasonId="@UndoReasonId">
+                        <ul class="mgmt-sheet fines-list">
+                            @foreach (var fine in _lists.Settled)
+                            {
+                                <FineRow @key="fine.Id" Title="@fine.BowlerName" Amount="@fine.Amount" IsChanged="@(fine.Id == _changedId)">
+                                    <ChildContent>@Detail(fine)</ChildContent>
+                                    <Actions>
+                                        @if (_mayRecordPayment && IsPaidHere(fine))
+                                        {
+                                            <FineButton Text="Undo payment" About="@About(fine)"
+                                                        ReasonId="@(_rules.WhyNoUndo is null ? null : UndoReasonId)"
+                                                        OnClick="@(() => Open(DialogKind.UndoPayment, fine))" />
+                                        }
+                                    </Actions>
+                                </FineRow>
+                            }
+                        </ul>
+                    </FineSection>
+                }
+            }
+        </ChildContent>
+    </DelayedSkeleton>
+}
+
+@if (_dialog is { Kind: DialogKind.Give })
+{
+    <FineFormModal TournamentId="@Id" Squads="@_squads" OnSaveAsync="GiveAsync" OnClose="CloseDialog" OnReload="ReloadAsync" />
+}
+else if (_dialog is { Fine: { } chosen } open)
+{
+    switch (open.Kind)
+    {
+        case DialogKind.Change:
+            <FineFormModal Fine="@chosen" Squads="@_squads" OnSaveAsync="@(entry => ChangeAsync(chosen, entry))"
+                           OnClose="CloseDialog" OnReload="ReloadAsync" />
+            break;
+        case DialogKind.MarkPaid:
+            <MarkFinePaidModal Fine="@chosen" ShowTournament="@(!IsFromHere(chosen))" Squads="@_squads" StartingDate="@_finalsDate"
+                               OnSaveAsync="@(entry => MarkPaidAsync(chosen, entry))" OnClose="CloseDialog" OnReload="ReloadAsync" />
+            break;
+        case DialogKind.Waive:
+            <WaiveFineModal Fine="@chosen" OnSaveAsync="@(reason => WaiveAsync(chosen, reason))"
+                            OnClose="CloseDialog" OnReload="ReloadAsync" />
+            break;
+        case DialogKind.Delete:
+            <ConfirmFineModal Title="Delete this fine?" Message="@DeleteMessage(chosen)" ConfirmLabel="Delete fine"
+                              OnConfirmAsync="@(() => DeleteAsync(chosen))" OnClose="CloseDialog" OnReload="ReloadAsync" />
+            break;
+        case DialogKind.UndoPayment:
+            <ConfirmFineModal Title="Undo this payment?" Message="@UndoMessage(chosen)" ConfirmLabel="Undo payment"
+                              ConfirmButtonClass="neba-btn-primary"
+                              OnConfirmAsync="@(() => UndoAsync(chosen))" OnClose="CloseDialog" OnReload="ReloadAsync" />
+            break;
+    }
+}
+
+@code {
+    private const string PayReasonId = "why-no-pay";
+    private const string UndoReasonId = "why-no-undo";
+
+    // A reason shows only when there are buttons for it to explain.
+    private RenderFragment? PayReason
+        => _rules?.WhyNoPay is not null && _mayRecordPayment && _lists is { Unpaid.Count: > 0 } ? PayReasonText : null;
+
+    private RenderFragment? UndoReason
+        => _rules?.WhyNoUndo is not null && _mayRecordPayment && _lists?.Settled.Any(IsPaidHere) == true ? UndoReasonText : null;
+
+    private RenderFragment PayReasonText => @<text>
+        @_rules?.WhyNoPay
+        @if (_rules?.PaysInManagement == true)
+        {
+            <text> Mark later payments in the <a class="neba-link" href="@FinesModule.UnpaidHref">Management Portal</a>.</text>
+        }
+    </text>;
+
+    private RenderFragment UndoReasonText => @<text>@_rules?.WhyNoUndo</text>;
+
+    private RenderFragment Detail(BowlerFineResponse fine)
+        => @<text>
+            <strong>@fine.Name</strong>
+            <span class="@(IsFromHere(fine) ? null : "fines-elsewhere")">@TournamentFineText.Given(fine, _tournamentId, _squads)</span>
+            @if (fine.Note is not null)
+            {
+                <span>@fine.Note</span>
+            }
+            @if (TournamentFineText.Settled(fine, _tournamentId, _squads) is { } settled)
+            {
+                <span>@settled</span>
+            }
+        </text>;
+}

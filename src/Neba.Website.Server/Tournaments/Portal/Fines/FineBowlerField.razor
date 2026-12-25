@@ -1,0 +1,78 @@
+@using Neba.Api.Contracts.Fines
+@using Neba.Api.Contracts.Fines.ListRegisteredBowlers
+@using Neba.Website.Server.Fines
+@using Neba.Website.Server.Management.TaxReporting
+
+@* Each choice removes the control that had focus, so focus moves here and Tab goes to the next control. *@
+<div class="fine-bowler" role="group" aria-label="Bowler" tabindex="-1" @ref="_root">
+    @if (Value is not null)
+    {
+        <p class="fine-bowler-label">Bowler</p>
+        <div class="fine-bowler-picked">
+            @Value.Name
+            <FineButton Text="Choose another" About="bowler" OnClick="@(() => ChangeAsync(null))" />
+        </div>
+    }
+    else
+    {
+        <FineField InputId="fine-bowler" Label="Bowler" Required="true" Problem="@Problem">
+            @if (_searchesAll)
+            {
+                <BowlerPicker Id="fine-bowler" EmptyLabel="Find any bowler by name"
+                              Invalid="@(Problem is not null)" DescribedBy="@FineField.DescribedBy("fine-bowler", null, Problem)"
+                              OnPicked="@(bowler => ChangeAsync(new FineBowler(bowler.BowlerId, bowler.Name)))" />
+            }
+            else
+            {
+                <NebaAutocomplete Id="fine-bowler" TValue="string" TItem="RegisteredBowlerResponse" Items="@Registered"
+                                  ValueChanged="PickRegisteredAsync"
+                                  Invalid="@(Problem is not null)" DescribedBy="@FineField.DescribedBy("fine-bowler", null, Problem)"
+                                  DisplayText="@(bowler => bowler.UsbcId is null ? bowler.BowlerName : bowler.BowlerName + " (" + bowler.UsbcId + ")")"
+                                  ItemValue="@(bowler => bowler.BowlerId)"
+                                  Placeholder="Search bowlers registered here" EmptyLabel="Search bowlers registered here"
+                                  NoResultsText="No bowler registered here has that name." />
+            }
+            <button type="button" class="fine-bowler-switch" @onclick="@(() => _searchesAll = !_searchesAll)">
+                @(_searchesAll ? "Show only bowlers registered here" : "Not registered here? Search all bowlers")
+            </button>
+        </FineField>
+    }
+</div>
+
+@code {
+    private ElementReference _root;
+    private bool _searchesAll;
+    private bool _movesFocus;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<RegisteredBowlerResponse> Registered { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public FineBowler? Value { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<FineBowler?> ValueChanged { get; set; }
+
+    [Parameter]
+    public string? Problem { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_movesFocus)
+        {
+            _movesFocus = false;
+            await _root.FocusAsync(preventScroll: true);
+        }
+    }
+
+    private Task PickRegisteredAsync(string? bowlerId)
+        => Registered.FirstOrDefault(bowler => bowler.BowlerId == bowlerId) is { } picked
+            ? ChangeAsync(new FineBowler(picked.BowlerId, picked.BowlerName))
+            : Task.CompletedTask;
+
+    private Task ChangeAsync(FineBowler? bowler)
+    {
+        _movesFocus = true;
+        return ValueChanged.InvokeAsync(bowler);
+    }
+}

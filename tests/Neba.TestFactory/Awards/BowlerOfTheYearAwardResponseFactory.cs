@@ -5,6 +5,8 @@ namespace Neba.TestFactory.Awards;
 
 public static class BowlerOfTheYearAwardResponseFactory
 {
+    private static readonly DateOnly RefDate = new(2026, 1, 1);
+
     public const string ValidSeason = "2025 Season";
     public const string ValidBowlerName = "Joe Bowler";
     public static string ValidCategory
@@ -26,7 +28,7 @@ public static class BowlerOfTheYearAwardResponseFactory
         ArgumentNullException.ThrowIfNull(faker);
         return [.. Enumerable.Range(0, count).Select(_ => new BowlerOfTheYearAwardResponse
         {
-            Season = $"{faker.Date.PastDateOnly(100).Year} Season",
+            Season = $"{faker.Date.PastDateOnly(100, RefDate).Year} Season",
             BowlerName = faker.Person.FullName,
             Category = faker.PickRandom(BowlerOfTheYearCategory.List.Select(c => c.Name))
         })];

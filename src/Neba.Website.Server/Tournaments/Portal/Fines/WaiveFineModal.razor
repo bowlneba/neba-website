@@ -1,0 +1,46 @@
+@using ErrorOr
+@using Neba.Api.Contracts.Fines
+@using Neba.Website.Server.Fines
+
+<FineDialog Title="Waive fine" SaveLabel="Waive fine" IsDirty="@_isDirty" OnSaveAsync="SaveAsync" OnClose="OnClose" OnReload="OnReload">
+    <FineSummary Fine="@Fine" />
+    <FineField InputId="fine-waive-reason" Label="Reason" Required="true" Hint="@Hint" Problem="@_problem">
+        <textarea id="fine-waive-reason" class="neba-textarea" rows="3" maxlength="@FineLimits.MaxNoteLength"
+                  aria-invalid="@(_problem is null ? null : "true")"
+                  aria-describedby="@FineField.DescribedBy("fine-waive-reason", Hint, _problem)"
+                  @bind="_reason" @bind:event="oninput" @bind:after="@(() => _isDirty = true)"></textarea>
+    </FineField>
+</FineDialog>
+
+@code {
+    private const string Hint = "A waive can't be undone.";
+
+    private string? _reason;
+    private string? _problem;
+    private bool _isDirty;
+
+    [Parameter, EditorRequired]
+    public BowlerFineResponse Fine { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<string, Task<ErrorOr<Success>>> OnSaveAsync { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnReload { get; set; }
+
+    private async Task<ErrorOr<Success>?> SaveAsync()
+    {
+        _problem = string.IsNullOrWhiteSpace(_reason) ? "Enter a reason." : null;
+        StateHasChanged();
+
+        if (_problem is not null)
+        {
+            return null;
+        }
+
+        return await OnSaveAsync(_reason!.Trim());
+    }
+}

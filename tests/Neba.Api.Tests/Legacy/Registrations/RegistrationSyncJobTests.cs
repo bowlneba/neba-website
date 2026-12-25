@@ -540,6 +540,47 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         _alerts.ShouldHaveSingleItem().Metadata!["KeptLegacyCheckInId"].ShouldBe("101");
     }
 
+    [Fact(DisplayName = "A check-in moved to a squad not on the website should leave its old squad and queue the check-in it kept out")]
+    public async Task UpsertAsync_ShouldRemoveOldRegistration_WhenNewSquadIsUnknown()
+    {
+        // Arrange
+        await SeedWebsiteAsync();
+        await InsertCheckInAsync();
+        await RunUpsertAsync();
+        await InsertCheckInAsync(id: CheckInId + 1);
+        await ExecuteLegacyAsync($"UPDATE CheckIns SET SquadId = 999 WHERE Id = {CheckInId}");
+
+        // Act
+        await RunUpsertAsync();
+
+        // Assert
+        (await RegistrationsAsync()).ShouldBeEmpty();
+        _alerts.ShouldHaveSingleItem().Metadata!["LegacySquadId"].ShouldBe("999");
+        _queued.Select(job => (job.Method.Name, (int)job.Args[0]))
+            .ShouldBe([(nameof(RegistrationSyncJob.UpsertAsync), CheckInId + 1)]);
+    }
+
+    [Theory(DisplayName = "A check-in moved away should queue the check-in it kept out of the old place")]
+    [InlineData("BowlerId = 2", TestDisplayName = "To another bowler")]
+    [InlineData("SquadId = 501", TestDisplayName = "To another squad")]
+    public async Task UpsertAsync_ShouldQueueOtherCheckIn_WhenCheckInMoves(string change)
+    {
+        // Arrange
+        await SeedWebsiteAsync(secondSquad: true);
+        await SeedBowlerAsync(2);
+        await InsertCheckInAsync();
+        await RunUpsertAsync();
+        await InsertCheckInAsync(id: CheckInId + 1);
+        await ExecuteLegacyAsync($"UPDATE CheckIns SET {change} WHERE Id = {CheckInId}");
+
+        // Act
+        await RunUpsertAsync();
+
+        // Assert
+        _queued.Select(job => (job.Method.Name, (int)job.Args[0]))
+            .ShouldBe([(nameof(RegistrationSyncJob.UpsertAsync), CheckInId + 1)]);
+    }
+
     [Fact(DisplayName = "A duplicate check-in synced twice should alert once")]
     public async Task UpsertAsync_ShouldAlertOnce_WhenDuplicateRunsAgain()
     {

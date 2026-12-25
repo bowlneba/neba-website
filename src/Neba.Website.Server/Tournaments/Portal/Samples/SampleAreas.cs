@@ -12,11 +12,9 @@ internal static class SampleAreas
 
     public static readonly TournamentArea Finals = Create("Finals", TournamentAreaGroups.Competition, "finals", "emoji_events");
 
-    public static readonly TournamentArea Fines = Create("Fines", TournamentAreaGroups.Money, "fines", "receipt_long");
-
     public static readonly TournamentArea Reports = Create("Reports", TournamentAreaGroups.WrapUp, "reports", "description");
 
-    public static IReadOnlyCollection<TournamentArea> All { get; } = [Finals, Fines, Reports];
+    public static IReadOnlyCollection<TournamentArea> All { get; } = [Finals, Reports];
 
     private static TournamentArea Create(string name, string group, string path, string icon)
         => new() { Name = name, Group = group, Path = path, Icon = icon, Permission = Permissions.ManageTournamentStatus, IsPlaceholder = true };

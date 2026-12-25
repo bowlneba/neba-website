@@ -1,13 +1,13 @@
 ﻿[
   {
-    Season: 1951 Season,
+    Season: 1950 Season,
     Bowlers: [
       Neil Russel
     ],
     Score: 1400
   },
   {
-    Season: 2014 Season,
+    Season: 2013 Season,
     Bowlers: [
       Neil Russel
     ],

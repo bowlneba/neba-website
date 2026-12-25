@@ -1,0 +1,5 @@
+.fine-money { position: relative; max-width: 9rem; }
+@media (max-width: 767px) { .fine-money { max-width: none; } }
+.fine-money-sign { position: absolute; top: 0.5rem; left: 0.75rem; color: var(--neba-gray-600); pointer-events: none; }
+/* Two classes, to win over .neba-input's own padding in neba_theme.css. */
+.fine-money .fine-money-input { padding-left: 1.625rem; }

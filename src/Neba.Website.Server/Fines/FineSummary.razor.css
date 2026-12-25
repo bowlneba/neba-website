@@ -1,0 +1,3 @@
+.fine-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 1.125rem; padding-bottom: 1rem; border-bottom: 1px solid var(--neba-border); }
+.fine-summary-name { grid-row: 2; color: var(--neba-gray-600); font-size: 0.875rem; }
+.fine-summary-amount { grid-area: 1 / 2 / span 2; align-self: center; font: 700 1.375rem/1.4 var(--neba-font-display); font-variant-numeric: tabular-nums; }

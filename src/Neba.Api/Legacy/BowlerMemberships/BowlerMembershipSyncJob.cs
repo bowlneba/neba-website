@@ -14,6 +14,7 @@ using Neba.Api.Contracts.Memberships;
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Memberships.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Legacy.Bowlers;
 using Neba.Api.Legacy.Registrations;
 
@@ -241,10 +242,7 @@ internal sealed class BowlerMembershipSyncJob(
         }
 
         // Read first: the delete clears the link.
-        var linkedCheckInIds = await db.Registrations
-            .Where(r => r.BowlerMembershipId == existing.Id && r.LegacyId != null)
-            .Select(r => r.LegacyId!.Value)
-            .ToListAsync(ct);
+        var linkedCheckInIds = await FindCheckInsToRemoveAsync(existing.Id, ct);
 
         // Not ExecuteDeleteAsync: it skips Audit.EntityFramework, so no audit event would record the delete.
         db.Set<BowlerMembership>().Remove(existing);
@@ -256,6 +254,29 @@ internal sealed class BowlerMembershipSyncJob(
         {
             jobs.Enqueue<RegistrationSyncJob>(job => job.DeleteAsync(checkInId, CancellationToken.None));
         }
+    }
+
+    // The check-ins bought with the membership, less the unpaid ones in completed tournaments: the Software has
+    // cleared those, and the website keeps them.
+    private async Task<List<int>> FindCheckInsToRemoveAsync(BowlerMembershipId membershipId, CancellationToken ct)
+    {
+        var linked = await db.Registrations
+            .Where(r => r.BowlerMembershipId == membershipId && r.LegacyId != null)
+            .Select(r => new { LegacyId = r.LegacyId!.Value, r.Status, LegacySquadId = r.Squad.LegacyId })
+            .ToListAsync(ct);
+
+        if (!linked.Exists(r => r.Status == RegistrationStatus.Reserved))
+        {
+            return [.. linked.Select(r => r.LegacyId)];
+        }
+
+        var completedSquadIds = await LegacyCompletedSquads.ReadAsync(legacyConnection);
+
+        return [.. linked
+            .Where(r => r.Status != RegistrationStatus.Reserved
+                || r.LegacySquadId is not { } squadId
+                || !completedSquadIds.Contains(squadId))
+            .Select(r => r.LegacyId)];
     }
 
     private async Task<Bowler?> CreateBowlerAsync(LegacyBowlerMembershipRow membership)

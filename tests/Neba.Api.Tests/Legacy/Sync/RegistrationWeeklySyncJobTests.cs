@@ -145,6 +145,25 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
         Queued().ShouldBeEmpty();
     }
 
+    [Theory(DisplayName = "A duplicate check-in is queued only when it is paid and the website's registration is not")]
+    [InlineData(false, true, true, TestDisplayName = "Paid duplicate of an unpaid registration: queued")]
+    [InlineData(false, false, false, TestDisplayName = "Unpaid duplicate of an unpaid registration: left")]
+    [InlineData(true, true, false, TestDisplayName = "Paid duplicate of a paid registration: left")]
+    public async Task SyncAsync_ShouldQueuePaidDuplicate_OnlyWhenRegistrationIsUnpaid(bool held, bool duplicate, bool queued)
+    {
+        // Arrange
+        await SeedRegistrationAsync(
+            checkInId: 1, bowlerId: 1, status: held ? RegistrationStatus.Paid : RegistrationStatus.Reserved);
+        await InsertCheckInAsync(1, bowlerId: 1, paid: held);
+        await InsertCheckInAsync(2, bowlerId: 1, paid: duplicate);
+
+        // Act
+        await RunAsync();
+
+        // Assert
+        Queued().ShouldBe(queued ? [(nameof(RegistrationSyncJob.UpsertAsync), 2)] : []);
+    }
+
     [Fact(DisplayName = "A check-in moved to another bowler should be queued even with an old timestamp")]
     public async Task SyncAsync_ShouldQueueMovedCheckIn()
     {
@@ -336,10 +355,11 @@ public sealed class RegistrationWeeklySyncJobTests(AppDbContextFixture fixture, 
             FROM (SELECT ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n FROM sys.all_objects) numbers
             """);
 
-    private Task InsertCheckInAsync(int id, int bowlerId, int squad = OpenSquad, DateTime? updated = null)
+    private Task InsertCheckInAsync(
+        int id, int bowlerId, int squad = OpenSquad, DateTime? updated = null, bool paid = true)
         => ExecuteLegacyAsync($"""
             INSERT INTO CheckIns (Id, BowlerId, SquadId, Paid, Audit_UpdatedTimestamp)
-            VALUES ({id}, {bowlerId}, {squad}, 1, '{updated ?? Old:yyyy-MM-dd}')
+            VALUES ({id}, {bowlerId}, {squad}, {(paid ? 1 : 0)}, '{updated ?? Old:yyyy-MM-dd}')
             """);
 
     [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",

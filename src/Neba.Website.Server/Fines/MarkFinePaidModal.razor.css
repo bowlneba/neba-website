@@ -1,0 +1,12 @@
+.paid-note { margin: 0 0 1rem; }
+.paid-squads { min-width: 0; margin: 0 0 1rem; padding: 0; border: 0; }
+.paid-squads legend { margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 500; }
+.paid-required { color: var(--neba-gray-600); font-weight: 400; }
+.paid-choice { display: flex; gap: 0.625rem; align-items: center; padding: 0.5625rem 0.75rem; border: 1px solid var(--neba-border); cursor: pointer; }
+.paid-choice + .paid-choice { border-top: 0; }
+.paid-choice:first-of-type { border-radius: var(--neba-radius) var(--neba-radius) 0 0; }
+.paid-choice:last-of-type { border-radius: 0 0 var(--neba-radius) var(--neba-radius); }
+.paid-choice:has(:checked) { background: #eef0fb; }
+.paid-choice b { min-width: 4.25rem; font-weight: 600; }
+.paid-problem { margin: 0.25rem 0 0; font-size: 0.8125rem; }
+.paid-date { max-width: 12rem; }

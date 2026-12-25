@@ -89,6 +89,21 @@ public sealed class NebaAutocompleteTests : IDisposable
         options[0].TextContent.ShouldBe("Bravo Bowl");
     }
 
+    [Theory(DisplayName = "Should match each typed word wherever it falls in the display text")]
+    [InlineData("lanes alpha", TestDisplayName = "Words out of order")]
+    [InlineData("  al   lan ", TestDisplayName = "Parts of words and extra spaces")]
+    public void Input_ShouldMatchEachWord(string typed)
+    {
+        // Arrange
+        var cut = RenderAutocomplete();
+
+        // Act
+        cut.Find("input").Input(typed);
+
+        // Assert
+        cut.FindAll(".neba-autocomplete-option").ShouldHaveSingleItem().TextContent.ShouldBe("Alpha Lanes");
+    }
+
     [Fact(DisplayName = "Should show the no-results message when nothing matches the typed text")]
     public void Input_ShouldShowNoResultsMessage_WhenNothingMatches()
     {
@@ -238,6 +253,25 @@ public sealed class NebaAutocompleteTests : IDisposable
         // Assert
         await cut.WaitForAssertionAsync(() => module.Verify(m => m.DisposeAsync(), Times.Once));
         module.VerifyNoOtherCalls();
+    }
+
+    [Theory(DisplayName = "Should mark the input only when the caller says the choice failed its check")]
+    [InlineData(true, "picker-problem", "true", TestDisplayName = "Failed")]
+    [InlineData(false, null, null, TestDisplayName = "Passed")]
+    public void Render_ShouldMarkTheInput(bool invalid, string? describedBy, string? expectedInvalid)
+    {
+        // Arrange
+
+        // Act
+        var cut = RenderAutocomplete(p =>
+        {
+            p.Add(x => x.Invalid, invalid);
+            p.Add(x => x.DescribedBy, describedBy);
+        });
+
+        // Assert
+        cut.Find("input").GetAttribute("aria-invalid").ShouldBe(expectedInvalid);
+        cut.Find("input").GetAttribute("aria-describedby").ShouldBe(describedBy);
     }
 
     private IRenderedComponent<NebaAutocomplete<string, Item>> RenderAutocomplete(

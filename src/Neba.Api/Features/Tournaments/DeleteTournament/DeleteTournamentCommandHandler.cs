@@ -47,6 +47,14 @@ internal sealed class DeleteTournamentCommandHandler(
             return TournamentErrors.HasHistoricalRecords(command.TournamentId);
         }
 
+        // A fine references the tournament with a foreign key, so deleting it would fail as a 500.
+        if (await appDbContext.BowlerFines.AnyAsync(
+                fine => fine.GivenTournamentId == command.TournamentId || fine.PaidTournamentId == command.TournamentId,
+                cancellationToken))
+        {
+            return TournamentErrors.HasFines(command.TournamentId);
+        }
+
         var seasonId = tournament.SeasonId;
         var previousTournamentId = tournament.PreviousTournamentId;
         var logo = tournament.Logo;

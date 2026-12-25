@@ -1,0 +1,28 @@
+<FineField InputId="@Id" Label="@Label" Required="true" Hint="@Hint" Problem="@Problem">
+    <div class="fine-money">
+        <span class="fine-money-sign" aria-hidden="true">$</span>
+        <input id="@Id" class="neba-input fine-money-input" type="text" inputmode="decimal" autocomplete="off" maxlength="10"
+               aria-invalid="@(Problem is null ? null : "true")" aria-describedby="@FineField.DescribedBy(Id, Hint, Problem)"
+               @bind:get="Text" @bind:set="TextChanged.InvokeAsync" @bind:event="oninput" />
+    </div>
+</FineField>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Label { get; set; } = "Amount";
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public EventCallback<string> TextChanged { get; set; }
+
+    [Parameter]
+    public string? Hint { get; set; }
+
+    [Parameter]
+    public string? Problem { get; set; }
+}

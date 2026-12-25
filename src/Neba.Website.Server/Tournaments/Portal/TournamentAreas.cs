@@ -10,6 +10,9 @@ internal static class TournamentAreas
     /// <summary>The value of <c>Permissions.SetLanePattern.PolicyName</c>, which an attribute cannot read.</summary>
     public const string LanePatternPolicy = "Permission:Tournaments.SetLanePattern";
 
+    /// <summary>The value of <c>Permissions.ViewFines.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string FinesPolicy = "Permission:Fines.View";
+
     public static readonly TournamentArea LanePattern = new()
     {
         Name = "Lane Pattern",
@@ -30,5 +33,14 @@ internal static class TournamentAreas
         IsPerSquad = true,
         Icon = "view_column",
         Permission = Permissions.ViewRegistrations
+    };
+
+    public static readonly TournamentArea Fines = new()
+    {
+        Name = "Fines",
+        Group = TournamentAreaGroups.Money,
+        Path = "fines",
+        Icon = "receipt_long",
+        Permission = Permissions.ViewFines
     };
 }
