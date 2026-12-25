@@ -89,7 +89,7 @@ No secrets or new licenses are needed, and there is no decision still owed.
 - [x] 3. Add the rules for a tournament's side cuts.
 - [x] 4. Work out which side cut a bowler is in.
 - [x] 5. Add the Set Side Cuts permission.
-- [ ] 6. Add the side cut endpoints.
+- [x] 6. Add the side cut endpoints.
 - [ ] 7. Give a linked tournament its starting side cuts.
 - [ ] 8. Keep side cuts in step with a type change.
 - [ ] 9. Send each bowler's side cut with a squad's registrations.
@@ -1444,7 +1444,7 @@ In order. Each commit builds and passes its own tests.
 - [x] **4. Work out which side cut a bowler is in.** `Matches`, `SideCutPlacement`, `SideCutProfile`, unit tests.
 - [x] **5. Add the Set Side Cuts permission.** `Permission.cs`, `SecurityRoleSeeder`, their tests. Before the endpoints
   that require it.
-- [ ] **6. Add the side cut endpoints.** The three use cases, `SideCutsEndpointGroup`, contracts, Refit methods, e2e mock
+- [x] **6. Add the side cut endpoints.** The three use cases, `SideCutsEndpointGroup`, contracts, Refit methods, e2e mock
   routes, tests including 401 and 403.
 - [ ] **7. Give a linked tournament its starting side cuts.** `Legacy/Tournaments/NewTournament.cs` and tests.
 - [ ] **8. Keep side cuts in step with a type change.** `EditTournament` handler, endpoint and response; the edit page's

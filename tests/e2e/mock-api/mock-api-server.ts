@@ -2571,6 +2571,38 @@ function resolvePortalSquadRoutes(pathname: string): object | null {
     : null;
 }
 
+const MOCK_SIDE_CUT_IDS = {
+  women: '01JX0000000000000000000901',
+  superSenior: '01JX0000000000000000000902',
+  senior: '01JX0000000000000000000903',
+} as const;
+
+const MOCK_SIDE_CUTS = {
+  sideCuts: [
+    { id: MOCK_SIDE_CUT_IDS.women, name: 'Women', color: '#FF69B4', displayOrder: 1 },
+    { id: MOCK_SIDE_CUT_IDS.superSenior, name: 'Super Senior', color: '#008000', displayOrder: 2 },
+    { id: MOCK_SIDE_CUT_IDS.senior, name: 'Senior', color: '#0000FF', displayOrder: 3 },
+  ],
+  profiles: [
+    { gender: 'Female', minimumAge: null, maximumAge: 49, sideCutIds: [MOCK_SIDE_CUT_IDS.women] },
+    { gender: 'Female', minimumAge: 50, maximumAge: 59, sideCutIds: [MOCK_SIDE_CUT_IDS.women, MOCK_SIDE_CUT_IDS.senior] },
+    { gender: 'Female', minimumAge: 60, maximumAge: null, sideCutIds: [MOCK_SIDE_CUT_IDS.women, MOCK_SIDE_CUT_IDS.superSenior, MOCK_SIDE_CUT_IDS.senior] },
+    { gender: 'Male', minimumAge: null, maximumAge: 49, sideCutIds: [] },
+    { gender: 'Male', minimumAge: 50, maximumAge: 59, sideCutIds: [MOCK_SIDE_CUT_IDS.senior] },
+    { gender: 'Male', minimumAge: 60, maximumAge: null, sideCutIds: [MOCK_SIDE_CUT_IDS.superSenior, MOCK_SIDE_CUT_IDS.senior] },
+  ],
+};
+
+// The singles starting set, for any tournament asked about.
+function resolveSideCutRoutes(pathname: string): object | null {
+  if (pathname === '/side-cuts') return MOCK_SIDE_CUTS;
+  if (!/^\/tournaments\/[^/]+\/side-cuts$/.test(pathname)) return null;
+
+  const items = [MOCK_SIDE_CUT_IDS.women, MOCK_SIDE_CUT_IDS.superSenior, MOCK_SIDE_CUT_IDS.senior]
+    .map((sideCutId, index) => ({ sideCutId, priority: index + 1, ratio: 7 }));
+  return { items, totalItems: items.length };
+}
+
 function sendLaneEvent(res: ServerResponse, name: string, kind = ''): void {
   // The API's own format, empty id and retry lines included.
   res.write(`id: \nevent: ${name}\ndata: ${JSON.stringify({ kind })}\nretry: \n\n`);
@@ -3364,6 +3396,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
     resolveEligibleBowlersRoute(pathname) ??
     resolvePortalSquadRoutes(pathname) ??
     resolveLaneAssignmentsRoute(pathname) ??
+    resolveSideCutRoutes(pathname) ??
     resolveBowlerSearchRoute(pathname, searchParams) ??
     resolveStaticGetRoute(pathname) ??
     resolveAdvancementRoute(pathname) ??
@@ -3672,6 +3705,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       return;
     }
 
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  // Not kept, so parallel specs cannot disturb each other.
+  if (req.method === 'PUT' && /^\/tournaments\/[^/]+\/side-cuts$/.test(pathname)) {
+    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+    lastRequestBodies.set('PUT ' + pathname, await readRequestBody(req));
     res.writeHead(204);
     res.end();
     return;

@@ -14,6 +14,9 @@ using Neba.Api.Contracts.Tournaments.ListSquads;
 using Neba.Api.Contracts.Tournaments.ListTournamentTypes;
 using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern;
 using Neba.Api.Contracts.Uploads;
+using Neba.Api.Contracts.SideCuts.ListSideCuts;
+using Neba.Api.Contracts.Tournaments.GetTournamentSideCuts;
+using Neba.Api.Contracts.Tournaments.SetTournamentSideCuts;
 
 using Refit;
 
@@ -201,4 +204,22 @@ public interface ITournamentsApi
     /// </summary>
     [Delete("/tournaments/{id}/oil-pattern")]
     Task<IApiResponse> RemoveTournamentOilPatternAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the side cuts a tournament can have, and the kinds of bowler they tell apart.
+    /// </summary>
+    [Get("/side-cuts")]
+    Task<IApiResponse<ListSideCutsResponse>> ListSideCutsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the side cuts one tournament has.
+    /// </summary>
+    [Get("/tournaments/{id}/side-cuts")]
+    Task<IApiResponse<CollectionResponse<TournamentSideCutResponse>>> GetTournamentSideCutsAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replaces a tournament's side cuts.
+    /// </summary>
+    [Put("/tournaments/{id}/side-cuts")]
+    Task<IApiResponse> SetTournamentSideCutsAsync(string id, SetTournamentSideCutsRequest request, CancellationToken cancellationToken = default);
 }
