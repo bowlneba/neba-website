@@ -23,13 +23,13 @@ Team tournaments have no side cuts, so the sidebar has no link for them.
 
    ![The Side Cuts page with three separate side cuts](images/side-cuts/separate.png)
 
-3. Tick each side cut the tournament has. A side cut you tick goes after the others, with a ratio of 1 in 7.
+3. Tick each side cut the tournament has. A side cut you tick goes after the others. It starts at 1 in 7. If you untick one and tick it again before you save, it keeps its ratio.
 4. Set each one's **Priority**. A bowler goes to the lowest priority number they fit, and only to that one.
 5. To combine side cuts into one pool, give them the same priority number. They then share one ratio.
 
    ![Super Senior and Senior combined into one pool](images/side-cuts/combined.png)
 
-6. Set each **Ratio**: in "1 in 7", one spot for every seven entries, rounded down.
+6. Set each **Ratio**: in "1 in 7", one spot for every seven entries in that side cut, or pool, rounded down.
 7. Read **Who goes where** to check the result before you save.
 8. Click **Save side cuts**.
 
@@ -37,7 +37,7 @@ Changes here do not reach the management software.
 
 ## What a tournament starts with
 
-A tournament linked from the management software gets the usual side cuts for its type, each at 1 in 7:
+A tournament linked from the management software gets the usual side cuts for its type, each at 1 in 7. It gets them only when first linked, and only if it has none and is not finished.
 
 | Tournament type | Side cuts, in priority order |
 | --- | --- |

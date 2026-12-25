@@ -63,6 +63,10 @@ input[type=number] {
     width: 68px;
 }
 
+input[aria-invalid="true"] {
+    border: 2px solid var(--neba-error, #b91c1c);
+}
+
 input:disabled,
 select:disabled {
     opacity: .55;

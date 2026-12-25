@@ -27,6 +27,8 @@ test.describe('side-cuts help screenshots', () => {
 
     await page.getByRole('combobox', { name: 'Senior priority', exact: true }).selectOption('2');
     await expect(page.getByRole('spinbutton', { name: 'Ratio for Super Senior and Senior' })).toBeVisible();
+    // So the focus ring does not read as a highlight.
+    await page.getByRole('combobox', { name: 'Senior priority', exact: true }).blur();
     await page.screenshot({ path: path.join(outDir, 'combined.png'), fullPage: true });
   });
 });

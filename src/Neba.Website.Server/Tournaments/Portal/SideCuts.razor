@@ -166,7 +166,11 @@ else
 
         public bool IsChosen => Priority is not null;
 
+        /// <summary>The ratio shown and saved, which is the pool's while combined.</summary>
         public int Ratio { get; set; }
+
+        /// <summary>The ratio it goes back to when it is on its own again.</summary>
+        public int OwnRatio { get; set; }
 
         public ElementReference CheckBoxElement { get; set; }
 
@@ -312,7 +316,9 @@ else
             {
                 var setting = settings.GetValueOrDefault(sideCut.Id);
 
-                return new Row { SideCut = sideCut, Priority = setting?.Priority, Ratio = setting?.Ratio ?? DefaultRatio };
+                var ratio = setting?.Ratio ?? DefaultRatio;
+
+                return new Row { SideCut = sideCut, Priority = setting?.Priority, Ratio = ratio, OwnRatio = ratio };
             })];
         }
 
@@ -331,7 +337,7 @@ else
             row.Priority = (Chosen.Max(other => other.Priority) ?? 0) + 1;
         }
 
-        _isDirty = true;
+        PoolsChanged();
     }
 
     private void SetPriority(Row row, object? value)
@@ -346,7 +352,25 @@ else
         _refocus = row.PriorityElement;
         row.Priority = priority;
         row.Ratio = mate?.Ratio ?? row.Ratio;
+        PoolsChanged();
+    }
+
+    // Passing through a pool, as arrow keys do on a priority list, must not overwrite a side cut's own ratio.
+    private void PoolsChanged()
+    {
+        foreach (var row in _rows.Where(row => Pool(row).Count < 2))
+        {
+            row.Ratio = row.OwnRatio;
+        }
+
+        ClearError();
         _isDirty = true;
+    }
+
+    private void ClearError()
+    {
+        _invalidRatio = null;
+        _errorMessage = null;
     }
 
     private void SetRatio(Row row, object? value)
@@ -354,14 +378,19 @@ else
         // An unreadable entry becomes 0, which Save refuses.
         var ratio = int.TryParse(value?.ToString(), CultureInfo.InvariantCulture, out var typed) ? typed : 0;
 
-        foreach (var member in Pool(row))
+        var pool = Pool(row);
+
+        foreach (var member in pool)
         {
             member.Ratio = ratio;
         }
 
-        _invalidRatio = null;
-        _errorMessage = null;
+        if (pool.Count == 1)
+        {
+            row.OwnRatio = ratio;
+        }
 
+        ClearError();
         _isDirty = true;
     }
 

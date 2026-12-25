@@ -154,6 +154,22 @@ public sealed class SideCutsTests : IDisposable
             .ShouldBe([(Women, 1, 7), (SuperSenior, 2, 6), (Senior, 2, 6)]);
     }
 
+    [Fact(DisplayName = "Passing through a pool should leave each side cut its own ratio")]
+    public async Task Priority_ShouldRestoreOwnRatios_WhenLeavingAPool()
+    {
+        // Arrange
+        SetupChosen((Women, 1, 7), (SuperSenior, 2, 9), (Senior, 3, 5));
+        var cut = Render();
+
+        // Act
+        await Select(cut, "Senior priority").ChangeAsync(new ChangeEventArgs { Value = "2" });
+        await Select(cut, "Senior priority").ChangeAsync(new ChangeEventArgs { Value = "3" });
+
+        // Assert
+        Ratio(cut, "Senior ratio").GetAttribute("value").ShouldBe("5");
+        Ratio(cut, "Super Senior ratio").GetAttribute("value").ShouldBe("9");
+    }
+
     [Fact(DisplayName = "The preview should follow the priorities and name a combined pool")]
     public async Task Priority_ShouldChangeWhoGoesWhere()
     {

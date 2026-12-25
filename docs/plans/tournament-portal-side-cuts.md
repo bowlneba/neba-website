@@ -1219,7 +1219,6 @@ private void SetChosen(Row row, bool isChosen)
     if (isChosen)
     {
         row.Priority = (Chosen.Max(other => other.Priority) ?? 0) + 1; // One after the last.
-        row.Ratio = DefaultRatio;
     }
 
     _isDirty = true;

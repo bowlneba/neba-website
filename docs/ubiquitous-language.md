@@ -2075,7 +2075,7 @@ These are decisions the posted rules do not state. They are recorded here until 
 
 ### Tournament Side Cut
 
-**Definition**: A Side Cut that one Tournament has, with a **priority** and a **ratio**. A bowler belongs to the Side Cut with the lowest priority number they fit, on the day they bowl, and to no other. Side Cuts with the same priority number are **combined**: they make one pool with one ratio. The ratio says how many bowlers make one spot: 7 means 1 spot for every 7. Team tournaments have none, and they cannot change once a Tournament is Completed, Truncated or Cancelled.
+**Definition**: A Side Cut that one Tournament has, with a **priority** and a **ratio**. A bowler belongs to the Side Cut with the lowest priority number they fit, on the day they bowl, and to no other. Side Cuts with the same priority number are **combined**: they make one pool with one ratio. The ratio says how many entries in the Side Cut, or pool, make one spot: 7 means 1 spot for every 7. Team tournaments have none, and they cannot change once a Tournament is Completed, Truncated or Cancelled.
 
 A Tournament linked from the management software starts with the usual Side Cuts for its Tournament Type.
 
