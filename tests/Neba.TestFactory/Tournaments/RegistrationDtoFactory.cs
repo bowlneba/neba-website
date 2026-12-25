@@ -57,6 +57,9 @@ internal static class RegistrationDtoFactory
             bowlerId: new BowlerId("0" + faker.Random.String2(26, "0123456789ABCDEFGHJKMNPQRSTVWXYZ")[1..]),
             bowlerName: faker.Name.FullName(),
             laneNumber: ((i / SpotLetters.Length) * 2) + 1,
-            spotLetter: SpotLetters[i % SpotLetters.Length].ToString()))];
+            spotLetter: SpotLetters[i % SpotLetters.Length].ToString(),
+            // One row in a side cut and one unknown, without drawing from the faker.
+            sideCutId: i % 3 == 0 ? new SideCutId(SideCutDtoFactory.ValidId) : null,
+            sideCutUnknown: i % 3 == 1))];
     }
 }

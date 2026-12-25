@@ -11,7 +11,7 @@ internal static class SideCutsDtoFactory
         => new()
         {
             SideCuts = sideCuts ?? [SideCutDtoFactory.Create()],
-            Profiles = profiles ?? [new SideCutProfile(null, 50, null, [new SideCutId("01000000000000000000000001")])]
+            Profiles = profiles ?? [SideCutProfileFactory.Create()]
         };
 
     public static IReadOnlyCollection<SideCutsDto> Bogus(int count, int? seed = null)
@@ -25,7 +25,7 @@ internal static class SideCutsDtoFactory
         return [.. Enumerable.Range(0, count).Select(_ => new SideCutsDto
         {
             SideCuts = SideCutDtoFactory.Bogus(3, faker.Random.Int()),
-            Profiles = [new SideCutProfile(null, faker.Random.Int(18, 70), null, [new SideCutId(Ulid.BogusString(faker))])]
+            Profiles = SideCutProfileFactory.Bogus(1, faker.Random.Int())
         })];
     }
 }

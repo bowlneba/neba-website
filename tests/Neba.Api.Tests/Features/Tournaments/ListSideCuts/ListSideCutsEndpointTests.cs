@@ -18,7 +18,7 @@ public sealed class ListSideCutsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var dto = SideCutsDtoFactory.Create(profiles:
-            [new SideCutProfile(Neba.Api.Features.Bowlers.Domain.Gender.Female, 50, 59, [SideCutDtoFactory.Create().Id])]);
+            [SideCutProfileFactory.Create(Neba.Api.Features.Bowlers.Domain.Gender.Female, 50, 59)]);
         var handler = new Mock<IQueryHandler<ListSideCutsQuery, SideCutsDto>>(MockBehavior.Strict);
         handler.Setup(h => h.HandleAsync(It.IsAny<ListSideCutsQuery>(), ct)).ReturnsAsync(dto);
         var endpoint = Factory.Create<ListSideCutsEndpoint>(handler.Object);
@@ -34,5 +34,22 @@ public sealed class ListSideCutsEndpointTests
         profile.MinimumAge.ShouldBe(50);
         profile.MaximumAge.ShouldBe(59);
         profile.SideCutIds.ShouldBe([id]);
+    }
+
+    [Fact(DisplayName = "HandleAsync returns the whole list as the API sends it")]
+    public async Task HandleAsync_ShouldReturnTheWholeList()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var handler = new Mock<IQueryHandler<ListSideCutsQuery, SideCutsDto>>(MockBehavior.Strict);
+        handler.Setup(h => h.HandleAsync(It.IsAny<ListSideCutsQuery>(), ct))
+            .ReturnsAsync(SideCutsDtoFactory.Bogus(1, 3771).Single());
+        var endpoint = Factory.Create<ListSideCutsEndpoint>(handler.Object);
+
+        // Act
+        await endpoint.HandleAsync(ct);
+
+        // Assert
+        await Verify(endpoint.Response);
     }
 }

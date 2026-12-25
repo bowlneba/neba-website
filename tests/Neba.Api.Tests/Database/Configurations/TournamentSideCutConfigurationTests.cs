@@ -59,4 +59,53 @@ public sealed class TournamentSideCutConfigurationTests(AppDbContextFixture fixt
         saved[1].SideCut.CriteriaGroups.Single().Criteria.Single().MinimumAge.ShouldBe(50);
         saved[1].SideCut.DisplayOrder.ShouldBe(3);
     }
+
+    [Fact(DisplayName = "Deleting a tournament removes its side cuts and keeps the side cut")]
+    public async Task Delete_ShouldRemoveTheRows_WhenTournamentIsDeleted()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (tournamentId, _) = await SeedTournamentWithSideCutAsync(ct);
+        await using var db = fixture.CreateDbContext();
+
+        // Act
+        db.Tournaments.Remove(await db.Tournaments.SingleAsync(t => t.Id == tournamentId, ct));
+        await db.SaveChangesAsync(ct);
+
+        // Assert
+        (await db.Tournaments.SelectMany(t => t.SideCuts).CountAsync(ct)).ShouldBe(0);
+        (await db.SideCuts.CountAsync(ct)).ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A side cut a tournament has cannot be deleted")]
+    public async Task Delete_ShouldBeRefused_WhenSideCutIsInUse()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (_, sideCutId) = await SeedTournamentWithSideCutAsync(ct);
+        await using var db = fixture.CreateDbContext();
+        db.SideCuts.Remove(await db.SideCuts.SingleAsync(s => s.Id == sideCutId, ct));
+
+        // Act
+        var save = async () => await db.SaveChangesAsync(ct);
+
+        // Assert
+        await save.ShouldThrowAsync<DbUpdateException>();
+    }
+
+    private async Task<(TournamentId TournamentId, SideCutId SideCutId)> SeedTournamentWithSideCutAsync(CancellationToken ct)
+    {
+        var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
+        var tournament = TournamentFactory.Create(
+            seasonId: season.Id, startDate: season.StartDate, endDate: season.StartDate);
+        var senior = SideCutFactory.Senior();
+        ((ICollection<TournamentSideCut>)tournament.SideCuts).Add(TournamentSideCutFactory.Create(senior.Id));
+
+        await using var db = fixture.CreateDbContext();
+        db.SideCuts.Add(senior);
+        db.Tournaments.Add(tournament);
+        await db.SaveChangesAsync(ct);
+
+        return (tournament.Id, senior.Id);
+    }
 }

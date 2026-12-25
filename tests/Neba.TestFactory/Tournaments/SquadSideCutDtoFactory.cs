@@ -5,6 +5,11 @@ namespace Neba.TestFactory.Tournaments;
 
 internal static class SquadSideCutDtoFactory
 {
+    public const string ValidName = "Senior";
+    public const string ValidColor = "#0000FF";
+    public const int ValidPriority = 1;
+    public const int ValidRatio = 7;
+    public const int ValidDisplayOrder = 3;
     public const string ValidId = "01000000000000000000000001";
 
     public static SquadSideCutDto Create(
@@ -17,11 +22,11 @@ internal static class SquadSideCutDtoFactory
         => new()
         {
             SideCutId = sideCutId ?? new SideCutId(ValidId),
-            Name = name ?? "Senior",
-            Color = color ?? "#0000FF",
-            Priority = priority ?? 1,
-            Ratio = ratio ?? 7,
-            DisplayOrder = displayOrder ?? 3
+            Name = name ?? ValidName,
+            Color = color ?? ValidColor,
+            Priority = priority ?? ValidPriority,
+            Ratio = ratio ?? ValidRatio,
+            DisplayOrder = displayOrder ?? ValidDisplayOrder
         };
 
     public static IReadOnlyCollection<SquadSideCutDto> Bogus(int count, int? seed = null)

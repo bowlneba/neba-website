@@ -842,6 +842,7 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
         postedAlert.Metadata["LegacyTournamentId"].ShouldBe("1");
         postedAlert.Metadata["EndDate"].ShouldBe("2025-10-05");
         postedAlert.Metadata["CandidateCount"].ShouldBe("0");
+        postedAlert.Body.ShouldContain("Then set its side cuts on the Side Cuts page in the Tournament Portal.");
 
         var record = fakeLogger.Collector.GetSnapshot().ShouldHaveSingleItem();
         record.Level.ShouldBe(LogLevel.Warning);

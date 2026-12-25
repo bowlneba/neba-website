@@ -27,6 +27,7 @@ public sealed class SideCutPlacementTests
     [InlineData(1, false, TestDisplayName = "Turns 50 the next day")]
     public void Matches_ShouldUseAgeOnTheDate(int daysYounger, bool expected)
     {
+        // Arrange
         // Act
         var matches = Senior.Matches(Gender.Male, Aged(50).AddDays(daysYounger), OnDate);
 
@@ -54,6 +55,7 @@ public sealed class SideCutPlacementTests
     [Fact(DisplayName = "Matches should be unknown without the gender or birth date a criterion needs")]
     public void Matches_ShouldBeUnknown_WhenDataIsMissing()
     {
+        // Arrange
         // Act
         var women = Women.Matches(null, Aged(30), OnDate);
         var senior = Senior.Matches(Gender.Female, null, OnDate);
@@ -176,6 +178,7 @@ public sealed class SideCutPlacementTests
     [Fact(DisplayName = "Profiles should list today's six kinds, women first")]
     public void For_ShouldListSixKinds()
     {
+        // Arrange
         // Act
         var profiles = SideCutProfile.For([Senior, SuperSenior, Women]);
 

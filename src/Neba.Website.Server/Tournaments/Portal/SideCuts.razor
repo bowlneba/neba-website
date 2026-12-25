@@ -56,7 +56,7 @@ else
                         <tr @key="row.SideCut.Id" class="@(row.IsChosen ? null : "off")">
                             <td>
                                 <label class="name">
-                                    <input @ref="row.CheckBoxElement" type="checkbox" checked="@row.IsChosen" disabled="@IsFinished"
+                                    <input @ref="row.CheckBoxElement" type="checkbox" checked="@row.IsChosen" disabled="@IsLocked"
                                            aria-describedby="@("who-" + row.SideCut.Id)"
                                            @onchange="e => SetChosen(row, e.Value is true)" />
                                     <span class="swatch" style="@("--cut:" + row.SideCut.Color)" aria-hidden="true"></span>
@@ -73,7 +73,7 @@ else
                             {
                                 <td>
                                     <span class="phone">Priority</span>
-                                    <select @ref="row.PriorityElement" aria-label="@(row.SideCut.Name + " priority")" disabled="@IsFinished"
+                                    <select @ref="row.PriorityElement" aria-label="@(row.SideCut.Name + " priority")" disabled="@IsLocked"
                                             value="@priority" @onchange="e => SetPriority(row, e.Value)">
                                         @foreach (var number in Enumerable.Range(1, HighestPriority))
                                         {
@@ -94,7 +94,7 @@ else
                                         <span class="phone">Ratio for @pool.Select(member => member.SideCut.Name).Humanize(): </span>
                                     }
                                     1 in
-                                    <input @ref="row.RatioElement" type="number" min="1" max="100" disabled="@IsFinished"
+                                    <input @ref="row.RatioElement" type="number" min="1" max="100" disabled="@IsLocked"
                                            value="@(row.Ratio == 0 ? null : row.Ratio)"
                                            aria-label="@(pool.Count > 1 ? "Ratio for " + Names(pool) : row.SideCut.Name + " ratio")"
                                            aria-invalid="@(_invalidRatio == row ? "true" : null)"
@@ -196,6 +196,9 @@ else
     private bool _isDirty;
 
     private bool IsFinished => _tournament?.Status != "Scheduled";
+
+    // A change made while a save is on its way would be lost in the reload.
+    private bool IsLocked => IsFinished || _isBusy;
 
     private IEnumerable<Row> Chosen => _rows.Where(row => row.IsChosen)
         .OrderBy(row => row.Priority).ThenBy(row => row.SideCut.DisplayOrder);
@@ -401,7 +404,7 @@ else
 
         if (_invalidRatio is not null)
         {
-            _errorMessage = $"The ratio for {Names(Pool(_invalidRatio))} must be a number from 1 to 100.";
+            _errorMessage = "The ratio for " + Names(Pool(_invalidRatio)) + " must be a number from 1 to 100.";
             _refocus = _invalidRatio.RatioElement;
             return;
         }

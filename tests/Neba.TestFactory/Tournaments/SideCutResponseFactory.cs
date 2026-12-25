@@ -4,6 +4,9 @@ namespace Neba.TestFactory.Tournaments;
 
 public static class SideCutResponseFactory
 {
+    public const string ValidName = "Senior";
+    public const string ValidColor = "#0000FF";
+    public const int ValidDisplayOrder = 3;
     public const string ValidId = "01000000000000000000000001";
 
     public static SideCutResponse Create(
@@ -14,9 +17,9 @@ public static class SideCutResponseFactory
         => new()
         {
             Id = id ?? ValidId,
-            Name = name ?? "Senior",
-            Color = color ?? "#0000FF",
-            DisplayOrder = displayOrder ?? 3
+            Name = name ?? ValidName,
+            Color = color ?? ValidColor,
+            DisplayOrder = displayOrder ?? ValidDisplayOrder
         };
 
     public static IReadOnlyCollection<SideCutResponse> Bogus(int count, int? seed = null)

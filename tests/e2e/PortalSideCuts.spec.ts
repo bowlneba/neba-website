@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoInteractive } from './blazor';
-import { MOCK_TOURNAMENT_PORTAL_LANES_ID, perProjectTournamentId } from './mock-api/mock-api-server';
+import {
+  MOCK_TOURNAMENT_PORTAL_LANES_ID,
+  MOCK_TOURNAMENT_PORTAL_LANES_LIVE_ID,
+  perProjectTournamentId,
+} from './mock-api/mock-api-server';
 
 // The mock answers every tournament with Women, Super Senior and Senior, separate, at 1 in 7.
 const tournament = () => perProjectTournamentId(MOCK_TOURNAMENT_PORTAL_LANES_ID, test.info().project.name);
@@ -25,6 +29,40 @@ test('combines two side cuts and saves them', async ({ page }) => {
   const body = await (await page.request.get(`http://localhost:5151/__mock/last-request?${query}`)).json();
   expect(body.sideCuts.map((cut: { priority: number; ratio: number }) => [cut.priority, cut.ratio]))
     .toEqual([[1, 7], [2, 6], [2, 6]]);
+});
+
+test('refuses a ratio out of range and marks it', async ({ page }) => {
+  await signIn(page, 'Tournaments.SetSideCuts');
+  await gotoInteractive(page, address());
+  const ratio = page.getByRole('spinbutton', { name: 'Women ratio' });
+
+  await ratio.fill('101');
+  await ratio.blur();
+  await page.getByRole('button', { name: 'Save side cuts' }).click();
+
+  await expect(page.getByText('The ratio for Women must be a number from 1 to 100.')).toBeVisible();
+  await expect(ratio).toHaveAttribute('aria-invalid', 'true');
+  await expect(ratio).toBeFocused();
+});
+
+test('keeps the change when the server refuses the save', async ({ page }) => {
+  // Its own tournament: the failure would otherwise reach the other tests' saves.
+  const id = perProjectTournamentId(MOCK_TOURNAMENT_PORTAL_LANES_LIVE_ID, test.info().project.name);
+  const path = encodeURIComponent(`/tournaments/${id}/side-cuts`);
+  await signIn(page, 'Tournaments.SetSideCuts');
+  await gotoInteractive(page, `/tournaments/${id}/portal/side-cuts`);
+  await page.getByRole('checkbox', { name: 'Women' }).uncheck();
+  // Set after the page has read the side cuts, which share the address. A 4xx is not retried.
+  await page.request.post(`http://localhost:5151/__mock/fail?path=${path}&status=409`);
+
+  try {
+    await page.getByRole('button', { name: 'Save side cuts' }).click();
+
+    await expect(page.getByText('Not Saved')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Women' })).not.toBeChecked();
+  } finally {
+    await page.request.post(`http://localhost:5151/__mock/reset?path=${path}`);
+  }
 });
 
 test('keeps focus on a priority list when its row moves', async ({ page }) => {

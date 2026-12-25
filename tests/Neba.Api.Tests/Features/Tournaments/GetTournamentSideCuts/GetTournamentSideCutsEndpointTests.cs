@@ -41,6 +41,19 @@ public sealed class GetTournamentSideCutsEndpointTests
             sideCutId: TournamentSideCutDtoFactory.Create().SideCutId.ToString()));
     }
 
+    [Fact(DisplayName = "HandleAsync returns every side cut as the API sends it")]
+    public async Task HandleAsync_ShouldReturnEverySideCut()
+    {
+        // Arrange
+        var endpoint = CreateEndpoint(TournamentSideCutsDtoFactory.Bogus(1, 3772).Single());
+
+        // Act
+        await endpoint.HandleAsync(new GetTournamentSideCutsRequest { Id = ValidId }, TestContext.Current.CancellationToken);
+
+        // Assert
+        await Verify(endpoint.Response);
+    }
+
     [Fact(DisplayName = "HandleAsync returns 404 when the tournament is not found")]
     public async Task HandleAsync_ShouldReturn404_WhenNotFound()
     {

@@ -51,19 +51,23 @@ public sealed class ListRegistrationsQueryHandlerTests(AppDbContextFixture fixtu
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var (tournament, squadId) = await SeedOneSquadAsync();
+        // Nine in the evening Eastern, which is already the next day in UTC.
+        var evening = new DateTimeOffset(2025, 10, 5, 1, 0, 0, TimeSpan.Zero);
+        var tournament = await SeedTournamentAsync([Morning, evening]);
+        var squadId = tournament.Squads.Single(squad => squad.BowlingDateTimeUtc == evening).Id;
         var women = SideCutFactory.Women();
         var senior = SideCutFactory.Senior();
-        _dbContext.AddRange(women, senior);
-        _ = tournament.SetSideCuts([new(senior.Id, 2, 6), new(women.Id, 1, 7)]);
+        var superSenior = SideCutFactory.SuperSenior();
+        _dbContext.AddRange(women, senior, superSenior);
+        _ = tournament.SetSideCuts([new(senior.Id, 2, 7), new(women.Id, 2, 7), new(superSenior.Id, 1, 6)]);
         await _dbContext.SaveChangesAsync(ct);
 
-        // Turns 50 the day the squad bowls, the day after, no birth date, and a woman.
-        var squadDay = DateOnly.FromDateTime(Morning.Date);
+        // Turns 50 the day the squad bowls, the day after, no birth date, and a woman of 30.
+        var squadDay = new DateOnly(2025, 10, 4);
         var fifty = BowlerFactory.Create(legacyId: ++_legacyId, dateOfBirth: squadDay.AddYears(-50));
         var fortyNine = BowlerFactory.Create(legacyId: ++_legacyId, dateOfBirth: squadDay.AddYears(-50).AddDays(1));
         var unknown = BowlerFactory.Create(legacyId: ++_legacyId, hasGender: false, hasDateOfBirth: false);
-        var woman = BowlerFactory.Create(legacyId: ++_legacyId, gender: Gender.Female, hasDateOfBirth: false);
+        var woman = BowlerFactory.Create(legacyId: ++_legacyId, gender: Gender.Female, dateOfBirth: squadDay.AddYears(-30));
         _dbContext.AddRange(fifty, fortyNine, unknown, woman);
         await _dbContext.SaveChangesAsync(ct);
         foreach (var bowler in new[] { fifty, fortyNine, unknown, woman })
@@ -76,7 +80,13 @@ public sealed class ListRegistrationsQueryHandlerTests(AppDbContextFixture fixtu
 
         // Assert
         result.Value.SideCuts.Select(s => (s.SideCutId, s.Name, s.Priority, s.Ratio, s.DisplayOrder))
-            .ShouldBe([(women.Id, "Women", 1, 7, 1), (senior.Id, "Senior", 2, 6, 3)]);
+            .ShouldBe(
+            [
+                (superSenior.Id, "Super Senior", 1, 6, 2),
+                (women.Id, "Women", 2, 7, 1),
+                (senior.Id, "Senior", 2, 7, 3)
+            ]);
+        result.Value.SideCuts.Select(s => s.Color).ShouldBe(["#008000", "#FFC0CB", "#0000FF"]);
         var rows = result.Value.Registrations.ToDictionary(r => r.BowlerId);
         (rows[fifty.Id].SideCutId, rows[fifty.Id].SideCutUnknown).ShouldBe((senior.Id, false));
         (rows[fortyNine.Id].SideCutId, rows[fortyNine.Id].SideCutUnknown).ShouldBe(((SideCutId?)null, false));

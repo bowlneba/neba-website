@@ -10,6 +10,7 @@
       BoughtMembership: false,
       IsReentry: false,
       HallOfFame: false,
+      SideCutId: 01000000000000000000000001,
       SideCutUnknown: false
     },
     {
@@ -22,7 +23,7 @@
       BoughtMembership: false,
       IsReentry: false,
       HallOfFame: false,
-      SideCutUnknown: false
+      SideCutUnknown: true
     },
     {
       RegistrationId: 081T5RKAYFXAHVEED39YTRZ4H3,

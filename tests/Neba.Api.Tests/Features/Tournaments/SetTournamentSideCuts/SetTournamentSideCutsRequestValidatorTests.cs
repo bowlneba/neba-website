@@ -63,6 +63,7 @@ public sealed class SetTournamentSideCutsRequestValidatorTests
         result.ShouldHaveValidationErrorFor(r => r.Id);
     }
 
+#nullable disable
     [Fact(DisplayName = "A null list is refused")]
     public void Validate_ShouldRefuseNullList()
     {
@@ -70,7 +71,7 @@ public sealed class SetTournamentSideCutsRequestValidatorTests
         var request = new SetTournamentSideCutsRequest
         {
             Id = SetTournamentSideCutsRequestFactory.ValidTournamentId,
-            SideCuts = null!
+            SideCuts = null
         };
 
         // Act
@@ -79,12 +80,14 @@ public sealed class SetTournamentSideCutsRequestValidatorTests
         // Assert
         result.ShouldHaveValidationErrorFor(r => r.SideCuts);
     }
+#nullable enable
 
+#nullable disable
     [Fact(DisplayName = "A null entry is refused")]
     public void Validate_ShouldRefuseNullEntry()
     {
         // Arrange
-        var request = SetTournamentSideCutsRequestFactory.Create(sideCuts: [default!]);
+        var request = SetTournamentSideCutsRequestFactory.Create(sideCuts: [null]);
 
         // Act
         var result = _validator.TestValidate(request);
@@ -92,6 +95,7 @@ public sealed class SetTournamentSideCutsRequestValidatorTests
         // Assert
         result.IsValid.ShouldBeFalse();
     }
+#nullable enable
 
     [Fact(DisplayName = "More than twenty entries are refused")]
     public void Validate_ShouldRefuseTooMany()

@@ -4,8 +4,10 @@ namespace Neba.TestFactory.Tournaments;
 
 internal static class EditTournamentResultFactory
 {
+    public const bool ValidSideCutsDeleted = false;
+
     public static EditTournamentResult Create(bool? sideCutsDeleted = null)
-        => new() { SideCutsDeleted = sideCutsDeleted ?? false };
+        => new() { SideCutsDeleted = sideCutsDeleted ?? ValidSideCutsDeleted };
 
     public static IReadOnlyCollection<EditTournamentResult> Bogus(int count, int? seed = null)
     {

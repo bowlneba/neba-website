@@ -1,0 +1,20 @@
+﻿{
+  Items: [
+    {
+      SideCutId: 01J0H2PES3Z2EQ0Y1960R0B1EN,
+      Priority: 2,
+      Ratio: 9
+    },
+    {
+      SideCutId: 01EZNH79J7DA22ZNNE1NVDRJR0,
+      Priority: 1,
+      Ratio: 10
+    },
+    {
+      SideCutId: 01JWT3SEEYF18RGMP6YB9YNDPS,
+      Priority: 3,
+      Ratio: 9
+    }
+  ],
+  TotalItems: 3
+}

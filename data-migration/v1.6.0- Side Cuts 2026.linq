@@ -65,7 +65,8 @@ async Task Main()
 {
 	(Commit ? "COMMIT - side cuts will be written." : "DRY RUN - nothing will be written.").Dump("Mode");
 
-	var sideCutIds = SideCuts.ToList().ToDictionary(s => s.Name, s => s.DomainId);
+	// As the website does, leave an inactive side cut out.
+	var sideCutIds = SideCuts.Where(s => s.Active).ToList().ToDictionary(s => s.Name, s => s.DomainId);
 
 	var missing = StartingSideCuts.Values.SelectMany(v => v).Select(v => v.Name).Distinct()
 		.Where(name => !sideCutIds.ContainsKey(name))
@@ -73,7 +74,7 @@ async Task Main()
 
 	if (missing.Count > 0)
 	{
-		throw new InvalidOperationException($"No side cut named {string.Join(", ", missing)}. Nothing was written.");
+		throw new InvalidOperationException($"No active side cut named {string.Join(", ", missing)}. Nothing was written.");
 	}
 
 	var hasSideCuts = TournamentSideCuts.Select(s => s.TournamentId).Distinct().ToHashSet();

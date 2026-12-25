@@ -4,6 +4,9 @@ namespace Neba.TestFactory.Tournaments;
 
 public static class TournamentSideCutResponseFactory
 {
+    public const int ValidPriority = 1;
+    public const int ValidRatio = 7;
+
     public static TournamentSideCutResponse Create(
         string? sideCutId = null,
         int? priority = null,
@@ -11,8 +14,8 @@ public static class TournamentSideCutResponseFactory
         => new()
         {
             SideCutId = sideCutId ?? SideCutResponseFactory.ValidId,
-            Priority = priority ?? 1,
-            Ratio = ratio ?? 7
+            Priority = priority ?? ValidPriority,
+            Ratio = ratio ?? ValidRatio
         };
 
     public static IReadOnlyCollection<TournamentSideCutResponse> Bogus(int count, int? seed = null)

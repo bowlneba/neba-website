@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Neba.Api.Contracts;
 using Neba.Api.Contracts.SideCuts.ListSideCuts;
 using Neba.Api.Contracts.Tournaments;
+using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.GetTournamentSideCuts;
 using Neba.Api.Contracts.Tournaments.SetTournamentSideCuts;
 using Neba.Api.Features.Tournaments.Domain;
@@ -281,6 +282,38 @@ public sealed class SideCutsTests : IDisposable
         _saved!.Id.ShouldBe(Id);
         _saved.SideCuts.Select(input => input.SideCutId).ShouldBe([Women, Senior]);
         Guard(cut).ShouldBeFalse();
+        _toastService.Current.ShouldNotBeNull();
+        _toastService.Current.Title.ShouldBe("Side Cuts Saved");
+        _toastService.Current.Severity.ShouldBe(NotifySeverity.Success);
+    }
+
+    [Fact(DisplayName = "A tournament that cannot be read should show the load error")]
+    public void Render_ShouldShowError_WhenTheTournamentCannotBeRead()
+    {
+        // Arrange
+        _api.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _responses.Failed<TournamentDetailResponse>(HttpStatusCode.NotFound));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Load");
+    }
+
+    [Fact(DisplayName = "Chosen side cuts that cannot be read should show the load error")]
+    public void Render_ShouldShowError_WhenTheChosenSideCutsCannotBeRead()
+    {
+        // Arrange
+        _api.Setup(api => api.GetTournamentSideCutsAsync(Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _responses.Failed<CollectionResponse<TournamentSideCutResponse>>(HttpStatusCode.NotFound));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Load");
+        cut.FindAll("table").ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "A refused save should show why and keep the change")]
