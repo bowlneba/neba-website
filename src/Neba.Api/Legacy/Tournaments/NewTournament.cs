@@ -187,6 +187,11 @@ internal sealed class NewTournamentSyncJob(
     // Only on the first link, so a re-send cannot undo staff who unticked every side cut.
     private async Task UseStartingSideCutsAsync(Tournament tournament, CancellationToken ct)
     {
+        if (tournament.IsFinished || tournament.SideCuts.Count > 0)
+        {
+            return;
+        }
+
         var defined = await db.Set<SideCut>().ToListAsync(ct);
 
         if (StartingSideCuts.Resolve(tournament.TournamentType, defined).Count
