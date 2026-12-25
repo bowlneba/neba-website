@@ -132,6 +132,9 @@ else if (_showSample || _pattern is not null || _entryFee is not null || _squads
 
         _loadedId = TournamentId;
         _isLoading = true;
+        // The component may be reused for another tournament, whose read can fail.
+        _entryFee = null;
+        _pattern = null;
         var squads = LoadSquadsAsync();
         await LoadTournamentRowsAsync(user.HasAnyPermission([Permissions.SetLanePattern]));
         _squads = await squads;
