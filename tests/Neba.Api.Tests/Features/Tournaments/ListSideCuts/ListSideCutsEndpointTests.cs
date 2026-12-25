@@ -18,7 +18,7 @@ public sealed class ListSideCutsEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var dto = SideCutsDtoFactory.Create(profiles:
-            [SideCutProfileFactory.Create(Neba.Api.Features.Bowlers.Domain.Gender.Female, 50, 59)]);
+            [SideCutProfileDtoFactory.Create("Female", 50, 59)]);
         var handler = new Mock<IQueryHandler<ListSideCutsQuery, SideCutsDto>>(MockBehavior.Strict);
         handler.Setup(h => h.HandleAsync(It.IsAny<ListSideCutsQuery>(), ct)).ReturnsAsync(dto);
         var endpoint = Factory.Create<ListSideCutsEndpoint>(handler.Object);

@@ -37,6 +37,6 @@ public sealed class ListSideCutsQueryHandlerTests(AppDbContextFixture fixture)
         // Assert
         result.SideCuts.Select(s => (s.Id, s.Name)).ShouldBe([(women.Id, "Women"), (senior.Id, "Senior")]);
         result.SideCuts.First().Color.ShouldBe("#FFC0CB");
-        result.Profiles.Select(p => p.Fits.Count).ShouldBe([1, 2, 0, 1]);
+        result.Profiles.Select(p => p.SideCutIds.Count).ShouldBe([1, 2, 0, 1]);
     }
 }

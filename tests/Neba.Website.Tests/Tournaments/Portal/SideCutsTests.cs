@@ -88,6 +88,27 @@ public sealed class SideCutsTests : IDisposable
         Guard(cut).ShouldBeFalse();
     }
 
+    [Fact(DisplayName = "A side cut only men fit should say so under its name")]
+    public void Render_ShouldSayMaleBowlers_WhenOnlyMenFit()
+    {
+        // Arrange
+        _api.Setup(api => api.ListSideCutsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _responses.Ok(ListSideCutsResponseFactory.Create(
+                sideCuts: [SideCutResponseFactory.Create(Women, "Men", "#9298FB", 1)],
+                profiles:
+                [
+                    SideCutProfileResponseFactory.Create("Female", sideCutIds: []),
+                    SideCutProfileResponseFactory.Create("Male", sideCutIds: [Women])
+                ])));
+        SetupChosen((Women, 1, 7));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Find("tbody .who").TextContent.ShouldBe("Male bowlers");
+    }
+
     [Fact(DisplayName = "A side cut ticked should go after the last one with the starting ratio")]
     public async Task Choose_ShouldAddAfterTheLast()
     {

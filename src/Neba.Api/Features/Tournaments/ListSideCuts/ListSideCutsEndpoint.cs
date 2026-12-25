@@ -56,10 +56,10 @@ internal sealed class ListSideCutsEndpoint(IQueryHandler<ListSideCutsQuery, Side
                 [
                     .. result.Profiles.Select(profile => new SideCutProfileResponse
                     {
-                        Gender = profile.Gender?.Name,
+                        Gender = profile.Gender,
                         MinimumAge = profile.MinimumAge,
                         MaximumAge = profile.MaximumAge,
-                        SideCutIds = [.. profile.Fits.Select(id => id.Value.ToString())]
+                        SideCutIds = [.. profile.SideCutIds.Select(id => id.Value.ToString())]
                     })
                 ]
             },

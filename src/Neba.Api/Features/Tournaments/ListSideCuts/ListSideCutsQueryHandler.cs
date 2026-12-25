@@ -32,7 +32,16 @@ internal sealed class ListSideCutsQueryHandler(AppDbContext appDbContext)
                     DisplayOrder = sideCut.DisplayOrder
                 })
             ],
-            Profiles = SideCutProfile.For(sideCuts)
+            Profiles =
+            [
+                .. SideCutProfile.For(sideCuts).Select(profile => new SideCutProfileDto
+                {
+                    Gender = profile.Gender?.Name,
+                    MinimumAge = profile.MinimumAge,
+                    MaximumAge = profile.MaximumAge,
+                    SideCutIds = profile.Fits
+                })
+            ]
         };
     }
 }

@@ -1,4 +1,3 @@
-using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.ListSideCuts;
 
 namespace Neba.TestFactory.Tournaments;
@@ -7,11 +6,11 @@ internal static class SideCutsDtoFactory
 {
     public static SideCutsDto Create(
         IReadOnlyCollection<SideCutDto>? sideCuts = null,
-        IReadOnlyList<SideCutProfile>? profiles = null)
+        IReadOnlyCollection<SideCutProfileDto>? profiles = null)
         => new()
         {
             SideCuts = sideCuts ?? [SideCutDtoFactory.Create()],
-            Profiles = profiles ?? [SideCutProfileFactory.Create()]
+            Profiles = profiles ?? [SideCutProfileDtoFactory.Create()]
         };
 
     public static IReadOnlyCollection<SideCutsDto> Bogus(int count, int? seed = null)
@@ -25,7 +24,7 @@ internal static class SideCutsDtoFactory
         return [.. Enumerable.Range(0, count).Select(_ => new SideCutsDto
         {
             SideCuts = SideCutDtoFactory.Bogus(3, faker.Random.Int()),
-            Profiles = SideCutProfileFactory.Bogus(1, faker.Random.Int())
+            Profiles = SideCutProfileDtoFactory.Bogus(1, faker.Random.Int())
         })];
     }
 }
