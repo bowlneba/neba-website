@@ -95,7 +95,7 @@ No secrets or new licenses are needed, and there is no decision still owed.
 - [x] 9. Send each bowler's side cut with a squad's registrations.
 - [x] 10. Show side cuts on Lane Assignments.
 - [x] 11. Add the Side Cuts page to the Tournament Portal.
-- [ ] 12. Add the script for existing tournaments.
+- [x] 12. Add the script for existing tournaments.
 - [ ] 13. Document side cuts.
 - [ ] 14. Run dotnet format.
 
@@ -1453,7 +1453,7 @@ In order. Each commit builds and passes its own tests.
 - [x] **10. Show side cuts on Lane Assignments.** Counts, colored rows, tags, view models, bUnit and Playwright tests.
 - [x] **11. Add the Side Cuts page to the Tournament Portal.** The page and its styles, the area, the sidebar rule for
   team events, `docs/help/side-cuts.md` (the page's Help link points at it), bUnit and Playwright tests. Last of the UI, so the sidebar never leads to a missing piece.
-- [ ] **12. Add the script for existing tournaments.** `data-migration/v1.6.0- Side Cuts 2026.linq` and the step in
+- [x] **12. Add the script for existing tournaments.** `data-migration/v1.6.0- Side Cuts 2026.linq` and the step in
   `docs/go-live/v1.6.0.md`.
 - [ ] **13. Document side cuts.** The other help pages, all screenshot specs and images, `docs/policies/README.md`, the glossary, the design guide decision,
   `docs/architecture/tournament-portal.md`.
