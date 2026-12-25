@@ -60,7 +60,8 @@ Changing a tournament to a team type on [Edit Tournament](edit-tournament.md) de
 | What you see | What it means |
 | --- | --- |
 | No "Side Cuts" link | You don't hold `Tournaments.SetSideCuts`, or it is a team tournament. If you were just given the permission, sign out and in again. |
-| "... will never have anyone" | Everyone who fits that side cut goes to another one first, which the warning names. Give it a lower number than that one, combine them, or untick it. You may still save. |
+| "... will never have anyone" | Everyone who fits that side cut goes to another one first, which the warning names. Give it a lower number than that one, combine them, or untick it. "No one fits it." means the side cut has no rule that any bowler meets; untick it. You may still save. |
+| "... is no longer active" | The tournament has a side cut that has since been made inactive. It is not listed, and saving removes it. |
 | "The ratio for ... must be a number from 1 to 100." | That ratio is blank or out of range. Nothing was saved. |
 | "Team tournaments have no side cuts." | The tournament is a team event. |
 | "Not Saved" | The server refused the change and the tournament is as it was. Refresh the page and try again. |

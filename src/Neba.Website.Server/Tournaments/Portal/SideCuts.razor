@@ -37,7 +37,17 @@ else
         <div class="neba-space-y-6">
             @if (IsFinished)
             {
-                <p class="locked">This tournament is @_tournament.Status, so its side cuts cannot change.</p>
+                <p class="locked">This tournament is @_tournament.Status.ToLowerInvariant(), so its side cuts cannot change.</p>
+            }
+
+            @if (!IsFinished)
+            {
+                @foreach (var name in _inactive)
+                {
+                    <NebaAlert @key="name" Severity="NotifySeverity.Warning" Dismissible="false"
+                               Title="@(name + " is no longer active")"
+                               Message="This tournament still has it. Saving removes it." />
+                }
             }
 
             @foreach (var row in EmptyRows)
@@ -189,6 +199,9 @@ else
     private TournamentDetailResponse? _tournament;
     private List<Row> _rows = [];
     private IReadOnlyCollection<SideCutProfileResponse> _profiles = [];
+
+    // Chosen for the tournament but since made inactive: they have no row, so a save drops them.
+    private string[] _inactive = [];
     private ElementReference? _refocus;
     private Row? _invalidRatio;
     private string? _loadErrorMessage;
@@ -221,11 +234,16 @@ else
         => Chosen.FirstOrDefault(row => profile.SideCutIds.Contains(row.SideCut.Id));
 
     private string EmptyReason(Row row)
-        => "Everyone in it goes to " + _profiles
+    {
+        string[] winners = [.. _profiles
             .Where(profile => profile.SideCutIds.Contains(row.SideCut.Id))
             .Select(profile => Winner(profile)!.SideCut.Name)
-            .Distinct()
-            .Humanize() + " first.";
+            .Distinct()];
+
+        return winners.Length == 0
+            ? "No one fits it."
+            : "Everyone in it goes to " + winners.Humanize() + " first.";
+    }
 
     private static string Describe(SideCutProfileResponse profile)
     {
@@ -317,6 +335,9 @@ else
 
             var settings = chosen.Value.Items.ToDictionary(setting => setting.SideCutId);
             _profiles = sideCuts.Value.Profiles;
+            _inactive = [.. chosen.Value.Items
+                .Where(setting => sideCuts.Value.SideCuts.All(sideCut => sideCut.Id != setting.SideCutId))
+                .Select(setting => setting.Name)];
             _rows = [.. sideCuts.Value.SideCuts.Select(sideCut =>
             {
                 var setting = settings.GetValueOrDefault(sideCut.Id);

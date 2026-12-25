@@ -221,10 +221,10 @@ public sealed class SideCutsTests : IDisposable
     }
 
     [Theory(DisplayName = "A tournament that is over should show its side cuts and change nothing")]
-    [InlineData("Completed", TestDisplayName = "Completed")]
-    [InlineData("Truncated", TestDisplayName = "Truncated")]
-    [InlineData("Cancelled", TestDisplayName = "Cancelled")]
-    public void Render_ShouldLock_WhenTheTournamentIsOver(string status)
+    [InlineData("Completed", "completed", TestDisplayName = "Completed")]
+    [InlineData("Truncated", "truncated", TestDisplayName = "Truncated")]
+    [InlineData("Cancelled", "cancelled", TestDisplayName = "Cancelled")]
+    public void Render_ShouldLock_WhenTheTournamentIsOver(string status, string shown)
     {
         // Arrange
         SetupTournament(status: status);
@@ -233,7 +233,7 @@ public sealed class SideCutsTests : IDisposable
         var cut = Render();
 
         // Assert
-        cut.Find(".locked").TextContent.ShouldBe($"This tournament is {status}, so its side cuts cannot change.");
+        cut.Find(".locked").TextContent.ShouldBe($"This tournament is {shown}, so its side cuts cannot change.");
         cut.FindAll("input, select").ShouldAllBe(control => control.HasAttribute("disabled"));
         cut.FindAll(".side-cuts-save").ShouldBeEmpty();
     }
@@ -354,6 +354,36 @@ public sealed class SideCutsTests : IDisposable
         cut.Markup.ShouldContain("Not Saved");
         cut.Markup.ShouldContain("The tournament is finished.");
         Guard(cut).ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "A chosen side cut that is no longer active should be named before a save removes it")]
+    public void Render_ShouldWarn_WhenAChosenSideCutIsNoLongerActive()
+    {
+        // Arrange
+        SetupChosen(("01000000000000000000000099", 1, 7));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain($"{TournamentSideCutResponseFactory.ValidName} is no longer active");
+    }
+
+    [Fact(DisplayName = "A ticked side cut that fits no kind of bowler should say no one fits it")]
+    public void Render_ShouldSayNoOneFits_WhenNoProfileHoldsTheSideCut()
+    {
+        // Arrange
+        _api.Setup(api => api.ListSideCutsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _responses.Ok(ListSideCutsResponseFactory.Create(
+                sideCuts: [SideCutResponseFactory.Create(Senior, "Senior", "#FBF592", 3)],
+                profiles: [SideCutProfileResponseFactory.Create("Male", maximumAge: 49, sideCutIds: [])])));
+        SetupChosen((Senior, 1, 7));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.Markup.ShouldContain("No one fits it.");
     }
 
     private IRenderedComponent<SideCuts> Render()
