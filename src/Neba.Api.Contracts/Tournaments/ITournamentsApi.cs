@@ -1,4 +1,5 @@
 using Neba.Api.Contracts.Seasons.ListTournamentsInSeason;
+using Neba.Api.Contracts.SideCuts.ListSideCuts;
 using Neba.Api.Contracts.Tournaments.AddTournamentSponsor;
 using Neba.Api.Contracts.Tournaments.CheckTeamEligibility;
 using Neba.Api.Contracts.Tournaments.CreateTournament;
@@ -6,6 +7,7 @@ using Neba.Api.Contracts.Tournaments.EditTournament;
 using Neba.Api.Contracts.Tournaments.EditTournamentLogo;
 using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount;
 using Neba.Api.Contracts.Tournaments.GetTournament;
+using Neba.Api.Contracts.Tournaments.GetTournamentSideCuts;
 using Neba.Api.Contracts.Tournaments.ListChampions;
 using Neba.Api.Contracts.Tournaments.ListEligibleBowlers;
 using Neba.Api.Contracts.Tournaments.ListLaneAssignments;
@@ -13,10 +15,8 @@ using Neba.Api.Contracts.Tournaments.ListRegistrations;
 using Neba.Api.Contracts.Tournaments.ListSquads;
 using Neba.Api.Contracts.Tournaments.ListTournamentTypes;
 using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern;
-using Neba.Api.Contracts.Uploads;
-using Neba.Api.Contracts.SideCuts.ListSideCuts;
-using Neba.Api.Contracts.Tournaments.GetTournamentSideCuts;
 using Neba.Api.Contracts.Tournaments.SetTournamentSideCuts;
+using Neba.Api.Contracts.Uploads;
 
 using Refit;
 
