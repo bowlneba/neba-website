@@ -14,7 +14,7 @@ You need the `Tournaments.EditTournament` permission, enforced via the dynamic `
    ![Tournament detail page with the Edit details button visible](images/edit-tournament/detail-edit-button.png)
 
 3. On the **Edit details** page, the form is pre-filled with the tournament's current values. Update any of:
-   - **Basic Info** — **Name**, **Tournament Type**, **Start Date**, and **End Date** (all required — the season is re-derived automatically from the dates, so the dates must fall entirely within one already-configured season), and the **Counts toward season stats and awards** checkbox.
+   - **Basic Info** — **Name**, **Tournament Type**, **Start Date**, and **End Date** (all required — the season is re-derived automatically from the dates, so the dates must fall entirely within one already-configured season), and the **Counts toward season stats and awards** checkbox. The type cannot change once a tournament is completed, truncated or cancelled.
    - **Previous tournament** (in Basic Info, after the dates) — optional; see [`docs/help/create-tournament.md`](create-tournament.md) for how it works. A saved choice outside the three-season list stays selected, shown as "Saved selection", until you change it. Changing the tournament type or start date so the saved choice no longer fits clears it, with a note.
    - **Venue & Entry Fee** — an optional **Bowling Center**, required **Entry Fee** (zero or greater), and **NEBA Added Money** (zero or greater — money NEBA itself adds to the prize fund, shown to bowlers as "Added money" instead of the entry fee whenever it's set), plus an optional **External Registration URL** (must be a full address, e.g. `https://example.com`, if provided).
    - **Lane pattern** — what you see depends on whether a pattern has been chosen:
@@ -35,6 +35,7 @@ You need the `Tournaments.EditTournament` permission, enforced via the dynamic `
 ## What happens after you confirm
 
 - **Success**: a "Tournament Updated" toast appears and you're taken back to the tournament's detail page (`/tournaments/{id}`).
+- **A change of type can change the [side cuts](side-cuts.md)**: a team type deletes them, and the message says so. Between other types, a tournament that still has the usual side cuts for its old type gets the usual ones for the new type. Side cuts that staff have changed are kept.
 - **Failure**: the form stays on screen with an "Unable to Save Tournament" message explaining what went wrong (see Troubleshooting below) — nothing is saved, and you can fix the form and try again without re-entering everything.
 
 ## Troubleshooting
@@ -58,3 +59,4 @@ You need the `Tournaments.EditTournament` permission, enforced via the dynamic `
 - [`docs/policies/README.md`](../policies/README.md) — the `Permission:{value}` policy this action requires and how it's evaluated.
 - [`docs/help/create-tournament.md`](create-tournament.md) — the equivalent doc for adding a new tournament.
 - [`docs/help/edit-tournament-logo.md`](edit-tournament-logo.md) — changing only the logo, with a narrower permission.
+- [`docs/help/side-cuts.md`](side-cuts.md) — the tournament's side cuts.

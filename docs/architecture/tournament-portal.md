@@ -34,6 +34,9 @@ for it only for a holder of `Tournaments.SetLanePattern`.
 5. Add its help page and its rows in `docs/policies/README.md`.
 6. Add its tests: opens with the permission, refused without it, refused by the API without it.
 
+An area that team tournaments have no use for sets `TournamentArea.HiddenForTeams`. The sidebar then leaves it out of a
+team tournament. It hides the link only, so the page itself says why it has nothing to show.
+
 ## Placeholders
 
 An area that only shows sample data sets `TournamentArea.IsPlaceholder`. The sidebar marks it with an asterisk and says

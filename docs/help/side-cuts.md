@@ -12,9 +12,15 @@ Team tournaments have no side cuts, so the sidebar has no link for them.
 
 1. Go to the tournament's detail page (`/tournaments/{id}`) and click **Open in Tournament Portal**.
 2. In the sidebar, click **Side Cuts**.
+
+   ![The Side Cuts page with three separate side cuts](images/side-cuts/separate.png)
+
 3. Tick each side cut the tournament has. A side cut you tick goes after the others, with a ratio of 1 in 7.
 4. Set each one's **Priority**. A bowler goes to the lowest priority number they fit, and only to that one.
 5. To combine side cuts into one pool, give them the same priority number. They then share one ratio.
+
+   ![Super Senior and Senior combined into one pool](images/side-cuts/combined.png)
+
 6. Set each **Ratio**: in "1 in 7", one spot for every seven bowlers.
 7. Read **Who goes where** to check the result before you save.
 8. Click **Save side cuts**.

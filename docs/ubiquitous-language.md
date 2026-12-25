@@ -2073,6 +2073,22 @@ These are decisions the posted rules do not state. They are recorded here until 
 
 ---
 
+### Tournament Side Cut
+
+**Definition**: A Side Cut that one Tournament has, with a **priority** and a **ratio**. A bowler belongs to the Side Cut with the lowest priority number they fit, on the day they bowl, and to no other. Side Cuts with the same priority number are **combined**: they make one pool with one ratio. The ratio says how many bowlers make one spot: 7 means 1 spot for every 7. Team tournaments have none, and they cannot change once a Tournament is Completed, Truncated or Cancelled.
+
+A Tournament linked from the management software starts with the usual Side Cuts for its Tournament Type.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Features.Tournaments.Domain`
+- Type: `TournamentSideCut` (child of the `Tournament` aggregate)
+- Properties: `SideCutId`, `Priority`, `Ratio`
+- Operations: `Tournament.SetSideCuts`, `Tournament.UseStartingSideCuts`, `Tournament.FollowTypeChange`
+- Starting set: `StartingSideCuts`; who goes where: `SideCutPlacement`
+
+---
+
 ### Display Color
 
 **Definition**: A color value assigned to a Side Cut used to visually distinguish its qualifying entries in tournament management interfaces. Display Color is a property of the Side Cut itself, not of the bowler or the entry.
@@ -2161,7 +2177,7 @@ These are decisions the posted rules do not state. They are recorded here until 
 
 **Definition**: A bowler's age as computed on the specific date they bowl. Used exclusively for Side Cut eligibility evaluation. A bowler who does not satisfy an age-based Criterion on their participation date is ineligible for that Side Cut on that date, regardless of whether they would qualify on a different date within the same tournament.
 
-> **Example**: In a two-day Senior tournament, a bowler who turns 50 on day two is ineligible for the Senior Side Cut on day one and eligible on day two.
+> **Example**: In a two-day Singles tournament, a bowler who turns 50 on day two is not in the Senior Side Cut on day one and is on day two.
 
 **In Code**: Not yet modeled. Computed at evaluation time from bowler date of birth and squad date.
 
