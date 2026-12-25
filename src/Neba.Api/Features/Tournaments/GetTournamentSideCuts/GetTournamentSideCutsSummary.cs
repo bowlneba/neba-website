@@ -16,11 +16,11 @@ internal sealed class GetTournamentSideCutsSummary
         Description = "Gets the side cuts one tournament has, with their priorities and ratios. Requires the "
                       + "Tournaments.SetSideCuts permission.";
 
-        Response(200, "The tournament's side cuts.",
+        Response<CollectionResponse<TournamentSideCutResponse>>(200, "The tournament's side cuts.",
             contentType: MediaTypeNames.Application.Json,
             example: new CollectionResponse<TournamentSideCutResponse>
             {
-                Items = [new TournamentSideCutResponse { SideCutId = "01J7ZK8X6ZQJ8V3F8N9T9C9R2E", Priority = 1, Ratio = 7 }]
+                Items = [new TournamentSideCutResponse { SideCutId = "01J7ZK8X6ZQJ8V3F8N9T9C9R2E", Name = "Senior", Priority = 1, Ratio = 7 }]
             });
         Response<Microsoft.AspNetCore.Http.HttpValidationProblemDetails>(400, "Tournament ID is not a ULID.", "application/problem+json");
         Response(401, "No valid bearer token provided.");

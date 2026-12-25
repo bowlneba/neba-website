@@ -2618,7 +2618,12 @@ function resolveSideCutRoutes(pathname: string): object | null {
   if (!/^\/tournaments\/[^/]+\/side-cuts$/.test(pathname)) return null;
 
   const items = [MOCK_SIDE_CUT_IDS.women, MOCK_SIDE_CUT_IDS.superSenior, MOCK_SIDE_CUT_IDS.senior]
-    .map((sideCutId, index) => ({ sideCutId, priority: index + 1, ratio: 7 }));
+    .map((sideCutId, index) => ({
+      sideCutId,
+      name: MOCK_SIDE_CUTS.sideCuts.find(sideCut => sideCut.id === sideCutId)!.name,
+      priority: index + 1,
+      ratio: 7,
+    }));
   return { items, totalItems: items.length };
 }
 

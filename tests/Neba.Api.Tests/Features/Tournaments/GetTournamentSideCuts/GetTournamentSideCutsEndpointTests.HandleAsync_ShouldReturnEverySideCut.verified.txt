@@ -2,18 +2,21 @@
   Items: [
     {
       SideCutId: 01J0H2PES3Z2EQ0Y1960R0B1EN,
-      Priority: 2,
-      Ratio: 9
-    },
-    {
-      SideCutId: 01EZNH79J7DA22ZNNE1NVDRJR0,
-      Priority: 1,
+      Name: Generic,
+      Priority: 3,
       Ratio: 10
     },
     {
-      SideCutId: 01JWT3SEEYF18RGMP6YB9YNDPS,
+      SideCutId: 01HPMY6QXYGGQXDBGDEVE4P05F,
+      Name: Unbranded,
+      Priority: 1,
+      Ratio: 8
+    },
+    {
+      SideCutId: 01HSX98BF1H19CDWPKXAVDJS41,
+      Name: Refined,
       Priority: 3,
-      Ratio: 9
+      Ratio: 8
     }
   ],
   TotalItems: 3

@@ -23,6 +23,7 @@ internal sealed class GetTournamentSideCutsQueryHandler(AppDbContext appDbContex
                     .Select(sideCut => new TournamentSideCutDto
                     {
                         SideCutId = sideCut.SideCutId,
+                        Name = sideCut.SideCut.Name,
                         Priority = sideCut.Priority,
                         Ratio = sideCut.Ratio
                     })

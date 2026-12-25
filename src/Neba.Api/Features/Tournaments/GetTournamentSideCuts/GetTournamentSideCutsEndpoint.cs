@@ -62,6 +62,7 @@ internal sealed class GetTournamentSideCutsEndpoint(
                     .. result.Value.SideCuts.Select(sideCut => new TournamentSideCutResponse
                     {
                         SideCutId = sideCut.SideCutId.Value.ToString(),
+                        Name = sideCut.Name,
                         Priority = sideCut.Priority,
                         Ratio = sideCut.Ratio
                     })
