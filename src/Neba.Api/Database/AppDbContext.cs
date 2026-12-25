@@ -139,6 +139,7 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new SideCutConfiguration());
         modelBuilder.ApplyConfiguration(new SideCutCriteriaGroupConfiguration());
         modelBuilder.ApplyConfiguration(new SideCutCriteriaConfiguration());
+        modelBuilder.ApplyConfiguration(new TournamentSideCutConfiguration());
         modelBuilder.ApplyConfiguration(new ArticleConfiguration());
         modelBuilder.ApplyConfiguration(new SquadConfiguration());
         modelBuilder.ApplyConfiguration(new SquadScoreConfiguration());

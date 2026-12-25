@@ -85,7 +85,7 @@ No secrets or new licenses are needed, and there is no decision still owed.
 ### Progress
 
 - [x] 1. Add the side cuts plan and mockups.
-- [ ] 2. Store a tournament's side cuts.
+- [x] 2. Store a tournament's side cuts.
 - [ ] 3. Add the rules for a tournament's side cuts.
 - [ ] 4. Work out which side cut a bowler is in.
 - [ ] 5. Add the Set Side Cuts permission.
@@ -549,7 +549,8 @@ internal readonly record struct SideCutPlacement(SideCutId? SideCutId, bool Unkn
 
 ### Database
 
-`Database/Configurations/TournamentSideCutConfiguration.cs` (new; apply it in `AppDbContext`):
+`Database/Configurations/TournamentSideCutConfiguration.cs` (new; apply it in `AppDbContext`, after the side cut configurations,
+or EF renames the keys on `side_cuts`):
 
 ```csharp
 builder.ToTable("tournament_side_cuts", AppDbContext.DefaultSchema);
@@ -1084,7 +1085,7 @@ else
                 </tbody>
             </table>
 
-            <p class="note">A bowler goes to the lowest priority number they fit. Give side cuts the same number to combine them.</p>
+            <p class="note">A bowler goes to the highest priority number they fit. Give side cuts the same number to combine them.</p>
             <p class="note">Changes here do not reach the management software.</p>
 
             @if (_errorMessage is not null)
@@ -1434,7 +1435,7 @@ The owner chose option 1 with option 3's preview, and approved `lanes.html`.
 In order. Each commit builds and passes its own tests.
 
 - [x] **1. Add the side cuts plan and mockups.** This file and `docs/plans/mockups/tournament-portal-side-cuts/`.
-- [ ] **2. Store a tournament's side cuts.** `TournamentSideCut`, its two range errors in `TournamentErrors`
+- [x] **2. Store a tournament's side cuts.** `TournamentSideCut`, its two range errors in `TournamentErrors`
   (`SideCutPriorityOutOfRange`, `SideCutRatioOutOfRange`), `SideCut.DisplayOrder`, `Tournament.SideCuts`, the
   configurations, the migration, factories, migration and load tests, the audit inventory snapshot. Schema first, since EF picks up the new
   properties as soon as they exist.

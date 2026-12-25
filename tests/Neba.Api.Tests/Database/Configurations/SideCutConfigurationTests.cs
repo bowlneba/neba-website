@@ -77,6 +77,27 @@ public sealed class SideCutConfigurationTests
         property.IsNullable.ShouldBeFalse();
     }
 
+    [Fact(DisplayName = "display_order is not nullable")]
+    public void Configure_ShouldConfigureDisplayOrderColumn()
+    {
+        // Act
+        var property = _sideCutType.FindProperty(nameof(SideCut.DisplayOrder))!;
+
+        // Assert
+        property.IsNullable.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "name is unique")]
+    public void Configure_ShouldIndexNameAsUnique()
+    {
+        // Act
+        var index = _sideCutType.GetIndexes()
+            .Single(i => i.Properties.Any(p => p.Name == nameof(SideCut.Name)));
+
+        // Assert
+        index.IsUnique.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "color_indicator is not nullable and has a value converter")]
     public void Configure_ShouldConfigureColorIndicatorColumn()
     {

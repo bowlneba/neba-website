@@ -147,6 +147,12 @@ public sealed class Tournament
     public IReadOnlyCollection<TournamentSponsor> Sponsors
         => _sponsors;
 
+    private readonly List<TournamentSideCut> _sideCuts = [];
+
+    /// <summary>The side cuts this tournament has.</summary>
+    public IReadOnlyCollection<TournamentSideCut> SideCuts
+        => _sideCuts;
+
     /// <summary>
     /// Gets the date/time at which full oil pattern details become visible to callers who lack
     /// the Set Lane Pattern permission, or <see langword="null"/> if there is no reveal

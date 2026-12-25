@@ -26,6 +26,11 @@ public sealed class SideCut
     public required string Name { get; init; }
 
     /// <summary>
+    /// Where this Side Cut comes in a list. A lower value comes first.
+    /// </summary>
+    public required int DisplayOrder { get; init; }
+
+    /// <summary>
     /// The Display Color assigned to this Side Cut, used to visually distinguish qualifying
     /// entries in tournament management interfaces.
     /// </summary>
