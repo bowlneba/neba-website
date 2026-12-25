@@ -1,6 +1,6 @@
 ﻿[
   {
-    Season: 1951 Season,
+    Season: 1950 Season,
     BowlerName: Neil Russel,
     Average: 234.97891051228107395232314048,
     TotalGames: 97,
@@ -14,7 +14,7 @@
     TournamentsParticipated: 14
   },
   {
-    Season: 2022 Season,
+    Season: 2021 Season,
     BowlerName: Neil Russel,
     Average: 229.02284052875956532613344052,
     TotalGames: 94,

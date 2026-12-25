@@ -1,6 +1,6 @@
 ﻿[
   {
-    Season: 2014 Season,
+    Season: 2013 Season,
     WinnersByCategory: [
       {
         Woman: Neil Russel
@@ -8,7 +8,7 @@
     ]
   },
   {
-    Season: 1951 Season,
+    Season: 1950 Season,
     WinnersByCategory: [
       {
         Youth: Neil Russel
