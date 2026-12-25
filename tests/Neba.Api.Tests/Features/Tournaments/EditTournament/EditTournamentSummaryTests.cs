@@ -27,14 +27,14 @@ public sealed class EditTournamentSummaryTests
         summary.Description.ShouldNotBeNullOrWhiteSpace();
     }
 
-    [Fact(DisplayName = "Constructor should register 204, 400, 401, 403, 404, 409, and 422 responses")]
+    [Fact(DisplayName = "Constructor should register 200, 400, 401, 403, 404, 409, and 422 responses")]
     public void Constructor_ShouldRegisterExpectedResponses()
     {
         // Arrange & Act
         var summary = new EditTournamentSummary();
 
         // Assert
-        summary.Responses.ShouldContainKey(204);
+        summary.Responses.ShouldContainKey(200);
         summary.Responses.ShouldContainKey(400);
         summary.Responses.ShouldContainKey(401);
         summary.Responses.ShouldContainKey(403);

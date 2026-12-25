@@ -141,6 +141,38 @@ public sealed class EditTournamentCommandHandlerTests(AppDbContextFixture fixtur
             KeepPatternCategories = keepPatternCategories
         };
 
+    [Theory(DisplayName = "HandleAsync keeps side cuts in step with a type change")]
+    [InlineData("Doubles", true, 0, TestDisplayName = "To a team type deletes them")]
+    [InlineData("Women", false, 2, TestDisplayName = "To another type brings its set")]
+    public async Task HandleAsync_ShouldFollowTypeChange(string newType, bool deleted, int expectedCount)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var season = await SeedSeasonAsync(new DateOnly(2025, 9, 1), new DateOnly(2026, 8, 31), ct);
+        SideCut[] sideCuts = [SideCutFactory.Women(), SideCutFactory.SuperSenior(), SideCutFactory.Senior()];
+        await _dbContext.SideCuts.AddRangeAsync(sideCuts, ct);
+        var tournament = TournamentFactory.Create(
+            startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id);
+        tournament.UseStartingSideCuts(sideCuts);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await CreateHandler().HandleAsync(
+            ValidCommand(tournament.Id, tournamentType: TournamentType.FromName(newType),
+                startDate: season.StartDate, endDate: season.StartDate), ct);
+
+        // Assert
+        result.Value.SideCutsDeleted.ShouldBe(deleted);
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.Tournaments.AsNoTracking()
+            .Where(t => t.Id == tournament.Id)
+            .SelectMany(t => t.SideCuts)
+            .ToListAsync(ct);
+        saved.Count.ShouldBe(expectedCount);
+    }
+
     [Fact(DisplayName = "HandleAsync returns a conflict error when the previous tournament is not found")]
     public async Task HandleAsync_ShouldReturnConflictError_WhenPreviousTournamentNotFound()
     {

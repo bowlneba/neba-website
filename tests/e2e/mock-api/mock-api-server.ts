@@ -4345,6 +4345,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return;
   }
 
+  if (req.method === 'PUT' && /^\/tournaments\/[^/]+$/.test(pathname)) {
+    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+    sendJsonResponse(res, { sideCutsDeleted: false });
+    return;
+  }
+
   if (
     req.method === 'PUT' &&
     (pathname.startsWith('/news/') ||

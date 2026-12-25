@@ -25,12 +25,13 @@ internal sealed class EditTournamentCommandHandler(
         TimeProvider timeProvider,
         IPermissionDenialReader permissionDenialReader,
         ILogger<EditTournamentCommandHandler> logger)
-    : ICommandHandler<EditTournamentCommand, Updated>
+    : ICommandHandler<EditTournamentCommand, EditTournamentResult>
 {
-    public async Task<ErrorOr<Updated>> HandleAsync(EditTournamentCommand command, CancellationToken cancellationToken)
+    public async Task<ErrorOr<EditTournamentResult>> HandleAsync(EditTournamentCommand command, CancellationToken cancellationToken)
     {
         var tournament = await appDbContext.Tournaments
             .Include(t => t.OilPatterns)
+            .Include(t => t.SideCuts)
             .SingleOrDefaultAsync(t => t.Id == command.TournamentId, cancellationToken);
 
         if (tournament is null)
@@ -80,6 +81,7 @@ internal sealed class EditTournamentCommandHandler(
         // Must snapshot before Update() — Logo is mutated in place, so reading it after the call
         // would return the new value, not the one being replaced (see EditSponsorCommandHandler).
         var previousLogo = tournament.Logo;
+        var previousType = tournament.TournamentType;
 
         var updateResult = tournament.Update(
             name: command.Name,
@@ -100,6 +102,13 @@ internal sealed class EditTournamentCommandHandler(
         if (updateResult.IsError)
         {
             return updateResult.Errors;
+        }
+
+        var sideCutChange = SideCutTypeChange.Unchanged;
+        if (tournament.TournamentType != previousType)
+        {
+            var definedSideCuts = await appDbContext.SideCuts.ToListAsync(cancellationToken);
+            sideCutChange = tournament.FollowTypeChange(previousType, definedSideCuts);
         }
 
         await TournamentPendingUploadCleaner.RemoveClaimedAsync(appDbContext, command.Logo, cancellationToken);
@@ -128,7 +137,7 @@ internal sealed class EditTournamentCommandHandler(
 
         ScheduleBackgroundJobs(command, previousLogo, tournament, previousSeasonId);
 
-        return Result.Updated;
+        return new EditTournamentResult { SideCutsDeleted = sideCutChange == SideCutTypeChange.Deleted };
     }
 
     private sealed record TournamentEdit(

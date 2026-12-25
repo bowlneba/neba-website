@@ -166,7 +166,7 @@ public interface ITournamentsApi
     /// Edits an existing tournament.
     /// </summary>
     [Put("/tournaments/{id}")]
-    Task<IApiResponse> EditTournamentAsync(string id, EditTournamentRequest request, CancellationToken cancellationToken = default);
+    Task<IApiResponse<EditTournamentResponse>> EditTournamentAsync(string id, EditTournamentRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Replaces or removes a tournament's logo. Requires the Tournaments.EditTournamentLogo permission.
