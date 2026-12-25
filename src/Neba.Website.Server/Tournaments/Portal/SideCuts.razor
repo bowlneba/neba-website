@@ -94,7 +94,7 @@ else
                                         <span class="phone">Ratio for @pool.Select(member => member.SideCut.Name).Humanize(): </span>
                                     }
                                     1 in
-                                    <input @ref="row.RatioElement" type="number" min="1" max="100" disabled="@IsLocked"
+                                    <input @ref="row.RatioElement" type="number" min="@MinRatio" max="@MaxRatio" disabled="@IsLocked"
                                            value="@(row.Ratio == 0 ? null : row.Ratio)"
                                            aria-label="@(pool.Count > 1 ? "Ratio for " + Names(pool) : row.SideCut.Name + " ratio")"
                                            aria-invalid="@(_invalidRatio == row ? "true" : null)"
@@ -180,6 +180,8 @@ else
     }
 
     private const int DefaultRatio = 7;
+    private const int MinRatio = 1;
+    private const int MaxRatio = 100;
 
     [Parameter]
     public string Id { get; set; } = string.Empty;
@@ -400,11 +402,12 @@ else
     private async Task SaveAsync()
     {
         _errorMessage = null;
-        _invalidRatio = Chosen.FirstOrDefault(row => row.Ratio is < 1 or > 100);
+        _invalidRatio = Chosen.FirstOrDefault(row => row.Ratio is < MinRatio or > MaxRatio);
 
         if (_invalidRatio is not null)
         {
-            _errorMessage = "The ratio for " + Names(Pool(_invalidRatio)) + " must be a number from 1 to 100.";
+            _errorMessage = "The ratio for " + Names(Pool(_invalidRatio)) + " must be a number from " + MinRatio.ToString(CultureInfo.InvariantCulture)
+                + " to " + MaxRatio.ToString(CultureInfo.InvariantCulture) + ".";
             _refocus = _invalidRatio.RatioElement;
             return;
         }
