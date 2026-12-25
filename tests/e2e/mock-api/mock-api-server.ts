@@ -89,7 +89,8 @@ function mockJwt({
 
 function sendJsonResponse(res: ServerResponse, data: unknown, statusCode = 200): void {
   res.writeHead(statusCode, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(data));
+  // The real API leaves a null out of its JSON, so the mock must too.
+  res.end(JSON.stringify(data, (_key, value) => value ?? undefined));
 }
 
 // Sends the mocked error response for a route registered via /__mock/fail and returns
