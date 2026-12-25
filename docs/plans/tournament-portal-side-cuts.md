@@ -97,7 +97,7 @@ No secrets or new licenses are needed, and there is no decision still owed.
 - [x] 11. Add the Side Cuts page to the Tournament Portal.
 - [x] 12. Add the script for existing tournaments.
 - [x] 13. Document side cuts.
-- [ ] 14. Run dotnet format.
+- [x] 14. Run dotnet format.
 
 ## Decisions locked in during scoping
 
@@ -1457,5 +1457,5 @@ In order. Each commit builds and passes its own tests.
   `docs/go-live/v1.6.0.md`.
 - [x] **13. Document side cuts.** The other help pages, all screenshot specs and images, `docs/policies/README.md`, the glossary, the design guide decision,
   `docs/architecture/tournament-portal.md`.
-- [ ] **14. Run dotnet format.** Run `dotnet format` at the repo root and commit the files it changed, by name. If
+- [x] **14. Run dotnet format.** Run `dotnet format` at the repo root and commit the files it changed, by name. If
   nothing changed, tick the box without committing.
