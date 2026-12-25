@@ -28,7 +28,9 @@ internal static class RegistrationDtoFactory
         bool boughtMembership = false,
         bool isReentry = false,
         bool hallOfFame = false,
-        bool hasLane = true)
+        bool hasLane = true,
+        SideCutId? sideCutId = null,
+        bool sideCutUnknown = false)
         => new()
         {
             Id = id ?? new RegistrationId(ValidRegistrationId),
@@ -39,7 +41,9 @@ internal static class RegistrationDtoFactory
             SpotLetter = hasLane ? spotLetter ?? ValidSpotLetter : null,
             BoughtMembership = boughtMembership,
             IsReentry = isReentry,
-            HallOfFame = hallOfFame
+            HallOfFame = hallOfFame,
+            SideCutId = sideCutId,
+            SideCutUnknown = sideCutUnknown
         };
 
     internal static IReadOnlyCollection<RegistrationDto> Bogus(int count, int? seed = null)

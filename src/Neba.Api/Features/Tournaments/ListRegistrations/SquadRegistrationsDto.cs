@@ -7,4 +7,6 @@ internal sealed record SquadRegistrationsDto
     public required IReadOnlyCollection<LanePairDto> LanePairs { get; init; }
 
     public required bool AllPairsKnown { get; init; }
+
+    public required IReadOnlyCollection<SquadSideCutDto> SideCuts { get; init; }
 }

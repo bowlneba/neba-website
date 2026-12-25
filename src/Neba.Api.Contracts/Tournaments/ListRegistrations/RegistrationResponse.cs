@@ -38,4 +38,12 @@ public sealed record RegistrationResponse
     /// <summary>Whether the bowler is in the NEBA Hall of Fame, in any category.</summary>
     /// <example>false</example>
     public required bool HallOfFame { get; init; }
+
+    /// <summary>The side cut the bowler is in, or null when in none or it cannot be told.</summary>
+    /// <example>01J7ZK8X6ZQJ8V3F8N9T9C9R2E</example>
+    public required string? SideCutId { get; init; }
+
+    /// <summary>Whether the bowler's record lacks the birth date or gender needed to tell their side cut.</summary>
+    /// <example>false</example>
+    public required bool SideCutUnknown { get; init; }
 }

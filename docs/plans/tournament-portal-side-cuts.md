@@ -92,7 +92,7 @@ No secrets or new licenses are needed, and there is no decision still owed.
 - [x] 6. Add the side cut endpoints.
 - [x] 7. Give a linked tournament its starting side cuts.
 - [x] 8. Keep side cuts in step with a type change.
-- [ ] 9. Send each bowler's side cut with a squad's registrations.
+- [x] 9. Send each bowler's side cut with a squad's registrations.
 - [ ] 10. Show side cuts on Lane Assignments.
 - [ ] 11. Add the Side Cuts page to the Tournament Portal.
 - [ ] 12. Add the script for existing tournaments.
@@ -1449,7 +1449,7 @@ In order. Each commit builds and passes its own tests.
 - [x] **7. Give a linked tournament its starting side cuts.** `Legacy/Tournaments/NewTournament.cs` and tests.
 - [x] **8. Keep side cuts in step with a type change.** `EditTournament` handler, endpoint and response; the edit page's
   locked type field and warning; the e2e mock's edit route; tests. One commit, because the response changes.
-- [ ] **9. Send each bowler's side cut with a squad's registrations.** `ListRegistrations`, contracts, e2e mock, tests.
+- [x] **9. Send each bowler's side cut with a squad's registrations.** `ListRegistrations`, contracts, e2e mock, tests.
 - [ ] **10. Show side cuts on Lane Assignments.** Counts, colored rows, tags, view models, bUnit and Playwright tests.
 - [ ] **11. Add the Side Cuts page to the Tournament Portal.** The page and its styles, the area, the sidebar rule for
   team events, `docs/help/side-cuts.md` (the page's Help link points at it), bUnit and Playwright tests. Last of the UI, so the sidebar never leads to a missing piece.

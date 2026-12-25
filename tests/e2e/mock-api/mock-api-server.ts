@@ -2555,6 +2555,16 @@ const portalLanesTournaments: [string, object][] = E2E_PROJECT_NAMES.flatMap((pr
     }];
   }));
 
+// Who is in which side cut on the lanes page. Lee Wong's record cannot tell.
+function mockSideCutOf(bowlerName: string): { sideCutId: string | null; sideCutUnknown: boolean } {
+  const byName: Record<string, string> = {
+    'Jane Doe': MOCK_SIDE_CUT_IDS.women,
+    'Chris Baxter': MOCK_SIDE_CUT_IDS.superSenior,
+    'John Smith': MOCK_SIDE_CUT_IDS.senior,
+  };
+  return { sideCutId: byName[bowlerName] ?? null, sideCutUnknown: bowlerName === 'Lee Wong' };
+}
+
 function resolvePortalSquadRoutes(pathname: string): object | null {
   const match = /^\/tournaments\/([^/]+)\/squads(?:\/([^/]+)\/registrations)?$/.exec(pathname);
   const squads = match && portalRegistrations.get(match[1]);
@@ -2567,7 +2577,15 @@ function resolvePortalSquadRoutes(pathname: string): object | null {
 
   const registrations = squads[(MOCK_PORTAL_SQUAD_IDS as readonly string[]).indexOf(match[2])];
   return registrations
-    ? { registrations, lanePairs: [1, 3, 5, 7, 9].map((firstLane) => ({ firstLane, maxBowlers: 5 })), allPairsKnown: true }
+    ? {
+      registrations: registrations.map((row) => ({ ...row, ...mockSideCutOf(row.bowlerName) })),
+      lanePairs: [1, 3, 5, 7, 9].map((firstLane) => ({ firstLane, maxBowlers: 5 })),
+      allPairsKnown: true,
+      sideCuts: MOCK_SIDE_CUTS.sideCuts.map((sideCut, index) => ({
+        sideCutId: sideCut.id, name: sideCut.name, color: sideCut.color,
+        priority: index + 1, ratio: 7, displayOrder: sideCut.displayOrder,
+      })),
+    }
     : null;
 }
 

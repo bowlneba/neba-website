@@ -9,7 +9,8 @@
       SpotLetter: A,
       BoughtMembership: false,
       IsReentry: false,
-      HallOfFame: false
+      HallOfFame: false,
+      SideCutUnknown: false
     },
     {
       RegistrationId: 02H8MYGEKJGDZ7VQQT0P0Z0P2V,
@@ -20,7 +21,8 @@
       SpotLetter: B,
       BoughtMembership: false,
       IsReentry: false,
-      HallOfFame: false
+      HallOfFame: false,
+      SideCutUnknown: false
     },
     {
       RegistrationId: 081T5RKAYFXAHVEED39YTRZ4H3,
@@ -31,7 +33,8 @@
       SpotLetter: C,
       BoughtMembership: false,
       IsReentry: false,
-      HallOfFame: false
+      HallOfFame: false,
+      SideCutUnknown: false
     }
   ],
   LanePairs: [
@@ -48,5 +51,31 @@
       MaxBowlers: 5
     }
   ],
-  AllPairsKnown: true
+  AllPairsKnown: true,
+  SideCuts: [
+    {
+      SideCutId: 01GX3EAZJBGTTZ9YSMZ83ZA27M,
+      Name: rem,
+      Color: #22294a,
+      Priority: 1,
+      Ratio: 8,
+      DisplayOrder: 1
+    },
+    {
+      SideCutId: 01KDRZXTM1J5E6FRYBX9KXJAKS,
+      Name: ut,
+      Color: #434738,
+      Priority: 2,
+      Ratio: 6,
+      DisplayOrder: 2
+    },
+    {
+      SideCutId: 01H57HGEH9NF9J42QKDZS3BNHZ,
+      Name: optio,
+      Color: #325025,
+      Priority: 3,
+      Ratio: 10,
+      DisplayOrder: 3
+    }
+  ]
 }
