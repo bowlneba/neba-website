@@ -122,6 +122,7 @@ internal sealed class NewTournamentSyncJob(
 
         var candidates = await db.Set<Tournament>()
             .Include(t => t.Squads)
+            .Include(t => t.SideCuts)
             .Where(t => t.EndDate == endDate && t.LegacyId == null)
             .ToListAsync(ct);
 
@@ -159,7 +160,7 @@ internal sealed class NewTournamentSyncJob(
             var alert = new DiscordAlert(
                 DiscordAlertSeverity.Critical,
                 "Tournament link cannot be derived",
-                "No unique website tournament matched this legacy tournament. Once the correct match is identified, set the website tournament's LegacyId column to link it.",
+                "No unique website tournament matched this legacy tournament. Once the correct match is identified, set the website tournament's LegacyId column to link it. Then set its side cuts on the Side Cuts page in the Tournament Portal.",
                 new Dictionary<string, string>
                 {
                     ["LegacyTournamentId"] = legacyTournamentId.ToString(CultureInfo.InvariantCulture),
@@ -173,6 +174,7 @@ internal sealed class NewTournamentSyncJob(
         }
 
         candidates[0].ApplyLegacyId(legacyTournamentId);
+        await UseStartingSideCutsAsync(candidates[0], ct);
         await SyncSquadsAsync(candidates[0], legacyTournamentId, ct);
         await db.SaveChangesAsync(ct);
 
@@ -180,6 +182,20 @@ internal sealed class NewTournamentSyncJob(
         // tournament's own detail.
         await cache.RemoveByTagAsync($"neba:tournaments:{candidates[0].SeasonId}", token: ct);
         await cache.RemoveByTagAsync($"neba:tournaments:{candidates[0].Id}", token: ct);
+    }
+
+    // Only on the first link, so a re-send cannot undo staff who unticked every side cut.
+    private async Task UseStartingSideCutsAsync(Tournament tournament, CancellationToken ct)
+    {
+        var defined = await db.Set<SideCut>().ToListAsync(ct);
+
+        if (StartingSideCuts.Resolve(tournament.TournamentType, defined).Count
+            < StartingSideCuts.For(tournament.TournamentType).Count)
+        {
+            logger.LogStartingSideCutMissing(tournament.Id, tournament.TournamentType.Name);
+        }
+
+        tournament.UseStartingSideCuts(defined);
     }
 
     private async Task SyncSquadsAsync(Tournament tournament, int legacyTournamentId, CancellationToken ct)
@@ -311,6 +327,11 @@ internal static partial class NewTournamentSyncJobLogMessages
         Level = LogLevel.Warning,
         Message = "Could not derive a unique website tournament for legacy id {LegacyTournamentId} ({CandidateCount} candidate(s) remaining after narrowing); manual intervention alert sent.")]
     public static partial void LogLegacyTournamentCannotBeDerived(this ILogger<NewTournamentSyncJob> logger, int legacyTournamentId, int candidateCount);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "A starting side cut for tournament {TournamentId} ({TournamentType}) is missing or not active; it was left out.")]
+    public static partial void LogStartingSideCutMissing(this ILogger<NewTournamentSyncJob> logger, TournamentId tournamentId, string tournamentType);
 
     [LoggerMessage(
         Level = LogLevel.Warning,
