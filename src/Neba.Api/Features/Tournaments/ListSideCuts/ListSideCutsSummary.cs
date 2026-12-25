@@ -15,7 +15,7 @@ internal sealed class ListSideCutsSummary
         Description = "Lists the side cuts a tournament can have and the kinds of bowler they tell apart. Requires the "
                       + "Tournaments.SetSideCuts permission.";
 
-        Response(200, "The side cuts.",
+        Response<ListSideCutsResponse>(200, "The side cuts.",
             contentType: MediaTypeNames.Application.Json,
             example: new ListSideCutsResponse
             {
