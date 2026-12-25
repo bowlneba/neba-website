@@ -10,12 +10,14 @@ public static class TournamentSideCutFactory
     public static TournamentSideCut Create(
         SideCutId? sideCutId = null,
         int? priority = null,
-        int? ratio = null)
+        int? ratio = null,
+        SideCut? sideCut = null)
     {
         var result = TournamentSideCut.Create(
-            sideCutId ?? SideCutId.New(),
+            sideCutId ?? sideCut?.Id ?? SideCutId.New(),
             priority ?? ValidPriority,
-            ratio ?? ValidRatio);
+            ratio ?? ValidRatio,
+            sideCut);
 
         return result.IsError
             ? throw new InvalidOperationException(result.FirstError.Description)

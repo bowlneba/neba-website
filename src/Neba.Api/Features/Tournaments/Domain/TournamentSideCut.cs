@@ -24,12 +24,19 @@ public sealed class TournamentSideCut
     /// <summary>One spot for this many entries.</summary>
     public int Ratio { get; private set; }
 
-    internal static ErrorOr<TournamentSideCut> Create(SideCutId sideCutId, int priority, int ratio)
+    internal static ErrorOr<TournamentSideCut> Create(
+        SideCutId sideCutId, int priority, int ratio, SideCut? sideCut = null)
     {
         var check = Validate(priority, ratio);
         return check.IsError
             ? check.Errors
-            : new TournamentSideCut { SideCutId = sideCutId, Priority = priority, Ratio = ratio };
+            : new TournamentSideCut
+            {
+                SideCutId = sideCutId,
+                Priority = priority,
+                Ratio = ratio,
+                SideCut = sideCut!
+            };
     }
 
     internal ErrorOr<Success> Change(int priority, int ratio)

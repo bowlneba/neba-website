@@ -87,7 +87,7 @@ No secrets or new licenses are needed, and there is no decision still owed.
 - [x] 1. Add the side cuts plan and mockups.
 - [x] 2. Store a tournament's side cuts.
 - [x] 3. Add the rules for a tournament's side cuts.
-- [ ] 4. Work out which side cut a bowler is in.
+- [x] 4. Work out which side cut a bowler is in.
 - [ ] 5. Add the Set Side Cuts permission.
 - [ ] 6. Add the side cut endpoints.
 - [ ] 7. Give a linked tournament its starting side cuts.
@@ -1441,7 +1441,7 @@ In order. Each commit builds and passes its own tests.
   properties as soon as they exist.
 - [x] **3. Add the rules for a tournament's side cuts.** `SetSideCuts`, `StartingSideCuts`, `UseStartingSideCuts`,
   `FollowTypeChange`, the type lock in `Update`, errors, unit tests.
-- [ ] **4. Work out which side cut a bowler is in.** `Matches`, `SideCutPlacement`, `SideCutProfile`, unit tests.
+- [x] **4. Work out which side cut a bowler is in.** `Matches`, `SideCutPlacement`, `SideCutProfile`, unit tests.
 - [ ] **5. Add the Set Side Cuts permission.** `Permission.cs`, `SecurityRoleSeeder`, their tests. Before the endpoints
   that require it.
 - [ ] **6. Add the side cut endpoints.** The three use cases, `SideCutsEndpointGroup`, contracts, Refit methods, e2e mock

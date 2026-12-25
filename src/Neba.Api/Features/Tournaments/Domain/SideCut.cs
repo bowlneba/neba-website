@@ -56,6 +56,32 @@ public sealed class SideCut
     public IReadOnlyCollection<SideCutCriteriaGroup> CriteriaGroups
         => _criteriaGroups.AsReadOnly();
 
+    /// <summary>True or false, or null when the bowler's record lacks what is needed to tell.</summary>
+    public bool? Matches(Gender? gender, DateOnly? dateOfBirth, DateOnly onDate)
+        => Combine(LogicalOperator, _criteriaGroups.Select(group =>
+            Combine(group.LogicalOperator, group.Criteria.Select(c => c.Matches(gender, dateOfBirth, onDate)))));
+
+    // A method on purpose: EF would map a property of this type as a second navigation.
+    internal IEnumerable<SideCutCriteria> AllCriteria() => _criteriaGroups.SelectMany(group => group.Criteria);
+
+    private static bool? Combine(LogicalOperator logicalOperator, IEnumerable<bool?> results)
+    {
+        var all = results.ToList();
+        if (all.Count == 0)
+        {
+            return false;
+        }
+
+        // And is settled by one false, Or by one true. Otherwise one unknown leaves it unknown.
+        var settles = logicalOperator != LogicalOperator.And;
+        if (all.Contains(settles))
+        {
+            return settles;
+        }
+
+        return all.Contains(null) ? null : !settles;
+    }
+
     /// <summary>
     /// Adds a new criteria group to this Side Cut with the given logical operator and sort order.
     /// Returns the new group's ID so callers can subsequently add criteria to it.
