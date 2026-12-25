@@ -24,7 +24,7 @@
         </div>
     </Name>
     <Sidebar>
-        <TournamentPortalSidebar TournamentId="@(_isMissing ? null : _tournamentId)" AreaPath="@_areaPath" />
+        <TournamentPortalSidebar TournamentId="@(_isMissing ? null : _tournamentId)" AreaPath="@_areaPath" IsTeamEvent="@(_tournament?.TeamSize > 1)" />
     </Sidebar>
     <ChildContent>
         @if (_isMissing)

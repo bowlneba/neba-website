@@ -69,6 +69,26 @@ public sealed class TournamentPortalSidebarTests : IDisposable
         cut.Find("a[aria-current]").GetAttribute("href").ShouldBe("/tournaments/abc/portal");
     }
 
+    [Theory(DisplayName = "A team tournament should leave out the areas it has no use for")]
+    [InlineData(true, 1, TestDisplayName = "Team: the overview alone")]
+    [InlineData(false, 2, TestDisplayName = "Singles: the area too")]
+    public void Render_ShouldFollowTheTeamRule(bool isTeamEvent, int links)
+    {
+        // Arrange
+        _ctx.Services.AddSingleton(new TournamentAreaCatalog(
+            [TournamentAreaFactory.Create(permission: Permissions.EditTournament, hiddenForTeams: true)]));
+        SignIn(Permissions.EditTournament);
+
+        // Act
+        var cut = _ctx.Render<TournamentPortalSidebar>(parameters => parameters
+            .Add(sidebar => sidebar.TournamentId, "abc")
+            .Add(sidebar => sidebar.AreaPath, string.Empty)
+            .Add(sidebar => sidebar.IsTeamEvent, isTeamEvent));
+
+        // Assert
+        Links(cut).Length.ShouldBe(links);
+    }
+
     [Fact(DisplayName = "A person with one area should see that area and its group only")]
     public void Render_ShouldShowOneArea_WhenPersonHasOne()
     {
