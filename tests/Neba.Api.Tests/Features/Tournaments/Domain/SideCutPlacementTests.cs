@@ -52,6 +52,19 @@ public sealed class SideCutPlacementTests
         matches.ShouldBe(expected);
     }
 
+    [Fact(DisplayName = "A side cut with no criteria should fit no one")]
+    public void Matches_ShouldBeFalse_WhenThereAreNoCriteria()
+    {
+        // Arrange
+        var sideCut = SideCutFactory.Create();
+
+        // Act
+        var matches = sideCut.Matches(Gender.Female, Aged(60), OnDate);
+
+        // Assert
+        matches.ShouldBe(false);
+    }
+
     [Fact(DisplayName = "Matches should be unknown without the gender or birth date a criterion needs")]
     public void Matches_ShouldBeUnknown_WhenDataIsMissing()
     {
