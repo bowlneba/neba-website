@@ -41,6 +41,7 @@
     private int _pairsInUse;
     private int _hallOfFamers;
     private int _unknown;
+    private Dictionary<string, int> _paidByCut = [];
 
     [Parameter, EditorRequired]
     public SquadLanesViewModel Lanes { get; set; } = default!;
@@ -56,8 +57,11 @@
         // Paid ones only, as the side cuts will count.
         _hallOfFamers = registrations.Count(registration => registration is { IsPaid: true, HallOfFame: true });
         _unknown = registrations.Count(registration => registration is { IsPaid: true, SideCutUnknown: true });
+        _paidByCut = registrations
+            .Where(registration => registration.IsPaid && registration.SideCutName is not null)
+            .GroupBy(registration => registration.SideCutName!)
+            .ToDictionary(cut => cut.Key, cut => cut.Count());
     }
 
-    private int PaidIn(string sideCut) =>
-        Lanes.Registrations.Count(registration => registration.IsPaid && registration.SideCutName == sideCut);
+    private int PaidIn(string sideCut) => _paidByCut.GetValueOrDefault(sideCut);
 }
