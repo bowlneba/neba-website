@@ -26,7 +26,7 @@ test.describe('side-cuts help screenshots', () => {
     await page.screenshot({ path: path.join(outDir, 'separate.png'), fullPage: true });
 
     await page.getByRole('combobox', { name: 'Senior priority', exact: true }).selectOption('2');
-    await expect(page.getByRole('spinbutton', { name: 'Combined ratio' })).toBeVisible();
+    await expect(page.getByRole('spinbutton', { name: 'Ratio for Super Senior and Senior' })).toBeVisible();
     await page.screenshot({ path: path.join(outDir, 'combined.png'), fullPage: true });
   });
 });

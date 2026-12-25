@@ -87,7 +87,7 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <div>
                                         <FormLabel TargetId="tournament-type" For="@(() => _model.TournamentType)">Tournament Type</FormLabel>
-                                        <InputSelect id="tournament-type" @bind-Value="_model.TournamentType" class="neba-select" aria-describedby="tournament-type-error" disabled="@IsFinished">
+                                        <InputSelect id="tournament-type" @bind-Value="_model.TournamentType" class="neba-select" aria-describedby="@(IsFinished ? "tournament-type-error tournament-type-locked" : "tournament-type-error")" disabled="@IsFinished">
                                             @foreach (var typeName in _tournamentTypes.Select(type => type.Name))
                                             {
                                                 <option value="@typeName">@typeName</option>
@@ -96,7 +96,7 @@
                                         <NebaValidationMessage For="@(() => _model.TournamentType)" Id="tournament-type-error" Class="block text-sm text-red-600 mt-1" />
                                         @if (IsFinished)
                                         {
-                                            <p class="text-sm text-[var(--neba-gray-500)] mt-1">The type cannot change once a tournament is @_tournament.Status.ToLowerInvariant().</p>
+                                            <p id="tournament-type-locked" class="text-sm text-[var(--neba-gray-500)] mt-1">The type cannot change once a tournament is @_tournament.Status.ToLowerInvariant().</p>
                                         }
                                     </div>
 

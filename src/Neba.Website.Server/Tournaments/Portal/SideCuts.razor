@@ -57,12 +57,13 @@ else
                             <td>
                                 <label class="name">
                                     <input @ref="row.CheckBoxElement" type="checkbox" checked="@row.IsChosen" disabled="@IsFinished"
+                                           aria-describedby="@("who-" + row.SideCut.Id)"
                                            @onchange="e => SetChosen(row, e.Value is true)" />
                                     <span class="swatch" style="@("--cut:" + row.SideCut.Color)" aria-hidden="true"></span>
                                     @row.SideCut.Name
                                 </label>
                                 <br />
-                                <span class="who">@WhoFits(row.SideCut.Id)</span>
+                                <span class="who" id="@("who-" + row.SideCut.Id)">@WhoFits(row.SideCut.Id)</span>
                                 @if (pool.Count > 1)
                                 {
                                     <span class="phone">Combined with @pool.Where(other => other != row).Select(other => other.SideCut.Name).Humanize()</span>
@@ -74,7 +75,7 @@ else
                                     <span class="phone">Priority</span>
                                     <select @ref="row.PriorityElement" aria-label="@(row.SideCut.Name + " priority")" disabled="@IsFinished"
                                             value="@priority" @onchange="e => SetPriority(row, e.Value)">
-                                        @foreach (var number in Enumerable.Range(1, Math.Max(_rows.Count, priority)))
+                                        @foreach (var number in Enumerable.Range(1, HighestPriority))
                                         {
                                             <option value="@number">@number</option>
                                         }
@@ -93,8 +94,11 @@ else
                                         <span class="phone">Ratio for @pool.Select(member => member.SideCut.Name).Humanize(): </span>
                                     }
                                     1 in
-                                    <input type="number" min="1" max="100" value="@row.Ratio" disabled="@IsFinished"
-                                           aria-label="@((pool.Count > 1 ? "Combined" : row.SideCut.Name) + " ratio")"
+                                    <input @ref="row.RatioElement" type="number" min="1" max="100" disabled="@IsFinished"
+                                           value="@(row.Ratio == 0 ? null : row.Ratio)"
+                                           aria-label="@(pool.Count > 1 ? "Ratio for " + Names(pool) : row.SideCut.Name + " ratio")"
+                                           aria-invalid="@(_invalidRatio == row ? "true" : null)"
+                                           aria-describedby="@(_invalidRatio == row ? "side-cuts-error" : null)"
                                            @onchange="e => SetRatio(row, e.Value)" />
                                     @if (pool.Count > 1)
                                     {
@@ -113,7 +117,9 @@ else
 
             @if (_errorMessage is not null)
             {
-                <NebaAlert Severity="NotifySeverity.Error" Title="Not Saved" Message="@_errorMessage" Dismissible="false" />
+                <div id="side-cuts-error">
+                    <NebaAlert Severity="NotifySeverity.Error" Title="Not Saved" Message="@_errorMessage" Dismissible="false" />
+                </div>
             }
 
             @if (!IsFinished)
@@ -124,11 +130,11 @@ else
 
         <aside class="preview">
             <h2>Who goes where</h2>
-            <ul>
+            <ul aria-live="polite">
                 @foreach (var profile in _profiles)
                 {
                     var winner = Winner(profile);
-                    <li>
+                    <li aria-atomic="true">
                         <span>@Describe(profile)</span>
                         @if (winner is null)
                         {
@@ -165,6 +171,8 @@ else
         public ElementReference CheckBoxElement { get; set; }
 
         public ElementReference PriorityElement { get; set; }
+
+        public ElementReference RatioElement { get; set; }
     }
 
     private const int DefaultRatio = 7;
@@ -176,6 +184,7 @@ else
     private List<Row> _rows = [];
     private IReadOnlyCollection<SideCutProfileResponse> _profiles = [];
     private ElementReference? _refocus;
+    private Row? _invalidRatio;
     private string? _loadErrorMessage;
     private string? _errorMessage;
     private bool _isLoading = true;
@@ -191,6 +200,11 @@ else
         _rows.Where(row => !row.IsChosen).OrderBy(row => row.SideCut.DisplayOrder));
 
     private IEnumerable<Row> EmptyRows => Chosen.Where(row => _profiles.All(profile => Winner(profile) != row));
+
+    // Every list offers the same numbers, so any side cut can join any other.
+    private int HighestPriority => Math.Max(_rows.Count, Chosen.Max(row => row.Priority) ?? 0);
+
+    private static string Names(IEnumerable<Row> rows) => rows.Select(row => row.SideCut.Name).Humanize();
 
     private List<Row> Pool(Row row) => row.IsChosen ? [.. Chosen.Where(other => other.Priority == row.Priority)] : [];
 
@@ -313,8 +327,8 @@ else
 
         if (isChosen)
         {
-            row.Priority = (Chosen.Max(other => other.Priority) ?? 0) + 1; // One after the last.
-            row.Ratio = DefaultRatio;
+            // One after the last. It keeps the ratio it had, so a mistaken untick loses nothing.
+            row.Priority = (Chosen.Max(other => other.Priority) ?? 0) + 1;
         }
 
         _isDirty = true;
@@ -345,16 +359,21 @@ else
             member.Ratio = ratio;
         }
 
+        _invalidRatio = null;
+        _errorMessage = null;
+
         _isDirty = true;
     }
 
     private async Task SaveAsync()
     {
         _errorMessage = null;
+        _invalidRatio = Chosen.FirstOrDefault(row => row.Ratio is < 1 or > 100);
 
-        if (Chosen.Any(row => row.Ratio is < 1 or > 100))
+        if (_invalidRatio is not null)
         {
-            _errorMessage = "Each ratio must be a number from 1 to 100.";
+            _errorMessage = $"The ratio for {Names(Pool(_invalidRatio))} must be a number from 1 to 100.";
+            _refocus = _invalidRatio.RatioElement;
             return;
         }
 

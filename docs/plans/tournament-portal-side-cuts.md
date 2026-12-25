@@ -1255,7 +1255,7 @@ private void SetRatio(Row row, object? value)
 
 - **Load:** `ListSideCutsAsync`, `GetTournamentSideCutsAsync(Id)` and `GetTournamentAsync(Id)` at once through
   `ApiExecutor`; any failure shows the load error. One `Row` per defined side cut, chosen ones filled from the settings.
-- **Save:** clear `_errorMessage`; if a chosen ratio is not 1 to 100, say "Each ratio must be a number from 1 to 100."
+- **Save:** clear `_errorMessage`; if a chosen ratio is not 1 to 100, say "The ratio for {names} must be a number from 1 to 100."
   Otherwise send the chosen rows with `SetTournamentSideCutsAsync`. On success clear `_isDirty`, show the toast
   "Side Cuts Saved" and reload, as `LanePattern.SaveAsync` does.
 - Check the tournament result first: a team tournament ignores the other two results, even failed ones, and shows the one

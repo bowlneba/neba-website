@@ -15,8 +15,8 @@ test('combines two side cuts and saves them', async ({ page }) => {
   await gotoInteractive(page, address());
 
   await page.getByRole('combobox', { name: 'Senior priority', exact: true }).selectOption('2');
-  await page.getByRole('spinbutton', { name: 'Combined ratio' }).fill('6');
-  await page.getByRole('spinbutton', { name: 'Combined ratio' }).blur();
+  await page.getByRole('spinbutton', { name: 'Ratio for Super Senior and Senior' }).fill('6');
+  await page.getByRole('spinbutton', { name: 'Ratio for Super Senior and Senior' }).blur();
   await expect(page.getByRole('complementary')).toContainText('Super Senior (combined)');
   await page.getByRole('button', { name: 'Save side cuts' }).click();
 

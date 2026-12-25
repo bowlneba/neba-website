@@ -35,7 +35,7 @@ You need the `Tournaments.EditTournament` permission, enforced via the dynamic `
 ## What happens after you confirm
 
 - **Success**: a "Tournament Updated" toast appears and you're taken back to the tournament's detail page (`/tournaments/{id}`).
-- **A change of type can change the [side cuts](side-cuts.md)**: a team type deletes them, and the message says so. Between other types, a tournament that still has the usual side cuts for its old type gets the usual ones for the new type. Side cuts that staff have changed are kept.
+- **A change of type can change the [side cuts](side-cuts.md)**: a team type deletes them, and the message says so. Between other types, a tournament that still has the usual side cuts for its old type gets the usual ones for the new type. Youth has none, so changing to Youth removes the usual ones. Side cuts that staff have changed are kept.
 - **Failure**: the form stays on screen with an "Unable to Save Tournament" message explaining what went wrong (see Troubleshooting below) — nothing is saved, and you can fix the form and try again without re-entering everything.
 
 ## Troubleshooting

@@ -104,6 +104,22 @@ public sealed class SideCutsTests : IDisposable
         Guard(cut).ShouldBeTrue();
     }
 
+    [Fact(DisplayName = "A side cut ticked again should keep its ratio, and every list should offer its number")]
+    public async Task Choose_ShouldKeepTheRatio_WhenTickedAgain()
+    {
+        // Arrange
+        SetupChosen((Women, 1, 10), (SuperSenior, 2, 7), (Senior, 3, 7));
+        var cut = Render();
+        await CheckBox(cut, "Women").ChangeAsync(new ChangeEventArgs { Value = false });
+
+        // Act
+        await CheckBox(cut, "Women").ChangeAsync(new ChangeEventArgs { Value = true });
+
+        // Assert
+        Ratio(cut, "Women ratio").GetAttribute("value").ShouldBe("10");
+        Select(cut, "Senior priority").QuerySelectorAll("option").Length.ShouldBe(4);
+    }
+
     [Fact(DisplayName = "A side cut unticked should leave the tournament")]
     public async Task Choose_ShouldRemove_WhenUnticked()
     {
@@ -128,8 +144,8 @@ public sealed class SideCutsTests : IDisposable
 
         // Act
         await Select(cut, "Senior priority").ChangeAsync(new ChangeEventArgs { Value = "2" });
-        var taken = Ratio(cut, "Combined ratio").GetAttribute("value");
-        await Ratio(cut, "Combined ratio").ChangeAsync(new ChangeEventArgs { Value = "6" });
+        var taken = Ratio(cut, "Ratio for Super Senior and Senior").GetAttribute("value");
+        await Ratio(cut, "Ratio for Super Senior and Senior").ChangeAsync(new ChangeEventArgs { Value = "6" });
         await cut.Find(".side-cuts-save").ClickAsync();
 
         // Assert
@@ -229,7 +245,8 @@ public sealed class SideCutsTests : IDisposable
         await cut.Find(".side-cuts-save").ClickAsync();
 
         // Assert
-        cut.Markup.ShouldContain("Each ratio must be a number from 1 to 100.");
+        cut.Markup.ShouldContain("The ratio for Women must be a number from 1 to 100.");
+        Ratio(cut, "Women ratio").GetAttribute("aria-invalid").ShouldBe("true");
         _saved.ShouldBeNull();
         Guard(cut).ShouldBeTrue();
     }
