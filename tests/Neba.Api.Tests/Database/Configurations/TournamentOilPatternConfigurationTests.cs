@@ -95,6 +95,7 @@ public sealed class TournamentOilPatternConfigurationTests
                 tournament.Ignore(x => x.SeasonId);
                 tournament.Ignore(x => x.PreviousTournamentId);
                 tournament.Ignore(x => x.Sponsors);
+                tournament.Ignore(x => x.SideCuts);
                 tournament.Ignore(x => x.Squads);
                 tournament.Ignore(x => x.Articles);
                 tournament.Ignore(x => x.Results);

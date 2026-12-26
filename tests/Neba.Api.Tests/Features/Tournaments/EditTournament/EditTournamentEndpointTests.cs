@@ -37,11 +37,11 @@ public sealed class EditTournamentEndpointTests
 
         EditTournamentCommand? capturedCommand = null;
 
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         commandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<EditTournamentCommand>(), ct))
             .Callback<EditTournamentCommand, CancellationToken>((c, _) => capturedCommand = c)
-            .ReturnsAsync(Result.Updated);
+            .ReturnsAsync(EditTournamentResultFactory.Create());
 
         var endpoint = Factory.Create<EditTournamentEndpoint>(AsCaller(), commandHandlerMock.Object);
 
@@ -49,7 +49,7 @@ public sealed class EditTournamentEndpointTests
         await endpoint.HandleAsync(request, ct);
 
         // Assert
-        endpoint.HttpContext.Response.StatusCode.ShouldBe(204);
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(200);
         capturedCommand.ShouldNotBeNull();
         capturedCommand.TournamentId.ShouldBe(tournamentId);
         capturedCommand.Name.ShouldBe(input.Name);
@@ -64,6 +64,31 @@ public sealed class EditTournamentEndpointTests
         capturedCommand.Logo.ShouldBeNull();
         capturedCommand.PatternLengthCategory.ShouldBeNull();
         capturedCommand.PatternRatioCategory.ShouldBeNull();
+    }
+
+    [Theory(DisplayName = "HandleAsync should say whether the edit deleted the side cuts")]
+    [InlineData(true, TestDisplayName = "Deleted")]
+    [InlineData(false, TestDisplayName = "Kept")]
+    public async Task HandleAsync_ShouldReturnSideCutsDeleted(bool deleted)
+    {
+        // Arrange
+        var request = new EditTournamentRequest
+        {
+            Id = TournamentId.New().Value.ToString(),
+            Tournament = TournamentInputFactory.Create()
+        };
+        var ct = TestContext.Current.CancellationToken;
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
+        commandHandlerMock
+            .Setup(h => h.HandleAsync(It.IsAny<EditTournamentCommand>(), ct))
+            .ReturnsAsync(EditTournamentResultFactory.Create(deleted));
+        var endpoint = Factory.Create<EditTournamentEndpoint>(AsCaller(), commandHandlerMock.Object);
+
+        // Act
+        await endpoint.HandleAsync(request, ct);
+
+        // Assert
+        endpoint.Response.SideCutsDeleted.ShouldBe(deleted);
     }
 
     [Fact(DisplayName = "HandleAsync should map a supplied bowling center, and logo onto the command")]
@@ -85,11 +110,11 @@ public sealed class EditTournamentEndpointTests
 
         EditTournamentCommand? capturedCommand = null;
 
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         commandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<EditTournamentCommand>(), ct))
             .Callback<EditTournamentCommand, CancellationToken>((c, _) => capturedCommand = c)
-            .ReturnsAsync(Result.Updated);
+            .ReturnsAsync(EditTournamentResultFactory.Create());
 
         var endpoint = Factory.Create<EditTournamentEndpoint>(AsCaller(), commandHandlerMock.Object);
 
@@ -119,7 +144,7 @@ public sealed class EditTournamentEndpointTests
         };
         var ct = TestContext.Current.CancellationToken;
 
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         commandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<EditTournamentCommand>(), ct))
             .ReturnsAsync(TournamentErrors.TournamentNotFound(TournamentId.New()));
@@ -144,7 +169,7 @@ public sealed class EditTournamentEndpointTests
         };
         var ct = TestContext.Current.CancellationToken;
 
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         commandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<EditTournamentCommand>(), ct))
             .ReturnsAsync(TournamentErrors.NoSeasonForDates(TournamentInputFactory.ValidStartDate, TournamentInputFactory.ValidEndDate));
@@ -169,7 +194,7 @@ public sealed class EditTournamentEndpointTests
         };
         var ct = TestContext.Current.CancellationToken;
 
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         commandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<EditTournamentCommand>(), ct))
             .ReturnsAsync(TournamentErrors.OilPatternNotFound(OilPatternId.New()));
@@ -187,7 +212,7 @@ public sealed class EditTournamentEndpointTests
     public void Configure_ShouldRegisterEditTournamentPolicy_OnTournamentsRoute()
     {
         // Arrange
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         var endpoint = Factory.Create<EditTournamentEndpoint>(AsCaller(), commandHandlerMock.Object);
 
         // Assert
@@ -210,11 +235,11 @@ public sealed class EditTournamentEndpointTests
         var ct = TestContext.Current.CancellationToken;
 
         EditTournamentCommand? capturedCommand = null;
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         commandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<EditTournamentCommand>(), ct))
             .Callback<EditTournamentCommand, CancellationToken>((c, _) => capturedCommand = c)
-            .ReturnsAsync(Result.Updated);
+            .ReturnsAsync(EditTournamentResultFactory.Create());
 
         var endpoint = Factory.Create<EditTournamentEndpoint>(AsCaller(callerId), commandHandlerMock.Object);
 
@@ -237,7 +262,7 @@ public sealed class EditTournamentEndpointTests
         };
         var ct = TestContext.Current.CancellationToken;
 
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         var endpoint = Factory.Create<EditTournamentEndpoint>(commandHandlerMock.Object);
 
         // Act
@@ -258,7 +283,7 @@ public sealed class EditTournamentEndpointTests
         };
         var ct = TestContext.Current.CancellationToken;
 
-        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, Updated>>(MockBehavior.Strict);
+        var commandHandlerMock = new Mock<NebaMessaging.ICommandHandler<EditTournamentCommand, EditTournamentResult>>(MockBehavior.Strict);
         commandHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<EditTournamentCommand>(), ct))
             .ReturnsAsync(TournamentErrors.LogoChangeDenied);

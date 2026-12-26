@@ -25,6 +25,12 @@ internal sealed class SideCutConfiguration
             .HasMaxLength(31)
             .IsRequired();
 
+        builder.HasIndex(sideCut => sideCut.Name)
+            .IsUnique();
+
+        builder.Property(sideCut => sideCut.DisplayOrder)
+            .IsRequired();
+
         builder.Property(sideCut => sideCut.Indicator)
             .HasColumnName("color_indicator")
             .HasConversion<ColorConverter>()

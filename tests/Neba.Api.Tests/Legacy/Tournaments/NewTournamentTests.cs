@@ -484,6 +484,105 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
         tournamentValueAfterSync.ShouldBe("fresh-value");
     }
 
+    private async Task<SideCut[]> CreateSideCutsAsync(CancellationToken ct)
+    {
+        SideCut[] sideCuts = [SideCutFactory.Women(), SideCutFactory.SuperSenior(), SideCutFactory.Senior()];
+        await _dbContext.SideCuts.AddRangeAsync(sideCuts, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        return sideCuts;
+    }
+
+    private async Task<List<(SideCutId, int, int)>> SavedSideCutsAsync(TournamentId id, CancellationToken ct)
+    {
+        await using var db = fixture.CreateDbContext();
+        var rows = await db.Tournaments.AsNoTracking()
+            .Where(t => t.Id == id)
+            .SelectMany(t => t.SideCuts)
+            .OrderBy(s => s.Priority)
+            .ToListAsync(ct);
+        return [.. rows.Select(s => (s.SideCutId, s.Priority, s.Ratio))];
+    }
+
+    [Fact(DisplayName = "SyncAsync should give a newly linked tournament its starting side cuts, and a re-send should change nothing")]
+    public async Task SyncAsync_ShouldSetStartingSideCuts_OnlyOnFirstLink()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var endDate = new DateOnly(2025, 10, 5);
+        var seasonId = await CreateSeasonAsync(ct);
+        var sideCuts = await CreateSideCutsAsync(ct);
+        var tournament = await CreateUnlinkedTournamentAsync(seasonId, TournamentType.Singles, endDate, ct);
+        await InsertLegacySinglesTournamentAsync(1, endDate.ToDateTime(TimeOnly.MinValue), singlesTournamentType: 0);
+
+        // Act
+        await CreateJob().SyncAsync(1, ct);
+        var afterLink = await SavedSideCutsAsync(tournament.Id, ct);
+
+        // Staff untick every side cut, then the Software sends the tournament again.
+        _ = tournament.SetSideCuts([]);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await CreateJob().SyncAsync(1, ct);
+
+        // Assert
+        afterLink.ShouldBe([(sideCuts[0].Id, 1, 7), (sideCuts[1].Id, 2, 7), (sideCuts[2].Id, 3, 7)]);
+        (await SavedSideCutsAsync(tournament.Id, ct)).ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "SyncAsync should keep side cuts already set and skip a finished tournament")]
+    [InlineData(false, 1, TestDisplayName = "Already has one")]
+    [InlineData(true, 0, TestDisplayName = "Finished")]
+    public async Task SyncAsync_ShouldNotSetStartingSideCuts(bool finished, int expectedCount)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var endDate = new DateOnly(2025, 10, 5);
+        var seasonId = await CreateSeasonAsync(ct);
+        var sideCuts = await CreateSideCutsAsync(ct);
+        var tournament = await CreateUnlinkedTournamentAsync(seasonId, TournamentType.Singles, endDate, ct);
+        if (finished)
+        {
+            _ = tournament.CancelTournament();
+        }
+        else
+        {
+            _ = tournament.SetSideCuts([new(sideCuts[2].Id, 1, 4)]);
+        }
+
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await InsertLegacySinglesTournamentAsync(1, endDate.ToDateTime(TimeOnly.MinValue), singlesTournamentType: 0);
+
+        // Act
+        await CreateJob().SyncAsync(1, ct);
+
+        // Assert
+        var saved = await SavedSideCutsAsync(tournament.Id, ct);
+        saved.Count.ShouldBe(expectedCount);
+        saved.ShouldAllBe(s => s.Item3 == 4);
+    }
+
+    [Fact(DisplayName = "SyncAsync should warn and set the rest when a starting side cut is missing")]
+    public async Task SyncAsync_ShouldWarn_WhenAStartingSideCutIsMissing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var endDate = new DateOnly(2025, 10, 5);
+        var seasonId = await CreateSeasonAsync(ct);
+        var women = SideCutFactory.Women();
+        await _dbContext.SideCuts.AddAsync(women, ct);
+        var tournament = await CreateUnlinkedTournamentAsync(seasonId, TournamentType.Singles, endDate, ct);
+        await InsertLegacySinglesTournamentAsync(1, endDate.ToDateTime(TimeOnly.MinValue), singlesTournamentType: 0);
+        var logger = new FakeLogger<NewTournamentSyncJob>();
+
+        // Act
+        await CreateJob(logger: logger).SyncAsync(1, ct);
+
+        // Assert
+        logger.Collector.GetSnapshot().ShouldContain(r => r.Level == LogLevel.Warning && r.Message.Contains("side cut"));
+        (await SavedSideCutsAsync(tournament.Id, ct)).ShouldBe([(women.Id, 1, 7)]);
+    }
+
     [Fact(DisplayName = "SyncAsync should sync the tournament's squads when linking for the first time")]
     public async Task SyncAsync_ShouldSyncSquads_WhenLinkingTournamentForTheFirstTime()
     {
@@ -743,6 +842,7 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
         postedAlert.Metadata["LegacyTournamentId"].ShouldBe("1");
         postedAlert.Metadata["EndDate"].ShouldBe("2025-10-05");
         postedAlert.Metadata["CandidateCount"].ShouldBe("0");
+        postedAlert.Body.ShouldContain("Then set its side cuts on the Side Cuts page in the Tournament Portal.");
 
         var record = fakeLogger.Collector.GetSnapshot().ShouldHaveSingleItem();
         record.Level.ShouldBe(LogLevel.Warning);

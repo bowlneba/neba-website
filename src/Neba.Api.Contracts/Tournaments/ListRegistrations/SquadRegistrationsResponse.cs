@@ -14,4 +14,8 @@ public sealed record SquadRegistrationsResponse
     /// <summary>False when the center or its lanes are not known. The pairs are then only those with a bowler on them.</summary>
     /// <example>true</example>
     public required bool AllPairsKnown { get; init; }
+
+    /// <summary>The tournament's side cuts, by priority then display order. Empty when it has none.</summary>
+    /// <example>[]</example>
+    public required IReadOnlyCollection<SquadSideCutResponse> SideCuts { get; init; }
 }

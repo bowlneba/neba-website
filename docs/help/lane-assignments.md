@@ -33,6 +33,8 @@ Each box is a pair of lanes, such as **5-6**. Its bowlers are listed by their le
 | **Membership** | Bought a membership with this entry. |
 | The Hall of Fame logo | A member of the Hall of Fame. |
 | **Moved** | Changed lanes or letter a few seconds ago. |
+| A colored row with a side cut's name | The bowler is in that side cut on the day the squad bowls. |
+| **Side cut unknown** | The side cut cannot be worked out, because the bowler's birth date or gender is missing. Fix it in the management software. |
 
 The most a pair holds comes from the management software's rule: 10 for teams of five and 6 for trios. For singles and doubles it depends on the bowling center: with 32 lanes or more, 5 for singles and 4 for doubles; with fewer, 6. When the tournament has no bowling center, or the center has no lanes entered, the page lists only the pairs that have bowlers, and singles and doubles boxes say "3 bowlers" in place of "3 of 5".
 
@@ -47,7 +49,12 @@ The most a pair holds comes from the management software's rule: 10 for teams of
 | **Re-entries** | Bowlers who have paid for this squad and also paid for an earlier squad of this tournament. An earlier reservation that nobody paid does not count. |
 | **Memberships** | Entries that came with a membership. |
 | **Pairs in use** | Pairs with at least one bowler, out of all the center's pairs ("3 of 5"). A pair outside the center's lanes that has a bowler adds to both numbers. Without the center's lanes, only the first number shows. |
+| Each side cut, such as **Women** | Paid bowlers in that side cut. |
+| **Combined** | Paid bowlers in side cuts that share one pool, with each side cut's own number under it. |
+| **Side cut unknown** | Paid bowlers whose side cut cannot be worked out. It shows only when there is someone to count. |
 | **Paid Hall of Famers** | Hall of Famers in this squad who have paid. A Hall of Famer who has only reserved is marked on the list but not counted. |
+
+The side cut counts and colors show only when the tournament has side cuts. They are set on the [Side Cuts page](side-cuts.md), and you do not need that page's permission to see them here. A change there shows the next time you load this page.
 
 ## Find a bowler
 
@@ -77,4 +84,5 @@ While the tournament is scheduled, changes made in the management software show 
 ## Related
 
 - [Find your lane](find-your-lane.md) — the public list bowlers see.
+- [Set a tournament's side cuts](side-cuts.md) — which side cuts the tournament has.
 - [`docs/policies/README.md`](../policies/README.md) — the policy this page requires.

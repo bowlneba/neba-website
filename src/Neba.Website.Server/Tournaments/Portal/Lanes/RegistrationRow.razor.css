@@ -1,4 +1,4 @@
-/* The row's fill is kept free for the side cuts' colors (#377). A match gets a ring and a move gets a tag. */
+/* The row's fill is the side cut's color. A match gets a ring and a move gets a tag. */
 .row {
     --row-link: var(--neba-blue-700);
     --row-wait: #b45309;
@@ -82,4 +82,21 @@
     border-color: var(--row-moved);
     background: var(--row-moved);
     color: var(--neba-surface);
+}
+
+.row.in-cut {
+    background: var(--cut);
+    color: #14181f;
+}
+
+.row.in-cut b,
+.row.in-cut .tag:not(.moved) {
+    color: inherit;
+}
+
+/* Dark: a tint and a bar, so the page does not glare. */
+.dark .row.in-cut {
+    background: color-mix(in srgb, var(--cut) 26%, var(--neba-surface));
+    box-shadow: inset 4px 0 0 var(--cut);
+    color: var(--neba-text);
 }

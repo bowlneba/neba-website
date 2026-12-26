@@ -39,6 +39,10 @@
     [Parameter, EditorRequired]
     public string AreaPath { get; set; } = string.Empty;
 
+    /// <summary>Team tournaments leave some areas out.</summary>
+    [Parameter]
+    public bool IsTeamEvent { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
@@ -60,7 +64,7 @@
         {
             var user = (await AuthenticationState).User;
             _canOpenOverview = Catalog.CanOpenOverview(user);
-            _groups = [.. Catalog.VisibleTo(user).GroupBy(area => area.Group)];
+            _groups = [.. Catalog.VisibleTo(user, IsTeamEvent).GroupBy(area => area.Group)];
             _current = Catalog.FindOwner(AreaPath);
         }
     }

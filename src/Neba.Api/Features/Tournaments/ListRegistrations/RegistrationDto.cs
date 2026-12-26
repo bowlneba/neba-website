@@ -22,4 +22,8 @@ internal sealed record RegistrationDto
     public required bool IsReentry { get; init; }
 
     public required bool HallOfFame { get; init; }
+
+    public required SideCutId? SideCutId { get; init; }
+
+    public required bool SideCutUnknown { get; init; }
 }

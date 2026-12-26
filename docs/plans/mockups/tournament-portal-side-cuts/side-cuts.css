@@ -1,0 +1,49 @@
+/* Side Cuts mockups (#377). Frame from ../tournament-portal-frame/portal.css, colors from the site theme. "sc-" only. */
+:root { --sc-muted: #5b6472; --sc-line: #dfe3ea; --sc-field: #7d8696; --sc-pool: #052767; --sc-warn-bg: #fdf6e3; --sc-warn: #8a5a00; }
+.dark { --sc-muted: #9AA4AF; --sc-line: #30363D; --sc-field: #59636e; --sc-pool: #A5AEEB; --sc-warn-bg: #2d2410; --sc-warn: #FBBF24; }
+.dark body { background: var(--neba-bg); color: var(--neba-text); }
+.sc-panel { display: grid; gap: 16px; max-width: 640px; }
+.sc-note { margin: 0; color: var(--sc-muted); font-size: 14px; }
+.sc-warn { margin: 0; padding: 10px 14px; border-left: 4px solid var(--sc-warn); background: var(--sc-warn-bg); font-size: 14.5px; }
+.sc-locked { margin: 0; padding: 10px 14px; border: 1px solid var(--sc-line); font-size: 14.5px; font-weight: 600; }
+.sc-swatch { flex: none; display: inline-block; width: 16px; height: 16px; border: 1px solid rgb(0 0 0 / .35); border-radius: 4px; background: var(--cut); vertical-align: -3px; margin-right: 8px; }
+.sc-panel input, .sc-panel select { min-height: 36px; border: 1px solid var(--sc-field); border-radius: 6px; background: var(--neba-surface, #fff); color: var(--neba-text, #14181f); font: inherit; padding: 4px 8px; }
+.sc-panel input[type=checkbox] { min-height: 0; width: 18px; height: 18px; vertical-align: -3px; }
+.sc-panel input[type=number] { width: 68px; }
+.sc-panel :disabled { opacity: .55; }
+.sc-name { font-weight: 700; } .sc-who { color: var(--sc-muted); font-size: 13.5px; }
+.sc-ratio { white-space: nowrap; } .sc-phone { display: none; }
+.sc-btn { min-height: 32px; padding: 3px 10px; border: 1px solid var(--sc-field); border-radius: 6px; background: var(--neba-surface, #fff); color: var(--neba-text, #14181f); font: 600 13.5px var(--neba-font-base); cursor: pointer; }
+.sc-btn:disabled { cursor: default; }
+/* 1: table */
+.sc-table { width: 100%; border-collapse: collapse; }
+.sc-table th { text-align: left; font-size: 13.5px; font-weight: 600; color: var(--sc-muted); padding: 0 8px 6px; }
+.sc-table td { padding: 10px 8px; border-top: 1px solid var(--sc-line); vertical-align: middle; }
+.sc-table tr.sc-off .sc-name { color: var(--sc-muted); font-weight: 500; }
+.sc-table td.sc-shared { border-left: 4px solid var(--sc-pool); }
+/* 2: pools in order */
+.sc-pools { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sc-pool { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--sc-line); border-radius: 8px; }
+.sc-pool.sc-combined { border-color: var(--sc-pool); border-width: 2px; }
+.sc-rank { font: 800 30px/1 var(--neba-font-display); color: var(--sc-pool); font-variant-numeric: tabular-nums; }
+.sc-members { display: grid; gap: 8px; }
+.sc-member { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.sc-member .sc-btn { font-weight: 500; }
+.sc-moves { display: flex; gap: 6px; grid-column: 2 / -1; flex-wrap: wrap; }
+.sc-unused { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--sc-muted); font-size: 14px; }
+/* 3: settings with a preview of who goes where */
+.sc-panel.sc-wide { max-width: 940px; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 28px; }
+.sc-line { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--sc-line); }
+.sc-line > label:first-child { min-width: 150px; }
+.sc-preview { border: 1px solid var(--sc-line); border-top: 4px solid var(--sc-pool); padding: 12px 14px; }
+.sc-preview h2 { margin: 0 0 8px; font-size: 16px; } .sc-preview ul { margin: 0; padding: 0; list-style: none; }
+.sc-preview li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--sc-line); font-size: 14.5px; }
+@media (max-width: 1100px) {
+  .sc-panel.sc-wide { grid-template-columns: minmax(0, 1fr); }
+  .sc-table thead { display: none; } .sc-table, .sc-table tbody { display: block; }
+  .sc-table tr { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--sc-line); }
+  .sc-table td, .sc-table td.sc-pri { display: block !important; border: 0; padding: 2px 0; }
+  .sc-phone { display: inline; } td:first-child .sc-phone { display: block; font-size: 13.5px; font-weight: 600; } .sc-table td:first-child { flex-basis: 100%; }
+}
+.sc-preview strong { position: relative; padding-left: 24px; }
+.sc-preview strong .sc-swatch { position: absolute; left: 0; top: 2px; margin: 0; }

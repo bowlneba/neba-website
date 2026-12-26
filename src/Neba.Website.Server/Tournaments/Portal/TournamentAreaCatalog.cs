@@ -12,12 +12,15 @@ internal sealed class TournamentAreaCatalog(IReadOnlyCollection<TournamentArea> 
 {
     // Every area goes here, in sidebar order. A portal address that no area owns is refused.
     private static readonly IReadOnlyCollection<TournamentArea> Registered =
-        [TournamentAreas.LanePattern, TournamentAreas.LaneAssignments, SampleAreas.Finals, TournamentAreas.Fines, SampleAreas.Reports];
+        [
+            TournamentAreas.LanePattern, TournamentAreas.SideCuts, TournamentAreas.LaneAssignments, SampleAreas.Finals,
+            TournamentAreas.Fines, SampleAreas.Reports
+        ];
 
     public static TournamentAreaCatalog Create() => new(Registered);
 
-    public IReadOnlyCollection<TournamentArea> VisibleTo(ClaimsPrincipal user)
-        => [.. areas.Where(area => user.HasAnyPermission([area.Permission]))];
+    public IReadOnlyCollection<TournamentArea> VisibleTo(ClaimsPrincipal user, bool isTeamEvent = false)
+        => [.. areas.Where(area => user.HasAnyPermission([area.Permission]) && !(isTeamEvent && area.HiddenForTeams))];
 
     /// <summary>
     /// True when <paramref name="user"/> may open the portal: at least one area, or one of the overview's own actions.

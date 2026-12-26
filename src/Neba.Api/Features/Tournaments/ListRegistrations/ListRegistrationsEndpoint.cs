@@ -82,14 +82,25 @@ internal sealed class ListRegistrationsEndpoint(
                     SpotLetter = registration.SpotLetter,
                     BoughtMembership = registration.BoughtMembership,
                     IsReentry = registration.IsReentry,
-                    HallOfFame = registration.HallOfFame
+                    HallOfFame = registration.HallOfFame,
+                    SideCutId = registration.SideCutId?.Value.ToString(),
+                    SideCutUnknown = registration.SideCutUnknown
                 })],
                 LanePairs = [.. result.Value.LanePairs.Select(pair => new LanePairResponse
                 {
                     FirstLane = pair.FirstLane,
                     MaxBowlers = pair.MaxBowlers
                 })],
-                AllPairsKnown = result.Value.AllPairsKnown
+                AllPairsKnown = result.Value.AllPairsKnown,
+                SideCuts = [.. result.Value.SideCuts.Select(sideCut => new SquadSideCutResponse
+                {
+                    SideCutId = sideCut.SideCutId.Value.ToString(),
+                    Name = sideCut.Name,
+                    Color = sideCut.Color,
+                    Priority = sideCut.Priority,
+                    Ratio = sideCut.Ratio,
+                    DisplayOrder = sideCut.DisplayOrder
+                })]
             },
             ct);
     }

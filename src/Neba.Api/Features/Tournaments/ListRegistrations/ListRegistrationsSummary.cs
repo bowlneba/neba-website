@@ -39,7 +39,9 @@ internal sealed class ListRegistrationsSummary
                         SpotLetter = "A",
                         BoughtMembership = false,
                         IsReentry = false,
-                        HallOfFame = false
+                        HallOfFame = false,
+                        SideCutId = "01JZ8K3M4N5P6Q7R8S9T0V1W33",
+                        SideCutUnknown = false
                     },
                     new RegistrationResponse
                     {
@@ -51,7 +53,9 @@ internal sealed class ListRegistrationsSummary
                         SpotLetter = null,
                         BoughtMembership = false,
                         IsReentry = false,
-                        HallOfFame = false
+                        HallOfFame = false,
+                        SideCutId = null,
+                        SideCutUnknown = true
                     }
                 ],
                 LanePairs =
@@ -59,7 +63,19 @@ internal sealed class ListRegistrationsSummary
                     new LanePairResponse { FirstLane = 1, MaxBowlers = 5 },
                     new LanePairResponse { FirstLane = 3, MaxBowlers = 5 }
                 ],
-                AllPairsKnown = true
+                AllPairsKnown = true,
+                SideCuts =
+                [
+                    new SquadSideCutResponse
+                    {
+                        SideCutId = "01JZ8K3M4N5P6Q7R8S9T0V1W33",
+                        Name = "Senior",
+                        Color = "#0000FF",
+                        Priority = 1,
+                        Ratio = 7,
+                        DisplayOrder = 3
+                    }
+                ]
             });
 
         Response<ProblemDetails>(400, "An ID is not a 26-character ULID.",

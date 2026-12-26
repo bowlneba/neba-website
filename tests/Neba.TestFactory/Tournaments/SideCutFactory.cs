@@ -13,6 +13,8 @@ namespace Neba.TestFactory.Tournaments;
 
 public static class SideCutFactory
 {
+    public const int ValidDisplayOrder = 1;
+
     private static void EnsureSuccess(ErrorOr<Success> result)
     {
         if (!result.IsError)
@@ -29,7 +31,8 @@ public static class SideCutFactory
         Color? indicator = null,
         LogicalOperator? logicalOperator = null,
         bool active = true,
-        IReadOnlyCollection<SideCutCriteriaGroup>? criteriaGroups = null)
+        IReadOnlyCollection<SideCutCriteriaGroup>? criteriaGroups = null,
+        int? displayOrder = null)
     {
         var sideCut = new SideCut
         {
@@ -37,7 +40,8 @@ public static class SideCutFactory
             Name = name ?? "Test Side Cut",
             LogicalOperator = logicalOperator ?? LogicalOperator.And,
             Indicator = indicator ?? Color.Red,
-            Active = active
+            Active = active,
+            DisplayOrder = displayOrder ?? ValidDisplayOrder
         };
 
         if (criteriaGroups is not null)
@@ -70,7 +74,8 @@ public static class SideCutFactory
             Name = "Senior",
             LogicalOperator = LogicalOperator.And,
             Indicator = Color.Blue,
-            Active = true
+            Active = true,
+            DisplayOrder = 3
         };
 
         var groupId = sideCut.AddCriteriaGroup(LogicalOperator.And, sortOrder: 1).Value;
@@ -87,7 +92,8 @@ public static class SideCutFactory
             Name = "Super Senior",
             LogicalOperator = LogicalOperator.And,
             Indicator = Color.Green,
-            Active = true
+            Active = true,
+            DisplayOrder = 2
         };
 
         var groupId = sideCut.AddCriteriaGroup(LogicalOperator.And, sortOrder: 1).Value;
@@ -104,7 +110,8 @@ public static class SideCutFactory
             Name = "Women",
             LogicalOperator = LogicalOperator.And,
             Indicator = Color.Pink,
-            Active = true
+            Active = true,
+            DisplayOrder = 1
         };
 
         var groupId = sideCut.AddCriteriaGroup(LogicalOperator.And, sortOrder: 1).Value;
@@ -121,10 +128,13 @@ public static class SideCutFactory
         var faker = new Faker<SideCut>()
             .CustomInstantiator(f =>
             {
+                var id = Ulid.BogusString(f);
                 var sideCut = new SideCut
                 {
-                    Id = SideCutId.Parse(Ulid.BogusString(f), CultureInfo.InvariantCulture),
-                    Name = f.Lorem.Word(),
+                    Id = SideCutId.Parse(id, CultureInfo.InvariantCulture),
+                    // Names are unique in the database.
+                    Name = $"{f.Lorem.Word()} {id[^6..]}",
+                    DisplayOrder = f.Random.Int(1, 20),
                     Indicator = ColorTranslator.FromHtml(f.Internet.Color(format: ColorFormat.Hex)),
                     LogicalOperator = f.PickRandom(LogicalOperator.And, LogicalOperator.Or),
                     Active = f.Random.Bool()

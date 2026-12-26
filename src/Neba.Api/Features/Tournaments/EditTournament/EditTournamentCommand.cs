@@ -8,7 +8,7 @@ using Neba.Api.Messaging;
 namespace Neba.Api.Features.Tournaments.EditTournament;
 
 internal sealed record EditTournamentCommand
-    : ICommand<Updated>
+    : ICommand<EditTournamentResult>
 {
     public required TournamentId TournamentId { get; init; }
 

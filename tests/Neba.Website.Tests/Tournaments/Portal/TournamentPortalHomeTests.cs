@@ -8,9 +8,11 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Neba.Api.Contracts;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
 using Neba.Api.Contracts.Tournaments.GetTournament;
+using Neba.Api.Contracts.Tournaments.ListSquads;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
@@ -55,7 +57,27 @@ public sealed class TournamentPortalHomeTests : IDisposable
         _ctx.Services.AddScoped<PortalTournamentLoader>();
         _ctx.Services.AddSingleton(sp =>
             new ApiExecutor(stopwatch.Object, sp.GetRequiredService<NavigationManager>(), NullLogger<ApiExecutor>.Instance));
+
+        AnswerSquads();
     }
+
+    private void AnswerSquads(params DateTimeOffset[] startTimes)
+        => _api.Setup(api => api.ListSquadsAsync(Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new StubApiResponse<CollectionResponse<SquadResponse>>
+            {
+                IsSuccessStatusCode = true,
+                StatusCode = HttpStatusCode.OK,
+                Content = new CollectionResponse<SquadResponse>
+                {
+                    Items = [.. startTimes.Select((startsAt, index) => new SquadResponse { SquadId = $"squad-{index}", StartsAt = startsAt })],
+                },
+            });
+
+    private static DateTimeOffset Eastern(int day, int hour)
+        => new(2027, 1, day, hour, 0, 0, TimeSpan.FromHours(-5));
+
+    private static string[] RowsIn(IRenderedComponent<TournamentPortalHome> cut, string section)
+        => [.. cut.FindAll($"{section} li div").Select(row => string.Join(": ", row.Children.Select(child => child.TextContent)))];
 
     public void Dispose()
     {
@@ -108,7 +130,7 @@ public sealed class TournamentPortalHomeTests : IDisposable
         var cut = Render(TournamentDetailResponseFactory.Create());
 
         // Assert
-        cut.Markup.Contains("status, lane pattern and danger zone", StringComparison.Ordinal).ShouldBe(maySet);
+        cut.Markup.Contains("status, squads, entry fee, lane pattern and danger zone", StringComparison.Ordinal).ShouldBe(maySet);
     }
 
     [Fact(DisplayName = "Should list the lane pattern as missing, with a way to choose one, while there is none")]
@@ -121,9 +143,9 @@ public sealed class TournamentPortalHomeTests : IDisposable
         var cut = Render(TournamentDetailResponseFactory.Create());
 
         // Assert
-        cut.Find(".overview-missing small").TextContent.ShouldBe("None chosen yet");
+        RowsIn(cut, ".overview-missing").ShouldContain("Lane pattern: None chosen yet");
         cut.Find(".overview-missing a").GetAttribute("href").ShouldBe($"/tournaments/{Id}/portal/lane-pattern");
-        cut.FindAll(".overview-done").ShouldBeEmpty();
+        RowsIn(cut, ".overview-done").ShouldNotContain(row => row.StartsWith("Lane pattern", StringComparison.Ordinal));
     }
 
     [Theory(DisplayName = "Should list a set lane pattern with its name and whether bowlers can see it")]
@@ -142,8 +164,8 @@ public sealed class TournamentPortalHomeTests : IDisposable
             oilPatternRevealDateTime: reveal, oilPatterns: [TournamentDetailOilPatternResponseFactory.Create()]));
 
         // Assert
-        cut.FindAll(".overview-done small").Select(line => line.TextContent).ShouldBe(expectedLines);
-        cut.FindAll(".overview-missing").ShouldBeEmpty();
+        cut.FindAll(".overview-done li")[0].QuerySelectorAll("small").Select(line => line.TextContent).ShouldBe(expectedLines);
+        RowsIn(cut, ".overview-missing").ShouldNotContain(row => row.StartsWith("Lane pattern", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "Should not name the lane pattern to a person who may not set it")]
@@ -230,8 +252,26 @@ public sealed class TournamentPortalHomeTests : IDisposable
         var cut = _ctx.Render<TournamentPortalHome>(parameters => parameters.Add(page => page.Id, Id));
 
         // Assert
-        cut.FindAll(".overview-missing").ShouldBeEmpty();
         cut.Markup.ShouldNotContain("None chosen yet");
+        cut.Markup.ShouldNotContain("Entry fee</strong>");
+    }
+
+    [Fact(DisplayName = "Should leave the squads row out when the squads cannot be read")]
+    public void Render_ShouldLeaveOutSquadsRow_WhenSquadsFail()
+    {
+        // Arrange
+        _api.Setup(api => api.ListSquadsAsync(Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new StubApiResponse<CollectionResponse<SquadResponse>>
+            {
+                IsSuccessStatusCode = false,
+                StatusCode = HttpStatusCode.InternalServerError,
+            });
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create());
+
+        // Assert
+        cut.FindAll(".halves strong").Select(item => item.TextContent).ShouldBe(["Entry fee"]);
     }
 
     [Fact(DisplayName = "Should keep what is on the page when the load after an action fails")]
@@ -304,5 +344,46 @@ public sealed class TournamentPortalHomeTests : IDisposable
         // Assert
         cut.Markup.ShouldNotContain("999");
         cut.Markup.ShouldNotContain("Secret");
+    }
+
+    [Theory(DisplayName = "Should count the real squads by the day they bowl")]
+    [InlineData(new[] { 9 }, "One squad scheduled: One on Saturday", TestDisplayName = "One")]
+    [InlineData(new[] { 9, 9, 10 }, "Three squads scheduled: Two on Saturday, one on Sunday", TestDisplayName = "Two days")]
+    [InlineData(new[] { 9, 16 }, "Two squads scheduled: One on January 9, one on January 16", TestDisplayName = "Same weekday")]
+    public void Render_ShouldCountSquads_WhenTheyAreScheduled(int[] days, string expected)
+    {
+        // Arrange
+        AnswerSquads([.. days.Select((day, index) => Eastern(day, 9 + index))]);
+
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create());
+
+        // Assert
+        RowsIn(cut, ".overview-done").ShouldContain(expected);
+    }
+
+    [Fact(DisplayName = "Should list squads and the entry fee as missing while the tournament has neither")]
+    public void Render_ShouldListSquadsAndFeeAsMissing_WhenThereAreNone()
+    {
+        // Arrange
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create() with { EntryFee = null });
+
+        // Assert
+        RowsIn(cut, ".overview-missing").ShouldBe(["Squads: None scheduled yet", "Entry fee: Not set"]);
+        cut.FindAll(".overview-done").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Should show the real entry fee, with cents only when it has them")]
+    [InlineData(90, "Entry fee: $90", TestDisplayName = "Whole")]
+    [InlineData(87.5, "Entry fee: $87.50", TestDisplayName = "Cents")]
+    public void Render_ShouldShowEntryFee_WhenOneIsSet(double fee, string expected)
+    {
+        // Arrange
+        // Act
+        var cut = Render(TournamentDetailResponseFactory.Create() with { EntryFee = (decimal)fee });
+
+        // Assert
+        RowsIn(cut, ".overview-done").ShouldContain(expected);
     }
 }

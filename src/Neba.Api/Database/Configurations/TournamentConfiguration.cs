@@ -83,6 +83,11 @@ internal sealed class TournamentConfiguration
             .HasForeignKey(ForeignKeyName)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasMany(tournament => tournament.SideCuts)
+            .WithOne(sideCut => sideCut.Tournament)
+            .HasForeignKey(ForeignKeyName)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.Property(tournament => tournament.PreviousTournamentId)
             .HasColumnName("previous_tournament_id")
             .HasMaxLength(26)

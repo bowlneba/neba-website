@@ -1,3 +1,5 @@
+@using System.Globalization
+@using Humanizer
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Neba.Api.Contracts.Security
@@ -12,14 +14,14 @@
 @inject ITournamentsApi TournamentsApi
 @inject IClientTimeZoneService ClientTimeZoneService
 
-@if (_isLoadingPattern)
+@if (_isLoading)
 {
     <NebaSkeletonLoader Type="SkeletonType.Text" Rows="3" />
 }
-else if (_showSample || _pattern is not null)
+else if (_showSample || _pattern is not null || _entryFee is not null || _squads is not null)
 {
     <div class="halves">
-        @if (_showSample || _pattern is { IsSet: false })
+        @if (_showSample || _pattern is { IsSet: false } || _squads is { IsSet: false } || _entryFee is { IsSet: false })
         {
             <section class="overview-missing">
                 <h2>Still missing</h2>
@@ -32,6 +34,20 @@ else if (_showSample || _pattern is not null)
                             <a class="neba-btn neba-btn-secondary" href="@TournamentAreas.LanePattern.Href(TournamentId)">Choose pattern</a>
                         </li>
                     }
+                    @if (_squads is { IsSet: false })
+                    {
+                        <li>
+                            <span class="material-symbols-outlined todo" aria-hidden="true">error</span>
+                            <div><strong>Squads</strong><small>None scheduled yet</small></div>
+                        </li>
+                    }
+                    @if (_entryFee is { IsSet: false })
+                    {
+                        <li>
+                            <span class="material-symbols-outlined todo" aria-hidden="true">error</span>
+                            <div><strong>Entry fee</strong><small>Not set</small></div>
+                        </li>
+                    }
                     @if (_showSample)
                     {
                         <li>
@@ -42,7 +58,7 @@ else if (_showSample || _pattern is not null)
                 </ul>
             </section>
         }
-        @if (_showSample || _pattern is { IsSet: true })
+        @if (_pattern is { IsSet: true } || _squads is { IsSet: true } || _entryFee is { IsSet: true })
         {
             <section class="overview-done">
                 <h2>Set up</h2>
@@ -61,15 +77,18 @@ else if (_showSample || _pattern is not null)
                             </div>
                         </li>
                     }
-                    @if (_showSample)
+                    @if (_squads is { IsSet: true })
                     {
                         <li>
                             <span class="material-symbols-outlined done" aria-hidden="true">check_circle</span>
-                            <div><strong>Three squads scheduled</strong><small>Two on Saturday, one on Sunday</small></div>
+                            <div><strong>@_squads.Title</strong><small>@_squads.Detail</small></div>
                         </li>
+                    }
+                    @if (_entryFee is { IsSet: true })
+                    {
                         <li>
                             <span class="material-symbols-outlined done" aria-hidden="true">check_circle</span>
-                            <div><strong>Entry fee</strong><small>$90</small></div>
+                            <div><strong>Entry fee</strong><small>@_entryFee.Amount</small></div>
                         </li>
                     }
                 </ul>
@@ -85,9 +104,13 @@ else if (_showSample || _pattern is not null)
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
+    private static readonly CultureInfo CurrencyCulture = CultureInfo.GetCultureInfo("en-US");
+
     private bool _showSample;
-    private bool _isLoadingPattern;
+    private bool _isLoading;
     private LanePatternRow? _pattern;
+    private EntryFeeRow? _entryFee;
+    private SquadsRow? _squads;
     private string? _loadedId;
 
     protected override async Task OnParametersSetAsync()
@@ -100,32 +123,91 @@ else if (_showSample || _pattern is not null)
         var user = (await AuthenticationState).User;
         _showSample = (await AuthorizationService.AuthorizeAsync(user, SampleAreas.Policy)).Succeeded;
 
-        // The viewer's time zone is known only once the page is interactive. The pattern is asked for here, apart from
-        // the portal's own copy of the tournament, so that only a person who may set it ever holds it.
-        if (!RendererInfo.IsInteractive || !user.HasAnyPermission([Permissions.SetLanePattern]))
+        // The viewer's time zone is known only once the page is interactive. The tournament is asked for here, apart from
+        // the portal's own copy of it, which leaves out the lane pattern so that only a person who may set it holds it.
+        if (!RendererInfo.IsInteractive)
         {
             return;
         }
 
         _loadedId = TournamentId;
-        _isLoadingPattern = true;
-        _pattern = await LoadPatternAsync();
-        _isLoadingPattern = false;
+        _isLoading = true;
+        // The component may be reused for another tournament, whose read can fail.
+        _entryFee = null;
+        _pattern = null;
+        var squads = LoadSquadsAsync();
+        await LoadTournamentRowsAsync(user.HasAnyPermission([Permissions.SetLanePattern]));
+        _squads = await squads;
+        _isLoading = false;
     }
 
-    // Null when the tournament cannot be read, which leaves the row out rather than say no pattern is chosen.
-    private async Task<LanePatternRow?> LoadPatternAsync()
+    // Null when the squads cannot be read, which leaves the row out rather than say none are scheduled.
+    private async Task<SquadsRow?> LoadSquadsAsync()
     {
         var result = await ApiExecutor.ExecuteAsync(
-            "Tournaments", "GetTournamentDetail", ct => TournamentsApi.GetTournamentAsync(TournamentId, ct));
+            "Tournaments", "ListSquads", ct => TournamentsApi.ListSquadsAsync(TournamentId, ct));
 
         if (result.IsError)
         {
             return null;
         }
 
+        var days = PortalSquad.ListFrom(result.Value.Items)
+            .GroupBy(squad => DateOnly.FromDateTime(squad.StartsAt))
+            .ToArray();
+
+        if (days.Length == 0)
+        {
+            return new SquadsRow(IsSet: false);
+        }
+
+        var count = days.Sum(day => day.Count());
+        // A weekday alone would not say which week, where the same one comes up twice.
+        var format = days.DistinctBy(day => day.Key.DayOfWeek).Count() == days.Length ? "dddd" : "MMMM d";
+        var perDay = string.Join(", ", days.Select(day =>
+            day.Count().ToWords() + " on " + day.Key.ToString(format, CultureInfo.InvariantCulture)));
+
+        return new SquadsRow(
+            IsSet: true,
+            Title: "squad".ToQuantity(count, ShowQuantityAs.Words).Transform(To.SentenceCase) + " scheduled",
+            Detail: perDay.Transform(To.SentenceCase));
+    }
+
+    // A tournament that cannot be read leaves its rows out rather than say nothing is chosen.
+    private async Task LoadTournamentRowsAsync(bool includePattern)
+    {
+        var result = await ApiExecutor.ExecuteAsync(
+            "Tournaments", "GetTournamentDetail", ct => TournamentsApi.GetTournamentAsync(TournamentId, ct));
+
+        if (result.IsError)
+        {
+            return;
+        }
+
         var tournament = result.Value;
 
+        _entryFee = DescribeEntryFee(tournament.EntryFee);
+
+        if (includePattern)
+        {
+            _pattern = await DescribePatternAsync(tournament);
+        }
+    }
+
+    private static EntryFeeRow DescribeEntryFee(decimal? entryFee)
+    {
+        if (entryFee is not { } fee)
+        {
+            return new EntryFeeRow(IsSet: false);
+        }
+
+        var format = fee == decimal.Truncate(fee) ? "C0" : "C2";
+
+        return new EntryFeeRow(IsSet: true, Amount: fee.ToString(format, CurrencyCulture));
+    }
+
+    private async Task<LanePatternRow> DescribePatternAsync(TournamentDetailResponse tournament)
+    {
         if (tournament.OilPatterns.Count == 0)
         {
             return new LanePatternRow(IsSet: false);
@@ -145,6 +227,10 @@ else if (_showSample || _pattern is not null)
             Detail: names,
             HiddenNote: "Hidden from bowlers until " + local.ToRevealText() + ".");
     }
+
+    private sealed record EntryFeeRow(bool IsSet, string? Amount = null);
+
+    private sealed record SquadsRow(bool IsSet, string? Title = null, string? Detail = null);
 
     private sealed record LanePatternRow(bool IsSet, string? Detail = null, string? HiddenNote = null);
 }

@@ -53,6 +53,22 @@ public sealed class TournamentAreaCatalogTests
         Catalog.CanOpenOverview(user).ShouldBeFalse();
     }
 
+    [Theory(DisplayName = "An area hidden for teams should be left out of a team tournament only")]
+    [InlineData(true, 0, TestDisplayName = "Team")]
+    [InlineData(false, 1, TestDisplayName = "Singles")]
+    public void VisibleTo_ShouldFollowTheTeamRule(bool isTeamEvent, int expected)
+    {
+        // Arrange
+        var catalog = new TournamentAreaCatalog(
+            [TournamentAreaFactory.Create(permission: Permissions.EditTournament, hiddenForTeams: true)]);
+
+        // Act
+        var visible = catalog.VisibleTo(User(Permissions.EditTournament), isTeamEvent);
+
+        // Assert
+        visible.Count.ShouldBe(expected);
+    }
+
     [Theory(DisplayName = "A permission for one of the overview's own actions should open it with no area")]
     [InlineData("Tournaments.ManageTournamentStatus", TestDisplayName = "Truncating and cancelling")]
     [InlineData("Tournaments.DeleteTournament", TestDisplayName = "Deleting")]

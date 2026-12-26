@@ -1,0 +1,30 @@
+﻿{
+  SideCuts: [
+    {
+      Id: 01GANDR39D7J0YMJRN0S5PMVTH,
+      Name: officia,
+      Color: #6d0337,
+      DisplayOrder: 5
+    },
+    {
+      Id: 01HCP07PS90N9S0QW17ZF1H1PG,
+      Name: illum,
+      Color: #507768,
+      DisplayOrder: 19
+    },
+    {
+      Id: 01K2BJ9DEVZ5RFF8QWDAZT6761,
+      Name: vel,
+      Color: #205a7e,
+      DisplayOrder: 1
+    }
+  ],
+  Profiles: [
+    {
+      MinimumAge: 33,
+      SideCutIds: [
+        01HEPM1H2F1GX8GJNJCGFDVCSX
+      ]
+    }
+  ]
+}

@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224175626_AddFines";
+    public override string LastMigrationId => "20261225190103_AddTournamentSideCuts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -531,7 +531,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("bowler_fines", "app", t =>
                     {
                         t.HasCheckConstraint("ck_bowler_fines_amount_positive", "amount > 0");
-                        t.HasCheckConstraint("ck_bowler_fines_status_known", "status IN (0, 1, 2)");
 
                         t.HasCheckConstraint("ck_bowler_fines_paid_on_when_paid", "(status = 1) = (paid_on IS NOT NULL)");
 
@@ -540,6 +539,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_bowler_fines_paid_squad_has_tournament", "paid_squad_id IS NULL OR paid_tournament_id IS NOT NULL");
 
                         t.HasCheckConstraint("ck_bowler_fines_reason_when_waived", "(status = 2) = (waive_reason IS NOT NULL)");
+
+                        t.HasCheckConstraint("ck_bowler_fines_status_known", "status IN (0, 1, 2)");
                     });
             });
 
@@ -2943,6 +2944,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("active");
 
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("display_order");
+
                 b.Property<string>("Id")
                     .IsRequired()
                     .HasMaxLength(26)
@@ -2971,6 +2976,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasAlternateKey("Id")
                     .HasName("ak_side_cuts_domain_id");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_side_cuts_name");
 
                 b.ToTable("side_cuts", "app");
             });
@@ -3434,6 +3443,35 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_app_tournament_results_bowler_id");
 
                 b.ToTable("tournament_results", "app");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentSideCut", b =>
+            {
+                b.Property<int>("tournament_id")
+                    .HasColumnType("integer")
+                    .HasColumnName("tournament_id");
+
+                b.Property<string>("SideCutId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("side_cut_id")
+                    .IsFixedLength();
+
+                b.Property<int>("Priority")
+                    .HasColumnType("integer")
+                    .HasColumnName("priority");
+
+                b.Property<int>("Ratio")
+                    .HasColumnType("integer")
+                    .HasColumnName("ratio");
+
+                b.HasKey("tournament_id", "SideCutId")
+                    .HasName("pk_tournament_side_cuts");
+
+                b.HasIndex("SideCutId")
+                    .HasDatabaseName("ix_tournament_side_cuts_side_cut_id");
+
+                b.ToTable("tournament_side_cuts", "app");
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentSponsor", b =>
@@ -4620,6 +4658,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Bowler");
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentSideCut", b =>
+            {
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.SideCut", "SideCut")
+                    .WithMany()
+                    .HasForeignKey("SideCutId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_side_cuts_side_cuts_side_cut_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", "Tournament")
+                    .WithMany("SideCuts")
+                    .HasForeignKey("tournament_id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_side_cuts_tournaments_tournament_id");
+
+                b.Navigation("SideCut");
+
+                b.Navigation("Tournament");
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentSponsor", b =>
             {
                 b.HasOne("Neba.Api.Features.Sponsors.Domain.Sponsor", "Sponsor")
@@ -4718,6 +4778,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("OilPatterns");
 
                 b.Navigation("Results");
+
+                b.Navigation("SideCuts");
 
                 b.Navigation("SkippedResults");
 
