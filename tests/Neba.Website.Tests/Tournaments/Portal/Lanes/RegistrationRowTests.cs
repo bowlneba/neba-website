@@ -51,6 +51,36 @@ public sealed class RegistrationRowTests : IDisposable
         cut.Find(".who").TextContent.ShouldContain(" Moved Reserved Re-entry Membership");
     }
 
+    [Fact(DisplayName = "A bowler in a side cut should have its color and name on the row")]
+    public void Render_ShouldColorTheRow_WhenInASideCut()
+    {
+        // Arrange
+        var registration = RegistrationViewModelFactory.Create(sideCutName: "Women", sideCutColor: "#F9A6D8");
+
+        // Act
+        var cut = Render(registration);
+
+        // Assert
+        cut.Find("li").ClassList.ShouldContain("in-cut");
+        cut.Find("li").GetAttribute("style").ShouldBe("--cut:#F9A6D8");
+        cut.FindAll(".tag").Select(tag => tag.TextContent).ShouldBe(["Women"]);
+    }
+
+    [Fact(DisplayName = "A bowler whose side cut is unknown should be tagged, with no color")]
+    public void Render_ShouldTagTheRow_WhenTheSideCutIsUnknown()
+    {
+        // Arrange
+        var registration = RegistrationViewModelFactory.Create(sideCutUnknown: true);
+
+        // Act
+        var cut = Render(registration);
+
+        // Assert
+        cut.Find("li").ClassList.ShouldNotContain("in-cut");
+        cut.Find("li").HasAttribute("style").ShouldBeFalse();
+        cut.FindAll(".tag").Select(tag => tag.TextContent).ShouldBe(["Side cut unknown"]);
+    }
+
     [Fact(DisplayName = "A match should be marked")]
     public void Render_ShouldMarkAMatch()
     {

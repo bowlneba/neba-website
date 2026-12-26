@@ -223,6 +223,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] Registrations from the management software
   - [x] Lane assignments for staff, read only
   - [x] Bowler fines
+  - [x] Side cuts
 - [ ] Bowler Management
 - [x] Content Management
 - [ ] Management Portal

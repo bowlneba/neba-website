@@ -53,19 +53,19 @@ public sealed class SecurityRoleSeederTests
                 Permissions.CreateArticle, Permissions.EditArticle, Permissions.DeleteArticle,
                 Permissions.CreateSponsor, Permissions.EditSponsor,
                 Permissions.EditHallOfFamePhoto,
-                Permissions.CreateTournament, Permissions.EditTournament, Permissions.ManageTournamentSponsors, Permissions.EditTournamentLogo, Permissions.DeleteTournament, Permissions.ManageTournamentStatus, Permissions.SetLanePattern, Permissions.ViewRegistrations,
+                Permissions.CreateTournament, Permissions.EditTournament, Permissions.ManageTournamentSponsors, Permissions.EditTournamentLogo, Permissions.DeleteTournament, Permissions.ManageTournamentStatus, Permissions.SetLanePattern, Permissions.SetSideCuts, Permissions.ViewRegistrations,
                 Permissions.CreateSeries, Permissions.EditSeries, Permissions.DeleteSeries, Permissions.EditSeriesLogo, Permissions.ManageAdvancement, Permissions.MakeStageOfficial, Permissions.ManagePayouts, Permissions.ManageFinale,
                 Permissions.ViewBackgroundJobsDashboard, Permissions.TriggerBackgroundJobs, Permissions.RefreshDocument, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewBowlingCenters, Permissions.VerifyBowlingCenterAddress, Permissions.ViewTaxReadiness, Permissions.VerifyTin, Permissions.FileTaxReturns, Permissions.EnterTaxPay, Permissions.ViewMemberships, Permissions.ViewOilPatterns, Permissions.CreateOilPatterns, Permissions.EditOilPatterns, Permissions.DeleteOilPatterns, Permissions.CreateFineTemplates, Permissions.EditFineTemplates, Permissions.DeleteFineTemplates, Permissions.ViewFines, Permissions.GiveFines, Permissions.EditFines, Permissions.DeleteFines, Permissions.WaiveFines, Permissions.RecordFinePayments]);
         }
 
         if (roleUnderTest != Roles.Manager)
         {
-            SetupRoleAlreadySynced(mock, Roles.Manager, [Permissions.CreateArticle, Permissions.EditArticle, Permissions.DeleteArticle, Permissions.CreateSponsor, Permissions.EditSponsor, Permissions.EditHallOfFamePhoto, Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.SetLanePattern, Permissions.ViewRegistrations, Permissions.CreateSeries, Permissions.EditSeries, Permissions.DeleteSeries, Permissions.EditSeriesLogo, Permissions.MakeStageOfficial, Permissions.ManagePayouts, Permissions.ManageFinale, Permissions.ViewBackgroundJobsDashboard, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewBowlingCenters, Permissions.VerifyBowlingCenterAddress, Permissions.ViewTaxReadiness, Permissions.VerifyTin, Permissions.FileTaxReturns, Permissions.EnterTaxPay, Permissions.ViewMemberships, Permissions.ViewOilPatterns, Permissions.CreateOilPatterns, Permissions.EditOilPatterns, Permissions.DeleteOilPatterns, Permissions.CreateFineTemplates, Permissions.EditFineTemplates, Permissions.DeleteFineTemplates, Permissions.ViewFines, Permissions.GiveFines, Permissions.EditFines, Permissions.DeleteFines, Permissions.WaiveFines, Permissions.RecordFinePayments]);
+            SetupRoleAlreadySynced(mock, Roles.Manager, [Permissions.CreateArticle, Permissions.EditArticle, Permissions.DeleteArticle, Permissions.CreateSponsor, Permissions.EditSponsor, Permissions.EditHallOfFamePhoto, Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.SetLanePattern, Permissions.SetSideCuts, Permissions.ViewRegistrations, Permissions.CreateSeries, Permissions.EditSeries, Permissions.DeleteSeries, Permissions.EditSeriesLogo, Permissions.MakeStageOfficial, Permissions.ManagePayouts, Permissions.ManageFinale, Permissions.ViewBackgroundJobsDashboard, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewBowlingCenters, Permissions.VerifyBowlingCenterAddress, Permissions.ViewTaxReadiness, Permissions.VerifyTin, Permissions.FileTaxReturns, Permissions.EnterTaxPay, Permissions.ViewMemberships, Permissions.ViewOilPatterns, Permissions.CreateOilPatterns, Permissions.EditOilPatterns, Permissions.DeleteOilPatterns, Permissions.CreateFineTemplates, Permissions.EditFineTemplates, Permissions.DeleteFineTemplates, Permissions.ViewFines, Permissions.GiveFines, Permissions.EditFines, Permissions.DeleteFines, Permissions.WaiveFines, Permissions.RecordFinePayments]);
         }
 
         if (roleUnderTest != Roles.TournamentDirector)
         {
-            SetupRoleAlreadySynced(mock, Roles.TournamentDirector, [Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.SetLanePattern, Permissions.ViewRegistrations, Permissions.MakeStageOfficial, Permissions.ManageFinale, Permissions.ViewBackgroundJobsDashboard, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewOilPatterns, Permissions.CreateOilPatterns, Permissions.EditOilPatterns, Permissions.DeleteOilPatterns, Permissions.CreateFineTemplates, Permissions.EditFineTemplates, Permissions.DeleteFineTemplates, Permissions.ViewFines, Permissions.GiveFines, Permissions.EditFines, Permissions.DeleteFines, Permissions.WaiveFines, Permissions.RecordFinePayments]);
+            SetupRoleAlreadySynced(mock, Roles.TournamentDirector, [Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.SetLanePattern, Permissions.SetSideCuts, Permissions.ViewRegistrations, Permissions.MakeStageOfficial, Permissions.ManageFinale, Permissions.ViewBackgroundJobsDashboard, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewOilPatterns, Permissions.CreateOilPatterns, Permissions.EditOilPatterns, Permissions.DeleteOilPatterns, Permissions.CreateFineTemplates, Permissions.EditFineTemplates, Permissions.DeleteFineTemplates, Permissions.ViewFines, Permissions.GiveFines, Permissions.EditFines, Permissions.DeleteFines, Permissions.WaiveFines, Permissions.RecordFinePayments]);
         }
 
         if (roleUnderTest != Roles.Journalist)
@@ -247,6 +247,7 @@ public sealed class SecurityRoleSeederTests
             Permissions.DeleteTournament,
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
+            Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -334,6 +335,7 @@ public sealed class SecurityRoleSeederTests
             Permissions.ManageTournamentSponsors,
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
+            Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -416,6 +418,7 @@ public sealed class SecurityRoleSeederTests
                 Permissions.ManageTournamentSponsors,
                 Permissions.ManageTournamentStatus,
                 Permissions.SetLanePattern,
+                Permissions.SetSideCuts,
                 Permissions.ViewRegistrations,
                 Permissions.CreateSeries,
                 Permissions.EditSeries,
@@ -484,6 +487,7 @@ public sealed class SecurityRoleSeederTests
             Permissions.ManageTournamentSponsors,
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
+            Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
             Permissions.MakeStageOfficial,
             Permissions.ManageFinale,
@@ -540,7 +544,7 @@ public sealed class SecurityRoleSeederTests
         // Arrange
         var existingRole = ApplicationRoleFactory.Create(name: Roles.TournamentDirector);
         var staleClaim = new Claim(SecurityRoleSeeder.PermissionClaimType, Permissions.EditSponsor.Value);
-        var existingClaims = new[] { Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.SetLanePattern, Permissions.ViewRegistrations, Permissions.MakeStageOfficial, Permissions.ManageFinale, Permissions.ViewBackgroundJobsDashboard, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewOilPatterns, Permissions.CreateOilPatterns, Permissions.EditOilPatterns, Permissions.DeleteOilPatterns, Permissions.CreateFineTemplates, Permissions.EditFineTemplates, Permissions.DeleteFineTemplates, Permissions.ViewFines, Permissions.GiveFines, Permissions.EditFines, Permissions.DeleteFines, Permissions.WaiveFines, Permissions.RecordFinePayments }
+        var existingClaims = new[] { Permissions.CreateTournament, Permissions.EditTournament, Permissions.EditTournamentLogo, Permissions.ManageTournamentSponsors, Permissions.ManageTournamentStatus, Permissions.SetLanePattern, Permissions.SetSideCuts, Permissions.ViewRegistrations, Permissions.MakeStageOfficial, Permissions.ManageFinale, Permissions.ViewBackgroundJobsDashboard, Permissions.ViewBowlerAddresses, Permissions.VerifyBowlerAddresses, Permissions.ViewOilPatterns, Permissions.CreateOilPatterns, Permissions.EditOilPatterns, Permissions.DeleteOilPatterns, Permissions.CreateFineTemplates, Permissions.EditFineTemplates, Permissions.DeleteFineTemplates, Permissions.ViewFines, Permissions.GiveFines, Permissions.EditFines, Permissions.DeleteFines, Permissions.WaiveFines, Permissions.RecordFinePayments }
             .Select(p => new Claim(SecurityRoleSeeder.PermissionClaimType, p.Value))
             .Append(staleClaim)
             .ToList();
@@ -957,6 +961,7 @@ public sealed class SecurityRoleSeederTests
         addedClaimValues.Contains(Permissions.EditOilPatterns.Value).ShouldBe(expectedToHold);
         addedClaimValues.Contains(Permissions.DeleteOilPatterns.Value).ShouldBe(expectedToHold);
         addedClaimValues.Contains(Permissions.SetLanePattern.Value).ShouldBe(expectedToHold);
+        addedClaimValues.Contains(Permissions.SetSideCuts.Value).ShouldBe(expectedToHold);
         addedClaimValues.Contains(Permissions.ViewRegistrations.Value).ShouldBe(expectedToHold);
     }
 

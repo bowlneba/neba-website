@@ -89,7 +89,8 @@ function mockJwt({
 
 function sendJsonResponse(res: ServerResponse, data: unknown, statusCode = 200): void {
   res.writeHead(statusCode, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(data));
+  // The real API leaves a null out of its JSON, so the mock must too.
+  res.end(JSON.stringify(data, (_key, value) => value ?? undefined));
 }
 
 // Sends the mocked error response for a route registered via /__mock/fail and returns
@@ -2555,6 +2556,16 @@ const portalLanesTournaments: [string, object][] = E2E_PROJECT_NAMES.flatMap((pr
     }];
   }));
 
+// Who is in which side cut on the lanes page. Lee Wong's record cannot tell.
+function mockSideCutOf(bowlerName: string): { sideCutId: string | null; sideCutUnknown: boolean } {
+  const byName: Record<string, string> = {
+    'Jane Doe': MOCK_SIDE_CUT_IDS.women,
+    'Chris Baxter': MOCK_SIDE_CUT_IDS.superSenior,
+    'John Smith': MOCK_SIDE_CUT_IDS.senior,
+  };
+  return { sideCutId: byName[bowlerName] ?? null, sideCutUnknown: bowlerName === 'Lee Wong' };
+}
+
 function resolvePortalSquadRoutes(pathname: string): object | null {
   const match = /^\/tournaments\/([^/]+)\/squads(?:\/([^/]+)\/registrations)?$/.exec(pathname);
   const squads = match && portalRegistrations.get(match[1]);
@@ -2567,8 +2578,53 @@ function resolvePortalSquadRoutes(pathname: string): object | null {
 
   const registrations = squads[(MOCK_PORTAL_SQUAD_IDS as readonly string[]).indexOf(match[2])];
   return registrations
-    ? { registrations, lanePairs: [1, 3, 5, 7, 9].map((firstLane) => ({ firstLane, maxBowlers: 5 })), allPairsKnown: true }
+    ? {
+      registrations: registrations.map((row) => ({ ...row, ...mockSideCutOf(row.bowlerName) })),
+      lanePairs: [1, 3, 5, 7, 9].map((firstLane) => ({ firstLane, maxBowlers: 5 })),
+      allPairsKnown: true,
+      sideCuts: MOCK_SIDE_CUTS.sideCuts.map((sideCut, index) => ({
+        sideCutId: sideCut.id, name: sideCut.name, color: sideCut.color,
+        priority: index + 1, ratio: 7, displayOrder: sideCut.displayOrder,
+      })),
+    }
     : null;
+}
+
+const MOCK_SIDE_CUT_IDS = {
+  women: '01JX0000000000000000000901',
+  superSenior: '01JX0000000000000000000902',
+  senior: '01JX0000000000000000000903',
+} as const;
+
+const MOCK_SIDE_CUTS = {
+  sideCuts: [
+    { id: MOCK_SIDE_CUT_IDS.women, name: 'Women', color: '#F9A6D8', displayOrder: 1 },
+    { id: MOCK_SIDE_CUT_IDS.superSenior, name: 'Super Senior', color: '#9298FB', displayOrder: 2 },
+    { id: MOCK_SIDE_CUT_IDS.senior, name: 'Senior', color: '#FBF592', displayOrder: 3 },
+  ],
+  profiles: [
+    { gender: 'Female', minimumAge: null, maximumAge: 49, sideCutIds: [MOCK_SIDE_CUT_IDS.women] },
+    { gender: 'Female', minimumAge: 50, maximumAge: 59, sideCutIds: [MOCK_SIDE_CUT_IDS.women, MOCK_SIDE_CUT_IDS.senior] },
+    { gender: 'Female', minimumAge: 60, maximumAge: null, sideCutIds: [MOCK_SIDE_CUT_IDS.women, MOCK_SIDE_CUT_IDS.superSenior, MOCK_SIDE_CUT_IDS.senior] },
+    { gender: 'Male', minimumAge: null, maximumAge: 49, sideCutIds: [] },
+    { gender: 'Male', minimumAge: 50, maximumAge: 59, sideCutIds: [MOCK_SIDE_CUT_IDS.senior] },
+    { gender: 'Male', minimumAge: 60, maximumAge: null, sideCutIds: [MOCK_SIDE_CUT_IDS.superSenior, MOCK_SIDE_CUT_IDS.senior] },
+  ],
+};
+
+// The singles starting set, for any tournament asked about.
+function resolveSideCutRoutes(pathname: string): object | null {
+  if (pathname === '/side-cuts') return MOCK_SIDE_CUTS;
+  if (!/^\/tournaments\/[^/]+\/side-cuts$/.test(pathname)) return null;
+
+  const items = [MOCK_SIDE_CUT_IDS.women, MOCK_SIDE_CUT_IDS.superSenior, MOCK_SIDE_CUT_IDS.senior]
+    .map((sideCutId, index) => ({
+      sideCutId,
+      name: MOCK_SIDE_CUTS.sideCuts.find(sideCut => sideCut.id === sideCutId)!.name,
+      priority: index + 1,
+      ratio: 7,
+    }));
+  return { items, totalItems: items.length };
 }
 
 function sendLaneEvent(res: ServerResponse, name: string, kind = ''): void {
@@ -3364,6 +3420,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
     resolveEligibleBowlersRoute(pathname) ??
     resolvePortalSquadRoutes(pathname) ??
     resolveLaneAssignmentsRoute(pathname) ??
+    resolveSideCutRoutes(pathname) ??
     resolveBowlerSearchRoute(pathname, searchParams) ??
     resolveStaticGetRoute(pathname) ??
     resolveAdvancementRoute(pathname) ??
@@ -3672,6 +3729,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       return;
     }
 
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  // Not kept, so parallel specs cannot disturb each other.
+  if (req.method === 'PUT' && /^\/tournaments\/[^/]+\/side-cuts$/.test(pathname)) {
+    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+    lastRequestBodies.set('PUT ' + pathname, await readRequestBody(req));
     res.writeHead(204);
     res.end();
     return;
@@ -4092,7 +4159,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if (body === undefined) {
       sendJsonResponse(res, { error: 'No request recorded' }, 404);
     } else {
-      sendJsonResponse(res, JSON.parse(body));
+      // As sent: sendJsonResponse would drop the nulls a test reads back.
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(body);
     }
     return;
   }
@@ -4299,6 +4368,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
 
     res.writeHead(204);
     res.end();
+    return;
+  }
+
+  if (req.method === 'PUT' && /^\/tournaments\/[^/]+$/.test(pathname)) {
+    if (sendMockOverrideErrorIfSet(res, pathname)) return;
+
+    sendJsonResponse(res, { sideCutsDeleted: false });
     return;
   }
 

@@ -1,0 +1,466 @@
+@page "/tournaments/{Id}/portal/side-cuts"
+@using System.Globalization
+@using ErrorOr
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.SideCuts.ListSideCuts
+@using Neba.Api.Contracts.Tournaments
+@using Neba.Api.Contracts.Tournaments.GetTournament
+@using Neba.Api.Contracts.Tournaments.SetTournamentSideCuts
+@using Neba.Website.Server.Management
+@using Neba.Website.Server.Services
+@attribute [Authorize(Policy = TournamentAreas.SideCutsPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@inject ApiExecutor ApiExecutor
+@inject ITournamentsApi TournamentsApi
+@inject ToastService ToastService
+
+<PageTitle>Side Cuts - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Side Cuts" HelpDocName="side-cuts" />
+
+@if (_isLoading)
+{
+    <NebaSkeletonLoader Type="SkeletonType.Text" Rows="6" />
+}
+else if (_tournament is null)
+{
+    <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_loadErrorMessage" Dismissible="false" />
+}
+else if (_tournament.TeamSize > 1)
+{
+    <p>Team tournaments have no side cuts.</p>
+}
+else
+{
+    <div class="layout">
+        <div class="neba-space-y-6">
+            @if (IsFinished)
+            {
+                <p class="locked">This tournament is @_tournament.Status.ToLowerInvariant(), so its side cuts cannot change.</p>
+            }
+
+            @if (!IsFinished)
+            {
+                @foreach (var name in _inactive)
+                {
+                    <NebaAlert @key="name" Severity="NotifySeverity.Warning" Dismissible="false"
+                               Title="@(name + " is no longer active")"
+                               Message="This tournament still has it. Saving removes it." />
+                }
+            }
+
+            @foreach (var row in EmptyRows)
+            {
+                <NebaAlert @key="row.SideCut.Id" Severity="NotifySeverity.Warning" Dismissible="false"
+                           Title="@(row.SideCut.Name + " will never have anyone")"
+                           Message="@EmptyReason(row)" />
+            }
+
+            <table class="cuts">
+                <thead><tr><th>Side cut</th><th>Priority</th><th>Ratio</th></tr></thead>
+                <tbody>
+                    @foreach (var row in OrderedRows)
+                    {
+                        var pool = Pool(row);
+                        <tr @key="row.SideCut.Id" class="@(row.IsChosen ? null : "off")">
+                            <td>
+                                <label class="name">
+                                    <input @ref="row.CheckBoxElement" type="checkbox" checked="@row.IsChosen" disabled="@IsLocked"
+                                           aria-describedby="@("who-" + row.SideCut.Id)"
+                                           @onchange="e => SetChosen(row, e.Value is true)" />
+                                    <span class="swatch" style="@("--cut:" + row.SideCut.Color)" aria-hidden="true"></span>
+                                    @row.SideCut.Name
+                                </label>
+                                <br />
+                                <span class="who" id="@("who-" + row.SideCut.Id)">@WhoFits(row.SideCut.Id)</span>
+                                @if (pool.Count > 1)
+                                {
+                                    <span class="phone">Combined with @pool.Where(other => other != row).Select(other => other.SideCut.Name).Humanize("and")</span>
+                                }
+                            </td>
+                            @if (row.Priority is { } priority)
+                            {
+                                <td>
+                                    <span class="phone">Priority</span>
+                                    <select @ref="row.PriorityElement" aria-label="@(row.SideCut.Name + " priority")" disabled="@IsLocked"
+                                            value="@priority" @onchange="e => SetPriority(row, e.Value)">
+                                        @foreach (var number in Enumerable.Range(1, HighestPriority))
+                                        {
+                                            <option value="@number">@number</option>
+                                        }
+                                    </select>
+                                </td>
+                            }
+                            @if (!row.IsChosen)
+                            {
+                                <td colspan="2" class="who">Not in this tournament</td>
+                            }
+                            else if (pool[0] == row)
+                            {
+                                <td rowspan="@pool.Count" class="ratio @(pool.Count > 1 ? "shared" : null)">
+                                    @if (pool.Count > 1)
+                                    {
+                                        <span class="phone">Ratio for @pool.Select(member => member.SideCut.Name).Humanize("and"): </span>
+                                    }
+                                    1 in
+                                    <input @ref="row.RatioElement" type="number" min="@MinRatio" max="@MaxRatio" disabled="@IsLocked"
+                                           value="@(row.Ratio == 0 ? null : row.Ratio)"
+                                           aria-label="@(pool.Count > 1 ? "Ratio for " + Names(pool) : row.SideCut.Name + " ratio")"
+                                           aria-invalid="@(_invalidRatio == row ? "true" : null)"
+                                           aria-describedby="@(_invalidRatio == row ? "side-cuts-error" : null)"
+                                           @onchange="e => SetRatio(row, e.Value)" />
+                                    @if (pool.Count > 1)
+                                    {
+                                        <br />
+                                        <span class="who">Combined: one pool</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <p class="note">A bowler goes to the lowest priority number they fit. Give side cuts the same number to combine them.</p>
+            <p class="note">Changes here do not reach the management software.</p>
+
+            @if (_errorMessage is not null)
+            {
+                <div id="side-cuts-error">
+                    <NebaAlert Severity="NotifySeverity.Error" Title="Not Saved" Message="@_errorMessage" Dismissible="false" />
+                </div>
+            }
+
+            @if (!IsFinished)
+            {
+                <button type="button" class="neba-btn neba-btn-primary side-cuts-save" @onclick="SaveAsync" disabled="@_isBusy">Save side cuts</button>
+            }
+        </div>
+
+        <aside class="preview">
+            <h2>Who goes where</h2>
+            <ul aria-live="polite">
+                @foreach (var profile in _profiles)
+                {
+                    var winner = Winner(profile);
+                    <li aria-atomic="true">
+                        <span>@Describe(profile)</span>
+                        @if (winner is null)
+                        {
+                            <strong>No side cut</strong>
+                        }
+                        else
+                        {
+                            <strong>
+                                <span class="swatch" style="@("--cut:" + winner.SideCut.Color)" aria-hidden="true"></span>
+                                @winner.SideCut.Name@(Pool(winner).Count > 1 ? " (combined)" : null)
+                            </strong>
+                        }
+                    </li>
+                }
+            </ul>
+        </aside>
+    </div>
+}
+
+<DirtyFormGuard IsDirty="@_isDirty" />
+
+@code {
+    private sealed class Row
+    {
+        public required SideCutResponse SideCut { get; init; }
+
+        /// <summary>Null when the tournament does not have this side cut.</summary>
+        public int? Priority { get; set; }
+
+        public bool IsChosen => Priority is not null;
+
+        /// <summary>The ratio shown and saved, which is the pool's while combined.</summary>
+        public int Ratio { get; set; }
+
+        /// <summary>The ratio it goes back to when it is on its own again.</summary>
+        public int OwnRatio { get; set; }
+
+        public ElementReference CheckBoxElement { get; set; }
+
+        public ElementReference PriorityElement { get; set; }
+
+        public ElementReference RatioElement { get; set; }
+    }
+
+    private const int DefaultRatio = 7;
+    private const int MinRatio = 1;
+    private const int MaxRatio = 100;
+
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    private TournamentDetailResponse? _tournament;
+    private List<Row> _rows = [];
+    private IReadOnlyCollection<SideCutProfileResponse> _profiles = [];
+
+    // Chosen for the tournament but since made inactive: they have no row, so a save drops them.
+    private string[] _inactive = [];
+    private ElementReference? _refocus;
+    private Row? _invalidRatio;
+    private string? _loadErrorMessage;
+    private string? _errorMessage;
+    private bool _isLoading = true;
+    private bool _isBusy;
+    private bool _isDirty;
+
+    private bool IsFinished => _tournament?.Status != "Scheduled";
+
+    // A change made while a save is on its way would be lost in the reload.
+    private bool IsLocked => IsFinished || _isBusy;
+
+    private IEnumerable<Row> Chosen => _rows.Where(row => row.IsChosen)
+        .OrderBy(row => row.Priority).ThenBy(row => row.SideCut.DisplayOrder);
+
+    private IEnumerable<Row> OrderedRows => Chosen.Concat(
+        _rows.Where(row => !row.IsChosen).OrderBy(row => row.SideCut.DisplayOrder));
+
+    private IEnumerable<Row> EmptyRows => Chosen.Where(row => _profiles.All(profile => Winner(profile) != row));
+
+    // Every list offers the same numbers, so any side cut can join any other.
+    private int HighestPriority => Math.Max(_rows.Count, Chosen.Max(row => row.Priority) ?? 0);
+
+    private static string Names(IEnumerable<Row> rows) => rows.Select(row => row.SideCut.Name).Humanize("and");
+
+    private List<Row> Pool(Row row) => row.IsChosen ? [.. Chosen.Where(other => other.Priority == row.Priority)] : [];
+
+    private Row? Winner(SideCutProfileResponse profile)
+        => Chosen.FirstOrDefault(row => profile.SideCutIds.Contains(row.SideCut.Id));
+
+    private string EmptyReason(Row row)
+    {
+        string[] winners = [.. _profiles
+            .Where(profile => profile.SideCutIds.Contains(row.SideCut.Id))
+            .Select(profile => Winner(profile)!.SideCut.Name)
+            .Distinct()];
+
+        return winners.Length == 0
+            ? "No one fits it."
+            : "Everyone in it goes to " + winners.Humanize("and") + " first.";
+    }
+
+    private static string Describe(SideCutProfileResponse profile)
+    {
+        var who = profile.Gender switch { "Female" => "Woman", "Male" => "Man", _ => "Anyone" };
+        var ages = Ages(profile.MinimumAge, profile.MaximumAge);
+
+        return ages is null ? who : who + ", " + ages;
+    }
+
+    // The line under a side cut's name, read from the profiles it appears in.
+    private string WhoFits(string sideCutId)
+    {
+        var fits = _profiles.Where(profile => profile.SideCutIds.Contains(sideCutId)).ToList();
+        if (fits.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        string? gender = null;
+
+        if (fits.TrueForAll(profile => profile.Gender == "Female"))
+        {
+            gender = "Female bowlers";
+        }
+        else if (fits.TrueForAll(profile => profile.Gender == "Male"))
+        {
+            gender = "Male bowlers";
+        }
+
+        var minimum = fits.Exists(profile => profile.MinimumAge is null) ? null : fits.Min(profile => profile.MinimumAge);
+        var maximum = fits.Exists(profile => profile.MaximumAge is null) ? null : fits.Max(profile => profile.MaximumAge);
+
+        return string.Join(", ", new[] { gender, Ages(minimum, maximum) }.Where(part => part is not null));
+    }
+
+    private static string? Ages(int? minimum, int? maximum) => (minimum, maximum) switch
+    {
+        (null, null) => null,
+        (null, { } max) => "under " + (max + 1).ToString(CultureInfo.InvariantCulture),
+        ({ } min, null) => min.ToString(CultureInfo.InvariantCulture) + " and over",
+        ({ } min, { } max) => min.ToString(CultureInfo.InvariantCulture) + " to " + max.ToString(CultureInfo.InvariantCulture)
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _isLoading = false;
+    }
+
+    // Rows move when priorities change, so put focus back on the control just used.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_refocus is { } element)
+        {
+            _refocus = null;
+            await element.FocusAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var tournamentTask = ApiExecutor.ExecuteAsync(
+            "Tournaments", "GetTournamentDetail", ct => TournamentsApi.GetTournamentAsync(Id, ct));
+        var sideCutsTask = ApiExecutor.ExecuteAsync("SideCuts", "ListSideCuts", TournamentsApi.ListSideCutsAsync);
+        var chosenTask = ApiExecutor.ExecuteAsync(
+            "Tournaments", "GetTournamentSideCuts", ct => TournamentsApi.GetTournamentSideCutsAsync(Id, ct));
+        await Task.WhenAll(tournamentTask, sideCutsTask, chosenTask);
+
+        var tournament = await tournamentTask;
+        var sideCuts = await sideCutsTask;
+        var chosen = await chosenTask;
+
+        _tournament = null;
+
+        if (tournament.IsError)
+        {
+            _loadErrorMessage = tournament.FirstError.Description;
+            return;
+        }
+
+        // A team tournament has no side cuts to read, so a failure to read them does not matter.
+        if (tournament.Value.TeamSize == 1)
+        {
+            if (sideCuts.IsError || chosen.IsError)
+            {
+                _loadErrorMessage = sideCuts.IsError ? sideCuts.FirstError.Description : chosen.FirstError.Description;
+                return;
+            }
+
+            var settings = chosen.Value.Items.ToDictionary(setting => setting.SideCutId);
+            _profiles = sideCuts.Value.Profiles;
+            _inactive = [.. chosen.Value.Items
+                .Where(setting => sideCuts.Value.SideCuts.All(sideCut => sideCut.Id != setting.SideCutId))
+                .Select(setting => setting.Name)];
+            _rows = [.. sideCuts.Value.SideCuts.Select(sideCut =>
+            {
+                var setting = settings.GetValueOrDefault(sideCut.Id);
+
+                var ratio = setting?.Ratio ?? DefaultRatio;
+
+                return new Row { SideCut = sideCut, Priority = setting?.Priority, Ratio = ratio, OwnRatio = ratio };
+            })];
+        }
+
+        _tournament = tournament.Value;
+        _isDirty = false;
+    }
+
+    private void SetChosen(Row row, bool isChosen)
+    {
+        _refocus = row.CheckBoxElement;
+        row.Priority = null;
+
+        if (isChosen)
+        {
+            // One after the last. It keeps the ratio it had, so a mistaken untick loses nothing.
+            row.Priority = (Chosen.Max(other => other.Priority) ?? 0) + 1;
+        }
+
+        PoolsChanged();
+    }
+
+    private void SetPriority(Row row, object? value)
+    {
+        if (!int.TryParse(value?.ToString(), CultureInfo.InvariantCulture, out var priority))
+        {
+            return;
+        }
+
+        // Joining a pool takes the pool's ratio.
+        var mate = Chosen.FirstOrDefault(other => other != row && other.Priority == priority);
+        _refocus = row.PriorityElement;
+        row.Priority = priority;
+        row.Ratio = mate?.Ratio ?? row.Ratio;
+        PoolsChanged();
+    }
+
+    // Passing through a pool, as arrow keys do on a priority list, must not overwrite a side cut's own ratio.
+    private void PoolsChanged()
+    {
+        foreach (var row in _rows.Where(row => Pool(row).Count < 2))
+        {
+            row.Ratio = row.OwnRatio;
+        }
+
+        ClearError();
+        _isDirty = true;
+    }
+
+    private void ClearError()
+    {
+        _invalidRatio = null;
+        _errorMessage = null;
+    }
+
+    private void SetRatio(Row row, object? value)
+    {
+        // An unreadable entry becomes 0, which Save refuses.
+        var ratio = int.TryParse(value?.ToString(), CultureInfo.InvariantCulture, out var typed) ? typed : 0;
+
+        var pool = Pool(row);
+
+        foreach (var member in pool)
+        {
+            member.Ratio = ratio;
+        }
+
+        if (pool.Count == 1)
+        {
+            row.OwnRatio = ratio;
+        }
+
+        ClearError();
+        _isDirty = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        _errorMessage = null;
+        _invalidRatio = Chosen.FirstOrDefault(row => row.Ratio is < MinRatio or > MaxRatio);
+
+        if (_invalidRatio is not null)
+        {
+            _errorMessage = "The ratio for " + Names(Pool(_invalidRatio)) + " must be a number from " + MinRatio.ToString(CultureInfo.InvariantCulture)
+                + " to " + MaxRatio.ToString(CultureInfo.InvariantCulture) + ".";
+            _refocus = _invalidRatio.RatioElement;
+            return;
+        }
+
+        _isBusy = true;
+
+        var request = new SetTournamentSideCutsRequest
+        {
+            Id = Id,
+            SideCuts = [.. Chosen.Select(row => new SetTournamentSideCutInput
+            {
+                SideCutId = row.SideCut.Id,
+                Priority = row.Priority!.Value,
+                Ratio = row.Ratio
+            })]
+        };
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "Tournaments", "SetTournamentSideCuts", ct => TournamentsApi.SetTournamentSideCutsAsync(Id, request, ct));
+
+        if (result.IsError)
+        {
+            _errorMessage = result.FirstError.Description;
+        }
+        else
+        {
+            // Cleared before the reload, so a failed reload does not ask to discard work that is saved.
+            _isDirty = false;
+            ToastService.Show("Side Cuts Saved", "The side cuts were saved.", NotifySeverity.Success);
+            await LoadAsync();
+        }
+
+        _isBusy = false;
+    }
+}

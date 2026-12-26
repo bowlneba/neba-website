@@ -22,7 +22,10 @@ public static class RegistrationViewModelFactory
         bool boughtMembership = false,
         bool isReentry = false,
         bool hallOfFame = false,
-        bool hasLane = true)
+        bool hasLane = true,
+        string? sideCutName = null,
+        string? sideCutColor = null,
+        bool sideCutUnknown = false)
         => new()
         {
             RegistrationId = registrationId ?? ValidRegistrationId,
@@ -32,7 +35,10 @@ public static class RegistrationViewModelFactory
             SpotLetter = hasLane ? spotLetter ?? ValidSpotLetter : null,
             BoughtMembership = boughtMembership,
             IsReentry = isReentry,
-            HallOfFame = hallOfFame
+            HallOfFame = hallOfFame,
+            SideCutName = sideCutName,
+            SideCutColor = sideCutColor,
+            SideCutUnknown = sideCutUnknown
         };
 
     public static IReadOnlyList<RegistrationViewModel> Bogus(int count, int? seed = null)

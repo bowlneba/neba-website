@@ -1,4 +1,5 @@
-<li class="row @(Registration.SpotLetter is null ? "no-spot" : null) @(IsMatch ? "match" : null)">
+<li class="row @(Registration.SpotLetter is null ? "no-spot" : null) @(IsMatch ? "match" : null) @(Registration.SideCutColor is null ? null : "in-cut")"
+    style="@(Registration.SideCutColor is { } color ? "--cut:" + color : null)">
     @if (Registration.SpotLetter is { } letter)
     {
         <b>@letter</b>
@@ -18,6 +19,14 @@
                 @(" ")<img src="/images/neba-hof-480.jpg" alt="Hall of Fame" title="Hall of Fame" width="24" height="22" />
             }
         </span>
+        @if (Registration.SideCutName is { } sideCut)
+        {
+            @(" ")<span class="tag">@sideCut</span>
+        }
+        else if (Registration.SideCutUnknown)
+        {
+            @(" ")<span class="tag">Side cut unknown</span>
+        }
         @if (IsMoved)
         {
             @(" ")<span class="tag moved">Moved</span>

@@ -69,6 +69,30 @@ internal static class TournamentErrors
     public static Error LogoNotUploaded
         => Error.Validation("Tournament.Logo.NotUploaded", "Logo must be a file uploaded through the logo upload endpoint.");
 
+    public static Error SideCutPriorityOutOfRange
+        => Error.Validation("Tournament.SideCutPriorityOutOfRange", "Priority must be from 1 to 100.");
+
+    public static Error SideCutRatioOutOfRange
+        => Error.Validation("Tournament.SideCutRatioOutOfRange", "Ratio must be from 1 to 100.");
+
+    public static Error SideCutsLocked
+        => Error.Conflict("Tournament.SideCutsLocked", "Side cuts cannot change once a tournament is finished.");
+
+    public static Error TournamentTypeLocked
+        => Error.Conflict("Tournament.TournamentTypeLocked", "A finished tournament's type cannot change.");
+
+    public static Error SideCutsNotAllowedForTeam
+        => Error.Conflict("Tournament.SideCutsNotAllowedForTeam", "Team tournaments have no side cuts.");
+
+    public static Error SideCutRepeated
+        => Error.Validation("Tournament.SideCutRepeated", "A side cut is listed more than once.");
+
+    public static Error CombinedSideCutRatiosDiffer
+        => Error.Validation("Tournament.CombinedSideCutRatiosDiffer", "Side cuts with the same priority must have the same ratio.");
+
+    public static Error SideCutUnknown
+        => Error.Validation("Tournament.SideCutUnknown", "A side cut does not exist or is not active.");
+
     public static Error NameRequired
         => Error.Validation("Tournament.Name.Required", "Name must not be empty.");
 

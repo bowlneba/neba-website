@@ -43,6 +43,7 @@ public sealed class SideCutConfigurationTests
     [Fact(DisplayName = "domain_id is char(26), not nullable, value generated never")]
     public void Configure_ShouldConfigureDomainIdColumn()
     {
+        // Arrange
         // Act
         var property = _sideCutType.FindProperty(nameof(SideCut.Id))!;
 
@@ -57,6 +58,7 @@ public sealed class SideCutConfigurationTests
     [Fact(DisplayName = "domain_id is an alternate key")]
     public void Configure_ShouldConfigureDomainIdAsAlternateKey()
     {
+        // Arrange
         // Act
         var alternateKey = _sideCutType.GetKeys()
             .Where(k => !k.IsPrimaryKey())
@@ -69,6 +71,7 @@ public sealed class SideCutConfigurationTests
     [Fact(DisplayName = "name is varchar(31), not nullable")]
     public void Configure_ShouldConfigureNameColumn()
     {
+        // Arrange
         // Act
         var property = _sideCutType.FindProperty(nameof(SideCut.Name))!;
 
@@ -77,9 +80,33 @@ public sealed class SideCutConfigurationTests
         property.IsNullable.ShouldBeFalse();
     }
 
+    [Fact(DisplayName = "display_order is not nullable")]
+    public void Configure_ShouldConfigureDisplayOrderColumn()
+    {
+        // Arrange
+        // Act
+        var property = _sideCutType.FindProperty(nameof(SideCut.DisplayOrder))!;
+
+        // Assert
+        property.IsNullable.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "name is unique")]
+    public void Configure_ShouldIndexNameAsUnique()
+    {
+        // Arrange
+        // Act
+        var index = _sideCutType.GetIndexes()
+            .Single(i => i.Properties.Any(p => p.Name == nameof(SideCut.Name)));
+
+        // Assert
+        index.IsUnique.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "color_indicator is not nullable and has a value converter")]
     public void Configure_ShouldConfigureColorIndicatorColumn()
     {
+        // Arrange
         // Act
         var property = _sideCutType.FindProperty(nameof(SideCut.Indicator))!;
 
@@ -92,6 +119,7 @@ public sealed class SideCutConfigurationTests
     [Fact(DisplayName = "logical_operator is not nullable")]
     public void Configure_ShouldConfigureLogicalOperatorColumn()
     {
+        // Arrange
         // Act
         var property = _sideCutType.FindProperty(nameof(SideCut.LogicalOperator))!;
 
@@ -102,6 +130,7 @@ public sealed class SideCutConfigurationTests
     [Fact(DisplayName = "active is not nullable")]
     public void Configure_ShouldConfigureActiveColumn()
     {
+        // Arrange
         // Act
         var property = _sideCutType.FindProperty(nameof(SideCut.Active))!;
 
@@ -112,6 +141,7 @@ public sealed class SideCutConfigurationTests
     [Fact(DisplayName = "criteria groups navigation uses side_cut_id foreign key")]
     public void Configure_ShouldConfigureCriteriaGroupsForeignKey()
     {
+        // Arrange
         // Act
         var fk = _criteriaGroupType.GetForeignKeys()
             .FirstOrDefault(f => f.Properties.Any(p => p.Name == SideCutConfiguration.ForeignKey));
@@ -123,6 +153,7 @@ public sealed class SideCutConfigurationTests
     [Fact(DisplayName = "criteria groups cascade on delete")]
     public void Configure_ShouldCascadeDeleteCriteriaGroups()
     {
+        // Arrange
         // Act
         var fk = _criteriaGroupType.GetForeignKeys()
             .FirstOrDefault(f => f.Properties.Any(p => p.Name == SideCutConfiguration.ForeignKey));

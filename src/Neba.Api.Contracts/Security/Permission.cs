@@ -159,6 +159,12 @@ public sealed class Permissions
     public static readonly Permissions SetLanePattern = new("Tournaments.SetLanePattern", "Set Lane Pattern");
 
     /// <summary>
+    /// Permission to see and change a tournament's side cuts. Held by Admin, Webmaster, Manager and Tournament
+    /// Director.
+    /// </summary>
+    public static readonly Permissions SetSideCuts = new("Tournaments.SetSideCuts", "Set Side Cuts");
+
+    /// <summary>
     /// A collection of permissions related to tournament management.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> TournamentManagementPermissions =

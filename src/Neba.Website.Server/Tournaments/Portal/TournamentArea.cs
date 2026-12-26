@@ -24,6 +24,9 @@ internal sealed record TournamentArea
     /// <summary>True for a sample area that is not real yet.</summary>
     public bool IsPlaceholder { get; init; }
 
+    /// <summary>Left out of the sidebar for a team tournament.</summary>
+    public bool HiddenForTeams { get; init; }
+
     /// <summary>A Material Symbols name.</summary>
     public required string Icon { get; init; }
 

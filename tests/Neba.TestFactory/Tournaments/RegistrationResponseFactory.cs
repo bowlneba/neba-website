@@ -26,7 +26,9 @@ public static class RegistrationResponseFactory
         bool boughtMembership = false,
         bool isReentry = false,
         bool hallOfFame = false,
-        bool hasLane = true)
+        bool hasLane = true,
+        string? sideCutId = null,
+        bool sideCutUnknown = false)
         => new()
         {
             RegistrationId = registrationId ?? ValidRegistrationId,
@@ -37,7 +39,9 @@ public static class RegistrationResponseFactory
             SpotLetter = hasLane ? spotLetter ?? ValidSpotLetter : null,
             BoughtMembership = boughtMembership,
             IsReentry = isReentry,
-            HallOfFame = hallOfFame
+            HallOfFame = hallOfFame,
+            SideCutId = sideCutId,
+            SideCutUnknown = sideCutUnknown
         };
 
     public static IReadOnlyCollection<RegistrationResponse> Bogus(int count, int? seed = null)

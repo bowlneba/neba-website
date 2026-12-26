@@ -1,3 +1,5 @@
+using System.Drawing;
+
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +57,8 @@ internal sealed class ListRegistrationsQueryHandler(AppDbContext appDbContext)
                 registration.Id,
                 registration.BowlerId,
                 registration.Bowler.Name,
+                registration.Bowler.Gender,
+                registration.Bowler.DateOfBirth,
                 registration.Status,
                 LaneNumber = registration.LaneAssignment != null ? (int?)registration.LaneAssignment.LaneNumber : null,
                 SpotLetter = registration.LaneAssignment != null ? registration.LaneAssignment.SpotLetter : null,
@@ -68,6 +72,16 @@ internal sealed class ListRegistrationsQueryHandler(AppDbContext appDbContext)
                 HallOfFame = appDbContext.HallOfFameInductions.Any(induction => induction.BowlerId == registration.BowlerId)
             })
             .ToListAsync(cancellationToken);
+
+        var sideCuts = await appDbContext.Tournaments
+            .AsNoTracking()
+            .Where(t => t.Id == query.TournamentId)
+            .SelectMany(t => t.SideCuts)
+            .Include(s => s.SideCut).ThenInclude(c => c.CriteriaGroups).ThenInclude(g => g.Criteria)
+            .ToListAsync(cancellationToken);
+
+        // Ages count on the day the squad bowls.
+        var squadDate = EasternTimeZone.DateOf(squad.BowlingDateTimeUtc);
 
         var laneRanges = await ListLaneRangesAsync(tournament.BowlingCenterId, cancellationToken);
 
@@ -86,17 +100,24 @@ internal sealed class ListRegistrationsQueryHandler(AppDbContext appDbContext)
                     .ThenBy(row => row.SpotLetter, StringComparer.Ordinal)
                     .ThenBy(row => row.Name.LastName, StringComparer.OrdinalIgnoreCase)
                     .ThenBy(row => row.Name.FirstName, StringComparer.OrdinalIgnoreCase)
-                    .Select(row => new RegistrationDto
+                    .Select(row =>
                     {
-                        Id = row.Id,
-                        BowlerId = row.BowlerId,
-                        BowlerName = row.Name.ToDisplayName(),
-                        Status = row.Status.Name,
-                        LaneNumber = row.LaneNumber,
-                        SpotLetter = row.SpotLetter,
-                        BoughtMembership = row.BoughtMembership,
-                        IsReentry = row.IsReentry,
-                        HallOfFame = row.HallOfFame
+                        var placement = SideCutPlacement.Place(sideCuts, row.Gender, row.DateOfBirth, squadDate);
+
+                        return new RegistrationDto
+                        {
+                            Id = row.Id,
+                            BowlerId = row.BowlerId,
+                            BowlerName = row.Name.ToDisplayName(),
+                            Status = row.Status.Name,
+                            LaneNumber = row.LaneNumber,
+                            SpotLetter = row.SpotLetter,
+                            BoughtMembership = row.BoughtMembership,
+                            IsReentry = row.IsReentry,
+                            HallOfFame = row.HallOfFame,
+                            SideCutId = placement.SideCutId,
+                            SideCutUnknown = placement.Unknown
+                        };
                     })
             ],
             LanePairs =
@@ -109,7 +130,22 @@ internal sealed class ListRegistrationsQueryHandler(AppDbContext appDbContext)
                     .Order()
                     .Select(firstLane => new LanePairDto { FirstLane = firstLane, MaxBowlers = maxBowlers })
             ],
-            AllPairsKnown = laneRanges.Count > 0
+            AllPairsKnown = laneRanges.Count > 0,
+            SideCuts =
+            [
+                .. sideCuts
+                    .OrderBy(s => s.Priority)
+                    .ThenBy(s => s.SideCut.DisplayOrder)
+                    .Select(s => new SquadSideCutDto
+                    {
+                        SideCutId = s.SideCutId,
+                        Name = s.SideCut.Name,
+                        Color = ColorTranslator.ToHtml(s.SideCut.Indicator),
+                        Priority = s.Priority,
+                        Ratio = s.Ratio,
+                        DisplayOrder = s.SideCut.DisplayOrder
+                    })
+            ]
         };
     }
 

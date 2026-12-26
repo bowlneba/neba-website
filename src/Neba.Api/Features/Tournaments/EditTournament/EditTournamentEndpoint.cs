@@ -14,10 +14,10 @@ using PermissionCatalog = Neba.Api.Contracts.Security.Permissions;
 namespace Neba.Api.Features.Tournaments.EditTournament;
 
 internal sealed class EditTournamentEndpoint(
-        Messaging.ICommandHandler<EditTournamentCommand, Updated> commandHandler)
-    : Endpoint<EditTournamentRequest>
+        Messaging.ICommandHandler<EditTournamentCommand, EditTournamentResult> commandHandler)
+    : Endpoint<EditTournamentRequest, EditTournamentResponse>
 {
-    private readonly Messaging.ICommandHandler<EditTournamentCommand, Updated> _commandHandler = commandHandler;
+    private readonly Messaging.ICommandHandler<EditTournamentCommand, EditTournamentResult> _commandHandler = commandHandler;
 
     public override void Configure()
     {
@@ -33,7 +33,7 @@ internal sealed class EditTournamentEndpoint(
         Description(description => description
             .WithName("EditTournament")
             .WithTags("Admin")
-            .Produces(StatusCodes.Status204NoContent)
+            .Produces<EditTournamentResponse>(StatusCodes.Status200OK)
             .ProducesProblemDetails(StatusCodes.Status400BadRequest)
             .ProducesProblemDetails(StatusCodes.Status401Unauthorized)
             .ProducesProblemDetails(StatusCodes.Status403Forbidden)
@@ -99,6 +99,6 @@ internal sealed class EditTournamentEndpoint(
         }
 
         // Stryker disable once Statement
-        await Send.NoContentAsync(ct);
+        await Send.OkAsync(new EditTournamentResponse { SideCutsDeleted = result.Value.SideCutsDeleted }, ct);
     }
 }

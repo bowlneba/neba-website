@@ -326,6 +326,43 @@ public sealed class EditTournamentTests : IDisposable
         _toastService.Current.Severity.ShouldBe(NotifySeverity.Success);
     }
 
+    [Fact(DisplayName = "Should warn that the side cuts were deleted after a change to a team type")]
+    public async Task Submit_ShouldWarn_WhenSideCutsWereDeleted()
+    {
+        // Arrange
+        var tournament = TournamentDetailResponseFactory.Create(id: "01JX0000000000000000000200");
+        SetupGetTournamentSuccess(tournament);
+        SetupEditTournamentResponse(sideCutsDeleted: true);
+        var cut = RenderEditTournament(tournament.Id);
+        await cut.WaitForStateAsync(() => cut.FindAll("#name").Count > 0);
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        _toastService.Current.ShouldNotBeNull();
+        _toastService.Current.Severity.ShouldBe(NotifySeverity.Warning);
+        _toastService.Current.Message.ShouldContain("side cuts were deleted");
+    }
+
+    [Theory(DisplayName = "Should lock the type once a tournament is finished")]
+    [InlineData("Scheduled", false, TestDisplayName = "Scheduled")]
+    [InlineData("Completed", true, TestDisplayName = "Completed")]
+    public async Task Render_ShouldLockType_WhenFinished(string status, bool locked)
+    {
+        // Arrange
+        var tournament = TournamentDetailResponseFactory.Create(id: "01JX0000000000000000000200", status: Neba.Api.Features.Tournaments.Domain.TournamentStatus.FromName(status));
+        SetupGetTournamentSuccess(tournament);
+
+        // Act
+        var cut = RenderEditTournament(tournament.Id);
+        await cut.WaitForStateAsync(() => cut.FindAll("#tournament-type").Count > 0);
+
+        // Assert
+        cut.Find("#tournament-type").HasAttribute("disabled").ShouldBe(locked);
+        cut.Markup.Contains("The type cannot change once a tournament is completed.", StringComparison.Ordinal).ShouldBe(locked);
+    }
+
     [Fact(DisplayName = "Should load the saved previous tournament and send it back when saving")]
     public async Task Submit_ShouldSendSavedPreviousTournament_WhenSavingUnchanged()
     {
@@ -376,7 +413,7 @@ public sealed class EditTournamentTests : IDisposable
         var tournament = TournamentDetailResponseFactory.Create(id: "01JX0000000000000000000200");
         SetupGetTournamentSuccess(tournament);
 
-        using var editResponse = new StubApiResponse<object>
+        using var editResponse = new StubApiResponse<EditTournamentResponse>
         {
             IsSuccessStatusCode = false,
             StatusCode = HttpStatusCode.Conflict
@@ -814,12 +851,13 @@ public sealed class EditTournamentTests : IDisposable
             .ReturnsAsync(response);
     }
 
-    private void SetupEditTournamentResponse(Action<EditTournamentRequest>? capture = null)
+    private void SetupEditTournamentResponse(Action<EditTournamentRequest>? capture = null, bool sideCutsDeleted = false)
     {
-        using var response = new StubApiResponse<object>
+        using var response = new StubApiResponse<EditTournamentResponse>
         {
             IsSuccessStatusCode = true,
-            StatusCode = HttpStatusCode.NoContent
+            StatusCode = HttpStatusCode.OK,
+            Content = EditTournamentResponseFactory.Create(sideCutsDeleted)
         };
 
         var setup = _mockTournamentsApi.Setup(x => x.EditTournamentAsync(It.IsAny<string>(), It.IsAny<EditTournamentRequest>(), It.IsAny<CancellationToken>()));

@@ -46,6 +46,54 @@ public sealed class ListRegistrationsQueryHandlerTests(AppDbContextFixture fixtu
         await _dbContext.DisposeAsync();
     }
 
+    [Fact(DisplayName = "Each row should carry its side cut on the day the squad bowls")]
+    public async Task HandleAsync_ShouldPlaceEachBowlerInASideCut()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        // Nine in the evening Eastern, which is already the next day in UTC.
+        var evening = new DateTimeOffset(2025, 10, 5, 1, 0, 0, TimeSpan.Zero);
+        var tournament = await SeedTournamentAsync([Morning, evening]);
+        var squadId = tournament.Squads.Single(squad => squad.BowlingDateTimeUtc == evening).Id;
+        var women = SideCutFactory.Women();
+        var senior = SideCutFactory.Senior();
+        var superSenior = SideCutFactory.SuperSenior();
+        _dbContext.AddRange(women, senior, superSenior);
+        _ = tournament.SetSideCuts([new(senior.Id, 2, 7), new(women.Id, 2, 7), new(superSenior.Id, 1, 6)]);
+        await _dbContext.SaveChangesAsync(ct);
+
+        // Turns 50 the day the squad bowls, the day after, no birth date, and a woman of 30.
+        var squadDay = new DateOnly(2025, 10, 4);
+        var fifty = BowlerFactory.Create(legacyId: ++_legacyId, dateOfBirth: squadDay.AddYears(-50));
+        var fortyNine = BowlerFactory.Create(legacyId: ++_legacyId, dateOfBirth: squadDay.AddYears(-50).AddDays(1));
+        var unknown = BowlerFactory.Create(legacyId: ++_legacyId, hasGender: false, hasDateOfBirth: false);
+        var woman = BowlerFactory.Create(legacyId: ++_legacyId, gender: Gender.Female, dateOfBirth: squadDay.AddYears(-30));
+        _dbContext.AddRange(fifty, fortyNine, unknown, woman);
+        await _dbContext.SaveChangesAsync(ct);
+        foreach (var bowler in new[] { fifty, fortyNine, unknown, woman })
+        {
+            await SeedRegistrationAsync(squadId, bowler);
+        }
+
+        // Act
+        var result = await HandleAsync(tournament.Id, squadId);
+
+        // Assert
+        result.Value.SideCuts.Select(s => (s.SideCutId, s.Name, s.Priority, s.Ratio, s.DisplayOrder))
+            .ShouldBe(
+            [
+                (superSenior.Id, "Super Senior", 1, 6, 2),
+                (women.Id, "Women", 2, 7, 1),
+                (senior.Id, "Senior", 2, 7, 3)
+            ]);
+        result.Value.SideCuts.Select(s => s.Color).ShouldBe(["#008000", "#FFC0CB", "#0000FF"]);
+        var rows = result.Value.Registrations.ToDictionary(r => r.BowlerId);
+        (rows[fifty.Id].SideCutId, rows[fifty.Id].SideCutUnknown).ShouldBe((senior.Id, false));
+        (rows[fortyNine.Id].SideCutId, rows[fortyNine.Id].SideCutUnknown).ShouldBe(((SideCutId?)null, false));
+        (rows[unknown.Id].SideCutId, rows[unknown.Id].SideCutUnknown).ShouldBe(((SideCutId?)null, true));
+        (rows[woman.Id].SideCutId, rows[woman.Id].SideCutUnknown).ShouldBe((women.Id, false));
+    }
+
     [Theory(DisplayName = "A re-entry should need this squad and an earlier one both paid")]
     [InlineData("Paid", "Paid", true, TestDisplayName = "Both paid")]
     [InlineData("Reserved", "Paid", false, TestDisplayName = "Earlier one not paid")]

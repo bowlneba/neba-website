@@ -37,6 +37,7 @@ internal static class SecurityRoleSeeder
             Permissions.DeleteTournament,
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
+            Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
 
             Permissions.CreateSeries,
@@ -98,6 +99,7 @@ internal static class SecurityRoleSeeder
             Permissions.ManageTournamentSponsors,
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
+            Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
 
             Permissions.CreateSeries,
@@ -146,6 +148,7 @@ internal static class SecurityRoleSeeder
             Permissions.ManageTournamentSponsors,
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
+            Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
 
             Permissions.MakeStageOfficial,

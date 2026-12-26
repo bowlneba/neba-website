@@ -25,6 +25,9 @@ public sealed record PortalTournament
     /// <summary>The format's name, for example "Singles".</summary>
     public required string TournamentType { get; init; }
 
+    /// <summary>How many bowlers make an entry: 1 for singles.</summary>
+    public required int TeamSize { get; init; }
+
     /// <summary>Scheduled, Completed, Truncated or Cancelled.</summary>
     public required string Status { get; init; }
 
@@ -70,6 +73,7 @@ public sealed record PortalTournament
             StartDate = tournament.StartDate,
             EndDate = tournament.EndDate,
             TournamentType = tournament.TournamentType,
+            TeamSize = tournament.TeamSize,
             Status = tournament.Status,
             LogoSrc = tournament.DisplayLogoSrc,
             BowlingCenterName = tournament.BowlingCenterName,

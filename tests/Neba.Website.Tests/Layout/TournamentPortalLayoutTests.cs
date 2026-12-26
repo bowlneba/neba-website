@@ -121,6 +121,22 @@ public sealed class TournamentPortalLayoutTests : IDisposable
         _http.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
     }
 
+    [Theory(DisplayName = "Side Cuts should be in the sidebar for a singles tournament only")]
+    [InlineData(1, 1, TestDisplayName = "Singles")]
+    [InlineData(2, 0, TestDisplayName = "Team")]
+    public void Render_ShouldOfferSideCuts_OnlyWhenNotATeamEvent(int teamSize, int links)
+    {
+        // Arrange
+        SignIn(Permissions.SetSideCuts);
+        Answer(HttpStatusCode.OK, TournamentDetailResponseFactory.Create(teamSize: teamSize));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.FindAll($"nav[aria-label='Tournament Portal'] a[href='/tournaments/{Id}/portal/side-cuts']").Count.ShouldBe(links);
+    }
+
     [Fact(DisplayName = "A tournament that does not exist should be refused, with no areas to open")]
     public void Render_ShouldRefuse_WhenTournamentDoesNotExist()
     {

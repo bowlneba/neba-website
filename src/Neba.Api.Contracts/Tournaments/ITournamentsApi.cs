@@ -1,4 +1,5 @@
 using Neba.Api.Contracts.Seasons.ListTournamentsInSeason;
+using Neba.Api.Contracts.SideCuts.ListSideCuts;
 using Neba.Api.Contracts.Tournaments.AddTournamentSponsor;
 using Neba.Api.Contracts.Tournaments.CheckTeamEligibility;
 using Neba.Api.Contracts.Tournaments.CreateTournament;
@@ -6,6 +7,7 @@ using Neba.Api.Contracts.Tournaments.EditTournament;
 using Neba.Api.Contracts.Tournaments.EditTournamentLogo;
 using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount;
 using Neba.Api.Contracts.Tournaments.GetTournament;
+using Neba.Api.Contracts.Tournaments.GetTournamentSideCuts;
 using Neba.Api.Contracts.Tournaments.ListChampions;
 using Neba.Api.Contracts.Tournaments.ListEligibleBowlers;
 using Neba.Api.Contracts.Tournaments.ListLaneAssignments;
@@ -13,6 +15,7 @@ using Neba.Api.Contracts.Tournaments.ListRegistrations;
 using Neba.Api.Contracts.Tournaments.ListSquads;
 using Neba.Api.Contracts.Tournaments.ListTournamentTypes;
 using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern;
+using Neba.Api.Contracts.Tournaments.SetTournamentSideCuts;
 using Neba.Api.Contracts.Uploads;
 
 using Refit;
@@ -163,7 +166,7 @@ public interface ITournamentsApi
     /// Edits an existing tournament.
     /// </summary>
     [Put("/tournaments/{id}")]
-    Task<IApiResponse> EditTournamentAsync(string id, EditTournamentRequest request, CancellationToken cancellationToken = default);
+    Task<IApiResponse<EditTournamentResponse>> EditTournamentAsync(string id, EditTournamentRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Replaces or removes a tournament's logo. Requires the Tournaments.EditTournamentLogo permission.
@@ -201,4 +204,22 @@ public interface ITournamentsApi
     /// </summary>
     [Delete("/tournaments/{id}/oil-pattern")]
     Task<IApiResponse> RemoveTournamentOilPatternAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the side cuts a tournament can have, and the kinds of bowler they tell apart.
+    /// </summary>
+    [Get("/side-cuts")]
+    Task<IApiResponse<ListSideCutsResponse>> ListSideCutsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the side cuts one tournament has.
+    /// </summary>
+    [Get("/tournaments/{id}/side-cuts")]
+    Task<IApiResponse<CollectionResponse<TournamentSideCutResponse>>> GetTournamentSideCutsAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replaces a tournament's side cuts.
+    /// </summary>
+    [Put("/tournaments/{id}/side-cuts")]
+    Task<IApiResponse> SetTournamentSideCutsAsync(string id, SetTournamentSideCutsRequest request, CancellationToken cancellationToken = default);
 }

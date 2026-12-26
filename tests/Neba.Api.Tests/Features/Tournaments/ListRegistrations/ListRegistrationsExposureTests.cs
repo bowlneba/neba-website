@@ -10,8 +10,8 @@ namespace Neba.Api.Tests.Features.Tournaments.ListRegistrations;
 public sealed class ListRegistrationsExposureTests
 {
     [Theory(DisplayName = "Each response type should hold only the agreed properties")]
-    [InlineData(typeof(SquadRegistrationsResponse), "Registrations,LanePairs,AllPairsKnown", TestDisplayName = "Squad")]
-    [InlineData(typeof(RegistrationResponse), "RegistrationId,BowlerId,BowlerName,Status,LaneNumber,SpotLetter,BoughtMembership,IsReentry,HallOfFame", TestDisplayName = "Registration")]
+    [InlineData(typeof(SquadRegistrationsResponse), "Registrations,LanePairs,AllPairsKnown,SideCuts", TestDisplayName = "Squad")]
+    [InlineData(typeof(RegistrationResponse), "RegistrationId,BowlerId,BowlerName,Status,LaneNumber,SpotLetter,BoughtMembership,IsReentry,HallOfFame,SideCutId,SideCutUnknown", TestDisplayName = "Registration")]
     [InlineData(typeof(LanePairResponse), "FirstLane,MaxBowlers", TestDisplayName = "Lane pair")]
     public void ResponseType_ShouldExposeOnlyAgreedProperties(Type responseType, string expected)
     {

@@ -10,6 +10,9 @@ internal static class TournamentAreas
     /// <summary>The value of <c>Permissions.SetLanePattern.PolicyName</c>, which an attribute cannot read.</summary>
     public const string LanePatternPolicy = "Permission:Tournaments.SetLanePattern";
 
+    /// <summary>The value of <c>Permissions.SetSideCuts.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string SideCutsPolicy = "Permission:Tournaments.SetSideCuts";
+
     /// <summary>The value of <c>Permissions.ViewFines.PolicyName</c>, which an attribute cannot read.</summary>
     public const string FinesPolicy = "Permission:Fines.View";
 
@@ -20,6 +23,16 @@ internal static class TournamentAreas
         Path = "lane-pattern",
         Icon = "water_drop",
         Permission = Permissions.SetLanePattern
+    };
+
+    public static readonly TournamentArea SideCuts = new()
+    {
+        Name = "Side Cuts",
+        Group = TournamentAreaGroups.Setup,
+        Path = "side-cuts",
+        Icon = "groups",
+        HiddenForTeams = true,
+        Permission = Permissions.SetSideCuts
     };
 
     /// <summary>The value of <c>Permissions.ViewRegistrations.PolicyName</c>, which an attribute cannot read.</summary>

@@ -30,6 +30,15 @@ public sealed record RegistrationViewModel
     /// <summary>Whether the bowler is in the NEBA Hall of Fame.</summary>
     public required bool HallOfFame { get; init; }
 
+    /// <summary>The side cut the bowler is in, or null with none.</summary>
+    public required string? SideCutName { get; init; }
+
+    /// <summary>The side cut's color.</summary>
+    public required string? SideCutColor { get; init; }
+
+    /// <summary>Whether the side cut cannot be worked out, with a birth date or gender missing.</summary>
+    public required bool SideCutUnknown { get; init; }
+
     /// <summary>"11-12 C", or "no lane yet".</summary>
     public string Place => FirstLane is { } lane ? LaneRowViewModel.PairLabel(lane) + " " + SpotLetter : "no lane yet";
 

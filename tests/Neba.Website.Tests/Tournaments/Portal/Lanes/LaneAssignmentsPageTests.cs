@@ -105,6 +105,41 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         cut.Markup.ShouldContain("Lanes are assigned in the management software and show here.");
     }
 
+    [Fact(DisplayName = "Each bowler's side cut should color their row and count at the top")]
+    public void Render_ShouldShowSideCuts()
+    {
+        // Arrange
+        var women = SquadSideCutResponseFactory.Create(name: "Women", color: "#F9A6D8", displayOrder: 1);
+        _answer = () => _responses.Ok(SquadRegistrationsResponseFactory.Create(
+            registrations:
+            [
+                RegistrationResponseFactory.Create(sideCutId: women.SideCutId, status: "Paid")
+            ],
+            sideCuts: [women]));
+
+        // Act
+        var cut = Render(First);
+
+        // Assert
+        cut.Find("li.row").GetAttribute("style").ShouldBe("--cut:#F9A6D8");
+        cut.Find("li.row .tag").TextContent.ShouldBe("Women");
+        cut.FindAll("dl > div").Select(item => item.TextContent.Trim()).ShouldContain(text => text.StartsWith("Women", StringComparison.Ordinal) && text.EndsWith('1'));
+    }
+
+    [Fact(DisplayName = "A tournament with no side cuts should show no side cut counts or colors")]
+    public void Render_ShouldShowNoSideCuts_WhenThereAreNone()
+    {
+        // Arrange
+
+        // Act
+        var cut = Render(First);
+
+        // Assert
+        cut.FindAll(".swatch").ShouldBeEmpty();
+        cut.FindAll("li.row.in-cut").ShouldBeEmpty();
+        cut.Find(".counts").TextContent.ShouldNotContain("Side cut");
+    }
+
     [Fact(DisplayName = "With no squads the page should say so")]
     public void Render_ShouldSayThereAreNoSquads()
     {

@@ -25,6 +25,30 @@ public sealed class SquadLanesMappingExtensionsTests
         result.FirstLane.ShouldBe(expected);
     }
 
+    [Fact(DisplayName = "Each bowler should take the name and color of their side cut")]
+    public void ToViewModel_ShouldGiveEachBowlerTheirSideCut()
+    {
+        // Arrange
+        var sideCut = SquadSideCutResponseFactory.Create(name: "Women", color: "#F9A6D8");
+        var response = SquadRegistrationsResponseFactory.Create(
+            registrations:
+            [
+                RegistrationResponseFactory.Create(laneNumber: 1, sideCutId: sideCut.SideCutId),
+                RegistrationResponseFactory.Create(laneNumber: 3, sideCutUnknown: true)
+            ],
+            lanePairs: [LanePairResponseFactory.Create(firstLane: 1), LanePairResponseFactory.Create(firstLane: 3)],
+            sideCuts: [sideCut]);
+
+        // Act
+        var result = response.ToViewModel();
+
+        // Assert
+        result.SideCuts.Select(cut => cut.Name).ShouldBe(["Women"]);
+        var bowlers = result.Registrations.ToList();
+        (bowlers[0].SideCutName, bowlers[0].SideCutColor, bowlers[0].SideCutUnknown).ShouldBe(("Women", "#F9A6D8", false));
+        (bowlers[1].SideCutName, bowlers[1].SideCutColor, bowlers[1].SideCutUnknown).ShouldBe((null, null, true));
+    }
+
     [Fact(DisplayName = "A bowler with no lane should have no pair and no spot")]
     public void ToViewModel_ShouldGiveNoPair_WhenThereIsNoLane()
     {

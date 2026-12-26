@@ -10,6 +10,7 @@ public static class PortalTournamentFactory
     public const string ValidName = "Winter Singles";
     public const string ValidTournamentType = "Singles";
     public const string ValidStatus = "Scheduled";
+    public const int ValidTeamSize = 1;
     public const string ValidLogoSrc = "/images/neba-singles.jpg";
     public static readonly DateOnly ValidStartDate = new(2027, 1, 16);
     public static readonly DateOnly ValidEndDate = new(2027, 1, 17);
@@ -24,7 +25,8 @@ public static class PortalTournamentFactory
         string? logoSrc = null,
         string? bowlingCenterName = null,
         string? bowlingCenterCity = null,
-        string? bowlingCenterState = null)
+        string? bowlingCenterState = null,
+        int? teamSize = null)
         => new()
         {
             Id = id ?? ValidId,
@@ -33,6 +35,7 @@ public static class PortalTournamentFactory
             EndDate = endDate ?? ValidEndDate,
             TournamentType = tournamentType ?? ValidTournamentType,
             Status = status ?? ValidStatus,
+            TeamSize = teamSize ?? ValidTeamSize,
             LogoSrc = logoSrc ?? ValidLogoSrc,
             BowlingCenterName = bowlingCenterName,
             BowlingCenterCity = bowlingCenterCity,

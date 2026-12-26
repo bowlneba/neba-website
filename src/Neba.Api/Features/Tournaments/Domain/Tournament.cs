@@ -147,6 +147,128 @@ public sealed class Tournament
     public IReadOnlyCollection<TournamentSponsor> Sponsors
         => _sponsors;
 
+    private readonly List<TournamentSideCut> _sideCuts = [];
+
+    /// <summary>The side cuts this tournament has.</summary>
+    public IReadOnlyCollection<TournamentSideCut> SideCuts
+        => _sideCuts;
+
+    /// <summary>Completed, truncated or cancelled.</summary>
+    public bool IsFinished => Status != TournamentStatus.Scheduled;
+
+    /// <summary>Replaces the tournament's side cuts. An empty set removes them all.</summary>
+    public ErrorOr<Updated> SetSideCuts(IReadOnlyCollection<TournamentSideCutSetting> settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        if (IsFinished)
+        {
+            return TournamentErrors.SideCutsLocked;
+        }
+
+        if (settings.Count > 0 && TournamentType.TeamSize > 1)
+        {
+            return TournamentErrors.SideCutsNotAllowedForTeam;
+        }
+
+        if (settings.DistinctBy(setting => setting.SideCutId).Count() != settings.Count)
+        {
+            return TournamentErrors.SideCutRepeated;
+        }
+
+        if (settings.GroupBy(setting => setting.Priority).Any(pool => pool.DistinctBy(s => s.Ratio).Count() > 1))
+        {
+            return TournamentErrors.CombinedSideCutRatiosDiffer;
+        }
+
+        return ApplySideCuts(settings);
+    }
+
+    /// <summary>Gives a tournament with no side cuts the ones its type starts with.</summary>
+    public void UseStartingSideCuts(IReadOnlyCollection<SideCut> defined)
+    {
+        if (!IsFinished && _sideCuts.Count == 0)
+        {
+            // Starting settings are always in range.
+            _ = ApplySideCuts(StartingSideCuts.Resolve(TournamentType, defined));
+        }
+    }
+
+    /// <summary>Call after <see cref="Update"/> when the type changed.</summary>
+    public SideCutTypeChange FollowTypeChange(TournamentType previousType, IReadOnlyCollection<SideCut> defined)
+    {
+        ArgumentNullException.ThrowIfNull(previousType);
+
+        if (previousType == TournamentType)
+        {
+            return SideCutTypeChange.Unchanged;
+        }
+
+        if (TournamentType.TeamSize > 1)
+        {
+            if (_sideCuts.Count == 0)
+            {
+                return SideCutTypeChange.Unchanged;
+            }
+
+            _sideCuts.Clear();
+            return SideCutTypeChange.Deleted;
+        }
+
+        // An unlinked tournament with none gets its set when the Software links it.
+        if (IsFinished || (_sideCuts.Count == 0 && LegacyId is null)
+            || !HasExactly(StartingSideCuts.Resolve(previousType, defined)))
+        {
+            return SideCutTypeChange.Unchanged;
+        }
+
+        var next = StartingSideCuts.Resolve(TournamentType, defined);
+        if (HasExactly(next))
+        {
+            return SideCutTypeChange.Unchanged;
+        }
+
+        _ = ApplySideCuts(next);
+        return SideCutTypeChange.Replaced;
+    }
+
+    private bool HasExactly(IReadOnlyCollection<TournamentSideCutSetting> settings)
+        => _sideCuts.Count == settings.Count
+            && _sideCuts.All(s => settings.Contains(new(s.SideCutId, s.Priority, s.Ratio)));
+
+    // Changes rows in place: removing and re-adding one key confuses EF's tracking.
+    private ErrorOr<Updated> ApplySideCuts(IReadOnlyCollection<TournamentSideCutSetting> settings)
+    {
+        var added = new List<TournamentSideCut>();
+        foreach (var setting in settings)
+        {
+            var created = TournamentSideCut.Create(setting.SideCutId, setting.Priority, setting.Ratio);
+            if (created.IsError)
+            {
+                return created.Errors;
+            }
+
+            added.Add(created.Value);
+        }
+
+        _sideCuts.RemoveAll(existing => added.TrueForAll(s => s.SideCutId != existing.SideCutId));
+
+        foreach (var sideCut in added)
+        {
+            var existing = _sideCuts.Find(s => s.SideCutId == sideCut.SideCutId);
+            if (existing is null)
+            {
+                _sideCuts.Add(sideCut);
+            }
+            else
+            {
+                _ = existing.Change(sideCut.Priority, sideCut.Ratio);
+            }
+        }
+
+        return Result.Updated;
+    }
+
     /// <summary>
     /// Gets the date/time at which full oil pattern details become visible to callers who lack
     /// the Set Lane Pattern permission, or <see langword="null"/> if there is no reveal
@@ -385,6 +507,11 @@ public sealed class Tournament
         PatternRatioCategory? patternRatioCategory,
         PreviousTournamentFacts? previousTournament)
     {
+        if (IsFinished && tournamentType != TournamentType)
+        {
+            return TournamentErrors.TournamentTypeLocked;
+        }
+
         if (string.IsNullOrWhiteSpace(name))
         {
             return TournamentErrors.NameRequired;

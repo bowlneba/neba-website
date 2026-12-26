@@ -1,0 +1,203 @@
+.layout {
+    --line: #dfe3ea;
+    --field: #7d8696;
+    --pool: #052767;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 28px;
+    align-items: start;
+    max-width: 940px;
+}
+
+.dark .layout {
+    --line: #30363d;
+    --field: #59636e;
+    --pool: #a5aeeb;
+}
+
+.note {
+    margin: 0;
+    color: var(--neba-text-muted);
+    font-size: 14px;
+}
+
+.locked {
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+.swatch {
+    display: inline-block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    border: 1px solid rgb(0 0 0 / .35);
+    border-radius: 4px;
+    background: var(--cut);
+    vertical-align: -3px;
+}
+
+input,
+select {
+    min-height: 36px;
+    padding: 4px 8px;
+    border: 1px solid var(--field);
+    border-radius: 6px;
+    background: var(--neba-surface);
+    color: var(--neba-text);
+    font: inherit;
+}
+
+input[type=checkbox] {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    vertical-align: -3px;
+}
+
+input[type=number] {
+    width: 68px;
+}
+
+input[aria-invalid="true"] {
+    border: 2px solid var(--neba-error, #b91c1c);
+}
+
+input:disabled,
+select:disabled {
+    opacity: .55;
+}
+
+.name {
+    font-weight: 700;
+}
+
+.who {
+    color: var(--neba-text-muted);
+    font-size: 13.5px;
+}
+
+.ratio {
+    white-space: nowrap;
+}
+
+.phone {
+    display: none;
+}
+
+.cuts {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.cuts th {
+    padding: 0 8px 6px;
+    color: var(--neba-text-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.cuts td {
+    padding: 10px 8px;
+    border-top: 1px solid var(--line);
+    vertical-align: middle;
+}
+
+.cuts tr.off .name {
+    color: var(--neba-text-muted);
+    font-weight: 500;
+}
+
+.cuts td.shared {
+    border-left: 4px solid var(--pool);
+}
+
+.preview {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--pool);
+}
+
+.preview h2 {
+    margin: 0 0 8px;
+    font-size: 16px;
+}
+
+.preview ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.preview li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+    padding: 6px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14.5px;
+}
+
+.preview strong {
+    position: relative;
+    padding-left: 24px;
+}
+
+.preview strong .swatch {
+    position: absolute;
+    top: 2px;
+    left: 0;
+    margin: 0;
+}
+
+/* Below this the two columns overlap, so the preview goes under and each row stacks. */
+@media (max-width: 1100px) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cuts thead {
+        display: none;
+    }
+
+    .cuts,
+    .cuts tbody {
+        display: block;
+    }
+
+    .cuts tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .cuts td,
+    .cuts td.shared {
+        display: block !important;
+        padding: 2px 0;
+        border: 0;
+        white-space: normal;
+    }
+
+    .cuts td:first-child {
+        flex-basis: 100%;
+    }
+
+    .phone {
+        display: inline;
+    }
+
+    td:first-child .phone {
+        display: block;
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+}

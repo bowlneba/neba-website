@@ -28,7 +28,9 @@ public static class BowlerFactory
         bool? addressCannotBeVerified = null,
         SoftwareAddressStatus? softwareAddressStatus = null,
         DateTimeOffset? softwareAddressStatusAt = null,
-        string? softwarePreviousAddressText = null)
+        string? softwarePreviousAddressText = null,
+        bool hasGender = true,
+        bool hasDateOfBirth = true)
     {
         var bowler = new Bowler
         {
@@ -36,8 +38,8 @@ public static class BowlerFactory
             Name = name ?? NameFactory.Create(),
             WebsiteId = websiteId,
             LegacyId = legacyId ?? (softwareAddressStatus is null ? null : ValidSoftwareLegacyId),
-            Gender = gender ?? Gender.Male,
-            DateOfBirth = dateOfBirth ?? new DateOnly(2000, 5, 1),
+            Gender = hasGender ? gender ?? Gender.Male : null,
+            DateOfBirth = hasDateOfBirth ? dateOfBirth ?? new DateOnly(2000, 5, 1) : null,
             UsbcId = usbcId
         };
 
