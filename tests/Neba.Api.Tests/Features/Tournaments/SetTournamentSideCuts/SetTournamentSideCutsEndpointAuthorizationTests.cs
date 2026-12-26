@@ -157,6 +157,6 @@ public sealed class SetTournamentSideCutsEndpointAuthorizationTests(SecurityDbCo
         using var response = await SendAsync(token, ct);
 
         // Assert
-        response.StatusCode.ShouldBe((HttpStatusCode)204);
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 }

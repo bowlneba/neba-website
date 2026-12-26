@@ -77,7 +77,7 @@ internal sealed class ListRegistrationsQueryHandler(AppDbContext appDbContext)
             .AsNoTracking()
             .Where(t => t.Id == query.TournamentId)
             .SelectMany(t => t.SideCuts)
-            .Include(s => s.SideCut).ThenInclude(c => c.CriteriaGroups).ThenInclude(g => g.Criteria)
+            .Include(s => s.SideCut.CriteriaGroups).ThenInclude(g => g.Criteria)
             .ToListAsync(cancellationToken);
 
         // Ages count on the day the squad bowls.

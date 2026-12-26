@@ -24,7 +24,7 @@ public sealed class TournamentSideCutConfigurationTests(AppDbContextFixture fixt
         var ct = TestContext.Current.CancellationToken;
         var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
         var tournament = TournamentFactory.Create(
-            seasonId: season.Id, startDate: season.StartDate, endDate: season.StartDate);
+            startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id);
         var senior = SideCutFactory.Senior();
         var women = SideCutFactory.Women();
 
@@ -97,7 +97,7 @@ public sealed class TournamentSideCutConfigurationTests(AppDbContextFixture fixt
     {
         var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
         var tournament = TournamentFactory.Create(
-            seasonId: season.Id, startDate: season.StartDate, endDate: season.StartDate);
+            startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id);
         var senior = SideCutFactory.Senior();
         ((ICollection<TournamentSideCut>)tournament.SideCuts).Add(TournamentSideCutFactory.Create(senior.Id));
 

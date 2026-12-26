@@ -152,7 +152,7 @@ public sealed class ListSideCutsEndpointAuthorizationTests(SecurityDbContextFixt
         using var response = await SendAsync(token, ct);
 
         // Assert
-        response.StatusCode.ShouldBe((HttpStatusCode)200);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.ShouldBeTrue();
     }
 }

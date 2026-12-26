@@ -76,7 +76,6 @@ public sealed class SquadCountsTests : IDisposable
 
     private static SquadLanesViewModel SideCutSquad(params SquadSideCutViewModel[] sideCuts)
         => SquadLanesViewModelFactory.Create(
-            sideCuts: sideCuts,
             pairs:
             [
                 LanePairViewModelFactory.Create(bowlers:
@@ -89,7 +88,8 @@ public sealed class SquadCountsTests : IDisposable
                     RegistrationViewModelFactory.Create(registrationId: "e", sideCutUnknown: true),
                     RegistrationViewModelFactory.Create(registrationId: "f", isPaid: false, sideCutUnknown: true)
                 ])
-            ]);
+            ],
+            sideCuts: sideCuts);
 
     private static IEnumerable<(string, string)> Counts(IRenderedComponent<SquadCounts> cut)
         => cut.FindAll("dl > div").Select(item => (item.QuerySelector("dt")!.TextContent, item.QuerySelector("dd")!.TextContent));

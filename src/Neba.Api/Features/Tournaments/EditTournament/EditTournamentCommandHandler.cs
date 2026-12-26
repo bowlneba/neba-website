@@ -32,6 +32,7 @@ internal sealed class EditTournamentCommandHandler(
         var tournament = await appDbContext.Tournaments
             .Include(t => t.OilPatterns)
             .Include(t => t.SideCuts)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(t => t.Id == command.TournamentId, cancellationToken);
 
         if (tournament is null)

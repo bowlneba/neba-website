@@ -74,12 +74,8 @@ public sealed class SideCut
 
         // And is settled by one false, Or by one true. Otherwise one unknown leaves it unknown.
         var settles = logicalOperator != LogicalOperator.And;
-        if (all.Contains(settles))
-        {
-            return settles;
-        }
-
-        return all.Contains(null) ? null : !settles;
+        bool? unsettled = all.Contains(null) ? null : !settles;
+        return all.Contains(settles) ? settles : unsettled;
     }
 
     /// <summary>

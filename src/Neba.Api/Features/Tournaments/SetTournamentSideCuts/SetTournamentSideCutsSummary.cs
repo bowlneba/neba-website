@@ -7,6 +7,8 @@ namespace Neba.Api.Features.Tournaments.SetTournamentSideCuts;
 internal sealed class SetTournamentSideCutsSummary
     : Summary<SetTournamentSideCutsEndpoint>
 {
+    private const string ProblemContentType = "application/problem+json";
+
     public SetTournamentSideCutsSummary()
     {
         Summary = "Sets a tournament's side cuts.";
@@ -21,11 +23,11 @@ internal sealed class SetTournamentSideCutsSummary
         };
 
         Response(204, "Side cuts set.");
-        Response<Microsoft.AspNetCore.Http.HttpValidationProblemDetails>(400, "An ID, priority or ratio failed structural validation.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Http.HttpValidationProblemDetails>(400, "An ID, priority or ratio failed structural validation.", ProblemContentType);
         Response(401, "No valid bearer token provided.");
         Response(403, "Authenticated user does not have the Tournaments.SetSideCuts permission.");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "Tournament was not found.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "The tournament is finished or is a team tournament.", "application/problem+json");
-        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(422, "A side cut is unknown or listed twice, or combined side cuts have different ratios.", "application/problem+json");
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(404, "Tournament was not found.", ProblemContentType);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(409, "The tournament is finished or is a team tournament.", ProblemContentType);
+        Response<Microsoft.AspNetCore.Mvc.ProblemDetails>(422, "A side cut is unknown or listed twice, or combined side cuts have different ratios.", ProblemContentType);
     }
 }

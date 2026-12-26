@@ -23,7 +23,7 @@ public sealed class GetTournamentSideCutsQueryHandlerTests(AppDbContextFixture f
         var ct = TestContext.Current.CancellationToken;
         var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
         var tournament = TournamentFactory.Create(
-            seasonId: season.Id, startDate: season.StartDate, endDate: season.StartDate);
+            startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id);
         var women = SideCutFactory.Women();
         _ = tournament.SetSideCuts([new(women.Id, 2, 5)]);
         await using (var write = fixture.CreateDbContext())

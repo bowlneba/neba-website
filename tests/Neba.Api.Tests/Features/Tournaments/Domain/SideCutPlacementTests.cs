@@ -20,7 +20,7 @@ public sealed class SideCutPlacementTests
     private static Gender GenderFrom(string value) => Gender.FromValue(value);
 
     private static List<TournamentSideCut> SideCuts(params (SideCut SideCut, int Priority)[] settings)
-        => [.. settings.Select(s => TournamentSideCutFactory.Create(sideCut: s.SideCut, priority: s.Priority))];
+        => [.. settings.Select(s => TournamentSideCutFactory.Create(priority: s.Priority, sideCut: s.SideCut))];
 
     [Theory(DisplayName = "Matches should count the age on the birthday")]
     [InlineData(0, true, TestDisplayName = "Turns 50 that day")]

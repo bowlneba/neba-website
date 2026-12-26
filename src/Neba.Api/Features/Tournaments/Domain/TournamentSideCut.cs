@@ -52,11 +52,7 @@ public sealed class TournamentSideCut
 
     private static ErrorOr<Success> Validate(int priority, int ratio)
     {
-        if (priority is < 1 or > MaxPriority)
-        {
-            return TournamentErrors.SideCutPriorityOutOfRange;
-        }
-
-        return ratio is < 1 or > MaxRatio ? TournamentErrors.SideCutRatioOutOfRange : Result.Success;
+        ErrorOr<Success> ratioCheck = ratio is < 1 or > MaxRatio ? TournamentErrors.SideCutRatioOutOfRange : Result.Success;
+        return priority is < 1 or > MaxPriority ? TournamentErrors.SideCutPriorityOutOfRange : ratioCheck;
     }
 }

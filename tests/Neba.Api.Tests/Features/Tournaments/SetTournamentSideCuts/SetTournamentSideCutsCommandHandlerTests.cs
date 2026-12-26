@@ -28,7 +28,7 @@ public sealed class SetTournamentSideCutsCommandHandlerTests(AppDbContextFixture
     {
         var season = await TaxPaySeed.SeedSeasonAsync(fixture, ct);
         var tournament = TournamentFactory.Create(
-            seasonId: season.Id, startDate: season.StartDate, endDate: season.StartDate);
+            startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id);
         await using var db = fixture.CreateDbContext();
         db.SideCuts.AddRange(Women, Senior, Retired);
         db.Tournaments.Add(tournament);

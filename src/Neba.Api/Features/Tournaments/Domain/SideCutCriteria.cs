@@ -41,17 +41,16 @@ public sealed class SideCutCriteria
     }
 
     internal bool? Matches(Gender? gender, DateOnly? dateOfBirth, DateOnly onDate)
-    {
-        if (GenderRequirement is not null)
-        {
-            return gender is null ? null : gender == GenderRequirement;
-        }
+        => GenderRequirement is null ? MatchesAge(dateOfBirth, onDate) : MatchesGender(gender);
 
-        return dateOfBirth is { } born
+    private bool? MatchesGender(Gender? gender)
+        => gender is null ? null : gender == GenderRequirement;
+
+    private bool? MatchesAge(DateOnly? dateOfBirth, DateOnly onDate)
+        => dateOfBirth is { } born
             ? (MinimumAge is not { } min || born.AddYears(min) <= onDate)
                 && (MaximumAge is not { } max || born.AddYears(max + 1) > onDate)
             : null;
-    }
 
     /// <summary>
     /// Creates a new age-based criterion. At least one age bound must be supplied, bounds must be non-negative, and the minimum cannot exceed the maximum.

@@ -123,6 +123,7 @@ internal sealed class NewTournamentSyncJob(
         var candidates = await db.Set<Tournament>()
             .Include(t => t.Squads)
             .Include(t => t.SideCuts)
+            .AsSplitQuery()
             .Where(t => t.EndDate == endDate && t.LegacyId == null)
             .ToListAsync(ct);
 

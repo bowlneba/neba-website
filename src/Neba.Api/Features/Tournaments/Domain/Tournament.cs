@@ -176,12 +176,9 @@ public sealed class Tournament
             return TournamentErrors.SideCutRepeated;
         }
 
-        if (settings.GroupBy(setting => setting.Priority).Any(pool => pool.DistinctBy(s => s.Ratio).Count() > 1))
-        {
-            return TournamentErrors.CombinedSideCutRatiosDiffer;
-        }
-
-        return ApplySideCuts(settings);
+        return settings.GroupBy(setting => setting.Priority).Any(pool => pool.DistinctBy(s => s.Ratio).Count() > 1)
+            ? TournamentErrors.CombinedSideCutRatiosDiffer
+            : ApplySideCuts(settings);
     }
 
     /// <summary>Gives a tournament with no side cuts the ones its type starts with.</summary>

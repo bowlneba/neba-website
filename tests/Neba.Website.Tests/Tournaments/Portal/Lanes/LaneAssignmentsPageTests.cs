@@ -113,7 +113,7 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         _answer = () => _responses.Ok(SquadRegistrationsResponseFactory.Create(
             registrations:
             [
-                RegistrationResponseFactory.Create(sideCutId: women.SideCutId, status: "Paid")
+                RegistrationResponseFactory.Create(status: "Paid", sideCutId: women.SideCutId)
             ],
             sideCuts: [women]));
 
