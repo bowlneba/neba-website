@@ -76,7 +76,7 @@ else
                                 <span class="who" id="@("who-" + row.SideCut.Id)">@WhoFits(row.SideCut.Id)</span>
                                 @if (pool.Count > 1)
                                 {
-                                    <span class="phone">Combined with @pool.Where(other => other != row).Select(other => other.SideCut.Name).Humanize()</span>
+                                    <span class="phone">Combined with @pool.Where(other => other != row).Select(other => other.SideCut.Name).Humanize("and")</span>
                                 }
                             </td>
                             @if (row.Priority is { } priority)
@@ -101,7 +101,7 @@ else
                                 <td rowspan="@pool.Count" class="ratio @(pool.Count > 1 ? "shared" : null)">
                                     @if (pool.Count > 1)
                                     {
-                                        <span class="phone">Ratio for @pool.Select(member => member.SideCut.Name).Humanize(): </span>
+                                        <span class="phone">Ratio for @pool.Select(member => member.SideCut.Name).Humanize("and"): </span>
                                     }
                                     1 in
                                     <input @ref="row.RatioElement" type="number" min="@MinRatio" max="@MaxRatio" disabled="@IsLocked"
@@ -226,7 +226,7 @@ else
     // Every list offers the same numbers, so any side cut can join any other.
     private int HighestPriority => Math.Max(_rows.Count, Chosen.Max(row => row.Priority) ?? 0);
 
-    private static string Names(IEnumerable<Row> rows) => rows.Select(row => row.SideCut.Name).Humanize();
+    private static string Names(IEnumerable<Row> rows) => rows.Select(row => row.SideCut.Name).Humanize("and");
 
     private List<Row> Pool(Row row) => row.IsChosen ? [.. Chosen.Where(other => other.Priority == row.Priority)] : [];
 
@@ -242,7 +242,7 @@ else
 
         return winners.Length == 0
             ? "No one fits it."
-            : "Everyone in it goes to " + winners.Humanize() + " first.";
+            : "Everyone in it goes to " + winners.Humanize("and") + " first.";
     }
 
     private static string Describe(SideCutProfileResponse profile)
