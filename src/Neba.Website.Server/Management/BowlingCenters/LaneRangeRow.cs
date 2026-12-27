@@ -19,6 +19,8 @@ internal sealed class LaneRangeRow
 
     public ElementReference StartInput { get; set; }
 
+    public ElementReference EndInput { get; set; }
+
     public (int?, int?, string) Values => (StartLane, EndLane, PinFall);
 
     public static LaneRangeRow From(BowlingCenterRecordLaneRangeResponse range)

@@ -754,6 +754,87 @@ public sealed class BowlingCenterRecordTests : IDisposable
         // Assert
         await cut.WaitForAssertionAsync(() => cut.Find("[role=alert]").TextContent.ShouldContain("could not be loaded"));
         cut.FindAll("form").ShouldBeEmpty();
+        var toast = _host.Toasts.Current.ShouldNotBeNull();
+        toast.Title.ShouldBe("Lanes not saved");
+        toast.Message.ShouldBe($"Someone else saved {BowlingCenterFactory.ValidName} first.");
+    }
+
+    [Theory(DisplayName = "A plainly refused lane save should say so, not that it may have gone through")]
+    [InlineData(HttpStatusCode.Forbidden, "You do not have permission to do this.", TestDisplayName = "No permission")]
+    [InlineData(HttpStatusCode.TooManyRequests, "Too many tries.", TestDisplayName = "Rate limited")]
+    public async Task SaveLanes_ShouldSayRefused(HttpStatusCode status, string text)
+    {
+        // Arrange
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.FailedWrite(status));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice").TextContent.ShouldContain(text));
+        cut.Find(".lane-notice").TextContent.ShouldNotContain("may or may not");
+        cut.FindAll(".lane-notice button").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "A plainly refused address save should say so, not that it may have gone through")]
+    [InlineData(HttpStatusCode.Forbidden, "You do not have permission to do this.", TestDisplayName = "No permission")]
+    [InlineData(HttpStatusCode.TooManyRequests, "Too many tries.", TestDisplayName = "Rate limited")]
+    public async Task Save_ShouldSayRefused(HttpStatusCode status, string text)
+    {
+        // Arrange
+        _host.SetupLookUp(LookUpAddressResponseFactory.Create());
+        _host.SetupSave(CenterRecordHost.Number, _host.Responses.FailedWrite(status));
+        var cut = await OpenFormAsync();
+        await LookUpAsync(cut);
+        await PickMatchAsync(cut);
+
+        // Act
+        await ClickAsync(cut, "Save");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".mgmt-note-bad[role=alert]").TextContent.ShouldContain(text));
+        cut.Find(".mgmt-note-bad[role=alert]").TextContent.ShouldNotContain("may or may not");
+    }
+
+    [Fact(DisplayName = "A running reload should lock the lane form and load only once")]
+    public async Task ReloadLanes_ShouldLockForm_WhileInFlight()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<BowlingCenterRecordResponse>>();
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        await cut.Find("form").SubmitAsync();
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice").ShouldNotBeNull());
+        var loads = 0;
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        _host.Api.Setup(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                loads++;
+                return pending.Task;
+            });
+#pragma warning restore VSTHRD003
+
+        // Act
+        var first = ClickAsync(cut, "Reload");
+        var second = cut.Find(".lane-notice button").ClickAsync(new());
+        var locked = cut.Find(".lane-lock").HasAttribute("disabled")
+            && cut.Find(".lane-cancel").HasAttribute("disabled")
+            && cut.Find("button[type=submit]").HasAttribute("disabled")
+            && Button(cut, "Reloading...").HasAttribute("disabled");
+        var formsAfterSecondClick = cut.FindAll("form").Count;
+        pending.SetResult(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        await first;
+        await second;
+#pragma warning restore VSTHRD003
+
+        // Assert
+        locked.ShouldBeTrue();
+        formsAfterSecondClick.ShouldBe(1);
+        loads.ShouldBe(1);
+        await cut.WaitForAssertionAsync(() => cut.FindAll("form").ShouldBeEmpty());
     }
 
     [Fact(DisplayName = "A lane save to a missing center should show not found")]

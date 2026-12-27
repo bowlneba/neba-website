@@ -122,6 +122,28 @@ public sealed class CenterLaneEditorTests : IDisposable
         _saved.ShouldBeEmpty();
     }
 
+    [Theory(DisplayName = "A refused save should focus the number at fault")]
+    [InlineData("", "22", true, TestDisplayName = "Blank first lane")]
+    [InlineData("1", "", false, TestDisplayName = "Blank last lane")]
+    [InlineData("1", "201", false, TestDisplayName = "Last lane past 200")]
+    public async Task Save_ShouldFocusFailedNumber(string start, string end, bool isFirstLane)
+    {
+        // Arrange
+        var cut = Render(BowlingCenterRecordLaneRangeResponseFactory.Create());
+        await TypeAsync(cut, "#lane-start-0", start);
+        await TypeAsync(cut, "#lane-end-0", end);
+
+        // Act
+        await SubmitAsync(cut);
+
+        // Assert
+        // The form opens with focus on First lane, so the second call shows whether Save went back there.
+        var focused = _ctx.JSInterop.VerifyFocusAsyncInvoke(2)
+            .Select(call => call.Arguments[0].ShouldBeOfType<ElementReference>().Id)
+            .ToList();
+        (focused[1] == focused[0]).ShouldBe(isFirstLane);
+    }
+
     [Theory(DisplayName = "A row's message should clear when the row is edited or a row is removed")]
     [InlineData(false, TestDisplayName = "Edited")]
     [InlineData(true, TestDisplayName = "Removed")]

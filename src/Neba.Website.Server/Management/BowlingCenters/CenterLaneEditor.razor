@@ -27,12 +27,13 @@
             </div>
             @if (notice.OfferReload)
             {
-                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="OnReload">Reload</button>
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@IsReloading"
+                        @onclick="OnReload">@(IsReloading ? "Reloading..." : "Reload")</button>
             }
         </div>
     }
 
-    <fieldset class="lane-lock" disabled="@IsSaving">
+    <fieldset class="lane-lock" disabled="@IsBusy">
         <ul class="lane-rows">
             @foreach (var (index, row) in _rows.Index())
             {
@@ -49,7 +50,7 @@
                         </div>
                         <div>
                             <FormLabel TValue="int?" TargetId="@("lane-end-" + index)" Required="true">Last lane</FormLabel>
-                            <input id="lane-end-@index" class="neba-input" type="number" inputmode="numeric"
+                            <input @ref="row.EndInput" id="lane-end-@index" class="neba-input" type="number" inputmode="numeric"
                                    @bind="row.EndLane" @bind:event="oninput" @bind:after="@(() => ChangedAsync(row))"
                                    aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@errorId" />
                         </div>
@@ -83,7 +84,7 @@
     <p class="sr-only" role="status">Was @_saved.Compact. Now @(Current.Compact).</p>
 
     <div class="mgmt-actions">
-        <button type="submit" class="neba-btn neba-btn-primary" disabled="@IsSaving">@(IsSaving ? "Saving..." : "Save")</button>
-        <button type="button" class="neba-btn neba-btn-secondary lane-cancel" disabled="@IsSaving" @onclick="OnCancel">Cancel</button>
+        <button type="submit" class="neba-btn neba-btn-primary" disabled="@IsBusy">@(IsSaving ? "Saving..." : "Save")</button>
+        <button type="button" class="neba-btn neba-btn-secondary lane-cancel" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
     </div>
 </form>

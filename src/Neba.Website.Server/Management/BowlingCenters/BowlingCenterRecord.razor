@@ -72,7 +72,7 @@
                         </div>
                         @if (_isEditingLanes)
                         {
-                            <CenterLaneEditor @key="_lanesKey" Center="@_center" Notice="@_laneNotice" IsSaving="@_isSaving"
+                            <CenterLaneEditor @key="_lanesKey" Center="@_center" Notice="@_laneNotice" IsSaving="@_isSaving" IsReloading="@_isReloadingLanes"
                                               OnSave="SaveLanesAsync" OnCancel="CancelLanes" OnReload="ReloadLanesAsync"
                                               OnDirtyChanged="@(isDirty => _lanesDirty = isDirty)" />
                         }

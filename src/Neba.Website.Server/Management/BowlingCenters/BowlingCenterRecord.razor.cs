@@ -36,6 +36,7 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
     private bool _isChecking;
     private int _checkKey;
     private bool _isSaving;
+    private bool _isReloadingLanes;
     private bool _isConfirmingCancel;
     private AddressLookupState _lookup = AddressLookupState.NotRun;
     private AddressEditState _editState;
@@ -267,10 +268,21 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
                 _notice = new(null, result.FirstError.Description);
                 break;
             default:
-                _notice = new(null, "The save may or may not have gone through. Reload to check.", OfferReload: true);
+                _notice = RefusalText(result.FirstError) is { } refusal
+                    ? new(null, refusal)
+                    : new(null, "The save may or may not have gone through. Reload to check.", OfferReload: true);
                 break;
         }
     }
+
+    // A plain refusal wrote nothing, so it must not read as an unknown outcome.
+    private static string? RefusalText(Error error)
+        => error switch
+        {
+            { IsPermissionRefusal: true } => "You do not have permission to do this.",
+            { IsTooManyRequests: true } => error.Description,
+            _ => null
+        };
 
     private void OpenLanes()
     {
@@ -307,8 +319,24 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
 
     private async Task ReloadLanesAsync()
     {
+        if (_isReloadingLanes)
+        {
+            return;
+        }
+
+        _isReloadingLanes = true;
+        var number = CertificationNumber;
+
         // As after a save: no skeleton, so Edit lanes is on the page when it takes focus.
         await FetchAsync();
+        _isReloadingLanes = false;
+
+        // The page moved to another center, which closed the form and loads itself.
+        if (number != CertificationNumber)
+        {
+            return;
+        }
+
         CloseLanes();
         _focusEditLanes = _status == RecordStatus.Loaded;
     }
@@ -364,6 +392,11 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
                     _laneNotice = new("Someone else saved this center first.",
                         ["Here are the latest lanes. Make your changes again."]);
                 }
+                else
+                {
+                    // No form to hold the message, and the typed ranges are gone.
+                    Toasts.Show("Lanes not saved", $"Someone else saved {center.Name} first.", NotifySeverity.Error);
+                }
 
                 break;
             case ErrorType.NotFound:
@@ -376,7 +409,9 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
                 _laneNotice = new(null, reasons.Count > 0 ? reasons : [result.FirstError.Description]);
                 break;
             default:
-                _laneNotice = new(null, ["The save may or may not have gone through. Reload to check."], OfferReload: true);
+                _laneNotice = RefusalText(result.FirstError) is { } refusal
+                    ? new(null, [refusal])
+                    : new(null, ["The save may or may not have gone through. Reload to check."], OfferReload: true);
                 break;
         }
     }

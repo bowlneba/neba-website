@@ -14,6 +14,7 @@ public sealed partial class CenterLaneEditor : ComponentBase
     private List<(int?, int?, string)> _initial = [];
     private LaneTotals _saved;
     private LaneRangeRow? _focusRow;
+    private bool _focusEnd;
     private ElementReference _addButton;
     private bool _focusAdd;
     private bool _isDirty;
@@ -30,6 +31,8 @@ public sealed partial class CenterLaneEditor : ComponentBase
     [Parameter] public LaneNotice? Notice { get; set; }
     /// <summary>Whether a save is in flight.</summary>
     [Parameter] public bool IsSaving { get; set; }
+    /// <summary>Whether a reload is in flight.</summary>
+    [Parameter] public bool IsReloading { get; set; }
     /// <summary>Saves the ranges.</summary>
     [Parameter, EditorRequired] public EventCallback<SaveBowlingCenterLanesInput> OnSave { get; set; }
     /// <summary>Asks to close the form.</summary>
@@ -38,6 +41,8 @@ public sealed partial class CenterLaneEditor : ComponentBase
     [Parameter, EditorRequired] public EventCallback OnReload { get; set; }
     /// <summary>Reports whether the rows differ from the stored ones.</summary>
     [Parameter, EditorRequired] public EventCallback<bool> OnDirtyChanged { get; set; }
+
+    private bool IsBusy => IsSaving || IsReloading;
 
     private LaneTotals Current => LaneTotals.From(_rows.Select(row => (row.StartLane, row.EndLane)));
 
@@ -69,8 +74,10 @@ public sealed partial class CenterLaneEditor : ComponentBase
         }
         else if (_focusRow is { } row)
         {
+            var input = _focusEnd ? row.EndInput : row.StartInput;
             _focusRow = null;
-            await row.StartInput.FocusAsync();
+            _focusEnd = false;
+            await input.FocusAsync();
         }
         else if (_focusAdd)
         {
@@ -114,6 +121,8 @@ public sealed partial class CenterLaneEditor : ComponentBase
         return OnDirtyChanged.InvokeAsync(isDirty);
     }
 
+    private static bool IsUsable(int? lane) => lane is >= 1 and <= LaneLimits.MaxLaneNumber;
+
     // Only that each number is there and in range. The API checks the lane rules.
     private static string? Check(int number, LaneRangeRow row)
         => row switch
@@ -126,7 +135,7 @@ public sealed partial class CenterLaneEditor : ComponentBase
 
     private async Task SaveAsync()
     {
-        if (IsSaving)
+        if (IsBusy)
         {
             return;
         }
@@ -145,6 +154,7 @@ public sealed partial class CenterLaneEditor : ComponentBase
         if (_rowErrors.Count > 0)
         {
             _focusRow = _rows.First(_rowErrors.ContainsKey);
+            _focusEnd = IsUsable(_focusRow.StartLane);
             return;
         }
 
