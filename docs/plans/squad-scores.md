@@ -99,7 +99,7 @@ No decision is still owed.
 - [x] 7. Mock squad scores for browser tests
 - [x] 8. Let the lane list hide its heading
 - [x] 9. Add the squad score view models and mapping
-- [ ] 10. Show squad scores on the tournament page
+- [x] 10. Show squad scores on the tournament page
 - [ ] 11. Test squad scores in the browser
 - [ ] 12. Add the squad cut scripts and go-live steps
 - [ ] 13. Document squad cuts
@@ -1400,8 +1400,8 @@ did-not-finish group (`.claude/skills/help-documentation`). `find-your-lane.md` 
 ### Not checked
 
 - Nothing here has been compiled.
-- That `NavigateTo` with a new query keeps this component's state under the static router. The Fines page relies on the
-  same call; the Playwright spec must prove it here.
+- `NavigateTo` with a new query keeps this component's state: `SquadScores.spec.ts` picks a squad and then finds the
+  lane search still there.
 
 ### Mockups
 
@@ -1451,7 +1451,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
 - [x] **9. Add the squad score view models and mapping**
       `Detail/Scores/` view models and `SquadScoresMappingExtensions`, their factories and tests.
       Highlights, +/- and the cut line position are settled apart from markup.
-- [ ] **10. Show squad scores on the tournament page**
+- [x] **10. Show squad scores on the tournament page**
       `LanesAndScores`, `SquadScoresSection`, `SquadStandings` with their CSS, `TournamentDetail.razor`, both website
       settings files, bUnit tests.
       The feature, off by default.
