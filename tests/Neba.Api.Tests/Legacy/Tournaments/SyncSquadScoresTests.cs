@@ -721,6 +721,39 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         (await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct)).ShouldHaveSingleItem();
     }
 
+    [Fact(DisplayName = "SyncAsync should keep the website's scores and alert when the software has none")]
+    public async Task SyncAsync_ShouldKeepScoresAndAlert_WhenSoftwareHasNone()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct);
+        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await _dbContext.SquadScores.AddAsync(SquadScoreFactory.Create(squadId: squad.Id, bowlerId: bowler.Id, value: 244), ct);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        DiscordAlert? postedAlert = null;
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Callback<DiscordAlert, CancellationToken>((alert, _) => postedAlert = alert)
+            .Returns(Task.CompletedTask);
+        var publisher = new Mock<IDomainEventPublisher>(MockBehavior.Strict);
+        var job = CreateJob(notifier, publisher: publisher.Object);
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert - the strict publisher proves nothing was announced as replaced.
+        _dbContext.ChangeTracker.Clear();
+        var scores = await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct);
+        scores.ShouldHaveSingleItem().Score.ShouldBe(244);
+        postedAlert.ShouldNotBeNull();
+        postedAlert.Severity.ShouldBe(DiscordAlertSeverity.Warning);
+        postedAlert.Metadata.ShouldNotBeNull();
+        postedAlert.Metadata["LegacySquadId"].ShouldBe("1");
+    }
+
     // ── SquadScoresReplaced ───────────────────────────────────────────────────
 
     private Task<TournamentId> GetTournamentIdAsync(Squad squad, CancellationToken ct) =>

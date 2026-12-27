@@ -93,7 +93,7 @@ No decision is still owed.
 - [x] 1. Plan squad scores and cut lines
 - [x] 2. Store squad cut settings and side cut abbreviations
 - [x] 3. Add the squad cut calculator
-- [ ] 4. Read squad cut settings from the management software
+- [x] 4. Read squad cut settings from the management software
 - [ ] 5. Keep the website's scores when the software has none
 - [ ] 6. List a tournament's squad scores
 - [ ] 7. Mock squad scores for browser tests
@@ -1431,7 +1431,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
 - [x] **3. Add the squad cut calculator**
       `Features/Tournaments/Domain/SquadCuts/`, `TournamentType.ShowsSquadScores`, their factories and unit tests.
       Every cut rule in one place, proven without a database.
-- [ ] **4. Read squad cut settings from the management software**
+- [x] **4. Read squad cut settings from the management software**
       `LegacySquadSettings`, `NewTournament.cs`, `SyncSquadScores.cs` (settings only), sync job tests.
       New and re-imported tournaments get their numbers.
 - [ ] **5. Keep the website's scores when the software has none**
