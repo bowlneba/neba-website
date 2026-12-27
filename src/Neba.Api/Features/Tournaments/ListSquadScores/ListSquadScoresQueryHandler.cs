@@ -1,0 +1,176 @@
+using System.Drawing;
+
+using ErrorOr;
+
+using Microsoft.EntityFrameworkCore;
+
+using Neba.Api.Database;
+using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.Domain.SquadCuts;
+using Neba.Api.Messaging;
+
+namespace Neba.Api.Features.Tournaments.ListSquadScores;
+
+internal sealed class ListSquadScoresQueryHandler(AppDbContext appDbContext)
+    : IQueryHandler<ListSquadScoresQuery, ErrorOr<SquadScoresDto>>
+{
+    public async Task<ErrorOr<SquadScoresDto>> HandleAsync(
+        ListSquadScoresQuery query, CancellationToken cancellationToken)
+    {
+        var tournament = await appDbContext.Tournaments
+            .AsNoTracking()
+            .Where(t => t.Id == query.Id)
+            .Select(t => new
+            {
+                t.Status,
+                t.TournamentType,
+                t.GamesPerSquad,
+                t.SquadCutRatio,
+                Squads = t.Squads.Select(s => new { s.Id, s.BowlingDateTimeUtc }).ToList()
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (tournament is null)
+        {
+            return TournamentErrors.TournamentNotFound(query.Id);
+        }
+
+        if (tournament.Status == TournamentStatus.Cancelled || !tournament.TournamentType.ShowsSquadScores)
+        {
+            return new SquadScoresDto { Squads = [] };
+        }
+
+        var squads = tournament.Squads.OrderBy(s => s.BowlingDateTimeUtc).ToList();
+        var squadIds = squads.ConvertAll(s => s.Id);
+
+        var scores = await appDbContext.SquadScores
+            .AsNoTracking()
+            .Where(s => squadIds.Contains(s.SquadId))
+            .Select(s => new
+            {
+                s.SquadId, s.BowlerId, s.Bowler.Name, s.Bowler.Gender, s.Bowler.DateOfBirth,
+                s.GameNumber, s.Score
+            })
+            .ToListAsync(cancellationToken);
+
+        var paid = await appDbContext.Registrations
+            .AsNoTracking()
+            .Where(r => squadIds.Contains(r.SquadId) && r.Status == RegistrationStatus.Paid)
+            .Select(r => new { r.SquadId, r.BowlerId, r.Bowler.Name, r.Bowler.Gender, r.Bowler.DateOfBirth })
+            .ToListAsync(cancellationToken);
+
+        var sideCuts = await LoadSideCutsAsync(query.Id, tournament.TournamentType, cancellationToken);
+
+        var bowlers = scores.Select(s => new Competitor(s.BowlerId.Value, s.Name, s.Gender, s.DateOfBirth))
+            .Concat(paid.Select(p => new Competitor(p.BowlerId.Value, p.Name, p.Gender, p.DateOfBirth)))
+            .DistinctBy(b => b.Id)
+            .ToDictionary(b => b.Id);
+
+        // Name order goes into the calculator, which keeps it for full ties and for bowlers with no scores.
+        IComparer<Ulid> byName = Comparer<Ulid>.Create((x, y) =>
+        {
+            var (left, right) = (bowlers[x].Name, bowlers[y].Name);
+            var last = StringComparer.OrdinalIgnoreCase.Compare(left.LastName, right.LastName);
+            return last != 0 ? last : StringComparer.OrdinalIgnoreCase.Compare(left.FirstName, right.FirstName);
+        });
+
+        var fields = squads.ConvertAll(squad => new SquadField(
+            squad.Id,
+            [.. paid.Where(p => p.SquadId == squad.Id).Select(p => p.BowlerId.Value).Order(byName)],
+            [
+                .. scores.Where(s => s.SquadId == squad.Id)
+                    .GroupBy(s => s.BowlerId.Value)
+                    .OrderBy(g => g.Key, byName)
+                    .Select(g => new CompetitorGames(
+                        g.Key,
+                        [.. g.OrderBy(s => s.GameNumber).Select(s => new GameScore(s.GameNumber, s.Score))]))
+            ]));
+
+        var standings = SquadCutCalculatorFactory.For(tournament.TournamentType)
+            .Calculate(fields, tournament.GamesPerSquad, tournament.SquadCutRatio);
+
+        return new SquadScoresDto
+        {
+            Squads = [.. standings.Select((squad, index) => ToDto(squad, squads[index].BowlingDateTimeUtc, bowlers, sideCuts))]
+        };
+    }
+
+    // A tournament with none of its own (most past ones) uses its type's starting set.
+    private async Task<IReadOnlyCollection<TournamentSideCut>> LoadSideCutsAsync(
+        TournamentId id, TournamentType type, CancellationToken cancellationToken)
+    {
+        var own = await appDbContext.Tournaments
+            .AsNoTracking()
+            .Where(t => t.Id == id)
+            .SelectMany(t => t.SideCuts)
+            .Include(s => s.SideCut.CriteriaGroups).ThenInclude(g => g.Criteria)
+            .ToListAsync(cancellationToken);
+
+        if (own.Count > 0)
+        {
+            return own;
+        }
+
+        var defined = await appDbContext.Set<SideCut>()
+            .AsNoTracking()
+            .Include(s => s.CriteriaGroups).ThenInclude(g => g.Criteria)
+            .ToListAsync(cancellationToken);
+
+        return
+        [
+            .. StartingSideCuts.Resolve(type, defined).Select(setting => TournamentSideCut.Create(
+                setting.SideCutId, setting.Priority, setting.Ratio,
+                defined.Single(s => s.Id == setting.SideCutId)).Value)
+        ];
+    }
+
+    private static SquadStandingsDto ToDto(
+        SquadStandings squad, DateTimeOffset bowlingUtc,
+        Dictionary<Ulid, Competitor> bowlers, IReadOnlyCollection<TournamentSideCut> sideCuts)
+    {
+        // Ages count on the day the squad bowls.
+        var date = EasternTimeZone.DateOf(bowlingUtc);
+        var columns = squad.GamesPerSquad ?? 0;
+
+        SquadScoreRowDto Row(Standing standing)
+        {
+            var bowler = bowlers[standing.CompetitorId];
+            var placement = SideCutPlacement.Place(sideCuts, bowler.Gender, bowler.DateOfBirth, date);
+            var sideCut = sideCuts.FirstOrDefault(s => s.SideCutId == placement.SideCutId)?.SideCut;
+            var width = Math.Max(columns, standing.Games.Count == 0 ? 0 : standing.Games.Max(g => g.GameNumber));
+            var games = new int?[width];
+            foreach (var game in standing.Games)
+            {
+                games[game.GameNumber - 1] = game.Score;
+            }
+
+            return new SquadScoreRowDto
+            {
+                BowlerName = bowler.Name.ToDisplayName(),
+                SideCutAbbreviation = sideCut?.Abbreviation,
+                SideCutName = sideCut?.Name,
+                SideCutColor = sideCut is null ? null : ColorTranslator.ToHtml(sideCut.Indicator),
+                Games = games,
+                Total = standing.Total,
+                Advances = standing.Advances,
+                AdvancedInSquadId = standing.AdvancedInSquadId
+            };
+        }
+
+        return new SquadStandingsDto
+        {
+            SquadId = squad.SquadId,
+            StartsAt = TimeZoneInfo.ConvertTime(bowlingUtc, EasternTimeZone.Instance),
+            GamesPerSquad = squad.GamesPerSquad,
+            Entries = squad.Entries,
+            Spots = squad.Spots,
+            Advancing = squad.Advancing,
+            CutScore = squad.CutScore,
+            Finished = [.. squad.Finished.Select(Row)],
+            DidNotFinish = [.. squad.DidNotFinish.Select(Row)]
+        };
+    }
+
+    private sealed record Competitor(Ulid Id, Name Name, Gender? Gender, DateOnly? DateOfBirth);
+}

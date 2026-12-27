@@ -94,7 +94,7 @@ No decision is still owed.
 - [x] 2. Store squad cut settings and side cut abbreviations
 - [x] 3. Add the squad cut calculator
 - [x] 4. Read squad cut settings from the management software
-- [ ] 5. Keep the website's scores when the software has none
+- [x] 5. Keep the website's scores when the software has none
 - [ ] 6. List a tournament's squad scores
 - [ ] 7. Mock squad scores for browser tests
 - [ ] 8. Let the lane list hide its heading
@@ -677,7 +677,8 @@ payment status, age or birth date.
 #### Contracts: `Neba.Api.Contracts/Tournaments/ListSquadScores/`
 
 `SquadScoresResponse`, `SquadStandingsResponse` and `SquadScoreRowResponse`, with the same fields as the DTOs
-(squad ids as `string`), each with XML docs and `<example>` values. In `ITournamentsApi`:
+(squad ids as `string`), each with XML docs and `<example>` values. A property that can be null is not
+`required`: the API leaves a null out of its JSON (`ContractNullabilityTests`). In `ITournamentsApi`:
 
 ```csharp
 /// <summary>Gets each squad's scores and squad cut. Empty for a tournament that shows none.</summary>
@@ -1434,7 +1435,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
 - [x] **4. Read squad cut settings from the management software**
       `LegacySquadSettings`, `NewTournament.cs`, `SyncSquadScores.cs` (settings only), sync job tests.
       New and re-imported tournaments get their numbers.
-- [ ] **5. Keep the website's scores when the software has none**
+- [x] **5. Keep the website's scores when the software has none**
       `SyncSquadScores.cs` and its tests.
       Completing a tournament deletes its scores there, so a re-send must not erase ours.
 - [ ] **6. List a tournament's squad scores**

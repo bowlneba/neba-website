@@ -1,0 +1,98 @@
+﻿{
+  Squads: [
+    {
+      SquadId: 01GDJC6BYTJWQ12AXQ4B2NH7JC,
+      StartsAt: DateTimeOffset_1,
+      GamesPerSquad: 5,
+      Entries: 45,
+      Spots: 1,
+      Advancing: 1,
+      CutScore: 1000,
+      Finished: [
+        {
+          BowlerName: Stefanie Leuschke,
+          Games: [
+            256,
+            155,
+            238,
+            138,
+            212
+          ],
+          Total: 999,
+          Advances: false
+        },
+        {
+          BowlerName: Barney Gerlach,
+          Games: [
+            184,
+            250,
+            124,
+            139,
+            263
+          ],
+          Total: 960,
+          Advances: true
+        },
+        {
+          BowlerName: Malcolm Gerlach,
+          Games: [
+            276,
+            292,
+            265,
+            151,
+            127
+          ],
+          Total: 1111,
+          Advances: false
+        }
+      ]
+    },
+    {
+      SquadId: 01J72ZH9A3FGP84FK5S8V4T7JJ,
+      StartsAt: DateTimeOffset_2,
+      GamesPerSquad: 5,
+      Entries: 88,
+      Spots: 1,
+      Advancing: 1,
+      CutScore: 1000,
+      Finished: [
+        {
+          BowlerName: Edward Hoeger,
+          Games: [
+            236,
+            168,
+            143,
+            247,
+            275
+          ],
+          Total: 1069,
+          Advances: true
+        },
+        {
+          BowlerName: Edwina Mosciski,
+          Games: [
+            241,
+            174,
+            288,
+            135,
+            118
+          ],
+          Total: 956,
+          Advances: true
+        },
+        {
+          BowlerName: Viviane Skiles,
+          Games: [
+            233,
+            229,
+            179,
+            142,
+            102
+          ],
+          Total: 885,
+          Advances: false
+        }
+      ]
+    }
+  ]
+}
