@@ -22,7 +22,7 @@ Squad scores show for Singles, Non-Champions, Senior, Women and Senior / Women t
 
    ![One bowler's row opened to show each game and the total](images/squad-scores/games.png)
 
-After the tournament, a squad's list stops five places below the cut. Tap **Show all** to see every bowler, including those who did not finish.
+After the tournament, a squad's list stops five places below the cut, or after ten bowlers when there is no cut. Tap **Show all** to see every bowler, including those who did not finish.
 
 Scores do not update while the page is open. Reload it to see new ones.
 

@@ -298,7 +298,11 @@ else
                             @{
                                 var mainCut = _model.MainCutResults.ToList();
                                 var sideCuts = _model.SideCutGroups.ToList();
-                                var isCutShort = mainCut.Count > 0 && (mainCut.Count > TopResults || sideCuts.Count > 0);
+                                // As the table draws them: one line for each place, however many bowlers share it.
+                                var lines = mainCut.GroupBy(r => r.Place)
+                                    .SelectMany(g => g.Key is null ? g.Select(r => new[] { r }) : [g.ToArray()])
+                                    .ToList();
+                                var isCutShort = lines.Count > 0 && (lines.Count > TopResults || sideCuts.Count > 0);
                                 var showsAll = !isCutShort || _showAllResults;
                             }
                             <section class="tournament-detail__section tournament-detail__results">
@@ -309,7 +313,7 @@ else
 
                                 @if (mainCut.Count > 0)
                                 {
-                                    <ResultsTable Results="@(showsAll ? mainCut : mainCut.Take(TopResults))" />
+                                    <ResultsTable Results="@(showsAll ? mainCut : lines.Take(TopResults).SelectMany(line => line))" />
                                 }
 
                                 @if (showsAll)

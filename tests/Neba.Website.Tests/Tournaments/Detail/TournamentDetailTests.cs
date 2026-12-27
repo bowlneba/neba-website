@@ -922,6 +922,26 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         cut.FindAll(".tournament-detail__cut-section").Count.ShouldBe(1);
     }
 
+    [Fact(DisplayName = "The top ten should be places, keeping everyone who shares one")]
+    public void ShowAllResults_ShouldKeepWholePlaces_WhenBowlersShareThem()
+    {
+        // Arrange - eleven places of two bowlers each, as in doubles.
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(
+            results:
+            [
+                .. Enumerable.Range(2, 22).Select(n => TournamentResultResponseFactory.Create(
+                    bowlerName: "Bowler " + n.ToString(CultureInfo.InvariantCulture), place: n / 2, sideCutName: null))
+            ]));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.FindAll(".tournament-detail__results tbody tr").Count.ShouldBe(10);
+        cut.Markup.ShouldContain("Bowler 21");
+        cut.Markup.ShouldNotContain("Bowler 22");
+    }
+
     [Fact(DisplayName = "Should render side cut sections grouped by name")]
     public void Render_ShouldRenderSideCutSections_GroupedByName()
     {
