@@ -938,7 +938,7 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 **In Code**:
 
 - Namespace: `Neba.Api.Features.Tournaments.Domain.SquadCuts`
-- Types: `ISquadCutCalculator`, `SquadStandings`, `Standing`
+- Types: `ISquadCutCalculator`, `SquadField` (the squad's paid and scored bowlers going in), `CompetitorGames` and `GameScore` (one bowler's games), `SquadStandings`, `Standing`
 
 ---
 

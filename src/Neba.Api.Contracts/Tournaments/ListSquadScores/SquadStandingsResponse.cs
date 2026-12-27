@@ -31,7 +31,7 @@ public sealed record SquadStandingsResponse
     /// <example>1100</example>
     public int? CutScore { get; init; }
 
-    /// <summary>Bowlers with every game, in standings order.</summary>
+    /// <summary>Bowlers with every game, in standings order. When nobody has every game, everyone, with no cut.</summary>
     /// <example>[]</example>
     public required IReadOnlyCollection<SquadScoreRowResponse> Finished { get; init; }
 

@@ -1,95 +1,95 @@
 ﻿{
   Squads: [
     {
-      SquadId: 01GDJC6BYTJWQ12AXQ4B2NH7JC,
+      SquadId: 01FSSQTB6Q5EP8B0423T5C64F7,
       StartsAt: DateTimeOffset_1,
       GamesPerSquad: 5,
-      Entries: 45,
+      Entries: 17,
       Spots: 1,
       Advancing: 1,
       CutScore: 1000,
       Finished: [
         {
-          BowlerName: Stefanie Leuschke,
+          BowlerName: Alberto O'Kon,
           Games: [
-            256,
-            155,
-            238,
-            138,
-            212
+            296,
+            105,
+            142,
+            282,
+            245
           ],
-          Total: 999,
-          Advances: false
-        },
-        {
-          BowlerName: Barney Gerlach,
-          Games: [
-            184,
-            250,
-            124,
-            139,
-            263
-          ],
-          Total: 960,
+          Total: 1070,
           Advances: true
         },
         {
-          BowlerName: Malcolm Gerlach,
+          BowlerName: Stacy Renner,
           Games: [
-            276,
-            292,
-            265,
-            151,
-            127
+            186,
+            270,
+            242,
+            110,
+            295
           ],
-          Total: 1111,
+          Total: 1103,
+          Advances: false
+        },
+        {
+          BowlerName: Emmitt Bosco,
+          Games: [
+            118,
+            208,
+            147,
+            181,
+            146
+          ],
+          Total: 800,
           Advances: false
         }
       ]
     },
     {
-      SquadId: 01J72ZH9A3FGP84FK5S8V4T7JJ,
+      SquadId: 01JBFJVAAF3BWK4P7Z0ZEZ0SY4,
       StartsAt: DateTimeOffset_2,
       GamesPerSquad: 5,
-      Entries: 88,
+      Entries: 8,
       Spots: 1,
       Advancing: 1,
       CutScore: 1000,
       Finished: [
         {
-          BowlerName: Edward Hoeger,
+          BowlerName: Scottie D'Amore,
           Games: [
-            236,
-            168,
-            143,
-            247,
-            275
+            176,
+            108,
+            216,
+            291,
+            115
           ],
-          Total: 1069,
+          Total: 906,
           Advances: true
         },
         {
-          BowlerName: Edwina Mosciski,
+          BowlerName: Alfonzo Raynor,
           Games: [
-            241,
-            174,
-            288,
-            135,
-            118
-          ],
-          Total: 956,
-          Advances: true
-        },
-        {
-          BowlerName: Viviane Skiles,
-          Games: [
-            233,
-            229,
             179,
-            142,
-            102
+            144,
+            104,
+            130,
+            189
           ],
-          Total: 885,
+          Total: 746,
+          Advances: false
+        },
+        {
+          BowlerName: Virgie Padberg,
+          Games: [
+            288,
+            224,
+            185,
+            130,
+            259
+          ],
+          Total: 1086,
           Advances: false
         }
       ]

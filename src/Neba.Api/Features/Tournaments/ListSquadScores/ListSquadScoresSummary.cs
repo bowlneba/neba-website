@@ -16,7 +16,7 @@ internal sealed class ListSquadScoresSummary
         Summary = "Lists a tournament's squad scores and squad cuts.";
         Description = "Returns every squad in the order they bowl, each with its bowlers in standings order and its squad cut. "
             + "A tournament type that shows no squad scores, or a Cancelled tournament, returns no squads. "
-            + "Only names, side cuts and scores return. Payment status, age and birth date never do.";
+            + "Only names, side cuts and scores return, never age or birth date. A paid bowler with no scores is listed.";
 
         ExampleRequest = new ListSquadScoresRequest { TournamentId = "01JZ8K3M4N5P6Q7R8S9T0V1W2X" };
 

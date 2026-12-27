@@ -170,7 +170,7 @@ public sealed class Tournament
             return TournamentErrors.GamesPerSquadOutOfRange;
         }
 
-        if (squadCutRatio < 1)
+        if (squadCutRatio is < 1 or > 99.9m)
         {
             return TournamentErrors.SquadCutRatioOutOfRange;
         }

@@ -1573,6 +1573,19 @@ public sealed class TournamentTests
         tournament.SquadCutRatio.ShouldBeNull();
     }
 
+    [Fact(DisplayName = "SetSquadSettings refuses a ratio the column cannot hold")]
+    public void SetSquadSettings_ShouldReturnError_WhenRatioIsTooLarge()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+
+        // Act
+        var result = tournament.SetSquadSettings(5, 100m);
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentErrors.SquadCutRatioOutOfRange);
+    }
+
     [Fact(DisplayName = "SetSquadSettings refuses fewer than one game per squad")]
     public void SetSquadSettings_ShouldReturnError_WhenGamesPerSquadIsZero()
     {

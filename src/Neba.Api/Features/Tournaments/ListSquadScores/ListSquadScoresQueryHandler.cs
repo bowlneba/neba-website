@@ -46,7 +46,8 @@ internal sealed class ListSquadScoresQueryHandler(AppDbContext appDbContext)
 
         var scores = await appDbContext.SquadScores
             .AsNoTracking()
-            .Where(s => squadIds.Contains(s.SquadId))
+            // Nothing stops a game number below 1 from being stored, and it has no column.
+            .Where(s => squadIds.Contains(s.SquadId) && s.GameNumber > 0)
             .Select(s => new
             {
                 s.SquadId,

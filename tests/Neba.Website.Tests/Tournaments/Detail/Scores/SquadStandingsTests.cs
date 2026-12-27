@@ -55,7 +55,7 @@ public sealed class SquadStandingsTests : IDisposable
         // Arrange
         var squad = SquadSheetViewModelFactory.Create(finished:
         [
-            ScoreRowViewModelFactory.Create(badge: new SideCutBadge("SS", "Super Senior", "#A7E3A1"))
+            ScoreRowViewModelFactory.Create(badge: SideCutBadgeFactory.Create())
         ]);
 
         // Act
@@ -107,9 +107,9 @@ public sealed class SquadStandingsTests : IDisposable
         [
             ScoreRowViewModelFactory.Create(games:
             [
-                new ScoreCellViewModel(200, false, false, false),
-                new ScoreCellViewModel(null, false, false, false),
-                new ScoreCellViewModel(190, false, false, false)
+                ScoreCellViewModelFactory.Create(),
+                ScoreCellViewModelFactory.Empty(),
+                ScoreCellViewModelFactory.Create(190)
             ])
         ]);
 
@@ -145,8 +145,8 @@ public sealed class SquadStandingsTests : IDisposable
         [
             ScoreRowViewModelFactory.Create(games:
             [
-                new ScoreCellViewModel(300, true, true, true),
-                new ScoreCellViewModel(250, true, false, false)
+                ScoreCellViewModelFactory.Create(300, isSquadHigh: true, isPerfect: true, inBigBlock: true),
+                ScoreCellViewModelFactory.Create(250, isSquadHigh: true)
             ])
         ]);
 

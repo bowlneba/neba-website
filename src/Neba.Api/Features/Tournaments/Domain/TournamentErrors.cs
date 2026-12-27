@@ -257,7 +257,7 @@ internal static class TournamentErrors
         => Error.Validation("Tournament.GamesPerSquadOutOfRange", "Games per squad must be at least 1.");
 
     public static Error SquadCutRatioOutOfRange
-        => Error.Validation("Tournament.SquadCutRatioOutOfRange", "The squad cut ratio must be at least 1.");
+        => Error.Validation("Tournament.SquadCutRatioOutOfRange", "The squad cut ratio must be from 1 to 99.9.");
 
     public static Error TournamentAlreadyFinalized
         => Error.Conflict(

@@ -28,7 +28,7 @@ using Microsoft.Data.SqlClient;
 // (docs/plans/squad-scores.md, #311). Restates Neba.Api's LegacySquadSettings, which keeps them current from then on;
 // this script cannot reference Neba.Api.
 //
-// - A value below 1 in the Software means none, and is stored as null.
+// - A value below 1 in the Software means none, and is stored as null. So is a ratio over 99.9.
 // - Commit = false is a dry run. One SaveChanges, so a commit is all or nothing.
 // - Safe to run again.
 
@@ -50,7 +50,7 @@ async Task Main()
 	{
 		var (games, ratio) = software[t.LegacyId!.Value];
 		t.GamesPerSquad = games >= 1 ? (short)games : null;
-		t.SquadCutRatio = ratio >= 1 ? ratio : null;
+		t.SquadCutRatio = ratio >= 1 && ratio <= 99.9m ? ratio : null;
 	}
 
 	linked.Select(t => new { t.Name, t.LegacyId, t.GamesPerSquad, t.SquadCutRatio }).Dump("Linked tournaments", 1);

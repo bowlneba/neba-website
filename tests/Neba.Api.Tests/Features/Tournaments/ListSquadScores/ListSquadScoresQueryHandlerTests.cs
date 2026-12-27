@@ -89,6 +89,43 @@ public sealed class ListSquadScoresQueryHandlerTests(AppDbContextFixture fixture
         squad.DidNotFinish.Select(row => row.BowlerName).ShouldBe(["Al Paid"]);
     }
 
+    [Fact(DisplayName = "Full ties and bowlers with no scores should come in name order")]
+    public async Task HandleAsync_ShouldOrderByName_WhenNothingElseDiffers()
+    {
+        // Arrange
+        var tournament = await SeedTournamentAsync([Morning]);
+        var squadId = tournament.Squads.Single().Id;
+        await SeedBowlerAsync(squadId, [200], lastName: "Young");
+        await SeedBowlerAsync(squadId, [200], lastName: "Adams");
+        await SeedBowlerAsync(squadId, [], lastName: "Wood", registration: RegistrationStatus.Paid);
+        await SeedBowlerAsync(squadId, [], lastName: "Baker", registration: RegistrationStatus.Paid);
+
+        // Act
+        var result = await HandleAsync(tournament.Id);
+
+        // Assert
+        var squad = result.Value.Squads.Single();
+        squad.Finished.Select(row => row.BowlerName).ShouldBe(["Al Adams", "Al Young"]);
+        squad.DidNotFinish.Select(row => row.BowlerName).ShouldBe(["Al Baker", "Al Wood"]);
+    }
+
+    [Fact(DisplayName = "A game number below 1 should be left out")]
+    public async Task HandleAsync_ShouldLeaveOutTheGame_WhenItsNumberIsZero()
+    {
+        // Arrange
+        var tournament = await SeedTournamentAsync([Morning]);
+        var squadId = tournament.Squads.Single().Id;
+        var bowlerId = await SeedBowlerAsync(squadId, [200]);
+        _dbContext.Add(SquadScoreFactory.Create(squadId, bowlerId, 0, 150));
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await HandleAsync(tournament.Id);
+
+        // Assert
+        result.Value.Squads.Single().Finished.Single().Games.ShouldBe([200]);
+    }
+
     [Fact(DisplayName = "Squads should come in bowling order, with the cut and each game in its place")]
     public async Task HandleAsync_ShouldReturnSquadsWithCut()
     {

@@ -51,6 +51,8 @@ public sealed class TournamentTypeTests
     [Fact(DisplayName = "ShowsSquadScores is true for the five individual types that show them")]
     public void ShowsSquadScores_ShouldBeTrue_ForOnlyTheShownTypes()
     {
+        // Arrange
+
         // Act
         var shown = TournamentType.List.Where(type => type.ShowsSquadScores);
 

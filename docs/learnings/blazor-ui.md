@@ -160,6 +160,7 @@ Any table with more than three columns gets a phone layout (<= 767px) by adding 
   - The Awards tables (`HighAverage`, `HighBlock`) hide columns with Tailwind `hidden sm:table-cell`, so the helper would see a different column count than the header.
   - `ResultsTable` (tournament detail) has podium row styling and multi-bowler cells that need their own design pass.
   - `PermissionOverridesSection` is desktop-first and uses `colspan` group rows.
+  - `SquadStandings` (squad scores) has its own phone list: the helper keeps columns 1 to 3, which would be name, +/- and game 1.
 
 ### Photo framing: `FocalPoint` and `FocalPointPicker`
 

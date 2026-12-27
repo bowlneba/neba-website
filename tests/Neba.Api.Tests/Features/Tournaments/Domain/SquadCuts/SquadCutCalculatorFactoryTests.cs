@@ -11,6 +11,8 @@ public sealed class SquadCutCalculatorFactoryTests
     [Fact(DisplayName = "For returns the individual calculator for a one-bowler type")]
     public void For_ShouldReturnIndividualCalculator_WhenTeamSizeIsOne()
     {
+        // Arrange
+
         // Act
         var calculator = SquadCutCalculatorFactory.For(TournamentType.Senior);
 
@@ -21,6 +23,8 @@ public sealed class SquadCutCalculatorFactoryTests
     [Fact(DisplayName = "For throws for a team type")]
     public void For_ShouldThrow_WhenTypeIsTeam()
     {
+        // Arrange
+
         // Act
         var act = () => SquadCutCalculatorFactory.For(TournamentType.Doubles);
 

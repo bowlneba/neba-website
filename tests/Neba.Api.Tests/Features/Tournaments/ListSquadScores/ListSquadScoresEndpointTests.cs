@@ -34,7 +34,7 @@ public sealed class ListSquadScoresEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var dto = SquadScoresDtoFactory.Bogus(1, 7310).Single();
+        var dto = SquadScoresDtoFactory.Bogus(1, 7316).Single();
         var endpoint = Factory.Create<ListSquadScoresEndpoint>(HandlerReturning(dto, ct).Object);
 
         // Act

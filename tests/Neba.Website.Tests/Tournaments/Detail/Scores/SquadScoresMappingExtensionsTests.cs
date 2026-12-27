@@ -131,14 +131,7 @@ public sealed class SquadScoresMappingExtensionsTests
     public void ToViewModel_ShouldHaveNoCutLine_WhenNoCutScore()
     {
         // Arrange
-        var squad = new SquadStandingsResponse
-        {
-            SquadId = SquadStandingsResponseFactory.ValidSquadId,
-            StartsAt = SquadStandingsResponseFactory.ValidStartsAt,
-            Entries = 1,
-            Finished = [SquadScoreRowResponseFactory.Create(advances: true)],
-            DidNotFinish = []
-        };
+        var squad = SquadStandingsResponseFactory.Create(entries: 1, hasCut: false);
 
         // Act
         var sheet = SquadScoresResponseFactory.Create([squad]).ToViewModel().Squads[0];
@@ -209,6 +202,6 @@ public sealed class SquadScoresMappingExtensionsTests
 
         // Assert
         row.AdvancedOn.ShouldBe("Advanced on Sat 9 AM");
-        row.Badge.ShouldBe(new SideCutBadge("SS", "Super Senior", "#A7E3A1"));
+        row.Badge.ShouldBe(SideCutBadgeFactory.Create());
     }
 }

@@ -18,16 +18,17 @@ public static class SquadStandingsResponseFactory
         int? advancing = null,
         int? cutScore = null,
         IReadOnlyCollection<SquadScoreRowResponse>? finished = null,
-        IReadOnlyCollection<SquadScoreRowResponse>? didNotFinish = null)
+        IReadOnlyCollection<SquadScoreRowResponse>? didNotFinish = null,
+        bool hasCut = true)
         => new()
         {
             SquadId = squadId ?? ValidSquadId,
             StartsAt = startsAt ?? ValidStartsAt,
             GamesPerSquad = gamesPerSquad ?? 5,
             Entries = entries ?? 8,
-            Spots = spots ?? 1,
-            Advancing = advancing ?? 1,
-            CutScore = cutScore ?? 1000,
+            Spots = hasCut ? spots ?? 1 : null,
+            Advancing = hasCut ? advancing ?? 1 : null,
+            CutScore = hasCut ? cutScore ?? 1000 : null,
             Finished = finished ?? [SquadScoreRowResponseFactory.Create(advances: true)],
             DidNotFinish = didNotFinish ?? []
         };

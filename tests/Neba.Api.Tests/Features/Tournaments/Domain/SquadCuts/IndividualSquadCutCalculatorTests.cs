@@ -34,6 +34,36 @@ public sealed class IndividualSquadCutCalculatorTests
         result.Finished.Where(s => s.Advances).Select(s => s.CompetitorId).ShouldBe([Id(1), Id(3), Id(2)]);
     }
 
+    [Fact(DisplayName = "Calculate ranks finishers by total even when one has an extra game")]
+    public void Calculate_ShouldRankByTotal_WhenAFinisherHasAnExtraGame()
+    {
+        // Arrange
+        var squad = SquadFieldFactory.Create(scored: [Bowler(1, 200, 200, 10), Bowler(2, 250, 250)]);
+
+        // Act
+        var result = _calculator.Calculate([squad], 2, 2m).Single();
+
+        // Assert
+        result.CutScore.ShouldBe(500);
+        result.Finished.Where(s => s.Advances).Select(s => s.CompetitorId).ShouldBe([Id(2)]);
+    }
+
+    [Fact(DisplayName = "Calculate gives no cut when every finisher already advanced")]
+    public void Calculate_ShouldGiveNoCut_WhenEveryFinisherAlreadyAdvanced()
+    {
+        // Arrange
+        var first = SquadFieldFactory.Create(scored: [Bowler(1, 250)]);
+        var second = SquadFieldFactory.Create(scored: [Bowler(1, 260)]);
+
+        // Act
+        var result = _calculator.Calculate([first, second], 1, 2m)[1];
+
+        // Assert
+        result.CutScore.ShouldBeNull();
+        result.Advancing.ShouldBe(0);
+        result.Finished.ShouldAllBe(s => !s.Advances);
+    }
+
     [Fact(DisplayName = "Calculate orders equal totals by high game, then next high game")]
     public void Calculate_ShouldOrderByHighGames_WhenTotalsTie()
     {

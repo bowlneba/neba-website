@@ -27,7 +27,7 @@ internal sealed class IndividualSquadCutCalculator : ISquadCutCalculator
         // Scored bowlers first, then paid bowlers with no scores. Both sorts are stable.
         var field = squad.Scored
             .Concat(squad.PaidCompetitors.Where(id => !scoredIds.Contains(id)).Select(id => new CompetitorGames(id, [])))
-            .OrderByDescending(c => c.Games.Count)
+            .OrderByDescending(c => Math.Min(c.Games.Count, needed))
             .ThenByDescending(c => c.Games.Sum(g => g.Score))
             .ThenByDescending(c => [.. c.Games.Select(g => g.Score).OrderDescending()], HighGamesComparer.Instance)
             .ToList();

@@ -52,12 +52,28 @@ test.describe('Squad scores on a tournament page', () => {
     await expect(section(page).locator('table')).toBeHidden();
   });
 
+  test('closes an open row when another squad is picked', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SCORES_FINISHED_ID}?squad=01JX0000000000000000000821`);
+    await settle(page);
+    await section(page).locator('.scores__rows summary').first().click();
+    await expect(section(page).locator('.scores__rows details[open]')).toHaveCount(1);
+
+    await squad(page, 'Sat 1 PM').click();
+
+    await expect(page).toHaveURL(/squad=01JX0000000000000000000822/);
+    await expect(section(page).locator('.scores__rows details[open]')).toHaveCount(0);
+    // A keyboard user carries on from the squad picked, not from the top. Safari never focuses a clicked button.
+    await expect(page.locator('h1')).not.toBeFocused();
+  });
+
   test('keeps a lane search while the scores are showing', async ({ page }) => {
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_SCORES_ID}`);
     const search = page.locator('#lane-assignments').getByLabel('Find a bowler');
     await expect(view(page, 'Lane assignments')).toHaveAttribute('aria-pressed', 'true');
     await expect(section(page)).toBeHidden();
 
+    await expect(search).toBeVisible();
     await search.pressSequentially('smith');
     await expect(page.locator('.lane-squad__name')).toHaveText(['John Smith']);
 

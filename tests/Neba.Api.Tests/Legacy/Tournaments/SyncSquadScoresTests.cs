@@ -726,7 +726,12 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var squad = await CreateSquadAsync(legacySquadId: 1, ct);
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct, legacyTournamentId: 50);
+        var tournamentId = await GetTournamentIdAsync(squad, ct);
+        await InsertLegacyTournamentAsync(50, gamesPerSquad: 5, cutRatio: 7.5m);
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string cacheKey = "squad-scores-empty-answer-test";
+        await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("stale"), tags: [$"neba:tournaments:{tournamentId}"], token: ct);
         var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
         await _dbContext.SquadScores.AddAsync(SquadScoreFactory.Create(squadId: squad.Id, bowlerId: bowler.Id, value: 244), ct);
         await _dbContext.SaveChangesAsync(ct);
@@ -748,6 +753,9 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         _dbContext.ChangeTracker.Clear();
         var scores = await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct);
         scores.ShouldHaveSingleItem().Score.ShouldBe(244);
+        var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournamentId, ct);
+        saved.SquadCutRatio.ShouldBe(7.5m);
+        (await cache.TryGetAsync<string>(cacheKey, token: ct)).HasValue.ShouldBeFalse();
         postedAlert.ShouldNotBeNull();
         postedAlert.Severity.ShouldBe(DiscordAlertSeverity.Warning);
         postedAlert.Metadata.ShouldNotBeNull();
