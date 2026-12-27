@@ -92,7 +92,7 @@ No decision is still owed.
 
 - [x] 1. Plan squad scores and cut lines
 - [x] 2. Store squad cut settings and side cut abbreviations
-- [ ] 3. Add the squad cut calculator
+- [x] 3. Add the squad cut calculator
 - [ ] 4. Read squad cut settings from the management software
 - [ ] 5. Keep the website's scores when the software has none
 - [ ] 6. List a tournament's squad scores
@@ -1428,7 +1428,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
       `TournamentFactory`, `SideCutFactory`, `data-migration/Website Port.linq` (its side cuts need the value), domain and
       migration tests.
       Schema first: everything after reads these columns.
-- [ ] **3. Add the squad cut calculator**
+- [x] **3. Add the squad cut calculator**
       `Features/Tournaments/Domain/SquadCuts/`, `TournamentType.ShowsSquadScores`, their factories and unit tests.
       Every cut rule in one place, proven without a database.
 - [ ] **4. Read squad cut settings from the management software**

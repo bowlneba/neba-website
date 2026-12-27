@@ -268,7 +268,9 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
         create.CommandText = """
             CREATE TABLE Tournaments (
                 Id int PRIMARY KEY,
-                [End] datetime NOT NULL
+                [End] datetime NOT NULL,
+                GamesPerSquad int NOT NULL DEFAULT 0,
+                CutRatio decimal(3,1) NOT NULL DEFAULT 0
             );
             CREATE TABLE Tournaments_SinglesTournament (
                 Id int PRIMARY KEY,
@@ -348,6 +350,16 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
         await insertSinglesSquad.ExecuteNonQueryAsync();
     }
 
+    private async Task SetLegacySquadSettingsAsync(int id, int gamesPerSquad, decimal cutRatio)
+    {
+        await using var update = _legacyConnection.CreateCommand();
+        update.CommandText = "UPDATE Tournaments SET GamesPerSquad = @Games, CutRatio = @Ratio WHERE Id = @Id";
+        update.Parameters.AddWithValue("@Id", id);
+        update.Parameters.AddWithValue("@Games", gamesPerSquad);
+        update.Parameters.AddWithValue("@Ratio", cutRatio);
+        await update.ExecuteNonQueryAsync();
+    }
+
     private async Task<SeasonId> CreateSeasonAsync(CancellationToken ct)
     {
         var season = SeasonFactory.Create();
@@ -371,6 +383,55 @@ public sealed class NewTournamentSyncJobTests(AppDbContextFixture fixture, Legac
             _serviceProvider.GetRequiredService<IFusionCache>(),
             (manualInterventionNotifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
             logger ?? new FakeLogger<NewTournamentSyncJob>());
+
+    [Theory(DisplayName = "SyncAsync should copy the squad settings when it links a tournament")]
+    [InlineData(5, 7.5, (short)5, 7.5, TestDisplayName = "both recorded")]
+    [InlineData(0, 0, null, null, TestDisplayName = "0 is stored as null")]
+    public async Task SyncAsync_ShouldCopySquadSettings_WhenLinking(
+        int legacyGames, double legacyRatio, short? expectedGames, double? expectedRatio)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var seasonId = await CreateSeasonAsync(ct);
+        var endDate = new DateOnly(2026, 3, 7);
+        var tournament = await CreateUnlinkedTournamentAsync(seasonId, TournamentType.Singles, endDate, ct);
+        await InsertLegacySinglesTournamentAsync(1, endDate.ToDateTime(TimeOnly.MinValue), 0);
+        await SetLegacySquadSettingsAsync(1, legacyGames, (decimal)legacyRatio);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournament.Id, ct);
+        saved.GamesPerSquad.ShouldBe(expectedGames);
+        saved.SquadCutRatio.ShouldBe((decimal?)expectedRatio);
+    }
+
+    [Fact(DisplayName = "SyncAsync should copy the squad settings again for an already linked tournament")]
+    public async Task SyncAsync_ShouldCopySquadSettings_WhenAlreadyLinked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var seasonId = await CreateSeasonAsync(ct);
+        var tournament = TournamentFactory.Create(legacyId: 1, seasonId: seasonId);
+        await _dbContext.Tournaments.AddAsync(tournament, ct);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await InsertLegacySinglesTournamentAsync(1, new DateTime(2026, 3, 7, 0, 0, 0, DateTimeKind.Unspecified), 0);
+        await SetLegacySquadSettingsAsync(1, 6, 8m);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournament.Id, ct);
+        saved.GamesPerSquad.ShouldBe((short)6);
+        saved.SquadCutRatio.ShouldBe(8m);
+    }
 
     [Fact(DisplayName = "SyncAsync should be a no-op and should log information when the legacy id was already synced")]
     public async Task SyncAsync_ShouldBeNoOpAndLogInformation_WhenLegacyIdWasAlreadySynced()

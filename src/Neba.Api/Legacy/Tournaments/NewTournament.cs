@@ -84,6 +84,7 @@ internal sealed class NewTournamentSyncJob(
         {
             logger.LogLegacyTournamentAlreadyLinked(legacyTournamentId);
             await SyncSquadsAsync(alreadyLinkedTournament, legacyTournamentId, ct);
+            await LegacySquadSettings.ApplyAsync(legacyConnection, alreadyLinkedTournament, legacyTournamentId, ct);
             await db.SaveChangesAsync(ct);
             await cache.RemoveByTagAsync($"neba:tournaments:{alreadyLinkedTournament.Id}", token: ct);
             return;
@@ -177,6 +178,7 @@ internal sealed class NewTournamentSyncJob(
         candidates[0].ApplyLegacyId(legacyTournamentId);
         await UseStartingSideCutsAsync(candidates[0], ct);
         await SyncSquadsAsync(candidates[0], legacyTournamentId, ct);
+        await LegacySquadSettings.ApplyAsync(legacyConnection, candidates[0], legacyTournamentId, ct);
         await db.SaveChangesAsync(ct);
 
         // A brand-new link changes which tournament shows up in the season's list, not just that

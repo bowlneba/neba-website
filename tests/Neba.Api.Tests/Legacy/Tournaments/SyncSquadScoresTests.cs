@@ -264,6 +264,11 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
                 SquadId int NOT NULL,
                 Game int NOT NULL,
                 Score int NOT NULL
+            );
+            CREATE TABLE Tournaments (
+                Id int PRIMARY KEY,
+                GamesPerSquad int NOT NULL,
+                CutRatio decimal(3,1) NOT NULL
             )
             """;
         await createQualifyingScores.ExecuteNonQueryAsync();
@@ -290,7 +295,17 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         await insert.ExecuteNonQueryAsync();
     }
 
-    private async Task<Squad> CreateSquadAsync(int legacySquadId, CancellationToken ct)
+    private async Task InsertLegacyTournamentAsync(int id, int gamesPerSquad, decimal cutRatio)
+    {
+        await using var insert = _legacyConnection.CreateCommand();
+        insert.CommandText = "INSERT INTO Tournaments (Id, GamesPerSquad, CutRatio) VALUES (@Id, @Games, @Ratio)";
+        insert.Parameters.AddWithValue("@Id", id);
+        insert.Parameters.AddWithValue("@Games", gamesPerSquad);
+        insert.Parameters.AddWithValue("@Ratio", cutRatio);
+        await insert.ExecuteNonQueryAsync();
+    }
+
+    private async Task<Squad> CreateSquadAsync(int legacySquadId, CancellationToken ct, int? legacyTournamentId = null)
     {
         var season = SeasonFactory.Create();
         await _dbContext.Seasons.AddAsync(season, ct);
@@ -299,7 +314,7 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         // brand-new Squad (its own Id) rather than persisting the passed-in instance - the actual
         // persisted squad must be read back off the tournament, not the SquadFactory.Create() input.
         var squadStub = SquadFactory.Create(legacyId: legacySquadId);
-        var tournament = TournamentFactory.Create(seasonId: season.Id, squads: [squadStub]);
+        var tournament = TournamentFactory.Create(seasonId: season.Id, squads: [squadStub], legacyId: legacyTournamentId);
         await _dbContext.Tournaments.AddAsync(tournament, ct);
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();
@@ -681,6 +696,29 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         var scores = await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct);
         scores.ShouldHaveSingleItem().Score.ShouldBe(200);
         postedAlerts.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "SyncAsync should copy the tournament's squad settings along with the scores")]
+    public async Task SyncAsync_ShouldCopySquadSettings_WhenTournamentIsLinked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct, legacyTournamentId: 50);
+        var tournamentId = await GetTournamentIdAsync(squad, ct);
+        await InsertLegacyTournamentAsync(50, gamesPerSquad: 5, cutRatio: 7.5m);
+        await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await InsertLegacyScoreAsync(legacyBowlerId: 100, legacySquadId: 1, game: 1, score: 200);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournamentId, ct);
+        saved.GamesPerSquad.ShouldBe((short)5);
+        saved.SquadCutRatio.ShouldBe(7.5m);
+        (await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct)).ShouldHaveSingleItem();
     }
 
     // ── SquadScoresReplaced ───────────────────────────────────────────────────

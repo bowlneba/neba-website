@@ -86,6 +86,16 @@ internal sealed class SyncSquadScoresSyncJob(
             .SingleAsync(ct);
 
         var rows = await LoadLegacyScoreRowsAsync(legacySquadId);
+
+        var tournament = await db.Set<Tournament>().SingleAsync(t => t.Id == tournamentId, ct);
+        if (tournament.LegacyId is { } legacyTournamentId)
+        {
+            await LegacySquadSettings.ApplyAsync(legacyConnection, tournament, legacyTournamentId, ct);
+
+            // Saved before ReplaceSquadScoresAsync clears the change tracker.
+            await db.SaveChangesAsync(ct);
+        }
+
         var bowlerIdsByLegacyId = await LoadBowlerIdsByLegacyIdAsync(rows, ct);
 
         // The configured NpgsqlRetryingExecutionStrategy rejects user-initiated transactions, so the
