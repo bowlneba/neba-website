@@ -29,7 +29,7 @@ internal sealed class IndividualSquadCutCalculator : ISquadCutCalculator
             .Concat(squad.PaidCompetitors.Where(id => !scoredIds.Contains(id)).Select(id => new CompetitorGames(id, [])))
             .OrderByDescending(c => c.Games.Count)
             .ThenByDescending(c => c.Games.Sum(g => g.Score))
-            .ThenByDescending(c => c.Games.Select(g => g.Score).OrderDescending().ToArray(), HighGamesComparer.Instance)
+            .ThenByDescending(c => [.. c.Games.Select(g => g.Score).OrderDescending()], HighGamesComparer.Instance)
             .ToList();
 
         // Nobody has every game: the squad is not fully imported, so nobody is marked and there is no cut.

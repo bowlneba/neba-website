@@ -102,8 +102,8 @@ No decision is still owed.
 - [x] 10. Show squad scores on the tournament page
 - [x] 11. Test squad scores in the browser
 - [x] 12. Add the squad cut scripts and go-live steps
-- [ ] 13. Document squad cuts
-- [ ] 14. Run dotnet format
+- [x] 13. Document squad cuts
+- [x] 14. Run dotnet format
 
 ## Decisions locked in during scoping
 
@@ -1462,9 +1462,9 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
       `data-migration/v1.6.0- Squad Cut Settings.linq`, `data-migration/v1.6.0- Squad Cut Check.linq`,
       `docs/go-live/v1.6.0.md`.
       Past tournaments get their numbers and the lines get checked before the flag goes on.
-- [ ] **13. Document squad cuts**
+- [x] **13. Document squad cuts**
       `docs/ubiquitous-language.md`, `docs/design/tournament-portal/README.md`, `docs/help/squad-scores.md`.
       Records the terms, the answered design questions and the Tournament of Champions change.
-- [ ] **14. Run dotnet format**
+- [x] **14. Run dotnet format**
       Run `dotnet format` at the repo root and commit what it changed, by name. If nothing changed, tick the box without
       committing.

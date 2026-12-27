@@ -49,8 +49,13 @@ internal sealed class ListSquadScoresQueryHandler(AppDbContext appDbContext)
             .Where(s => squadIds.Contains(s.SquadId))
             .Select(s => new
             {
-                s.SquadId, s.BowlerId, s.Bowler.Name, s.Bowler.Gender, s.Bowler.DateOfBirth,
-                s.GameNumber, s.Score
+                s.SquadId,
+                s.BowlerId,
+                s.Bowler.Name,
+                s.Bowler.Gender,
+                s.Bowler.DateOfBirth,
+                s.GameNumber,
+                s.Score
             })
             .ToListAsync(cancellationToken);
 
