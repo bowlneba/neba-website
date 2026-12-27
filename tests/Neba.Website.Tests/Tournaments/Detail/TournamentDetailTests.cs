@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Bunit.TestDoubles;
 
@@ -894,6 +895,31 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         // Assert
         cut.Markup.ShouldContain("Results");
         cut.Markup.ShouldContain("Jane Smith");
+    }
+
+    [Fact(DisplayName = "Results should start with the top ten and add the rest when asked")]
+    public async Task ShowAllResults_ShouldAddTheRest_WhenPressed()
+    {
+        // Arrange
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(
+            results:
+            [
+                .. Enumerable.Range(1, 11).Select(place => TournamentResultResponseFactory.Create(
+                    bowlerName: "Bowler " + place.ToString(CultureInfo.InvariantCulture), place: place, sideCutName: null)),
+                TournamentResultResponseFactory.Create(bowlerName: "Jane Smith", sideCutName: "Senior")
+            ]));
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+        cut.Markup.ShouldNotContain("Bowler 11");
+        cut.FindAll(".tournament-detail__cut-section").ShouldBeEmpty();
+
+        // Act
+        var button = cut.Find("button.show-all");
+        button.TextContent.Trim().ShouldBe("Show all results");
+        await button.ClickAsync(new());
+
+        // Assert
+        cut.Markup.ShouldContain("Bowler 11");
+        cut.FindAll(".tournament-detail__cut-section").Count.ShouldBe(1);
     }
 
     [Fact(DisplayName = "Should render side cut sections grouped by name")]

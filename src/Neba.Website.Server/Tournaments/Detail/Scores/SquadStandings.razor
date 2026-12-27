@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Humanizer
 
 <div class="scores__table">
     <table>
@@ -15,7 +16,7 @@
             </tr>
         </thead>
         <tbody>
-            @for (var i = 0; i < Squad.Finished.Count; i++)
+            @for (var i = 0; i < Shown; i++)
             {
                 @TableRow(Squad.Finished[i])
                 @if (i == Squad.CutAfter)
@@ -23,7 +24,7 @@
                     <tr class="scores__cut"><td colspan="@Columns"><span>Cut @Squad.CutScore</span></td></tr>
                 }
             }
-            @if (Squad.DidNotFinish.Count > 0)
+            @if (ShowsDidNotFinish)
             {
                 <tr class="scores__group"><th scope="colgroup" colspan="@Columns">Did not finish</th></tr>
                 @foreach (var row in Squad.DidNotFinish)
@@ -36,7 +37,7 @@
 </div>
 
 <ul class="scores__rows">
-    @for (var i = 0; i < Squad.Finished.Count; i++)
+    @for (var i = 0; i < Shown; i++)
     {
         @PhoneRow(Squad.Finished[i])
         @if (i == Squad.CutAfter)
@@ -44,7 +45,7 @@
             <li class="scores__cut"><span>Cut @Squad.CutScore</span></li>
         }
     }
-    @if (Squad.DidNotFinish.Count > 0)
+    @if (ShowsDidNotFinish)
     {
         <li class="scores__group">Did not finish</li>
         @foreach (var row in Squad.DidNotFinish)
@@ -54,12 +55,39 @@
     }
 </ul>
 
+@if (IsCutShort)
+{
+    <ShowAllButton Label="@ShowAllLabel" LessLabel="Show fewer bowlers" Expanded="_showAll" OnToggle="() => _showAll = !_showAll" />
+}
+
 @code {
+    // With a cut line, the list runs this far below it; with none, this many rows.
+    private const int BelowCut = 5;
+    private const int WithoutCut = 10;
+
+    private bool _showAll;
     /// <summary>The squad to list.</summary>
     [Parameter, EditorRequired]
     public SquadSheetViewModel Squad { get; set; } = default!;
 
+    /// <summary>Starts with the top of the list and a button for the rest.</summary>
+    [Parameter]
+    public bool TopOnly { get; set; }
+
     private int Columns => Squad.GameCount + 3;
+
+    private int Keep => Squad.CutAfter >= 0 ? Squad.CutAfter + 1 + BelowCut : WithoutCut;
+
+    private bool IsCutShort
+        => TopOnly && (Squad.Finished.Count > Keep || (Squad.Finished.Count > 0 && Squad.DidNotFinish.Count > 0));
+
+    private int Shown => IsCutShort && !_showAll ? Math.Min(Keep, Squad.Finished.Count) : Squad.Finished.Count;
+
+    private bool ShowsDidNotFinish => Squad.DidNotFinish.Count > 0 && (!IsCutShort || _showAll);
+
+    private string ShowAllLabel
+        => "Show all " + "bowler".ToQuantity(
+            Squad.Finished.Count + Squad.DidNotFinish.Count, formatProvider: DisplayCulture.English);
 
     private static RenderFragment TableRow(ScoreRowViewModel row, string? css = null) => @<tr class="@css">
         <th scope="row" class="scores__name">@Name(row)</th>

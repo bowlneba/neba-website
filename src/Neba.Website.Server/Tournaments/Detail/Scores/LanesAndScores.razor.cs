@@ -6,7 +6,7 @@ using Neba.Website.Server.Services;
 
 namespace Neba.Website.Server.Tournaments.Detail.Scores;
 
-/// <summary>A tournament page's lane assignments and squad scores, and the switch between them.</summary>
+/// <summary>A tournament page's lane assignments or results, its squad scores, and the switch between them.</summary>
 public sealed partial class LanesAndScores : ComponentBase, IDisposable
 {
     private readonly CancellationTokenSource _disposed = new();
@@ -32,9 +32,17 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     /// <summary>The squad named in the page's address, if any.</summary>
     [Parameter] public string? SquadId { get; set; }
 
+    /// <summary>Whether the tournament has results to show.</summary>
+    [Parameter] public bool HasResults { get; set; }
+
+    /// <summary>The results section, shown first once the tournament has finished.</summary>
+    [Parameter] public RenderFragment? Results { get; set; }
+
     private bool HasScores => _scores is { HasScores: true };
 
-    // Lane assignments first, unless the address names a squad.
+    private bool HasSwitch => HasScores && (IsScheduled || HasResults);
+
+    // Lane assignments or results first, unless the address names a squad.
     private bool ShowingScores => _showScores ?? SquadId is not null;
 
     // "Senior / Women" reads SquadScores_SeniorWomen.
@@ -71,7 +79,7 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
         _disposed.Dispose();
     }
 
-    private void ShowLanes() => _showScores = false;
+    private void ShowFirst() => _showScores = false;
 
     private void ShowScores() => _showScores = true;
 

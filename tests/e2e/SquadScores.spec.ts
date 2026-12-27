@@ -67,6 +67,22 @@ test.describe('Squad scores on a tournament page', () => {
     await expect(page.locator('h1')).not.toBeFocused();
   });
 
+  test('opens a finished tournament on the top ten results, with the scores one tap away', async ({ page }) => {
+    await page.goto(`/tournaments/${MOCK_TOURNAMENT_SCORES_FINISHED_ID}`);
+    await expect(view(page, 'Results')).toHaveAttribute('aria-pressed', 'true');
+    await expect(section(page)).toBeHidden();
+    const rows = page.locator('.tournament-detail__results tbody tr');
+    await expect(rows).toHaveCount(10);
+
+    await page.getByRole('button', { name: 'Show all results' }).click();
+    await expect(rows).toHaveCount(12);
+
+    await view(page, 'Squad scores').click();
+
+    await expect(section(page)).toBeVisible();
+    await expect(rows.first()).toBeHidden();
+  });
+
   test('keeps a lane search while the scores are showing', async ({ page }) => {
     await page.goto(`/tournaments/${MOCK_TOURNAMENT_SCORES_ID}`);
     const search = page.locator('#lane-assignments').getByLabel('Find a bowler');

@@ -2555,6 +2555,10 @@ const scoresTournaments: [string, object][] = [
   startDate: '2099-01-10',
   endDate: '2099-01-10',
   status,
+  // Enough finished results that the page starts with the top ten.
+  results: status === 'Completed'
+    ? Array.from({ length: 12 }, (_, i) => ({ bowlerName: `Finalist ${i + 1}`, place: i + 1, prizeMoney: 100, points: 10 }))
+    : [],
 }]);
 
 // The find-your-lane help pictures: nobody has a lane in one, and the other is set up to fail its read.

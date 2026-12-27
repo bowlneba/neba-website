@@ -36,6 +36,32 @@ public sealed class SquadStandingsTests : IDisposable
         cut.FindAll(".scores__rows > li")[2].ClassList.ShouldContain("scores__cut");
     }
 
+    [Theory(DisplayName = "A shortened list should stop below the cut, or after ten with no cut")]
+    [InlineData(1, 7, TestDisplayName = "cut after the second")]
+    [InlineData(-1, 10, TestDisplayName = "no cut")]
+    public async Task TopOnly_ShouldShowTheRest_WhenAsked(int cutAfter, int shown)
+    {
+        // Arrange
+        var squad = SquadSheetViewModelFactory.Create(
+            finished: ScoreRowViewModelFactory.Bogus(12, seed: 4111),
+            didNotFinish: ScoreRowViewModelFactory.Bogus(1, seed: 4112),
+            cutScore: cutAfter < 0 ? null : 1000,
+            cutAfter: cutAfter);
+        var cut = _ctx.Render<SquadStandings>(parameters => parameters
+            .Add(c => c.Squad, squad)
+            .Add(c => c.TopOnly, true));
+        cut.FindAll("tbody th[scope='row']").Count.ShouldBe(shown);
+
+        // Act
+        var button = cut.FindAll("button.show-all").ShouldHaveSingleItem();
+        button.TextContent.Trim().ShouldBe("Show all 13 bowlers");
+        await button.ClickAsync(new());
+
+        // Assert
+        cut.FindAll("tbody th[scope='row']").Count.ShouldBe(13);
+        cut.Find("button.show-all").TextContent.Trim().ShouldBe("Show fewer bowlers");
+    }
+
     [Fact(DisplayName = "There should be no cut line when none is placed")]
     public void Render_ShouldHaveNoCutLine_WhenNone()
     {

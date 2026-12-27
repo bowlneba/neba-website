@@ -11,7 +11,7 @@ Squad scores show for Singles, Non-Champions, Senior, Women and Senior / Women t
 ## Steps
 
 1. Open the tournament from the Tournaments list.
-2. Before the tournament finishes, the page shows lane assignments first. Tap **Squad scores** to switch. After the tournament, the scores are the only list.
+2. Before the tournament finishes, the page shows lane assignments first. After it, the page shows the results first. Tap **Squad scores** to switch.
 
    ![The two buttons, Lane assignments and Squad scores](images/squad-scores/switch.png)
 
@@ -21,6 +21,8 @@ Squad scores show for Singles, Non-Champions, Senior, Women and Senior / Women t
    ![A squad's summary, key and list of bowlers on a phone](images/squad-scores/list.png)
 
    ![One bowler's row opened to show each game and the total](images/squad-scores/games.png)
+
+After the tournament, a squad's list stops five places below the cut. Tap **Show all** to see every bowler, including those who did not finish.
 
 Scores do not update while the page is open. Reload it to see new ones.
 

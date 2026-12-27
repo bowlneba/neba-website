@@ -32,7 +32,7 @@
             </p>
         }
         <p class="scores__key"><i class="scores__swatch" aria-hidden="true"></i>High Game</p>
-        <SquadStandings @key="Selected.Id" Squad="@Selected" />
+        <SquadStandings @key="Selected.Id" Squad="@Selected" TopOnly="@(!IsUnfinished)" />
     }
 </section>
 

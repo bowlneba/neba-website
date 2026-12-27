@@ -202,6 +202,31 @@ public sealed class LanesAndScoresTests : IDisposable
         cut.Find("h2").ClassList.ShouldNotContain("sr-only");
     }
 
+    [Fact(DisplayName = "A finished tournament with results should switch between them and the scores")]
+    public async Task Switch_ShouldShowResultsFirst_WhenFinished()
+    {
+        // Arrange
+        Flag(true);
+        Returns(SquadScoresResponseFactory.Create());
+        var cut = _ctx.Render<LanesAndScores>(parameters => parameters
+            .Add(c => c.TournamentId, TournamentId)
+            .Add(c => c.TournamentType, "Singles")
+            .Add(c => c.IsScheduled, false)
+            .Add(c => c.HasResults, true)
+            .Add(c => c.Results, "<p id=\"results\">Standings</p>"));
+        var buttons = cut.FindAll(".scores-switch button");
+        buttons[0].TextContent.ShouldBe("Results");
+        IsHidden(cut, "#results").ShouldBeFalse();
+        IsHidden(cut, ".scores").ShouldBeTrue();
+
+        // Act
+        await buttons[1].ClickAsync(new());
+
+        // Assert
+        IsHidden(cut, "#results").ShouldBeTrue();
+        IsHidden(cut, ".scores").ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "The switch should move between the two and keep the lanes rendered")]
     public async Task Switch_ShouldKeepLanesRendered()
     {
