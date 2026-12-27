@@ -60,16 +60,16 @@
     <PackageVersion Include="Hangfire.Console" Version="1.4.3" />
     <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
-    <PackageVersion Include="HtmlAgilityPack" Version="1.13.1" />
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.90" />
+    <PackageVersion Include="HtmlAgilityPack" Version="1.13.2" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.103" />
     <!-- Humanizer is referenced only to lift the copy WireMock.Net brings up to Humanizer.Core's version. -->
     <PackageVersion Include="Humanizer" Version="3.0.10" />
     <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
-    <PackageVersion Include="MailKit" Version="5.1.1" />
+    <PackageVersion Include="MailKit" Version="5.2.0" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
     <!-- MessagePack stays below 4.x: StreamJsonRpc (used by Aspire.Hosting) throws MissingMethodException
          against 4.0.0, and the build does not catch it. Revisit with the .NET 11 work (#132). -->
-    <PackageVersion Include="MessagePack" Version="[3.1.12,4.0.0)" />
+    <PackageVersion Include="MessagePack" Version="[3.1.13, 4.0.0)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
@@ -137,7 +137,7 @@
     <PackageVersion Include="Verify.XunitV3" Version="[32.0.1,33.0.0)" />
     <PackageVersion Include="Ulid" Version="1.4.1" />
     <PackageVersion Include="UnitsNet" Version="5.75.1" />
-    <PackageVersion Include="WireMock.Net.Minimal" Version="2.37.0" />
+    <PackageVersion Include="WireMock.Net.Minimal" Version="2.38.0" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
