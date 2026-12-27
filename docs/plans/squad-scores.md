@@ -90,8 +90,8 @@ No decision is still owed.
 
 ### Progress
 
-- [ ] 1. Plan squad scores and cut lines
-- [ ] 2. Store squad cut settings and side cut abbreviations
+- [x] 1. Plan squad scores and cut lines
+- [x] 2. Store squad cut settings and side cut abbreviations
 - [ ] 3. Add the squad cut calculator
 - [ ] 4. Read squad cut settings from the management software
 - [ ] 5. Keep the website's scores when the software has none
@@ -154,7 +154,7 @@ Dated 2026-12-27. #311 holds the business rules. Where this list and older text 
 - A one-time LINQPad script fills tournaments already linked.
 - No games per squad: use the most games any bowler in the squad has. No ratio: scores, no cut line.
 - Types no longer offered show no squad scores.
-- Side cuts gain an abbreviation: SR, SS, W.
+- Side cuts gain an abbreviation: SR, SS, W. Required, and unique across side cuts.
 
 ### Targets
 
@@ -222,12 +222,17 @@ table.HasCheckConstraint("ck_tournaments_squad_cut_ratio", "squad_cut_ratio IS N
 ```csharp
 builder.Property(sideCut => sideCut.Abbreviation)
     .HasColumnName("abbreviation")
-    .HasMaxLength(3);
+    .HasMaxLength(3)
+    .IsRequired();
+
+builder.HasIndex(sideCut => sideCut.Abbreviation)
+    .IsUnique();
 ```
 
 #### Migration `AddSquadCutSettings` (`.claude/skills/add-ef-migration`)
 
-Three nullable columns and two check constraints, then:
+Two nullable columns and two check constraints on the tournament. `abbreviation` is added as optional, filled with the
+statement below, then made required and given a unique index. A side cut not named in the statement stops the migration.
 
 ```csharp
 migrationBuilder.Sql("""
@@ -288,7 +293,7 @@ public bool ShowsSquadScores
 
 ```csharp
 /// <summary>The letters shown beside a bowler in this side cut, such as SS.</summary>
-public string? Abbreviation { get; init; }
+public required string Abbreviation { get; init; }
 ```
 
 #### `Features/Tournaments/Domain/SquadCuts/` (new, one type per file)
@@ -1415,12 +1420,13 @@ scores are made up. Chosen 2026-12-27 from three layouts (stacked, a switch, one
 
 Work in this order. Each commit builds and passes its own tests. Tick each box as it lands.
 
-- [ ] **1. Plan squad scores and cut lines**
+- [x] **1. Plan squad scores and cut lines**
       `docs/plans/squad-scores.md`, `docs/plans/mockups/squad-scores/`.
       So the work starts from a reviewed design.
-- [ ] **2. Store squad cut settings and side cut abbreviations**
+- [x] **2. Store squad cut settings and side cut abbreviations**
       `Tournament`, `TournamentErrors`, `SideCut`, both entity configurations, migration `AddSquadCutSettings`,
-      `TournamentFactory`, `SideCutFactory`, domain and migration tests.
+      `TournamentFactory`, `SideCutFactory`, `data-migration/Website Port.linq` (its side cuts need the value), domain and
+      migration tests.
       Schema first: everything after reads these columns.
 - [ ] **3. Add the squad cut calculator**
       `Features/Tournaments/Domain/SquadCuts/`, `TournamentType.ShowsSquadScores`, their factories and unit tests.

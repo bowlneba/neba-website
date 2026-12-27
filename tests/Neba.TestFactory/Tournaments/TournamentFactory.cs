@@ -41,7 +41,9 @@ public static class TournamentFactory
         PreviousTournamentFacts? previousTournament = null,
         IReadOnlyCollection<TournamentResult>? results = null,
         DateTimeOffset? resultsRecordedAt = null,
-        IReadOnlyCollection<SkippedResultDefinition>? skippedResults = null)
+        IReadOnlyCollection<SkippedResultDefinition>? skippedResults = null,
+        short? gamesPerSquad = null,
+        decimal? squadCutRatio = null)
     {
         var result = Tournament.Create(
             name: name ?? ValidName,
@@ -68,6 +70,13 @@ public static class TournamentFactory
         }
 
         var tournament = result.Value;
+
+        var settingsResult = tournament.SetSquadSettings(gamesPerSquad, squadCutRatio);
+
+        if (settingsResult.IsError)
+        {
+            throw new InvalidOperationException($"Failed to set squad settings: {settingsResult.Errors[0].Description}");
+        }
 
         foreach (var tournamentSponsor in sponsors ?? [])
         {

@@ -28,6 +28,14 @@ internal sealed class SideCutConfiguration
         builder.HasIndex(sideCut => sideCut.Name)
             .IsUnique();
 
+        builder.Property(sideCut => sideCut.Abbreviation)
+            .HasColumnName("abbreviation")
+            .HasMaxLength(3)
+            .IsRequired();
+
+        builder.HasIndex(sideCut => sideCut.Abbreviation)
+            .IsUnique();
+
         builder.Property(sideCut => sideCut.DisplayOrder)
             .IsRequired();
 

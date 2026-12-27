@@ -118,6 +118,12 @@ public sealed class Tournament
     /// </summary>
     public decimal NebaAddedMoney { get; private set; }
 
+    /// <summary>Games each squad bowls; null when unknown.</summary>
+    public short? GamesPerSquad { get; private set; }
+
+    /// <summary>One squad cut spot for this many entries; null when the tournament has none recorded.</summary>
+    public decimal? SquadCutRatio { get; private set; }
+
     /// <summary>
     /// Gets the URL where teams can register for the tournament, or <see langword="null"/> if registration
     /// </summary>
@@ -155,6 +161,23 @@ public sealed class Tournament
 
     /// <summary>Completed, truncated or cancelled.</summary>
     public bool IsFinished => Status != TournamentStatus.Scheduled;
+
+    /// <summary>Records what the organization management software says. Allowed on a finished tournament.</summary>
+    public ErrorOr<Updated> SetSquadSettings(short? gamesPerSquad, decimal? squadCutRatio)
+    {
+        if (gamesPerSquad < 1)
+        {
+            return TournamentErrors.GamesPerSquadOutOfRange;
+        }
+
+        if (squadCutRatio < 1)
+        {
+            return TournamentErrors.SquadCutRatioOutOfRange;
+        }
+
+        (GamesPerSquad, SquadCutRatio) = (gamesPerSquad, squadCutRatio);
+        return Result.Updated;
+    }
 
     /// <summary>Replaces the tournament's side cuts. An empty set removes them all.</summary>
     public ErrorOr<Updated> SetSideCuts(IReadOnlyCollection<TournamentSideCutSetting> settings)

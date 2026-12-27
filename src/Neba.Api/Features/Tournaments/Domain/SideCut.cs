@@ -25,6 +25,9 @@ public sealed class SideCut
     /// </summary>
     public required string Name { get; init; }
 
+    /// <summary>The letters shown beside a bowler in this side cut, such as SS.</summary>
+    public required string Abbreviation { get; init; }
+
     /// <summary>
     /// Where this Side Cut comes in a list. A lower value comes first.
     /// </summary>

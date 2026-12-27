@@ -3165,6 +3165,7 @@ public async Task MigrateSideCuts()
 	{
 		DomainId = Guid.AsDomainId(),
 		Name = "Senior",
+		Abbreviation = "SR",
 		DisplayOrder = 3,
 		Active = true,
 		ColorIndicator = System.Drawing.ColorTranslator.FromHtml("#fbf592").ToArgb(), //light yellow
@@ -3193,6 +3194,7 @@ public async Task MigrateSideCuts()
 	{
 		DomainId = Guid.AsDomainId(),
 		Name = "Super Senior",
+		Abbreviation = "SS",
 		DisplayOrder = 2,
 		Active = true,
 		ColorIndicator = System.Drawing.ColorTranslator.FromHtml("#9298fb").ToArgb(), //light blue
@@ -3221,6 +3223,7 @@ public async Task MigrateSideCuts()
 	{
 		DomainId = Guid.AsDomainId(),
 		Name = "Women",
+		Abbreviation = "W",
 		DisplayOrder = 1,
 		Active = true,
 		ColorIndicator = System.Drawing.ColorTranslator.FromHtml("#f9a6d8").ToArgb(), //light pink
