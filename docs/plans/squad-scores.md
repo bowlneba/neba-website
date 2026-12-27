@@ -171,7 +171,8 @@ Dated 2026-12-27. #311 holds the business rules. Where this list and older text 
 ### Access and flag
 
 - Public and anonymous. No new permission.
-- One site-wide feature flag, off by default, hides the whole squad scores section. Lane assignments are not affected.
+- One feature flag for each tournament type, off by default, hides that type's squad scores section. Lane assignments are
+  not affected. A flag cannot turn on a type that shows no squad scores (see Scope).
 - The section appears once any squad has scores.
 - Scores do not update on an open page. They change on the next load (#311).
 
@@ -812,7 +813,7 @@ For every linked tournament of a shown type with a ratio and software qualifying
 #### `docs/go-live/v1.6.0.md` (edit)
 
 Under a new "Squad scores (#311)" heading: after the deploy, run the settings script (dry run, then commit), then the
-check script and explain each difference; then turn the flag on.
+check script and explain each difference; then turn the flags on.
 
 #### Docs
 
@@ -851,8 +852,10 @@ Mockup approved 2026-12-27. All new files are in `Neba.Website.Server/Tournament
 
 ### Decisions in this draft
 
-- The flag is `FeatureManagement:SquadScores`, `false` in `appsettings.json`. Turning it on in production means changing
-  that value and deploying (a hotfix works). A value set by hand on the container app would be lost at the next deploy.
+- The flags are `FeatureManagement:SquadScores_{type}`, the type's name with only its letters and digits
+  (`SquadScores_Singles`, `SquadScores_SeniorWomen`), all `false` in `appsettings.json`. A type with no flag is off.
+  Turning one on in production means changing that value and deploying (a hotfix works). A value set by hand on the
+  container app would be lost at the next deploy.
 - One component, `LanesAndScores`, loads the scores and decides what shows. `LaneAssignments` stays mounted when hidden.
 - The switch and the squad picker are buttons with `aria-pressed`, not ARIA tabs, so they need no arrow-key script.
 - The phone rows use `<details>`, not `neba-data-table`: that class keeps columns 1 to 3, which here would be name, +/-
@@ -1048,8 +1051,6 @@ else if (_failed)
 ```csharp
 public sealed partial class LanesAndScores : ComponentBase, IDisposable
 {
-    internal const string Flag = "SquadScores";
-
     private readonly CancellationTokenSource _disposed = new();
     private SquadScoresViewModel? _scores;
     private bool _failed;
@@ -1062,6 +1063,7 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     [Parameter, EditorRequired] public string TournamentId { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string TournamentType { get; set; } = string.Empty;
     [Parameter, EditorRequired] public bool IsScheduled { get; set; }
 
     /// <summary>The squad named in the page's address, if any.</summary>
@@ -1074,7 +1076,7 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        if (!await FeatureManager.IsEnabledAsync(Flag))
+        if (!await FeatureManager.IsEnabledAsync(FlagFor(TournamentType)))
         {
             return;
         }
@@ -1368,11 +1370,12 @@ public string? Squad { get; set; }
 
 ```json
 "FeatureManagement": {
-  "SquadScores": false
+  "SquadScores_Singles": false,
+  "SquadScores_NonChampions": false
 }
 ```
 
-`playwright.config.ts`: add `FeatureManagement__SquadScores=true` to the website's `webServer` command.
+`playwright.config.ts`: add `FeatureManagement__SquadScores_Singles=true` to the website's `webServer` command.
 
 `tests/e2e/mock-api/mock-api-server.ts`: add `resolveSquadScoresRoute` for `/tournaments/{id}/squad-scores`, beside
 `resolveLaneAssignmentsRoute`, returning no squads unless the test's tournament has some.

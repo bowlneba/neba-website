@@ -57,7 +57,7 @@ public sealed class LanesAndScoresTests : IDisposable
     }
 
     private void Flag(bool isOn)
-        => _features.Setup(x => x.IsEnabledAsync("SquadScores")).ReturnsAsync(isOn);
+        => _features.Setup(x => x.IsEnabledAsync("SquadScores_Singles")).ReturnsAsync(isOn);
 
     private void Returns(SquadScoresResponse scores)
     {
@@ -73,6 +73,7 @@ public sealed class LanesAndScoresTests : IDisposable
     private IRenderedComponent<LanesAndScores> Render(bool isScheduled = true, string? squadId = null)
         => _ctx.Render<LanesAndScores>(parameters => parameters
             .Add(c => c.TournamentId, TournamentId)
+            .Add(c => c.TournamentType, "Singles")
             .Add(c => c.IsScheduled, isScheduled)
             .Add(c => c.SquadId, squadId));
 
@@ -92,6 +93,26 @@ public sealed class LanesAndScoresTests : IDisposable
         cut.FindAll(".scores").ShouldBeEmpty();
         cut.FindAll(".scores-switch").ShouldBeEmpty();
         cut.Find("h2").ClassList.ShouldNotContain("sr-only");
+    }
+
+    [Theory(DisplayName = "Each tournament type should read its own flag")]
+    [InlineData("Non-Champions", "SquadScores_NonChampions", TestDisplayName = "Non-Champions")]
+    [InlineData("Senior / Women", "SquadScores_SeniorWomen", TestDisplayName = "Senior / Women")]
+    [InlineData("Doubles", "SquadScores_Doubles", TestDisplayName = "Doubles")]
+    public void Render_ShouldReadTheTypesFlag(string tournamentType, string flag)
+    {
+        // Arrange - the strict mock would throw on any other flag.
+        _features.Setup(x => x.IsEnabledAsync(flag)).ReturnsAsync(false);
+
+        // Act
+        var cut = _ctx.Render<LanesAndScores>(parameters => parameters
+            .Add(c => c.TournamentId, TournamentId)
+            .Add(c => c.TournamentType, tournamentType)
+            .Add(c => c.IsScheduled, true));
+
+        // Assert
+        cut.FindAll(".scores").ShouldBeEmpty();
+        _features.Verify(x => x.IsEnabledAsync(flag), Times.Once);
     }
 
     [Theory(DisplayName = "Scores should not show until a squad has some")]

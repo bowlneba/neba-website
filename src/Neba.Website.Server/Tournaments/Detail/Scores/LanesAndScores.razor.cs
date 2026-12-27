@@ -9,8 +9,6 @@ namespace Neba.Website.Server.Tournaments.Detail.Scores;
 /// <summary>A tournament page's lane assignments and squad scores, and the switch between them.</summary>
 public sealed partial class LanesAndScores : ComponentBase, IDisposable
 {
-    internal const string Flag = "SquadScores";
-
     private readonly CancellationTokenSource _disposed = new();
     private SquadScoresViewModel? _scores;
     private bool _failed;
@@ -25,6 +23,9 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     /// <summary>The tournament's ID.</summary>
     [Parameter, EditorRequired] public string TournamentId { get; set; } = string.Empty;
 
+    /// <summary>The tournament's type, by name. Each type has its own flag.</summary>
+    [Parameter, EditorRequired] public string TournamentType { get; set; } = string.Empty;
+
     /// <summary>Whether the tournament has yet to finish.</summary>
     [Parameter, EditorRequired] public bool IsScheduled { get; set; }
 
@@ -36,10 +37,14 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     // Lane assignments first, unless the address names a squad.
     private bool ShowingScores => _showScores ?? SquadId is not null;
 
+    // "Senior / Women" reads SquadScores_SeniorWomen.
+    private static string FlagFor(string tournamentType)
+        => "SquadScores_" + string.Concat(tournamentType.Where(char.IsAsciiLetterOrDigit));
+
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
-        if (!await FeatureManager.IsEnabledAsync(Flag))
+        if (!await FeatureManager.IsEnabledAsync(FlagFor(TournamentType)))
         {
             return;
         }

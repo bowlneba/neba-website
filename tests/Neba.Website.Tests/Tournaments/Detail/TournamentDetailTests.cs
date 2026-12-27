@@ -78,7 +78,7 @@ public sealed class TournamentDetailTests : IDisposable
         _ctx.Services.AddSingleton(TimeProvider.System);
 
         var featureManager = new Mock<IFeatureManager>(MockBehavior.Strict);
-        featureManager.Setup(x => x.IsEnabledAsync("SquadScores")).ReturnsAsync(false);
+        featureManager.Setup(x => x.IsEnabledAsync(It.Is<string>(flag => flag.StartsWith("SquadScores_", StringComparison.Ordinal)))).ReturnsAsync(false);
         _ctx.Services.AddSingleton(featureManager.Object);
     }
 
