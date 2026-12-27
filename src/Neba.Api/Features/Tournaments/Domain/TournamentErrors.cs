@@ -81,6 +81,9 @@ internal static class TournamentErrors
     public static Error TournamentTypeLocked
         => Error.Conflict("Tournament.TournamentTypeLocked", "A finished tournament's type cannot change.");
 
+    public static Error SideCutsBusy
+        => Error.Conflict("Tournament.SideCutsBusy", "Someone else is changing this tournament's side cuts. Try again.");
+
     public static Error SideCutsNotAllowedForTeam
         => Error.Conflict("Tournament.SideCutsNotAllowedForTeam", "Team tournaments have no side cuts.");
 
