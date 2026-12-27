@@ -95,7 +95,7 @@ No decision is still owed.
 - [x] 3. Add the squad cut calculator
 - [x] 4. Read squad cut settings from the management software
 - [x] 5. Keep the website's scores when the software has none
-- [ ] 6. List a tournament's squad scores
+- [x] 6. List a tournament's squad scores
 - [ ] 7. Mock squad scores for browser tests
 - [ ] 8. Let the lane list hide its heading
 - [ ] 9. Add the squad score view models and mapping
@@ -1438,7 +1438,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
 - [x] **5. Keep the website's scores when the software has none**
       `SyncSquadScores.cs` and its tests.
       Completing a tournament deletes its scores there, so a re-send must not erase ours.
-- [ ] **6. List a tournament's squad scores**
+- [x] **6. List a tournament's squad scores**
       `Features/Tournaments/ListSquadScores/`, `Neba.Api.Contracts/Tournaments/ListSquadScores/`, `ITournamentsApi`,
       DTO and response factories, handler, endpoint and validator tests.
       The API lands before any page asks for it.
