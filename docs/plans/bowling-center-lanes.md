@@ -99,7 +99,7 @@ Resume at the first unchecked box.
 - [x] 1. Add the plan for editing a bowling center's lanes
 - [x] 2. Name the ranges in lane rule errors
 - [x] 3. Add the permission to edit bowling center lanes
-- [ ] 4. Let a bowling center's lanes be replaced
+- [x] 4. Let a bowling center's lanes be replaced
 - [ ] 5. Add the endpoint that saves a center's lanes
 - [ ] 6. Add the lane save to the end-to-end mock
 - [ ] 7. Show lane totals on the center page
@@ -1467,7 +1467,7 @@ Every commit builds and passes its own tests, and ends with the session's attrib
   `Permission.cs`, `SecurityRoleSeeder.cs`, `docs/policies/README.md`; `SecurityRoleSeederTests`, `PermissionsTests`.
   Why: it must exist before the endpoint asks for it. Tournament Directors also get view access here.
 
-- [ ] **4. Let a bowling center's lanes be replaced**
+- [x] **4. Let a bowling center's lanes be replaced**
   `BowlingCenter.cs` (`ReconfigureLanes`, backing field); `BowlingCenterTests`.
   Why: the aggregate owns the change.
 

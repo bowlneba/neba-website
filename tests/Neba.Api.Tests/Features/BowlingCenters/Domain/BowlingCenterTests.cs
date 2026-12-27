@@ -77,4 +77,56 @@ public sealed class BowlingCenterTests
         result.FirstError.ShouldBe(BowlingCenterErrors.AddressMustBeInUnitedStates);
         bowlingCenter.Address.ShouldBe(current);
     }
+
+    [Fact(DisplayName = "ReconfigureLanes should replace the lane ranges")]
+    public void ReconfigureLanes_ShouldReplaceRanges()
+    {
+        // Arrange
+        var bowlingCenter = BowlingCenterFactory.Create();
+        var low = LaneRangeFactory.Create(startLane: 1, endLane: 22);
+        var high = LaneRangeFactory.Create(startLane: 27, endLane: 60);
+
+        // Act
+        var result = bowlingCenter.ReconfigureLanes([low, high]);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        bowlingCenter.Lanes.Ranges.ShouldBe([low, high]);
+    }
+
+    [Fact(DisplayName = "ReconfigureLanes should keep the current configuration for an equal set in another order")]
+    public void ReconfigureLanes_ShouldKeepInstance_WhenSetIsEqual()
+    {
+        // Arrange
+        var low = LaneRangeFactory.Create(startLane: 1, endLane: 22);
+        var high = LaneRangeFactory.Create(startLane: 27, endLane: 60);
+        var bowlingCenter = BowlingCenterFactory.Create(lanes: LaneConfigurationFactory.Create([low, high]));
+        var current = bowlingCenter.Lanes;
+
+        // Act
+        var result = bowlingCenter.ReconfigureLanes([high, low]);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        bowlingCenter.Lanes.ShouldBeSameAs(current);
+    }
+
+    [Fact(DisplayName = "ReconfigureLanes should return the errors and keep the current ranges")]
+    public void ReconfigureLanes_ShouldFail_WhenRangesOverlap()
+    {
+        // Arrange
+        var bowlingCenter = BowlingCenterFactory.Create();
+        var current = bowlingCenter.Lanes;
+
+        // Act
+        var result = bowlingCenter.ReconfigureLanes(
+        [
+            LaneRangeFactory.Create(startLane: 1, endLane: 10),
+            LaneRangeFactory.Create(startLane: 5, endLane: 14)
+        ]);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("LaneConfiguration.Ranges.Overlapping");
+        bowlingCenter.Lanes.ShouldBeSameAs(current);
+    }
 }
