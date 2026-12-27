@@ -129,6 +129,14 @@ Pick agents from the step 1 file list and start them **in one message** so they 
 
 Give each agent the same brief: "Review mode. Review only the changes in `git diff <base-branch>...HEAD`. Change no files. Report findings only, one per line: `path:line | rule | Blocker, Should Fix or Suggestion | one-line fix`. End with `Not checked:`." If the branch is checked out, say so; the agents run their greps against the working tree.
 
+### 4b. Fresh-eyes critique and scope check
+
+Run in the same message as step 4 when the diff has anything people will see: `.razor`, `.razor.css`, `docs/help/`, `docs/plans/mockups/`, a UI string, an email template, or release or issue text.
+
+- Launch `fresh-critic` with the changed files and what they are judged on (the linked issue's acceptance, or the mockup). For UI, tell it to render light, dark and phone width. Do not pass it your own findings.
+- Scope check yourself: compare `git diff <base-branch>...HEAD --name-only` against the linked issue or the user's ask. Name every changed file the ask does not explain. Unexplained files are ⚠️ Should Fix (split them out or justify them).
+- If the diff has no visible output and nothing out of scope, skip this step and say so in the review.
+
 ### 5. Merge the findings
 
 - Dedupe by file and line first, then by rule or wording. Two agents often report one issue in different words. Keep the clearer line and the more severe level.
@@ -182,6 +190,9 @@ Structure the review as:
 ### 🔁 Software Sync
 [Only present when base-branch is `main`. One line per `/legacy` route added, removed or changed: the `nebamgmt-v3` branch read, and the change's state (merged, not merged, uncommitted, missing). Add any mismatch from the full comparison, and the deploy order. If all is well: "No `/legacy` changes; routes match."]
 
+### 🧐 Fresh-eyes Critique & Scope
+[`fresh-critic` findings merged into the levels above, its `Could not check:` line, and any files outside the ask. If step 4b was skipped, say why.]
+
 ### 📋 Post-merge Actions
 [Only present when step 3b applies. The unticked checklists from `docs/learnings/aspire-deploy-cutover.md`, with a note on which items you checked and which need the user. Otherwise omit this section.]
 
@@ -213,6 +224,7 @@ After the user confirms, read `references/pr-description-format.md` for the temp
 - `npm audit` always runs, even when no `package.json` changed: an advisory can land upstream. Never run `npm audit fix --force`, and regenerate any lockfile change on Linux, not macOS.
 - Delete `docs/plans/` files before a merge to `main` unless the plan spans several PRs. Say which you kept and why.
 - A changed source file with no test is a Blocker. Name the file.
+- Visible output (UI, help docs, emails) gets a `fresh-critic` pass in step 4b. Cap it at two rounds.
 - An agent that returns nothing is not a pass. Say so in the review.
 - Drop any agent finding that contradicts `.github/instructions/pull-request-review.instructions.md`.
 - Check `/legacy` against `nebamgmt-v3` on every merge to `main`. A check that could not run is not a pass.
