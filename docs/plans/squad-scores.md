@@ -171,7 +171,7 @@ Dated 2026-12-27. #311 holds the business rules. Where this list and older text 
 ### Access and flag
 
 - Public and anonymous. No new permission.
-- One feature flag for each tournament type, off by default, hides that type's squad scores section. Lane assignments are
+- One feature flag for each tournament type, on in production for the types in Scope, hides that type's squad scores section. Lane assignments are
   not affected. A flag cannot turn on a type that shows no squad scores (see Scope).
 - The section appears once any squad has scores.
 - Scores do not update on an open page. They change on the next load (#311).
@@ -813,7 +813,7 @@ For every linked tournament of a shown type with a ratio and software qualifying
 #### `docs/go-live/v1.6.0.md` (edit)
 
 Under a new "Squad scores (#311)" heading: after the deploy, run the settings script (dry run, then commit), then the
-check script and explain each difference; then turn the flags on.
+check script and explain each difference. The flags are already on; turn them off if the check finds a bug.
 
 #### Docs
 
@@ -853,8 +853,8 @@ Mockup approved 2026-12-27. All new files are in `Neba.Website.Server/Tournament
 ### Decisions in this draft
 
 - The flags are `FeatureManagement:SquadScores_{type}`, the type's name with only its letters and digits
-  (`SquadScores_Singles`, `SquadScores_SeniorWomen`), all `false` in `appsettings.json`. A type with no flag is off.
-  Turning one on in production means changing that value and deploying (a hotfix works). A value set by hand on the
+  (`SquadScores_Singles`, `SquadScores_SeniorWomen`), `true` in `appsettings.json` for the types in Scope and `false` for
+  the rest. A type with no flag is off. Changing one in production means changing that value and deploying (a hotfix works). A value set by hand on the
   container app would be lost at the next deploy.
 - One component, `LanesAndScores`, loads the scores and decides what shows. `LaneAssignments` stays mounted when hidden.
 - The switch and the squad picker are buttons with `aria-pressed`, not ARIA tabs, so they need no arrow-key script.
@@ -1370,8 +1370,8 @@ public string? Squad { get; set; }
 
 ```json
 "FeatureManagement": {
-  "SquadScores_Singles": false,
-  "SquadScores_NonChampions": false
+  "SquadScores_Singles": true,
+  "SquadScores_Doubles": false
 }
 ```
 
