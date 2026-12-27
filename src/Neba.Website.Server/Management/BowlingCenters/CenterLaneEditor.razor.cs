@@ -18,12 +18,13 @@ public sealed partial class CenterLaneEditor : ComponentBase
     private ElementReference _addButton;
     private bool _focusAdd;
     private bool _isDirty;
-    private LaneNotice? _hiddenNotice;
     private LaneNotice? _focusedNotice;
     private ElementReference _noticeBox;
 
+    private LaneNotice? HiddenNotice { get; set; }
+
     // An old server message must not sit beside the form's own messages.
-    private LaneNotice? Shown => ReferenceEquals(Notice, _hiddenNotice) ? null : Notice;
+    private LaneNotice? Shown => ReferenceEquals(Notice, HiddenNotice) ? null : Notice;
 
     /// <summary>The center whose lanes are edited.</summary>
     [Parameter, EditorRequired] public BowlingCenterRecordResponse Center { get; set; } = default!;
@@ -133,15 +134,15 @@ public sealed partial class CenterLaneEditor : ComponentBase
             _ => null
         };
 
-    private async Task SaveAsync()
+    private Task SaveAsync()
     {
         if (IsBusy)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         _rowErrors.Clear();
-        _hiddenNotice = Notice;
+        HiddenNotice = Notice;
 
         foreach (var (index, row) in _rows.Index())
         {
@@ -155,10 +156,10 @@ public sealed partial class CenterLaneEditor : ComponentBase
         {
             _focusRow = _rows.First(_rowErrors.ContainsKey);
             _focusEnd = IsUsable(_focusRow.StartLane);
-            return;
+            return Task.CompletedTask;
         }
 
-        await OnSave.InvokeAsync(new SaveBowlingCenterLanesInput
+        return OnSave.InvokeAsync(new SaveBowlingCenterLanesInput
         {
             Version = Center.Version,
             Ranges = [.. _rows.Select(row => new LaneRangeInput
