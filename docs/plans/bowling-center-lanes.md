@@ -96,8 +96,8 @@ Headings that appear inside code blocks (the help page, the go-live entry) are f
 
 Resume at the first unchecked box.
 
-- [ ] 1. Add the plan for editing a bowling center's lanes
-- [ ] 2. Name the ranges in lane rule errors
+- [x] 1. Add the plan for editing a bowling center's lanes
+- [x] 2. Name the ranges in lane rule errors
 - [ ] 3. Add the permission to edit bowling center lanes
 - [ ] 4. Let a bowling center's lanes be replaced
 - [ ] 5. Add the endpoint that saves a center's lanes
@@ -1455,11 +1455,11 @@ public List<SaveBowlingCenterLanesRequest> SetupSaveLanes(string number, IApiRes
 
 Every commit builds and passes its own tests, and ends with the session's attribution lines. Paths below are short forms of the ones in Phase 1 and Phase 2. Tick each box as it lands.
 
-- [ ] **1. Add the plan for editing a bowling center's lanes**
+- [x] **1. Add the plan for editing a bowling center's lanes**
   `docs/plans/bowling-center-lanes.md`, `docs/plans/mockups/bowling-center-lanes/`.
   Why: the decisions travel with the code.
 
-- [ ] **2. Name the ranges in lane rule errors**
+- [x] **2. Name the ranges in lane rule errors**
   `LaneConfiguration.cs`, `LaneConfigurationErrors.cs`, `LaneRange.cs`, `LaneRangeErrors.cs`; `LaneConfigurationTests`, `LaneRangeTests`.
   Why: staff need to know which range to fix, and see every problem at once.
 
