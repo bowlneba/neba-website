@@ -60,7 +60,3 @@ To go straight to a name, type it in **Find a bowler**. The list keeps only the 
 - **Check your squad.** Your name shows only under the squad you entered. Search for your name to look in all squads at once.
 - **Lanes may not be assigned yet.** A bowler with no lane is not listed. The list fills in by itself as lanes are assigned.
 - **Ask at the tournament desk** if other bowlers in your squad have lanes and you do not.
-
-## Related
-
-- [Squad Scores](squad-scores.md)

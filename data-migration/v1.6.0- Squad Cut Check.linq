@@ -32,7 +32,8 @@ using Microsoft.Data.SqlClient;
 // Software, it works out each squad's cut by the Software's rule and compares the cut score and the advancing names
 // with what GET /tournaments/{id}/squad-scores returns. Writes nothing. The output shows bowler names.
 //
-// A dumped squad with no did-not-finish, no-score or unmatched bowler, here or in an earlier squad, is a bug.
+// A dumped squad is a bug unless the website has no scores for it or nobody there has every game, or it (or an
+// earlier squad) has a did-not-finish, no-score or unmatched bowler.
 //
 // Point the saved connection and BaseUrl at the same environment.
 
@@ -106,7 +107,13 @@ async Task Main()
 
 			var didNotFinish = shown.DidNotFinish.Count(r => r.Games.Any(g => g is not null));
 			var noScore = shown.DidNotFinish.Count(r => r.Games.All(g => g is null));
-			var explained = earlierExplained || didNotFinish + noScore + noWebsiteBowler.Count > 0;
+
+			// With nothing, or with nobody complete, the website gives no cut and lists nobody as not finished.
+			var noScores = shown.Finished.Concat(shown.DidNotFinish).All(r => r.Games.All(g => g is null));
+			var partly = !noScores && shown.CutScore is null && shown.Finished.Count > 0
+				&& shown.Finished.All(r => r.Games.Any(g => g is null));
+
+			var explained = earlierExplained || noScores || partly || didNotFinish + noScore + noWebsiteBowler.Count > 0;
 			earlierExplained = explained;
 
 			var softwareNames = advancing.Select(id => names.GetValueOrDefault(id, $"Software bowler {id}")).Order().ToList();
@@ -121,6 +128,7 @@ async Task Main()
 			{
 				tournament.Name,
 				squad.Key.BowlingDate,
+				LegacySquadId = squad.Key.SquadId,
 				SoftwareCut = cut,
 				WebsiteCut = shown.CutScore,
 				OnlySoftware = string.Join(", ", softwareNames.Except(websiteNames)),
@@ -128,7 +136,10 @@ async Task Main()
 				DidNotFinish = didNotFinish,
 				NoScore = noScore,
 				Unmatched = noWebsiteBowler.Count,
-				Verdict = explained ? "Explain from the counts, here or earlier" : "BUG"
+				Verdict = noScores ? "No scores on the website"
+					: partly ? "Nobody has every game on the website"
+					: explained ? "Explain from the counts, here or earlier"
+					: "BUG"
 			});
 		}
 	}

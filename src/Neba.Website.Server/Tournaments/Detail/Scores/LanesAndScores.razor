@@ -10,7 +10,7 @@
 
 @if (IsScheduled)
 {
-    <div hidden="@(HasScores && ShowingScores)">
+    <div hidden="@((HasScores || _loading) && ShowingScores)">
         <LaneAssignments TournamentId="@TournamentId" HideHeading="@HasScores" />
     </div>
 }

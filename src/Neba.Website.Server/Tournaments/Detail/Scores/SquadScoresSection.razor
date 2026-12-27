@@ -1,12 +1,15 @@
 <section class="scores" aria-labelledby="squad-scores-title">
     <h2 id="squad-scores-title" class="@(HideHeading ? "sr-only" : "scores__title")">Squad scores</h2>
 
-    <div class="scores__picker" role="group" aria-label="Squad">
-        @foreach (var squad in Scores.Squads)
-        {
-            <button type="button" @key="squad.Id" aria-pressed="@(squad == Selected ? "true" : "false")"
-                    @onclick="() => OnSquadSelected.InvokeAsync(squad.Id)">@squad.Label</button>
-        }
+    <div class="scores__bar">
+        <div class="scores__picker" role="group" aria-label="Squad">
+            @foreach (var squad in Scores.Squads)
+            {
+                <button type="button" @key="squad.Id" aria-pressed="@(squad == Selected ? "true" : "false")"
+                        @onclick="() => OnSquadSelected.InvokeAsync(squad.Id)">@squad.Label</button>
+            }
+        </div>
+        <HelpButton DocName="squad-scores" />
     </div>
 
     @if (!Selected.HasScores)

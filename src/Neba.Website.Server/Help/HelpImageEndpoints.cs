@@ -12,8 +12,10 @@ internal static class HelpImageEndpoints
         {
             app.MapGet("/help/images/{doc}/{file}", GetImage).RequireAuthorization();
 
-            // This help page is on a public page, so its pictures must load without signing in.
+            // These help pages are on a public page, so their pictures must load without signing in.
             app.MapGet("/help/images/find-your-lane/{file}", (string file) => GetImage("find-your-lane", file))
+                .AllowAnonymous();
+            app.MapGet("/help/images/squad-scores/{file}", (string file) => GetImage("squad-scores", file))
                 .AllowAnonymous();
         }
     }

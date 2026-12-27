@@ -1,7 +1,10 @@
 using Bunit;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
+using Neba.Website.Server.Help;
 using Neba.Website.Server.Tournaments.Detail.Scores;
 
 namespace Neba.Website.Tests.Tournaments.Detail.Scores;
@@ -11,6 +14,12 @@ namespace Neba.Website.Tests.Tournaments.Detail.Scores;
 public sealed class SquadScoresSectionTests : IDisposable
 {
     private readonly BunitContext _ctx = new();
+
+    public SquadScoresSectionTests()
+    {
+        _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        _ctx.Services.AddSingleton<HelpDocumentService>();
+    }
 
     public void Dispose() => _ctx.Dispose();
 

@@ -856,6 +856,8 @@ Mockup approved 2026-12-27. All new files are in `Neba.Website.Server/Tournament
   (`SquadScores_Singles`, `SquadScores_SeniorWomen`), `true` in `appsettings.json` for the types in Scope and `false` for
   the rest. A type with no flag is off. Changing one in production means changing that value and deploying (a hotfix works). A value set by hand on the
   container app would be lost at the next deploy.
+- The squad row wraps and ends with the `squad-scores` help button. With the lane heading hidden, its help button sits
+  on the live note's line.
 - One component, `LanesAndScores`, loads the scores and decides what shows. `LaneAssignments` stays mounted when hidden.
 - The switch and the squad picker are buttons with `aria-pressed`, not ARIA tabs, so they need no arrow-key script.
 - The phone rows use `<details>`, not `neba-data-table`: that class keeps columns 1 to 3, which here would be name, +/-
