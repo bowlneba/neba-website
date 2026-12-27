@@ -6,6 +6,9 @@
 .lane-row input[aria-invalid="true"] { border-color: var(--neba-color-error); }
 .lane-remove { justify-self: start; }
 .lane-error { grid-column: 1 / -1; margin: 0; color: var(--neba-color-error); font-size: 0.8125rem; }
+/* The theme's error red is hard to read on the dark sheet. */
+.dark .lane-error { color: #f0595b; }
+.dark .lane-row input[aria-invalid="true"] { border-color: #f0595b; }
 .lane-change { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 1rem 0 0; padding-top: 0.75rem; border-top: 2px solid var(--neba-border); font-variant-numeric: tabular-nums; }
 .lane-was { color: var(--neba-text-muted); }
 .lane-now { font-weight: 700; }

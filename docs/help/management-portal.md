@@ -77,4 +77,5 @@ A grayed-out button shows why beside it, and works once that is fixed. If you ma
 ## Related
 
 - [Verify bowler addresses](verify-bowler-address.md) and [verify bowling center addresses](verify-bowling-center-address.md).
+- [Edit a bowling center's lanes](edit-bowling-center-lanes.md).
 - [`docs/policies/README.md`](../policies/README.md): the permissions that open each part.

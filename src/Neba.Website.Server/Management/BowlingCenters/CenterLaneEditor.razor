@@ -4,7 +4,7 @@
 <form class="lane-form" novalidate @onsubmit="SaveAsync">
     @if (Shown is { } notice)
     {
-        <div class="mgmt-note mgmt-note-bad lane-notice" role="alert">
+        <div @ref="_noticeBox" class="mgmt-note mgmt-note-bad lane-notice" role="alert" tabindex="-1">
             <div>
                 @if (notice.Heading is not null)
                 {
@@ -36,6 +36,7 @@
             @foreach (var (index, row) in _rows.Index())
             {
                 var error = _rowErrors.GetValueOrDefault(row);
+                var errorId = error is null ? null : "lane-error-" + index;
                 <li @key="row">
                     <fieldset class="lane-row">
                         <legend class="sr-only">Range @(index + 1)</legend>
@@ -43,13 +44,13 @@
                             <FormLabel TValue="int?" TargetId="@("lane-start-" + index)" Required="true">First lane</FormLabel>
                             <input @ref="row.StartInput" id="lane-start-@index" class="neba-input" type="number" inputmode="numeric"
                                    @bind="row.StartLane" @bind:event="oninput" @bind:after="@(() => ChangedAsync(row))"
-                                   aria-invalid="@(error is null ? "false" : "true")" />
+                                   aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@errorId" />
                         </div>
                         <div>
                             <FormLabel TValue="int?" TargetId="@("lane-end-" + index)" Required="true">Last lane</FormLabel>
                             <input id="lane-end-@index" class="neba-input" type="number" inputmode="numeric"
                                    @bind="row.EndLane" @bind:event="oninput" @bind:after="@(() => ChangedAsync(row))"
-                                   aria-invalid="@(error is null ? "false" : "true")" />
+                                   aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@errorId" />
                         </div>
                         <div class="lane-pin">
                             <FormLabel TValue="string" TargetId="@("lane-pin-" + index)" Required="true">Pin fall</FormLabel>
@@ -63,7 +64,7 @@
                                 aria-label="@("Remove range " + (index + 1))" @onclick="@(() => RemoveAsync(row))">Remove</button>
                         @if (error is not null)
                         {
-                            <p class="lane-error" role="alert">@error</p>
+                            <p id="@errorId" class="lane-error" role="alert">@error</p>
                         }
                     </fieldset>
                 </li>

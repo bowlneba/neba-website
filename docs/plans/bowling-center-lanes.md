@@ -675,6 +675,13 @@ Everything happens in the Lanes section of the existing center page, `/managemen
 
 Not yet compiled or run. The lane assignments page needs no change: it reads a center's lanes on every load.
 
+### Changed during the build
+
+Where these differ from the drafts below, the repo wins: dark-mode colors for field labels, row errors and red borders;
+row errors are tied to their inputs; a server refusal takes focus, and Reload returns it to **Edit lanes**; the mock's
+lane centers start at 1-60 (the chrome one is named Cedar Ridge Lanes); small wording additions to the help page and
+go-live steps.
+
 ### Mockups
 
 - [`mockups/bowling-center-lanes/edit-lanes.html`](mockups/bowling-center-lanes/edit-lanes.html): the center page with the lane form. The bar at the top switches between a 60-lane center, Vincent Hall, a center with no lanes, no permission, the three save outcomes and dark mode. Its colors are copied from the theme; the Blazor page uses the real classes.

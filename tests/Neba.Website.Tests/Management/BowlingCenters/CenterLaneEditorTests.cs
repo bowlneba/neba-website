@@ -117,6 +117,7 @@ public sealed class CenterLaneEditorTests : IDisposable
         // Assert
         cut.Find(".lane-error").TextContent.ShouldBe(message);
         cut.Find("#lane-end-0").GetAttribute("aria-invalid").ShouldBe("true");
+        cut.Find("#lane-end-0").GetAttribute("aria-describedby").ShouldBe(cut.Find(".lane-error").Id);
         _saved.ShouldBeEmpty();
     }
 
@@ -136,6 +137,19 @@ public sealed class CenterLaneEditorTests : IDisposable
         // Assert
         hidden.ShouldBe(0);
         cut.Find(".lane-notice").TextContent.ShouldContain("New message.");
+    }
+
+    [Fact(DisplayName = "A server message should take focus")]
+    public void Editor_ShouldFocusNotice()
+    {
+        // Arrange
+        var cut = Render(BowlingCenterRecordLaneRangeResponseFactory.Create());
+
+        // Act
+        cut.Render(p => p.Add(x => x.Notice, new LaneNotice(null, ["Refused."])));
+
+        // Assert
+        _ctx.JSInterop.VerifyFocusAsyncInvoke(2);
     }
 
     [Fact(DisplayName = "A stored range that breaks a rule should load and be sent as it is")]

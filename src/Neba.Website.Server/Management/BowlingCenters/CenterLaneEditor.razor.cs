@@ -19,6 +19,8 @@ public sealed partial class CenterLaneEditor : ComponentBase
     private bool _focusAdd;
     private bool _isDirty;
     private LaneNotice? _hiddenNotice;
+    private LaneNotice? _focusedNotice;
+    private ElementReference _noticeBox;
 
     // An old server message must not sit beside the form's own messages.
     private LaneNotice? Shown => ReferenceEquals(Notice, _hiddenNotice) ? null : Notice;
@@ -59,7 +61,14 @@ public sealed partial class CenterLaneEditor : ComponentBase
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_focusRow is { } row)
+        // A server refusal shows above the rows, out of sight of Save on a phone.
+        if (!IsSaving && Shown is { } notice && !ReferenceEquals(notice, _focusedNotice))
+        {
+            _focusedNotice = notice;
+            _focusRow = null;
+            await _noticeBox.FocusAsync();
+        }
+        else if (_focusRow is { } row)
         {
             _focusRow = null;
             await row.StartInput.FocusAsync();

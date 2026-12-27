@@ -309,6 +309,7 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
     {
         CloseLanes();
         await LoadAsync();
+        _focusEditLanes = _status == RecordStatus.Loaded;
     }
 
     private async Task SaveLanesAsync(SaveBowlingCenterLanesInput input)

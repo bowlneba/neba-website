@@ -39,14 +39,16 @@ were has two ranges: 1-22 and 27-60. That is 56 lanes in 28 pairs.
 
 ## If the save is refused
 
-- A message names the range that breaks a rule. Fix it and save again.
+- A message names the range. A blank or out-of-range number shows under its row; a broken rule shows above the rows.
+  Fix it and save again.
 - "Someone else saved this center first" means the page now shows the latest lanes. Make your change again.
 - "The save may or may not have gone through": choose **Reload** and check the lanes.
 
-![A refused save naming the range](images/edit-bowling-center-lanes/refused.png)
+![A missing lane number named under its row](images/edit-bowling-center-lanes/refused.png)
 
 ## What else to know
 
+- **Edit lanes** is grayed out while an address check is open. A center can have at most 50 ranges.
 - The management software keeps its own lane count and still assigns lanes. Correct it there too.
 - A change also changes the empty pairs and lane limits shown for tournaments already bowled at the center. Bowlers'
   lanes do not change.
