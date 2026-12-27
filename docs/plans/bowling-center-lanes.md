@@ -106,7 +106,7 @@ Resume at the first unchecked box.
 - [x] 8. Edit a bowling center's lanes on its page
 - [x] 9. Add help for editing lanes
 - [x] 10. Add the lane steps to the v1.6.0 go-live checklist
-- [ ] 11. Run `dotnet format`
+- [x] 11. Run `dotnet format`
 
 ## Phase 1: API
 
@@ -1501,5 +1501,5 @@ Every commit builds and passes its own tests, and ends with the session's attrib
   `docs/go-live/v1.6.0.md`.
   Why: the sign-in, Vincent Hall and lane comparison steps happen after the deploy.
 
-- [ ] **11. Run `dotnet format`**
+- [x] **11. Run `dotnet format`**
   Run `dotnet format` at the repo root and commit what it changes, by name. If nothing changes, tick without committing.
