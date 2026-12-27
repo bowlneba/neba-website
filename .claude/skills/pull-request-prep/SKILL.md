@@ -137,6 +137,31 @@ Run in the same message as step 4 when the diff has anything people will see: `.
 - Scope check yourself: compare `git diff <base-branch>...HEAD --name-only` against the linked issue or the user's ask. Name every changed file the ask does not explain. Unexplained files are ⚠️ Should Fix (split them out or justify them).
 - If the diff has no visible output and nothing out of scope, skip this step and say so in the review.
 
+### 4c. Release test review (main only, not a hotfix)
+
+Run when **base-branch is `main`** (or was left as the default) and the current branch is not `hotfix/*`, such as `release/vX.Y.Z` going to `main`. This is the last test check before production. It covers everything the release changes, so do not skip it because each PR was already reviewed. Hotfixes use `/hotfix`.
+
+The question is whether what the release adds has tests. The coverage percentage is for information: it gives an early score before the SonarCloud scan, and no number passes or fails the release.
+
+1. **List what was added.** From the diff, list each new or changed behavior (endpoint, handler, domain rule, job, page or component, script) and the test that covers it, or "none".
+2. **Get a coverage score.** Apply the `dotnet-test:dotnet-test-runner` skill. Run the whole .NET suite (unit and integration; integration needs Docker) with coverage in Cobertura format, writing to the scratchpad, and `npm test -- --coverage` for JavaScript. This is also the one full-suite run for the release. Report overall line and branch coverage and the figure for the changed source files, leaving out what `sonarcloud.yml` lists in `sonar.coverage.exclusions`, so it compares with SonarCloud's. Use uncovered lines to find behavior you missed in item 1.
+3. **Review quality.** Apply the `dotnet-test:test-review` skill, one feature slice at a time:
+   - Suite audit (anti-patterns and assertion quality) of the test files the release changes, plus the existing tests for changed source files.
+   - Static test-gap analysis of the changed production code: would a test fail if this broke? Look hardest at auth, money, SSN/1099, migrations and data ports, and `/legacy`.
+4. **Check E2E.** For each new or changed user flow, name the spec under `tests/e2e/` that covers it, or say there is none.
+
+Ignore MSTest-specific advice (this repo uses xUnit v3 and Shouldly) and advice that conflicts with the Testing Requirements in CLAUDE.md. Change no tests here.
+
+| Finding | Level |
+|---|---|
+| A failing test | 🚫 Blocker |
+| Added or changed behavior with no test | 🚫 Blocker |
+| Auth, money, SSN/1099, data-port or `/legacy` behavior that could break with no test failing | 🚫 Blocker |
+| A test that cannot fail (no assertion, tautology, swallowed exception) | 🚫 Blocker if it is the only test of that behavior, else ⚠️ Should Fix |
+| Behavior with a test that misses an important case, a flaky or weak test, a new user flow with no E2E spec | ⚠️ Should Fix |
+
+Report the result in the **🧪 Release Test Review** section (step 6). If a part did not run (no Docker, plugin not installed, a slice not reviewed), say which. Do not report it as a pass.
+
 ### 5. Merge the findings
 
 - Dedupe by file and line first, then by rule or wording. Two agents often report one issue in different words. Keep the clearer line and the more severe level.
@@ -159,7 +184,7 @@ These stay in the skill because they are not layer work: `npm audit` (step 2), t
 
 `code-review`, `security-review` and `performance-review` are separate slash commands. This skill only recommends them. Decide each on its own; a PR can warrant several or none. Triggers and skip rules: `references/follow-up-reviews.md`.
 
-**Test quality (when the diff changes tests)**
+**Test quality (when the diff changes tests and step 4c does not apply)**
 - If the `dotnet-test` plugin is installed, apply its `test-review` skill to the changed test files. Report findings under **⚠️ Should Fix** or **💡 Suggestions**. Ignore any MSTest-specific advice (this repo uses xUnit v3 and Shouldly) and any advice that conflicts with the Testing Requirements in CLAUDE.md. If the plugin is not installed, skip this check.
 
 **README**
@@ -192,6 +217,9 @@ Structure the review as:
 
 ### 🧐 Fresh-eyes Critique & Scope
 [`fresh-critic` findings merged into the levels above, its `Could not check:` line, and any files outside the ask. If step 4b was skipped, say why.]
+
+### 🧪 Release Test Review
+[Only present when step 4c applies. Test totals (passed, failed, skipped), added behaviors with no test, the coverage score (overall and changed code), E2E flows with no spec, what did not run, and a one-line verdict: ready for production or not. The findings themselves go in the levels above.]
 
 ### 📋 Post-merge Actions
 [Only present when step 3b applies. The unticked checklists from `docs/learnings/aspire-deploy-cutover.md`, with a note on which items you checked and which need the user. Otherwise omit this section.]
@@ -227,4 +255,5 @@ After the user confirms, read `references/pr-description-format.md` for the temp
 - Visible output (UI, help docs, emails) gets a `fresh-critic` pass in step 4b. Cap it at two rounds.
 - An agent that returns nothing is not a pass. Say so in the review.
 - Drop any agent finding that contradicts `.github/instructions/pull-request-review.instructions.md`.
+- A release to `main` gets the step 4c test review, even when every PR in it was reviewed.
 - Check `/legacy` against `nebamgmt-v3` on every merge to `main`. A check that could not run is not a pass.
