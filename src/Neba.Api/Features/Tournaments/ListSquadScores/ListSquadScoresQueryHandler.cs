@@ -66,7 +66,10 @@ internal sealed class ListSquadScoresQueryHandler(AppDbContext appDbContext)
             .Select(r => new { r.SquadId, r.BowlerId, r.Bowler.Name, r.Bowler.Gender, r.Bowler.DateOfBirth })
             .ToListAsync(cancellationToken);
 
-        var sideCuts = await LoadSideCutsAsync(query.Id, tournament.TournamentType, cancellationToken);
+        // Side cuts only label score rows, and with no scores there are none.
+        IReadOnlyCollection<TournamentSideCut> sideCuts = scores.Count == 0
+            ? []
+            : await LoadSideCutsAsync(query.Id, tournament.TournamentType, cancellationToken);
 
         var bowlers = scores.Select(s => new Competitor(s.BowlerId.Value, s.Name, s.Gender, s.DateOfBirth))
             .Concat(paid.Select(p => new Competitor(p.BowlerId.Value, p.Name, p.Gender, p.DateOfBirth)))
