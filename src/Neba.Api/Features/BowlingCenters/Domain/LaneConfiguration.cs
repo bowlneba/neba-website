@@ -28,25 +28,34 @@ public sealed record LaneConfiguration
             return LaneConfigurationErrors.RangesRequired;
         }
 
-        var sorted = ranges.OrderBy(range => range.StartLane).ToList();
+        var sorted = ranges.OrderBy(range => range.StartLane).ThenBy(range => range.EndLane).ToList();
+        List<Error> errors = [];
+        var furthest = sorted[0];
 
-        for (var i = 0; i < sorted.Count - 1; i++)
+        foreach (var next in sorted.Skip(1))
         {
-            var current = sorted[i];
-            var next = sorted[i + 1];
-
-            if (current.EndLane >= next.StartLane)
+            if (furthest.EndLane >= next.StartLane)
             {
-                return LaneConfigurationErrors.RangesOverlapping;
+                errors.Add(LaneConfigurationErrors.RangesOverlapping(furthest, next));
+            }
+            else if (furthest.EndLane + 1 == next.StartLane && furthest.PinFallType == next.PinFallType)
+            {
+                errors.Add(LaneConfigurationErrors.RangesAdjacent(furthest, next));
             }
 
-            if (current.EndLane + 1 == next.StartLane && current.PinFallType == next.PinFallType)
+            if (next.EndLane > furthest.EndLane)
             {
-                return LaneConfigurationErrors.RangesAdjacent;
+                furthest = next;
             }
         }
 
-        return new LaneConfiguration { Ranges = sorted.AsReadOnly() };
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        // A List, not a read-only wrapper: EF removes the replaced rows from this collection after a save.
+        return new LaneConfiguration { Ranges = sorted };
     }
 
     /// <inheritdoc/>

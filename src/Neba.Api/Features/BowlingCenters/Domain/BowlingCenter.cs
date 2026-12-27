@@ -64,9 +64,17 @@ public sealed class BowlingCenter
     public string? Website { get; init; }
 
     /// <summary>
-    /// The lane configuration of the bowling center.
+    /// The lane configuration of the bowling center. Change it only through <see cref="ReconfigureLanes"/>.
     /// </summary>
-    public LaneConfiguration Lanes { get; init; } = null!;
+    [SuppressMessage("Design", "S2292:Trivial properties should be auto-implemented", Justification = "ReconfigureLanes writes the field, so the property can stay init-only.")]
+    [SuppressMessage("Roslynator", "RCS1085:Use auto-implemented property", Justification = "ReconfigureLanes writes the field, so the property can stay init-only.")]
+    public LaneConfiguration Lanes
+    {
+        get => _lanes;
+        init => _lanes = value;
+    }
+
+    private LaneConfiguration _lanes = null!;
 
     /// <summary>
     /// The website ID of the bowling center.
@@ -99,6 +107,28 @@ public sealed class BowlingCenter
         }
 
         _address = address;
+
+        return Result.Success;
+    }
+
+    /// <summary>Replaces every lane range. An equal set leaves the current one in place.</summary>
+    internal ErrorOr<Success> ReconfigureLanes(IReadOnlyCollection<LaneRange> ranges)
+    {
+        var configuration = LaneConfiguration.Create(ranges);
+
+        if (configuration.IsError)
+        {
+            return configuration.Errors;
+        }
+
+        // A center with no range rows may load with no LaneConfiguration at all.
+        if (_lanes is not null
+            && configuration.Value.Ranges.SequenceEqual(_lanes.Ranges.OrderBy(range => range.StartLane)))
+        {
+            return Result.Success;
+        }
+
+        _lanes = configuration.Value;
 
         return Result.Success;
     }

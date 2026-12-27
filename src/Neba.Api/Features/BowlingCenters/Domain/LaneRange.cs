@@ -61,21 +61,21 @@ public sealed record LaneRange
     {
         if (pinFallType is null)
         {
-            return LaneRangeErrors.PinFallTypeRequired;
+            return LaneRangeErrors.PinFallTypeRequired(startLane, endLane);
         }
 
         if (startLane < 1 || startLane % 2 == 0)
         {
-            return LaneRangeErrors.StartLaneMustBeOdd;
+            return LaneRangeErrors.StartLaneMustBeOdd(startLane, endLane);
         }
 
         if (endLane < 1 || endLane % 2 != 0)
         {
-            return LaneRangeErrors.EndLaneMustBeEven;
+            return LaneRangeErrors.EndLaneMustBeEven(startLane, endLane);
         }
 
         return endLane <= startLane
-            ? LaneRangeErrors.EndLaneMustExceedStartLane
+            ? LaneRangeErrors.EndLaneMustExceedStartLane(startLane, endLane)
             : new LaneRange
             {
                 StartLane = startLane,

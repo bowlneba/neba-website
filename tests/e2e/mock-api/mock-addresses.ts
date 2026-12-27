@@ -30,6 +30,7 @@ export const MOCK_CENTER_CLOSED = '7002';
 export const MOCK_CENTER_PLACEHOLDER = 'x7003';
 export const MOCK_CENTER_CONFLICT = '7200'; // PUT answers 409
 export const MOCK_CENTER_SAVE = '710'; // use perProjectCertificationNumber
+export const MOCK_CENTER_LANES = '740'; // use perProjectCertificationNumber
 
 // A lookup's outcome is picked by a word in the typed street.
 export const MOCK_LOOKUP_NO_MATCH = 'Nomatch';
@@ -154,6 +155,11 @@ const INITIAL_CENTERS: CenterRecord[] = [
   // Written by specs; kept off the first page.
   ...E2E_PROJECT_NAMES.map((project) =>
     center(perProjectCertificationNumber(MOCK_CENTER_SAVE, project), `Mock Save Lanes ${project}`)),
+  ...E2E_PROJECT_NAMES.map((project) =>
+    // The help screenshots run as chrome and show its name.
+    center(perProjectCertificationNumber(MOCK_CENTER_LANES, project),
+      project === 'chrome' ? 'Cedar Ridge Lanes' : `Mock Lane Lanes ${project}`,
+      { laneRanges: [{ startLane: 1, endLane: 60, pinFallType: 'Free Fall' }] })),
 ];
 
 const bowlers = new Map(INITIAL_BOWLERS.map((record) => [record.bowlerId, structuredClone(record)]));
@@ -294,6 +300,19 @@ function saveCenter(res: ServerResponse, number: string, body: string): void {
   sendEmpty(res, 204);
 }
 
+function saveCenterLanes(res: ServerResponse, number: string, body: string): void {
+  if (number === MOCK_CENTER_CONFLICT) return sendProblem(res, 409, 'The center changed.');
+  const record = centers.get(number);
+  if (!record) return sendEmpty(res, 404);
+
+  const { lanes } = JSON.parse(body) as { lanes: { ranges: { startLane: number; endLane: number; pinFallType: string }[] } };
+  record.laneRanges = lanes.ranges.map((range) => ({
+    ...range, pinFallType: range.pinFallType === 'SP' ? 'String Pin' : 'Free Fall',
+  }));
+  record.version += 1;
+  sendEmpty(res, 204);
+}
+
 function handleControl(res: ServerResponse, url: URL): boolean {
   if (url.pathname === '/__mock/bowler-addresses/counts') {
     countsOverride = Object.fromEntries([...url.searchParams].map(([name, value]) => [name, Number(value)]));
@@ -330,7 +349,8 @@ export async function handleAddressRequest(
   const save = req.method === 'PUT' ? /^\/bowlers\/([^/]+)\/address$/.exec(pathname) : null;
   const send = req.method === 'POST' ? /^\/bowlers\/([^/]+)\/address\/software-sends$/.exec(pathname) : null;
   const centerSave = req.method === 'PUT' ? /^\/bowling-centers\/([^/]+)\/address$/.exec(pathname) : null;
-  if (!isLookUp && !save && !send && !centerSave) return false;
+  const laneSave = req.method === 'PUT' ? /^\/bowling-centers\/([^/]+)\/lanes$/.exec(pathname) : null;
+  if (!isLookUp && !save && !send && !centerSave && !laneSave) return false;
   if (server.sendOverride(res, pathname)) return true;
 
   const body = await server.readBody(req);
@@ -345,5 +365,6 @@ export async function handleAddressRequest(
   if (save) saveBowler(res, save[1], body);
   else if (send) resend(res, send[1]);
   else if (centerSave) saveCenter(res, centerSave[1], body);
+  else if (laneSave) saveCenterLanes(res, laneSave[1], body);
   return true;
 }

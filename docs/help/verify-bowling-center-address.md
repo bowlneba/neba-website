@@ -6,7 +6,7 @@ Find a bowling center, see its record, and check its address against the map ser
 
 | Permission | Who holds it | What it allows |
 | --- | --- | --- |
-| `BowlingCenters.ViewCenters` | Admin, Webmaster, Manager | See the list of centers and each record. |
+| `BowlingCenters.ViewCenters` | Admin, Webmaster, Manager, Tournament Director | See the list of centers and each record. |
 | `BowlingCenters.VerifyAddress` | Admin, Webmaster, Manager | Check and save a center's address. |
 
 See [`docs/policies/README.md`](../policies/README.md) and [`CanLookUpAddresses`](../policies/can-look-up-addresses.md).

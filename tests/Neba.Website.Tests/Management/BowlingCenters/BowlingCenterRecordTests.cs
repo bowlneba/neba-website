@@ -10,14 +10,17 @@ using Microsoft.AspNetCore.Components.Web;
 using Neba.Api.Contacts.Domain;
 using Neba.Api.Contracts.AddressLookups.LookUpAddress;
 using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
+using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.TestFactory.AddressLookups;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.BowlingCenters;
 using Neba.TestFactory.Contact;
 using Neba.TestFactory.ReferenceData;
+using Neba.Website.Server.Components;
 using Neba.Website.Server.Management;
 using Neba.Website.Server.Management.BowlingCenters;
+using Neba.Website.Server.Notifications;
 
 using Refit;
 
@@ -566,6 +569,434 @@ public sealed class BowlingCenterRecordTests : IDisposable
         cut.FindAll(".mgmt-note-bad").ShouldBeEmpty();
         cut.FindAll(".mgmt-match").ShouldBeEmpty();
         _host.Api.Verify(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact(DisplayName = "The lanes and pairs should be totaled under the ranges")]
+    public async Task Record_ShouldTotalLanes()
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create(laneRanges:
+        [
+            BowlingCenterRecordLaneRangeResponseFactory.Create(startLane: 1, endLane: 22),
+            BowlingCenterRecordLaneRangeResponseFactory.Create(startLane: 27, endLane: 60)
+        ]);
+
+        // Act
+        var cut = await OpenAsync(record);
+
+        // Assert
+        cut.Find(".record-lane-total").TextContent.ShouldBe("56 lanes, 28 pairs");
+    }
+
+    [Fact(DisplayName = "A center with no lanes should say so")]
+    public async Task Record_ShouldSayNoLanes_WhenCenterHasNone()
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create(laneRanges: []);
+
+        // Act
+        var cut = await OpenAsync(record);
+
+        // Assert
+        cut.Markup.ShouldContain("No lanes recorded.");
+        cut.FindAll(".record-lanes").ShouldBeEmpty();
+        cut.FindAll(".record-lane-total").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "Edit lanes should show only with the permission")]
+    [InlineData(true, 1, TestDisplayName = "Editor")]
+    [InlineData(false, 0, TestDisplayName = "Viewer")]
+    public async Task Record_ShouldOfferLaneEdit_OnlyWithPermission(bool canEdit, int buttons)
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create();
+        if (canEdit)
+        {
+            _host.SignInAsLaneEditor();
+        }
+        else
+        {
+            _host.SignInAsViewer();
+        }
+
+        _host.SetupRecord(record);
+
+        // Act
+        var cut = _host.Render(record.CertificationNumber);
+        await cut.WaitForAssertionAsync(() => cut.Find(".record-address").ShouldNotBeNull());
+
+        // Assert
+        cut.FindAll(".record-edit-lanes").Count.ShouldBe(buttons);
+    }
+
+    [Fact(DisplayName = "Only one of the address check and the lane edit should open at a time")]
+    public async Task Record_ShouldDisableTheOtherForm()
+    {
+        // Arrange
+        _host.SignIn();
+        var record = BowlingCenterRecordResponseFactory.Create();
+        _host.SetupRecord(record);
+        var cut = _host.Render(record.CertificationNumber);
+        await cut.WaitForAssertionAsync(() => cut.Find(".record-address").ShouldNotBeNull());
+
+        // Act
+        await ClickAsync(cut, "Check address");
+        var editDisabled = Button(cut, "Edit lanes").HasAttribute("disabled");
+        await ClickAsync(cut, "Cancel");
+        await ClickAsync(cut, "Edit lanes");
+
+        // Assert
+        editDisabled.ShouldBeTrue();
+        Button(cut, "Check address").HasAttribute("disabled").ShouldBeTrue();
+    }
+
+    [Fact(DisplayName = "A saved set of lanes should toast, show the new lanes and focus Edit lanes")]
+    public async Task SaveLanes_ShouldShowNewLanes()
+    {
+        // Arrange
+        var after = BowlingCenterRecordResponseFactory.Create(
+            laneRanges: [BowlingCenterRecordLaneRangeResponseFactory.Create(startLane: 1, endLane: 20)]);
+        var requests = _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.Accepted());
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()), _host.Responses.Ok(after));
+        await cut.Find("#lane-end-0").InputAsync(new ChangeEventArgs { Value = "20" });
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".record-lane-total").TextContent.ShouldBe("20 lanes, 10 pairs"));
+        requests.ShouldHaveSingleItem().Lanes.Ranges.ShouldHaveSingleItem().EndLane.ShouldBe(20);
+        _host.Toasts.Current.ShouldNotBeNull().Message.ShouldBe($"{BowlingCenterFactory.ValidName} has 20 lanes, 10 pairs.");
+        _host.Ctx.JSInterop.VerifyFocusAsyncInvoke(2);
+    }
+
+    [Fact(DisplayName = "A saved set with a failed reload should show the load error, and Try again should work")]
+    public async Task SaveLanes_ShouldShowLoadError_WhenReloadFails()
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create();
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.Accepted());
+        var cut = await OpenLanesAsync(
+            _host.Responses.Ok(record),
+            _host.Responses.Failed<BowlingCenterRecordResponse>(HttpStatusCode.InternalServerError),
+            _host.Responses.Ok(record));
+        await cut.Find("form").SubmitAsync();
+        await cut.WaitForAssertionAsync(() => cut.Find("[role=alert]").TextContent.ShouldContain("could not be loaded"));
+
+        // Act
+        await ClickAsync(cut, "Try again");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".record-lane-total").ShouldNotBeNull());
+        cut.FindAll("form").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A lane save refused as a conflict should reload, reopen and say so")]
+    public async Task SaveLanes_ShouldReopen_OnConflict()
+    {
+        // Arrange
+        var latest = BowlingCenterRecordResponseFactory.Create(
+            laneRanges: [BowlingCenterRecordLaneRangeResponseFactory.Create(startLane: 1, endLane: 48)]);
+        _host.SetupSaveLanes(CenterRecordHost.Number, await _host.Responses.ProblemWriteAsync(HttpStatusCode.Conflict, "Changed."));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()), _host.Responses.Ok(latest));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice").TextContent.ShouldContain("Someone else saved this center first. Here are the latest lanes."));
+        cut.Find("#lane-end-0").GetAttribute("value").ShouldBe("48");
+    }
+
+    [Fact(DisplayName = "A lane save that breaks rules should list every message")]
+    public async Task SaveLanes_ShouldListMessages_OnValidation()
+    {
+        // Arrange
+        string[] reasons = ["Range 2-10 must start on an odd lane.", "Range 13-19 must end on an even lane."];
+        _host.SetupSaveLanes(
+            CenterRecordHost.Number, await _host.Responses.ProblemWriteAsync(HttpStatusCode.UnprocessableEntity, reasons));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".lane-notice li").Select(li => li.TextContent).ShouldBe(reasons));
+    }
+
+    [Fact(DisplayName = "A lane save refused with no field errors should show the error's own message")]
+    public async Task SaveLanes_ShouldShowDescription_WhenNoFieldErrors()
+    {
+        // Arrange
+        _host.SetupSaveLanes(
+            CenterRecordHost.Number, await _host.Responses.ProblemWriteAsync(HttpStatusCode.UnprocessableEntity, []));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice span").TextContent.ShouldNotBeNullOrWhiteSpace());
+    }
+
+    [Fact(DisplayName = "A conflict whose reload fails should show the load error, not the form")]
+    public async Task SaveLanes_ShouldShowLoadError_WhenReloadAfterConflictFails()
+    {
+        // Arrange
+        _host.SetupSaveLanes(CenterRecordHost.Number, await _host.Responses.ProblemWriteAsync(HttpStatusCode.Conflict, "Changed."));
+        var cut = await OpenLanesAsync(
+            _host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()),
+            _host.Responses.Failed<BowlingCenterRecordResponse>(HttpStatusCode.InternalServerError));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find("[role=alert]").TextContent.ShouldContain("could not be loaded"));
+        cut.FindAll("form").ShouldBeEmpty();
+        var toast = _host.Toasts.Current.ShouldNotBeNull();
+        toast.Title.ShouldBe("Lanes not saved");
+        toast.Message.ShouldBe($"Someone else saved {BowlingCenterFactory.ValidName} first.");
+    }
+
+    [Theory(DisplayName = "A plainly refused lane save should say so, not that it may have gone through")]
+    [InlineData(HttpStatusCode.Forbidden, "You do not have permission to do this.", TestDisplayName = "No permission")]
+    [InlineData(HttpStatusCode.TooManyRequests, "Too many tries.", TestDisplayName = "Rate limited")]
+    public async Task SaveLanes_ShouldSayRefused(HttpStatusCode status, string text)
+    {
+        // Arrange
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.FailedWrite(status));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice").TextContent.ShouldContain(text));
+        cut.Find(".lane-notice").TextContent.ShouldNotContain("may or may not");
+        cut.FindAll(".lane-notice button").ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "A plainly refused address save should say so, not that it may have gone through")]
+    [InlineData(HttpStatusCode.Forbidden, "You do not have permission to do this.", TestDisplayName = "No permission")]
+    [InlineData(HttpStatusCode.TooManyRequests, "Too many tries.", TestDisplayName = "Rate limited")]
+    public async Task Save_ShouldSayRefused(HttpStatusCode status, string text)
+    {
+        // Arrange
+        _host.SetupLookUp(LookUpAddressResponseFactory.Create());
+        _host.SetupSave(CenterRecordHost.Number, _host.Responses.FailedWrite(status));
+        var cut = await OpenFormAsync();
+        await LookUpAsync(cut);
+        await PickMatchAsync(cut);
+
+        // Act
+        await ClickAsync(cut, "Save");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".mgmt-note-bad[role=alert]").TextContent.ShouldContain(text));
+        cut.Find(".mgmt-note-bad[role=alert]").TextContent.ShouldNotContain("may or may not");
+    }
+
+    [Fact(DisplayName = "A running reload should lock the lane form and load only once")]
+    public async Task ReloadLanes_ShouldLockForm_WhileInFlight()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<BowlingCenterRecordResponse>>();
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        await cut.Find("form").SubmitAsync();
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice").ShouldNotBeNull());
+        var loads = 0;
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        _host.Api.Setup(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                loads++;
+                return pending.Task;
+            });
+#pragma warning restore VSTHRD003
+
+        // Act
+        var first = ClickAsync(cut, "Reload");
+        var second = cut.Find(".lane-notice button").ClickAsync(new());
+        var locked = cut.Find(".lane-lock").HasAttribute("disabled")
+            && cut.Find(".lane-cancel").HasAttribute("disabled")
+            && cut.Find("button[type=submit]").HasAttribute("disabled")
+            && Button(cut, "Reloading...").HasAttribute("disabled");
+        var formsAfterSecondClick = cut.FindAll("form").Count;
+        pending.SetResult(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        await first;
+        await second;
+#pragma warning restore VSTHRD003
+
+        // Assert
+        locked.ShouldBeTrue();
+        formsAfterSecondClick.ShouldBe(1);
+        loads.ShouldBe(1);
+        await cut.WaitForAssertionAsync(() => cut.FindAll("form").ShouldBeEmpty());
+    }
+
+    [Fact(DisplayName = "A lane save to a missing center should show not found")]
+    public async Task SaveLanes_ShouldShowNotFound()
+    {
+        // Arrange
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.FailedWrite(HttpStatusCode.NotFound));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Markup.ShouldContain("Bowling center not found."));
+    }
+
+    [Fact(DisplayName = "A lane save with no answer should offer Reload, which closes the form and loads")]
+    public async Task SaveLanes_ShouldOfferReload_WhenOutcomeUnknown()
+    {
+        // Arrange
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        await cut.Find("form").SubmitAsync();
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice").TextContent.ShouldContain("may or may not have gone through"));
+
+        // Act
+        await ClickAsync(cut, "Reload");
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".record-lane-total").ShouldNotBeNull());
+        cut.FindAll("form").ShouldBeEmpty();
+        _host.Api.Verify(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact(DisplayName = "Reload should keep the form up while it loads, so focus has a button to return to")]
+    public async Task ReloadLanes_ShouldNotShowSkeleton()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<BowlingCenterRecordResponse>>();
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        await cut.Find("form").SubmitAsync();
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice").ShouldNotBeNull());
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        _host.Api.Setup(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()))
+            .Returns(() => pending.Task);
+#pragma warning restore VSTHRD003
+
+        // Act
+        var reload = ClickAsync(cut, "Reload");
+        var formsWhileLoading = cut.FindAll("form").Count;
+        pending.SetResult(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        await reload;
+#pragma warning restore VSTHRD003
+
+        // Assert
+        formsWhileLoading.ShouldBe(1);
+        await cut.WaitForAssertionAsync(() => cut.FindAll("form").ShouldBeEmpty());
+        _host.Ctx.JSInterop.VerifyFocusAsyncInvoke(3);
+    }
+
+    [Theory(DisplayName = "Cancel of a lane edit should ask only when there are changes")]
+    [InlineData(null, 0, 0, TestDisplayName = "Clean")]
+    [InlineData("20", 1, 1, TestDisplayName = "Changed")]
+    public async Task CancelLanes_ShouldAskOnlyWhenDirty(string? end, int prompts, int forms)
+    {
+        // Arrange
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        if (end is not null)
+        {
+            await cut.Find("#lane-end-0").InputAsync(new ChangeEventArgs { Value = end });
+        }
+
+        var guarded = cut.FindComponent<DirtyFormGuard>().Instance.IsDirty;
+
+        // Act
+        await ClickAsync(cut, "Cancel");
+
+        // Assert
+        guarded.ShouldBe(end is not null);
+        cut.FindAll(".neba-modal-backdrop").Count.ShouldBe(prompts);
+        cut.FindAll("form").Count.ShouldBe(forms);
+    }
+
+    [Fact(DisplayName = "Discard should close a changed lane edit")]
+    public async Task CancelLanes_ShouldClose_WhenDiscarded()
+    {
+        // Arrange
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        await cut.Find("#lane-end-0").InputAsync(new ChangeEventArgs { Value = "20" });
+        await ClickAsync(cut, "Cancel");
+
+        // Act
+        await cut.Find("button.confirm-action-modal-confirm").ClickAsync(new());
+
+        // Assert
+        cut.FindAll("form").ShouldBeEmpty();
+        cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeFalse();
+        _host.Ctx.JSInterop.VerifyFocusAsyncInvoke(2);
+    }
+
+    [Fact(DisplayName = "A lane save in flight should lock the form and send only once")]
+    public async Task SaveLanes_ShouldLockForm_WhileInFlight()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse>();
+        var sent = 0;
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        _host.Api.Setup(x => x.SaveBowlingCenterLanesAsync(
+                CenterRecordHost.Number, It.IsAny<SaveBowlingCenterLanesRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                sent++;
+                return pending.Task;
+            });
+#pragma warning restore VSTHRD003
+
+        // Act
+        var first = cut.Find("form").SubmitAsync();
+        var second = cut.Find("form").SubmitAsync();
+        var locked = cut.Find(".lane-lock").HasAttribute("disabled")
+            && cut.Find(".lane-cancel").HasAttribute("disabled")
+            && Button(cut, "Saving...").HasAttribute("disabled");
+        pending.SetResult(_host.Responses.Accepted());
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        await first;
+        await second;
+#pragma warning restore VSTHRD003
+
+        // Assert
+        locked.ShouldBeTrue();
+        sent.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Moving to another center should close a changed lane edit")]
+    public async Task Record_ShouldCloseLaneEdit_OnAnotherCenter()
+    {
+        // Arrange
+        const string other = "54321";
+        _host.SetupRecord(other, _host.Responses.Ok(BowlingCenterRecordResponseFactory.Create(certificationNumber: other)));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        await cut.Find("#lane-end-0").InputAsync(new ChangeEventArgs { Value = "20" });
+
+        // Act
+        cut.Render(p => p.Add(x => x.CertificationNumber, other));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll("form").ShouldBeEmpty());
+        cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeFalse();
+    }
+
+    private async Task<IRenderedComponent<BowlingCenterRecord>> OpenLanesAsync(
+        params IApiResponse<BowlingCenterRecordResponse>[] loads)
+    {
+        _host.SignInAsLaneEditor();
+        _host.SetupRecord(CenterRecordHost.Number, loads);
+        var cut = _host.Render();
+        await cut.WaitForAssertionAsync(() => cut.Find(".record-address").ShouldNotBeNull());
+        await ClickAsync(cut, "Edit lanes");
+        return cut;
     }
 
     private string Title(IRenderedComponent<BowlingCenterRecord> cut)

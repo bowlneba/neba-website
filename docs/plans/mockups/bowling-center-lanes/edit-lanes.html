@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: edit a bowling center's lanes (#378)</title>
+<style>
+/* Values copied from wwwroot/neba_theme.css and BowlingCenterRecord.razor.css. */
+:root {
+  --bg: #FAFAFA; --surface: #fff; --text: #1f2937; --muted: #737373; --border: #ccc;
+  --primary: #5563DD; --primary-hover: #3E4FD9; --link: #3E4FD9;
+  --bad-bg: #fdf5f5; --bad-border: #eab4b4; --bad-edge: #b00608;
+  --btn2-bg: #ccc; --btn2-border: #a3a3a3; --btn2-text: #1a1a1a;
+}
+:root.dark {
+  --bg: #0D1117; --surface: #161B22; --text: #E6EEF7; --muted: #9AA4AF; --border: #30363D;
+  --link: #A5AEEB; --bad-bg: #2a1719; --bad-border: #6e2b2d; --bad-edge: #f0595b;
+  --btn2-bg: #2A323D; --btn2-border: #30363D; --btn2-text: #E6EEF7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.5 Inter, system-ui, -apple-system, sans-serif; }
+h1, h2 { font-family: Manrope, system-ui, sans-serif; }
+[hidden] { display: none !important; }
+
+.review { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; padding: .625rem 1rem; border-bottom: 2px dashed var(--border); font-size: .8125rem; }
+.review select { font: inherit; }
+
+main { max-width: 1150px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+.back { margin: 0 0 .5rem; font-size: .8125rem; }
+a { color: var(--link); }
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.page-head h1 { margin: 0; font-size: 1.5rem; }
+.help { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 .875rem/1 inherit; cursor: pointer; flex: none; }
+
+.record { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.125rem; align-items: start; }
+.record-main { display: grid; gap: 1.125rem; }
+@media (max-width: 1000px) { .record { grid-template-columns: minmax(0, 1fr); } }
+.sheet { background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; padding: 1rem 1.125rem; }
+.sheet h2 { margin: 0; font-size: 1.0625rem; font-weight: 700; }
+.top { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
+.heading { display: flex; gap: .5rem; align-items: center; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: .5rem 1rem; border: 1px solid transparent; border-radius: .375rem; font: 500 .9375rem/1.2 inherit; cursor: pointer; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn-secondary { background: var(--btn2-bg); border-color: var(--btn2-border); color: var(--btn2-text); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+table { width: 100%; border-collapse: collapse; margin-top: .5rem; font-size: .875rem; }
+th { text-align: left; padding: .75rem; border-bottom: 2px solid var(--border); }
+td { padding: .75rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.total { margin: .75rem 0 0; font-weight: 600; }
+.muted { color: var(--muted); }
+
+.note { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; margin-top: .75rem; padding: .625rem .875rem; border: 1px solid var(--bad-border); border-left: 4px solid var(--bad-edge); border-radius: .375rem; background: var(--bad-bg); font-size: .875rem; }
+.note ul { margin: .25rem 0 0; padding-left: 1.125rem; }
+
+.rows { display: grid; gap: .625rem; margin: .875rem 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 7rem) minmax(0, 12rem) auto; gap: .625rem; align-items: end; }
+.row label { display: grid; gap: .25rem; font-size: .8125rem; font-weight: 600; }
+.row input, .row select { width: 100%; min-height: 2.5rem; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: .375rem; background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
+.row input[aria-invalid="true"] { border-color: var(--bad-edge); }
+.row .error { grid-column: 1 / -1; margin: 0; color: var(--bad-edge); font-size: .8125rem; }
+.row .btn { justify-self: start; }
+@media (max-width: 560px) {
+  .row { grid-template-columns: 1fr 1fr; padding-bottom: .75rem; border-bottom: 1px solid var(--border); }
+  .row .pin { grid-column: 1 / -1; }
+}
+.change { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: 1rem 0 0; padding: .75rem 0 0; border-top: 2px solid var(--border); font-variant-numeric: tabular-nums; }
+.change .was { color: var(--muted); }
+.change .now { font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.125rem; }
+
+.facts dl { display: grid; grid-template-columns: max-content 1fr; gap: .5625rem .875rem; margin: .75rem 0 0; font-size: .875rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; text-align: right; font-weight: 500; }
+
+dialog { max-width: 24rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); color: var(--text); padding: 1.25rem; }
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog h2 { margin: 0 0 .5rem; font-size: 1.0625rem; }
+.toast { position: fixed; right: 1rem; bottom: 1rem; left: auto; max-width: calc(100% - 2rem); padding: .75rem 1rem; border-radius: .5rem; background: #15803d; color: #fff; font-size: .875rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="review">
+  <strong>Review controls (not part of the page)</strong>
+  <label>Center
+    <select id="scenario">
+      <option value="typical">60 lanes</option>
+      <option value="vincent">Stored as 1-3 (Vincent Hall)</option>
+      <option value="none">No lanes</option>
+      <option value="viewer">No edit permission</option>
+    </select>
+  </label>
+  <label>Next save
+    <select id="outcome">
+      <option value="ok">Succeeds</option>
+      <option value="conflict">Someone else saved first</option>
+      <option value="unknown">May not have gone through</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="dark"> Dark</label>
+</div>
+
+<main>
+  <p class="back"><a href="#" id="back">Back to Bowling Centers</a></p>
+  <div class="page-head">
+    <h1 id="name">Birchwood Lanes</h1>
+    <button type="button" class="help" aria-label="Help: check an address">?</button>
+  </div>
+
+  <div class="record">
+    <div class="record-main">
+      <section class="sheet">
+        <div class="top">
+          <h2>Address</h2>
+          <button type="button" class="btn btn-primary" id="checkAddress">Check address</button>
+        </div>
+        <p>12 Main St<br>Woburn, MA 01801</p>
+      </section>
+
+      <section class="sheet" aria-labelledby="lanesTitle">
+        <div class="top">
+          <div class="heading">
+            <h2 id="lanesTitle" tabindex="-1">Lanes</h2>
+            <button type="button" class="help" aria-label="Help: edit lanes">?</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="edit">Edit lanes</button>
+        </div>
+
+        <div id="view">
+          <table id="table">
+            <thead><tr><th scope="col">First lane</th><th scope="col">Last lane</th><th scope="col">Pin fall</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+          <p class="total" id="total"></p>
+          <p class="muted" id="empty">No lanes recorded.</p>
+        </div>
+
+        <form id="form" novalidate hidden>
+          <div class="note" role="alert" id="note" hidden>
+            <div id="noteText"></div>
+            <button type="button" class="btn btn-secondary" id="reload" hidden>Reload</button>
+          </div>
+          <ul class="rows" id="rows"></ul>
+          <button type="button" class="btn btn-secondary" id="add">Add range</button>
+          <p class="change" aria-hidden="true">
+            <span class="was" id="was"></span>
+            <span class="now">→ <span id="now"></span></span>
+          </p>
+          <p class="sr-only" role="status" id="announce"></p>
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" id="save">Save</button>
+            <button type="button" class="btn btn-secondary" id="cancel">Cancel</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <aside class="sheet facts" aria-label="Facts">
+      <h2>Facts</h2>
+      <dl>
+        <dt>Status</dt><dd>Open</dd>
+        <dt>Certification</dt><dd>7001</dd>
+        <dt>Phone</dt><dd>(781) 555-0142</dd>
+        <dt>Email</dt><dd>info@example.com</dd>
+      </dl>
+    </aside>
+  </div>
+</main>
+
+<dialog id="discard">
+  <h2>Discard unsaved changes?</h2>
+  <p id="discardText">The lane changes have not been saved.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="doDiscard">Discard</button>
+    <button type="button" class="btn btn-secondary" id="keep">Keep editing</button>
+  </div>
+</dialog>
+<div class="toast" role="status" id="toast" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const scenarios = {
+  typical: { name: 'Birchwood Lanes', ranges: [[1, 60, 'FF']] },
+  vincent: { name: 'Vincent Hall Training Center', ranges: [[1, 3, 'FF']] },
+  none: { name: 'Town Line Luxury Lanes', ranges: [] },
+  viewer: { name: 'Birchwood Lanes', ranges: [[1, 22, 'FF'], [27, 60, 'FF']] }
+};
+const pinName = v => v === 'SP' ? 'String Pin' : 'Free Fall';
+let saved = [], rows = [], editing = false;
+
+/* Distinct lanes, so an overlap is not counted twice. */
+const count = list => new Set(list.flatMap(([a, b]) => (a >= 1 && b > a && b <= 200) ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [])).size;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const summary = list => `${plural(count(list), 'lane')} (${plural(Math.floor(count(list) / 2), 'pair')})`;
+const dirty = () => editing && JSON.stringify(rows) !== JSON.stringify(start());
+const start = () => saved.length ? saved.map(r => [...r]) : [[null, null, 'FF']];
+
+function renderView() {
+  $('tbody').innerHTML = saved.map(([a, b, p]) => `<tr><td>${a}</td><td>${b}</td><td>${pinName(p)}</td></tr>`).join('');
+  $('table').hidden = $('total').hidden = !saved.length;
+  $('empty').hidden = !!saved.length;
+  $('total').textContent = `${plural(count(saved), 'lane')}, ${plural(Math.floor(count(saved) / 2), 'pair')}`;
+}
+
+function renderRows() {
+  $('rows').innerHTML = rows.map(([a, b, p], i) => `
+    <li class="row" data-i="${i}">
+      <label>First lane <input type="number" inputmode="numeric" data-k="0" value="${a ?? ''}" aria-label="First lane, range ${i + 1}"></label>
+      <label>Last lane <input type="number" inputmode="numeric" data-k="1" value="${b ?? ''}" aria-label="Last lane, range ${i + 1}"></label>
+      <label class="pin">Pin fall
+        <select data-k="2" aria-label="Pin fall, range ${i + 1}">
+          <option value="FF"${p === 'FF' ? ' selected' : ''}>Free Fall</option>
+          <option value="SP"${p === 'SP' ? ' selected' : ''}>String Pin</option>
+        </select>
+      </label>
+      <button type="button" class="btn btn-secondary" data-remove="${i}" aria-label="Remove range ${i + 1}"${rows.length === 1 ? ' disabled' : ''}>Remove</button>
+    </li>`).join('');
+  $('add').disabled = rows.length >= 50;
+  renderTotals();
+}
+
+function renderTotals() {
+  $('was').textContent = summary(saved);
+  $('now').textContent = summary(rows);
+  $('announce').textContent = `Was ${summary(saved)}. Now ${summary(rows)}.`;
+}
+
+function showNote(heading, messages, reload) {
+  $('note').hidden = false;
+  $('noteText').innerHTML = (heading ? `<b>${heading}</b> ` : '') +
+    (messages.length === 1 ? messages[0] : `<ul>${messages.map(m => `<li>${m}</li>`).join('')}</ul>`);
+  $('reload').hidden = !reload;
+}
+
+function open() {
+  editing = true; rows = start();
+  $('view').hidden = true; $('form').hidden = false; $('note').hidden = true;
+  $('edit').hidden = true; $('checkAddress').disabled = true;
+  renderRows();
+  $('rows').querySelector('input').focus();
+}
+
+function close() {
+  editing = false;
+  $('view').hidden = false; $('form').hidden = true;
+  $('edit').hidden = $('scenario').value === 'viewer';
+  $('checkAddress').disabled = false;
+  $('checkAddress').hidden = $('scenario').value === 'viewer';
+  renderView();
+}
+
+function load() {
+  const s = scenarios[$('scenario').value];
+  saved = s.ranges.map(r => [...r]);
+  $('name').textContent = s.name;
+  $('toast').hidden = true;
+  close();
+}
+
+/* Mirrors the form's own checks (blank, 1-200), then the rules the API applies. */
+function check() {
+  const form = [];
+  document.querySelectorAll('.row').forEach((li, i) => {
+    li.querySelector('.error')?.remove();
+    const [a, b] = rows[i];
+    let message = null;
+    if (a == null || b == null) message = `Range ${i + 1}: enter both lane numbers.`;
+    else if (a < 1 || a > 200 || b < 1 || b > 200) message = `Range ${i + 1}: lane numbers must be from 1 to 200.`;
+    li.querySelectorAll('input').forEach(input => input.setAttribute('aria-invalid', String(!!message)));
+    if (message) { form.push(message); li.insertAdjacentHTML('beforeend', `<p class="error">${message}</p>`); }
+  });
+  if (form.length) return { form };
+
+  const api = [];
+  for (const [a, b] of rows) {
+    const r = `Range ${a}-${b}`;
+    if (a % 2 === 0) api.push(`${r} must start on an odd lane.`);
+    else if (b % 2 !== 0) api.push(`${r} must end on an even lane.`);
+    else if (b <= a) api.push(`${r} must end on a higher lane than it starts.`);
+  }
+  if (!api.length) {
+    const sorted = [...rows].sort((x, y) => x[0] - y[0]);
+    let far = sorted[0];
+    for (const next of sorted.slice(1)) {
+      const both = `Ranges ${far[0]}-${far[1]} and ${next[0]}-${next[1]}`;
+      if (far[1] >= next[0]) api.push(`${both} overlap.`);
+      else if (far[1] + 1 === next[0] && far[2] === next[2]) api.push(`${both} touch and have the same pin fall type. Enter them as one range.`);
+      if (next[1] > far[1]) far = next;
+    }
+  }
+  return { api };
+}
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  $('note').hidden = true;
+  const result = check();
+  if (result.form) { document.querySelector('[aria-invalid="true"]').focus(); return; }
+  if (result.api.length) { showNote(null, result.api); return; }
+  switch ($('outcome').value) {
+    case 'conflict':
+      saved = [[1, 48, 'FF']]; rows = start(); renderRows();
+      showNote('Someone else saved this center first.', ['Here are the latest lanes. Make your changes again.']);
+      $('outcome').value = 'ok';
+      break;
+    case 'unknown':
+      showNote(null, ['The save may or may not have gone through. Reload to check.'], true);
+      break;
+    default: {
+      saved = [...rows].sort((x, y) => x[0] - y[0]).map(r => [...r]);
+      const name = $('name').textContent;
+      close();
+      $('toast').hidden = false; $('toast').textContent = `Lanes saved. ${name} has ${$('total').textContent}.`;
+      setTimeout(() => $('toast').hidden = true, 4000);
+      $('edit').focus();
+    }
+  }
+});
+
+$('rows').addEventListener('input', e => {
+  const i = +e.target.closest('.row').dataset.i, k = +e.target.dataset.k;
+  rows[i][k] = k === 2 ? e.target.value : (e.target.value === '' ? null : Number(e.target.value));
+  renderTotals();
+});
+$('rows').addEventListener('click', e => {
+  const i = e.target.dataset.remove;
+  if (i !== undefined) { rows.splice(+i, 1); renderRows(); $('add').focus(); }
+});
+$('add').onclick = () => { rows.push([null, null, 'FF']); renderRows(); $('rows').lastElementChild.querySelector('input').focus(); };
+$('edit').onclick = open;
+$('cancel').onclick = () => dirty() ? ask(false) : (close(), $('edit').focus());
+/* Leaving the page shows the shared guard's wording; Cancel shows the discard wording. */
+const ask = leaving => {
+  $('discardText').textContent = leaving ? 'You have unsaved changes. If you leave this page now, they will be lost.' : 'The lane changes have not been saved.';
+  $('doDiscard').textContent = leaving ? 'Leave' : 'Discard';
+  $('keep').textContent = leaving ? 'Stay' : 'Keep editing';
+  $('discard').showModal();
+};
+$('back').onclick = e => { e.preventDefault(); if (dirty()) ask(true); };
+$('keep').onclick = () => $('discard').close();
+$('doDiscard').onclick = () => { $('discard').close(); close(); $('edit').focus(); };
+$('reload').onclick = () => { $('note').hidden = true; close(); };
+$('scenario').onchange = load;
+$('dark').onchange = e => document.documentElement.classList.toggle('dark', e.target.checked);
+load();
+</script>
+</body>
+</html>

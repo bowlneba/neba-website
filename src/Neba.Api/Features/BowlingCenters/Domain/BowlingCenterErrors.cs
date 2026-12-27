@@ -18,6 +18,11 @@ internal static class BowlingCenterErrors
             code: "BowlingCenter.Address.ConcurrentChange",
             description: "The bowling center changed since it was opened. Reload and try again.");
 
+    public static readonly Error LanesConcurrentChange =
+        Error.Conflict(
+            code: "BowlingCenter.Lanes.ConcurrentChange",
+            description: "The bowling center changed since it was opened. Reload and try again.");
+
     public static readonly Error AddressCoordinatesRequired =
         Error.Validation(
             code: "BowlingCenter.Address.CoordinatesRequired",

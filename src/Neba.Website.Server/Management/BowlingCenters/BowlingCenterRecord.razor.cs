@@ -11,6 +11,7 @@ using Neba.Api.Contracts.AddressLookups.LookUpAddress;
 using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
 using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterAddress;
+using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes;
 using Neba.Api.Contracts.Security;
 using Neba.Website.Server.Management.AddressChecking;
 using Neba.Website.Server.Notifications;
@@ -35,12 +36,21 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
     private bool _isChecking;
     private int _checkKey;
     private bool _isSaving;
+    private bool _isReloadingLanes;
     private bool _isConfirmingCancel;
     private AddressLookupState _lookup = AddressLookupState.NotRun;
     private AddressEditState _editState;
     private AddressNotice? _notice;
     private IReadOnlyList<RegionOption>? _usStates;
     private bool _regionsFailed;
+    private bool _canEditLanes;
+    private bool _isEditingLanes;
+    private bool _lanesDirty;
+    private bool _isConfirmingLaneCancel;
+    private bool _focusEditLanes;
+    private int _lanesKey;
+    private LaneNotice? _laneNotice;
+    private ElementReference _editLanesButton;
 
     [Inject] private ApiExecutor Executor { get; set; } = default!;
     [Inject] private IBowlingCentersApi CentersApi { get; set; } = default!;
@@ -66,6 +76,9 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
                 ? uri
                 : null;
 
+    private LaneTotals ViewTotals
+        => LaneTotals.From(_center!.LaneRanges.Select(range => ((int?)range.StartLane, (int?)range.EndLane)));
+
     private static string Coordinate(double value) => value.ToString("F5", CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
@@ -74,6 +87,7 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
         var state = await Authentication.GetAuthenticationStateAsync();
         var result = await Authorization.AuthorizeAsync(state.User, Permissions.VerifyBowlingCenterAddress.PolicyName);
         _canVerify = result.Succeeded;
+        _canEditLanes = (await Authorization.AuthorizeAsync(state.User, Permissions.EditBowlingCenterLanes.PolicyName)).Succeeded;
     }
 
     /// <inheritdoc />
@@ -83,15 +97,32 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
         {
             _center = null;
             CloseForm();
+            CloseLanes();
             await LoadAsync();
         }
     }
 
-    private async Task LoadAsync()
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusEditLanes && _status == RecordStatus.Loaded && !_isEditingLanes)
+        {
+            _focusEditLanes = false;
+            await _editLanesButton.FocusAsync();
+        }
+    }
+
+    private Task LoadAsync()
+    {
+        _status = RecordStatus.Loading;
+        return FetchAsync();
+    }
+
+    // Loads without showing the skeleton.
+    private async Task FetchAsync()
     {
         var token = Restart(ref _loadWork);
         var number = _loadedNumber = CertificationNumber;
-        _status = RecordStatus.Loading;
 
         var result = await Executor.ExecuteAsync(
             "BowlingCenters", "GetBowlingCenterRecord", ct => CentersApi.GetBowlingCenterRecordAsync(number, ct), token);
@@ -237,7 +268,150 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
                 _notice = new(null, result.FirstError.Description);
                 break;
             default:
-                _notice = new(null, "The save may or may not have gone through. Reload to check.", OfferReload: true);
+                _notice = RefusalText(result.FirstError) is { } refusal
+                    ? new(null, refusal)
+                    : new(null, "The save may or may not have gone through. Reload to check.", OfferReload: true);
+                break;
+        }
+    }
+
+    // A plain refusal wrote nothing, so it must not read as an unknown outcome.
+    private static string? RefusalText(Error error)
+        => error switch
+        {
+            { IsPermissionRefusal: true } => "You do not have permission to do this.",
+            { IsTooManyRequests: true } => error.Description,
+            _ => null
+        };
+
+    private void OpenLanes()
+    {
+        CloseLanes();
+        _isEditingLanes = true;
+        _lanesKey++;
+    }
+
+    private void CloseLanes()
+    {
+        _focusEditLanes = false; // A leftover request would focus a button that is not on the page.
+        _isEditingLanes = false;
+        _isConfirmingLaneCancel = false;
+        _lanesDirty = false;
+        _laneNotice = null;
+    }
+
+    private void CancelLanes()
+    {
+        if (_lanesDirty)
+        {
+            _isConfirmingLaneCancel = true;
+            return;
+        }
+
+        DiscardLanes();
+    }
+
+    private void DiscardLanes()
+    {
+        CloseLanes();
+        _focusEditLanes = true;
+    }
+
+    private async Task ReloadLanesAsync()
+    {
+        if (_isReloadingLanes)
+        {
+            return;
+        }
+
+        _isReloadingLanes = true;
+        var number = CertificationNumber;
+
+        // As after a save: no skeleton, so Edit lanes is on the page when it takes focus.
+        await FetchAsync();
+        _isReloadingLanes = false;
+
+        // The page moved to another center, which closed the form and loads itself.
+        if (number != CertificationNumber)
+        {
+            return;
+        }
+
+        CloseLanes();
+        _focusEditLanes = _status == RecordStatus.Loaded;
+    }
+
+    private async Task SaveLanesAsync(SaveBowlingCenterLanesInput input)
+    {
+        if (_isSaving || _center is not { } center)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _laneNotice = null;
+        var request = new SaveBowlingCenterLanesRequest { CertificationNumber = center.CertificationNumber, Lanes = input };
+
+        var result = await Executor.ExecuteAsync(
+            "BowlingCenters", "SaveBowlingCenterLanes",
+            ct => CentersApi.SaveBowlingCenterLanesAsync(center.CertificationNumber, request, ct),
+            // A save is not cancelled: leaving the page must not leave its outcome unknown.
+            CancellationToken.None);
+
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        if (!result.IsError)
+        {
+            var totals = LaneTotals.From(input.Ranges.Select(range => ((int?)range.StartLane, (int?)range.EndLane)));
+            _lanesDirty = false;
+            Toasts.Show("Lanes saved", $"{center.Name} has {totals.Listed}.", NotifySeverity.Success);
+
+            // Fetch without the skeleton, with the form still up. The skeleton can outlive the load by half a second,
+            // and the Edit lanes button would not be there to take focus.
+            await FetchAsync();
+            _isSaving = false;
+            CloseLanes();
+            _focusEditLanes = _status == RecordStatus.Loaded;
+            return;
+        }
+
+        _isSaving = false;
+
+        switch (result.FirstError.Type)
+        {
+            case ErrorType.Conflict:
+                CloseLanes();
+                await LoadAsync();
+
+                if (_center is not null)
+                {
+                    OpenLanes();
+                    _laneNotice = new("Someone else saved this center first.",
+                        ["Here are the latest lanes. Make your changes again."]);
+                }
+                else
+                {
+                    // No form to hold the message, and the typed ranges are gone.
+                    Toasts.Show("Lanes not saved", $"Someone else saved {center.Name} first.", NotifySeverity.Error);
+                }
+
+                break;
+            case ErrorType.NotFound:
+                CloseLanes();
+                _center = null;
+                _status = RecordStatus.NotFound;
+                break;
+            case ErrorType.Validation:
+                var reasons = result.FirstError.GetFieldErrors().Select(error => error.Reason).ToList();
+                _laneNotice = new(null, reasons.Count > 0 ? reasons : [result.FirstError.Description]);
+                break;
+            default:
+                _laneNotice = RefusalText(result.FirstError) is { } refusal
+                    ? new(null, [refusal])
+                    : new(null, ["The save may or may not have gone through. Reload to check."], OfferReload: true);
                 break;
         }
     }

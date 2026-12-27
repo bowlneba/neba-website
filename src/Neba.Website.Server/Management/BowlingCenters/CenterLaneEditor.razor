@@ -1,0 +1,90 @@
+@using Neba.Api.Contracts.BowlingCenters
+@using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord
+@using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes
+
+<form class="lane-form" novalidate @onsubmit="SaveAsync">
+    @if (Shown is { } notice)
+    {
+        <div @ref="_noticeBox" class="mgmt-note mgmt-note-bad lane-notice" role="alert" tabindex="-1">
+            <div>
+                @if (notice.Heading is not null)
+                {
+                    <b>@notice.Heading</b>@(" ")
+                }
+                @if (notice.Messages.Count == 1)
+                {
+                    <span>@notice.Messages[0]</span>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var message in notice.Messages)
+                        {
+                            <li>@message</li>
+                        }
+                    </ul>
+                }
+            </div>
+            @if (notice.OfferReload)
+            {
+                <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" disabled="@IsReloading"
+                        @onclick="OnReload">@(IsReloading ? "Reloading..." : "Reload")</button>
+            }
+        </div>
+    }
+
+    <fieldset class="lane-lock" disabled="@IsBusy">
+        <ul class="lane-rows">
+            @foreach (var (index, row) in _rows.Index())
+            {
+                var error = _rowErrors.GetValueOrDefault(row);
+                var errorId = error is null ? null : "lane-error-" + index;
+                <li @key="row">
+                    <fieldset class="lane-row">
+                        <legend class="sr-only">Range @(index + 1)</legend>
+                        <div>
+                            <FormLabel TValue="int?" TargetId="@("lane-start-" + index)" Required="true">First lane</FormLabel>
+                            <input @ref="row.StartInput" id="lane-start-@index" class="neba-input" type="number" inputmode="numeric"
+                                   @bind="row.StartLane" @bind:event="oninput" @bind:after="@(() => ChangedAsync(row))"
+                                   aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@errorId" />
+                        </div>
+                        <div>
+                            <FormLabel TValue="int?" TargetId="@("lane-end-" + index)" Required="true">Last lane</FormLabel>
+                            <input @ref="row.EndInput" id="lane-end-@index" class="neba-input" type="number" inputmode="numeric"
+                                   @bind="row.EndLane" @bind:event="oninput" @bind:after="@(() => ChangedAsync(row))"
+                                   aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@errorId" />
+                        </div>
+                        <div class="lane-pin">
+                            <FormLabel TValue="string" TargetId="@("lane-pin-" + index)" Required="true">Pin fall</FormLabel>
+                            <select id="lane-pin-@index" class="neba-select" @bind="row.PinFall"
+                                    @bind:after="@(() => ChangedAsync(row))">
+                                <option value="@LaneRangeRow.FreeFall">Free Fall</option>
+                                <option value="@LaneRangeRow.StringPin">String Pin</option>
+                            </select>
+                        </div>
+                        <button type="button" class="neba-btn neba-btn-secondary lane-remove" disabled="@(_rows.Count == 1)"
+                                aria-label="@("Remove range " + (index + 1))" @onclick="@(() => RemoveAsync(row))">Remove</button>
+                        @if (error is not null)
+                        {
+                            <p id="@errorId" class="lane-error" role="alert">@error</p>
+                        }
+                    </fieldset>
+                </li>
+            }
+        </ul>
+
+        <button @ref="_addButton" type="button" class="neba-btn neba-btn-secondary lane-add"
+                disabled="@(_rows.Count >= LaneLimits.MaxRanges)" @onclick="AddAsync">Add range</button>
+    </fieldset>
+
+    <p class="lane-change" aria-hidden="true">
+        <span class="lane-was">@_saved.Compact</span>
+        <span class="lane-now">→ @Current.Compact</span>
+    </p>
+    <p class="sr-only" role="status">Was @_saved.Compact. Now @(Current.Compact).</p>
+
+    <div class="mgmt-actions">
+        <button type="submit" class="neba-btn neba-btn-primary" disabled="@IsBusy">@(IsSaving ? "Saving..." : "Save")</button>
+        <button type="button" class="neba-btn neba-btn-secondary lane-cancel" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+    </div>
+</form>

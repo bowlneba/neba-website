@@ -424,7 +424,7 @@ public sealed class Permissions
     public static readonly Permissions VerifyBowlerAddresses = new("Bowlers.VerifyAddresses", "Verify Bowler Addresses");
 
     /// <summary>
-    /// Permission to see the staff bowling center pages. Held by Admin, Webmaster and Manager.
+    /// Permission to see the staff bowling center pages. Held by Admin, Webmaster, Manager and Tournament Director.
     /// </summary>
     public static readonly Permissions ViewBowlingCenters = new("BowlingCenters.ViewCenters", "View Bowling Center Records");
 
@@ -432,6 +432,11 @@ public sealed class Permissions
     /// Permission to check and save a bowling center's address. Held by Admin, Webmaster and Manager.
     /// </summary>
     public static readonly Permissions VerifyBowlingCenterAddress = new("BowlingCenters.VerifyAddress", "Verify Bowling Center Address");
+
+    /// <summary>
+    /// Permission to change a bowling center's lanes. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions EditBowlingCenterLanes = new("BowlingCenters.EditLanes", "Edit Bowling Center Lanes");
 
     /// <summary>
     /// Permission to see a tournament's registrations: who is in each squad, their lanes, and who has not paid.

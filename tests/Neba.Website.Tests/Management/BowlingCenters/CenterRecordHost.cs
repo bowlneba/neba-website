@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
 using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterAddress;
+using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes;
 using Neba.Api.Contracts.Security;
 using Neba.TestFactory.BowlingCenters;
 using Neba.Website.Server.Management.BowlingCenters;
@@ -20,6 +21,12 @@ internal sealed class CenterRecordHost : AddressPageHost
     public CenterRecordHost() => Ctx.Services.AddSingleton(Api.Object);
 
     public Mock<IBowlingCentersApi> Api { get; } = new(MockBehavior.Strict);
+
+    public void SignIn()
+        => SignIn(
+            Permissions.ViewBowlingCenters.PolicyName,
+            Permissions.VerifyBowlingCenterAddress.PolicyName,
+            Permissions.EditBowlingCenterLanes.PolicyName);
 
     public void SignInAsViewer() => SignIn(Permissions.ViewBowlingCenters.PolicyName);
 
@@ -52,6 +59,22 @@ internal sealed class CenterRecordHost : AddressPageHost
 
     public List<SaveBowlingCenterAddressRequest> SetupSave(string number, IApiResponse response)
         => SetupSave(number, () => Task.FromResult(response));
+
+    public void SignInAsLaneEditor()
+        => SignIn(Permissions.ViewBowlingCenters.PolicyName, Permissions.EditBowlingCenterLanes.PolicyName);
+
+    public List<SaveBowlingCenterLanesRequest> SetupSaveLanes(string number, IApiResponse response)
+    {
+        var requests = new List<SaveBowlingCenterLanesRequest>();
+        Api.Setup(x => x.SaveBowlingCenterLanesAsync(
+                number, It.IsAny<SaveBowlingCenterLanesRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, SaveBowlingCenterLanesRequest request, CancellationToken _) =>
+            {
+                requests.Add(request);
+                return response;
+            });
+        return requests;
+    }
 
     public IRenderedComponent<BowlingCenterRecord> Render(string number = Number)
         => Ctx.Render<BowlingCenterRecord>(p => p.Add(x => x.CertificationNumber, number));

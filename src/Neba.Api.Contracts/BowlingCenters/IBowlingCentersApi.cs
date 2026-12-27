@@ -3,6 +3,7 @@ using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
 using Neba.Api.Contracts.BowlingCenters.ListBowlingCenterRecords;
 using Neba.Api.Contracts.BowlingCenters.ListBowlingCenters;
 using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterAddress;
+using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes;
 
 using Refit;
 
@@ -42,4 +43,9 @@ public interface IBowlingCentersApi
     [Put("/bowling-centers/{certificationNumber}/address")]
     Task<IApiResponse> SaveBowlingCenterAddressAsync(
         string certificationNumber, SaveBowlingCenterAddressRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces a bowling center's lanes. Requires BowlingCenters.EditLanes.</summary>
+    [Put("/bowling-centers/{certificationNumber}/lanes")]
+    Task<IApiResponse> SaveBowlingCenterLanesAsync(
+        string certificationNumber, SaveBowlingCenterLanesRequest request, CancellationToken cancellationToken = default);
 }

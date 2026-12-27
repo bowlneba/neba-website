@@ -203,6 +203,7 @@ public sealed class PermissionsTests
     [InlineData("Bowlers.VerifyAddresses", TestDisplayName = "Verify bowler addresses")]
     [InlineData("BowlingCenters.ViewCenters", TestDisplayName = "View bowling centers")]
     [InlineData("BowlingCenters.VerifyAddress", TestDisplayName = "Verify a center address")]
+    [InlineData("BowlingCenters.EditLanes", TestDisplayName = "Edit a center's lanes")]
     public void FromValue_ShouldReturnAddressPermissions(string value)
     {
         // Arrange

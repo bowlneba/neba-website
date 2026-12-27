@@ -103,6 +103,60 @@ public sealed class LaneConfigurationTests
 
     #endregion
 
+    [Theory(DisplayName = "Create names both ranges in the error message")]
+    [InlineData(1, 10, 5, 14, "Ranges 1-10 and 5-14 overlap.", TestDisplayName = "Overlapping ranges")]
+    [InlineData(1, 10, 11, 20, "Ranges 1-10 and 11-20 touch and have the same pin fall type. Enter them as one range.", TestDisplayName = "Adjacent ranges")]
+    public void Create_ShouldNameBothRanges_InErrorMessage(int firstStart, int firstEnd, int secondStart, int secondEnd, string expected)
+    {
+        // Arrange
+        var a = LaneRangeFactory.Create(startLane: firstStart, endLane: firstEnd);
+        var b = LaneRangeFactory.Create(startLane: secondStart, endLane: secondEnd);
+
+        // Act
+        var result = LaneConfiguration.Create([b, a]);
+
+        // Assert
+        result.FirstError.Description.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "Create catches a range inside a longer range that is not its neighbor")]
+    public void Create_ShouldReturnError_WhenRangeIsInsideLongRange()
+    {
+        // Arrange
+        var outer = LaneRangeFactory.Create(startLane: 1, endLane: 40);
+        var first = LaneRangeFactory.Create(startLane: 5, endLane: 8);
+        var second = LaneRangeFactory.Create(startLane: 21, endLane: 24);
+
+        // Act
+        var result = LaneConfiguration.Create([outer, first, second]);
+
+        // Assert
+        result.Errors.Select(error => error.Description).ShouldBe(
+        [
+            "Ranges 1-40 and 5-8 overlap.",
+            "Ranges 1-40 and 21-24 overlap."
+        ]);
+    }
+
+    [Fact(DisplayName = "Create reports every problem at once")]
+    public void Create_ShouldReturnAllErrors_WhenSeveralProblemsExist()
+    {
+        // Arrange
+        var a = LaneRangeFactory.Create(startLane: 1, endLane: 10);
+        var b = LaneRangeFactory.Create(startLane: 9, endLane: 20);
+        var c = LaneRangeFactory.Create(startLane: 21, endLane: 30);
+
+        // Act
+        var result = LaneConfiguration.Create([a, b, c]);
+
+        // Assert
+        result.Errors.Select(error => error.Code).ShouldBe(
+        [
+            "LaneConfiguration.Ranges.Overlapping",
+            "LaneConfiguration.Ranges.Adjacent"
+        ]);
+    }
+
     #region Create — valid
 
     [Fact(DisplayName = "Create succeeds with a single range")]
@@ -151,6 +205,17 @@ public sealed class LaneConfigurationTests
     }
 
     #endregion
+
+    [Fact(DisplayName = "Create returns ranges that support Remove, as EF's owned-collection fixup requires")]
+    public void Create_ShouldReturnMutableRanges_ForEfFixup()
+    {
+        // Arrange
+        var range = LaneRangeFactory.Create();
+        var ranges = (ICollection<LaneRange>)LaneConfiguration.Create([range]).Value.Ranges;
+
+        // Act & Assert
+        Should.NotThrow(() => ranges.Remove(range));
+    }
 
     #region TotalPairCount
 
