@@ -101,7 +101,7 @@ Resume at the first unchecked box.
 - [x] 3. Add the permission to edit bowling center lanes
 - [x] 4. Let a bowling center's lanes be replaced
 - [x] 5. Add the endpoint that saves a center's lanes
-- [ ] 6. Add the lane save to the end-to-end mock
+- [x] 6. Add the lane save to the end-to-end mock
 - [ ] 7. Show lane totals on the center page
 - [ ] 8. Edit a bowling center's lanes on its page
 - [ ] 9. Add help for editing lanes
@@ -1476,7 +1476,7 @@ Every commit builds and passes its own tests, and ends with the session's attrib
   `Features/BowlingCenters/SaveBowlingCenterLanes/` (command, handler, validator, endpoint, summary), `BowlingCenterErrors.cs`, `BowlingCenterConfiguration.cs` (comment), the three contracts, `IBowlingCentersApi.cs`; factories; handler, endpoint, validator, summary and authorization tests.
   Why: the version fix and the same-key replacement are proved here, before any screen depends on them. Remove the `IsModified` line once to see the two-saves test fail, then restore it.
 
-- [ ] **6. Add the lane save to the end-to-end mock**
+- [x] **6. Add the lane save to the end-to-end mock**
   `tests/e2e/mock-api/mock-addresses.ts`, `mock-api-server.ts`.
   Why: the page needs a route to save to before it has a form.
 
