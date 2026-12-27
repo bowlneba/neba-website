@@ -102,7 +102,7 @@ Resume at the first unchecked box.
 - [x] 4. Let a bowling center's lanes be replaced
 - [x] 5. Add the endpoint that saves a center's lanes
 - [x] 6. Add the lane save to the end-to-end mock
-- [ ] 7. Show lane totals on the center page
+- [x] 7. Show lane totals on the center page
 - [ ] 8. Edit a bowling center's lanes on its page
 - [ ] 9. Add help for editing lanes
 - [ ] 10. Add the lane steps to the v1.6.0 go-live checklist
@@ -1480,7 +1480,7 @@ Every commit builds and passes its own tests, and ends with the session's attrib
   `tests/e2e/mock-api/mock-addresses.ts`, `mock-api-server.ts`.
   Why: the page needs a route to save to before it has a form.
 
-- [ ] **7. Show lane totals on the center page**
+- [x] **7. Show lane totals on the center page**
   `LaneTotals.cs`, the view part of `BowlingCenterRecord.razor` and `.razor.css` (total, "No lanes recorded"), the `ViewTotals` property; `LaneTotalsTests`, page tests for the two.
   Why: a small change that stands alone, and the form reuses the calculation.
 

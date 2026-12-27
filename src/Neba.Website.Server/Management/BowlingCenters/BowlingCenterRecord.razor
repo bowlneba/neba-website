@@ -60,17 +60,25 @@
                     </section>
                     <section class="mgmt-sheet mgmt-pad">
                         <h2>Lanes</h2>
-                        <table class="neba-table record-lanes">
-                            <thead>
-                                <tr><th scope="col">First lane</th><th scope="col">Last lane</th><th scope="col">Pin fall</th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var range in _center.LaneRanges)
-                                {
-                                    <tr><td>@range.StartLane</td><td>@range.EndLane</td><td>@range.PinFallType</td></tr>
-                                }
-                            </tbody>
-                        </table>
+                        @if (_center.LaneRanges.Count == 0)
+                        {
+                            <p class="mgmt-muted">No lanes recorded.</p>
+                        }
+                        else
+                        {
+                            <table class="neba-table record-lanes">
+                                <thead>
+                                    <tr><th scope="col">First lane</th><th scope="col">Last lane</th><th scope="col">Pin fall</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var range in _center.LaneRanges)
+                                    {
+                                        <tr><td>@range.StartLane</td><td>@range.EndLane</td><td>@range.PinFallType</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                            <p class="record-lane-total">@ViewTotals.Listed</p>
+                        }
                     </section>
                 </div>
                 <aside class="mgmt-sheet mgmt-pad record-facts" aria-label="Facts">

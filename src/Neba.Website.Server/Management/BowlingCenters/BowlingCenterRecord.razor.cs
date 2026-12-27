@@ -66,6 +66,9 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
                 ? uri
                 : null;
 
+    private LaneTotals ViewTotals
+        => LaneTotals.From(_center!.LaneRanges.Select(range => ((int?)range.StartLane, (int?)range.EndLane)));
+
     private static string Coordinate(double value) => value.ToString("F5", CultureInfo.InvariantCulture);
 
     /// <inheritdoc />

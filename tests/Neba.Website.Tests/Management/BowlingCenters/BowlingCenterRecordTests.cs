@@ -568,6 +568,38 @@ public sealed class BowlingCenterRecordTests : IDisposable
         _host.Api.Verify(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
+    [Fact(DisplayName = "The lanes and pairs should be totaled under the ranges")]
+    public async Task Record_ShouldTotalLanes()
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create(laneRanges:
+        [
+            BowlingCenterRecordLaneRangeResponseFactory.Create(startLane: 1, endLane: 22),
+            BowlingCenterRecordLaneRangeResponseFactory.Create(startLane: 27, endLane: 60)
+        ]);
+
+        // Act
+        var cut = await OpenAsync(record);
+
+        // Assert
+        cut.Find(".record-lane-total").TextContent.ShouldBe("56 lanes, 28 pairs");
+    }
+
+    [Fact(DisplayName = "A center with no lanes should say so")]
+    public async Task Record_ShouldSayNoLanes_WhenCenterHasNone()
+    {
+        // Arrange
+        var record = BowlingCenterRecordResponseFactory.Create(laneRanges: []);
+
+        // Act
+        var cut = await OpenAsync(record);
+
+        // Assert
+        cut.Markup.ShouldContain("No lanes recorded.");
+        cut.FindAll(".record-lanes").ShouldBeEmpty();
+        cut.FindAll(".record-lane-total").ShouldBeEmpty();
+    }
+
     private string Title(IRenderedComponent<BowlingCenterRecord> cut)
         => _host.Ctx.Render(cut.FindComponent<PageTitle>().Instance.ChildContent!).Markup.Trim();
 
