@@ -104,7 +104,7 @@ Resume at the first unchecked box.
 - [x] 6. Add the lane save to the end-to-end mock
 - [x] 7. Show lane totals on the center page
 - [x] 8. Edit a bowling center's lanes on its page
-- [ ] 9. Add help for editing lanes
+- [x] 9. Add help for editing lanes
 - [ ] 10. Add the lane steps to the v1.6.0 go-live checklist
 - [ ] 11. Run `dotnet format`
 
@@ -1305,7 +1305,7 @@ test.describe('edit-bowling-center-lanes help screenshots', () => {
   test('view, form, refused and gap', async ({ page }) => {
     // The docs run has one project, chrome, so its center is free.
     const number = perProjectCertificationNumber(MOCK_CENTER_LANES, 'chrome');
-    const shot = (name: string) => page.screenshot({ path: path.join(outDir, `${name}.png`) });
+    const shot = (name: string) => page.screenshot({ path: path.join(outDir, `${name}.png`), animations: 'disabled' });
     await page.request.post(`http://localhost:5151/__mock/addresses/reset?id=${number}`);
     await page.request.post('/__test/login?permissions=BowlingCenters.ViewCenters,BowlingCenters.EditLanes');
     await gotoInteractive(page, `/management/bowling-centers/${number}`);
@@ -1328,6 +1328,8 @@ test.describe('edit-bowling-center-lanes help screenshots', () => {
     await page.locator('#lane-end-1').fill('60');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('.record-lane-total')).toBeVisible();
+    await page.getByRole('button', { name: 'Dismiss toast' }).click();
+    await expect(page.locator('.neba-toast')).toHaveCount(0);
     await page.locator('.record-lane-total').scrollIntoViewIfNeeded();
     await shot('gap');
   });
@@ -1343,7 +1345,8 @@ export const MOCK_CENTER_LANES = '740'; // use perProjectCertificationNumber
 
 // In INITIAL_CENTERS, after the Mock Save Lanes entries:
   ...E2E_PROJECT_NAMES.map((project) =>
-    center(perProjectCertificationNumber(MOCK_CENTER_LANES, project), `Mock Lane Lanes ${project}`)),
+    center(perProjectCertificationNumber(MOCK_CENTER_LANES, project),
+      project === 'chrome' ? 'Cedar Ridge Lanes' : `Mock Lane Lanes ${project}`)),
 
 function saveCenterLanes(res: ServerResponse, number: string, body: string): void {
   if (number === MOCK_CENTER_CONFLICT) return sendProblem(res, 409, 'The center changed.');
@@ -1490,7 +1493,7 @@ Every commit builds and passes its own tests, and ends with the session's attrib
   `CenterLaneEditor.razor`, `.razor.cs`, `.razor.css`, `LaneRangeRow.cs`, `LaneNotice.cs`, the rest of `BowlingCenterRecord.razor`, `.razor.cs`, `.razor.css` (without the help button); `CenterRecordHost.cs`, `CenterLaneEditorTests`, `BowlingCenterRecordTests`, `tests/e2e/BowlingCenterLanes.spec.ts`.
   Why: the feature itself. Before ticking, open the page, click through it in light, dark and phone width, and run the new browser test.
 
-- [ ] **9. Add help for editing lanes**
+- [x] **9. Add help for editing lanes**
   `docs/help/edit-bowling-center-lanes.md`, its screenshot spec and four images, `docs/help/verify-bowling-center-address.md`, the `HelpButton` in the Lanes heading.
   Why: the button and the page it opens arrive together.
 

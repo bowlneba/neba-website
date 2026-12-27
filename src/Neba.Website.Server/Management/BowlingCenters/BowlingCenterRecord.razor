@@ -60,7 +60,10 @@
                     </section>
                     <section class="mgmt-sheet mgmt-pad" aria-labelledby="lanes-title">
                         <div class="record-top">
-                            <h2 id="lanes-title">Lanes</h2>
+                            <div class="record-heading">
+                                <h2 id="lanes-title">Lanes</h2>
+                                <HelpButton DocName="edit-bowling-center-lanes" />
+                            </div>
                             @if (_canEditLanes && !_isEditingLanes)
                             {
                                 <button @ref="_editLanesButton" type="button" class="neba-btn neba-btn-primary record-edit-lanes"

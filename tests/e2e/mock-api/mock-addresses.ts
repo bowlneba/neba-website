@@ -156,7 +156,9 @@ const INITIAL_CENTERS: CenterRecord[] = [
   ...E2E_PROJECT_NAMES.map((project) =>
     center(perProjectCertificationNumber(MOCK_CENTER_SAVE, project), `Mock Save Lanes ${project}`)),
   ...E2E_PROJECT_NAMES.map((project) =>
-    center(perProjectCertificationNumber(MOCK_CENTER_LANES, project), `Mock Lane Lanes ${project}`)),
+    // The help screenshots run as chrome and show its name.
+    center(perProjectCertificationNumber(MOCK_CENTER_LANES, project),
+      project === 'chrome' ? 'Cedar Ridge Lanes' : `Mock Lane Lanes ${project}`)),
 ];
 
 const bowlers = new Map(INITIAL_BOWLERS.map((record) => [record.bowlerId, structuredClone(record)]));
