@@ -65,6 +65,7 @@ public sealed class CenterLaneEditorTests : IDisposable
         await cut.FindAll(".lane-remove")[1].ClickAsync(new());
 
         // Assert
+        _ctx.JSInterop.VerifyFocusAsyncInvoke(3);
         added.ShouldBe(2);
         cut.FindAll(".lane-row").ShouldHaveSingleItem();
     }

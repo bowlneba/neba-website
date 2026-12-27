@@ -103,8 +103,6 @@ public sealed class LaneConfigurationTests
 
     #endregion
 
-    #region Create — messages
-
     [Theory(DisplayName = "Create names both ranges in the error message")]
     [InlineData(1, 10, 5, 14, "Ranges 1-10 and 5-14 overlap.", TestDisplayName = "Overlapping ranges")]
     [InlineData(1, 10, 11, 20, "Ranges 1-10 and 11-20 touch and have the same pin fall type. Enter them as one range.", TestDisplayName = "Adjacent ranges")]
@@ -158,8 +156,6 @@ public sealed class LaneConfigurationTests
             "LaneConfiguration.Ranges.Adjacent"
         ]);
     }
-
-    #endregion
 
     #region Create — valid
 

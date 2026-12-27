@@ -307,8 +307,9 @@ public sealed partial class BowlingCenterRecord : ComponentBase, IDisposable
 
     private async Task ReloadLanesAsync()
     {
+        // As after a save: no skeleton, so Edit lanes is on the page when it takes focus.
+        await FetchAsync();
         CloseLanes();
-        await LoadAsync();
         _focusEditLanes = _status == RecordStatus.Loaded;
     }
 

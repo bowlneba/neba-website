@@ -97,14 +97,14 @@ public sealed class LaneRangeTests
 
     #endregion
 
-    #region Create — messages
-
     [Theory(DisplayName = "Create names the range in the error message")]
     [InlineData(2, 10, "Range 2-10 must start on an odd lane.", TestDisplayName = "Even start lane")]
     [InlineData(1, 9, "Range 1-9 must end on an even lane.", TestDisplayName = "Odd end lane")]
     [InlineData(5, 4, "Range 5-4 must end on a higher lane than it starts.", TestDisplayName = "End before start")]
     public void Create_ShouldNameRange_InErrorMessage(int startLane, int endLane, string expected)
     {
+        // Arrange
+
         // Act
         var result = LaneRange.Create(startLane, endLane, PinFallType.FreeFall);
 
@@ -116,6 +116,8 @@ public sealed class LaneRangeTests
     [Fact(DisplayName = "Create names the range when the pin fall type is missing")]
     public void Create_ShouldNameRange_WhenPinFallTypeIsNull()
     {
+        // Arrange
+
         // Act
         var result = LaneRange.Create(1, 2, null);
 
@@ -123,8 +125,6 @@ public sealed class LaneRangeTests
         result.FirstError.Description.ShouldBe("Range 1-2 needs a pin fall type.");
     }
 #nullable enable
-
-    #endregion
 
     #region Create — valid
 

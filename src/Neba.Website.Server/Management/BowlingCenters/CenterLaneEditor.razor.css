@@ -3,6 +3,7 @@
 .lane-rows { display: grid; gap: 0.625rem; margin: 0.875rem 0; padding: 0; list-style: none; }
 .lane-row { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 10rem) minmax(0, 12rem) auto; gap: 0.625rem; align-items: end; }
 .lane-row ::deep label { color: var(--neba-text); }
+.dark .lane-row ::deep .form-label-required-tag { color: var(--neba-text-muted); }
 .lane-row input[aria-invalid="true"] { border-color: var(--neba-color-error); }
 .lane-remove { justify-self: start; }
 .lane-error { grid-column: 1 / -1; margin: 0; color: var(--neba-color-error); font-size: 0.8125rem; }

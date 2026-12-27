@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Neba.Api.Contacts.Domain;
 using Neba.Api.Contracts.AddressLookups.LookUpAddress;
 using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
+using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes;
 using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.TestFactory.AddressLookups;
 using Neba.TestFactory.Attributes;
@@ -755,6 +756,34 @@ public sealed class BowlingCenterRecordTests : IDisposable
         _host.Api.Verify(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
+    [Fact(DisplayName = "Reload should keep the form up while it loads, so focus has a button to return to")]
+    public async Task ReloadLanes_ShouldNotShowSkeleton()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse<BowlingCenterRecordResponse>>();
+        _host.SetupSaveLanes(CenterRecordHost.Number, _host.Responses.FailedWrite(HttpStatusCode.InternalServerError));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        await cut.Find("form").SubmitAsync();
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice").ShouldNotBeNull());
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        _host.Api.Setup(x => x.GetBowlingCenterRecordAsync(CenterRecordHost.Number, It.IsAny<CancellationToken>()))
+            .Returns(() => pending.Task);
+#pragma warning restore VSTHRD003
+
+        // Act
+        var reload = ClickAsync(cut, "Reload");
+        var formsWhileLoading = cut.FindAll("form").Count;
+        pending.SetResult(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        await reload;
+#pragma warning restore VSTHRD003
+
+        // Assert
+        formsWhileLoading.ShouldBe(1);
+        await cut.WaitForAssertionAsync(() => cut.FindAll("form").ShouldBeEmpty());
+        _host.Ctx.JSInterop.VerifyFocusAsyncInvoke(3);
+    }
+
     [Theory(DisplayName = "Cancel of a lane edit should ask only when there are changes")]
     [InlineData(null, 0, 0, TestDisplayName = "Clean")]
     [InlineData("20", 1, 1, TestDisplayName = "Changed")]
@@ -791,6 +820,58 @@ public sealed class BowlingCenterRecordTests : IDisposable
 
         // Assert
         cut.FindAll("form").ShouldBeEmpty();
+        cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeFalse();
+        _host.Ctx.JSInterop.VerifyFocusAsyncInvoke(2);
+    }
+
+    [Fact(DisplayName = "A lane save in flight should lock the form and send only once")]
+    public async Task SaveLanes_ShouldLockForm_WhileInFlight()
+    {
+        // Arrange
+        var pending = new TaskCompletionSource<IApiResponse>();
+        var sent = 0;
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        _host.Api.Setup(x => x.SaveBowlingCenterLanesAsync(
+                CenterRecordHost.Number, It.IsAny<SaveBowlingCenterLanesRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                sent++;
+                return pending.Task;
+            });
+#pragma warning restore VSTHRD003
+
+        // Act
+        var first = cut.Find("form").SubmitAsync();
+        var second = cut.Find("form").SubmitAsync();
+        var locked = cut.Find(".lane-lock").HasAttribute("disabled")
+            && cut.Find(".lane-cancel").HasAttribute("disabled")
+            && Button(cut, "Saving...").HasAttribute("disabled");
+        pending.SetResult(_host.Responses.Accepted());
+#pragma warning disable VSTHRD003 // The test owns the completion source and completes it itself.
+        await first;
+        await second;
+#pragma warning restore VSTHRD003
+
+        // Assert
+        locked.ShouldBeTrue();
+        sent.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Moving to another center should close a changed lane edit")]
+    public async Task Record_ShouldCloseLaneEdit_OnAnotherCenter()
+    {
+        // Arrange
+        const string other = "54321";
+        _host.SetupRecord(other, _host.Responses.Ok(BowlingCenterRecordResponseFactory.Create(certificationNumber: other)));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+        await cut.Find("#lane-end-0").InputAsync(new ChangeEventArgs { Value = "20" });
+
+        // Act
+        cut.Render(p => p.Add(x => x.CertificationNumber, other));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll("form").ShouldBeEmpty());
         cut.FindComponent<DirtyFormGuard>().Instance.IsDirty.ShouldBeFalse();
     }
 

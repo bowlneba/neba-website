@@ -1,3 +1,5 @@
+using EntityFramework.Exceptions.Common;
+
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
@@ -64,7 +66,8 @@ internal sealed class SaveBowlingCenterLanesCommandHandler(
         {
             await appDbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateConcurrencyException exception)
+        // Two saves at the same moment can also collide on a new range's key, before the version is checked.
+        catch (Exception exception) when (exception is DbUpdateConcurrencyException or UniqueConstraintException)
         {
             logger.LogBowlingCenterLanesSaveConflict(exception, command.CertificationNumber);
             return BowlingCenterErrors.LanesConcurrentChange;

@@ -37,6 +37,24 @@ test('a refused save reloads the lanes and says so', async ({ page }) => {
   await expect(page.locator('#lane-end-0')).toHaveValue('24');
 });
 
+test('a blank lane number is named and nothing is saved', async ({ page }) => {
+  await openLanes(page, MOCK_CENTER_OPEN);
+  await page.locator('#lane-end-0').fill('');
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await expect(page.getByText('Range 1: enter both lane numbers.')).toBeVisible();
+  await expect(page.locator('#lane-end-0')).toBeVisible();
+});
+
+test('a viewer has no edit button', async ({ page }) => {
+  await page.request.post('/__test/login?permissions=BowlingCenters.ViewCenters');
+  await gotoInteractive(page, `/management/bowling-centers/${MOCK_CENTER_OPEN}`);
+
+  await expect(page.locator('.record-lane-total')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit lanes' })).toHaveCount(0);
+});
+
 test('leaving with unsaved lanes asks first', async ({ page }) => {
   await openLanes(page, MOCK_CENTER_OPEN);
   await page.locator('#lane-end-0').fill('22');

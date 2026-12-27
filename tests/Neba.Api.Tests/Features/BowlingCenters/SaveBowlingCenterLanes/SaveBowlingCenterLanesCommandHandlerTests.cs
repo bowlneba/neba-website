@@ -200,6 +200,37 @@ public sealed class SaveBowlingCenterLanesCommandHandlerTests(AppDbContextFixtur
         (await ReadRangesAsync()).ShouldBe([(1, 10)]);
     }
 
+    [Fact(DisplayName = "A save that collides on a new range's key should be refused, not fail")]
+    public async Task HandleAsync_ShouldReturnConflict_WhenRangeKeyCollides()
+    {
+        // Arrange
+        var center = await SeedAsync();
+        var otherInsert = new InsertRangeBeforeSave(fixture);
+
+        // Act
+        var result = await HandleAsync(Command(center.Version, (1, 10), (13, 20)), otherInsert);
+
+        // Assert
+        result.FirstError.ShouldBe(BowlingCenterErrors.LanesConcurrentChange);
+    }
+
+    [Fact(DisplayName = "A change of pin fall type alone should be saved")]
+    public async Task HandleAsync_ShouldSavePinFallType()
+    {
+        // Arrange
+        var center = await SeedAsync();
+        var command = SaveBowlingCenterLanesCommandFactory.Create(
+            version: center.Version,
+            ranges: [SaveBowlingCenterLanesCommandRangeFactory.Create(pinFallType: PinFallType.StringPin.Value)]);
+
+        // Act
+        var result = await HandleAsync(command);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await ReadAsync()).Lanes.Ranges.ShouldHaveSingleItem().PinFallType.ShouldBe(PinFallType.StringPin);
+    }
+
     [Fact(DisplayName = "An unchanged set should succeed and leave the version alone")]
     public async Task HandleAsync_ShouldWriteNothing_WhenSetIsUnchanged()
     {
@@ -254,6 +285,19 @@ public sealed class SaveBowlingCenterLanesCommandHandlerTests(AppDbContextFixtur
 
         // Assert
         result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+    }
+
+    private sealed class InsertRangeBeforeSave(AppDbContextFixture fixture) : SaveChangesInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            await using var other = fixture.CreateDbContext();
+            await other.Database.ExecuteSqlRawAsync(
+                "INSERT INTO app.bowling_center_lanes (bowling_center_id, start_lane, end_lane, pin_fall_type) " +
+                "SELECT id, 13, 14, 'FF' FROM app.bowling_centers", cancellationToken);
+            return result;
+        }
     }
 
     private sealed class ChangeCenterBeforeSave(AppDbContextFixture fixture) : SaveChangesInterceptor
