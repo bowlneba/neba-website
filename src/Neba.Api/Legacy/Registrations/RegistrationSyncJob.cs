@@ -248,6 +248,14 @@ internal sealed class RegistrationSyncJob(
                 return true;
             }
 
+            if (otherRow.SquadId != row.SquadId || otherRow.BowlerId != row.BowlerId)
+            {
+                // Moved, and its own update has not run yet. Queued again in case that call was lost.
+                await RemoveAsync(other, ct);
+                jobs.Enqueue<RegistrationSyncJob>(job => job.UpsertAsync(otherLegacyId, CancellationToken.None));
+                return true;
+            }
+
             if (row.Paid && !otherRow.Paid)
             {
                 // Alert before removing: a retry after the removal would find no duplicate.

@@ -285,6 +285,28 @@ public sealed class RegistrationSyncJobTests(AppDbContextFixture fixture, Legacy
         ShouldHaveLogged(LogLevel.Warning, "repeats a bowler in a squad");
     }
 
+    [Fact(DisplayName = "A check-in that has moved away should give up its place with no alert, and be queued")]
+    public async Task UpsertAsync_ShouldTakeThePlace_WhenTheOtherCheckInHasMoved()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedWebsiteAsync(secondSquad: true);
+        await InsertCheckInAsync();
+        await RunUpsertAsync();
+        await ExecuteLegacyAsync($"UPDATE CheckIns SET SquadId = {SecondLegacySquadId}");
+        await InsertCheckInAsync(id: CheckInId + 1);
+
+        // Act
+        await CreateJob().UpsertAsync(CheckInId + 1, ct);
+
+        // Assert
+        (await RegistrationsAsync()).ShouldHaveSingleItem().LegacyId.ShouldBe(CheckInId + 1);
+        _alerts.ShouldBeEmpty();
+        var job = _queued.ShouldHaveSingleItem();
+        job.Method.Name.ShouldBe(nameof(RegistrationSyncJob.UpsertAsync));
+        job.Args[0].ShouldBe(CheckInId);
+    }
+
     [Fact(DisplayName = "A paid duplicate should replace an unpaid registration and alert")]
     public async Task UpsertAsync_ShouldReplaceUnpaidRegistration_WhenDuplicateIsPaid()
     {
