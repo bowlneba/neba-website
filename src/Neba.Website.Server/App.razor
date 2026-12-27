@@ -41,9 +41,9 @@
           type="text/css" />
     <script src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.js"></script>
 
-    <!-- Quill rich text editor (loaded globally; waitForQuill() in RichTextEditor.razor.js handles async load) -->
-    <link rel="stylesheet" href="https://cdn.quilljs.com/2.0.3/quill.snow.css" type="text/css" />
-    <script src="https://cdn.quilljs.com/2.0.3/quill.js"></script>
+    <!-- Quill rich text editor (served from wwwroot/lib so a CDN cannot block it; waitForQuill() in RichTextEditor.razor.js handles async load) -->
+    <link rel="stylesheet" href="@Assets["lib/quill/quill.snow.css"]" type="text/css" />
+    <script src="@Assets["lib/quill/quill.js"]"></script>
 
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>
