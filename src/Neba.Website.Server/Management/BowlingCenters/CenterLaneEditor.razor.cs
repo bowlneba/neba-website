@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
+using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
 using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes;
 
@@ -8,8 +9,6 @@ namespace Neba.Website.Server.Management.BowlingCenters;
 /// <summary>The form that replaces a center's lane ranges.</summary>
 public sealed partial class CenterLaneEditor : ComponentBase
 {
-    private const int MaximumRanges = 50;
-
     private readonly Dictionary<LaneRangeRow, string> _rowErrors = [];
     private List<LaneRangeRow> _rows = [];
     private List<(int?, int?, string)> _initial = [];
@@ -120,8 +119,8 @@ public sealed partial class CenterLaneEditor : ComponentBase
         => row switch
         {
             { StartLane: null } or { EndLane: null } => $"Range {number}: enter both lane numbers.",
-            { StartLane: < 1 or > LaneTotals.MaximumLane } or { EndLane: < 1 or > LaneTotals.MaximumLane }
-                => $"Range {number}: lane numbers must be from 1 to {LaneTotals.MaximumLane}.",
+            { StartLane: < 1 or > LaneLimits.MaxLaneNumber } or { EndLane: < 1 or > LaneLimits.MaxLaneNumber }
+                => $"Range {number}: lane numbers must be from 1 to {LaneLimits.MaxLaneNumber}.",
             _ => null
         };
 

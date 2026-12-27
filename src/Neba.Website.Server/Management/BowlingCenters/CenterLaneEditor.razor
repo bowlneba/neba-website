@@ -1,3 +1,4 @@
+@using Neba.Api.Contracts.BowlingCenters
 @using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord
 @using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes
 
@@ -72,7 +73,7 @@
         </ul>
 
         <button @ref="_addButton" type="button" class="neba-btn neba-btn-secondary lane-add"
-                disabled="@(_rows.Count >= MaximumRanges)" @onclick="AddAsync">Add range</button>
+                disabled="@(_rows.Count >= LaneLimits.MaxRanges)" @onclick="AddAsync">Add range</button>
     </fieldset>
 
     <p class="lane-change" aria-hidden="true">

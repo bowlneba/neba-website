@@ -2,6 +2,7 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Contracts.BowlingCenters;
 using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes;
 using Neba.Api.Features.BowlingCenters.Domain;
 
@@ -10,9 +11,6 @@ namespace Neba.Api.Features.BowlingCenters.SaveBowlingCenterLanes;
 internal sealed class SaveBowlingCenterLanesRequestValidator
     : Validator<SaveBowlingCenterLanesRequest>
 {
-    private const int MaximumLane = 200;
-    private const int MaximumRanges = 50;
-
     public SaveBowlingCenterLanesRequestValidator()
     {
         RuleFor(r => r.CertificationNumber)
@@ -34,9 +32,9 @@ internal sealed class SaveBowlingCenterLanesRequestValidator
                 .NotEmpty()
                 .WithErrorCode("SaveBowlingCenterLanesRequest.RangesRequired")
                 .WithMessage("Enter at least one lane range.")
-                .Must(ranges => ranges is null || ranges.Count <= MaximumRanges)
+                .Must(ranges => ranges is null || ranges.Count <= LaneLimits.MaxRanges)
                 .WithErrorCode("SaveBowlingCenterLanesRequest.TooManyRanges")
-                .WithMessage($"A center can have at most {MaximumRanges} lane ranges.");
+                .WithMessage($"A center can have at most {LaneLimits.MaxRanges} lane ranges.");
 
             // Child rules skip a null item, which would then fail in the endpoint.
             RuleForEach(r => r.Lanes.Ranges)
@@ -47,14 +45,14 @@ internal sealed class SaveBowlingCenterLanesRequestValidator
             RuleForEach(r => r.Lanes.Ranges).ChildRules(range =>
             {
                 range.RuleFor(x => x.StartLane)
-                    .InclusiveBetween(1, MaximumLane)
+                    .InclusiveBetween(1, LaneLimits.MaxLaneNumber)
                     .WithErrorCode("SaveBowlingCenterLanesRequest.StartLaneOutOfRange")
-                    .WithMessage($"First lane must be from 1 to {MaximumLane}.");
+                    .WithMessage($"First lane must be from 1 to {LaneLimits.MaxLaneNumber}.");
 
                 range.RuleFor(x => x.EndLane)
-                    .InclusiveBetween(1, MaximumLane)
+                    .InclusiveBetween(1, LaneLimits.MaxLaneNumber)
                     .WithErrorCode("SaveBowlingCenterLanesRequest.EndLaneOutOfRange")
-                    .WithMessage($"Last lane must be from 1 to {MaximumLane}.");
+                    .WithMessage($"Last lane must be from 1 to {LaneLimits.MaxLaneNumber}.");
 
                 range.RuleFor(x => x.PinFallType)
                     .Must(value => PinFallType.List.Any(type => type.Value == value))

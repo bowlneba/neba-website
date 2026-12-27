@@ -26,6 +26,12 @@ internal sealed class LaneRangeRow
         {
             StartLane = range.StartLane,
             EndLane = range.EndLane,
-            PinFall = range.PinFallType == "String Pin" ? StringPin : FreeFall
+            PinFall = range.PinFallType switch
+            {
+                "Free Fall" => FreeFall,
+                "String Pin" => StringPin,
+                // A type this form does not know stays unchosen: the API refuses it rather than change it.
+                _ => string.Empty
+            }
         };
 }

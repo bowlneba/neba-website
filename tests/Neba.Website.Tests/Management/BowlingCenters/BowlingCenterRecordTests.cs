@@ -724,6 +724,38 @@ public sealed class BowlingCenterRecordTests : IDisposable
         await cut.WaitForAssertionAsync(() => cut.FindAll(".lane-notice li").Select(li => li.TextContent).ShouldBe(reasons));
     }
 
+    [Fact(DisplayName = "A lane save refused with no field errors should show the error's own message")]
+    public async Task SaveLanes_ShouldShowDescription_WhenNoFieldErrors()
+    {
+        // Arrange
+        _host.SetupSaveLanes(
+            CenterRecordHost.Number, await _host.Responses.ProblemWriteAsync(HttpStatusCode.UnprocessableEntity, []));
+        var cut = await OpenLanesAsync(_host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".lane-notice span").TextContent.ShouldNotBeNullOrWhiteSpace());
+    }
+
+    [Fact(DisplayName = "A conflict whose reload fails should show the load error, not the form")]
+    public async Task SaveLanes_ShouldShowLoadError_WhenReloadAfterConflictFails()
+    {
+        // Arrange
+        _host.SetupSaveLanes(CenterRecordHost.Number, await _host.Responses.ProblemWriteAsync(HttpStatusCode.Conflict, "Changed."));
+        var cut = await OpenLanesAsync(
+            _host.Responses.Ok(BowlingCenterRecordResponseFactory.Create()),
+            _host.Responses.Failed<BowlingCenterRecordResponse>(HttpStatusCode.InternalServerError));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find("[role=alert]").TextContent.ShouldContain("could not be loaded"));
+        cut.FindAll("form").ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "A lane save to a missing center should show not found")]
     public async Task SaveLanes_ShouldShowNotFound()
     {

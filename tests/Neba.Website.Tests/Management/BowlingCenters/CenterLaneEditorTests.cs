@@ -122,6 +122,46 @@ public sealed class CenterLaneEditorTests : IDisposable
         _saved.ShouldBeEmpty();
     }
 
+    [Theory(DisplayName = "A row's message should clear when the row is edited or a row is removed")]
+    [InlineData(false, TestDisplayName = "Edited")]
+    [InlineData(true, TestDisplayName = "Removed")]
+    public async Task Editor_ShouldClearRowError(bool remove)
+    {
+        // Arrange
+        var cut = Render(BowlingCenterRecordLaneRangeResponseFactory.Create());
+        await ClickAsync(cut, "Add range");
+        await SubmitAsync(cut);
+        var shown = cut.FindAll(".lane-error").Count;
+
+        // Act
+        if (remove)
+        {
+            await cut.Find("[aria-label='Remove range 1']").ClickAsync(new());
+        }
+        else
+        {
+            await TypeAsync(cut, "#lane-start-1", "27");
+        }
+
+        // Assert
+        shown.ShouldBe(1);
+        cut.FindAll(".lane-error").ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A pin fall type the form does not know should be sent unchosen, not as Free Fall")]
+    public async Task Save_ShouldNotGuessPinFall()
+    {
+        // Arrange
+        var range = BowlingCenterRecordLaneRangeResponseFactory.Create() with { PinFallType = "Magnetic" };
+        var cut = Render(range);
+
+        // Act
+        await SubmitAsync(cut);
+
+        // Assert
+        _saved.ShouldHaveSingleItem().Ranges.ShouldHaveSingleItem().PinFallType.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "The form's own refusal should hide an earlier server message until the next one")]
     public async Task Save_ShouldHideOldNotice()
     {
