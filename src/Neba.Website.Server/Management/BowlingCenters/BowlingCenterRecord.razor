@@ -45,7 +45,7 @@
                                 <h2>Address</h2>
                                 @if (_canVerify)
                                 {
-                                    <button type="button" class="neba-btn neba-btn-primary" @onclick="CheckAddressAsync">Check address</button>
+                                    <button type="button" class="neba-btn neba-btn-primary" disabled="@_isEditingLanes" @onclick="CheckAddressAsync">Check address</button>
                                 }
                             </div>
                             <p class="record-address">
@@ -58,9 +58,22 @@
                             </dl>
                         }
                     </section>
-                    <section class="mgmt-sheet mgmt-pad">
-                        <h2>Lanes</h2>
-                        @if (_center.LaneRanges.Count == 0)
+                    <section class="mgmt-sheet mgmt-pad" aria-labelledby="lanes-title">
+                        <div class="record-top">
+                            <h2 id="lanes-title">Lanes</h2>
+                            @if (_canEditLanes && !_isEditingLanes)
+                            {
+                                <button @ref="_editLanesButton" type="button" class="neba-btn neba-btn-primary record-edit-lanes"
+                                        disabled="@_isChecking" @onclick="OpenLanes">Edit lanes</button>
+                            }
+                        </div>
+                        @if (_isEditingLanes)
+                        {
+                            <CenterLaneEditor @key="_lanesKey" Center="@_center" Notice="@_laneNotice" IsSaving="@_isSaving"
+                                              OnSave="SaveLanesAsync" OnCancel="CancelLanes" OnReload="ReloadLanesAsync"
+                                              OnDirtyChanged="@(isDirty => _lanesDirty = isDirty)" />
+                        }
+                        else if (_center.LaneRanges.Count == 0)
                         {
                             <p class="mgmt-muted">No lanes recorded.</p>
                         }
@@ -122,9 +135,14 @@
     </ChildContent>
 </DelayedSkeleton>
 
-<DirtyFormGuard IsDirty="@(_editState != AddressEditState.Clean)" />
+<DirtyFormGuard IsDirty="@(_editState != AddressEditState.Clean || _lanesDirty)" />
 
 <ConfirmActionModal IsOpen="@_isConfirmingCancel" Title="Discard unsaved changes?"
                     Message="The address you were checking has not been saved."
                     ConfirmLabel="Discard" CancelLabel="Keep editing"
                     OnConfirm="CloseForm" OnCancel="@(() => _isConfirmingCancel = false)" />
+
+<ConfirmActionModal IsOpen="@_isConfirmingLaneCancel" Title="Discard unsaved changes?"
+                    Message="The lane changes have not been saved."
+                    ConfirmLabel="Discard" CancelLabel="Keep editing"
+                    OnConfirm="DiscardLanes" OnCancel="@(() => _isConfirmingLaneCancel = false)" />

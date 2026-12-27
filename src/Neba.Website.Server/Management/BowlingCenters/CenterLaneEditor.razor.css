@@ -1,0 +1,16 @@
+.lane-lock, .lane-row { min-width: 0; margin: 0; padding: 0; border: 0; }
+.lane-notice { justify-content: space-between; margin-top: 0.75rem; }
+.lane-rows { display: grid; gap: 0.625rem; margin: 0.875rem 0; padding: 0; list-style: none; }
+.lane-row { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 10rem) minmax(0, 12rem) auto; gap: 0.625rem; align-items: end; }
+.lane-row ::deep label { color: var(--neba-text); }
+.lane-row input[aria-invalid="true"] { border-color: var(--neba-color-error); }
+.lane-remove { justify-self: start; }
+.lane-error { grid-column: 1 / -1; margin: 0; color: var(--neba-color-error); font-size: 0.8125rem; }
+.lane-change { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 1rem 0 0; padding-top: 0.75rem; border-top: 2px solid var(--neba-border); font-variant-numeric: tabular-nums; }
+.lane-was { color: var(--neba-text-muted); }
+.lane-now { font-weight: 700; }
+
+@media (max-width: 560px) {
+    .lane-row { grid-template-columns: 1fr 1fr; padding-bottom: 0.75rem; border-bottom: 1px solid var(--neba-border); }
+    .lane-pin { grid-column: 1 / -1; }
+}

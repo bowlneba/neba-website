@@ -1,0 +1,31 @@
+using Microsoft.AspNetCore.Components;
+
+using Neba.Api.Contracts.BowlingCenters.GetBowlingCenterRecord;
+
+namespace Neba.Website.Server.Management.BowlingCenters;
+
+/// <summary>One editable lane range.</summary>
+internal sealed class LaneRangeRow
+{
+    // The record returns names and the save takes values.
+    public const string FreeFall = "FF";
+    public const string StringPin = "SP";
+
+    public int? StartLane { get; set; }
+
+    public int? EndLane { get; set; }
+
+    public string PinFall { get; set; } = FreeFall;
+
+    public ElementReference StartInput { get; set; }
+
+    public (int?, int?, string) Values => (StartLane, EndLane, PinFall);
+
+    public static LaneRangeRow From(BowlingCenterRecordLaneRangeResponse range)
+        => new()
+        {
+            StartLane = range.StartLane,
+            EndLane = range.EndLane,
+            PinFall = range.PinFallType == "String Pin" ? StringPin : FreeFall
+        };
+}

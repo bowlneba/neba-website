@@ -37,17 +37,23 @@ internal sealed class ApiResponses : IDisposable
     public async Task<IApiResponse<T>> ProblemAsync<T>(HttpStatusCode status, string reason, string name = "generalErrors")
         where T : class
     {
-        var error = await ExceptionAsync(status, reason, name);
+        var error = await ExceptionAsync(status, [reason], name);
         return Own(new StubApiResponse<T> { IsSuccessStatusCode = false, StatusCode = status, Error = error });
     }
 
     public async Task<IApiResponse> ProblemWriteAsync(HttpStatusCode status, string reason)
         => await ProblemAsync<object>(status, reason);
 
-    private static async Task<ApiException> ExceptionAsync(HttpStatusCode status, string reason, string name)
+    public async Task<IApiResponse> ProblemWriteAsync(HttpStatusCode status, IReadOnlyList<string> reasons)
+    {
+        var error = await ExceptionAsync(status, reasons, "generalErrors");
+        return Own(new StubApiResponse<object> { IsSuccessStatusCode = false, StatusCode = status, Error = error });
+    }
+
+    private static async Task<ApiException> ExceptionAsync(HttpStatusCode status, IReadOnlyList<string> reasons, string name)
     {
         var json = JsonSerializer.Serialize(
-            new { status = (int)status, errors = new[] { new { name, reason } } });
+            new { status = (int)status, errors = reasons.Select(reason => new { name, reason }) });
         using var request = new HttpRequestMessage(HttpMethod.Put, "https://api.example.com/test");
         using var response = new HttpResponseMessage(status)
         {

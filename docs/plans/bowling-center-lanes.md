@@ -103,7 +103,7 @@ Resume at the first unchecked box.
 - [x] 5. Add the endpoint that saves a center's lanes
 - [x] 6. Add the lane save to the end-to-end mock
 - [x] 7. Show lane totals on the center page
-- [ ] 8. Edit a bowling center's lanes on its page
+- [x] 8. Edit a bowling center's lanes on its page
 - [ ] 9. Add help for editing lanes
 - [ ] 10. Add the lane steps to the v1.6.0 go-live checklist
 - [ ] 11. Run `dotnet format`
@@ -773,7 +773,7 @@ public sealed record LaneNotice(string? Heading, IReadOnlyList<string> Messages,
             <div>
                 @if (notice.Heading is not null)
                 {
-                    <b>@notice.Heading </b>
+                    <b>@notice.Heading</b>@(" ")
                 }
                 @if (notice.Messages.Count == 1)
                 {
@@ -1009,6 +1009,8 @@ public sealed partial class CenterLaneEditor : ComponentBase
 .lane-notice { justify-content: space-between; margin-top: 0.75rem; }
 .lane-rows { display: grid; gap: 0.625rem; margin: 0.875rem 0; padding: 0; list-style: none; }
 .lane-row { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 10rem) minmax(0, 12rem) auto; gap: 0.625rem; align-items: end; }
+.lane-row ::deep label { color: var(--neba-text); }
+.lane-row input[aria-invalid="true"] { border-color: var(--neba-color-error); }
 .lane-remove { justify-self: start; }
 .lane-error { grid-column: 1 / -1; margin: 0; color: var(--neba-color-error); font-size: 0.8125rem; }
 .lane-change { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 1rem 0 0; padding-top: 0.75rem; border-top: 2px solid var(--neba-border); font-variant-numeric: tabular-nums; }
@@ -1484,7 +1486,7 @@ Every commit builds and passes its own tests, and ends with the session's attrib
   `LaneTotals.cs`, the view part of `BowlingCenterRecord.razor` and `.razor.css` (total, "No lanes recorded"), the `ViewTotals` property; `LaneTotalsTests`, page tests for the two.
   Why: a small change that stands alone, and the form reuses the calculation.
 
-- [ ] **8. Edit a bowling center's lanes on its page**
+- [x] **8. Edit a bowling center's lanes on its page**
   `CenterLaneEditor.razor`, `.razor.cs`, `.razor.css`, `LaneRangeRow.cs`, `LaneNotice.cs`, the rest of `BowlingCenterRecord.razor`, `.razor.cs`, `.razor.css` (without the help button); `CenterRecordHost.cs`, `CenterLaneEditorTests`, `BowlingCenterRecordTests`, `tests/e2e/BowlingCenterLanes.spec.ts`.
   Why: the feature itself. Before ticking, open the page, click through it in light, dark and phone width, and run the new browser test.
 
