@@ -100,7 +100,7 @@ No decision is still owed.
 - [x] 8. Let the lane list hide its heading
 - [x] 9. Add the squad score view models and mapping
 - [x] 10. Show squad scores on the tournament page
-- [ ] 11. Test squad scores in the browser
+- [x] 11. Test squad scores in the browser
 - [ ] 12. Add the squad cut scripts and go-live steps
 - [ ] 13. Document squad cuts
 - [ ] 14. Run dotnet format
@@ -1455,7 +1455,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
       `LanesAndScores`, `SquadScoresSection`, `SquadStandings` with their CSS, `TournamentDetail.razor`, both website
       settings files, bUnit tests.
       The feature, off by default.
-- [ ] **11. Test squad scores in the browser**
+- [x] **11. Test squad scores in the browser**
       `tests/e2e/SquadScores.spec.ts`.
       Proves the squad in the address, the phone rows and the switch in a real browser.
 - [ ] **12. Add the squad cut scripts and go-live steps**
