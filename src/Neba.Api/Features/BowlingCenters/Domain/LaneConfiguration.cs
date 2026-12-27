@@ -54,7 +54,8 @@ public sealed record LaneConfiguration
             return errors;
         }
 
-        return new LaneConfiguration { Ranges = sorted.AsReadOnly() };
+        // A List, not a read-only wrapper: EF removes the replaced rows from this collection after a save.
+        return new LaneConfiguration { Ranges = sorted };
     }
 
     /// <inheritdoc/>

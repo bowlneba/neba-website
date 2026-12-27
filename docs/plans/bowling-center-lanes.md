@@ -100,7 +100,7 @@ Resume at the first unchecked box.
 - [x] 2. Name the ranges in lane rule errors
 - [x] 3. Add the permission to edit bowling center lanes
 - [x] 4. Let a bowling center's lanes be replaced
-- [ ] 5. Add the endpoint that saves a center's lanes
+- [x] 5. Add the endpoint that saves a center's lanes
 - [ ] 6. Add the lane save to the end-to-end mock
 - [ ] 7. Show lane totals on the center page
 - [ ] 8. Edit a bowling center's lanes on its page
@@ -188,7 +188,8 @@ public static ErrorOr<LaneConfiguration> Create(IReadOnlyCollection<LaneRange> r
         return errors;
     }
 
-    return new LaneConfiguration { Ranges = sorted.AsReadOnly() };
+    // A List, not a read-only wrapper: EF removes the replaced rows from this collection after a save.
+    return new LaneConfiguration { Ranges = sorted };
 }
 ```
 
@@ -334,7 +335,7 @@ internal static partial class SaveBowlingCenterLanesLogMessages
 
 No cache to clear: only uncached queries read lanes.
 
-**Unverified:** replacing the owned `LaneConfiguration` when a new range keeps an old range's first lane (the key is center plus first lane), as in 1-3 → 1-2. The handler test must prove it. If EF refuses the second instance with the same key, remove the old ranges, save, then add the new ones, both inside one transaction, and record the change here. The app turns on `EnableRetryOnFailure`, so open that transaction inside `appDbContext.Database.CreateExecutionStrategy().ExecuteAsync`, load the center inside the delegate, and test with `fixture.CreateRetryingDbContext()`.
+**Proved by the handler tests** (no fallback needed; `Create` had to return a `List`, as EF removes from it). The original concern was replacing the owned `LaneConfiguration` when a new range keeps an old range's first lane (the key is center plus first lane), as in 1-3 → 1-2. The handler test must prove it. If EF refuses the second instance with the same key, remove the old ranges, save, then add the new ones, both inside one transaction, and record the change here. The app turns on `EnableRetryOnFailure`, so open that transaction inside `appDbContext.Database.CreateExecutionStrategy().ExecuteAsync`, load the center inside the delegate, and test with `fixture.CreateRetryingDbContext()`.
 
 ### Database
 
@@ -1471,7 +1472,7 @@ Every commit builds and passes its own tests, and ends with the session's attrib
   `BowlingCenter.cs` (`ReconfigureLanes`, backing field); `BowlingCenterTests`.
   Why: the aggregate owns the change.
 
-- [ ] **5. Add the endpoint that saves a center's lanes**
+- [x] **5. Add the endpoint that saves a center's lanes**
   `Features/BowlingCenters/SaveBowlingCenterLanes/` (command, handler, validator, endpoint, summary), `BowlingCenterErrors.cs`, `BowlingCenterConfiguration.cs` (comment), the three contracts, `IBowlingCentersApi.cs`; factories; handler, endpoint, validator, summary and authorization tests.
   Why: the version fix and the same-key replacement are proved here, before any screen depends on them. Remove the `IsModified` line once to see the two-saves test fail, then restore it.
 

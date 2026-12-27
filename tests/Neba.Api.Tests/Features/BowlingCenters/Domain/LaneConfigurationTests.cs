@@ -210,6 +210,17 @@ public sealed class LaneConfigurationTests
 
     #endregion
 
+    [Fact(DisplayName = "Create returns ranges that support Remove, as EF's owned-collection fixup requires")]
+    public void Create_ShouldReturnMutableRanges_ForEfFixup()
+    {
+        // Arrange
+        var range = LaneRangeFactory.Create();
+        var ranges = (ICollection<LaneRange>)LaneConfiguration.Create([range]).Value.Ranges;
+
+        // Act & Assert
+        Should.NotThrow(() => ranges.Remove(range));
+    }
+
     #region TotalPairCount
 
     [Fact(DisplayName = "TotalPairCount returns pair count for single range")]
