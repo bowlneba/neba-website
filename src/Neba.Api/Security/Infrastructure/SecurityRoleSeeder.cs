@@ -58,6 +58,7 @@ internal static class SecurityRoleSeeder
             Permissions.VerifyBowlerAddresses,
             Permissions.ViewBowlingCenters,
             Permissions.VerifyBowlingCenterAddress,
+            Permissions.EditBowlingCenterLanes,
 
             Permissions.ViewTaxReadiness,
             Permissions.VerifyTin,
@@ -114,6 +115,7 @@ internal static class SecurityRoleSeeder
             Permissions.VerifyBowlerAddresses,
             Permissions.ViewBowlingCenters,
             Permissions.VerifyBowlingCenterAddress,
+            Permissions.EditBowlingCenterLanes,
 
             Permissions.ViewTaxReadiness,
             Permissions.VerifyTin,
@@ -156,6 +158,8 @@ internal static class SecurityRoleSeeder
 
             Permissions.ViewBowlerAddresses,
             Permissions.VerifyBowlerAddresses,
+            Permissions.ViewBowlingCenters,
+            Permissions.EditBowlingCenterLanes,
 
             Permissions.ViewBackgroundJobsDashboard,
 
