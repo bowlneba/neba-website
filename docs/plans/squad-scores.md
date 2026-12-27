@@ -101,7 +101,7 @@ No decision is still owed.
 - [x] 9. Add the squad score view models and mapping
 - [x] 10. Show squad scores on the tournament page
 - [x] 11. Test squad scores in the browser
-- [ ] 12. Add the squad cut scripts and go-live steps
+- [x] 12. Add the squad cut scripts and go-live steps
 - [ ] 13. Document squad cuts
 - [ ] 14. Run dotnet format
 
@@ -1458,7 +1458,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
 - [x] **11. Test squad scores in the browser**
       `tests/e2e/SquadScores.spec.ts`.
       Proves the squad in the address, the phone rows and the switch in a real browser.
-- [ ] **12. Add the squad cut scripts and go-live steps**
+- [x] **12. Add the squad cut scripts and go-live steps**
       `data-migration/v1.6.0- Squad Cut Settings.linq`, `data-migration/v1.6.0- Squad Cut Check.linq`,
       `docs/go-live/v1.6.0.md`.
       Past tournaments get their numbers and the lines get checked before the flag goes on.
