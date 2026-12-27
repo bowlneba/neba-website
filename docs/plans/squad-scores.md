@@ -808,7 +808,8 @@ For every linked tournament of a shown type with a ratio and software qualifying
 4. Name the software's bowlers as the website does: match `BowlerId` to the website bowler's `LegacyId` and use the
    same display name the handler returns. List any `BowlerId` with no website bowler.
 5. Dump each squad whose cut score or advancing names differ, with that squad's did-not-finish, no-score and unmatched
-   counts. A difference with none of these, here or in an earlier squad, is a bug.
+   counts. A difference with none of these, and no difference in an earlier squad's advancers, is a
+   bug.
 
 #### `docs/go-live/v1.6.0.md` (edit)
 

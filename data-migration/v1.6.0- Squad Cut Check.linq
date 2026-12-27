@@ -32,8 +32,8 @@ using Microsoft.Data.SqlClient;
 // Software, it works out each squad's cut by the Software's rule and compares the cut score and the advancing names
 // with what GET /tournaments/{id}/squad-scores returns. Writes nothing. The output shows bowler names.
 //
-// A dumped squad is a bug unless the website has no scores for it or nobody there has every game, or it (or an
-// earlier squad) has a did-not-finish, no-score or unmatched bowler.
+// A dumped squad is a bug unless the website has no scores for it or nobody there has every game, or it has a
+// did-not-finish, no-score or unmatched bowler, or an earlier squad's advancers differ.
 //
 // Point the saved connection and BaseUrl at the same environment.
 
@@ -78,7 +78,8 @@ async Task Main()
 		var website = response!.Squads.ToDictionary(s => s.SquadId);
 
 		var advanced = new HashSet<int>();
-		var earlierExplained = false;
+		// Set once a squad's advancers differ: from then on the two skip different bowlers.
+		var earlierDiffers = false;
 
 		foreach (var squad in stats.GroupBy(r => (r.BowlingDate, r.SquadId)).OrderBy(g => g.Key))
 		{
@@ -99,7 +100,7 @@ async Task Main()
 			if (!squadIds.TryGetValue(squad.Key.SquadId, out var squadId) || !website.TryGetValue(squadId, out var shown))
 			{
 				missingSquads.Add(new { tournament.Name, LegacySquadId = squad.Key.SquadId, squad.Key.BowlingDate });
-				earlierExplained = true;
+				earlierDiffers = true;
 				continue;
 			}
 
@@ -113,11 +114,11 @@ async Task Main()
 			var partly = !noScores && shown.CutScore is null && shown.Finished.Count > 0
 				&& shown.Finished.All(r => r.Games.Any(g => g is null));
 
-			var explained = earlierExplained || noScores || partly || didNotFinish + noScore + noWebsiteBowler.Count > 0;
-			earlierExplained = explained;
+			var explained = earlierDiffers || noScores || partly || didNotFinish + noScore + noWebsiteBowler.Count > 0;
 
 			var softwareNames = advancing.Select(id => names.GetValueOrDefault(id, $"Software bowler {id}")).Order().ToList();
 			var websiteNames = shown.Finished.Where(r => r.Advances).Select(r => r.BowlerName).Order().ToList();
+			earlierDiffers |= !softwareNames.SequenceEqual(websiteNames);
 
 			if (cut == shown.CutScore && softwareNames.SequenceEqual(websiteNames))
 			{

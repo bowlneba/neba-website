@@ -27,7 +27,11 @@ test.describe('squad-scores help screenshots', () => {
     const scores = page.locator('.scores');
     await scores.getByRole('button', { name: 'Sat 9 AM' }).click();
     await expect(scores.locator('.scores__summary')).toContainText('7 entries');
-    await scores.screenshot({ path: path.join(outDir, 'list.png') });
+    // The sticky site header would be drawn over the top of the picture.
+    await scores.screenshot({
+      path: path.join(outDir, 'list.png'),
+      style: 'header, nav { visibility: hidden !important; }',
+    });
 
     const row = scores.locator('.scores__rows li').first();
     await row.locator('summary').click();
