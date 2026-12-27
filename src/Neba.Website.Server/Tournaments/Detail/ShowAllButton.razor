@@ -1,0 +1,21 @@
+<button type="button" class="show-all" aria-expanded="@(Expanded ? "true" : "false")" @onclick="OnToggle">
+    @(Expanded ? LessLabel : Label)
+</button>
+
+@code {
+    /// <summary>The button's text while the list is cut short.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = default!;
+
+    /// <summary>The button's text while the whole list shows.</summary>
+    [Parameter, EditorRequired]
+    public string LessLabel { get; set; } = default!;
+
+    /// <summary>Whether the whole list shows.</summary>
+    [Parameter]
+    public bool Expanded { get; set; }
+
+    /// <summary>Runs when the button is pressed.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnToggle { get; set; }
+}

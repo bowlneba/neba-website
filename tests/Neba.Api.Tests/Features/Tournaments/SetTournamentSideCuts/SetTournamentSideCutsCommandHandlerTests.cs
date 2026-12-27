@@ -2,6 +2,7 @@ using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.SetTournamentSideCuts;
 using Neba.Api.Tests.Features.TaxReporting;
@@ -38,8 +39,20 @@ public sealed class SetTournamentSideCutsCommandHandlerTests(AppDbContextFixture
 
     private async Task<ErrorOr<Updated>> HandleAsync(TournamentId id, params TournamentSideCutSetting[] settings)
     {
+        var held = new Mock<IDisposable>(MockBehavior.Strict);
+        held.Setup(h => h.Dispose());
+        return await SaveAsync(id, held.Object, settings);
+    }
+
+    private async Task<ErrorOr<Updated>> SaveAsync(
+        TournamentId id, IDisposable? held, params TournamentSideCutSetting[] settings)
+    {
+        var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
+        locks.Setup(l => l.TryAcquireAsync(
+                $"tournament-side-cuts:{id}", TimeSpan.FromSeconds(10), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(held);
         await using var db = fixture.CreateDbContext();
-        return await new SetTournamentSideCutsCommandHandler(db).HandleAsync(
+        return await new SetTournamentSideCutsCommandHandler(db, locks.Object).HandleAsync(
             new SetTournamentSideCutsCommand { TournamentId = id, SideCuts = settings },
             TestContext.Current.CancellationToken);
     }
@@ -68,6 +81,20 @@ public sealed class SetTournamentSideCutsCommandHandlerTests(AppDbContextFixture
         // Assert
         result.IsError.ShouldBeFalse();
         (await SavedAsync(id)).ShouldBe([(Senior.Id, 1, 5)]);
+    }
+
+    [Fact(DisplayName = "HandleAsync saves nothing while another save holds the tournament")]
+    public async Task HandleAsync_ShouldReturnBusy_WhenTheLockIsHeld()
+    {
+        // Arrange
+        var id = await SeedAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await SaveAsync(id, held: null, new TournamentSideCutSetting(Women.Id, 1, 7));
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentErrors.SideCutsBusy);
+        (await SavedAsync(id)).ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "HandleAsync refuses an inactive side cut")]

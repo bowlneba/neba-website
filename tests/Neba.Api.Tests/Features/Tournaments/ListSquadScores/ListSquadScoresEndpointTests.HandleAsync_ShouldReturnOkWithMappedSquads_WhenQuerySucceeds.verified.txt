@@ -1,0 +1,98 @@
+﻿{
+  Squads: [
+    {
+      SquadId: 01FSSQTB6Q5EP8B0423T5C64F7,
+      StartsAt: DateTimeOffset_1,
+      GamesPerSquad: 5,
+      Entries: 17,
+      Spots: 1,
+      Advancing: 1,
+      CutScore: 1000,
+      Finished: [
+        {
+          BowlerName: Alberto O'Kon,
+          Games: [
+            296,
+            105,
+            142,
+            282,
+            245
+          ],
+          Total: 1070,
+          Advances: true
+        },
+        {
+          BowlerName: Stacy Renner,
+          Games: [
+            186,
+            270,
+            242,
+            110,
+            295
+          ],
+          Total: 1103,
+          Advances: false
+        },
+        {
+          BowlerName: Emmitt Bosco,
+          Games: [
+            118,
+            208,
+            147,
+            181,
+            146
+          ],
+          Total: 800,
+          Advances: false
+        }
+      ]
+    },
+    {
+      SquadId: 01JBFJVAAF3BWK4P7Z0ZEZ0SY4,
+      StartsAt: DateTimeOffset_2,
+      GamesPerSquad: 5,
+      Entries: 8,
+      Spots: 1,
+      Advancing: 1,
+      CutScore: 1000,
+      Finished: [
+        {
+          BowlerName: Scottie D'Amore,
+          Games: [
+            176,
+            108,
+            216,
+            291,
+            115
+          ],
+          Total: 906,
+          Advances: true
+        },
+        {
+          BowlerName: Alfonzo Raynor,
+          Games: [
+            179,
+            144,
+            104,
+            130,
+            189
+          ],
+          Total: 746,
+          Advances: false
+        },
+        {
+          BowlerName: Virgie Padberg,
+          Games: [
+            288,
+            224,
+            185,
+            130,
+            259
+          ],
+          Total: 1086,
+          Advances: false
+        }
+      ]
+    }
+  ]
+}

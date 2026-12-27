@@ -2461,6 +2461,106 @@ const freshLanes = (): MockSquad[] => [
 const laneSquads = new Map<string, MockSquad[]>();
 const laneStreams = new Map<string, Set<ServerResponse>>();
 
+// SquadScores.spec.ts: one tournament under way, with lanes and scores, and one finished. No spec changes either.
+export const MOCK_TOURNAMENT_SCORES_ID = '01JX0000000000000000000075';
+export const MOCK_TOURNAMENT_SCORES_FINISHED_ID = '01JX0000000000000000000080';
+const MOCK_SCORE_SQUAD_IDS = [
+  '01JX0000000000000000000821', '01JX0000000000000000000822', '01JX0000000000000000000823',
+] as const;
+
+type MockScoreRow = {
+  bowlerName: string;
+  sideCutAbbreviation?: string;
+  sideCutName?: string;
+  sideCutColor?: string;
+  games: (number | null)[];
+  total: number;
+  advances: boolean;
+  advancedInSquadId?: string;
+};
+
+const SENIOR = { sideCutAbbreviation: 'SR', sideCutName: 'Senior', sideCutColor: '#FBF592' };
+const SUPER_SENIOR = { sideCutAbbreviation: 'SS', sideCutName: 'Super Senior', sideCutColor: '#A7E3A1' };
+const WOMEN = { sideCutAbbreviation: 'W', sideCutName: 'Women', sideCutColor: '#F7B6D2' };
+
+// Like the API, a value that is null is left out.
+const scoreRow = (bowlerName: string, games: (number | null)[], extra: Partial<MockScoreRow> = {}): MockScoreRow => ({
+  bowlerName,
+  games,
+  total: games.reduce<number>((sum, game) => sum + (game ?? 0), 0),
+  advances: false,
+  ...extra,
+});
+
+const mockScoreSquads = [
+  {
+    squadId: MOCK_SCORE_SQUAD_IDS[0],
+    startsAt: '2099-01-10T09:00:00-05:00',
+    gamesPerSquad: 5,
+    entries: 7,
+    spots: 2,
+    advancing: 3,
+    cutScore: 1071,
+    finished: [
+      scoreRow('Alex Carter', [279, 300, 248, 215, 233], { advances: true }),
+      scoreRow('Robin Ellis', [222, 236, 211, 208, 224], { advances: true, ...SENIOR }),
+      scoreRow('Jamie Foster', [201, 245, 213, 199, 213], { advances: true, ...WOMEN }),
+      scoreRow('Morgan Hayes', [198, 224, 187, 231, 204], SUPER_SENIOR),
+      scoreRow('Casey Irwin', [176, 189, 203, 166, 190]),
+    ],
+    didNotFinish: [
+      scoreRow('Drew Jensen', [204, 191, 188, null, null]),
+      scoreRow('Sam Keller', [null, null, null, null, null]),
+    ],
+  },
+  {
+    squadId: MOCK_SCORE_SQUAD_IDS[1],
+    startsAt: '2099-01-10T13:00:00-05:00',
+    gamesPerSquad: 5,
+    entries: 3,
+    spots: 1,
+    advancing: 1,
+    cutScore: 1040,
+    finished: [
+      scoreRow('Alex Carter', [256, 231, 244, 220, 238], { advancedInSquadId: MOCK_SCORE_SQUAD_IDS[0] }),
+      scoreRow('Taylor Lane', [210, 205, 214, 200, 211], { advances: true }),
+      scoreRow('Jordan Moss', [188, 195, 207, 182, 199], SENIOR),
+    ],
+    didNotFinish: [],
+  },
+  {
+    squadId: MOCK_SCORE_SQUAD_IDS[2],
+    startsAt: '2099-01-10T17:00:00-05:00',
+    gamesPerSquad: 5,
+    entries: 2,
+    finished: [],
+    didNotFinish: [],
+  },
+];
+
+const squadScores = new Map<string, object[]>([
+  [MOCK_TOURNAMENT_SCORES_ID, mockScoreSquads],
+  [MOCK_TOURNAMENT_SCORES_FINISHED_ID, mockScoreSquads],
+]);
+
+laneSquads.set(MOCK_TOURNAMENT_SCORES_ID, freshLanes());
+
+const scoresTournaments: [string, object][] = [
+  [MOCK_TOURNAMENT_SCORES_ID, 'NEBA Squad Scores Open', 'Scheduled'],
+  [MOCK_TOURNAMENT_SCORES_FINISHED_ID, 'NEBA Squad Scores Classic', 'Completed'],
+].map(([id, name, status]) => [id, {
+  ...MOCK_TOURNAMENT_STATUS_ACTIONS,
+  id,
+  name,
+  startDate: '2099-01-10',
+  endDate: '2099-01-10',
+  status,
+  // Enough finished results that the page starts with the top ten.
+  results: status === 'Completed'
+    ? Array.from({ length: 12 }, (_, i) => ({ bowlerName: `Finalist ${i + 1}`, place: i + 1, prizeMoney: 100, points: 10 }))
+    : [],
+}]);
+
 // The find-your-lane help pictures: nobody has a lane in one, and the other is set up to fail its read.
 export const MOCK_TOURNAMENT_NO_LANES_ID = '01JX0000000000000000000076';
 export const MOCK_TOURNAMENT_UNREADABLE_LANES_ID = '01JX0000000000000000000077';
@@ -2693,6 +2793,7 @@ const EXTRA_TOURNAMENT_DETAILS = new Map<string, object>([
   ...lanesTournaments,
   ...portalLanesTournaments,
   ...emptyLaneTournaments,
+  ...scoresTournaments,
   [
     MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID,
     { ...MOCK_TOURNAMENT_INVITATIONAL_UPCOMING, id: MOCK_TOURNAMENT_INVITATIONAL_EMPTY_ID },
@@ -2758,6 +2859,16 @@ function resolveLaneAssignmentsRoute(pathname: string): object | null {
 
   const hasEnded = tournament.status !== 'Scheduled';
   return { hasEnded, squads: hasEnded ? [] : (laneSquads.get(match[1]) ?? []) };
+}
+
+// A tournament page's squad scores: none unless a test's tournament.
+function resolveSquadScoresRoute(pathname: string): object | null {
+  const match = /^\/tournaments\/([^/]+)\/squad-scores$/.exec(pathname);
+  if (!match) return null;
+
+  if (resolveTournamentDetailRoute(`/tournaments/${match[1]}`) === null) return null;
+
+  return { squads: squadScores.get(match[1]) ?? [] };
 }
 
 type SeasonVariants = {
@@ -3425,6 +3536,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
     resolveEligibleBowlersRoute(pathname) ??
     resolvePortalSquadRoutes(pathname) ??
     resolveLaneAssignmentsRoute(pathname) ??
+    resolveSquadScoresRoute(pathname) ??
     resolveSideCutRoutes(pathname) ??
     resolveBowlerSearchRoute(pathname, searchParams) ??
     resolveStaticGetRoute(pathname) ??

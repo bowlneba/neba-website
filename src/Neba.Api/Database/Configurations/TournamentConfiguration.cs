@@ -12,7 +12,11 @@ internal sealed class TournamentConfiguration
 
     public void Configure(EntityTypeBuilder<Tournament> builder)
     {
-        builder.ToTable("tournaments", AppDbContext.DefaultSchema);
+        builder.ToTable("tournaments", AppDbContext.DefaultSchema, table =>
+        {
+            table.HasCheckConstraint("ck_tournaments_games_per_squad", "games_per_squad IS NULL OR games_per_squad >= 1");
+            table.HasCheckConstraint("ck_tournaments_squad_cut_ratio", "squad_cut_ratio IS NULL OR squad_cut_ratio >= 1");
+        });
 
         builder.ConfigureShadowId();
 
@@ -51,6 +55,13 @@ internal sealed class TournamentConfiguration
             .HasForeignKey(tournament => tournament.BowlingCenterId)
             .HasPrincipalKey(bowlingCenter => bowlingCenter.CertificationNumber)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.Property(tournament => tournament.GamesPerSquad)
+            .HasColumnName("games_per_squad");
+
+        builder.Property(tournament => tournament.SquadCutRatio)
+            .HasColumnName("squad_cut_ratio")
+            .HasPrecision(3, 1);
 
         builder.Property(tournament => tournament.PatternLengthCategory);
 

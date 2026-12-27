@@ -264,6 +264,11 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
                 SquadId int NOT NULL,
                 Game int NOT NULL,
                 Score int NOT NULL
+            );
+            CREATE TABLE Tournaments (
+                Id int PRIMARY KEY,
+                GamesPerSquad int NOT NULL,
+                CutRatio decimal(3,1) NOT NULL
             )
             """;
         await createQualifyingScores.ExecuteNonQueryAsync();
@@ -290,7 +295,17 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         await insert.ExecuteNonQueryAsync();
     }
 
-    private async Task<Squad> CreateSquadAsync(int legacySquadId, CancellationToken ct)
+    private async Task InsertLegacyTournamentAsync(int id, int gamesPerSquad, decimal cutRatio)
+    {
+        await using var insert = _legacyConnection.CreateCommand();
+        insert.CommandText = "INSERT INTO Tournaments (Id, GamesPerSquad, CutRatio) VALUES (@Id, @Games, @Ratio)";
+        insert.Parameters.AddWithValue("@Id", id);
+        insert.Parameters.AddWithValue("@Games", gamesPerSquad);
+        insert.Parameters.AddWithValue("@Ratio", cutRatio);
+        await insert.ExecuteNonQueryAsync();
+    }
+
+    private async Task<Squad> CreateSquadAsync(int legacySquadId, CancellationToken ct, int? legacyTournamentId = null)
     {
         var season = SeasonFactory.Create();
         await _dbContext.Seasons.AddAsync(season, ct);
@@ -299,7 +314,7 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         // brand-new Squad (its own Id) rather than persisting the passed-in instance - the actual
         // persisted squad must be read back off the tournament, not the SquadFactory.Create() input.
         var squadStub = SquadFactory.Create(legacyId: legacySquadId);
-        var tournament = TournamentFactory.Create(seasonId: season.Id, squads: [squadStub]);
+        var tournament = TournamentFactory.Create(legacyId: legacyTournamentId, seasonId: season.Id, squads: [squadStub]);
         await _dbContext.Tournaments.AddAsync(tournament, ct);
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();
@@ -681,6 +696,70 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         var scores = await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct);
         scores.ShouldHaveSingleItem().Score.ShouldBe(200);
         postedAlerts.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "SyncAsync should copy the tournament's squad settings along with the scores")]
+    public async Task SyncAsync_ShouldCopySquadSettings_WhenTournamentIsLinked()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct, legacyTournamentId: 50);
+        var tournamentId = await GetTournamentIdAsync(squad, ct);
+        await InsertLegacyTournamentAsync(50, gamesPerSquad: 5, cutRatio: 7.5m);
+        await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await InsertLegacyScoreAsync(legacyBowlerId: 100, legacySquadId: 1, game: 1, score: 200);
+        var job = CreateJob();
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournamentId, ct);
+        saved.GamesPerSquad.ShouldBe((short)5);
+        saved.SquadCutRatio.ShouldBe(7.5m);
+        (await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct)).ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "SyncAsync should keep the website's scores and alert when the software has none")]
+    public async Task SyncAsync_ShouldKeepScoresAndAlert_WhenSoftwareHasNone()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct, legacyTournamentId: 50);
+        var tournamentId = await GetTournamentIdAsync(squad, ct);
+        await InsertLegacyTournamentAsync(50, gamesPerSquad: 5, cutRatio: 7.5m);
+        var cache = _serviceProvider.GetRequiredService<IFusionCache>();
+        const string cacheKey = "squad-scores-empty-answer-test";
+        await cache.GetOrSetAsync(cacheKey, _ => Task.FromResult("stale"), tags: [$"neba:tournaments:{tournamentId}"], token: ct);
+        var bowler = await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await _dbContext.SquadScores.AddAsync(SquadScoreFactory.Create(squadId: squad.Id, bowlerId: bowler.Id, value: 244), ct);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        var notifier = new Mock<IManualInterventionNotifier>(MockBehavior.Strict);
+        DiscordAlert? postedAlert = null;
+        notifier
+            .Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
+            .Callback<DiscordAlert, CancellationToken>((alert, _) => postedAlert = alert)
+            .Returns(Task.CompletedTask);
+        var publisher = new Mock<IDomainEventPublisher>(MockBehavior.Strict);
+        var job = CreateJob(notifier, publisher: publisher.Object);
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert - the strict publisher proves nothing was announced as replaced.
+        _dbContext.ChangeTracker.Clear();
+        var scores = await _dbContext.SquadScores.Where(s => s.SquadId == squad.Id).ToListAsync(ct);
+        scores.ShouldHaveSingleItem().Score.ShouldBe(244);
+        var saved = await _dbContext.Tournaments.SingleAsync(t => t.Id == tournamentId, ct);
+        saved.SquadCutRatio.ShouldBe(7.5m);
+        (await cache.TryGetAsync<string>(cacheKey, token: ct)).HasValue.ShouldBeFalse();
+        postedAlert.ShouldNotBeNull();
+        postedAlert.Severity.ShouldBe(DiscordAlertSeverity.Warning);
+        postedAlert.Metadata.ShouldNotBeNull();
+        postedAlert.Metadata["LegacySquadId"].ShouldBe("1");
     }
 
     // ── SquadScoresReplaced ───────────────────────────────────────────────────

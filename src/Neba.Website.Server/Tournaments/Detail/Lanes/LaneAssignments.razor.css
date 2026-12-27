@@ -27,6 +27,18 @@
     margin-bottom: 1rem;
 }
 
+/* With no heading to sit beside, the help button joins the live note's line. */
+.lanes__intro--compact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.lanes__intro--compact .lanes__title {
+    order: 1;
+}
+
 .lanes__title {
     display: flex;
     align-items: center;

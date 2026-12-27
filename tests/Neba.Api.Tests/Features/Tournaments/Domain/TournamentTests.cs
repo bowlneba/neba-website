@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 using ErrorOr;
 
@@ -1541,5 +1541,76 @@ public sealed class TournamentTests
 
         // Assert
         tournament.Logo.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SetSquadSettings records both values on a finished tournament")]
+    public void SetSquadSettings_ShouldRecordValues_WhenTournamentIsFinished()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(status: TournamentStatus.Completed);
+
+        // Act
+        var result = tournament.SetSquadSettings(5, 7.5m);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        tournament.GamesPerSquad.ShouldBe((short)5);
+        tournament.SquadCutRatio.ShouldBe(7.5m);
+    }
+
+    [Fact(DisplayName = "SetSquadSettings clears both values when given nulls")]
+    public void SetSquadSettings_ShouldClearValues_WhenNull()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(gamesPerSquad: 5, squadCutRatio: 7m);
+
+        // Act
+        var result = tournament.SetSquadSettings(null, null);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        tournament.GamesPerSquad.ShouldBeNull();
+        tournament.SquadCutRatio.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "SetSquadSettings refuses a ratio the column cannot hold")]
+    public void SetSquadSettings_ShouldReturnError_WhenRatioIsTooLarge()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+
+        // Act
+        var result = tournament.SetSquadSettings(5, 100m);
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentErrors.SquadCutRatioOutOfRange);
+    }
+
+    [Fact(DisplayName = "SetSquadSettings refuses fewer than one game per squad")]
+    public void SetSquadSettings_ShouldReturnError_WhenGamesPerSquadIsZero()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(gamesPerSquad: 5, squadCutRatio: 7m);
+
+        // Act
+        var result = tournament.SetSquadSettings(0, 7m);
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentErrors.GamesPerSquadOutOfRange);
+        tournament.GamesPerSquad.ShouldBe((short)5);
+    }
+
+    [Fact(DisplayName = "SetSquadSettings refuses a squad cut ratio below one")]
+    public void SetSquadSettings_ShouldReturnError_WhenRatioIsBelowOne()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create(gamesPerSquad: 5, squadCutRatio: 7m);
+
+        // Act
+        var result = tournament.SetSquadSettings(5, 0.9m);
+
+        // Assert
+        result.FirstError.ShouldBe(TournamentErrors.SquadCutRatioOutOfRange);
+        tournament.SquadCutRatio.ShouldBe(7m);
     }
 }

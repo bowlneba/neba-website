@@ -1,5 +1,5 @@
 // RichTextEditor - Wraps Quill for rich text editing within a Blazor component
-// Note: Assumes 'Quill' is available globally from the Quill CDN script tag (see App.razor)
+// Note: Assumes 'Quill' is available globally from the script tag in App.razor (files in wwwroot/lib/quill)
 
 const instances = new Map(); // containerId -> { quill, dotNetRef }
 

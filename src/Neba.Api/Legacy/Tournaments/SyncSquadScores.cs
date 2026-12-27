@@ -86,6 +86,32 @@ internal sealed class SyncSquadScoresSyncJob(
             .SingleAsync(ct);
 
         var rows = await LoadLegacyScoreRowsAsync(legacySquadId);
+
+        var tournament = await db.Set<Tournament>().SingleAsync(t => t.Id == tournamentId, ct);
+        if (tournament.LegacyId is { } legacyTournamentId)
+        {
+            await LegacySquadSettings.ApplyAsync(legacyConnection, tournament, legacyTournamentId, ct);
+
+            // Saved before ReplaceSquadScoresAsync clears the change tracker.
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Completing a tournament deletes its scores in the software, so an empty answer must not erase ours.
+        if (rows.Count == 0 && await db.SquadScores.AnyAsync(s => s.SquadId == squad.Id, ct))
+        {
+            await cache.RemoveByTagAsync($"neba:tournaments:{tournamentId}", token: ct);
+            await manualInterventionNotifier.NotifyAsync(new DiscordAlert(
+                DiscordAlertSeverity.Warning,
+                "Score sync found no scores",
+                "The management software has no scores for this squad, but the website does. The website's scores were kept. "
+                + "If they are wrong, correct them by hand.",
+                new Dictionary<string, string>
+                {
+                    ["LegacySquadId"] = legacySquadId.ToString(CultureInfo.InvariantCulture)
+                }), ct);
+            return;
+        }
+
         var bowlerIdsByLegacyId = await LoadBowlerIdsByLegacyIdAsync(rows, ct);
 
         // The configured NpgsqlRetryingExecutionStrategy rejects user-initiated transactions, so the

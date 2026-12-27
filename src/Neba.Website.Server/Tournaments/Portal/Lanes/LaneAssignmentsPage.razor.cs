@@ -130,6 +130,12 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
             if (loaded.IsError)
             {
                 _errorMessage = loaded.FirstError.Description;
+
+                if (MayPass(loaded.FirstError))
+                {
+                    _ = FollowAsync(visit);
+                }
+
                 return;
             }
         }
@@ -152,7 +158,8 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         _squad = FindSquad();
         _isUnknownSquad = _squad is null;
 
-        if (_squad is not null && await ReadAsync(visit) == LiveReadResult.Worked && !_hasEnded)
+        // A failed read is followed too, so the list shows by itself once the API answers.
+        if (_squad is not null && await ReadAsync(visit) != LiveReadResult.Finished && !_hasEnded)
         {
             // Not through DetachedTask: these reads need this person's sign-in.
             _ = FollowAsync(visit);
@@ -255,18 +262,45 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         return read == LiveReadResult.Worked ? AfterLoad(loaded) : read;
     }
 
-    // With no squad to read, either none entered yet or the shown one removed, the squad list is still followed.
+    // With no squad to read (none entered yet, the shown one removed, or a first load that failed), the squad list
+    // is still followed.
     private async Task<LiveReadResult> RefreshSquadsAsync(CancellationToken visit)
     {
         var loaded = await LoadTournamentAsync(visit);
 
-        if (!loaded.IsError && SquadId is null && _currentSquadId is not null)
+        if (loaded.IsError)
         {
-            GoToSquad(_currentSquadId);
+            return LiveReadResult.Failed;
         }
 
-        return AfterLoad(loaded);
+        _errorMessage = null;
+
+        if (SquadId is null)
+        {
+            if (_currentSquadId is not null)
+            {
+                GoToSquad(_currentSquadId);
+            }
+
+            return AfterLoad(loaded);
+        }
+
+        _squad = FindSquad();
+        _isUnknownSquad = _squad is null;
+
+        if (_squad is null)
+        {
+            return AfterLoad(loaded);
+        }
+
+        var read = await ReadAsync(visit);
+
+        return read == LiveReadResult.Worked ? AfterLoad(loaded) : read;
     }
+
+    // A missing tournament or a refusal will not mend by asking again.
+    private static bool MayPass(Error error)
+        => error.Type is not (ErrorType.NotFound or ErrorType.Unauthorized) && !error.IsPermissionRefusal;
 
     private LiveReadResult AfterLoad(ErrorOr<Success> loaded)
         => (loaded.IsError, _hasEnded) switch
@@ -316,6 +350,7 @@ public sealed partial class LaneAssignmentsPage : ComponentBase, IDisposable
         var changes = _lanes is { } before ? RegistrationChanges.Between(before, lanes) : RegistrationChanges.None;
 
         _lanes = lanes;
+        _errorMessage = null;
         _lastReadAt = TimeProvider.GetUtcNow();
 
         if (changes.Text is not null)

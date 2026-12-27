@@ -154,11 +154,11 @@ internal sealed class LiveUpdateInterceptor(ILogger<LiveUpdateInterceptor> logge
                 .Distinct()
                 .ToList();
 
-            // A squad is only ever changed through its tournament, which is then tracked beside it.
-            var squadsChanged = entries.Any(entry => entry.Entity is Squad && IsChanged(entry.State));
+            // Squads and side cuts are only ever changed through their tournament, which is then tracked beside them.
+            var childrenChanged = entries.Any(entry => entry.Entity is Squad or TournamentSideCut && IsChanged(entry.State));
 
             var tournamentIds = entries
-                .Where(entry => entry.Entity is Tournament && (squadsChanged || IsChanged(entry.State)))
+                .Where(entry => entry.Entity is Tournament && (childrenChanged || IsChanged(entry.State)))
                 .Select(entry => ((Tournament)entry.Entity).Id)
                 .ToList();
 

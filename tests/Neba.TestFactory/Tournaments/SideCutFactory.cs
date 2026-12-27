@@ -14,6 +14,7 @@ namespace Neba.TestFactory.Tournaments;
 public static class SideCutFactory
 {
     public const int ValidDisplayOrder = 1;
+    public const string ValidAbbreviation = "TSC";
 
     private static void EnsureSuccess(ErrorOr<Success> result)
     {
@@ -32,12 +33,14 @@ public static class SideCutFactory
         LogicalOperator? logicalOperator = null,
         bool active = true,
         IReadOnlyCollection<SideCutCriteriaGroup>? criteriaGroups = null,
-        int? displayOrder = null)
+        int? displayOrder = null,
+        string? abbreviation = null)
     {
         var sideCut = new SideCut
         {
             Id = id ?? SideCutId.New(),
             Name = name ?? "Test Side Cut",
+            Abbreviation = abbreviation ?? ValidAbbreviation,
             LogicalOperator = logicalOperator ?? LogicalOperator.And,
             Indicator = indicator ?? Color.Red,
             Active = active,
@@ -72,6 +75,7 @@ public static class SideCutFactory
         {
             Id = SideCutId.New(),
             Name = "Senior",
+            Abbreviation = "SR",
             LogicalOperator = LogicalOperator.And,
             Indicator = Color.Blue,
             Active = true,
@@ -90,6 +94,7 @@ public static class SideCutFactory
         {
             Id = SideCutId.New(),
             Name = "Super Senior",
+            Abbreviation = "SS",
             LogicalOperator = LogicalOperator.And,
             Indicator = Color.Green,
             Active = true,
@@ -108,6 +113,7 @@ public static class SideCutFactory
         {
             Id = SideCutId.New(),
             Name = "Women",
+            Abbreviation = "W",
             LogicalOperator = LogicalOperator.And,
             Indicator = Color.Pink,
             Active = true,
@@ -134,6 +140,8 @@ public static class SideCutFactory
                     Id = SideCutId.Parse(id, CultureInfo.InvariantCulture),
                     // Names are unique in the database.
                     Name = $"{f.Lorem.Word()} {id[^6..]}",
+                    // Abbreviations are unique too.
+                    Abbreviation = id[^3..],
                     DisplayOrder = f.Random.Int(1, 20),
                     Indicator = ColorTranslator.FromHtml(f.Internet.Color(format: ColorFormat.Hex)),
                     LogicalOperator = f.PickRandom(LogicalOperator.And, LogicalOperator.Or),

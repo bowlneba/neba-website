@@ -931,6 +931,41 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 
 ---
 
+### Squad Cut
+
+**Definition**: The cut taken from one [Squad](#squad) alone, on the total of its games. Its [Spots](#spot) go to the highest totals, and everyone at or above the last spot's total advances, so a tie can advance more bowlers than there are spots. That total is the cut score. A bowler who advanced from an earlier squad of the tournament uses no spot. A bowler with fewer games than the squad bowls did not finish and cannot advance.
+
+**In Code**:
+
+- Namespace: `Neba.Api.Features.Tournaments.Domain.SquadCuts`
+- Types: `ISquadCutCalculator`, `SquadField` (the squad's paid and scored bowlers going in), `CompetitorGames` and `GameScore` (one bowler's games), `SquadStandings`, `Standing`
+
+---
+
+### Spot
+
+**Definition**: One place that advances through a cut. A [Squad Cut](#squad-cut) has one spot for every so many entries, set by the [Squad Cut Ratio](#squad-cut-ratio), rounded down and at least 1. An entry is a paid [Registration](#registration) in the squad, or a bowler with a score and no registration.
+
+**In Code**: `SquadStandings.Spots`
+
+---
+
+### Games per Squad
+
+**Definition**: How many games each bowler bowls in a [Squad](#squad) of the tournament. When a tournament has none recorded, the most games any bowler in the squad has is used.
+
+**In Code**: `Tournament.GamesPerSquad` (`short?`)
+
+---
+
+### Squad Cut Ratio
+
+**Definition**: How many entries in a [Squad](#squad) make one [Spot](#spot): 6 means 1 spot for every 6. A tournament with none has no squad cut.
+
+**In Code**: `Tournament.SquadCutRatio` (`decimal?`)
+
+---
+
 ### Registration
 
 **Definition**: One bowler's place in one [Squad](#squad), reserved or paid. "Check in" is the action staff take at the desk, not the record. "Check-in" is the management software's row. In tournament play an entry can be a whole team, so this record is not called an entry. For pay, each paid Registration counts as one [Paid Entry](#paid-entry-count).
@@ -2063,13 +2098,14 @@ These are decisions the posted rules do not state. They are recorded here until 
 
 ### Side Cut
 
-**Definition**: A named, reusable eligibility predicate that identifies a subgroup of bowlers who qualify for an alternative advancement path in a tournament round. A Side Cut has its own Cut Line, evaluated independently of the Main Cut. Each Side Cut is assigned a Display Color used to visually identify qualifying entries on operational screens such as check-in. A Side Cut may be marked **inactive** to exclude it from tournament configuration without deleting it.
+**Definition**: A named, reusable eligibility predicate that identifies a subgroup of bowlers who qualify for an alternative advancement path in a tournament round. A Side Cut has its own Cut Line, evaluated independently of the Main Cut. Each Side Cut has an **abbreviation**, such as W, SS or SR, that marks its bowlers in a list; it is required, and no two Side Cuts share one. Each Side Cut is assigned a Display Color used to visually identify qualifying entries on operational screens such as check-in. A Side Cut may be marked **inactive** to exclude it from tournament configuration without deleting it.
 
 **In Code**:
 
 - Namespace: `Neba.Api.Features.Tournaments.Domain`
 - Type: `SideCut` (sealed class)
 - Identity type: `SideCutId` (ULID-backed strongly-typed ID)
+- Property: `SideCut.Abbreviation` (`string`)
 
 ---
 

@@ -196,6 +196,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
 - [ ] Tournament Documents
 - [x] Tournament Detail
   - [x] Live lane assignments
+  - [x] Squad scores and squad cut lines
 - [x] Team Eligibility Checker
 - [x] Invitational Eligible Bowlers
 - [x] Sponsors

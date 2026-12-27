@@ -137,6 +137,10 @@ public sealed class TournamentType
     /// </summary>
     public int TeamSize { get; }
 
+    /// <summary>Whether the public tournament page shows squad scores for this type.</summary>
+    public bool ShowsSquadScores
+        => this == Singles || this == NonChampions || this == Senior || this == Women || this == SeniorAndWomen;
+
     /// <summary>
     /// Gets a value indicating whether this tournament type is currently offered by NEBA.
     /// Inactive formats are retained for historical data integrity but are not available

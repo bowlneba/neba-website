@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225190103_AddTournamentSideCuts";
+    public override string LastMigrationId => "20261227175250_AddSquadCutSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2940,6 +2940,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
 
+                b.Property<string>("Abbreviation")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("abbreviation");
+
                 b.Property<bool>("Active")
                     .HasColumnType("boolean")
                     .HasColumnName("active");
@@ -2976,6 +2982,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasAlternateKey("Id")
                     .HasName("ak_side_cuts_domain_id");
+
+                b.HasIndex("Abbreviation")
+                    .IsUnique()
+                    .HasDatabaseName("ix_side_cuts_abbreviation");
 
                 b.HasIndex("Name")
                     .IsUnique()
@@ -3236,6 +3246,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(511)")
                     .HasColumnName("external_registration_url");
 
+                b.Property<short?>("GamesPerSquad")
+                    .HasColumnType("smallint")
+                    .HasColumnName("games_per_squad");
+
                 b.Property<string>("Id")
                     .IsRequired()
                     .HasMaxLength(26)
@@ -3290,6 +3304,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character(26)")
                     .HasColumnName("season_id")
                     .IsFixedLength();
+
+                b.Property<decimal?>("SquadCutRatio")
+                    .HasPrecision(3, 1)
+                    .HasColumnType("numeric(3,1)")
+                    .HasColumnName("squad_cut_ratio");
 
                 b.Property<DateOnly>("StartDate")
                     .HasColumnType("date")
@@ -3358,7 +3377,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SeasonId")
                     .HasDatabaseName("ix_tournaments_season_id");
 
-                b.ToTable("tournaments", "app");
+                b.ToTable("tournaments", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_tournaments_games_per_squad", "games_per_squad IS NULL OR games_per_squad >= 1");
+
+                        t.HasCheckConstraint("ck_tournaments_squad_cut_ratio", "squad_cut_ratio IS NULL OR squad_cut_ratio >= 1");
+                    });
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentOilPattern", b =>

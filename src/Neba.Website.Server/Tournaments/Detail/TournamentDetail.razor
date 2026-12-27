@@ -9,7 +9,7 @@
 @using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount
 @using Neba.Website.Server.Services
 @using Neba.Website.Server.Time
-@using Neba.Website.Server.Tournaments.Detail.Lanes
+@using Neba.Website.Server.Tournaments.Detail.Scores
 @using Neba.Website.Server.Tournaments.Portal
 @using System.Globalization
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
@@ -293,10 +293,51 @@ else
 
                 <div class="td-body__main">
 
-                    @if (_model.IsScheduled)
-                    {
-                        <LaneAssignments TournamentId="@_model.Id" />
-                    }
+                    <LanesAndScores TournamentId="@_model.Id" TournamentType="@_model.TournamentType" IsScheduled="@_model.IsScheduled" SquadId="@Squad" HasResults="@_model.HasResults">
+                        <Results>
+                            @{
+                                var mainCut = _model.MainCutResults.ToList();
+                                var sideCuts = _model.SideCutGroups.ToList();
+                                // As the table draws them: one line for each place, however many bowlers share it.
+                                var lines = mainCut.GroupBy(r => r.Place)
+                                    .SelectMany(g => g.Key is null ? g.Select(r => new[] { r }) : [g.ToArray()])
+                                    .ToList();
+                                var isCutShort = lines.Count > 0 && (lines.Count > TopResults || sideCuts.Count > 0);
+                                var showsAll = !isCutShort || _showAllResults;
+                            }
+                            <section class="tournament-detail__section tournament-detail__results">
+                                <div class="td-section-header">
+                                    <h2 class="td-section-title">Results</h2>
+                                    <span class="td-section-subtitle">Final standings</span>
+                                </div>
+
+                                @if (mainCut.Count > 0)
+                                {
+                                    <ResultsTable Results="@(showsAll ? mainCut : lines.Take(TopResults).SelectMany(line => line))" />
+                                }
+
+                                @if (showsAll)
+                                {
+                                    @foreach (var group in sideCuts)
+                                    {
+                                        <div class="tournament-detail__cut-section"
+                                             style="@("--results-accent: " + (group.Indicator ?? "#3E4FD9") + ";")">
+                                            <h3 class="tournament-detail__cut-title" style="@GetCutStyle(group.Indicator)">
+                                                @group.Name
+                                            </h3>
+                                            <ResultsTable Results="@group.Results" />
+                                        </div>
+                                    }
+                                }
+
+                                @if (isCutShort)
+                                {
+                                    <ShowAllButton Label="Show all results" LessLabel="Show fewer results"
+                                                   Expanded="_showAllResults" OnToggle="() => _showAllResults = !_showAllResults" />
+                                }
+                            </section>
+                        </Results>
+                    </LanesAndScores>
 
                     @if (_model.HasOilPatterns)
                     {
@@ -385,32 +426,7 @@ else
                         </section>
                     }
 
-                    @if (_model.HasResults)
-                    {
-                        <section class="tournament-detail__section tournament-detail__results">
-                            <div class="td-section-header">
-                                <h2 class="td-section-title">Results</h2>
-                                <span class="td-section-subtitle">Final standings</span>
-                            </div>
-
-                            @if (_model.MainCutResults.Any())
-                            {
-                                <ResultsTable Results="@_model.MainCutResults" />
-                            }
-
-                            @foreach (var group in _model.SideCutGroups)
-                            {
-                                <div class="tournament-detail__cut-section"
-                                     style="@("--results-accent: " + (group.Indicator ?? "#3E4FD9") + ";")">
-                                    <h3 class="tournament-detail__cut-title" style="@GetCutStyle(group.Indicator)">
-                                        @group.Name
-                                    </h3>
-                                    <ResultsTable Results="@group.Results" />
-                                </div>
-                            }
-                        </section>
-                    }
-                    else if (!_model.IsUpcoming)
+                    @if (!_model.HasResults && !_model.IsUpcoming)
                     {
                         <section class="tournament-detail__section">
                             <p class="tournament-detail__no-results">Results are not yet available for this tournament.</p>
@@ -533,9 +549,15 @@ else
 @code {
     [Parameter] public string Id { get; set; } = default!;
 
+    [SupplyParameterFromQuery(Name = "squad")]
+    public string? Squad { get; set; }
+
     private static readonly CultureInfo CurrencyCulture = CultureInfo.GetCultureInfo("en-US");
 
+    private const int TopResults = 10;
+
     private TournamentDetailViewModel? _model;
+    private bool _showAllResults;
     private DateTimeOffset? _oilPatternRevealLocal;
     private bool _isLoading = true;
     private bool _hasError;

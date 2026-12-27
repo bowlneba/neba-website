@@ -71,7 +71,7 @@ export default defineConfig({
     },
     {
       command:
-        'NebaApi__BaseUrl=http://localhost:5151 AzureMaps__SubscriptionKey=mock-key-for-e2e dotnet run --project src/Neba.Website.Server --urls http://localhost:5200',
+        'NebaApi__BaseUrl=http://localhost:5151 AzureMaps__SubscriptionKey=mock-key-for-e2e FeatureManagement__SquadScores_Singles=true dotnet run --project src/Neba.Website.Server --urls http://localhost:5200',
       url: 'http://localhost:5200',
       reuseExistingServer: !process.env.CI,
       timeout: 120 * 1000,

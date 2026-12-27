@@ -296,6 +296,53 @@ public sealed class LaneAssignmentsPageTests : IDisposable
         await cut.WaitForAssertionAsync(() => cut.FindAll(".pair").Count.ShouldBe(2));
     }
 
+    [Fact(DisplayName = "A first read that failed should show the squad once the API answers, with no click")]
+    public async Task Update_ShouldShowTheSquad_WhenTheFirstReadFailed()
+    {
+        // Arrange
+        _answer = () => _responses.Failed<SquadRegistrationsResponse>(HttpStatusCode.InternalServerError);
+        var cut = Render(First);
+        _answer = () => _responses.Ok(OnLane(5, "A"));
+
+        // Act
+        _streams.Watches.Single().Listen();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".pair").Count.ShouldBe(2));
+        cut.Markup.ShouldNotContain("Unable to Load");
+    }
+
+    [Fact(DisplayName = "A first load that failed should show the squad once the API answers, with no click")]
+    public async Task Update_ShouldShowTheSquad_WhenTheFirstLoadFailed()
+    {
+        // Arrange
+        _squads = () => _responses.Failed<CollectionResponse<SquadResponse>>(HttpStatusCode.InternalServerError);
+        var cut = Render(First);
+        _squads = () => _responses.Ok(Squads(First, Second));
+
+        // Act
+        _streams.Watches.Single().Listen();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".pair").Count.ShouldBe(2));
+        cut.Markup.ShouldNotContain("Unable to Load");
+    }
+
+    [Fact(DisplayName = "A tournament that is not there should not be asked for again")]
+    public void Render_ShouldNotFollow_WhenTheTournamentIsNotFound()
+    {
+        // Arrange
+        _api.Setup(api => api.GetTournamentAsync(Id, It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult(_responses.Failed<TournamentDetailResponse>(HttpStatusCode.NotFound)));
+
+        // Act
+        var cut = Render(First);
+
+        // Assert
+        cut.Markup.ShouldContain("Unable to Load");
+        _streams.Watches.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "Bowlers with no lane should be listed apart from the pairs")]
     public void Render_ShouldListThem_WhenBowlersHaveNoLane()
     {

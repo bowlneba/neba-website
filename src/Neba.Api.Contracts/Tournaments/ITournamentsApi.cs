@@ -13,6 +13,7 @@ using Neba.Api.Contracts.Tournaments.ListEligibleBowlers;
 using Neba.Api.Contracts.Tournaments.ListLaneAssignments;
 using Neba.Api.Contracts.Tournaments.ListRegistrations;
 using Neba.Api.Contracts.Tournaments.ListSquads;
+using Neba.Api.Contracts.Tournaments.ListSquadScores;
 using Neba.Api.Contracts.Tournaments.ListTournamentTypes;
 using Neba.Api.Contracts.Tournaments.SetTournamentOilPattern;
 using Neba.Api.Contracts.Tournaments.SetTournamentSideCuts;
@@ -84,6 +85,14 @@ public interface ITournamentsApi
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     [Get("/tournaments/{tournamentId}/lane-assignments")]
     Task<IApiResponse<LaneAssignmentsResponse>> ListLaneAssignmentsAsync(
+        string tournamentId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Gets each squad's scores and squad cut. Empty for a tournament that shows none.</summary>
+    /// <param name="tournamentId">The tournament's ID.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    [Get("/tournaments/{tournamentId}/squad-scores")]
+    Task<IApiResponse<SquadScoresResponse>> ListSquadScoresAsync(
         string tournamentId,
         CancellationToken cancellationToken = default);
 

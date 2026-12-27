@@ -146,6 +146,31 @@ public sealed class LiveUpdateInterceptorTests(AppDbContextFixture fixture)
         (await probe.HeardAsync(ct)).ShouldHaveSingleItem().ShouldBe(Payload(seed.TournamentId));
     }
 
+    [Fact(DisplayName = "A changed side cut should send one message for the tournament")]
+    public async Task SaveChangesAsync_ShouldSendOneMessage_WhenSideCutsChange()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var seed = await SeedAsync(ct);
+        var women = SideCutFactory.Women();
+        await using (var setup = CreateDbContext())
+        {
+            setup.SideCuts.Add(women);
+            await setup.SaveChangesAsync(ct);
+        }
+
+        await using var probe = await Probe.StartAsync(fixture.ConnectionString, ct);
+        await using var db = CreateDbContext();
+        var tournament = await db.Tournaments.Include(t => t.SideCuts).SingleAsync(ct);
+        tournament.SetSideCuts([new(women.Id, 1, 7)]).IsError.ShouldBeFalse();
+
+        // Act
+        await db.SaveChangesAsync(ct);
+
+        // Assert
+        (await probe.HeardAsync(ct)).ShouldHaveSingleItem().ShouldBe(Payload(seed.TournamentId));
+    }
+
     [Theory(DisplayName = "A tournament that ends or is deleted should send one message")]
     [InlineData("complete", TestDisplayName = "Completed")]
     [InlineData("truncate", TestDisplayName = "Truncated")]

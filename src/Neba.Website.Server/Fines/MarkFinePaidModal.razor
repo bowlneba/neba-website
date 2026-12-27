@@ -14,7 +14,7 @@
     else
     {
         <fieldset class="paid-squads" aria-describedby="@(_squadProblem is null ? null : "fine-paid-squad-problem")">
-            <legend>Paid on <span class="paid-required">(required)</span></legend>
+            <legend>Paid on <span class="form-label-required-tag">(required)</span></legend>
             @foreach (var squad in Squads)
             {
                 <label class="paid-choice" @key="squad.Id">

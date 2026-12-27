@@ -1,0 +1,44 @@
+@using Neba.Website.Server.Tournaments.Detail.Lanes
+
+@if (HasSwitch)
+{
+    <div class="scores-switch" role="group" aria-label="Show">
+        <button type="button" aria-pressed="@(ShowingScores ? "false" : "true")" @onclick="ShowFirst">@(IsScheduled ? "Lane assignments" : "Results")</button>
+        <button type="button" aria-pressed="@(ShowingScores ? "true" : "false")" @onclick="ShowScores">Squad scores</button>
+    </div>
+}
+
+@if (IsScheduled)
+{
+    <div hidden="@((HasScores || _loading) && ShowingScores)">
+        <LaneAssignments TournamentId="@TournamentId" HideHeading="@HasScores" />
+    </div>
+}
+else if (HasResults)
+{
+    <div hidden="@((HasScores || _loading) && ShowingScores)">
+        @Results
+    </div>
+}
+
+@if (_loading)
+{
+    <p class="scores-switch__loading" role="status">Loading squad scores…</p>
+}
+else if (HasScores && RendersScores)
+{
+    <div hidden="@(HasSwitch && !ShowingScores)">
+        <SquadScoresSection Scores="_scores!" SelectedSquadId="@SquadId" IsUnfinished="@IsScheduled"
+                            HideHeading="@HasSwitch" OnSquadSelected="SelectSquad" />
+    </div>
+}
+else if (_failed)
+{
+    <p class="scores-switch__error" role="status">Squad scores could not be loaded.</p>
+}
+
+@* A tournament still to finish has no results; any it does have show below. *@
+@if (IsScheduled && HasResults)
+{
+    @Results
+}

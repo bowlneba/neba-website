@@ -81,6 +81,9 @@ internal static class TournamentErrors
     public static Error TournamentTypeLocked
         => Error.Conflict("Tournament.TournamentTypeLocked", "A finished tournament's type cannot change.");
 
+    public static Error SideCutsBusy
+        => Error.Conflict("Tournament.SideCutsBusy", "Someone else is changing this tournament's side cuts. Try again.");
+
     public static Error SideCutsNotAllowedForTeam
         => Error.Conflict("Tournament.SideCutsNotAllowedForTeam", "Team tournaments have no side cuts.");
 
@@ -252,6 +255,12 @@ internal static class TournamentErrors
         => Error.NotFound(
             code: "Tournament.Squad.NotFound",
             description: $"Squad '{squadId}' was not found on this tournament.");
+
+    public static Error GamesPerSquadOutOfRange
+        => Error.Validation("Tournament.GamesPerSquadOutOfRange", "Games per squad must be at least 1.");
+
+    public static Error SquadCutRatioOutOfRange
+        => Error.Validation("Tournament.SquadCutRatioOutOfRange", "The squad cut ratio must be from 1 to 99.9.");
 
     public static Error TournamentAlreadyFinalized
         => Error.Conflict(

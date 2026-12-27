@@ -1,0 +1,26 @@
+.show-all {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    margin: 0.75rem 0;
+    border: 1px solid var(--neba-border);
+    border-radius: 0.5rem;
+    background: var(--neba-bg-panel);
+    color: var(--neba-blue-700);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.show-all:focus-visible {
+    outline: 2px solid var(--neba-blue-700);
+    outline-offset: 2px;
+}
+
+.dark .show-all {
+    color: var(--neba-blue-300);
+}
+
+.dark .show-all:focus-visible {
+    outline-color: var(--neba-blue-300);
+}

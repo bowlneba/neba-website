@@ -43,8 +43,9 @@ public sealed class HelpImageEndpointsTests
 
     [Theory(DisplayName = "Only the pictures of the public page's help should load without signing in")]
     [InlineData("/help/images/find-your-lane/list.png", HttpStatusCode.OK, TestDisplayName = "Find your lane")]
+    [InlineData("/help/images/squad-scores/list.png", HttpStatusCode.OK, TestDisplayName = "Squad scores")]
     [InlineData("/help/images/create-sponsor/sponsors-list-fab.png", HttpStatusCode.Unauthorized, TestDisplayName = "Another document")]
-    public async Task MapHelpImageEndpoints_ShouldAllowAnonymousOnlyForFindYourLane(string path, HttpStatusCode expected)
+    public async Task MapHelpImageEndpoints_ShouldAllowAnonymousOnlyForPublicPages(string path, HttpStatusCode expected)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;

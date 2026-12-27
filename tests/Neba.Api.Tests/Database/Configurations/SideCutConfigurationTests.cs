@@ -103,6 +103,21 @@ public sealed class SideCutConfigurationTests
         index.IsUnique.ShouldBeTrue();
     }
 
+    [Fact(DisplayName = "abbreviation is required, at most 3 long and unique")]
+    public void Configure_ShouldConfigureAbbreviationColumn()
+    {
+        // Arrange
+        // Act
+        var property = _sideCutType.FindProperty(nameof(SideCut.Abbreviation))!;
+        var index = _sideCutType.GetIndexes()
+            .Single(i => i.Properties.Any(p => p.Name == nameof(SideCut.Abbreviation)));
+
+        // Assert
+        property.IsNullable.ShouldBeFalse();
+        property.GetMaxLength().ShouldBe(3);
+        index.IsUnique.ShouldBeTrue();
+    }
+
     [Fact(DisplayName = "color_indicator is not nullable and has a value converter")]
     public void Configure_ShouldConfigureColorIndicatorColumn()
     {

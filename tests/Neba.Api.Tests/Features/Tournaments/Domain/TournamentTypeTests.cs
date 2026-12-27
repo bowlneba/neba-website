@@ -47,4 +47,18 @@ public sealed class TournamentTypeTests
         type.TeamSize.ShouldBe(expectedTeamSize);
         type.ActiveFormat.ShouldBe(expectedActiveFormat);
     }
+
+    [Fact(DisplayName = "ShowsSquadScores is true for the five individual types that show them")]
+    public void ShowsSquadScores_ShouldBeTrue_ForOnlyTheShownTypes()
+    {
+        // Arrange
+
+        // Act
+        var shown = TournamentType.List.Where(type => type.ShowsSquadScores);
+
+        // Assert
+        shown.ShouldBe(
+            [TournamentType.Singles, TournamentType.NonChampions, TournamentType.Senior, TournamentType.Women, TournamentType.SeniorAndWomen],
+            ignoreOrder: true);
+    }
 }

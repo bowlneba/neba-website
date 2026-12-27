@@ -4,9 +4,9 @@
 {
     <section id="lane-assignments" class="lanes" aria-labelledby="lane-assignments-title">
         <div class="lanes__head">
-            <div>
+            <div class="@(HideHeading ? "lanes__intro--compact" : null)">
                 <div class="lanes__title">
-                    <h2 id="lane-assignments-title">Lane assignments</h2>
+                    <h2 id="lane-assignments-title" class="@(HideHeading ? "sr-only" : null)">Lane assignments</h2>
                     <HelpButton DocName="find-your-lane" />
                 </div>
                 @if (ShowStatus)

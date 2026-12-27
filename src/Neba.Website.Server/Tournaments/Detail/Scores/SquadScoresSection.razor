@@ -1,0 +1,64 @@
+<section class="scores" aria-labelledby="squad-scores-title">
+    <h2 id="squad-scores-title" class="@(HideHeading ? "sr-only" : "scores__title")">Squad scores</h2>
+
+    <div class="scores__bar">
+        <div class="scores__picker" role="group" aria-label="Squad">
+            @foreach (var squad in Scores.Squads)
+            {
+                <button type="button" @key="squad.Id" aria-pressed="@(squad == Selected ? "true" : "false")"
+                        @onclick="() => OnSquadSelected.InvokeAsync(squad.Id)">@squad.Label</button>
+            }
+        </div>
+        <HelpButton DocName="squad-scores" />
+    </div>
+
+    @if (!Selected.HasScores)
+    {
+        <p class="scores__note">No scores yet for this squad.</p>
+    }
+    else
+    {
+        <p class="scores__summary">
+            @(Selected.Summary.Entries)@if (Selected.Summary.Spots is { } spots)
+            {<text>, <strong>@spots</strong></text>}.
+            @if (Selected.Summary.Advancing is { } advancing)
+            {<text><strong>@advancing</strong> because of a tie at @Selected.CutScore.</text>}
+        </p>
+        @if (IsUnfinished)
+        {
+            <p class="scores__note">
+                Only squad cuts show here. At large and side cuts are not on the website yet, so a score below the line
+                may still advance.
+            </p>
+        }
+        <p class="scores__key"><i class="scores__swatch" aria-hidden="true"></i>High Game</p>
+        <SquadStandings @key="Selected.Id" Squad="@Selected" TopOnly="@(!IsUnfinished)" />
+    }
+</section>
+
+@code {
+    /// <summary>The tournament's squad scores.</summary>
+    [Parameter, EditorRequired]
+    public SquadScoresViewModel Scores { get; set; } = default!;
+
+    /// <summary>The squad named in the page's address, if any.</summary>
+    [Parameter]
+    public string? SelectedSquadId { get; set; }
+
+    /// <summary>Whether the tournament has yet to finish.</summary>
+    [Parameter]
+    public bool IsUnfinished { get; set; }
+
+    /// <summary>Hides the heading from sight, for a page that already names the section.</summary>
+    [Parameter]
+    public bool HideHeading { get; set; }
+
+    /// <summary>Runs with the ID of the squad the visitor picks.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnSquadSelected { get; set; }
+
+    // The squad in the address, else the latest with scores.
+    private SquadSheetViewModel Selected
+        => Scores.Squads.FirstOrDefault(s => s.Id == SelectedSquadId)
+            ?? Scores.Squads.Last(s => s.HasScores);
+}

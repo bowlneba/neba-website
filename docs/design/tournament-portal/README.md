@@ -325,12 +325,8 @@ Each is an unchecked box in its ticket.
 | --- | --- | --- |
 | Q-7 | Who sees reservations? A list before the tournament may have value. That they come to the website is settled (D-90) | #310's Q2 |
 | Q-38 | Confirm the target: 10 seconds or less from saving in the management software to showing on the page | #310's Q1 |
-| Q-47 | Squad scores: where will at large and side cuts sit? | #311's Q2 |
 | Q-48 | Pattern: one or several, changes after the reveal, Mark Truncated | #307's Q1, Q2 and Q4 |
 | Q-51 | Recording "did not finish" on a registration when scores come over | #309's Q5 |
-| Q-53 | What shows for a tournament with scores and no number of games per squad? | #311's Q3 |
-| Q-54 | What shows for a squad where only some bowlers have every game because the import is not finished? | #311's Q4 |
-| Q-55 | Do past tournaments of a type no longer offered show squad scores? | #311's Q5 |
 | Q-56 | What do the create and edit pages offer while the portal's feature flag is off? | #307's Q5 |
 | Q-57 | Walk through USBC's portal: what it shows and asks for, and what changes so the website's figures agree (including the $67.65 prize fee per entry) | #319's Q1 |
 
@@ -435,11 +431,11 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-41 | 2026-12-01 | Pattern and saved categories may disagree. Where a viewer may see the pattern, the display is built from the pattern, whatever categories were saved. Otherwise the saved categories show | Superseded by D-55 |
 | D-42 | 2026-12-01 | Only people permitted to set the pattern see it before the reveal, and they see it on the public page as today | PO |
 | D-43 | 2026-12-01 | Team events show lane assignments like singles in v1.6.0. No teams come over | PO |
-| D-44 | 2026-12-01 | Squad scores show for Singles, Non-Champions, Tournament of Champions and Senior / Women, for every tournament that has them. Doubles and trios wait for teams | PO |
+| D-44 | 2026-12-01 | Squad scores show for Singles, Non-Champions, Tournament of Champions and Senior / Women, for every tournament that has them. Doubles and trios wait for teams | PO. *Superseded in part by D-102* |
 | D-45 | 2026-12-01 | Squad score order: total, then high game, then next high game, and so on | PO |
 | D-46 | 2026-12-01 | The management software's squad cut ratio comes over in v1.6.0 and squad cut lines show | PO |
 | D-47 | 2026-12-01 | Baker scores need their own storage, shared by Baker finals, for 2026 forward. 2019 to 2025 have only win or loss | PO. Design open (Q-50) |
-| D-48 | 2026-12-01 | Squad scores show for Senior, Women and Senior / Women, though only the combined type is run today. Cancelled tournaments hide squad scores; Truncated show them. Youth has no scores. Masters and Invitational wait. Tournament of Champions shows scores and the normal squad cut line | PO. Refines D-44 |
+| D-48 | 2026-12-01 | Squad scores show for Senior, Women and Senior / Women, though only the combined type is run today. Cancelled tournaments hide squad scores; Truncated show them. Youth has no scores. Masters and Invitational wait. Tournament of Champions shows scores and the normal squad cut line | PO. Refines D-44. *Superseded in part by D-102* |
 | D-49 | 2026-12-01 | A bowler without every game did not finish and cannot advance. Until a registration records it, the API returns them as a separate group | PO. Recording it is open (Q-51) |
 | D-50 | 2026-12-01 | While a tournament is still to finish, the page says at large and side cuts are not shown yet. Past tournaments do not. A tab for them is the likely later design | PO |
 | D-51 | 2026-12-01 | The PO brings in the Baker scores that already exist, once there is somewhere to store them | PO. Refines D-47 |
@@ -448,7 +444,7 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-54 | 2026-12-01 | The management software's pattern screen no longer matters, since the website manages lane patterns | PO. Settles part of Q-48 |
 | D-55 | 2026-12-01 | The length and ratio categories always show, before and after the reveal, as today. With no pattern set they are the saved ones; with one set they come from the pattern. Only the pattern's details, such as its name or Kegel link, wait for the reveal | PO. Replaces D-41 |
 | D-56 | 2026-12-01 | A paid entry counts toward the cut, even one who did not finish or has no scores. A refunded entry does not | PO. Settles part of Q-47 |
-| D-57 | 2026-12-01 | The Tournament of Champions has at least 16 finalists. More entries move it to a higher tier: 81 entries would make 24 finalists | PO. Refines D-48 |
+| D-57 | 2026-12-01 | The Tournament of Champions has at least 16 finalists. More entries move it to a higher tier: 81 entries would make 24 finalists | PO. Refines D-48. *Superseded in part by D-102* |
 | D-58 | 2026-12-01 | Editing Hall of Fame photos stays where it is. Editing a Series may move to the Management Portal | PO. Refines D-28. The Series move is not planned |
 | D-59 | 2026-12-02 | The Tournament Director's workbook is replaced by reports built around what the center, bowlers and USBC each get: #313 and #315 to #320, all in v1.6.0 for now. Data the website holds or can work out is never typed again | PO. Settles Q-6, fulfils D-29 and #305's Q1 |
 | D-60 | 2026-12-02 | Lineage is what NEBA pays the center for games bowled: the rate for one bowler's game, and the total. Games bowled = qualifying games bowled + finals games bowled; games not finished, roll-offs and forfeits are not billed. The rate and the trophy donation (default $50) are set for each tournament in the portal | PO. Settles Q-30. The glossary's earlier use of Lineage for the chain of editions became Previous Tournament |
@@ -493,3 +489,8 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-99 | 2026-12-24 | The bowler picker on a tournament's fines page offers bowlers registered there, reserved or paid, with a search of all bowlers for anyone else | PO (#321) |
 | D-100 | 2026-12-24 | The fine permissions are `FineTemplates.Create`, `Edit` and `Delete`, and `Fines.View`, `Give`, `Edit`, `Delete`, `Waive` and `RecordPayment` | PO (#321). Refines D-80 |
 | D-101 | 2026-12-25 | A tournament's side cuts are set on a Side Cuts page under Setup, with its own permission, `Tournaments.SetSideCuts`. Each has a priority and a ratio, and the same priority number combines side cuts. A bowler is in one side cut, the lowest number they fit on the day their squad bowls. Lane Assignments shows the counts and colors. Changes do not reach the management software. Who advances or cashes is not worked out | PO (#377) |
+| D-102 | 2026-12-27 | The Tournament of Champions does not show squad scores. Singles, Non-Champions, Senior, Women and Senior / Women do | PO (#311). Replaces that point of D-44, D-48 and D-57 |
+| D-103 | 2026-12-27 | Squad scores show squad cuts only. At large and side cuts are a later ticket | PO (#311). Settles Q-47 |
+| D-104 | 2026-12-27 | A tournament with no number of games per squad uses the most games any bowler in the squad has | PO (#311). Settles Q-53 |
+| D-105 | 2026-12-27 | While a squad is only partly imported, a bowler without every game shows as did not finish until the next import | PO (#311). Settles Q-54 |
+| D-106 | 2026-12-27 | Tournaments of a type no longer offered show no squad scores | PO (#311). Settles Q-55 |

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Bunit;
 using Bunit.TestDoubles;
 
@@ -7,6 +9,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.FeatureManagement;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Sponsors;
@@ -75,6 +78,10 @@ public sealed class TournamentDetailTests : IDisposable
         _ctx.Services.AddSingleton<HelpDocumentService>();
         _ctx.Services.AddSingleton<ILaneAssignmentsFeed>(new FakeLaneAssignmentsFeed());
         _ctx.Services.AddSingleton(TimeProvider.System);
+
+        var featureManager = new Mock<IFeatureManager>(MockBehavior.Strict);
+        featureManager.Setup(x => x.IsEnabledAsync(It.Is<string>(flag => flag.StartsWith("SquadScores_", StringComparison.Ordinal)))).ReturnsAsync(false);
+        _ctx.Services.AddSingleton(featureManager.Object);
     }
 
     public void Dispose()
@@ -889,6 +896,51 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         // Assert
         cut.Markup.ShouldContain("Results");
         cut.Markup.ShouldContain("Jane Smith");
+    }
+
+    [Fact(DisplayName = "Results should start with the top ten and add the rest when asked")]
+    public async Task ShowAllResults_ShouldAddTheRest_WhenPressed()
+    {
+        // Arrange
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(
+            results:
+            [
+                .. Enumerable.Range(1, 11).Select(place => TournamentResultResponseFactory.Create(
+                    bowlerName: "Bowler " + place.ToString(CultureInfo.InvariantCulture), place: place, sideCutName: null)),
+                TournamentResultResponseFactory.Create(bowlerName: "Jane Smith", sideCutName: "Senior")
+            ]));
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+        cut.Markup.ShouldNotContain("Bowler 11");
+        cut.FindAll(".tournament-detail__cut-section").ShouldBeEmpty();
+
+        // Act
+        var button = cut.Find("button.show-all");
+        button.TextContent.Trim().ShouldBe("Show all results");
+        await button.ClickAsync(new());
+
+        // Assert
+        cut.Markup.ShouldContain("Bowler 11");
+        cut.FindAll(".tournament-detail__cut-section").Count.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "The top ten should be places, keeping everyone who shares one")]
+    public void ShowAllResults_ShouldKeepWholePlaces_WhenBowlersShareThem()
+    {
+        // Arrange - eleven places of two bowlers each, as in doubles.
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(
+            results:
+            [
+                .. Enumerable.Range(2, 22).Select(n => TournamentResultResponseFactory.Create(
+                    bowlerName: "Bowler " + n.ToString(CultureInfo.InvariantCulture), place: n / 2, sideCutName: null))
+            ]));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.FindAll(".tournament-detail__results tbody tr").Count.ShouldBe(10);
+        cut.Markup.ShouldContain("Bowler 21");
+        cut.Markup.ShouldNotContain("Bowler 22");
     }
 
     [Fact(DisplayName = "Should render side cut sections grouped by name")]

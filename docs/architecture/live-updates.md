@@ -14,7 +14,7 @@ Open pages change within about two seconds of the website saving a change. This 
 
 Sending can hold a save for two seconds at most, and a failure to send never fails the save.
 
-The interceptor sends for a save that adds, changes or removes a registration, a squad or a tournament. `ExecuteUpdate`, `ExecuteDelete` and the synchronous `SaveChanges` send nothing.
+The interceptor sends for a save that adds, changes or removes a registration, a squad, a tournament's side cut or a tournament. `ExecuteUpdate`, `ExecuteDelete` and the synchronous `SaveChanges` send nothing.
 
 Renaming or deleting a bowler sends nothing either: the list shows names, but the interceptor does not watch bowlers. Open pages catch up at their next regular read, within 60 seconds.
 

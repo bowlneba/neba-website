@@ -1798,3 +1798,11 @@ div.mgmt-actions > .blockable > .blockable-reason { order: 1; }
 .mgmt-match:has(input:checked) { border-color: var(--neba-blue-700); background: rgba(62, 79, 217, 0.05); }
 .mgmt-match-off { cursor: not-allowed; background: var(--neba-surface-high); color: var(--neba-text-muted); }
 .mgmt-choice-aside { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.5rem 0 0 2.25rem; font-size: 0.84375rem; cursor: pointer; }
+
+/* FormLabel's tag, also used where a label will not do, such as a fieldset legend. */
+.form-label-required-tag {
+    margin-left: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--neba-gray-500);
+}
