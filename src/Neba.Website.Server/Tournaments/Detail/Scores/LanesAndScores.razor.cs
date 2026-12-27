@@ -14,6 +14,7 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
     private bool _failed;
     private bool _loading;
     private bool? _showScores;
+    private bool _scoresOpened;
 
     [Inject] private ApiExecutor ApiExecutor { get; set; } = default!;
     [Inject] private ITournamentsApi TournamentsApi { get; set; } = default!;
@@ -44,6 +45,10 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
 
     // Lane assignments or results first, unless the address names a squad.
     private bool ShowingScores => _showScores ?? SquadId is not null;
+
+    // The list is long and the page opens without it, so it is built only once someone looks. It then stays, to keep
+    // "Show all" as they left it.
+    private bool RendersScores => !HasSwitch || ShowingScores || _scoresOpened;
 
     // "Senior / Women" reads SquadScores_SeniorWomen.
     private static string FlagFor(string tournamentType)
@@ -79,7 +84,11 @@ public sealed partial class LanesAndScores : ComponentBase, IDisposable
         _disposed.Dispose();
     }
 
-    private void ShowFirst() => _showScores = false;
+    private void ShowFirst()
+    {
+        _scoresOpened |= ShowingScores;
+        _showScores = false;
+    }
 
     private void ShowScores() => _showScores = true;
 

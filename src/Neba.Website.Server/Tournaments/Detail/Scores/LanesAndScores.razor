@@ -25,7 +25,7 @@ else if (HasResults)
 {
     <p class="scores-switch__loading" role="status">Loading squad scores…</p>
 }
-else if (HasScores)
+else if (HasScores && RendersScores)
 {
     <div hidden="@(HasSwitch && !ShowingScores)">
         <SquadScoresSection Scores="_scores!" SelectedSquadId="@SquadId" IsUnfinished="@IsScheduled"

@@ -181,7 +181,7 @@ public sealed class LanesAndScoresTests : IDisposable
         // Assert
         cut.FindAll(".scores-switch button").Count.ShouldBe(2);
         IsHidden(cut, "#lane-assignments").ShouldBe(showsScores);
-        IsHidden(cut, ".scores").ShouldBe(!showsScores);
+        cut.FindAll(".scores").Count.ShouldBe(showsScores ? 1 : 0);
         cut.FindAll("h2").ShouldAllBe(heading => heading.ClassList.Contains("sr-only"));
     }
 
@@ -217,7 +217,7 @@ public sealed class LanesAndScoresTests : IDisposable
         var buttons = cut.FindAll(".scores-switch button");
         buttons[0].TextContent.ShouldBe("Results");
         IsHidden(cut, "#results").ShouldBeFalse();
-        IsHidden(cut, ".scores").ShouldBeTrue();
+        cut.FindAll(".scores").ShouldBeEmpty();
 
         // Act
         await buttons[1].ClickAsync(new());
@@ -242,6 +242,25 @@ public sealed class LanesAndScoresTests : IDisposable
         // Assert
         IsHidden(cut, "#lane-assignments").ShouldBeTrue();
         cut.FindComponent<LaneAssignments>().Instance.ShouldBeSameAs(lanes);
+    }
+
+    [Fact(DisplayName = "Scores should stay built after switching away from them")]
+    public async Task Switch_ShouldKeepScoresRendered_OnceShown()
+    {
+        // Arrange
+        Flag(true);
+        Returns(SquadScoresResponseFactory.Create());
+        var cut = Render();
+        var buttons = cut.FindAll(".scores-switch button");
+        await buttons[1].ClickAsync(new());
+        var scores = cut.FindComponent<SquadScoresSection>().Instance;
+
+        // Act
+        await buttons[0].ClickAsync(new());
+
+        // Assert
+        IsHidden(cut, ".scores").ShouldBeTrue();
+        cut.FindComponent<SquadScoresSection>().Instance.ShouldBeSameAs(scores);
     }
 
     [Fact(DisplayName = "Picking a squad should put it in the address")]
