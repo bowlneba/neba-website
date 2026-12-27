@@ -1,3 +1,5 @@
+using System.Net.Mime;
+
 using FastEndpoints;
 
 using Neba.Api.Contracts.BowlingCenters.SaveBowlingCenterLanes;
@@ -29,11 +31,11 @@ internal sealed class SaveBowlingCenterLanesSummary
         };
 
         Response(204, "Lanes saved.");
-        Response<ProblemDetails>(400, "The request is not well formed.", "application/problem+json");
-        Response<ProblemDetails>(401, "No valid bearer token provided.", "application/problem+json");
-        Response<ProblemDetails>(403, "Authenticated user does not have the BowlingCenters.EditLanes permission.", "application/problem+json");
-        Response<ProblemDetails>(404, "No such center.", "application/problem+json");
-        Response<ProblemDetails>(409, "The center changed since it was opened.", "application/problem+json");
-        Response<ProblemDetails>(422, "The ranges break a lane rule.", "application/problem+json");
+        Response<ProblemDetails>(400, "The request is not well formed.", MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(401, "No valid bearer token provided.", MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(403, "Authenticated user does not have the BowlingCenters.EditLanes permission.", MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(404, "No such center.", MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(409, "The center changed since it was opened.", MediaTypeNames.Application.ProblemJson);
+        Response<ProblemDetails>(422, "The ranges break a lane rule.", MediaTypeNames.Application.ProblemJson);
     }
 }
