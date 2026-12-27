@@ -22,8 +22,8 @@ public sealed class SquadStandingsTests : IDisposable
     {
         // Arrange
         var squad = SquadSheetViewModelFactory.Create(
-            finished: ScoreRowViewModelFactory.Bogus(3, seed: 4110),
             cutScore: 1000,
+            finished: ScoreRowViewModelFactory.Bogus(3, seed: 4110),
             cutAfter: 1);
 
         // Act
@@ -43,9 +43,9 @@ public sealed class SquadStandingsTests : IDisposable
     {
         // Arrange
         var squad = SquadSheetViewModelFactory.Create(
+            cutScore: cutAfter < 0 ? null : 1000,
             finished: ScoreRowViewModelFactory.Bogus(12, seed: 4111),
             didNotFinish: ScoreRowViewModelFactory.Bogus(1, seed: 4112),
-            cutScore: cutAfter < 0 ? null : 1000,
             cutAfter: cutAfter);
         var cut = _ctx.Render<SquadStandings>(parameters => parameters
             .Add(c => c.Squad, squad)

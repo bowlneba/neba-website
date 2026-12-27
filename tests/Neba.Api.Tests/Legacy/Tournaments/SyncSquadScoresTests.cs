@@ -314,7 +314,7 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
         // brand-new Squad (its own Id) rather than persisting the passed-in instance - the actual
         // persisted squad must be read back off the tournament, not the SquadFactory.Create() input.
         var squadStub = SquadFactory.Create(legacyId: legacySquadId);
-        var tournament = TournamentFactory.Create(seasonId: season.Id, squads: [squadStub], legacyId: legacyTournamentId);
+        var tournament = TournamentFactory.Create(legacyId: legacyTournamentId, seasonId: season.Id, squads: [squadStub]);
         await _dbContext.Tournaments.AddAsync(tournament, ct);
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();

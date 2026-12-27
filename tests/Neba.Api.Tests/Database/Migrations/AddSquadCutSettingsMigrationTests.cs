@@ -60,11 +60,11 @@ public sealed class AddSquadCutSettingsMigrationTests(AppDbContextFixture fixtur
             startDate: season.StartDate, endDate: season.StartDate, seasonId: season.Id));
         await context.SaveChangesAsync(ct);
 #pragma warning disable EF1002 // the column name is a constant from the test data
-        var update = () => context.Database.ExecuteSqlRawAsync($"UPDATE app.tournaments SET {column} = 0", ct);
+        Task<int> Update() => context.Database.ExecuteSqlRawAsync($"UPDATE app.tournaments SET {column} = 0", ct);
 #pragma warning restore EF1002
 
         // Act
-        var exception = await Should.ThrowAsync<PostgresException>(update);
+        var exception = await Should.ThrowAsync<PostgresException>(Update);
 
         // Assert
         exception.ConstraintName.ShouldBe(constraint);

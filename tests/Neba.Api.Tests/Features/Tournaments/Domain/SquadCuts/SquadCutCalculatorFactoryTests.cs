@@ -26,9 +26,9 @@ public sealed class SquadCutCalculatorFactoryTests
         // Arrange
 
         // Act
-        var act = () => SquadCutCalculatorFactory.For(TournamentType.Doubles);
+        static void Act() => SquadCutCalculatorFactory.For(TournamentType.Doubles);
 
         // Assert
-        Should.Throw<NotSupportedException>(act);
+        Should.Throw<NotSupportedException>(Act);
     }
 }
