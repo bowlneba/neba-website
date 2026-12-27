@@ -1,0 +1,32 @@
+@using Neba.Website.Server.Tournaments.Detail.Lanes
+
+@if (IsScheduled && HasScores)
+{
+    <div class="scores-switch" role="group" aria-label="Show">
+        <button type="button" aria-pressed="@(ShowingScores ? "false" : "true")" @onclick="ShowLanes">Lane assignments</button>
+        <button type="button" aria-pressed="@(ShowingScores ? "true" : "false")" @onclick="ShowScores">Squad scores</button>
+    </div>
+}
+
+@if (IsScheduled)
+{
+    <div hidden="@(HasScores && ShowingScores)">
+        <LaneAssignments TournamentId="@TournamentId" HideHeading="@HasScores" />
+    </div>
+}
+
+@if (_loading)
+{
+    <p class="scores-switch__loading" role="status">Loading squad scores…</p>
+}
+else if (HasScores)
+{
+    <div hidden="@(IsScheduled && !ShowingScores)">
+        <SquadScoresSection Scores="_scores!" SelectedSquadId="@SquadId" IsUnfinished="@IsScheduled"
+                            HideHeading="@IsScheduled" OnSquadSelected="SelectSquad" />
+    </div>
+}
+else if (_failed)
+{
+    <p class="scores-switch__error" role="status">Squad scores could not be loaded.</p>
+}

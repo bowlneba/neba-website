@@ -1,0 +1,91 @@
+/* Custom properties set here pass down to SquadStandings. */
+.scores {
+    --scores-high: #c9e8d8;
+    --scores-high-text: #0f3d28;
+    --scores-block: #3E4FD9;
+    --scores-plus: #136c34;
+    --scores-minus: #b30709;
+    --scores-link: var(--neba-blue-700);
+    border-top: 2px solid var(--neba-surface-highest);
+    padding-top: 0.75rem;
+}
+
+.dark .scores {
+    --scores-high: #1d4a36;
+    --scores-high-text: #d5f5e4;
+    --scores-block: #A5AEEB;
+    --scores-plus: #6fd596;
+    --scores-minus: #ff8f8f;
+    --scores-link: var(--neba-blue-300);
+}
+
+.scores ::deep :focus-visible {
+    outline: 2px solid var(--scores-link);
+    outline-offset: 2px;
+}
+
+.scores__title {
+    margin: 0;
+    font: 600 1.125rem/1.4 var(--neba-font-display);
+    color: var(--neba-text);
+}
+
+.scores__picker {
+    display: flex;
+    margin: 0.75rem 0 1rem;
+    border-bottom: 1px solid var(--neba-border);
+    overflow-x: auto;
+}
+
+/* The outline sits inside: the picker scrolls, so it would cut one drawn outside. */
+.scores ::deep .scores__picker button:focus-visible {
+    outline-offset: -2px;
+}
+
+.scores__picker button {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--neba-text-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.scores__picker button[aria-pressed="true"] {
+    border-bottom-color: var(--scores-link);
+    color: var(--neba-text);
+    font-weight: 700;
+}
+
+.scores__summary {
+    margin: 0 0 0.25rem;
+    color: var(--neba-text);
+}
+
+.scores__summary strong {
+    font-family: var(--neba-font-display);
+}
+
+.scores__note {
+    margin: 0.25rem 0;
+    color: var(--neba-text-muted);
+    font-size: 0.875rem;
+}
+
+.scores__key {
+    margin: 0.5rem 0;
+    color: var(--neba-text-muted);
+    font-size: 0.8125rem;
+}
+
+.scores__swatch {
+    display: inline-block;
+    width: 1.5rem;
+    height: 0.9rem;
+    margin-right: 0.35rem;
+    vertical-align: -2px;
+    background: var(--scores-high);
+}

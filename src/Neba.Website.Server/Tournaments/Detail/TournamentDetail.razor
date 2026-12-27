@@ -9,7 +9,7 @@
 @using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount
 @using Neba.Website.Server.Services
 @using Neba.Website.Server.Time
-@using Neba.Website.Server.Tournaments.Detail.Lanes
+@using Neba.Website.Server.Tournaments.Detail.Scores
 @using Neba.Website.Server.Tournaments.Portal
 @using System.Globalization
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
@@ -293,10 +293,7 @@ else
 
                 <div class="td-body__main">
 
-                    @if (_model.IsScheduled)
-                    {
-                        <LaneAssignments TournamentId="@_model.Id" />
-                    }
+                    <LanesAndScores TournamentId="@_model.Id" IsScheduled="@_model.IsScheduled" SquadId="@Squad" />
 
                     @if (_model.HasOilPatterns)
                     {
@@ -532,6 +529,9 @@ else
 
 @code {
     [Parameter] public string Id { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "squad")]
+    public string? Squad { get; set; }
 
     private static readonly CultureInfo CurrencyCulture = CultureInfo.GetCultureInfo("en-US");
 

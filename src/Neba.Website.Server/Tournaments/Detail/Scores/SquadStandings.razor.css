@@ -1,0 +1,211 @@
+.scores__table {
+    overflow-x: auto;
+    background: var(--neba-bg-panel);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--neba-text);
+    font-variant-numeric: tabular-nums;
+}
+
+thead th {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 2px solid var(--neba-border);
+    color: var(--neba-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+}
+
+thead th.scores__name {
+    text-align: left;
+}
+
+tbody th,
+td {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--neba-border);
+    text-align: center;
+    white-space: nowrap;
+}
+
+tbody th.scores__name {
+    font-weight: 500;
+    text-align: left;
+}
+
+.scores__dnf .scores__name {
+    color: var(--neba-text-muted);
+}
+
+.scores__total {
+    font-family: var(--neba-font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.scores__plus {
+    color: var(--scores-plus);
+    font-weight: 600;
+}
+
+.scores__minus {
+    color: var(--scores-minus);
+    font-weight: 600;
+}
+
+.scores__high {
+    background: var(--scores-high);
+    color: var(--scores-high-text);
+    font-weight: 700;
+}
+
+.scores__perfect {
+    background: var(--neba-gold);
+    color: var(--neba-on-gold);
+    font-weight: 800;
+}
+
+.scores__block {
+    box-shadow: inset 0 -3px 0 var(--scores-block);
+}
+
+tr.scores__cut td {
+    padding: 0;
+    border: 0;
+    border-top: 4px solid var(--neba-text);
+    text-align: left;
+    white-space: normal;
+}
+
+.scores__cut span {
+    display: inline-block;
+    padding: 0 0.5rem 0.1rem;
+    border-radius: 0 0 4px 0;
+    background: var(--neba-text);
+    color: var(--neba-bg-panel);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+tr.scores__group th {
+    padding: 1.25rem 0.5rem 0.4rem;
+    border-bottom: 2px solid var(--neba-border);
+    font-weight: 700;
+    text-align: left;
+}
+
+.scores__badge {
+    display: inline-block;
+    min-width: 1.9rem;
+    margin-left: 0.45rem;
+    padding: 0 0.4rem;
+    border: 1px solid rgb(0 0 0 / 25%);
+    border-radius: 999px;
+    color: #1f2937;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.25rem;
+    text-align: center;
+    vertical-align: 1px;
+}
+
+.scores__advanced {
+    display: block;
+    color: var(--neba-text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.scores__rows {
+    display: none;
+    margin: 0;
+    padding: 0;
+    background: var(--neba-bg-panel);
+    color: var(--neba-text);
+    list-style: none;
+}
+
+.scores__rows li {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--neba-border);
+}
+
+.scores__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4rem;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.75rem;
+    text-align: center;
+}
+
+summary.scores__head {
+    cursor: pointer;
+    list-style: none;
+}
+
+summary.scores__head::-webkit-details-marker {
+    display: none;
+}
+
+.scores__head .scores__bowler {
+    position: relative;
+    padding-left: 0.9rem;
+    font-weight: 500;
+    text-align: left;
+}
+
+summary .scores__bowler::before {
+    content: "\203A";
+    position: absolute;
+    left: 0;
+    color: var(--neba-text-muted);
+}
+
+details[open] summary .scores__bowler::before {
+    transform: rotate(90deg);
+}
+
+.scores__games {
+    display: grid;
+    grid-template-columns: repeat(var(--games), 1fr) 1.3fr;
+    margin: 0.3rem 0 0;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.scores__games dt {
+    color: var(--neba-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 400;
+}
+
+.scores__games dd {
+    margin: 0;
+    padding: 0.15rem 0;
+}
+
+li.scores__cut {
+    padding: 0;
+    border: 0;
+    border-top: 4px solid var(--neba-text);
+}
+
+li.scores__group {
+    padding-top: 1.25rem;
+    font-weight: 700;
+}
+
+@media (max-width: 767px) {
+    .scores__table {
+        display: none;
+    }
+
+    .scores__rows {
+        display: block;
+    }
+}

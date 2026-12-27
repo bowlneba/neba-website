@@ -1,0 +1,78 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.FeatureManagement;
+
+using Neba.Api.Contracts.Tournaments;
+using Neba.Website.Server.Services;
+
+namespace Neba.Website.Server.Tournaments.Detail.Scores;
+
+/// <summary>A tournament page's lane assignments and squad scores, and the switch between them.</summary>
+public sealed partial class LanesAndScores : ComponentBase, IDisposable
+{
+    internal const string Flag = "SquadScores";
+
+    private readonly CancellationTokenSource _disposed = new();
+    private SquadScoresViewModel? _scores;
+    private bool _failed;
+    private bool _loading;
+    private bool? _showScores;
+
+    [Inject] private ApiExecutor ApiExecutor { get; set; } = default!;
+    [Inject] private ITournamentsApi TournamentsApi { get; set; } = default!;
+    [Inject] private IFeatureManager FeatureManager { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    /// <summary>The tournament's ID.</summary>
+    [Parameter, EditorRequired] public string TournamentId { get; set; } = string.Empty;
+
+    /// <summary>Whether the tournament has yet to finish.</summary>
+    [Parameter, EditorRequired] public bool IsScheduled { get; set; }
+
+    /// <summary>The squad named in the page's address, if any.</summary>
+    [Parameter] public string? SquadId { get; set; }
+
+    private bool HasScores => _scores is { HasScores: true };
+
+    // Lane assignments first, unless the address names a squad.
+    private bool ShowingScores => _showScores ?? SquadId is not null;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await FeatureManager.IsEnabledAsync(Flag))
+        {
+            return;
+        }
+
+        _loading = true;
+        var result = await ApiExecutor.ExecuteAsync(
+            "TournamentsApi",
+            "ListSquadScores",
+            ct => TournamentsApi.ListSquadScoresAsync(TournamentId, ct),
+            _disposed.Token);
+
+        _loading = false;
+        _failed = result.IsError;
+        if (!result.IsError)
+        {
+            _scores = result.Value.ToViewModel();
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _disposed.Cancel();
+        _disposed.Dispose();
+    }
+
+    private void ShowLanes() => _showScores = false;
+
+    private void ShowScores() => _showScores = true;
+
+    private void SelectSquad(string squadId)
+    {
+        _showScores = true;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("squad", squadId), replace: true);
+    }
+}

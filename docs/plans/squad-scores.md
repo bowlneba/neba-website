@@ -98,7 +98,7 @@ No decision is still owed.
 - [x] 6. List a tournament's squad scores
 - [x] 7. Mock squad scores for browser tests
 - [x] 8. Let the lane list hide its heading
-- [ ] 9. Add the squad score view models and mapping
+- [x] 9. Add the squad score view models and mapping
 - [ ] 10. Show squad scores on the tournament page
 - [ ] 11. Test squad scores in the browser
 - [ ] 12. Add the squad cut scripts and go-live steps
@@ -1448,7 +1448,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
 - [x] **8. Let the lane list hide its heading**
       `LaneAssignments.razor`, `LaneAssignments.razor.cs`, its tests.
       The switch already names the section.
-- [ ] **9. Add the squad score view models and mapping**
+- [x] **9. Add the squad score view models and mapping**
       `Detail/Scores/` view models and `SquadScoresMappingExtensions`, their factories and tests.
       Highlights, +/- and the cut line position are settled apart from markup.
 - [ ] **10. Show squad scores on the tournament page**

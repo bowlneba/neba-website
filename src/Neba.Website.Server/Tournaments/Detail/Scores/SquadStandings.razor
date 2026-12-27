@@ -1,0 +1,143 @@
+@using System.Globalization
+
+<div class="scores__table">
+    <table>
+        <caption class="sr-only">@Squad.Label scores</caption>
+        <thead>
+            <tr>
+                <th scope="col" class="scores__name">Name</th>
+                <th scope="col">+/−</th>
+                @for (var game = 1; game <= Squad.GameCount; game++)
+                {
+                    <th scope="col">Game @game</th>
+                }
+                <th scope="col">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Squad.Finished.Count; i++)
+            {
+                @TableRow(Squad.Finished[i])
+                @if (i == Squad.CutAfter)
+                {
+                    <tr class="scores__cut"><td colspan="@Columns"><span>Cut @Squad.CutScore</span></td></tr>
+                }
+            }
+            @if (Squad.DidNotFinish.Count > 0)
+            {
+                <tr class="scores__group"><th scope="colgroup" colspan="@Columns">Did not finish</th></tr>
+                @foreach (var row in Squad.DidNotFinish)
+                {
+                    @TableRow(row, "scores__dnf")
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+<ul class="scores__rows">
+    @for (var i = 0; i < Squad.Finished.Count; i++)
+    {
+        @PhoneRow(Squad.Finished[i])
+        @if (i == Squad.CutAfter)
+        {
+            <li class="scores__cut"><span>Cut @Squad.CutScore</span></li>
+        }
+    }
+    @if (Squad.DidNotFinish.Count > 0)
+    {
+        <li class="scores__group">Did not finish</li>
+        @foreach (var row in Squad.DidNotFinish)
+        {
+            @PhoneRow(row)
+        }
+    }
+</ul>
+
+@code {
+    /// <summary>The squad to list.</summary>
+    [Parameter, EditorRequired]
+    public SquadSheetViewModel Squad { get; set; } = default!;
+
+    private int Columns => Squad.GameCount + 3;
+
+    private static RenderFragment TableRow(ScoreRowViewModel row, string? css = null) => @<tr class="@css">
+        <th scope="row" class="scores__name">@Name(row)</th>
+        <td class="@row.OverUnderCss">@row.OverUnder</td>
+        @foreach (var cell in row.Games)
+        {
+            <td class="@CellCss(cell)">@Score(cell)</td>
+        }
+        <td class="scores__total">@row.Total</td>
+    </tr>;
+
+    private static RenderFragment PhoneRow(ScoreRowViewModel row) => @<li>
+        @if (row.Total is null)
+        {
+            <div class="scores__head">@Name(row)</div>
+        }
+        else
+        {
+            <details>
+                <summary class="scores__head">@Name(row)<span class="@row.OverUnderCss">@row.OverUnder</span></summary>
+                <dl class="scores__games" style="@("--games:" + row.Games.Count.ToString(CultureInfo.InvariantCulture))">
+                    @for (var g = 0; g < row.Games.Count; g++)
+                    {
+                        <div>
+                            <dt>G@(g + 1)</dt>
+                            <dd class="@CellCss(row.Games[g])">
+                                @if (row.Games[g].Score is null)
+                                {
+                                    <span aria-hidden="true">–</span><span class="sr-only">no score</span>
+                                }
+                                else
+                                {
+                                    @Score(row.Games[g])
+                                }
+                            </dd>
+                        </div>
+                    }
+                    <div>
+                        <dt>Total</dt>
+                        <dd class="scores__total">@row.Total</dd>
+                    </div>
+                </dl>
+            </details>
+        }
+    </li>;
+
+    private static RenderFragment Name(ScoreRowViewModel row) => @<span class="scores__bowler">
+        @row.BowlerName
+        @if (row.Badge is { } badge)
+        {
+            <span class="scores__badge" style="@("background:" + badge.Color)" title="@badge.Name">
+                <span aria-hidden="true">@badge.Abbreviation</span><span class="sr-only">@badge.Name</span>
+            </span>
+        }
+        @if (row.AdvancedOn is not null)
+        {
+            <span class="scores__advanced">@row.AdvancedOn</span>
+        }
+    </span>;
+
+    // Color and underline are not enough on their own: say the same to a screen reader.
+    private static RenderFragment Score(ScoreCellViewModel cell) => @<text>
+        @cell.Score
+        @if (cell.IsSquadHigh)
+        {
+            <span class="sr-only">, high game</span>
+        }
+        @if (cell.InBigBlock)
+        {
+            <span class="sr-only">, in a block of 800 or more</span>
+        }
+    </text>;
+
+    private static string CellCss(ScoreCellViewModel cell)
+    {
+        // A 300 takes its own color in place of the high game's.
+        var high = cell.IsSquadHigh ? "scores__high" : string.Empty;
+        var css = cell.IsPerfect ? "scores__perfect" : high;
+        return cell.InBigBlock ? css + " scores__block" : css;
+    }
+}

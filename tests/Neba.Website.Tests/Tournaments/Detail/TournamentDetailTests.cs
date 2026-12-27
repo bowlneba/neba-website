@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.FeatureManagement;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Sponsors;
@@ -75,6 +76,10 @@ public sealed class TournamentDetailTests : IDisposable
         _ctx.Services.AddSingleton<HelpDocumentService>();
         _ctx.Services.AddSingleton<ILaneAssignmentsFeed>(new FakeLaneAssignmentsFeed());
         _ctx.Services.AddSingleton(TimeProvider.System);
+
+        var featureManager = new Mock<IFeatureManager>(MockBehavior.Strict);
+        featureManager.Setup(x => x.IsEnabledAsync("SquadScores")).ReturnsAsync(false);
+        _ctx.Services.AddSingleton(featureManager.Object);
     }
 
     public void Dispose()
