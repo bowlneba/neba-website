@@ -97,7 +97,7 @@ No decision is still owed.
 - [x] 5. Keep the website's scores when the software has none
 - [x] 6. List a tournament's squad scores
 - [x] 7. Mock squad scores for browser tests
-- [ ] 8. Let the lane list hide its heading
+- [x] 8. Let the lane list hide its heading
 - [ ] 9. Add the squad score view models and mapping
 - [ ] 10. Show squad scores on the tournament page
 - [ ] 11. Test squad scores in the browser
@@ -1445,7 +1445,7 @@ Work in this order. Each commit builds and passes its own tests. Tick each box a
 - [x] **7. Mock squad scores for browser tests**
       `tests/e2e/mock-api/mock-api-server.ts`, `playwright.config.ts`.
       The page's new request has an answer before the page makes it.
-- [ ] **8. Let the lane list hide its heading**
+- [x] **8. Let the lane list hide its heading**
       `LaneAssignments.razor`, `LaneAssignments.razor.cs`, its tests.
       The switch already names the section.
 - [ ] **9. Add the squad score view models and mapping**
