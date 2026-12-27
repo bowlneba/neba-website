@@ -105,7 +105,7 @@ Resume at the first unchecked box.
 - [x] 7. Show lane totals on the center page
 - [x] 8. Edit a bowling center's lanes on its page
 - [x] 9. Add help for editing lanes
-- [ ] 10. Add the lane steps to the v1.6.0 go-live checklist
+- [x] 10. Add the lane steps to the v1.6.0 go-live checklist
 - [ ] 11. Run `dotnet format`
 
 ## Phase 1: API
@@ -1497,7 +1497,7 @@ Every commit builds and passes its own tests, and ends with the session's attrib
   `docs/help/edit-bowling-center-lanes.md`, its screenshot spec and four images, `docs/help/verify-bowling-center-address.md`, the `HelpButton` in the Lanes heading.
   Why: the button and the page it opens arrive together.
 
-- [ ] **10. Add the lane steps to the v1.6.0 go-live checklist**
+- [x] **10. Add the lane steps to the v1.6.0 go-live checklist**
   `docs/go-live/v1.6.0.md`.
   Why: the sign-in, Vincent Hall and lane comparison steps happen after the deploy.
 
