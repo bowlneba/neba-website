@@ -82,6 +82,24 @@ public sealed class LaneAssignmentsTests : IDisposable
         cut.FindAll("input").ShouldBeEmpty();
     }
 
+    [Theory(DisplayName = "The heading should be hidden from sight only when asked")]
+    [InlineData(true, "sr-only", TestDisplayName = "hidden")]
+    [InlineData(false, null, TestDisplayName = "shown")]
+    public void Render_ShouldHideHeading_WhenAsked(bool hideHeading, string? expectedClass)
+    {
+        // Arrange
+        _feed.Current = LaneAssignmentsSnapshotFactory.Create(LiveState.Live, Lanes());
+
+        // Act
+        var cut = _ctx.Render<LaneAssignments>(parameters => parameters
+            .Add(c => c.TournamentId, TournamentId)
+            .Add(c => c.HideHeading, hideHeading));
+
+        // Assert
+        cut.Find("h2").GetAttribute("class").ShouldBe(expectedClass);
+        cut.Find("h2").TextContent.ShouldBe("Lane assignments");
+    }
+
     [Fact(DisplayName = "A failed first read should be said, with the indicator")]
     public void Render_ShouldShowLoadFailure_WhenFirstReadFailed()
     {

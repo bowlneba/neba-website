@@ -42,6 +42,10 @@ public sealed partial class LaneAssignments : ComponentBase, IDisposable
     [Parameter]
     public int DebounceMilliseconds { get; set; } = 200;
 
+    /// <summary>Hides the heading from sight, for a page that already names the section.</summary>
+    [Parameter]
+    public bool HideHeading { get; set; }
+
     private bool HasLanes => _snapshot.Lanes is { HasLanes: true };
 
     private bool IsSearching => _words.Count > 0;
