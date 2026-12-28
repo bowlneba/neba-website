@@ -36,6 +36,7 @@ The user sends the grid rows and a bracket image.
 | 22 | Round 2: row 7152 wrong winner flag. Winner confirmed by the user | SQL | SQL run 2026-12-28, script not re-run. No bracket |
 | 23 | Rounds 40 and 32 entered by seed. Round 32: row 7467 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28. Passes the dry run. All rounds compared with the bracket |
 | 24 | Round 16 entered by seed. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 25 | Round 16 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
