@@ -1,3 +1,5 @@
+using Bogus;
+
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 
@@ -25,6 +27,26 @@ public static class MatchPlayDefinitionFactory
         ];
 
         return new(finalists, matches);
+    }
+
+    /// <summary>Two-bowler finals. A seed fixes the scores; bowler ids are always new.</summary>
+    internal static IReadOnlyCollection<MatchPlayDefinition> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker();
+        if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
+
+        return [.. Enumerable.Range(0, count).Select(_ =>
+        {
+            var finalists = new[] { Finalist(seed: 1), Finalist(seed: 2) };
+            var winning = faker.Random.Int(200, 300);
+
+            return Create(finalists, [Match(competitors:
+            [
+                Competitor(finalists[0].BowlerId, won: true, scores: [new(1, finalists[0].BowlerId, winning)]),
+                Competitor(finalists[1].BowlerId,
+                    scores: [new(1, finalists[1].BowlerId, faker.Random.Int(100, winning - 1))]),
+            ])]);
+        })];
     }
 
     internal static TournamentFinalistDefinition Finalist(BowlerId? bowlerId = null, int? seed = null)

@@ -15,7 +15,8 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 
 using Neba.Api.BackgroundJobs;
@@ -72,6 +73,7 @@ public sealed class SyncMatchPlayRequestValidatorTests
 
 [IntegrationTest]
 [Component("Legacy")]
+[SuppressMessage("Design", "CA2213:Disposable fields should be disposed", Justification = "_app is intentionally never disposed - see DisposeAsync.")]
 public sealed class SyncMatchPlayEndpointTests : IAsyncLifetime
 {
     private const string ValidApiKey = "test-legacy-api-key";
@@ -113,8 +115,8 @@ public sealed class SyncMatchPlayEndpointTests : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
+        // Stopped, never disposed: disposing can break FastEndpoints' static service resolver for later tests.
         await _app.StopAsync(TestContext.Current.CancellationToken);
-        await _app.DisposeAsync();
     }
 
     [Fact(DisplayName = "POST match play sync returns 202 and queues the job")]
@@ -167,6 +169,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
     private readonly Mock<IBackgroundJobClient> _jobs = new(MockBehavior.Strict);
     private readonly Mock<IManualInterventionNotifier> _notifier = new(MockBehavior.Strict);
     private readonly List<DiscordAlert> _alerts = [];
+    private readonly FakeLogger<SyncMatchPlaySyncJob> _logger = new();
     private AppDbContext _dbContext = null!;
 
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
@@ -356,6 +359,50 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         // Assert
         (await ReadAsync(ct)).Matches.ShouldBeEmpty();
         _alerts.ShouldBeEmpty();
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldContain("is not synced");
+    }
+
+    [Fact(DisplayName = "A half-entered opening round keeps the saved match play and tells nobody")]
+    public async Task SyncAsync_ShouldKeepData_WhenStillBeingEntered()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(FourBowlerRows(), ct);
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+        var before = Describe(await ReadAsync(ct));
+        await _legacyDatabase.ResetAsync();
+        await InsertTournamentAsync(LegacyTournamentId);
+        await InsertRowsAsync(LegacyTournamentId, [.. FourBowlerRows().Take(3)]);
+
+        // Act - strict job mock: scheduling a second look would throw.
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+
+        // Assert
+        Describe(await ReadAsync(ct)).ShouldBe(before);
+        _alerts.ShouldBeEmpty();
+        var record = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldContain("still being entered");
+    }
+
+    [Fact(DisplayName = "A save that fails once for a passing reason is run again and saves once")]
+    public async Task SyncAsync_ShouldSaveOnce_WhenATransientFailureIsRetried()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(FourBowlerRows(), ct);
+        _failingSaves.FailOnCall(2, new TimeoutException("passing"));
+
+        // Act
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+
+        // Assert
+        var saved = await ReadAsync(ct);
+        saved.Finalists.Count.ShouldBe(4);
+        saved.Matches.Count.ShouldBe(3);
+        saved.Matches.SelectMany(m => m.Competitors).Count().ShouldBe(6);
     }
 
     [Fact(DisplayName = "A round robin changes nothing and sends one Info alert")]
@@ -412,6 +459,8 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
 
         // Assert
         var alert = _alerts.ShouldHaveSingleItem();
+        _logger.Collector.GetSnapshot().ShouldAllBe(r => r.Level == LogLevel.Warning && r.Message.Contains("LowerScoreWon"));
+        _logger.Collector.Count.ShouldBe(2);
         alert.Severity.ShouldBe(DiscordAlertSeverity.Warning);
         alert.Metadata.ShouldNotBeNull()["LegacyTournamentId"].ShouldBe("500");
         alert.Metadata["Round"].ShouldBe("2");
@@ -443,6 +492,10 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         if (bowlerMissing)
         {
             alert.Metadata.ShouldNotBeNull()["LegacyBowlerIds"].ShouldBe("999");
+        }
+        else
+        {
+            alert.Body.ShouldContain(LegacyMatchPlayErrors.NotLinked.Description);
         }
     }
 
@@ -498,7 +551,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
             _serviceProvider.GetRequiredService<IFusionCache>(),
             _jobs.Object,
             _notifier.Object,
-            NullLogger<SyncMatchPlaySyncJob>.Instance);
+            _logger);
     }
 
     // Seeds 1 and 4 meet, then 2 and 3; 1 beats 2 in the final. A bowler's Software id is their seed.
@@ -520,7 +573,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
             TournamentFactory.Create(legacyId: LegacyTournamentId, seasonId: season.Id), ct);
 
         var legacyIds = rows.Select(r => r.BowlerId).Distinct().ToList();
-        var bowlers = BowlerFactory.Bogus(legacyIds.Count, seed: 315).ToList();
+        var bowlers = BowlerFactory.Bogus(legacyIds.Count).ToList();
         var added = new Dictionary<int, BowlerId>();
         foreach (var (legacyId, template) in legacyIds.Zip(bowlers))
         {

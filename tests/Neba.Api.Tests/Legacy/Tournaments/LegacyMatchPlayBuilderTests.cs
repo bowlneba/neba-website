@@ -425,6 +425,126 @@ public sealed class LegacyMatchPlayBuilderTests
         result.Value.Definition.ShouldBe(MatchPlayDefinition.Empty);
     }
 
+    [Theory(DisplayName = "A bowler who did not earn a place in a round fails")]
+    [InlineData("later round", TestDisplayName = "Bracket, later round")]
+    [InlineData("first full round", TestDisplayName = "Bracket, play-in loser in a bye slot")]
+    [InlineData("eliminator", TestDisplayName = "Eliminator")]
+    [InlineData("masters", TestDisplayName = "Masters")]
+    public void Build_ShouldFail_WhenABowlerDidNotAdvance(string kind)
+    {
+        // Arrange
+        List<LegacyMatchPlayRow> rows = kind switch
+        {
+            "later round" => ReplaceBowler(Bracket(8), round: 4, from: 1, to: 8),
+            "first full round" => ReplaceBowler(Bracket(12), round: 8, from: 1, to: 12),
+            "eliminator" => ReplaceBowler(EliminatorRows(8), round: 4, from: 1, to: 8),
+            // 4234 and 1739 change places, so neither winners bracket pair comes from consecutive matches.
+            _ => [.. LegacyMatchPlaySamples.Masters2023().Select(r => r.Round != 102 ? r : r with
+            {
+                BowlerId = r.BowlerId switch { 4234 => 1739, 1739 => 4234, _ => r.BowlerId },
+            })],
+        };
+
+        // Act
+        var result = TryBuild(
+            rows, finalsFormat: kind == "eliminator" ? Eliminator : 0, type: kind == "masters" ? Masters : 0);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("MatchPlaySync.UnexpectedBowler");
+    }
+
+    [Theory(DisplayName = "A round with more rows than places fails")]
+    [InlineData(0, TestDisplayName = "Bracket")]
+    [InlineData(Eliminator, TestDisplayName = "Eliminator")]
+    [InlineData(Masters, TestDisplayName = "Masters")]
+    public void Build_ShouldFail_WhenARoundHasTooManyRows(int kind)
+    {
+        // Arrange
+        var rows = kind switch
+        {
+            Masters => [.. LegacyMatchPlaySamples.Masters2023()],
+            Eliminator => EliminatorRows(8),
+            _ => Bracket(8),
+        };
+        rows.Add(Row(99_999, 999, kind == Masters ? 105 : 2, 150, false));
+
+        // Act
+        var result = TryBuild(
+            rows, finalsFormat: kind == Eliminator ? Eliminator : 0, type: kind == Masters ? Masters : 0);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("MatchPlaySync.TooManyRows");
+    }
+
+    [Fact(DisplayName = "An eliminator winner who is missing from the next round fails")]
+    public void Build_ShouldFail_WhenAnEliminatorWinnerIsMissing()
+    {
+        // Arrange
+        // 13 never bowled the play-in round, so is not a stray; 5 won it and is gone.
+        var rows = ReplaceBowler(EliminatorRows(12), round: 8, from: 5, to: 13);
+
+        // Act
+        var result = TryBuild(rows, finalsFormat: Eliminator);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("MatchPlaySync.WinnerCount");
+    }
+
+    [Fact(DisplayName = "An eliminator round where fewer than half win fails")]
+    public void Build_ShouldFail_WhenHalfOfAnEliminatorRoundDidNotWin()
+    {
+        // Arrange
+        var rows = EliminatorRows(8).Select(r => r.Round == 2 ? r with { Winner = false } : r).ToList();
+
+        // Act
+        var result = TryBuild(rows, finalsFormat: Eliminator);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("MatchPlaySync.WinnerCount");
+    }
+
+    [Theory(DisplayName = "A round that is needed by a later one and is not complete fails")]
+    [InlineData("short eliminator", TestDisplayName = "Eliminator, short round")]
+    [InlineData("missing eliminator", TestDisplayName = "Eliminator, missing round")]
+    [InlineData("masters", TestDisplayName = "Masters, missing feeder")]
+    public void Build_ShouldFail_WhenAFeederRoundIsIncomplete(string kind)
+    {
+        // Arrange
+        var eliminator = EliminatorRows(8);
+        List<LegacyMatchPlayRow> rows = kind switch
+        {
+            "short eliminator" => [.. eliminator.Where(r => r != eliminator.First(x => x.Round == 4))],
+            "missing eliminator" => [.. eliminator.Where(r => r.Round != 4)],
+            _ => [.. LegacyMatchPlaySamples.Masters2023().Where(r => r.Round != 101)],
+        };
+
+        // Act
+        var result = TryBuild(
+            rows, finalsFormat: kind == "masters" ? 0 : Eliminator, type: kind == "masters" ? Masters : 0);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("MatchPlaySync.IncompleteEarlierRound");
+    }
+
+    [Fact(DisplayName = "Each Masters match gets its side, round and number")]
+    public Task Build_ShouldNumberMatches_ForMasters2023()
+    {
+        // Arrange
+        var rows = LegacyMatchPlaySamples.Masters2023();
+
+        // Act
+        var definition = Build(rows, type: Masters);
+
+        // Assert
+        return Verify(definition.Matches
+            .Select(m => $"{m.BracketSide?.Name} {m.Round}.{m.MatchNumber}: {string.Join(" v ", Legacy(m, rows).Order())}")
+            .Order(StringComparer.Ordinal)
+            .ToList());
+    }
+
+    private static List<LegacyMatchPlayRow> ReplaceBowler(List<LegacyMatchPlayRow> rows, int round, int from, int to)
+        => [.. rows.Select(r => r.Round == round && r.BowlerId == from ? r with { BowlerId = to } : r)];
+
     private static LegacyMatchPlayRow Row(int id, int bowlerId, int round, int score, bool winner)
         => LegacyMatchPlayRowFactory.Create(id: id, bowlerId: bowlerId, round: round, score: score, winner: winner);
 

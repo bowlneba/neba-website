@@ -371,6 +371,7 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         // Assert
         result.IsError.ShouldBeTrue();
         result.FirstError.Code.ShouldBe("Tournament.HasHistoricalRecords");
+        result.FirstError.Description.ShouldContain("match play");
     }
 
     [Fact(DisplayName = "HandleAsync returns a conflict error when the tournament has historical match play")]
