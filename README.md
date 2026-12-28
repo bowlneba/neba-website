@@ -63,6 +63,7 @@ src/
 │   ├── Caching/                  # FusionCache setup and decorators
 │   ├── BackgroundJobs/           # Hangfire job definitions
 │   ├── Storage/                  # Azure Blob Storage
+│   ├── Reports/                  # Shared layout for printed PDF reports (ADR-0012)
 │   ├── Geography/, AzureMaps/    # Address lookup and the Azure Maps client
 │   ├── TaxBandits/               # TaxBandits client for TIN matching
 │   ├── Kegel/                    # Checks a pattern's Kegel ID against Kegel's Pattern Library
@@ -134,6 +135,7 @@ src/
 | **TIN Matching and 1099 Filing** | TaxBandits API (checks a bowler's name and SSN with the IRS, and files 1099-MISC and 1099-NEC returns) |
 | **Oil Pattern Check** | Kegel Pattern Library public pages (checks a pattern's Kegel ID and name on save) |
 | **Image Processing** | SixLabors ImageSharp (Hall of Fame photo resize; commercial license) |
+| **Printed Reports** | QuestPDF, under its Community license ([ADR-0012](docs/adr/0012-questpdf-for-printed-reports.md)) |
 | **Caching** | FusionCache |
 | **API Documentation** | Scalar |
 | **HTTP Client** | Refit |
@@ -225,6 +227,7 @@ ConnectionStrings__bowlneba='Host=localhost;Port=52502;Database=bowlneba;Usernam
   - [x] Lane assignments for staff, read only
   - [x] Bowler fines
   - [x] Side cuts
+  - [x] Squad scores for staff, read only, with a printed score sheet
 - [ ] Bowler Management
 - [x] Content Management
 - [ ] Management Portal
