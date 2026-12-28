@@ -48,22 +48,6 @@ public sealed class IndividualSquadCutCalculatorTests
         result.Finished.Where(s => s.Advances).Select(s => s.CompetitorId).ShouldBe([Id(2)]);
     }
 
-    [Fact(DisplayName = "Calculate gives no cut when every finisher already advanced")]
-    public void Calculate_ShouldGiveNoCut_WhenEveryFinisherAlreadyAdvanced()
-    {
-        // Arrange
-        var first = SquadFieldFactory.Create(scored: [Bowler(1, 250)]);
-        var second = SquadFieldFactory.Create(scored: [Bowler(1, 260)]);
-
-        // Act
-        var result = _calculator.Calculate([first, second], 1, 2m)[1];
-
-        // Assert
-        result.CutScore.ShouldBeNull();
-        result.Advancing.ShouldBe(0);
-        result.Finished.ShouldAllBe(s => !s.Advances);
-    }
-
     [Fact(DisplayName = "Calculate orders equal totals by high game, then next high game")]
     public void Calculate_ShouldOrderByHighGames_WhenTotalsTie()
     {
@@ -90,25 +74,44 @@ public sealed class IndividualSquadCutCalculatorTests
         result.Finished.Select(s => s.CompetitorId).ShouldBe([Id(2), Id(1)]);
     }
 
-    [Fact(DisplayName = "Calculate gives an earlier squad's advancer no later spot")]
-    public void Calculate_ShouldSkipAdvancedBowlers_AcrossSquads()
+    [Theory(DisplayName = "Calculate counts a repeat qualifier's spot without moving the later cut")]
+    [InlineData(280, TestDisplayName = "leads the later squad")]
+    [InlineData(230, TestDisplayName = "inside the cut, not leading")]
+    public void Calculate_ShouldNotMoveTheCut_WhenARepeatQualifierIsInside(int repeatScore)
     {
         // Arrange
         var first = SquadFieldFactory.Create(scored: [Bowler(1, 250), Bowler(2, 200)]);
-        var second = SquadFieldFactory.Create(scored: [Bowler(1, 280), Bowler(3, 220), Bowler(4, 180)]);
-        var third = SquadFieldFactory.Create(scored: [Bowler(3, 290), Bowler(1, 270), Bowler(4, 190)]);
+        var second = SquadFieldFactory.Create(
+            scored: [Bowler(1, repeatScore), Bowler(3, 240), Bowler(4, 220), Bowler(5, 180)]);
 
         // Act
-        var result = _calculator.Calculate([first, second, third], 1, 3m);
+        var result = _calculator.Calculate([first, second], 1, 2m)[1];
 
         // Assert
-        result[1].CutScore.ShouldBe(220);
-        var repeat = result[1].Finished[0];
+        result.Spots.ShouldBe(2);
+        result.Advancing.ShouldBe(2);
+        result.CutScore.ShouldBe(Math.Min(repeatScore, 240));
+        result.Finished.Single(s => s.CompetitorId == Id(4)).Advances.ShouldBeFalse();
+        var repeat = result.Finished.Single(s => s.CompetitorId == Id(1));
+        repeat.Advances.ShouldBeTrue();
+        repeat.AdvancedInSquadId.ShouldBe(first.SquadId);
+    }
+
+    [Fact(DisplayName = "Calculate names the first squad a bowler advanced from")]
+    public void Calculate_ShouldNameTheFirstSquad_WhenABowlerAdvancesMoreThanOnce()
+    {
+        // Arrange
+        var first = SquadFieldFactory.Create(scored: [Bowler(1, 250)]);
+        var second = SquadFieldFactory.Create(scored: [Bowler(1, 260)]);
+        var third = SquadFieldFactory.Create(scored: [Bowler(2, 270), Bowler(1, 190)]);
+
+        // Act
+        var result = _calculator.Calculate([first, second, third], 1, 2m)[2];
+
+        // Assert
+        var repeat = result.Finished.Single(s => s.CompetitorId == Id(1));
         repeat.Advances.ShouldBeFalse();
         repeat.AdvancedInSquadId.ShouldBe(first.SquadId);
-        result[2].CutScore.ShouldBe(190);
-        result[2].Finished.Single(s => s.CompetitorId == Id(3)).AdvancedInSquadId.ShouldBe(second.SquadId);
-        result[2].Finished.Single(s => s.CompetitorId == Id(4)).Advances.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "Calculate gives one spot when the squad is smaller than the ratio")]

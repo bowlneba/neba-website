@@ -29,11 +29,13 @@ using Microsoft.Data.SqlClient;
 // Read only: compares the website's squad cuts with the Software's (docs/plans/squad-scores.md, #311).
 //
 // For every linked tournament of a type that shows squad scores, with a squad cut ratio and qualifying stats in the
-// Software, it works out each squad's cut by the Software's rule and compares the cut score and the advancing names
+// Software, it works out each squad's cut from the Software's scores and compares the cut score and the advancing names
 // with what GET /tournaments/{id}/squad-scores returns. Writes nothing. The output shows bowler names.
 //
+// Unlike the Software, each squad is cut on its own: a bowler who advanced earlier still takes a spot.
+//
 // A dumped squad is a bug unless the website has no scores for it or nobody there has every game, or it has a
-// did-not-finish, no-score or unmatched bowler, or an earlier squad's advancers differ.
+// did-not-finish, no-score or unmatched bowler.
 //
 // Point the saved connection and BaseUrl at the same environment.
 
@@ -77,22 +79,17 @@ async Task Main()
 		var response = await http.GetFromJsonAsync<ScoresAnswer>($"tournaments/{tournament.DomainId}/squad-scores");
 		var website = response!.Squads.ToDictionary(s => s.SquadId);
 
-		var advanced = new HashSet<int>();
-		// Set once a squad's advancers differ: from then on the two skip different bowlers.
-		var earlierDiffers = false;
-
 		foreach (var squad in stats.GroupBy(r => (r.BowlingDate, r.SquadId)).OrderBy(g => g.Key))
 		{
-			// The Software's rule.
+			// The website's rule on the Software's scores.
 			var spots = Math.Max((int)decimal.Floor(squad.Count() / squad.First().CutRatio), 1);
-			var eligible = squad.Where(r => !advanced.Contains(r.BowlerId))
+			var ranked = squad
 				.OrderByDescending(r => r.Games)
 				.ThenByDescending(r => r.Score)
 				.ThenByDescending(r => r.HighGame)
 				.ToList();
-			int? cut = eligible.Count > 0 ? eligible[Math.Min(spots, eligible.Count) - 1].Score : null;
-			var advancing = eligible.Where(r => r.Score >= cut).Select(r => r.BowlerId).ToList();
-			advanced.UnionWith(advancing);
+			var cut = ranked[Math.Min(spots, ranked.Count) - 1].Score;
+			var advancing = ranked.Where(r => r.Score >= cut).Select(r => r.BowlerId).ToList();
 
 			var noWebsiteBowler = squad.Where(r => !names.ContainsKey(r.BowlerId)).Select(r => r.BowlerId).ToList();
 			unmatched.UnionWith(noWebsiteBowler);
@@ -100,7 +97,6 @@ async Task Main()
 			if (!squadIds.TryGetValue(squad.Key.SquadId, out var squadId) || !website.TryGetValue(squadId, out var shown))
 			{
 				missingSquads.Add(new { tournament.Name, LegacySquadId = squad.Key.SquadId, squad.Key.BowlingDate });
-				earlierDiffers = true;
 				continue;
 			}
 
@@ -114,11 +110,10 @@ async Task Main()
 			var partly = !noScores && shown.CutScore is null && shown.Finished.Count > 0
 				&& shown.Finished.All(r => r.Games.Any(g => g is null));
 
-			var explained = earlierDiffers || noScores || partly || didNotFinish + noScore + noWebsiteBowler.Count > 0;
+			var explained = noScores || partly || didNotFinish + noScore + noWebsiteBowler.Count > 0;
 
 			var softwareNames = advancing.Select(id => names.GetValueOrDefault(id, $"Software bowler {id}")).Order().ToList();
 			var websiteNames = shown.Finished.Where(r => r.Advances).Select(r => r.BowlerName).Order().ToList();
-			earlierDiffers |= !softwareNames.SequenceEqual(websiteNames);
 
 			if (cut == shown.CutScore && softwareNames.SequenceEqual(websiteNames))
 			{
@@ -139,7 +134,7 @@ async Task Main()
 				Unmatched = noWebsiteBowler.Count,
 				Verdict = noScores ? "No scores on the website"
 					: partly ? "Nobody has every game on the website"
-					: explained ? "Explain from the counts, here or earlier"
+					: explained ? "Explain from the counts"
 					: "BUG"
 			});
 		}

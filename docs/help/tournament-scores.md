@@ -33,7 +33,7 @@ The line above the list gives the entries, the spots, how many advance when a ti
 | A gold score | A 300. |
 | A blue bar under three scores | A block of 800 or more: games 1-3, or games 4-6. |
 | The heavy line marked **Cut** | Everyone above it advances. |
-| **Advanced on** and a squad | The bowler already advanced from that earlier squad. |
+| **Advanced on** and a squad | The bowler already advanced from that earlier squad. A bowler above this squad's line still takes a spot here, and the line does not move down. |
 | **Did not finish** | Bowlers who have paid or started and do not have every game. They have no place. |
 
 On a phone, each row shows the place, name and +/−. Tap a row to see the games and total.

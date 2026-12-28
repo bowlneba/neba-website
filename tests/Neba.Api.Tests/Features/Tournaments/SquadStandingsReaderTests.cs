@@ -174,7 +174,7 @@ public sealed class SquadStandingsReaderTests(AppDbContextFixture fixture)
         squads[0].StartsAt.Offset.ShouldBe(TimeSpan.FromHours(-4));
         var second = squads[1].Finished.Single();
         second.AdvancedInSquadId.ShouldBe(early);
-        second.Advances.ShouldBeFalse();
+        second.Advances.ShouldBeTrue();
         squads[1].DidNotFinish.Single().Games.ShouldBe([190, 180, null]);
     }
 

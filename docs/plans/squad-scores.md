@@ -129,8 +129,7 @@ Dated 2026-12-27. #311 holds the business rules. Where this list and older text 
 - A tournament with no side cuts of its own (most past ones) uses its type's starting set. Default taken.
 - Unknown gender or birth date shows no letter. Default taken.
 - A summary above each squad: entries, spots, and how many advance when a tie adds more.
-- A heavy line under the last bowler who takes a spot, ties included. The advancing count leaves out bowlers who
-  already advanced. Fewer eligible than spots: all advance.
+- A heavy line under the last bowler who takes a spot, ties included. Fewer finishers than spots: all advance.
 - A paid bowler with no scores counts as an entry and is listed in the did-not-finish group at the bottom, ordered by
   name. So a paid no-show shows and an unpaid reservation does not: accepted.
 
@@ -138,7 +137,10 @@ Dated 2026-12-27. #311 holds the business rules. Where this list and older text 
 
 - Entries: every paid registration in the squad, plus any bowler with a score and no registration.
 - Spots: entries ÷ ratio, rounded down, at least 1.
-- A bowler who advanced from an earlier squad uses no spot and is marked.
+- Each squad is cut on its own (#368). A bowler who advanced from an earlier squad still takes a spot here, shows as
+  advancing on both lists, and is marked on the later one. The line does not move down: squad leaders are seeded first,
+  so who would get the extra spot cannot be settled the same way every time. That spot goes to the at large pool, which
+  is not built. *Supersedes* the Software's rule, which the code samples below still show.
 - Everyone at or above the cut score advances.
 - A bowler with fewer games than the squad bowls did not finish and cannot advance. This includes a half-imported
   squad: the next import corrects it.
@@ -800,16 +802,14 @@ For every linked tournament of a shown type with a ratio and software qualifying
 
 1. Read `Stats` joined to `Stats_QualifyingStats` (`BowlerId`, `SquadId`, `Score`, `Games`, `HighGame`) and each squad's
    bowling date.
-2. Apply the software's rule: per squad in date order, `spots = max(floor(rows / ratio), 1)`; drop bowlers already
-   advanced; order by games, score, high game; cut = the score of the last of the first `spots`; all at or above it
-   advance.
+2. Per squad, on its own: `spots = max(floor(rows / ratio), 1)`; order by games, score, high game; cut = the score of
+   the last of the first `spots`; all at or above it advance.
 3. Call `GET /tournaments/{id}/squad-scores` (a `BaseUrl` constant at the top) and match squads through
    `Squads.LegacyId`.
 4. Name the software's bowlers as the website does: match `BowlerId` to the website bowler's `LegacyId` and use the
    same display name the handler returns. List any `BowlerId` with no website bowler.
 5. Dump each squad whose cut score or advancing names differ, with that squad's did-not-finish, no-score and unmatched
-   counts. A difference with none of these, and no difference in an earlier squad's advancers, is a
-   bug.
+   counts. A difference with none of these is a bug.
 
 #### `docs/go-live/v1.6.0.md` (edit)
 

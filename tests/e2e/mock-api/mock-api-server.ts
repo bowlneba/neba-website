@@ -2545,10 +2545,10 @@ const mockScoreSquads = [
     entries: 3,
     spots: 1,
     advancing: 1,
-    cutScore: 1040,
+    cutScore: 1189,
     finished: [
-      scoreRow('Alex Carter', [256, 231, 244, 220, 238], { advancedInSquadId: MOCK_SCORE_SQUAD_IDS[0] }),
-      scoreRow('Taylor Lane', [210, 205, 214, 200, 211], { advances: true }),
+      scoreRow('Alex Carter', [256, 231, 244, 220, 238], { advances: true, advancedInSquadId: MOCK_SCORE_SQUAD_IDS[0] }),
+      scoreRow('Taylor Lane', [210, 205, 214, 200, 211]),
       scoreRow('Jordan Moss', [188, 195, 207, 182, 199], SENIOR),
     ],
     didNotFinish: [],
