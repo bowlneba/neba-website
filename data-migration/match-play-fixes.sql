@@ -940,3 +940,78 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 134, round 8, Stats 37916 and 37917: scores and winner flags swapped, 37916 won 279-194.
+-- Commits only if both rows changed.
+-- Status: run 2026-12-28
+-- Affected bowlers: 4209, 4252
+begin transaction;
+
+update m
+set m.Score = case when m.Id = 37916 then 279 else 194 end,
+	m.HighGame = case when m.Id = 37916 then 279 else 194 end,
+	m.Winner = case when m.Id = 37916 then 1 else 0 end
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where s.TournamentId = 134
+	and m.Round = 8
+	and m.Games = 1
+	and ((m.Id = 37916 and s.BowlerId = 4209 and m.Score = 194 and m.HighGame = 194 and m.Winner = 0)
+		or (m.Id = 37917 and s.BowlerId = 4252 and m.Score = 279 and m.HighGame = 279 and m.Winner = 1));
+
+if @@rowcount = 2
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 134, round 16, Stats 37901: recorded as 237, the bracket shows 227. Winner flag is correct.
+-- Status: run 2026-12-28
+-- Affected bowlers: 4209
+begin transaction;
+
+update m
+set m.Score = 227,
+	m.HighGame = 227
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 37901
+	and s.TournamentId = 134
+	and s.BowlerId = 4209
+	and m.Round = 16
+	and m.Games = 1
+	and m.Score = 237
+	and m.HighGame = 237;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 134, round 4, Stats 37925: recorded as 227, the bracket shows 200. Winner flag is correct.
+-- Status: run 2026-12-28
+-- Affected bowlers: 2453
+begin transaction;
+
+update m
+set m.Score = 200,
+	m.HighGame = 200
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 37925
+	and s.TournamentId = 134
+	and s.BowlerId = 2453
+	and m.Round = 4
+	and m.Games = 1
+	and m.Score = 227
+	and m.HighGame = 227;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
