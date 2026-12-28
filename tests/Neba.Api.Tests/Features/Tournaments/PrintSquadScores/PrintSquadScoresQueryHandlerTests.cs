@@ -23,6 +23,8 @@ using Neba.TestFactory.Seasons;
 using Neba.TestFactory.Storage;
 using Neba.TestFactory.Tournaments;
 
+using ZiggyCreatures.Caching.Fusion;
+
 namespace Neba.Api.Tests.Features.Tournaments.PrintSquadScores;
 
 [IntegrationTest]
@@ -37,6 +39,7 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
     private readonly Mock<IFileStorageService> _storage = new(MockBehavior.Strict);
     private readonly Mock<IImageResizer> _resizer = new(MockBehavior.Strict);
     private readonly FakeLogger<PrintSquadScoresQueryHandler> _logger = new();
+    private readonly FusionCache _cache = new(new FusionCacheOptions());
 
     public async ValueTask InitializeAsync()
     {
@@ -50,6 +53,7 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
     {
         await fixture.ResetAsync();
         await _dbContext.DisposeAsync();
+        _cache.Dispose();
     }
 
     [Fact(DisplayName = "A squad of another tournament should be not found")]
@@ -169,6 +173,50 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
         result.Value.TournamentName.ShouldBe(tournament.Name);
     }
 
+    [Fact(DisplayName = "A second print should reuse the converted logo")]
+    public async Task BuildSheetAsync_ShouldReuseThePng_WhenPrintedAgain()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var logo = StoredFileFactory.Create();
+        var tournament = await SeedTournamentAsync(logo: logo);
+        var squadId = tournament.Squads.Single().Id;
+        await SeedScoreAsync(squadId);
+        byte[] stored = [1, 2, 3];
+        byte[] png = [4, 5, 6];
+        _storage.Setup(s => s.GetBytesAsync(logo.Container, logo.Path, ct)).ReturnsAsync(stored);
+        _resizer.Setup(r => r.ToPngAsync(stored, ct)).ReturnsAsync(png);
+        await Handler().BuildSheetAsync(Query(tournament.Id, squadId), ct);
+
+        // Act
+        var result = await Handler().BuildSheetAsync(Query(tournament.Id, squadId), ct);
+
+        // Assert
+        result.Value.Logo.ShouldBe(png);
+        _storage.Verify(s => s.GetBytesAsync(logo.Container, logo.Path, ct), Times.Once);
+        _resizer.Verify(r => r.ToPngAsync(stored, ct), Times.Once);
+    }
+
+    [Fact(DisplayName = "A logo that did not convert should be tried again at the next print")]
+    public async Task BuildSheetAsync_ShouldTryTheLogoAgain_WhenItDidNotConvert()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var logo = StoredFileFactory.Create();
+        var tournament = await SeedTournamentAsync(logo: logo);
+        var squadId = tournament.Squads.Single().Id;
+        await SeedScoreAsync(squadId);
+        _storage.Setup(s => s.GetBytesAsync(logo.Container, logo.Path, ct)).ReturnsAsync([1, 2, 3]);
+        _resizer.Setup(r => r.ToPngAsync(It.IsAny<byte[]>(), ct)).ReturnsAsync(ImageErrors.Unreadable);
+        await Handler().BuildSheetAsync(Query(tournament.Id, squadId), ct);
+
+        // Act
+        await Handler().BuildSheetAsync(Query(tournament.Id, squadId), ct);
+
+        // Assert
+        _resizer.Verify(r => r.ToPngAsync(It.IsAny<byte[]>(), ct), Times.Exactly(2));
+    }
+
     [Fact(DisplayName = "A center that has since closed should still be named")]
     public async Task BuildSheetAsync_ShouldNameTheCenter_WhenItHasClosed()
     {
@@ -199,6 +247,7 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
             _dbContext,
             _storage.Object,
             _resizer.Object,
+            _cache,
             new FakeTimeProvider(Morning),
             _logger);
 
