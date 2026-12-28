@@ -915,3 +915,28 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 127, round 32, Stats 35864: recorded as 189, the bracket shows 188. Winner flag is correct.
+-- Status: run 2026-12-28
+-- Affected bowlers: 3345
+begin transaction;
+
+update m
+set m.Score = 188,
+	m.HighGame = 188
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 35864
+	and s.TournamentId = 127
+	and s.BowlerId = 3345
+	and m.Round = 32
+	and m.Games = 1
+	and m.Score = 189
+	and m.HighGame = 189;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go

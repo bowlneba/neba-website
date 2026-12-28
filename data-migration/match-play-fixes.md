@@ -103,6 +103,7 @@ The user sends the grid rows and a bracket image.
 | 119 | Round 32 entered out of bracket order. Round 32: rows 33906 and 33907 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 121 | Round 32 entered out of bracket order. Round 32: row 34409 score off by one | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 125 | Round 16 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 127 | Round 32 entered out of bracket order. Round 32: row 35864 score off by one | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
