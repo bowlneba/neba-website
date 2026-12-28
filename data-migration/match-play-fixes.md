@@ -85,6 +85,7 @@ The user sends the grid rows and a bracket image.
 | 89 | Round 8 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 90 | Round 32 entered out of bracket order. Round 8: rows 26203 and 26204 winner flags swapped | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 91 | Round 32 entered out of bracket order. Round 32: row 26533 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
+| 95 | Eliminator. Round 32: row 27857 wrong score | SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the sheet |
 
 ## After all fixes
 
