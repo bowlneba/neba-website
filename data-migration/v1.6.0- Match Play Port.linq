@@ -400,9 +400,14 @@ async Task ReportRulesAsync(List<Row> rows)
 		}
 		else if (first.Format == Eliminator)
 		{
+			var top = group.Max(r => r.Round);
+			var next = group.Where(r => r.Round < top).Select(r => r.Round).DefaultIfEmpty().Max();
+
 			foreach (var round in group.GroupBy(r => r.Round))
 			{
-				CheckEliminator(round.ToList(), problems);
+				// A first round with fewer bowlers than its code advances enough to fill the next round.
+				int? advancing = round.Key == top && round.Count() < top ? next : null;
+				CheckEliminator(round.ToList(), advancing, problems);
 			}
 		}
 		else
@@ -564,13 +569,13 @@ static string? TrioProblem(IReadOnlyCollection<Row> trio)
 	return trio.Single(r => !r.Winner).Score > lowestWinner ? "Loser outscored a winner" : null;
 }
 
-// No order check: half win, and no loser outscores the lowest winner.
-static void CheckEliminator(List<Row> round, List<Problem> problems)
+// No order check: half win (or `advancing`, for a short first round), and no loser outscores the lowest winner.
+static void CheckEliminator(List<Row> round, int? advancing, List<Problem> problems)
 {
 	var won = round.Where(r => r.Winner).ToList();
 	var lost = round.Where(r => !r.Winner).ToList();
 
-	if (won.Count != lost.Count)
+	if (won.Count != lost.Count && won.Count != advancing)
 	{
 		problems.Add(Problem.For(round[0], $"{won.Count} winners, {lost.Count} losers"));
 	}

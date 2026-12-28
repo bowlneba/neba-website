@@ -22,6 +22,8 @@ The user sends the grid rows and a bracket image.
 - A round of 40 with more than 16 rows is groups of three; the top two scores win. With 16 rows it is head to head.
 - A tied score is decided by a roll-off.
 - The check stops a bracket at its first bad round, so fixing one can reveal problems in later rounds.
+- An eliminator first round with fewer bowlers than its round code (27 in a round of 32) advances enough to fill the
+  next round, not half. This was the shortened COVID format: an eliminator first round down to a power of 2, then halves.
 
 ## Tournaments
 
@@ -42,6 +44,8 @@ The user sends the grid rows and a bracket image.
 | 29 | Round 12 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 30 | Round 32 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 31 | Round 32 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 32 | Eliminator: 27 in the round of 32, 16 advanced. No data errors | Check changed in script | Done in script, not re-run. All rounds compared with the sheet |
+| 33 | Eliminator: 19 in the round of 32, 16 advanced. No data errors | None (check change for 32 covers it) | Not re-run. All rounds compared with the sheet |
 
 ## After all fixes
 
