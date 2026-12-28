@@ -17,21 +17,20 @@ public sealed class SquadScoresMappingExtensionsTests
             .Create([SquadStandingsResponseFactory.Create(finished: finished)])
             .ToViewModel().Squads[0];
 
-    [Fact(DisplayName = "Every bowler with the squad's high score in a game should be marked, finisher or not")]
-    public void ToViewModel_ShouldMarkAllHighGameTies()
+    [Fact(DisplayName = "The games the API marks as the squad's high should be marked, finisher or not")]
+    public void ToViewModel_ShouldMarkHighGames()
     {
         // Arrange
         var response = SquadScoresResponseFactory.Create([SquadStandingsResponseFactory.Create(
-            finished: [Row(250, 180), Row(250, 200)],
-            didNotFinish: [Row(190, 210)])]);
+            finished: [SquadScoreRowResponseFactory.Create(games: [250, 180], highGames: [1])],
+            didNotFinish: [SquadScoreRowResponseFactory.Create(games: [190, 210], highGames: [2])])]);
 
         // Act
         var sheet = response.ToViewModel().Squads[0];
 
         // Assert
-        sheet.Finished.Select(row => row.Games[0].IsSquadHigh).ShouldBe([true, true]);
-        sheet.Finished.Select(row => row.Games[1].IsSquadHigh).ShouldBe([false, false]);
-        sheet.DidNotFinish[0].Games[1].IsSquadHigh.ShouldBeTrue();
+        sheet.Finished[0].Games.Select(cell => cell.IsSquadHigh).ShouldBe([true, false, false, false, false]);
+        sheet.DidNotFinish[0].Games.Select(cell => cell.IsSquadHigh).ShouldBe([false, true, false, false, false]);
     }
 
     [Theory(DisplayName = "Only a 300 should be perfect")]
@@ -49,42 +48,27 @@ public sealed class SquadScoresMappingExtensionsTests
         sheet.Finished[0].Games[0].IsPerfect.ShouldBe(expected);
     }
 
-    [Theory(DisplayName = "A full block of three should be marked at 800 or more")]
-    [InlineData(266, false, TestDisplayName = "799")]
-    [InlineData(267, true, TestDisplayName = "800")]
-    public void ToViewModel_ShouldMarkBigBlocks(int third, bool expected)
+    [Fact(DisplayName = "The games the API marks as a big block should be marked")]
+    public void ToViewModel_ShouldMarkBigBlocks()
     {
         // Arrange
-        var row = Row(266, 267, third, 180, 180);
+        var row = SquadScoreRowResponseFactory.Create(games: [266, 267, 267, 180], bigBlockGames: [1, 2, 3]);
 
         // Act
         var sheet = Sheet(row);
 
         // Assert
-        sheet.Finished[0].Games.Select(cell => cell.InBigBlock).ShouldBe([expected, expected, expected, false, false]);
+        sheet.Finished[0].Games.Select(cell => cell.InBigBlock).ShouldBe([true, true, true, false, false]);
     }
 
-    [Fact(DisplayName = "A block short of a game should not be marked")]
-    public void ToViewModel_ShouldNotMarkIncompleteBlock()
+    [Theory(DisplayName = "+/- should be signed, with E for even")]
+    [InlineData(50, "+50", "scores__plus", TestDisplayName = "over")]
+    [InlineData(-24, "\u221224", "scores__minus", TestDisplayName = "under")]
+    [InlineData(0, "E", "scores__plus", TestDisplayName = "even")]
+    public void ToViewModel_ShouldFormatOverUnder(int overUnder, string expected, string css)
     {
         // Arrange
-        var row = Row(150, 150, 150, 300, 300, null);
-
-        // Act
-        var sheet = Sheet(row);
-
-        // Assert
-        sheet.Finished[0].Games.ShouldAllBe(cell => !cell.InBigBlock);
-    }
-
-    [Theory(DisplayName = "+/- should count 200 for each game bowled")]
-    [InlineData(230, 220, "+50", "scores__plus", TestDisplayName = "over")]
-    [InlineData(180, 196, "\u221224", "scores__minus", TestDisplayName = "under")]
-    [InlineData(190, 210, "E", "scores__plus", TestDisplayName = "even")]
-    public void ToViewModel_ShouldFormatOverUnder(int first, int second, string expected, string css)
-    {
-        // Arrange
-        var row = Row(first, second, null);
+        var row = SquadScoreRowResponseFactory.Create(overUnder: overUnder);
 
         // Act
         var sheet = Sheet(row);
@@ -106,6 +90,36 @@ public sealed class SquadScoresMappingExtensionsTests
         // Assert
         sheet.Finished[0].Total.ShouldBeNull();
         sheet.Finished[0].OverUnder.ShouldBeEmpty();
+    }
+
+    [Theory(DisplayName = "A squad is partly imported only when no finisher has every game")]
+    [InlineData(new[] { 200, 200 }, true, TestDisplayName = "everyone short")]
+    [InlineData(new[] { 200, 200, 200, 200, 200 }, false, TestDisplayName = "someone has every game")]
+    public void ToSheet_ShouldTellWhetherPartlyImported(int[] games, bool expected)
+    {
+        // Arrange
+        var row = Row([.. games.Select(game => (int?)game)]);
+
+        // Act
+        var sheet = Sheet(row);
+
+        // Assert
+        sheet.IsPartlyImported.ShouldBe(expected);
+    }
+
+    [Fact(DisplayName = "A squad with no label and an unlisted earlier squad should still read")]
+    public void ToSheet_ShouldFallBack_WhenLabelsAreMissing()
+    {
+        // Arrange
+        var squad = SquadStandingsResponseFactory.Create(
+            finished: [SquadScoreRowResponseFactory.Create(advancedInSquadId: "01JZ8K3M4N5P6Q7R8S9T0V1W2Z")]);
+
+        // Act
+        var sheet = squad.ToSheet(new Dictionary<string, string>());
+
+        // Assert
+        sheet.Label.ShouldBe("Sat 9 AM");
+        sheet.Finished[0].AdvancedOn.ShouldBe("Advanced on an earlier squad");
     }
 
     [Fact(DisplayName = "The cut line should follow the last bowler who advances")]

@@ -21,6 +21,9 @@ public sealed record SquadSheetViewModel
     /// <summary>The cut line goes after this row of <see cref="Finished"/>; -1 for no line.</summary>
     public required int CutAfter { get; init; }
 
+    /// <summary>Whether no bowler has every game yet, so there is no cut.</summary>
+    public bool IsPartlyImported { get; init; }
+
     /// <summary>Whether anyone is listed.</summary>
     public bool HasScores => Finished.Count > 0 || DidNotFinish.Count > 0;
 }
