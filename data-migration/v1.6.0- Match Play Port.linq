@@ -59,7 +59,7 @@ static readonly Dictionary<int, int> EnteredLate = new()
 static readonly HashSet<int> PairedById = [12];
 
 // Brackets whose first round was an eliminator, though the Software does not mark them as one.
-static readonly HashSet<int> EliminatorFirstRound = [34];
+static readonly HashSet<int> EliminatorFirstRound = [34, 35];
 
 // Rounds entered in another order (by seed): every row id of the round, listed in bracket order.
 static readonly Dictionary<int, int> BracketOrder = new int[][]
@@ -114,6 +114,10 @@ static readonly Dictionary<int, int> BracketOrder = new int[][]
 	// tournament 34, round 16: matches
 	[
 		10680, 10681,  10682, 10683,  10684, 10685,  10676, 10677,  10670, 10671,  10674, 10675,  10672, 10673,  10678, 10679,
+	],
+	// tournament 35, round 16: matches
+	[
+		10950, 10951,  10964, 10965,  10956, 10957,  10958, 10959,  10952, 10953,  10962, 10963,  10954, 10955,  10960, 10961,
 	],
 }
 .SelectMany(round => round.Select((id, position) => (id, position)))
