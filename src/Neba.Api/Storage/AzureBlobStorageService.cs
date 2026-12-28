@@ -154,6 +154,68 @@ internal sealed class AzureBlobStorageService
         }
     }
 
+    public async Task<byte[]?> GetBytesAsync(string container, string path, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySource.StartActivity("storage.download", ActivityKind.Client);
+        activity?.SetCodeAttributes(nameof(GetBytesAsync), StorageMetricsNamespace);
+        activity?.SetTag(StorageContainerTag, container);
+        activity?.SetTag(StoragePathTag, path);
+
+        var location = new BlobLocation(container, path);
+        long startTimestamp = _stopwatchProvider.GetTimestamp();
+
+        try
+        {
+            _logger.LogDownloadingFile(location);
+
+            var blobClient = GetBlobClient(container, path);
+
+            if (!await blobClient.ExistsAsync(cancellationToken))
+            {
+                var durationMs = _stopwatchProvider.GetElapsedTime(startTimestamp);
+
+                _logger.LogFileNotFound(location);
+
+                activity?.SetTag("storage.found", false);
+                activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
+                activity?.SetStatus(ActivityStatusCode.Ok);
+
+                return null;
+            }
+
+            var result = await blobClient.DownloadContentAsync(cancellationToken);
+
+            var bytes = result.Value.Content.ToArray();
+
+            var finalDurationMs = _stopwatchProvider.GetElapsedTime(startTimestamp);
+
+            _logger.LogFileDownloaded(location, bytes.Length, finalDurationMs.TotalMilliseconds);
+
+            StorageMetrics.RecordOperationSuccess(container, "download", finalDurationMs.TotalMilliseconds, bytes.Length);
+
+            activity?.SetTag("storage.found", true);
+            activity?.SetTag("storage.size_bytes", bytes.Length);
+            activity?.SetTag("storage.content_type", result.Value.Details.ContentType);
+            activity?.SetTag(StorageDurationMsTag, finalDurationMs.TotalMilliseconds);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+
+            return bytes;
+        }
+        catch (Exception ex)
+        {
+            var durationMs = _stopwatchProvider.GetElapsedTime(startTimestamp);
+
+            _logger.LogFileDownloadFailed(ex, location);
+
+            StorageMetrics.RecordOperationFailure(container, "download", durationMs.TotalMilliseconds, ex.GetType().Name);
+
+            activity?.SetExceptionTags(ex);
+            activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
+
+            throw;
+        }
+    }
+
     public async Task UploadFileAsync(string container, string path, string content, string contentType, IDictionary<string, string> metadata, CancellationToken cancellationToken)
     {
         await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(content));
