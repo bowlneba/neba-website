@@ -1,0 +1,531 @@
+<Query Kind="Program">
+  <Connection>
+    <ID>e34b0eb3-dca3-44a7-a425-2099814c6c2d</ID>
+    <NamingServiceVersion>3</NamingServiceVersion>
+    <Persist>true</Persist>
+    <Driver Assembly="(internal)" PublicKeyToken="no-strong-name">LINQPad.Drivers.EFCore.DynamicDriver</Driver>
+    <AllowDateOnlyTimeOnly>true</AllowDateOnlyTimeOnly>
+    <SqlSecurity>true</SqlSecurity>
+    <Server>localhost</Server>
+    <UserName>postgres</UserName>
+    <DisplayName>neba-website (localhost)</DisplayName>
+    <Database>bowlneba</Database>
+    <DriverData>
+      <EncryptSqlTraffic>True</EncryptSqlTraffic>
+      <PreserveNumeric1>True</PreserveNumeric1>
+      <EFProvider>Npgsql.EntityFrameworkCore.PostgreSQL</EFProvider>
+      <ExtraCxOptions>Include Error Detail=true;</ExtraCxOptions>
+      <Port>19630</Port>
+    </DriverData>
+  </Connection>
+  <NuGetReference>Microsoft.Data.SqlClient</NuGetReference>
+  <Namespace>System.Net.Http</Namespace>
+  <Namespace>System.Net.Http.Json</Namespace>
+  <Namespace>System.Threading.Tasks</Namespace>
+</Query>
+
+using Microsoft.Data.SqlClient;
+
+// Match play (docs/plans/match-play.md, #315). Restates parts of Neba.Api; this script cannot reference it.
+//
+// 1. Copies 2019-2025 match play rows into historical.match_play_results (inserts missing rows only).
+// 2. Asks the website to sync each singles match play tournament ending 2026 or later.
+// 3. Records a forfeit reason you type in.
+// 4. Sets eliminator and Masters seeds from pasted Roll-Call lists.
+// 5. Reports rounds that break the match play rules.
+//
+// Commit = false writes nothing and posts nothing. Safe to run again. All writes are one transaction.
+// Point the saved connection and BaseUrl at the same environment.
+// The output and RollCalls hold bowler names: clear RollCalls before committing this file.
+
+const bool Commit = false;
+const bool RequestSync = false;   // only honored with Commit
+const string BaseUrl = "https://api.bowlneba.com/";
+
+const int Invitational = 5;
+const int Masters = 6;
+const int Eliminator = 1;
+const int RoundRobin = 999;
+
+// Forfeit details are typed in when run. Never write them into this file: the repository is public.
+
+// Software tournament id => the Roll-Call "Export to CSV" text (Seed,Name).
+static readonly Dictionary<int, string> RollCalls = new()
+{
+	// [123] = """
+	// Seed,Name
+	// 1,First M. Last
+	// """,
+};
+
+async Task Main()
+{
+	(Commit ? "COMMIT" : "DRY RUN - nothing will be written or posted.").Dump("Mode");
+
+	var rows = await GetRowsAsync();
+	var tournaments = Tournaments.Where(t => t.LegacyId != null).ToList()
+		.ToDictionary(t => t.LegacyId!.Value, t => t.Id);
+	var bowlers = Bowlers.Where(b => b.LegacyId != null).ToList()
+		.ToDictionary(b => b.LegacyId!.Value, b => b.Id);
+
+	ReportRules(rows);
+
+	var toSync = rows.Where(r => r.EndYear >= 2026 && !r.IsTeam && r.Type != Invitational
+			&& tournaments.ContainsKey(r.TournamentId))
+		.Select(r => r.TournamentId).Distinct().Order().ToList();
+	toSync.Dump("Tournaments to sync (Software ids)");
+
+	// The website still has matches, but the Software has no rows: a delete call was lost.
+	var withRows = rows.Select(r => r.TournamentId).ToHashSet();
+	var onWebsite = Matches.Select(m => m.TournamentId).Distinct().ToList().ToHashSet();
+	var emptied = tournaments.Where(t => onWebsite.Contains(t.Value) && !withRows.Contains(t.Key))
+		.Select(t => t.Key).ToList();
+	emptied.Dump("Tournaments to clear (no rows left in the Software)");
+
+	if (Commit && RequestSync)
+	{
+		await SyncAsync(toSync, emptied, tournaments);
+	}
+
+	using var transaction = Commit ? Database.BeginTransaction() : null;
+
+	PortHistory(rows.Where(r => r.EndYear is >= 2019 and <= 2025).ToList(), tournaments, bowlers);
+	SetForfeitReason(tournaments);
+	var seeds = await PlanSeedsAsync(rows, tournaments);
+
+	if (!Commit)
+	{
+		return;
+	}
+
+	// Clear first, so a swapped seed does not hit the unique index.
+	foreach (var (finalist, _) in seeds) finalist.Seed = null;
+	await SaveChangesAsync();
+	foreach (var (finalist, seed) in seeds) finalist.Seed = seed;
+	await SaveChangesAsync();
+
+	transaction!.Commit();
+	"Committed".Dump();
+}
+
+void PortHistory(List<Row> rows, Dictionary<int, int> tournaments, Dictionary<int, int> bowlers)
+{
+	rows.Where(r => !tournaments.ContainsKey(r.TournamentId))
+		.GroupBy(r => new { r.TournamentId, r.TournamentName })
+		.Select(g => new { g.Key.TournamentId, g.Key.TournamentName, Rows = g.Count() })
+		.Dump("History: tournaments not on the website (skipped)");
+	rows.Where(r => !bowlers.ContainsKey(r.BowlerId))
+		.GroupBy(r => r.BowlerId)
+		.Select(g => new { SoftwareBowlerId = g.Key, Rows = g.Count() })
+		.Dump("History: bowlers not on the website (skipped)");
+
+	rows.Where(r => r.Round == 0).Dump("History: rows with no round (skipped; fix in the Software and run again)");
+
+	var mapped = rows
+		.Where(r => r.Round != 0 && tournaments.ContainsKey(r.TournamentId) && bowlers.ContainsKey(r.BowlerId))
+		.GroupBy(r => (Tournament: tournaments[r.TournamentId], Bowler: bowlers[r.BowlerId], Round: (short)r.Round))
+		.ToList();
+
+	mapped.Where(g => g.Count() > 1).SelectMany(g => g)
+		.Dump("History: two Software rows for one key (all skipped; fix and run again)");
+	rows.Where(r => r.Score == 1 && r.Winner).Dump("History: a winner with a forfeit score (check)");
+
+	var existing = MatchPlayResults
+		.Select(h => new { h.TournamentId, h.BowlerId, h.Round }).ToList()
+		.Select(h => (h.TournamentId, h.BowlerId, h.Round))
+		.ToHashSet();
+
+	var toInsert = mapped
+		.Where(g => g.Count() == 1 && !existing.Contains(g.Key))
+		.Select(g => (g.Key, Row: g.Single()))
+		.ToList();
+
+	new { Rows = rows.Count, AlreadyLoaded = mapped.Count(g => existing.Contains(g.Key)), ToInsert = toInsert.Count }
+		.Dump("History summary");
+
+	if (!Commit)
+	{
+		return;
+	}
+
+	MatchPlayResults.AddRange(toInsert.Select(x =>
+	{
+		// 1 is a forfeit, 0 is no score: neither is a game bowled.
+		var bowled = x.Row.Score > 1;
+		return new MatchPlayResults
+		{
+			TournamentId = x.Key.Tournament,
+			BowlerId = x.Key.Bowler,
+			Round = x.Key.Round,
+			Score = bowled ? x.Row.Score : null,
+			Games = bowled && x.Row.Games > 0 ? x.Row.Games : null,
+			HighGame = bowled && x.Row.HighGame > 0 ? x.Row.HighGame : null,
+			Won = x.Row.Winner,
+			Forfeited = x.Row.Score == 1
+		};
+	}));
+}
+
+async Task SyncAsync(List<int> softwareIds, List<int> emptied, Dictionary<int, int> tournaments)
+{
+	using var http = new HttpClient { BaseAddress = new Uri(BaseUrl) };
+	http.DefaultRequestHeaders.Add("X-Api-Key", Util.GetPassword("neba.legacy.apikey"));
+
+	// Match ids change on every sync, so a new id shows that the queued job has finished.
+	var lastMatchId = Matches.Select(m => (int?)m.Id).Max() ?? 0;
+
+	// Emptied tournaments are posted but not waited for: they get no new match ids.
+	foreach (var id in softwareIds.Concat(emptied))
+	{
+		using var response = await http.PostAsJsonAsync("legacy/tournaments/match-play/sync", new { tournamentId = id });
+		response.EnsureSuccessStatusCode();
+	}
+
+	// The route only queues. A tournament that fails a check is retried later and alerts staff.
+	List<int> Missing() => softwareIds.Where(id =>
+	{
+		var websiteId = tournaments[id];
+		return !Matches.Any(m => m.TournamentId == websiteId && m.Id > lastMatchId);
+	}).ToList();
+
+	for (var attempt = 0; attempt < 24 && Missing().Count > 0; attempt++)
+	{
+		await Task.Delay(TimeSpan.FromSeconds(5));
+	}
+
+	Missing().Dump("Sync: not finished (check alerts, then run again before setting seeds or reasons)");
+}
+
+void SetForfeitReason(Dictionary<int, int> tournaments)
+{
+	var softwareTournament = Util.ReadLine<int?>("Forfeit reason: Software tournament id (empty to skip)");
+	if (softwareTournament is null)
+	{
+		return;
+	}
+
+	var forfeitBowler = Util.ReadLine<int>("Software bowler id");
+	var roundCode = Util.ReadLine<int>("Software round code");
+
+	// Masters codes are stored as a side (1 winners, -1 losers, 0 final) and a round on that side.
+	(int? side, int forfeitRound) = roundCode switch
+	{
+		105 => (0, 1),
+		107 => (-1, 7),
+		> 100 => (1, roundCode - 100),
+		< 0 => (-1, -roundCode - 100),
+		_ => ((int?)null, roundCode),
+	};
+	var reason = Util.ReadLine("Reason (200 characters at most)")?.Trim();
+
+	if (string.IsNullOrEmpty(reason) || reason.Length > 200)
+	{
+		"A reason of 1 to 200 characters is needed".Dump("Forfeit reason");
+		return;
+	}
+
+	if (!tournaments.TryGetValue(softwareTournament.Value, out var tournamentId))
+	{
+		"That tournament is not on the website".Dump("Forfeit reason");
+		return;
+	}
+
+	var competitor = (
+		from c in MatchCompetitors
+		join m in Matches on c.MatchId equals m.Id
+		join f in TournamentFinalists on c.FinalistId equals f.DomainId
+		join b in Bowlers on f.BowlerId equals b.DomainId
+		where m.TournamentId == tournamentId && m.BracketSide == side && m.Round == forfeitRound
+			&& b.LegacyId == forfeitBowler
+		select c).SingleOrDefault();
+
+	if (competitor is null || !competitor.Forfeited)
+	{
+		(competitor is null ? "Row not on the website yet" : "Row is not marked forfeited").Dump("Forfeit reason");
+		return;
+	}
+
+	if (competitor.ForfeitReason is not null)
+	{
+		competitor.ForfeitReason.Dump("Forfeit reason already set");
+		return;
+	}
+
+	competitor.ForfeitReason = reason;   // saved only on commit
+	reason.Dump("Forfeit reason to set");
+}
+
+async Task<List<(TournamentFinalists Finalist, short Seed)>> PlanSeedsAsync(List<Row> rows, Dictionary<int, int> tournaments)
+{
+	var names = await GetSoftwareNamesAsync();
+	var legacyBowlers = Bowlers.Where(b => b.LegacyId != null).ToList()
+		.ToDictionary(b => b.DomainId, b => b.LegacyId!.Value);
+	var planned = new List<(TournamentFinalists, short)>();
+
+	rows.Where(r => r.EndYear >= 2026 && !r.IsTeam && (r.Type == Masters || r.Format == Eliminator))
+		.Select(r => new { r.TournamentId, r.TournamentName }).Distinct()
+		.Where(t => !RollCalls.ContainsKey(t.TournamentId))
+		.Dump("Seeds: eliminator or Masters with no Roll-Call list");
+
+	foreach (var (softwareId, text) in RollCalls)
+	{
+		var first = rows.FirstOrDefault(r => r.TournamentId == softwareId);
+		if (first is null || (first.Type != Masters && first.Format != Eliminator)
+			|| !tournaments.TryGetValue(softwareId, out var tournamentId))
+		{
+			softwareId.Dump("Seeds: list ignored (unknown, unlinked, or seeds come from the bracket)");
+			continue;
+		}
+
+		var finalists = TournamentFinalists.Where(f => f.TournamentId == tournamentId).ToList();
+		var byName = finalists
+			.Where(f => legacyBowlers.ContainsKey(f.BowlerId))
+			.ToLookup(f => Normalize(names[legacyBowlers[f.BowlerId]]), StringComparer.OrdinalIgnoreCase);
+
+		var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			.Where(line => !line.StartsWith("Seed,", StringComparison.OrdinalIgnoreCase))
+			.Select(line => line.Split(',', 2))
+			.Select(parts => (Seed: short.Parse(parts[0]), Name: Normalize(parts[1])))
+			.ToList();
+
+		var matched = lines
+			.Where(line => byName[line.Name].Count() == 1)
+			.Select(line => (Finalist: byName[line.Name].Single(), line.Seed))
+			.ToList();
+
+		var unmatchedLines = lines.Where(line => byName[line.Name].Count() != 1).ToList();
+		var unseeded = finalists.Except(matched.Select(m => m.Finalist)).Count();
+		var repeated = lines.GroupBy(line => line.Seed).Any(g => g.Count() > 1)
+			|| matched.Select(m => m.Finalist).Distinct().Count() != matched.Count;
+
+		if (finalists.Count == 0 || unmatchedLines.Count > 0 || unseeded > 0 || repeated)
+		{
+			new { softwareId, Finalists = finalists.Count, unmatchedLines, unseeded, repeated }
+				.Dump("Seeds: not set for this tournament");
+			continue;
+		}
+
+		new { softwareId, Count = matched.Count }.Dump("Seeds to set");
+		planned.AddRange(matched);
+	}
+
+	return planned;
+}
+
+static string Normalize(string name)
+	=> string.Join(' ', name.Replace(",", "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+void ReportRules(List<Row> rows)
+{
+	var problems = new List<Problem>();
+	var unchecked_ = new List<object>();
+
+	foreach (var group in rows.GroupBy(r => r.TournamentId))
+	{
+		var first = group.First();
+
+		if (first.IsTeam || first.Type == Invitational || group.Any(r => r.Round == RoundRobin))
+		{
+			unchecked_.Add(new { first.TournamentId, first.TournamentName, Why = first.IsTeam ? "Team" : "Round robin" });
+		}
+		else if (first.Type == Masters)
+		{
+			foreach (var round in group.GroupBy(r => r.Round))
+			{
+				CheckPairs(round.OrderBy(r => r.Id).ToList(), problems);
+			}
+		}
+		else if (first.Format == Eliminator)
+		{
+			foreach (var round in group.GroupBy(r => r.Round))
+			{
+				CheckEliminator(round.ToList(), problems);
+			}
+		}
+		else
+		{
+			CheckBracket(group.ToList(), problems);
+		}
+	}
+
+	problems.OrderBy(p => p.TournamentId).ThenByDescending(p => p.Round).Dump("Rounds that break the rules", 1);
+	unchecked_.Dump("Not checked", 1);
+}
+
+// Consecutive ids make a match. Returns the winners in match order.
+static List<int> CheckPairs(List<Row> ordered, List<Problem> problems)
+{
+	var winners = new List<int>();
+
+	foreach (var pair in ordered.Chunk(2))
+	{
+		var problem = MatchProblem(pair);
+		if (problem is null)
+		{
+			winners.Add(pair.Single(r => r.Winner).BowlerId);
+		}
+		else
+		{
+			problems.Add(Problem.For(pair[0], $"{problem}: bowlers {string.Join(", ", pair.Select(r => r.BowlerId))}"));
+		}
+	}
+
+	return winners;
+}
+
+static string? MatchProblem(IReadOnlyCollection<Row> pair)
+{
+	if (pair.Count != 2) return "Not two bowlers";
+	if (pair.Count(r => r.Winner) != 1) return "Not one winner and one loser";
+
+	var won = pair.Single(r => r.Winner);
+	var lost = pair.Single(r => !r.Winner);
+	if (won.Score == 1) return "Winner has a forfeit score";
+
+	// A tie is a roll-off. A forfeit (1) is below any score.
+	return won.Score < lost.Score ? "Winner scored less" : null;
+}
+
+static void CheckBracket(List<Row> rows, List<Problem> problems)
+{
+	var byRound = rows.GroupBy(r => r.Round).ToDictionary(g => g.Key, g => g.OrderBy(r => r.Id).ToList());
+	var top = byRound.Keys.Max();
+	if (top < 2)
+	{
+		problems.Add(Problem.For(rows[0], "Unexpected round code"));
+		return;
+	}
+
+	var full = 1 << (int)Math.Log2(top);
+
+	var expected = new List<int> { top };
+	for (var r = full == top ? top / 2 : full; r >= 2; r /= 2) expected.Add(r);
+
+	foreach (var code in byRound.Keys.Except(expected))
+	{
+		problems.Add(Problem.For(byRound[code][0], "Unexpected round code"));
+	}
+
+	List<int> winners = [];
+	foreach (var code in expected)
+	{
+		if (!byRound.TryGetValue(code, out var round))
+		{
+			if (byRound.Keys.Any(k => k < code))
+			{
+				problems.Add(new Problem(rows[0].TournamentId, rows[0].TournamentName, code, "Round is missing"));
+			}
+			return;
+		}
+
+		var before = problems.Count;
+
+		if (code == top || code == full)
+		{
+			// The first round, and the first full round after play-ins, go by id.
+			var playInWinners = winners;
+			winners = CheckPairs(round, problems);
+			foreach (var lost in playInWinners.Except(round.Select(r => r.BowlerId)))
+			{
+				problems.Add(Problem.For(round[0], $"Play-in winner {lost} is missing"));
+			}
+		}
+		else
+		{
+			// Later rounds ignore ids: winners of matches 1 and 2 meet, then 3 and 4.
+			var next = new List<int>();
+			foreach (var meeting in winners.Chunk(2))
+			{
+				var pair = round.Where(r => meeting.Contains(r.BowlerId)).ToList();
+				var problem = MatchProblem(pair);
+				if (problem is null) next.Add(pair.Single(r => r.Winner).BowlerId);
+				else problems.Add(Problem.For(round[0], $"{problem}: bowlers {string.Join(", ", meeting)}"));
+			}
+			if (round.Count != winners.Count) problems.Add(Problem.For(round[0], "Row count does not fit the round before"));
+			winners = next;
+		}
+
+		if (problems.Count > before) return;   // later rounds cannot be worked out
+	}
+}
+
+// No order check: half win, and no loser outscores the lowest winner.
+static void CheckEliminator(List<Row> round, List<Problem> problems)
+{
+	var won = round.Where(r => r.Winner).ToList();
+	var lost = round.Where(r => !r.Winner).ToList();
+
+	if (won.Count != lost.Count)
+	{
+		problems.Add(Problem.For(round[0], $"{won.Count} winners, {lost.Count} losers"));
+	}
+	else if (won.Any(r => r.Score == 1))
+	{
+		problems.Add(Problem.For(round[0], "A winner has a forfeit score"));
+	}
+	else if (round.Any(r => r.Score > 1) && lost.Max(r => r.Score) > won.Min(r => r.Score))
+	{
+		problems.Add(Problem.For(round[0], "A loser outscored a winner"));
+	}
+}
+
+record Row(
+	int Id, int TournamentId, string TournamentName, int EndYear, int? Type, int? Format, bool IsTeam,
+	int BowlerId, int Round, int Score, int Games, int HighGame, bool Winner);
+
+record Problem(int TournamentId, string TournamentName, int Round, string What)
+{
+	public static Problem For(Row row, string what) => new(row.TournamentId, row.TournamentName, row.Round, what);
+}
+
+async Task<List<Row>> GetRowsAsync()
+{
+	var table = await QuerySoftwareDatabaseAsync("""
+		select s.Id, s.TournamentId, t.Name, year(t.[End]) as EndYear, st.TournamentType, st.FinalsFormat,
+			cast(case when tt.Id is null then 0 else 1 end as bit) as IsTeam,
+			s.BowlerId, m.Round, m.Score, m.Games, m.HighGame, m.Winner
+		from dbo.Stats s
+		join dbo.Stats_MatchPlayStats m on m.Id = s.Id
+		join dbo.Tournaments t on t.Id = s.TournamentId
+		left join dbo.Tournaments_SinglesTournament st on st.Id = t.Id
+		left join dbo.Tournaments_TeamTournament tt on tt.Id = t.Id
+		where t.[End] >= '20190101'
+		order by s.Id
+		""");
+
+	return [.. table.AsEnumerable().Select(r => new Row(
+		r.Field<int>("Id"), r.Field<int>("TournamentId"), r.Field<string>("Name")!, r.Field<int>("EndYear"),
+		r.Field<int?>("TournamentType"), r.Field<int?>("FinalsFormat"), r.Field<bool>("IsTeam"),
+		r.Field<int>("BowlerId"), r.Field<int>("Round"), r.Field<int>("Score"), r.Field<int>("Games"),
+		r.Field<int>("HighGame"), r.Field<bool>("Winner")))];
+}
+
+// As the Software's Bowler.GetName, with the commas its CSV export removes.
+async Task<Dictionary<int, string>> GetSoftwareNamesAsync()
+{
+	var table = await QuerySoftwareDatabaseAsync("select Id, FirstName, MiddleInitial, LastName, Suffix from dbo.Bowlers");
+
+	return table.AsEnumerable().ToDictionary(
+		r => r.Field<int>("Id"),
+		r =>
+		{
+			var middle = r.Field<string>("MiddleInitial")?.Trim();
+			return $"{r.Field<string>("FirstName")} {(string.IsNullOrEmpty(middle) ? "" : middle + ".")} "
+				+ $"{r.Field<string>("LastName")} {r.Field<string>("Suffix")}";
+		});
+}
+
+#region Database Queries
+
+public async Task<DataTable> QuerySoftwareDatabaseAsync(string query)
+{
+	using SqlConnection connection = new(Util.GetPassword("nebamgmtv3.connectionstring"));
+	await connection.OpenAsync();
+
+	using SqlCommand command = new(query, connection);
+	DataTable table = new();
+	await Task.Run(() => new SqlDataAdapter(command).Fill(table));
+	return table;
+}
+
+#endregion

@@ -66,7 +66,7 @@ Run the full suite once, at the end.
 - [x] 6. Keep tournaments with match play from being deleted
 - [x] 7. Build matches from the Software's rows
 - [x] 8. Sync match play from the Software
-- [ ] 9. Add the match play port script
+- [x] 9. Add the match play port script
 - [ ] 10. Document match play
 - [ ] 11. Write down how the Software runs finals
 - [ ] 12. Add match play go-live steps
@@ -517,7 +517,7 @@ Check that the generated `matches` unique index carries `Npgsql:NullsDistinct = 
 
 #### `data-migration/v1.6.0- Match Play Port.linq`
 
-The LINQPad entity names (`TournamentFinalists`, `Matches`, `MatchCompetitors`, `Historical_MatchPlayResults`) are what I expect the driver to generate. Check them once the migration is applied. The `<Connection>` block is the one in the Registration Port.
+The LINQPad entity names (`TournamentFinalists`, `Matches`, `MatchCompetitors`, `MatchPlayResults`) are what I expect the driver to generate (it adds a schema prefix only when two tables share a name). Check them once the migration is applied. The `<Connection>` block is the one in the Registration Port.
 
 ```csharp
 <Query Kind="Program">
@@ -652,7 +652,7 @@ void PortHistory(List<Row> rows, Dictionary<int, int> tournaments, Dictionary<in
 		.Dump("History: two Software rows for one key (all skipped; fix and run again)");
 	rows.Where(r => r.Score == 1 && r.Winner).Dump("History: a winner with a forfeit score (check)");
 
-	var existing = Historical_MatchPlayResults
+	var existing = MatchPlayResults
 		.Select(h => new { h.TournamentId, h.BowlerId, h.Round }).ToList()
 		.Select(h => (h.TournamentId, h.BowlerId, h.Round))
 		.ToHashSet();
@@ -670,11 +670,11 @@ void PortHistory(List<Row> rows, Dictionary<int, int> tournaments, Dictionary<in
 		return;
 	}
 
-	Historical_MatchPlayResults.AddRange(toInsert.Select(x =>
+	MatchPlayResults.AddRange(toInsert.Select(x =>
 	{
 		// 1 is a forfeit, 0 is no score: neither is a game bowled.
 		var bowled = x.Row.Score > 1;
-		return new Historical_MatchPlayResults
+		return new MatchPlayResults
 		{
 			TournamentId = x.Key.Tournament,
 			BowlerId = x.Key.Bowler,
