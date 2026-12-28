@@ -98,6 +98,7 @@ The user sends the grid rows and a bracket image.
 | 107 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
 | 110 | Round 32 entered out of bracket order. Round 32: rows 31970 and 31971 have the roll-off added to the score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 112 | Play-ins (rows 32439-32442) recorded as round 8, should be round 6. Scores and winners correct | SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
+| 113 | Round 16 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
