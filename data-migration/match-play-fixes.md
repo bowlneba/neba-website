@@ -54,6 +54,7 @@ The user sends the grid rows and a bracket image.
 | 37 | Eliminator first round (37, 32 advanced), then a bracket. Round 32 entered out of bracket order. Round 16: row 11845 wrong winner flag | `EliminatorFirstRound`, `BracketOrder`, SQL | SQL run 2026-12-28. Passes the dry run. All rounds compared with the bracket |
 | 38 | Eliminator first round (43, 32 advanced), then a bracket. Round 32 entered out of bracket order. No data errors | `EliminatorFirstRound`, `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
 | 39 | Eliminator first round (33, 16 advanced), then a bracket. Round 16 entered out of bracket order. Round 4: row 12768 score off by one | `EliminatorFirstRound`, `BracketOrder`, SQL | SQL run 2026-12-28. Passes the dry run. All rounds compared with the bracket |
+| 42 | Rounds 48 and 32 entered out of bracket order. Round 48: rows 13630 and 13645 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28. Passes the dry run. All rounds compared with the bracket |
 
 ## After all fixes
 
