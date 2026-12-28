@@ -351,3 +351,26 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 47, round 102, Stats 14747: marked as winner, lost 176-224.
+-- Status: run 2026-12-28
+-- Affected bowlers: 1739
+begin transaction;
+
+update m
+set m.Winner = 0
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 14747
+	and s.TournamentId = 47
+	and s.BowlerId = 1739
+	and m.Round = 102
+	and m.Score = 176
+	and m.Winner = 1;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
