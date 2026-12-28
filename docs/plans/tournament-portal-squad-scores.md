@@ -139,7 +139,7 @@ Run the full suite once, at the end.
 - [x] 12. Paint phone table rows for dark mode
 - [x] 13. Add the Scores page to the Tournament Portal
 - [x] 14. Test the Scores page in the browser
-- [ ] 15. Record the score page decisions
+- [x] 15. Record the score page decisions
 - [ ] 16. Run dotnet format
 
 ## Phase 1: API
@@ -1508,7 +1508,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **14. Test the Scores page in the browser**
   - `tests/e2e/PortalScores.spec.ts`, routes in `mock-api-server.ts`
   - Covers the sidebar, the squad choice, the phone layout and the print link.
-- [ ] **15. Record the score page decisions**
+- [x] **15. Record the score page decisions**
   - `docs/design/tournament-portal/README.md`, `docs/ubiquitous-language.md`
   - Score entry starts from these.
 - [ ] **16. Run dotnet format**

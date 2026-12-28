@@ -931,6 +931,14 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 
 ---
 
+### Score Sheet
+
+**Definition**: The printed list of one squad's scores and cut line.
+
+**In Code**: `SquadScoreSheetDto` and `SquadScoreSheetDocument` in `Neba.Api.Features.Tournaments.PrintSquadScores`.
+
+---
+
 ### Squad Cut
 
 **Definition**: The cut taken from one [Squad](#squad) alone, on the total of its games. Its [Spots](#spot) go to the highest totals, and everyone at or above the last spot's total advances, so a tie can advance more bowlers than there are spots. That total is the cut score. A bowler who advanced from an earlier squad of the tournament uses no spot. A bowler with fewer games than the squad bowls did not finish and cannot advance.
