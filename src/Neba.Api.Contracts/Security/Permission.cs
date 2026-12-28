@@ -445,6 +445,12 @@ public sealed class Permissions
     public static readonly Permissions ViewRegistrations = new("Registrations.View", "View Registrations");
 
     /// <summary>
+    /// Permission to see and print squad scores in the Tournament Portal. Held by Admin, Webmaster, Manager and
+    /// Tournament Director.
+    /// </summary>
+    public static readonly Permissions ViewScores = new("Scores.View", "View Scores");
+
+    /// <summary>
     /// Permissions that let a caller look an address up.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> AddressLookupPermissions =

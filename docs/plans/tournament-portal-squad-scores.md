@@ -129,7 +129,7 @@ Run the full suite once, at the end.
 - [x] 2. Work out squad score marks in the domain
 - [x] 3. Share the squad standings reader and send the marks
 - [x] 4. Take score marks from the API on the tournament page
-- [ ] 5. Add the permission to view scores
+- [x] 5. Add the permission to view scores
 - [ ] 6. Add the API for one squad's scores
 - [ ] 7. Read stored files as bytes and turn images into PNG
 - [ ] 8. Add the shared layout for printed reports
@@ -1478,7 +1478,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **4. Take score marks from the API on the tournament page**
   - `SquadScoresMappingExtensions.cs`, `SquadSheetViewModel.cs` and their tests
   - The website stops working out the same marks a second time. `SquadScores.spec.ts` passes unchanged.
-- [ ] **5. Add the permission to view scores**
+- [x] **5. Add the permission to view scores**
   - `Permission.cs`, `SecurityRoleSeeder.cs`, tests that list role permissions
   - The endpoints and pages that follow need it.
 - [ ] **6. Add the API for one squad's scores**

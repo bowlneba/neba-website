@@ -39,6 +39,7 @@ internal static class SecurityRoleSeeder
             Permissions.SetLanePattern,
             Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
+            Permissions.ViewScores,
 
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -102,6 +103,7 @@ internal static class SecurityRoleSeeder
             Permissions.SetLanePattern,
             Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
+            Permissions.ViewScores,
 
             Permissions.CreateSeries,
             Permissions.EditSeries,
@@ -152,6 +154,7 @@ internal static class SecurityRoleSeeder
             Permissions.SetLanePattern,
             Permissions.SetSideCuts,
             Permissions.ViewRegistrations,
+            Permissions.ViewScores,
 
             Permissions.MakeStageOfficial,
             Permissions.ManageFinale,
