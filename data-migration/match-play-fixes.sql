@@ -701,3 +701,25 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 90, round 8, Stats 26203 and 26204: winner flags swapped, 26203 won 239-234.
+-- Commits only if both rows changed.
+-- Status: run 2026-12-28
+-- Affected bowlers: 3925, 2975
+begin transaction;
+
+update m
+set m.Winner = case when m.Id = 26203 then 1 else 0 end
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where s.TournamentId = 90
+	and m.Round = 8
+	and ((m.Id = 26203 and s.BowlerId = 3925 and m.Score = 239 and m.Winner = 0)
+		or (m.Id = 26204 and s.BowlerId = 2975 and m.Score = 234 and m.Winner = 1));
+
+if @@rowcount = 2
+	commit;
+else
+	rollback;
+go

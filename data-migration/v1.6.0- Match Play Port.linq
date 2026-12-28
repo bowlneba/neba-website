@@ -251,6 +251,11 @@ static readonly Dictionary<int, int> BracketOrder = new int[][]
 	[
 		26055, 26056,  26053, 26054,  26051, 26052,  26057, 26058,
 	],
+	// tournament 90, round 32: matches
+	[
+		26181, 26182,  26169, 26170,  26163, 26164,  26161, 26162,  26159, 26160,  26175, 26176,  26171, 26172,  26157, 26158,
+		26155, 26156,  26165, 26166,  26177, 26178,  26173, 26174,  26183, 26184,  26167, 26168,  26185, 26186,  26179, 26180,
+	],
 }
 .SelectMany(round => round.Select((id, position) => (id, position)))
 .ToDictionary(x => x.id, x => x.position);
