@@ -1,12 +1,12 @@
 using Neba.Api.Contracts.Seasons.ListTournamentsInSeason;
 using Neba.Api.Contracts.SideCuts.ListSideCuts;
-using Neba.Api.Contracts.Tournaments.GetSquadScores;
 using Neba.Api.Contracts.Tournaments.AddTournamentSponsor;
 using Neba.Api.Contracts.Tournaments.CheckTeamEligibility;
 using Neba.Api.Contracts.Tournaments.CreateTournament;
 using Neba.Api.Contracts.Tournaments.EditTournament;
 using Neba.Api.Contracts.Tournaments.EditTournamentLogo;
 using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount;
+using Neba.Api.Contracts.Tournaments.GetSquadScores;
 using Neba.Api.Contracts.Tournaments.GetTournament;
 using Neba.Api.Contracts.Tournaments.GetTournamentSideCuts;
 using Neba.Api.Contracts.Tournaments.ListChampions;

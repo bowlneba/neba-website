@@ -140,7 +140,7 @@ Run the full suite once, at the end.
 - [x] 13. Add the Scores page to the Tournament Portal
 - [x] 14. Test the Scores page in the browser
 - [x] 15. Record the score page decisions
-- [ ] 16. Run dotnet format
+- [x] 16. Run dotnet format
 
 ## Phase 1: API
 
@@ -1511,5 +1511,5 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **15. Record the score page decisions**
   - `docs/design/tournament-portal/README.md`, `docs/ubiquitous-language.md`
   - Score entry starts from these.
-- [ ] **16. Run dotnet format**
+- [x] **16. Run dotnet format**
   - Run `dotnet format` at the repo root and commit what it changed, by name. If nothing changed, tick the box without committing.
