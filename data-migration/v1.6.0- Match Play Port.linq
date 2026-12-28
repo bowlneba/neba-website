@@ -617,21 +617,25 @@ static void CheckBracket(List<Row> rows, List<Problem> problems)
 
 		var before = problems.Count;
 
+		// A first round filling at most half its code is play-ins: the others join in the next round.
+		var playIns = top == full && byRound[top].Count <= top / 2;
+		var joined = code == full && full != top || playIns && code == top / 2;
+
 		// The round of 40 was once 24 bowlers in groups of three. Later it was 16, head to head.
 		if (code == 40 && round.Count > 16)
 		{
 			winners = CheckTrios(round, problems);
 		}
-		else if (code == top || code == full || PairedById.Contains(rows[0].TournamentId))
+		else if (code == top || joined || PairedById.Contains(rows[0].TournamentId))
 		{
-			// The first round, the first full round after play-ins, and PairedById tournaments go by id.
+			// The first round, the round that byes join after play-ins, and PairedById tournaments go by id.
 			var previousWinners = winners;
 			winners = CheckPairs(round, problems);
 			foreach (var lost in previousWinners.Except(round.Select(r => r.BowlerId)))
 			{
 				problems.Add(Problem.For(round[0], "Winner of the round before is missing", lost));
 			}
-			if (code != top && code != full && round.Count != previousWinners.Count)
+			if (code != top && !joined && round.Count != previousWinners.Count)
 			{
 				problems.Add(Problem.For(round[0], "Row count does not fit the round before"));
 			}
