@@ -866,3 +866,27 @@ if @@rowcount = 4
 else
 	rollback;
 go
+
+
+-- Tournament 119, round 32, Stats 33906 and 33907: tied 212-212 on the bracket, recorded as 268 and 236.
+-- Winner flags are correct. Commits only if both rows changed.
+-- Status: run 2026-12-28
+-- Affected bowlers: 4372, 1548
+begin transaction;
+
+update m
+set m.Score = 212,
+	m.HighGame = 212
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where s.TournamentId = 119
+	and m.Round = 32
+	and m.Games = 1
+	and ((m.Id = 33906 and s.BowlerId = 4372 and m.Score = 268 and m.HighGame = 268)
+		or (m.Id = 33907 and s.BowlerId = 1548 and m.Score = 236 and m.HighGame = 236));
+
+if @@rowcount = 2
+	commit;
+else
+	rollback;
+go

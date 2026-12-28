@@ -100,6 +100,7 @@ The user sends the grid rows and a bracket image.
 | 112 | Play-ins (rows 32439-32442) recorded as round 8, should be round 6. Scores and winners correct | SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 113 | Round 16 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 115 | Round 16 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 119 | Round 32 entered out of bracket order. Round 32: rows 33906 and 33907 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
