@@ -69,7 +69,7 @@ Run the full suite once, at the end.
 - [x] 9. Add the match play port script
 - [x] 10. Document match play
 - [x] 11. Write down how the Software runs finals
-- [ ] 12. Add match play go-live steps
+- [x] 12. Add match play go-live steps
 - [ ] 13. Run `dotnet format`
 
 ## Decisions locked in during scoping
