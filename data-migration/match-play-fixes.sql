@@ -1015,3 +1015,97 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 167, round 32, Stats 47361: recorded as 234, the bracket shows 235. Winner flag is correct.
+-- Status: run 2026-12-28
+-- Affected bowlers: 4295
+begin transaction;
+
+update m
+set m.Score = 235,
+	m.HighGame = 235
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 47361
+	and s.TournamentId = 167
+	and s.BowlerId = 4295
+	and m.Round = 32
+	and m.Games = 1
+	and m.Score = 234
+	and m.HighGame = 234;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 167, round 16: row missing for bowler 2098, lost with 194.
+-- Status: run 2026-12-28
+-- Affected bowlers: 2098
+set xact_abort on;
+begin transaction;
+
+insert into dbo.Stats (BowlerId, TournamentId, Audit_CreatedTimestamp, Audit_UpdatedTimestamp,
+	Audit_CreatedUserName, Audit_UpdatedUserName)
+select 2098, 167, getdate(), getdate(), N'match-play-fixes', N'match-play-fixes'
+where not exists (select 1 from dbo.Stats s join dbo.Stats_MatchPlayStats m on m.Id = s.Id
+	where s.TournamentId = 167 and s.BowlerId = 2098 and m.Round = 16);
+
+insert into dbo.Stats_MatchPlayStats (Id, Round, Score, Games, HighGame, Winner)
+select scope_identity(), 16, 194, 1, 194, 0
+where scope_identity() is not null;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 167, round 16: row missing for bowler 2203, won with 207.
+-- Status: run 2026-12-28
+-- Affected bowlers: 2203
+set xact_abort on;
+begin transaction;
+
+insert into dbo.Stats (BowlerId, TournamentId, Audit_CreatedTimestamp, Audit_UpdatedTimestamp,
+	Audit_CreatedUserName, Audit_UpdatedUserName)
+select 2203, 167, getdate(), getdate(), N'match-play-fixes', N'match-play-fixes'
+where not exists (select 1 from dbo.Stats s join dbo.Stats_MatchPlayStats m on m.Id = s.Id
+	where s.TournamentId = 167 and s.BowlerId = 2203 and m.Round = 16);
+
+insert into dbo.Stats_MatchPlayStats (Id, Round, Score, Games, HighGame, Winner)
+select scope_identity(), 16, 207, 1, 207, 1
+where scope_identity() is not null;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 167, round 16: row missing for bowler 4703, lost with 233.
+-- Status: run 2026-12-28
+-- Affected bowlers: 4703
+set xact_abort on;
+begin transaction;
+
+insert into dbo.Stats (BowlerId, TournamentId, Audit_CreatedTimestamp, Audit_UpdatedTimestamp,
+	Audit_CreatedUserName, Audit_UpdatedUserName)
+select 4703, 167, getdate(), getdate(), N'match-play-fixes', N'match-play-fixes'
+where not exists (select 1 from dbo.Stats s join dbo.Stats_MatchPlayStats m on m.Id = s.Id
+	where s.TournamentId = 167 and s.BowlerId = 4703 and m.Round = 16);
+
+insert into dbo.Stats_MatchPlayStats (Id, Round, Score, Games, HighGame, Winner)
+select scope_identity(), 16, 233, 1, 233, 0
+where scope_identity() is not null;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go

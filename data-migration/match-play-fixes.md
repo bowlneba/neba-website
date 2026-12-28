@@ -107,6 +107,7 @@ The user sends the grid rows and a bracket image.
 | 128 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
 | 129 | Round 16: row 36666 entered last. No data errors | `EnteredLate` | Done in script, not re-run. All rounds compared with the bracket |
 | 134 | Round 8: rows 37916 and 37917 scores and winners swapped. Round 16: row 37901 wrong score. Round 4: row 37925 wrong score | SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
+| 167 | Round 32: row 47373 (forfeit) entered last, row 47361 score off by one. Round 16: rows missing for bowlers 2098, 2203 and 4703 | `EnteredLate`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
