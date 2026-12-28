@@ -59,7 +59,7 @@ static readonly Dictionary<int, int> EnteredLate = new()
 static readonly HashSet<int> PairedById = [12, 104];
 
 // Brackets whose first round was an eliminator, though the Software does not mark them as one.
-static readonly HashSet<int> EliminatorFirstRound = [34, 35, 36, 37, 38, 39];
+static readonly HashSet<int> EliminatorFirstRound = [34, 35, 36, 37, 38, 39, 105];
 
 // Eliminators whose full first round cut to the next round's size, not half (40 to 32). Run that way, so kept.
 static readonly HashSet<int> ShortCutFirstRound = [88];
@@ -598,7 +598,10 @@ async Task ReportRulesAsync(List<Row> rows)
 			var firstBracketRound = bracket.Max(r => r.Round);
 			var eliminator = group.Where(r => r.Round == top).ToList();
 
-			CheckEliminator(eliminator, firstBracketRound, problems);
+			// The winners may fill only part of that round, joining bowlers who skipped the eliminator.
+			var advanced = bracket.Where(r => r.Round == firstBracketRound).Select(r => r.BowlerId)
+				.Intersect(eliminator.Select(r => r.BowlerId)).Count();
+			CheckEliminator(eliminator, advanced, problems);
 			foreach (var lost in eliminator.Where(r => r.Winner).Select(r => r.BowlerId)
 				.Except(bracket.Where(r => r.Round == firstBracketRound).Select(r => r.BowlerId)))
 			{
