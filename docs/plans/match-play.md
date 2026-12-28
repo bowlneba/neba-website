@@ -60,7 +60,7 @@ Run the full suite once, at the end.
 
 - [x] 1. Add the match play plan
 - [x] 2. Add match play types
-- [ ] 3. Add the bracket layout
+- [x] 3. Add the bracket layout
 - [ ] 4. Add the match play tables
 - [ ] 5. Add match play rules to Tournament
 - [ ] 6. Keep tournaments with match play from being deleted
