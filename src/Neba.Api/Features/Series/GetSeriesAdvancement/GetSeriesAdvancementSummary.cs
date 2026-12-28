@@ -20,7 +20,7 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
                 Version = 4,
                 PointsList = new PointsListResponse
                 {
-                    TournamentId = "01JSTX1234567890ABCDEFGHIM",
+                    TournamentId = "01JSTX1234567890ABCDEFGH1M",
                     TournamentName = "Westgate Lanes",
                     TournamentEndDate = new DateOnly(2025, 6, 28),
                     IsChosenTournament = false,
@@ -30,7 +30,7 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
                     VacancyCount = 1,
                     ComputedAt = new DateTimeOffset(2025, 6, 29, 15, 0, 0, TimeSpan.Zero),
                     CanMakeOfficial = false,
-                    Entries = [new PointsListEntryResponse { BowlerId = "01JSTX1234567890ABCDEFGHIP", BowlerName = "Pat Jones", Points = 412 }],
+                    Entries = [new PointsListEntryResponse { BowlerId = "01JSTX1234567890ABCDEFGH1P", BowlerName = "Pat Jones", Points = 412 }],
                     Overrides = [],
                 },
                 TargetField = 8,
@@ -38,7 +38,7 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
                 [
                     new StageAdvancementResponse
                     {
-                        StageId = "01JSTX1234567890ABCDEFGHIL",
+                        StageId = "01JSTX1234567890ABCDEFGH11",
                         Order = 1,
                         Kind = "Qualifying",
                         Status = "Computed",
@@ -48,15 +48,15 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
                         CanMakeOfficial = true,
                         SlotCount = 8,
                         VacantSlotCount = 0,
-                        TournamentId = "01JSTX1234567890ABCDEFGHIM",
+                        TournamentId = "01JSTX1234567890ABCDEFGH1M",
                         TournamentStatus = "Completed",
                         Entries =
                         [
                             new FieldEntryResponse
                             {
-                                BowlerId = "01JSTX1234567890ABCDEFGHIN",
+                                BowlerId = "01JSTX1234567890ABCDEFGH1N",
                                 BowlerName = "Dave Smith",
-                                SourceStageId = "01JSTX1234567890ABCDEFGHIL",
+                                SourceStageId = "01JSTX1234567890ABCDEFGH11",
                                 Place = 1,
                                 ViaOverride = false,
                             },
@@ -70,7 +70,7 @@ internal sealed class GetSeriesAdvancementSummary : Summary<GetSeriesAdvancement
                 [
                     new SeriesPositionResponse
                     {
-                        BowlerId = "01JSTX1234567890ABCDEFGHIN",
+                        BowlerId = "01JSTX1234567890ABCDEFGH1N",
                         BowlerName = "Dave Smith",
                         Position = 5,
                         Bowled = true,

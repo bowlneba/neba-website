@@ -47,4 +47,20 @@ public sealed class GetSeriesRequestValidatorTests
         // Assert
         result.Errors.ShouldContain(e => e.ErrorCode == "GetSeriesRequest.SeriesIdInvalidLength");
     }
+
+    [Theory(DisplayName = "Validate should fail for a 26-character id that is not a ULID")]
+    [InlineData("!!!!!!!!!!!!!!!!!!!!!!!!!!", TestDisplayName = "Symbols")]
+    [InlineData("01JWXYZEXAMPLE000000000000", TestDisplayName = "Letter L")]
+    [InlineData("8ZZZZZZZZZZZZZZZZZZZZZZZZZ", TestDisplayName = "Past the largest ULID")]
+    public async Task Validate_ShouldFail_ForIdThatIsNotAUlid(string id)
+    {
+        // Arrange
+        var request = new GetSeriesRequest { SeriesId = id };
+
+        // Act
+        var result = await _validator.ValidateAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Errors.ShouldContain(e => e.ErrorCode == "GetSeriesRequest.SeriesIdInvalidLength");
+    }
 }

@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.Series.GetSeriesAdvancement;
 public sealed record AlreadyAdvancedResponse
 {
     /// <summary>The bowler id.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIN</example>
+    /// <example>01JSTX1234567890ABCDEFGH1N</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The bowler name.</summary>
@@ -16,7 +16,7 @@ public sealed record AlreadyAdvancedResponse
     public required int Place { get; init; }
 
     /// <summary>The earlier tournament the bowler advanced from.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIL</example>
+    /// <example>01JSTX1234567890ABCDEFGH11</example>
     public required string EarlierStageId { get; init; }
 
     /// <summary>The earlier tournament's order.</summary>

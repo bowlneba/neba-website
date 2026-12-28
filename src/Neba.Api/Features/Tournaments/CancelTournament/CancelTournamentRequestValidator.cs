@@ -2,6 +2,8 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Validation;
+
 namespace Neba.Api.Features.Tournaments.CancelTournament;
 
 internal sealed class CancelTournamentRequestValidator
@@ -13,7 +15,7 @@ internal sealed class CancelTournamentRequestValidator
             .NotEmpty()
             .WithErrorCode("CancelTournamentRequest.IdRequired")
             .WithMessage("Id is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("CancelTournamentRequest.IdInvalidLength")
             .WithMessage("Id must be a 26-character ULID.");
     }

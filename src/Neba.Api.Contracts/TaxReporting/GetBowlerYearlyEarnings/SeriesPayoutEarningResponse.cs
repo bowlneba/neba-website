@@ -6,7 +6,7 @@ namespace Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 public sealed record SeriesPayoutEarningResponse
 {
     /// <summary>The Series' identifier.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string SeriesId { get; init; }
 
     /// <summary>The Series' name.</summary>

@@ -17,9 +17,9 @@ internal sealed class GetSeriesSummary : Summary<GetSeriesEndpoint>
             contentType: MediaTypeNames.Application.Json,
             example: new SeriesDetailResponse
             {
-                Id = "01JSTX1234567890ABCDEFGHIJ",
+                Id = "01JSTX1234567890ABCDEFGH1J",
                 Name = "2025 Vincent Hall Memorial Series",
-                SeasonId = "01JSTX1234567890ABCDEFGHIK",
+                SeasonId = "01JSTX1234567890ABCDEFGH1K",
                 SeasonDescription = "2025 Season",
                 SeasonStartDate = new DateOnly(2025, 1, 1),
                 SeasonEndDate = new DateOnly(2025, 12, 31),
@@ -36,12 +36,12 @@ internal sealed class GetSeriesSummary : Summary<GetSeriesEndpoint>
                 [
                     new SeriesStageResponse
                     {
-                        Id = "01JSTX1234567890ABCDEFGHIL",
+                        Id = "01JSTX1234567890ABCDEFGH11",
                         Order = 1,
                         Kind = "Qualifying",
                         Status = "Pending",
                         AdvancingCount = 8,
-                        TournamentId = "01JSTX1234567890ABCDEFGHIM",
+                        TournamentId = "01JSTX1234567890ABCDEFGH1M",
                         TournamentName = "Westgate Lanes",
                         TournamentStartDate = new DateOnly(2025, 5, 31),
                         TournamentEndDate = new DateOnly(2025, 5, 31),

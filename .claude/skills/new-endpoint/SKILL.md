@@ -24,7 +24,7 @@ Add one use case. Copy a real slice, do not write from memory. Read `CLAUDE.md` 
 ## Steps
 
 1. **Folder.** `Features/{Feature}/{Action}{Entity}/` with Endpoint, Summary, Command or Query, Handler, DTO, and a `RequestValidator` when the request has rules. Create `{Feature}EndpointGroup` if the feature has none. Name the DTO after the use case. Never reuse another use case's DTO.
-2. **Contracts.** Add the Request (wraps Input for commands) and Response records in `Neba.Api.Contracts/{Feature}/{UseCase}/`, each with XML `<summary>` and `<example>`. Add the method to `I{Feature}Api`. A GET with query params gets an `internal` request class in the API project with `[BindFrom("key")]` on every property.
+2. **Contracts.** Add the Request (wraps Input for commands) and Response records in `Neba.Api.Contracts/{Feature}/{UseCase}/`, each with XML `<summary>` and `<example>`. An example ID, here or in a Summary, must be a real ULID (26 characters, no `I`, `L`, `O` or `U`); `ExampleIdTests` checks it. Add the method to `I{Feature}Api`. A GET with query params gets an `internal` request class in the API project with `[BindFrom("key")]` on every property.
 3. **Authorization.** Always explicit: `AllowAnonymous()`, `Roles()` or `Policies()`. A new permission goes in the permissions catalog first (`docs/architecture/permission-based-security.md`).
 4. **Endpoint.** `internal sealed`. Version with `Options(WithVersionSet(...).MapToApiVersion(...))`, never in the path. Routes have no `/api` prefix. Standard REST: id in the path, the verb names the action.
 5. **Description.** `WithName()` and `WithTags()`. Declare every status code with `Produces` and `ProducesProblemDetails`.

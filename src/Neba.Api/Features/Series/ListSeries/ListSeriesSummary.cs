@@ -22,20 +22,20 @@ internal sealed class ListSeriesSummary : Summary<ListSeriesEndpoint>
                 [
                     new SeriesSummaryResponse
                     {
-                        Id = "01JSTX1234567890ABCDEFGHIJ",
+                        Id = "01JSTX1234567890ABCDEFGH1J",
                         Name = "2025 Vincent Hall Memorial Series",
-                        SeasonId = "01JSTX1234567890ABCDEFGHIK",
+                        SeasonId = "01JSTX1234567890ABCDEFGH1K",
                         SeasonDescription = "2025 Season",
                         SeasonStartDate = new DateOnly(2025, 1, 1),
                         SeasonEndDate = new DateOnly(2025, 12, 31),
                         QualifyingStageCount = 8,
                         SurvivorStageCount = 2,
                         PlacementStageCount = 1,
-                        StageTournamentIds = ["01JSTX1234567890ABCDEFGHIL"],
+                        StageTournamentIds = ["01JSTX1234567890ABCDEFGH11"],
                         NextStage = new SeriesNextStageResponse
                         {
                             Kind = "Qualifying",
-                            TournamentId = "01JSTX1234567890ABCDEFGHIL",
+                            TournamentId = "01JSTX1234567890ABCDEFGH11",
                             TournamentName = "Westgate Lanes",
                             TournamentStartDate = new DateOnly(2025, 5, 31),
                             TournamentEndDate = new DateOnly(2025, 5, 31),
@@ -43,16 +43,16 @@ internal sealed class ListSeriesSummary : Summary<ListSeriesEndpoint>
                     },
                     new SeriesSummaryResponse
                     {
-                        Id = "01JSTX1234567890ABCDEFGHIM",
+                        Id = "01JSTX1234567890ABCDEFGH1M",
                         Name = "2024 Vincent Hall Memorial Series",
-                        SeasonId = "01JSTX1234567890ABCDEFGHIN",
+                        SeasonId = "01JSTX1234567890ABCDEFGH1N",
                         SeasonDescription = "2024 Season",
                         SeasonStartDate = new DateOnly(2024, 1, 1),
                         SeasonEndDate = new DateOnly(2024, 12, 31),
                         QualifyingStageCount = 8,
                         SurvivorStageCount = 2,
                         PlacementStageCount = 1,
-                        StageTournamentIds = ["01JSTX1234567890ABCDEFGHIP"],
+                        StageTournamentIds = ["01JSTX1234567890ABCDEFGH1P"],
                         ChampionName = "Jane Doe",
                     },
                 ],

@@ -13,7 +13,7 @@ internal sealed class EditPrizeFundSummary : Summary<EditPrizeFundEndpoint>
 
         ExampleRequest = new EditPrizeFundRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
+            Id = "01JSTX1234567890ABCDEFGH1J",
             PrizeFund = new EditPrizeFundInput
             {
                 Version = 3,

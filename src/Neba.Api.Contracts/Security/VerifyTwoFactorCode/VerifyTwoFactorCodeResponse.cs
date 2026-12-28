@@ -20,7 +20,7 @@ public sealed record VerifyTwoFactorCodeResponse
     public required DateTimeOffset ExpiresAt { get; init; }
 
     /// <summary>The user's ID (ULID).</summary>
-    /// <example>01JXXXXXXXXXXXXXXXXXXXXXXXXX</example>
+    /// <example>01JXXXXXXXXXXXXXXXXXXXXXXX</example>
     public required string UserId { get; init; }
 
     /// <summary>The user's email address.</summary>

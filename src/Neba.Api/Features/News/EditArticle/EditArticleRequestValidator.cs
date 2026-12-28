@@ -3,6 +3,7 @@ using FastEndpoints;
 using FluentValidation;
 
 using Neba.Api.Features.News.Domain;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.News.EditArticle;
 
@@ -15,7 +16,7 @@ internal sealed class EditArticleRequestValidator
             .NotEmpty()
             .WithErrorCode("EditArticleRequest.IdRequired")
             .WithMessage("Id is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("EditArticleRequest.IdInvalidLength")
             .WithMessage("Id must be a 26-character ULID.");
 
@@ -46,7 +47,7 @@ internal sealed class EditArticleRequestValidator
             .WithMessage("Publish date is required.");
 
         RuleFor(r => r.Article.TournamentId)
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("EditArticleRequest.TournamentIdInvalidLength")
             .WithMessage("TournamentId must be a 26-character ULID.")
             .When(r => !string.IsNullOrWhiteSpace(r.Article.TournamentId));

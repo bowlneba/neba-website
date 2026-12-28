@@ -18,6 +18,6 @@ public sealed record SeriesInput
     public SeriesFinaleInput? Finale { get; init; }
 
     /// <summary>The tournament whose end date the Bowler of the Year point list uses, or null for the last Qualifying tournament.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIL</example>
+    /// <example>01JSTX1234567890ABCDEFGH11</example>
     public string? PointsListTournamentId { get; init; }
 }

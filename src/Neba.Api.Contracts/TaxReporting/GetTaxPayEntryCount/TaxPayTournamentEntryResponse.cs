@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.TaxReporting.GetTaxPayEntryCount;
 public sealed record TaxPayTournamentEntryResponse
 {
     /// <summary>The tournament's identifier.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string TournamentId { get; init; }
 
     /// <summary>The tournament's name.</summary>

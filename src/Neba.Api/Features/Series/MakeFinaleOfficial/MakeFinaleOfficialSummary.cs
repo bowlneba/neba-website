@@ -14,7 +14,7 @@ internal sealed class MakeFinaleOfficialSummary : Summary<MakeFinaleOfficialEndp
 
         ExampleRequest = new MakeFinaleOfficialRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
+            Id = "01JSTX1234567890ABCDEFGH1J",
             Official = new MakeFinaleOfficialInput
             {
                 Version = 3,

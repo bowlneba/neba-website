@@ -13,11 +13,11 @@ internal sealed class PickStageSquadSummary : Summary<PickStageSquadEndpoint>
 
         ExampleRequest = new PickStageSquadRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
-            StageId = "01JSTX1234567890ABCDEFGHIK",
+            Id = "01JSTX1234567890ABCDEFGH1J",
+            StageId = "01JSTX1234567890ABCDEFGH1K",
             Squad = new PickStageSquadInput
             {
-                SquadId = "01JSTX1234567890ABCDEFGHIL",
+                SquadId = "01JSTX1234567890ABCDEFGH11",
                 Version = 3,
             },
         };

@@ -4,11 +4,11 @@ namespace Neba.Api.Contracts.Series.GetSeriesAdvancement;
 public sealed record PointsListOverrideResponse
 {
     /// <summary>The override id.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIO</example>
+    /// <example>01JSTX1234567890ABCDEFGH10</example>
     public required string OverrideId { get; init; }
 
     /// <summary>The bowler id.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIN</example>
+    /// <example>01JSTX1234567890ABCDEFGH1N</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The bowler name.</summary>
@@ -28,7 +28,7 @@ public sealed record PointsListOverrideResponse
     public required string Reason { get; init; }
 
     /// <summary>The admin's user id.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIP</example>
+    /// <example>01JSTX1234567890ABCDEFGH1P</example>
     public required string CreatedBy { get; init; }
 
     /// <summary>When the override was made.</summary>

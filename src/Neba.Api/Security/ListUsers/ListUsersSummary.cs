@@ -22,7 +22,7 @@ internal sealed class ListUsersSummary : Summary<ListUsersEndpoint>
                 [
                     new UserSummaryResponse
                     {
-                        UserId = "01JXXXXXXXXXXXXXXXXXXXXXXXXX",
+                        UserId = "01JXXXXXXXXXXXXXXXXXXXXXXX",
                         Email = "webmaster@bowlneba.com",
                         EmailConfirmed = true,
                         Roles = ["Webmaster"]

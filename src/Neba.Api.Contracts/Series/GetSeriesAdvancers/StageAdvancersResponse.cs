@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.Series.GetSeriesAdvancers;
 public sealed record StageAdvancersResponse
 {
     /// <summary>The Series tournament id.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIL</example>
+    /// <example>01JSTX1234567890ABCDEFGH11</example>
     public required string StageId { get; init; }
 
     /// <summary>The order.</summary>

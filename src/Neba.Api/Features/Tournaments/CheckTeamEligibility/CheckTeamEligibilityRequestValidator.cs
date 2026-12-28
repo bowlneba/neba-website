@@ -2,6 +2,8 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Validation;
+
 namespace Neba.Api.Features.Tournaments.CheckTeamEligibility;
 
 internal sealed class CheckTeamEligibilityRequestValidator : Validator<CheckTeamEligibilityRequest>
@@ -15,12 +17,12 @@ internal sealed class CheckTeamEligibilityRequestValidator : Validator<CheckTeam
             .NotEmpty()
             .WithErrorCode("CheckTeamEligibilityRequest.IdRequired")
             .WithMessage("Tournament ID is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("CheckTeamEligibilityRequest.IdInvalidLength")
             .WithMessage("Tournament ID must be a 26-character ULID.");
 
         RuleForEach(request => request.BowlerIds)
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("CheckTeamEligibilityRequest.BowlerIdInvalidLength")
             .WithMessage("Bowler IDs must be 26-character ULIDs.");
 

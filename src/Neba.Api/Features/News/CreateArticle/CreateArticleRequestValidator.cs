@@ -4,6 +4,7 @@ using FluentValidation;
 
 using Neba.Api.Contracts.News.CreateArticle;
 using Neba.Api.Features.News.Domain;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.News.CreateArticle;
 
@@ -45,7 +46,7 @@ internal sealed class CreateArticleRequestValidator
             .WithMessage("Publish date is required.");
 
         RuleFor(r => r.Article.TournamentId)
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("CreateArticleRequest.TournamentIdInvalidLength")
             .WithMessage("TournamentId must be a 26-character ULID.")
             .When(r => !string.IsNullOrWhiteSpace(r.Article.TournamentId));

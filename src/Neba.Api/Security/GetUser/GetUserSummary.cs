@@ -17,7 +17,7 @@ internal sealed class GetUserSummary : Summary<GetUserEndpoint>
             contentType: MediaTypeNames.Application.Json,
             example: new UserDetailResponse
             {
-                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXXXX",
+                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXX",
                 Email = "director@bowlneba.com",
                 EmailConfirmed = true,
                 TwoFactorEnabled = false,

@@ -107,4 +107,17 @@ public sealed class CheckTeamEligibilityRequestValidatorTests
         // Assert
         result.Errors.ShouldContain(error => error.ErrorCode == "CheckTeamEligibilityRequest.UnknownBowlerCountInvalid");
     }
+
+    [Fact(DisplayName = "Validate should fail when a 26-character bowler ID is not a ULID")]
+    public void Validate_ShouldFail_WhenABowlerIdIsNotAUlid()
+    {
+        // Arrange
+        var request = new CheckTeamEligibilityRequest { Id = ValidId, BowlerIds = [ValidId, new string('!', 26)] };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldContain(error => error.ErrorCode == "CheckTeamEligibilityRequest.BowlerIdInvalidLength");
+    }
 }

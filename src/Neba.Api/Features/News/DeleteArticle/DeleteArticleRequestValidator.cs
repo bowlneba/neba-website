@@ -2,6 +2,8 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Validation;
+
 namespace Neba.Api.Features.News.DeleteArticle;
 
 internal sealed class DeleteArticleRequestValidator
@@ -13,7 +15,7 @@ internal sealed class DeleteArticleRequestValidator
             .NotEmpty()
             .WithErrorCode("DeleteArticleRequest.IdRequired")
             .WithMessage("Id is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("DeleteArticleRequest.IdInvalidLength")
             .WithMessage("Id must be a 26-character ULID.");
     }

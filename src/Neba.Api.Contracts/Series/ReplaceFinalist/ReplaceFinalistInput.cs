@@ -8,10 +8,10 @@ public sealed record ReplaceFinalistInput
     public required int Version { get; init; }
 
     /// <summary>The finalist who leaves the Finale.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIK</example>
+    /// <example>01JSTX1234567890ABCDEFGH1K</example>
     public required string OutgoingBowlerId { get; init; }
 
     /// <summary>The bowler below the cut who joins it.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIL</example>
+    /// <example>01JSTX1234567890ABCDEFGH11</example>
     public required string IncomingBowlerId { get; init; }
 }

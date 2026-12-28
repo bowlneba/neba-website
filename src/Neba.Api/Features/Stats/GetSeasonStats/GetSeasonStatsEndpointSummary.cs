@@ -10,7 +10,7 @@ internal sealed class GetSeasonStatsEndpointSummary : Summary<GetSeasonStatsEndp
 {
     public GetSeasonStatsEndpointSummary()
     {
-        const string janeSmithBowlerId = "01JWXYZEXAMPLE000000000002";
+        const string janeSmithBowlerId = "01JWXYZEXAMP1E000000000002";
         const string janeSmithBowlerName = "Jane Smith";
 
         Summary = "Gets season statistics.";

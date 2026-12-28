@@ -22,7 +22,7 @@ internal sealed class ListStageResultsSummary : Summary<ListStageResultsEndpoint
                 [
                     new StageResultSummaryResponse
                     {
-                        BowlerId = "01JSTX1234567890ABCDEFGHIN",
+                        BowlerId = "01JSTX1234567890ABCDEFGH1N",
                         BowlerName = "Dave Smith",
                         Place = 1,
                     },

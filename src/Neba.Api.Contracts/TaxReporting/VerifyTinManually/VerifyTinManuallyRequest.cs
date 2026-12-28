@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.TaxReporting.VerifyTinManually;
 public sealed record VerifyTinManuallyRequest
 {
     /// <summary>The bowler's identifier.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The verification.</summary>

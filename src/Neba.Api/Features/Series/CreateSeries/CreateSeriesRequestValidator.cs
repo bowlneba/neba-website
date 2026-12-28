@@ -3,6 +3,7 @@ using FastEndpoints;
 using FluentValidation;
 
 using Neba.Api.Contracts.Series.CreateSeries;
+using Neba.Api.Validation;
 
 using SeriesAggregate = Neba.Api.Features.Series.Domain.Series;
 
@@ -18,7 +19,7 @@ internal sealed class CreateSeriesRequestValidator
             .MaximumLength(SeriesAggregate.NameMaxLength).WithErrorCode("CreateSeriesRequest.NameTooLong").WithMessage($"Series name must be {SeriesAggregate.NameMaxLength} characters or fewer.");
 
         RuleFor(r => r.Series.SeasonId)
-            .NotEmpty().Length(26).WithErrorCode("CreateSeriesRequest.SeasonIdInvalid").WithMessage("Season is required.");
+            .NotEmpty().MustParseAsUlid().WithErrorCode("CreateSeriesRequest.SeasonIdInvalid").WithMessage("Season is required.");
 
         RuleFor(r => r.Series.PointsListTournamentId!)
             .IsUlid("Points tournament ID", "CreateSeriesRequest.PointsListTournamentId")

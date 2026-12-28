@@ -23,7 +23,7 @@ internal sealed class LoginSummary : Summary<LoginEndpoint>
 #pragma warning restore S6418
                 RefreshToken = "abc123...",
                 ExpiresAt = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero),
-                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXXXX",
+                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXX",
                 Email = "admin@bowlneba.com",
             });
 #pragma warning restore S1075

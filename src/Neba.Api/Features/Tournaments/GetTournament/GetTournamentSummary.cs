@@ -17,7 +17,7 @@ internal sealed class GetTournamentSummary : Summary<GetTournamentEndpoint>
             contentType: MediaTypeNames.Application.Json,
             example: new TournamentDetailResponse
             {
-                Id = "01JSTX1234567890ABCDEFGHIJ",
+                Id = "01JSTX1234567890ABCDEFGH1J",
                 Name = "Spring Open",
                 Season = "2024-2025 Season",
                 StartDate = new DateOnly(2025, 3, 15),

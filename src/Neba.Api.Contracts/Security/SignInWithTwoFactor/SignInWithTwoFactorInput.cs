@@ -6,7 +6,7 @@ namespace Neba.Api.Contracts.Security.SignInWithTwoFactor;
 public sealed record SignInWithTwoFactorInput
 {
     /// <summary>The user's ID (ULID).</summary>
-    /// <example>01JXXXXXXXXXXXXXXXXXXXXXXXXX</example>
+    /// <example>01JXXXXXXXXXXXXXXXXXXXXXXX</example>
     public required string UserId { get; init; }
 
     /// <summary>The challenge returned by the first step.</summary>

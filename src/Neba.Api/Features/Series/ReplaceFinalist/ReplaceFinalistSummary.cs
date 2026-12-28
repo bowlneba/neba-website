@@ -13,12 +13,12 @@ internal sealed class ReplaceFinalistSummary : Summary<ReplaceFinalistEndpoint>
 
         ExampleRequest = new ReplaceFinalistRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
+            Id = "01JSTX1234567890ABCDEFGH1J",
             Replacement = new ReplaceFinalistInput
             {
                 Version = 3,
-                OutgoingBowlerId = "01JSTX1234567890ABCDEFGHIK",
-                IncomingBowlerId = "01JSTX1234567890ABCDEFGHIL",
+                OutgoingBowlerId = "01JSTX1234567890ABCDEFGH1K",
+                IncomingBowlerId = "01JSTX1234567890ABCDEFGH11",
             },
         };
 

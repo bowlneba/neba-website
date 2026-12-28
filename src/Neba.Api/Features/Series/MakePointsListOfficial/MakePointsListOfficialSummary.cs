@@ -14,7 +14,7 @@ internal sealed class MakePointsListOfficialSummary : Summary<MakePointsListOffi
 
         ExampleRequest = new MakePointsListOfficialRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
+            Id = "01JSTX1234567890ABCDEFGH1J",
             Official = new PointsListVersionInput { Version = 3 },
         };
 

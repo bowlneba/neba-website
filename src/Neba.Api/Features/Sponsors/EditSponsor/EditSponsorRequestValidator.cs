@@ -3,6 +3,7 @@ using FastEndpoints;
 using FluentValidation;
 
 using Neba.Api.Contracts.Sponsors.EditSponsor;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.Sponsors.EditSponsor;
 
@@ -15,7 +16,7 @@ internal sealed class EditSponsorRequestValidator
             .NotEmpty()
             .WithErrorCode("EditSponsorRequest.IdRequired")
             .WithMessage("Id is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("EditSponsorRequest.IdInvalidLength")
             .WithMessage("Id must be a 26-character ULID.");
 

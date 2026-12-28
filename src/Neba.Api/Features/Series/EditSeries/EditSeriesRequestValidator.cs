@@ -3,6 +3,7 @@ using FastEndpoints;
 using FluentValidation;
 
 using Neba.Api.Contracts.Series.EditSeries;
+using Neba.Api.Validation;
 
 using SeriesAggregate = Neba.Api.Features.Series.Domain.Series;
 
@@ -15,7 +16,7 @@ internal sealed class EditSeriesRequestValidator
     {
         RuleFor(r => r.Id)
             .NotEmpty().WithErrorCode("EditSeriesRequest.IdRequired").WithMessage("Series ID is required.")
-            .Length(26).WithErrorCode("EditSeriesRequest.IdInvalidLength").WithMessage("Series ID must be a 26-character ULID.");
+            .MustParseAsUlid().WithErrorCode("EditSeriesRequest.IdInvalidLength").WithMessage("Series ID must be a 26-character ULID.");
 
         RuleFor(r => r.Series.Name)
             .NotEmpty().WithErrorCode("EditSeriesRequest.NameRequired").WithMessage("Series name is required.")

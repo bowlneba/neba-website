@@ -29,7 +29,7 @@ internal sealed class TurnOffTwoFactorSummary : Summary<TurnOffTwoFactorEndpoint
                 RefreshToken = "abc123...",
 #pragma warning restore S6418
                 ExpiresAt = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero),
-                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXXXX",
+                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXX",
                 Email = "director@bowlneba.com"
             });
 

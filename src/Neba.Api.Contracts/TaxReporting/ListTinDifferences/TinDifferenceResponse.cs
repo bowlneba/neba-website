@@ -6,7 +6,7 @@ namespace Neba.Api.Contracts.TaxReporting.ListTinDifferences;
 public sealed record TinDifferenceResponse
 {
     /// <summary>The bowler's identifier.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The bowler's name, last name first.</summary>

@@ -2,6 +2,8 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Validation;
+
 namespace Neba.Api.Features.Series.GetSeries;
 
 internal sealed class GetSeriesRequestValidator : Validator<GetSeriesRequest>
@@ -12,7 +14,7 @@ internal sealed class GetSeriesRequestValidator : Validator<GetSeriesRequest>
             .NotEmpty()
             .WithErrorCode("GetSeriesRequest.SeriesIdRequired")
             .WithMessage("Series ID is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("GetSeriesRequest.SeriesIdInvalidLength")
             .WithMessage("Series ID must be a 26-character ULID.");
     }

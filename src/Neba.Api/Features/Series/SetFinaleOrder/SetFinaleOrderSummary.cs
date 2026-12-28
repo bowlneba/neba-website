@@ -13,11 +13,11 @@ internal sealed class SetFinaleOrderSummary : Summary<SetFinaleOrderEndpoint>
 
         ExampleRequest = new SetFinaleOrderRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
+            Id = "01JSTX1234567890ABCDEFGH1J",
             FinishingOrder = new SetFinaleOrderInput
             {
                 Version = 3,
-                BowlerIds = ["01JSTX1234567890ABCDEFGHIK", "01JSTX1234567890ABCDEFGHIL"],
+                BowlerIds = ["01JSTX1234567890ABCDEFGH1K", "01JSTX1234567890ABCDEFGH11"],
                 ConfirmChangeOfficial = false,
             },
         };
