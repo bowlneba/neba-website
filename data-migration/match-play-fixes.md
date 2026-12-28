@@ -11,6 +11,8 @@ The user sends the grid rows and a bracket image.
 2. Data wrong: add a guarded block to `match-play-fixes.sql`. Do not change the Software database directly.
    The user runs each block as they get it, so mark it run (with the date) when you add it.
 3. Data right but rows entered out of order: add to `EnteredLate` in the script. No SQL.
+   If a whole round is out of bracket order but later rounds pair correctly by id, add the tournament to
+   `PairedById` instead.
 4. Update the table below.
 
 ## Rules learned
@@ -28,6 +30,7 @@ The user sends the grid rows and a bracket image.
 | 3 | Round of 40 is groups of three | Check added to script | Not re-run or compared with the bracket |
 | 5 | Round 16: row 1741 under the wrong bowler | SQL | SQL run 2026-12-28 |
 | 6 | Round 8: row 2913 wrong winner flag | SQL | SQL run 2026-12-28 |
+| 12 | Round 16: row 4332 wrong winner flag, row 4335 under the wrong bowler. Round 32 not in bracket order | SQL, `PairedById` | SQL run 2026-12-28, script not re-run. Rounds 48 and 32 not compared with the bracket |
 
 ## After all fixes
 

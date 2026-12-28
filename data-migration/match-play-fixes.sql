@@ -46,3 +46,48 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 12, round 16, Stats 4332: marked as loser, won 300-193.
+-- Status: run 2026-12-28
+-- Affected bowlers: 3032
+begin transaction;
+
+update m
+set m.Winner = 1
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 4332
+	and s.TournamentId = 12
+	and s.BowlerId = 3032
+	and m.Round = 16
+	and m.Score = 300
+	and m.Winner = 0;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 12, round 16, Stats 4335: recorded under bowler 3601, bowled by bowler 284.
+-- Status: run 2026-12-28
+-- Affected bowlers: 3601, 284
+begin transaction;
+
+update s
+set s.BowlerId = 284
+from dbo.Stats s
+join dbo.Stats_MatchPlayStats m on m.Id = s.Id
+where s.Id = 4335
+	and s.TournamentId = 12
+	and s.BowlerId = 3601
+	and m.Round = 16
+	and m.Score = 166;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
