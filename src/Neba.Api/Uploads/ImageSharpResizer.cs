@@ -50,7 +50,7 @@ internal sealed class ImageSharpResizer(ILogger<ImageSharpResizer> logger)
     {
         try
         {
-            using var source = new MemoryStream(content);
+            await using var source = new MemoryStream(content);
             using var image = await Image.LoadAsync(new DecoderOptions { MaxFrames = 1 }, source, cancellationToken);
             await using var png = new MemoryStream();
             await image.SaveAsPngAsync(png, cancellationToken);
