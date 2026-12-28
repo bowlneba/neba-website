@@ -1,0 +1,39 @@
+# Match play fixes
+
+Working through "Rounds that break the rules" from `v1.6.0- Match Play Port.linq`, one tournament at a time.
+The user sends the grid rows and a bracket image.
+
+**This repository is public: ids only here and in `match-play-fixes.sql`. No bowler names, screenshots or pasted grids.**
+
+## How to work a problem
+
+1. Compare the Software database rows (read-only) with the bracket. Check the later rounds for the same mistake.
+2. Data wrong: add a guarded block to `match-play-fixes.sql`. Do not change the Software database directly.
+   The user runs each block as they get it, so mark it run (with the date) when you add it.
+3. Data right but rows entered out of order: add to `EnteredLate` in the script. No SQL.
+4. Update the table below.
+
+## Rules learned
+
+- The check pairs rows by id, so one misplaced row flags every match after it.
+- A round of 40 with more than 16 rows is groups of three; the top two scores win. With 16 rows it is head to head.
+- A tied score is decided by a roll-off.
+- The check stops a bracket at its first bad round, so fixing one can reveal problems in later rounds.
+
+## Tournaments
+
+| Tournament | Finding | Action | State |
+|---|---|---|---|
+| 1 | Round 56: row 272 entered last | `EnteredLate` | Done in script, not re-run |
+| 3 | Round of 40 is groups of three | Check added to script | Not re-run or compared with the bracket |
+| 5 | Round 16: row 1741 under the wrong bowler | SQL | SQL run 2026-12-28 |
+| 6 | Round 8: row 2913 wrong winner flag | SQL | SQL run 2026-12-28 |
+
+## After all fixes
+
+- **Season stats (2019): do not call `POST /legacy/tournaments/stats/update`.** It rebuilds the season from live tournament
+  results, which hold 2026 and later only, so 2019 would likely lose cashes, points and winnings.
+  Instead, recalculate the match play fields and total games and pinfall for the affected bowlers only, and show
+  old against new before saving. Only stat-eligible tournaments count (`Tournaments.YearlyStatEligible`).
+- **`historical.match_play_results`:** the port only inserts missing rows. If it has already run with `Commit = true`,
+  delete the website rows for the corrected tournaments and run it again.

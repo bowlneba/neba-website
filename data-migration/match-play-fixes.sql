@@ -1,0 +1,48 @@
+-- Match play corrections for the Software database. Ids only: this repository is public.
+-- Run one block at a time. Each commits only if exactly 1 row changed, so running it again changes nothing.
+-- The user runs each block when it is delivered, so record new ones as "run <date>".
+
+
+-- Tournament 5, round 16, Stats 1741: recorded under bowler 1642, bowled by bowler 4036.
+-- Status: run 2026-12-28
+-- Affected bowlers: 1642, 4036
+begin transaction;
+
+update s
+set s.BowlerId = 4036
+from dbo.Stats s
+join dbo.Stats_MatchPlayStats m on m.Id = s.Id
+where s.Id = 1741
+	and s.TournamentId = 5
+	and s.BowlerId = 1642
+	and m.Round = 16
+	and m.Score = 223;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 6, round 8, Stats 2913: marked as winner, lost 223-224.
+-- Status: run 2026-12-28
+-- Affected bowlers: 1770
+begin transaction;
+
+update m
+set m.Winner = 0
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 2913
+	and s.TournamentId = 6
+	and s.BowlerId = 1770
+	and m.Round = 8
+	and m.Score = 223
+	and m.Winner = 1;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
