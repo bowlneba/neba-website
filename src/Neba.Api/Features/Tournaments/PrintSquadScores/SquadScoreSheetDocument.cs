@@ -98,14 +98,13 @@ internal static partial class SquadScoreSheetDocument
 
         var line = string.Create(ReportDocument.Culture, $"{entries}, {spots} {(spots == 1 ? "spot" : "spots")}");
 
-        if (squad.CutScore is not { } cut)
+        return squad.CutScore switch
         {
-            return line;
-        }
-
-        return squad.Advancing is { } advancing && advancing > spots
-            ? string.Create(ReportDocument.Culture, $"{line}, {advancing} advance because of a tie at {cut}")
-            : string.Create(ReportDocument.Culture, $"{line}, cut at {cut}");
+            null => line,
+            { } cut when squad.Advancing is { } advancing && advancing > spots
+                => string.Create(ReportDocument.Culture, $"{line}, {advancing} advance because of a tie at {cut}"),
+            { } cut => string.Create(ReportDocument.Culture, $"{line}, cut at {cut}")
+        };
     }
 
     // The numbers print bold.
@@ -189,10 +188,10 @@ internal static partial class SquadScoreSheetDocument
     {
         var (value, color) = difference switch
         {
+            null => (string.Empty, Black),
             > 0 => (string.Create(ReportDocument.Culture, $"+{difference}"), "#136C34"),
             < 0 => (string.Create(ReportDocument.Culture, $"\u2212{-difference}"), "#B30709"),
-            0 => ("E", Black),
-            null => (string.Empty, Black)
+            _ => ("E", Black)
         };
 
         cell.Text(value).Bold().FontColor(color);
