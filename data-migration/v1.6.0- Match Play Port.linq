@@ -39,7 +39,7 @@ using Microsoft.Data.SqlClient;
 // The output and RollCalls hold bowler names: clear RollCalls before committing this file.
 
 const bool Commit = false;
-const bool RequestSync = false;   // only honored with Commit
+const bool RequestSync = true;   // only honored with Commit
 const string BaseUrl = "https://api.bowlneba.com/";
 
 const int Invitational = 5;
