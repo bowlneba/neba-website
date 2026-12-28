@@ -74,6 +74,7 @@ The user sends the grid rows and a bracket image.
 | 75 | Round 32 entered out of bracket order. Round 32: row 22406 under the wrong bowler, row 22393 wrong score. Final: row 22439 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 76 | Play-ins (rows 22719-22722) recorded as round 8, should be round 6. Scores and winners correct | SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 77 | Round 8 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 78 | Round 32 entered out of bracket order. Round 16: rows 22935 and 22944 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 

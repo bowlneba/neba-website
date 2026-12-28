@@ -607,3 +607,51 @@ if @@rowcount = 4
 else
 	rollback;
 go
+
+
+-- Tournament 78, round 16, Stats 22944: score recorded as 177, bowled 147.
+-- Status: run 2026-12-28
+-- Affected bowlers: 4138
+begin transaction;
+
+update m
+set m.Score = 147,
+	m.HighGame = 147
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 22944
+	and s.TournamentId = 78
+	and s.BowlerId = 4138
+	and m.Round = 16
+	and m.Score = 177
+	and m.HighGame = 177;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 78, round 16, Stats 22935: score recorded as 192, bowled 152.
+-- Status: run 2026-12-28
+-- Affected bowlers: 3405
+begin transaction;
+
+update m
+set m.Score = 152,
+	m.HighGame = 152
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 22935
+	and s.TournamentId = 78
+	and s.BowlerId = 3405
+	and m.Round = 16
+	and m.Score = 192
+	and m.HighGame = 192;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
