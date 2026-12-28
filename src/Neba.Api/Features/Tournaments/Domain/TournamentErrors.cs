@@ -256,6 +256,11 @@ internal static class TournamentErrors
             code: "Tournament.Squad.NotFound",
             description: $"Squad '{squadId}' was not found on this tournament.");
 
+    public static Error NoSquadScoresToPrint(SquadId squadId)
+        => Error.NotFound(
+            code: "Tournament.Squad.NoScoresToPrint",
+            description: $"Squad '{squadId}' has no scores to print.");
+
     public static Error GamesPerSquadOutOfRange
         => Error.Validation("Tournament.GamesPerSquadOutOfRange", "Games per squad must be at least 1.");
 

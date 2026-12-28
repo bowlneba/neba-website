@@ -23,7 +23,7 @@ internal sealed class ListChampionsSummary
                 [
                     new TournamentChampionResponse
                     {
-                        TournamentId = "01JSTX1234567890ABCDEFGHIJ",
+                        TournamentId = "01JSTX1234567890ABCDEFGH1J",
                         TournamentName = "NEBA Singles Classic",
                         TournamentDate = new DateOnly(2024, 11, 1),
                         TournamentType = "Singles",
@@ -31,7 +31,7 @@ internal sealed class ListChampionsSummary
                         [
                             new ChampionResponse
                             {
-                                BowlerId = "01JSTX0987654321ZYXWVUTSRQ",
+                                BowlerId = "01JSTX0987654321ZYXWVVTSRQ",
                                 BowlerName = "Jane Smith",
                                 BowlerLastName = "Smith",
                                 BowlerFirstName = "Jane",

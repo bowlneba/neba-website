@@ -82,6 +82,20 @@ public sealed class MarkFinePaidModalTests : IDisposable
         _saved.ShouldBe(new FinePaymentEntry(new DateOnly(2027, 1, 9), Squad.Id));
     }
 
+    [Fact(DisplayName = "A squad dated after the starting date should not be offered")]
+    public void Render_ShouldDisableASquad_WhenItIsStillAhead()
+    {
+        // Arrange
+        var ahead = PortalSquadFactory.Create(startsAt: new DateTime(2027, 1, 11, 9, 0, 0, DateTimeKind.Unspecified));
+
+        // Act
+        var cut = Render([Squad, ahead]);
+
+        // Assert
+        cut.FindAll("input[type=radio]").Select(radio => radio.HasAttribute("disabled")).ShouldBe([false, true, false]);
+        cut.FindAll(".paid-choice")[1].TextContent.ShouldContain("(not yet bowled)");
+    }
+
     [Fact(DisplayName = "Choosing Finals should fill the starting date and send no squad")]
     public async Task Choose_ShouldUseTheStartingDate_ForFinals()
     {

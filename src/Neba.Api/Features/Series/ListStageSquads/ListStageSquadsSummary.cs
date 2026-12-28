@@ -22,7 +22,7 @@ internal sealed class ListStageSquadsSummary : Summary<ListStageSquadsEndpoint>
                 [
                     new StageSquadSummaryResponse
                     {
-                        SquadId = "01JSTX1234567890ABCDEFGHIO",
+                        SquadId = "01JSTX1234567890ABCDEFGH10",
                         Date = new DateOnly(2025, 6, 28),
                         StartTime = new TimeOnly(9, 0),
                         HasScores = true,

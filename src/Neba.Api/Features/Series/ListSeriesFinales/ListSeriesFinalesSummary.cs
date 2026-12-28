@@ -23,9 +23,9 @@ internal sealed class ListSeriesFinalesSummary : Summary<ListSeriesFinalesEndpoi
                 [
                     new SeriesFinaleSummaryResponse
                     {
-                        SeriesId = "01JSTX1234567890ABCDEFGHIJ",
+                        SeriesId = "01JSTX1234567890ABCDEFGH1J",
                         SeriesName = "2025 Vincent Hall Memorial Series",
-                        SeasonId = "01JSTX1234567890ABCDEFGHIK",
+                        SeasonId = "01JSTX1234567890ABCDEFGH1K",
                         Finale = new SeriesFinaleResponse
                         {
                             FinalistCount = 4,

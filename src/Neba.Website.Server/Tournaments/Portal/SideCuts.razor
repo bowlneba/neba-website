@@ -38,6 +38,11 @@ else
             @if (IsFinished)
             {
                 <p class="locked">This tournament is @_tournament.Status.ToLowerInvariant(), so its side cuts cannot change.</p>
+
+                @if (_inactive.Length > 0)
+                {
+                    <p>It also had @_inactive.Humanize("and"). @(_inactive.Length == 1 ? "That side cut is" : "Those side cuts are") no longer active, so the table and Who goes where leave @(_inactive.Length == 1 ? "it" : "them") out.</p>
+                }
             }
 
             @if (!IsFinished)
@@ -200,7 +205,7 @@ else
     private List<Row> _rows = [];
     private IReadOnlyCollection<SideCutProfileResponse> _profiles = [];
 
-    // Chosen for the tournament but since made inactive: they have no row, so a save drops them.
+    // Chosen for the tournament but since made inactive: they have no row, so they are only named, and a save drops them.
     private string[] _inactive = [];
     private ElementReference? _refocus;
     private Row? _invalidRatio;

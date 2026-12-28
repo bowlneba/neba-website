@@ -2,6 +2,7 @@ using FluentValidation;
 
 using Neba.Api.Contracts.Tournaments.CreateTournament;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.Tournaments;
 
@@ -47,7 +48,7 @@ internal sealed class TournamentInputValidator : AbstractValidator<TournamentInp
             .When(t => t.ExternalRegistrationUrl is not null);
 
         RuleFor(t => t.PreviousTournamentId)
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode($"{errorCodePrefix}.PreviousTournamentIdInvalidLength")
             .WithMessage("Previous tournament ID must be a 26-character ULID.")
             .When(t => !string.IsNullOrWhiteSpace(t.PreviousTournamentId));

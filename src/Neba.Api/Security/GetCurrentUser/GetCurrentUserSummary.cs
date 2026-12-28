@@ -18,7 +18,7 @@ internal sealed class GetCurrentUserSummary : Summary<GetCurrentUserEndpoint>
             contentType: MediaTypeNames.Application.Json,
             example: new GetCurrentUserResponse
             {
-                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXXXX",
+                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXX",
                 Email = "admin@bowlneba.com",
                 Roles = ["Admin"],
                 Permissions = ["Tournament.Complete", "Article.Create", "Member.Search"],

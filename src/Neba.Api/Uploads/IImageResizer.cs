@@ -38,6 +38,12 @@ internal interface IImageResizer
         int maxDimension,
         IReadOnlySet<string> allowedContentTypes,
         CancellationToken cancellationToken);
+
+    /// <summary>Re-encodes a stored image as PNG.</summary>
+    /// <param name="content">The stored bytes.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The PNG bytes, or a validation error when the bytes are not an image.</returns>
+    Task<ErrorOr<byte[]>> ToPngAsync(byte[] content, CancellationToken cancellationToken);
 }
 
 /// <summary>

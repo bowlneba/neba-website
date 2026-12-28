@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scores, option 2: entry grid</title><link rel="stylesheet" href="page.css"><style>
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;background:var(--panel);margin-bottom:.5rem}
+.tiles div{padding:.5rem .75rem;border-left:1px solid var(--border);font-size:.8125rem;color:var(--muted)}.tiles div:first-child{border:0}
+.tiles b{display:block;font:800 1.4rem Manrope,sans-serif;color:var(--text)}
+ol{list-style:none;margin:0;padding:0;background:var(--panel)}
+.line{display:grid;grid-template-columns:minmax(12rem,1fr) repeat(5,4rem) 5rem;gap:.25rem;align-items:center;padding:.3rem .5rem;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.who{font-weight:500}.who .earlier{display:block}
+.cell{border:1px solid var(--border);border-radius:4px;text-align:center;padding:.3rem 0}
+.sum{text-align:right;line-height:1.15}.sum .total{display:block}.sum span{font-size:.75rem}
+.hdr{font-size:.8125rem;color:var(--muted);font-weight:600;border-bottom:2px solid var(--border);text-align:center}
+.cutline{border-top:4px solid var(--text)}.cutline span{display:inline-block;background:var(--text);color:var(--bg);font-size:.75rem;font-weight:700;padding:0 .5rem .1rem;border-radius:0 0 4px 0}
+.grp{padding:1.25rem .5rem .4rem;font-weight:700;border-bottom:2px solid var(--border)}
+@container (max-width:700px){
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles div:nth-child(3){border-left:0}
+ .hdr{display:none}
+ .line{grid-template-columns:repeat(5,1fr)}
+ .who{grid-column:1/5}.sum{grid-column:5;grid-row:1}.cell{grid-row:2}
+}
+</style></head><body>
+<div class="controls"><span>Option 2: shaped for score entry later</span>
+<button data-toggle="phone" data-target="#frame" aria-pressed="false">Phone width</button>
+<button data-toggle="dark" data-target="body" aria-pressed="false">Dark</button></div>
+<div class="frame" id="frame"><div class="shell" id="shell"></div></div>
+<script src="data.js"></script><script src="page.js"></script>
+<script>
+
+const q = SQUAD;
+const row = r => `<li class="line"><div class="who">${r.name}${tag(r)}${r.earlier?`<span class="earlier">Advanced on ${r.earlier}</span>`:''}</div>${r.cells.map((c,i)=>`<div class="cell ${cellClass(c)}"><span class="sr">Game ${i+1} </span>${cellText(c)}</div>`).join('')}<div class="sum"><span class="total">${r.total??'–'}</span><span class="${r.pmClass}">${r.pm}</span></div></li>`;
+document.getElementById('shell').innerHTML = chrome() + `<main>${head()}
+<div class="tiles"><div><b>${q.entries}</b>Entries</div><div><b>${q.spots}</b>Spots</div><div><b>${q.advancing}</b>Advance, with a tie</div><div><b>${q.cut}</b>Cut score</div></div>${KEY}
+<div class="line hdr" aria-hidden="true"><div class="l">Name</div><div>Game 1</div><div>Game 2</div><div>Game 3</div><div>Game 4</div><div>Game 5</div><div class="sum">Total</div></div>
+<ol>${q.rows.map((r,i)=>row(r)+(i===q.cutAfter?`<li class="cutline"><span>Cut ${q.cut}</span></li>`:'')).join('')}<li class="grp">Did not finish</li>${q.dnf.map(row).join('')}</ol></main>`;
+
+</script></body></html>

@@ -16,12 +16,12 @@ internal sealed class CreateStageOverrideSummary : Summary<CreateStageOverrideEn
 
         ExampleRequest = new CreateStageOverrideRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
-            StageId = "01JSTX1234567890ABCDEFGHIK",
+            Id = "01JSTX1234567890ABCDEFGH1J",
+            StageId = "01JSTX1234567890ABCDEFGH1K",
             StageOverride = new CreateStageOverrideInput
             {
                 Kind = OverrideKindValues.Add,
-                BowlerId = "01JSTX1234567890ABCDEFGHIN",
+                BowlerId = "01JSTX1234567890ABCDEFGH1N",
                 Reason = "Entry confirmed by the tournament director.",
                 Version = 3,
             },
@@ -31,7 +31,7 @@ internal sealed class CreateStageOverrideSummary : Summary<CreateStageOverrideEn
             contentType: MediaTypeNames.Application.Json,
             example: new CreatedStageOverrideResponse
             {
-                OverrideId = "01JSTX1234567890ABCDEFGHIO",
+                OverrideId = "01JSTX1234567890ABCDEFGH10",
                 Version = 4,
             });
 

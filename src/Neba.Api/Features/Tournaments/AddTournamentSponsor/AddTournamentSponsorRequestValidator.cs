@@ -4,6 +4,7 @@ using FluentValidation;
 
 using Neba.Api.Contracts.Tournaments.AddTournamentSponsor;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.Tournaments.AddTournamentSponsor;
 
@@ -14,11 +15,11 @@ internal sealed class AddTournamentSponsorRequestValidator
     {
         RuleFor(r => r.Id)
             .NotEmpty().WithErrorCode("AddTournamentSponsorRequest.IdRequired").WithMessage("Tournament ID is required.")
-            .Length(26).WithErrorCode("AddTournamentSponsorRequest.IdInvalidLength").WithMessage("Tournament ID must be a 26-character ULID.");
+            .MustParseAsUlid().WithErrorCode("AddTournamentSponsorRequest.IdInvalidLength").WithMessage("Tournament ID must be a 26-character ULID.");
 
         RuleFor(r => r.Sponsor.SponsorId)
             .NotEmpty().WithErrorCode("AddTournamentSponsorRequest.SponsorIdRequired").WithMessage("Sponsor ID is required.")
-            .Length(26).WithErrorCode("AddTournamentSponsorRequest.SponsorIdInvalidLength").WithMessage("Sponsor ID must be a 26-character ULID.");
+            .MustParseAsUlid().WithErrorCode("AddTournamentSponsorRequest.SponsorIdInvalidLength").WithMessage("Sponsor ID must be a 26-character ULID.");
 
         RuleFor(r => r.Sponsor.SponsorshipAmount)
             .InclusiveBetween(0m, TournamentSponsor.MaxSponsorshipAmount)

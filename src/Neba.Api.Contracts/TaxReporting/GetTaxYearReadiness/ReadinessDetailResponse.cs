@@ -11,7 +11,7 @@ public sealed record ReadinessDetailResponse
     public int? LegacyBowlerId { get; init; }
 
     /// <summary>The website bowler the skipped row maps to, when one does.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public string? BowlerId { get; init; }
 
     /// <summary>The name of that bowler, last name first.</summary>

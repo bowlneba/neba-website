@@ -3,6 +3,7 @@ using FastEndpoints;
 using FluentValidation;
 
 using Neba.Api.Contracts.Tournaments.EditTournamentLogo;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.Tournaments.EditTournamentLogo;
 
@@ -13,7 +14,7 @@ internal sealed class EditTournamentLogoRequestValidator
     {
         RuleFor(r => r.Id)
             .NotEmpty().WithErrorCode("EditTournamentLogoRequest.IdRequired").WithMessage("Id is required.")
-            .Length(26).WithErrorCode("EditTournamentLogoRequest.IdInvalidLength").WithMessage("Id must be a 26-character ULID.");
+            .MustParseAsUlid().WithErrorCode("EditTournamentLogoRequest.IdInvalidLength").WithMessage("Id must be a 26-character ULID.");
 
         RuleFor(r => r.Input)
             .NotNull().WithErrorCode("EditTournamentLogoRequest.InputRequired").WithMessage("Input is required.");

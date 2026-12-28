@@ -62,6 +62,24 @@ public sealed class TournamentSetOilPatternTests
         tournament.OilPatterns.ShouldHaveSingleItem().OilPatternId.ShouldBe(oilPatternId);
     }
 
+    [Fact(DisplayName = "SetOilPattern gives a pattern kept from two both qualifying and match play")]
+    public void SetOilPattern_ShouldCoverBothRounds_WhenKeepingOneOfTwoPatterns()
+    {
+        // Arrange
+        var tournament = TournamentFactory.Create();
+        var oilPatternId = OilPatternId.New();
+        tournament.AddOilPattern(OilPatternId.New(), TournamentRound.Qualifying);
+        tournament.AddOilPattern(oilPatternId, TournamentRound.MatchPlay);
+
+        // Act
+        var result = tournament.SetOilPattern(oilPatternId, null);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        tournament.OilPatterns.ShouldHaveSingleItem().TournamentRounds
+            .ShouldBe([TournamentRound.MatchPlay, TournamentRound.Qualifying]);
+    }
+
     [Fact(DisplayName = "SetOilPattern keeps one entry and moves the reveal time when the pattern is set again")]
     public void SetOilPattern_ShouldKeepOneEntry_WhenSamePatternIsSetAgain()
     {

@@ -234,7 +234,7 @@ The website reads the Software's database. It writes there rarely, and only thro
 
 ## ULID validation
 
-- `Ulid.TryParse` (Ulid 1.4.1) returns true for any 26 characters, even `!!` or spaces, so a `.Must(id => Ulid.TryParse(id, out _))` validator rule rejects nothing but wrong length. A malformed ID parses to a garbage ULID and the handler returns `NotFound`. Use a strict pattern if a 400 is needed.
+- Since Ulid 2.0, `Ulid.Parse`/`TryParse` reject `I`, `L`, `O`, `U` and values above `7ZZZ...`, and a typed ID's constructor throws on them. Check request IDs with `MustParseAsUlid()` (a length check is not enough, it gives a 500), and use real ULIDs in OpenAPI examples.
 - A cached query that reads bowler data (names, memberships) must carry the `neba:bowlers` tag; the bowler and membership jobs evict that tag only.
 
 ## Known performance limits (reviewed 2026-11-15, nothing to do at current table sizes)

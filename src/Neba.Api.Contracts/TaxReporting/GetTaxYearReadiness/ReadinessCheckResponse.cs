@@ -19,7 +19,7 @@ public sealed record ReadinessCheckResponse
     public required string Message { get; init; }
 
     /// <summary>The tournament or Series the check is about; null for a year-wide check.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public string? SubjectId { get; init; }
 
     /// <summary>The name of the tournament or Series.</summary>

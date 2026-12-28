@@ -16,11 +16,11 @@ internal sealed class CreatePointsListOverrideSummary : Summary<CreatePointsList
 
         ExampleRequest = new CreatePointsListOverrideRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
+            Id = "01JSTX1234567890ABCDEFGH1J",
             PointsListOverride = new CreatePointsListOverrideInput
             {
                 Kind = OverrideKindValues.Add,
-                BowlerId = "01JSTX1234567890ABCDEFGHIN",
+                BowlerId = "01JSTX1234567890ABCDEFGH1N",
                 Points = 412,
                 Reason = "From the printed point list.",
                 Version = 3,
@@ -29,7 +29,7 @@ internal sealed class CreatePointsListOverrideSummary : Summary<CreatePointsList
 
         Response<CreatedPointsListOverrideResponse>(201, "The override was saved and the Series recomputed.",
             contentType: MediaTypeNames.Application.Json,
-            example: new CreatedPointsListOverrideResponse { OverrideId = "01JSTX1234567890ABCDEFGHIO", Version = 4 });
+            example: new CreatedPointsListOverrideResponse { OverrideId = "01JSTX1234567890ABCDEFGH10", Version = 4 });
 
         Response(400, "The request is structurally invalid.");
         Response(401, "The caller is not authenticated.");

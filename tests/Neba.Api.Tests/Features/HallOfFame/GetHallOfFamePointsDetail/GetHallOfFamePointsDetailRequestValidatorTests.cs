@@ -67,4 +67,19 @@ public sealed class GetHallOfFamePointsDetailRequestValidatorTests
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(error => error.ErrorCode == "GetHallOfFamePointsDetailRequest.BowlerIdInvalidLength");
     }
+
+    [Theory(DisplayName = "Validate should return the length error for a 26-character ID that is not a ULID")]
+    [InlineData("!!JZ8K3M4N5P6Q7R8S9T0V1W2X", TestDisplayName = "invalid characters")]
+    [InlineData("UUUUUUUUUUUUUUUUUUUUUUUUUU", TestDisplayName = "characters outside the ULID alphabet")]
+    public void Validate_ShouldReturnLengthError_WhenNotAUlid(string bowlerId)
+    {
+        // Arrange
+        var request = new GetHallOfFamePointsDetailRequest { BowlerId = bowlerId };
+
+        // Act
+        var result = _validator.Validate(request);
+
+        // Assert
+        result.Errors.ShouldContain(error => error.ErrorCode == "GetHallOfFamePointsDetailRequest.BowlerIdInvalidLength");
+    }
 }

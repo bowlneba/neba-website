@@ -1,0 +1,78 @@
+﻿{
+  Standings: {
+    SquadId: 01F8CDAXJ4QER2ECJJY6ZPF3MG,
+    StartsAt: DateTimeOffset_1,
+    GamesPerSquad: 5,
+    Entries: 87,
+    Spots: 1,
+    Advancing: 1,
+    CutScore: 1000,
+    Finished: [
+      {
+        BowlerName: Dillan O'Conner,
+        Games: [
+          256,
+          228,
+          245,
+          287,
+          197
+        ],
+        Total: 1213,
+        Advances: false,
+        OverUnder: 213
+      },
+      {
+        BowlerName: Mercedes Jakubowski,
+        Games: [
+          122,
+          114,
+          109,
+          289,
+          278
+        ],
+        Total: 912,
+        Advances: true,
+        OverUnder: -88
+      },
+      {
+        BowlerName: Tyreek Kihn,
+        Games: [
+          169,
+          227,
+          286,
+          185,
+          112
+        ],
+        Total: 979,
+        Advances: false,
+        OverUnder: -21
+      }
+    ],
+    DidNotFinish: [
+      {
+        BowlerName: Dave Smith,
+        Games: [
+          200,
+          210,
+          190,
+          220,
+          180
+        ],
+        Total: 1000,
+        Advances: false,
+        AdvancedInSquadId: 01JZ8K3M4N5P6Q7R8S9T0V1W2Z,
+        OverUnder: 0,
+        HighGames: [
+          1
+        ],
+        BigBlockGames: [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    IsPartlyImported: false,
+    RowsAboveCut: 2
+  }
+}

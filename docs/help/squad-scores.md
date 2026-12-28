@@ -32,8 +32,8 @@ Scores do not update while the page is open. Reload it to see new ones.
 | --- | --- |
 | **7 entries, 2 spots.** | How many entered the squad, and how many places advance. **3 advance because of a tie** shows when a tie adds more. |
 | **+/−** | The total less 200 for each game bowled. **E** is even. |
-| **Cut** line | Everyone above it who has not already advanced goes through. The number is the total needed. |
-| **Advanced on Sat 9 AM** | The bowler went through from that squad, so takes no spot in this one. |
+| **Cut** line | Everyone above it goes through. The number is the total needed. |
+| **Advanced on Sat 9 AM** | The bowler had already gone through from that squad. A bowler above this squad's line still takes a spot here, and the line does not move down. |
 | **W**, **SS**, **SR** | The side cut the bowler is in: Women, Super Senior or Senior. It does not mean they made that side cut. |
 | Green game | The squad's high score for that game. |
 | Gold game | A 300. |

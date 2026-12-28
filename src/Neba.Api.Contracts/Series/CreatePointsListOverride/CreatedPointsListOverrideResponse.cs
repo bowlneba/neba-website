@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.Series.CreatePointsListOverride;
 public sealed record CreatedPointsListOverrideResponse
 {
     /// <summary>The override id.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIO</example>
+    /// <example>01JSTX1234567890ABCDEFGH10</example>
     public required string OverrideId { get; init; }
 
     /// <summary>The Version after the write.</summary>

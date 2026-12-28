@@ -51,7 +51,7 @@ A tournament that is only on the website, or was linked to the management softwa
 
 ## When side cuts cannot change
 
-Once a tournament is completed, truncated or cancelled, the page shows its side cuts but does not let you change them.
+Once a tournament is completed, truncated or cancelled, the page shows its side cuts but does not let you change them. A side cut that has since been made inactive is named above the table, not listed in it.
 
 Changing a tournament to a team type on [Edit Tournament](edit-tournament.md) deletes its side cuts.
 

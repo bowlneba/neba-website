@@ -2,6 +2,8 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Validation;
+
 namespace Neba.Api.Features.Tournaments.TruncateTournament;
 
 internal sealed class TruncateTournamentRequestValidator
@@ -13,7 +15,7 @@ internal sealed class TruncateTournamentRequestValidator
             .NotEmpty()
             .WithErrorCode("TruncateTournamentRequest.IdRequired")
             .WithMessage("Id is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("TruncateTournamentRequest.IdInvalidLength")
             .WithMessage("Id must be a 26-character ULID.");
     }

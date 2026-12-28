@@ -8,7 +8,7 @@ public sealed record CreatePointsListOverrideInput
     public required int Kind { get; init; }
 
     /// <summary>The bowler id.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIN</example>
+    /// <example>01JSTX1234567890ABCDEFGH1N</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The bowler's points. Required to add a bowler, left out to clear one.</summary>

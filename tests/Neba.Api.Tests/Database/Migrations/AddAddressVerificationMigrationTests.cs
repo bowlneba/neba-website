@@ -27,7 +27,7 @@ public sealed class AddAddressVerificationMigrationTests(AppDbContextFixture fix
         await migrator.MigrateAsync(PreviousMigration, ct);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO app.bowlers (domain_id, first_name, last_name) VALUES ('01JBOWLER00000000000000000', 'David', 'Smith')",
+            "INSERT INTO app.bowlers (domain_id, first_name, last_name) VALUES ('01JB0W1ER00000000000000000', 'David', 'Smith')",
             ct);
         // The only change to centers is the xmin mapping, a system column, so the current model can write the old table.
         context.BowlingCenters.Add(BowlingCenterFactory.Create());

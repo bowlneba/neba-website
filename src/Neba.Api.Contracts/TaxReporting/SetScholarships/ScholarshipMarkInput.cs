@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.TaxReporting.SetScholarships;
 public sealed record ScholarshipMarkInput
 {
     /// <summary>The tournament's identifier.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string TournamentId { get; init; }
 
     /// <summary>True to mark the prize as scholarship, false to count it as earnings again.</summary>

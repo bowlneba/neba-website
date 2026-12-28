@@ -8,7 +8,7 @@ public sealed record SetTaxPayAmountRequest
     public required int Year { get; init; }
 
     /// <summary>The bowler's identifier.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The amount.</summary>

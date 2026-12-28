@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.TaxReporting.GetBowlerYearlyEarnings;
 public sealed record BowlerYearlyEarningsResponse
 {
     /// <summary>The bowler's identifier.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The bowler's name, last name first.</summary>

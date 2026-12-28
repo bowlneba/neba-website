@@ -396,6 +396,21 @@ public static class CacheDescriptors
         /// </summary>
         public const string EligibleBowlersTag = "neba:tournaments:eligible-bowlers";
 
+        /// <summary>
+        /// Returns a cache descriptor for a logo converted to PNG for the printed score sheet.
+        /// </summary>
+        /// <param name="container">The logo's storage container.</param>
+        /// <param name="path">The logo's path. Every upload gets a new one.</param>
+        /// <returns>
+        /// A cache descriptor for the converted logo.
+        /// </returns>
+        public static CacheDescriptor ScoreSheetLogo(string container, string path)
+            => new()
+            {
+                Key = $"{Tag}:score-sheet-logo:{container}/{path}",
+                Tags = ["neba", Tag]
+            };
+
         private static string ResolveScope(bool callerIsAuthenticated, bool callerHasTournamentManagementPermission, bool callerMaySetLanePattern)
         {
             var scope = callerIsAuthenticated ? AuthenticatedScope : PublicScope;

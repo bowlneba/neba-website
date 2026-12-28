@@ -427,3 +427,17 @@
         transition: none;
     }
 }
+
+/* This page has no dark colors yet, so its phone rows stay light: neba-data-table's dark rows would hide its text. */
+.dark table.stats-table[data-compact] tbody tr[data-expandable] {
+    background: #f9fafb;
+    border-bottom-color: #e5e7eb;
+}
+
+.dark table.stats-table[data-compact="expandable"] tbody tr[data-expandable][data-open] {
+    background: #eff6ff;
+}
+
+.dark table.stats-table[data-compact] tbody tr[data-expandable] > td[data-secondary]::before {
+    color: #6b7280;
+}

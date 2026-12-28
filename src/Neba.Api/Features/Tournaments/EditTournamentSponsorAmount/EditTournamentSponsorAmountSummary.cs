@@ -13,8 +13,8 @@ internal sealed class EditTournamentSponsorAmountSummary : Summary<EditTournamen
 
         ExampleRequest = new EditTournamentSponsorAmountRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIK",
-            SponsorId = "01JSTX1234567890ABCDEFGHIM",
+            Id = "01JSTX1234567890ABCDEFGH1K",
+            SponsorId = "01JSTX1234567890ABCDEFGH1M",
             Sponsor = new EditTournamentSponsorAmountInput { SponsorshipAmount = 750m },
         };
 

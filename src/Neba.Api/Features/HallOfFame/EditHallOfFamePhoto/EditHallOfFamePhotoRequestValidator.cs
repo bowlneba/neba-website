@@ -4,6 +4,7 @@ using FluentValidation;
 
 using Neba.Api.Contracts.HallOfFame.EditHallOfFamePhoto;
 using Neba.Api.Features.HallOfFame.Domain;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.HallOfFame.EditHallOfFamePhoto;
 
@@ -14,7 +15,7 @@ internal sealed class EditHallOfFamePhotoRequestValidator
     {
         RuleFor(r => r.Id)
             .NotEmpty().WithErrorCode("EditHallOfFamePhotoRequest.IdRequired").WithMessage("Id is required.")
-            .Length(26).WithErrorCode("EditHallOfFamePhotoRequest.IdInvalidLength").WithMessage("Id must be a 26-character ULID.");
+            .MustParseAsUlid().WithErrorCode("EditHallOfFamePhotoRequest.IdInvalidLength").WithMessage("Id must be a 26-character ULID.");
 
         RuleFor(r => r.Input)
             .NotNull().WithErrorCode("EditHallOfFamePhotoRequest.InputRequired").WithMessage("Input is required.");

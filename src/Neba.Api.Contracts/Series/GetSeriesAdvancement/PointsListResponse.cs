@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.Series.GetSeriesAdvancement;
 public sealed record PointsListResponse
 {
     /// <summary>The tournament whose end date the list uses.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIK</example>
+    /// <example>01JSTX1234567890ABCDEFGH1K</example>
     public required string TournamentId { get; init; }
 
     /// <summary>That tournament's name.</summary>

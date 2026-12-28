@@ -15,7 +15,7 @@ internal sealed class CreateSeriesSummary : Summary<CreateSeriesEndpoint>
 
         Response<CreatedSeriesResponse>(201, "The Series was created.",
             contentType: MediaTypeNames.Application.Json,
-            example: new CreatedSeriesResponse { SeriesId = "01JSTX1234567890ABCDEFGHIJ" });
+            example: new CreatedSeriesResponse { SeriesId = "01JSTX1234567890ABCDEFGH1J" });
 
         Response(400, "The request is structurally invalid.");
         Response(401, "The caller is not authenticated.");

@@ -14,8 +14,8 @@ internal sealed class MakeStageOfficialSummary : Summary<MakeStageOfficialEndpoi
 
         ExampleRequest = new MakeStageOfficialRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
-            StageId = "01JSTX1234567890ABCDEFGHIK",
+            Id = "01JSTX1234567890ABCDEFGH1J",
+            StageId = "01JSTX1234567890ABCDEFGH1K",
             Official = new MakeStageOfficialInput
             {
                 Version = 3,

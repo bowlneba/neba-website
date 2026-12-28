@@ -133,6 +133,22 @@ public sealed class TournamentAreaCatalogTests
         Pattern.Href("abc", "7").ShouldBe("/tournaments/abc/portal/lane-pattern");
     }
 
+    [Theory(DisplayName = "Scores should show to its permission holder, and not for a team tournament")]
+    [InlineData(false, true, TestDisplayName = "Singles")]
+    [InlineData(true, false, TestDisplayName = "Team")]
+    public void Create_ShouldShowScoresByPermissionAndType(bool isTeamEvent, bool expected)
+    {
+        // Arrange
+        var catalog = TournamentAreaCatalog.Create();
+
+        // Act
+        var visible = catalog.VisibleTo(User(Permissions.ViewScores), isTeamEvent);
+
+        // Assert
+        visible.Contains(TournamentAreas.Scores).ShouldBe(expected);
+        TournamentAreas.ScoresPolicy.ShouldBe(Permissions.ViewScores.PolicyName);
+    }
+
     [Fact(DisplayName = "The registered areas should each have their own address")]
     public void Create_ShouldRegisterAreasWithOwnAddresses_WhenCalled()
     {

@@ -14,7 +14,7 @@ internal sealed class EditPayoutsSummary : Summary<EditPayoutsEndpoint>
 
         ExampleRequest = new EditPayoutsRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
+            Id = "01JSTX1234567890ABCDEFGH1J",
             Payouts = new EditPayoutsInput
             {
                 Version = 3,

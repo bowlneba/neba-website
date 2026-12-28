@@ -494,3 +494,7 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-104 | 2026-12-27 | A tournament with no number of games per squad uses the most games any bowler in the squad has | PO (#311). Settles Q-53 |
 | D-105 | 2026-12-27 | While a squad is only partly imported, a bowler without every game shows as did not finish until the next import | PO (#311). Settles Q-54 |
 | D-106 | 2026-12-27 | Tournaments of a type no longer offered show no squad scores | PO (#311). Settles Q-55 |
+| D-107 | 2026-12-27 | `Scores.View` opens a Scores page under Competition, for Admin, Webmaster, Tournament Director and Manager | PO (#368) |
+| D-108 | 2026-12-27 | The staff Scores page shows the public page's marks and cut, adds the position, and prints a score sheet | PO (#368) |
+| D-109 | 2026-12-27 | Score entry is its own screen, by lane pair, reached from the Scores page. That page is then the standings and may be renamed | PO (#368) |
+| D-110 | 2026-12-27 | Once score entry brings squad completion, the printed score sheet says "Unofficial" until the squad is complete | PO (#368) |

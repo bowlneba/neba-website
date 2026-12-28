@@ -14,10 +14,10 @@ internal sealed class SetTournamentOilPatternSummary : Summary<SetTournamentOilP
 
         ExampleRequest = new SetTournamentOilPatternRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIK",
+            Id = "01JSTX1234567890ABCDEFGH1K",
             Pattern = new SetTournamentOilPatternInput
             {
-                OilPatternId = "01JSTX1234567890ABCDEFGHIM",
+                OilPatternId = "01JSTX1234567890ABCDEFGH1M",
                 RevealDateTime = new DateTimeOffset(2027, 1, 15, 23, 0, 0, TimeSpan.Zero),
             },
         };

@@ -2,6 +2,8 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Validation;
+
 namespace Neba.Api.Features.Tournaments.ListTournamentsInSeason;
 
 internal sealed class ListTournamentsInSeasonRequestValidator
@@ -13,7 +15,7 @@ internal sealed class ListTournamentsInSeasonRequestValidator
             .NotEmpty()
             .WithErrorCode("ListTournamentsInSeasonRequest.SeasonIdRequired")
             .WithMessage("Season ID is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("ListTournamentsInSeasonRequest.SeasonIdInvalidLength")
             .WithMessage("Season ID must be a 26-character ULID.");
     }

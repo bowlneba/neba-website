@@ -13,7 +13,7 @@ internal sealed class RecomputePointsListSummary : Summary<RecomputePointsListEn
 
         ExampleRequest = new RecomputePointsListRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
+            Id = "01JSTX1234567890ABCDEFGH1J",
             Recomputation = new RecomputePointsListInput { Version = 3, ConfirmResetOfficial = false },
         };
 

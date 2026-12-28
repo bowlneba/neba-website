@@ -4,6 +4,6 @@ namespace Neba.Api.Contracts.Security.ResetTwoFactor;
 public sealed record ResetTwoFactorRequest
 {
     /// <summary>The user's ID (ULID).</summary>
-    /// <example>01JXXXXXXXXXXXXXXXXXXXXXXXXX</example>
+    /// <example>01JXXXXXXXXXXXXXXXXXXXXXXX</example>
     public required string UserId { get; init; }
 }

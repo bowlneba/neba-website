@@ -38,6 +38,7 @@ public static class ApplicationConfiguration
             services.AddScoped<DefendingTeamsReader>();
             services.AddScoped<TournamentSeriesReader>();
             services.AddScoped<BowlerTitlesReader>();
+            services.AddScoped<SquadStandingsReader>();
             services.AddScoped<BowlerSsnStore>();
             services.AddScoped<PasswordChangedNotifier>();
         }

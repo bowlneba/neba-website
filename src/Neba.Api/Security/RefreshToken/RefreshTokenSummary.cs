@@ -23,7 +23,7 @@ internal sealed class RefreshTokenSummary : Summary<RefreshTokenEndpoint>
 #pragma warning restore S6418
                 RefreshToken = "xyz789...",
                 ExpiresAt = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero),
-                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXXXX",
+                UserId = "01JXXXXXXXXXXXXXXXXXXXXXXX",
                 Email = "admin@bowlneba.com",
             });
 #pragma warning restore S1075

@@ -8,10 +8,10 @@ public sealed record SetScholarshipsRequest
     public required int Year { get; init; }
 
     /// <summary>The bowler's identifier.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The changes.</summary>
-    /// <example>{ "marks": [ { "tournamentId": "01JSTX1234567890ABCDEFGHIJ", "isScholarship": true } ] }</example>
+    /// <example>{ "marks": [ { "tournamentId": "01JSTX1234567890ABCDEFGH1J", "isScholarship": true } ] }</example>
     public required SetScholarshipsInput Scholarships { get; init; }
 }

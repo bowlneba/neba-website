@@ -11,8 +11,8 @@ internal sealed class RemovePointsListOverrideSummary : Summary<RemovePointsList
 
         ExampleRequest = new RemovePointsListOverrideRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIK",
-            OverrideId = "01JSTX1234567890ABCDEFGHIO",
+            Id = "01JSTX1234567890ABCDEFGH1K",
+            OverrideId = "01JSTX1234567890ABCDEFGH10",
             Version = 3,
         };
 

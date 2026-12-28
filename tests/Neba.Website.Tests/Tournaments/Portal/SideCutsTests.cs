@@ -386,6 +386,20 @@ public sealed class SideCutsTests : IDisposable
         cut.Markup.ShouldContain("No one fits it.");
     }
 
+    [Fact(DisplayName = "A finished tournament should name a side cut that is no longer active")]
+    public void Render_ShouldNameAnInactiveSideCut_WhenFinished()
+    {
+        // Arrange
+        SetupTournament("Completed");
+        SetupChosen(("01JX0000000000000000000999", 1, 7));
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain($"It also had {TournamentSideCutResponseFactory.ValidName}. That side cut is no longer active"));
+    }
+
     private IRenderedComponent<SideCuts> Render()
         => _ctx.Render<SideCuts>(parameters => parameters.Add(page => page.Id, Id));
 

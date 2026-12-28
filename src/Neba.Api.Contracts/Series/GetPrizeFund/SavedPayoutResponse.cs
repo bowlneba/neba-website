@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.Series.GetPrizeFund;
 public sealed record SavedPayoutResponse
 {
     /// <summary>The payee.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIK</example>
+    /// <example>01JSTX1234567890ABCDEFGH1K</example>
     public required string BowlerId { get; init; }
 
     /// <summary>The payee's name.</summary>

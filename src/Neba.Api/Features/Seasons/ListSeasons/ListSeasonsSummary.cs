@@ -23,7 +23,7 @@ internal sealed class ListSeasonsSummary
                 [
                     new SeasonResponse
                     {
-                        Id = "01JSTX1234567890ABCDEFGHIJ",
+                        Id = "01JSTX1234567890ABCDEFGH1J",
                         Description = "2024-2025 Season",
                         StartDate = new DateOnly(2024, 9, 1),
                         EndDate = new DateOnly(2025, 8, 31),

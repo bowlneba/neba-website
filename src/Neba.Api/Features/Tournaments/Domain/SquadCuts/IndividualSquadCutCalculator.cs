@@ -42,10 +42,9 @@ internal sealed class IndividualSquadCutCalculator : ISquadCutCalculator
         IReadOnlyList<Standing> didNotFinish = [.. field.Where(c => c.Games.Count < needed).Select(Unmarked)];
 
         int? spots = cutRatio is { } ratio ? Math.Max((int)decimal.Floor(entries / ratio), 1) : null;
-        var eligible = finished.Where(c => !advanced.ContainsKey(c.CompetitorId)).ToList();
-
-        int? cutScore = spots is { } open && eligible.Count > 0
-            ? eligible[Math.Min(open, eligible.Count) - 1].Games.Sum(g => g.Score)
+        // Each squad is cut on its own: a bowler who advanced earlier still takes a spot here.
+        int? cutScore = spots is { } open
+            ? finished[Math.Min(open, finished.Count) - 1].Games.Sum(g => g.Score)
             : null;
 
         IReadOnlyList<Standing> standings =
@@ -53,13 +52,14 @@ internal sealed class IndividualSquadCutCalculator : ISquadCutCalculator
             .. finished.Select(c =>
             {
                 SquadId? earlier = advanced.TryGetValue(c.CompetitorId, out var found) ? found : null;
-                var advances = earlier is null && cutScore is { } cut && c.Games.Sum(g => g.Score) >= cut;
+                var advances = cutScore is { } cut && c.Games.Sum(g => g.Score) >= cut;
                 return new Standing(c.CompetitorId, c.Games, advances, earlier);
             })
         ];
 
         var advancing = standings.Where(s => s.Advances).Select(s => s.CompetitorId).ToList();
-        advancing.ForEach(id => advanced[id] = squad.SquadId);
+        // The note on a later list names the first squad the bowler advanced from.
+        advancing.ForEach(id => advanced.TryAdd(id, squad.SquadId));
 
         return new(squad.SquadId, entries, needed, spots,
             spots is null ? null : advancing.Count, cutScore, standings, didNotFinish);

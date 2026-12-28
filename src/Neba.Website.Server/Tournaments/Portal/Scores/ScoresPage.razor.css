@@ -1,0 +1,18 @@
+/* The button lays out as a flex row, which drops the space after the icon. */
+.neba-btn {
+    gap: 0.45rem;
+}
+
+.note {
+    margin: 0 0 0.75rem;
+    color: var(--neba-text-muted);
+    font-size: 0.875rem;
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 2rem;
+    margin: 0 0 0.75rem;
+    font-weight: 700;
+}

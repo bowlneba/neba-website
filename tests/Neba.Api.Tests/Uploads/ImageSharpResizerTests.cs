@@ -422,4 +422,43 @@ public sealed class ImageSharpResizerTests
         using var output = Image.Load(result.Value.Content);
         output.Width.ShouldBe(100);
     }
+
+    [Theory(DisplayName = "ToPngAsync should re-encode a stored image as PNG")]
+    [InlineData("image/gif", TestDisplayName = "GIF")]
+    [InlineData("image/webp", TestDisplayName = "WEBP")]
+    public async Task ToPngAsync_ShouldReturnPng_WhenBytesAreAnImage(string contentType)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var image = new Image<Rgba32>(6, 4);
+        await using var source = new MemoryStream();
+        if (contentType == "image/gif")
+        {
+            await image.SaveAsync(source, new GifEncoder(), ct);
+        }
+        else
+        {
+            await image.SaveAsync(source, new WebpEncoder(), ct);
+        }
+
+        // Act
+        var result = await _sut.ToPngAsync(source.ToArray(), ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        Image.DetectFormat(result.Value).DefaultMimeType.ShouldBe("image/png");
+    }
+
+    [Fact(DisplayName = "ToPngAsync should return an error when the bytes are not an image")]
+    public async Task ToPngAsync_ShouldReturnError_WhenBytesAreNotAnImage()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var result = await _sut.ToPngAsync([1, 2, 3, 4], ct);
+
+        // Assert
+        result.FirstError.Code.ShouldBe("Image.Unreadable");
+    }
 }

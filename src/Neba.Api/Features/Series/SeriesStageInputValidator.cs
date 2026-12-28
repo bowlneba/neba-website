@@ -2,6 +2,7 @@ using FluentValidation;
 
 using Neba.Api.Contracts.Series.CreateSeries;
 using Neba.Api.Features.Series.Domain;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.Series;
 
@@ -11,7 +12,7 @@ internal sealed class SeriesStageInputValidator
     public SeriesStageInputValidator()
     {
         RuleFor(s => s.Id)
-            .Length(26).When(s => s.Id is not null)
+            .MustParseAsUlid().When(s => s.Id is not null)
             .WithErrorCode("SeriesStageInput.IdInvalidLength")
             .WithMessage("Tournament ID must be a 26-character ULID.");
 
@@ -21,7 +22,7 @@ internal sealed class SeriesStageInputValidator
             .WithMessage("Tournament kind must be Qualifying, Survivor, or Placement.");
 
         RuleFor(s => s.TournamentId)
-            .NotEmpty().Length(26)
+            .NotEmpty().MustParseAsUlid()
             .WithErrorCode("SeriesStageInput.TournamentIdInvalid")
             .WithMessage("Each row needs a tournament.");
 

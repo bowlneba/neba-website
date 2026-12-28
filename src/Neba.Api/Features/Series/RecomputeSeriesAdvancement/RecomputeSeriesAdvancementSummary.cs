@@ -13,8 +13,8 @@ internal sealed class RecomputeSeriesAdvancementSummary : Summary<RecomputeSerie
 
         ExampleRequest = new RecomputeSeriesAdvancementRequest
         {
-            Id = "01JSTX1234567890ABCDEFGHIJ",
-            StageId = "01JSTX1234567890ABCDEFGHIK",
+            Id = "01JSTX1234567890ABCDEFGH1J",
+            StageId = "01JSTX1234567890ABCDEFGH1K",
             Recomputation = new RecomputeSeriesAdvancementInput
             {
                 Version = 3,

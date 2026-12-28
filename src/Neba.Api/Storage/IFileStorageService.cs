@@ -45,6 +45,15 @@ internal interface IFileStorageService
     Task<FileContent?> GetFileAsync(string container, string path, CancellationToken cancellationToken);
 
     /// <summary>
+    /// A file's bytes, for content that is not text, such as an image.
+    /// </summary>
+    /// <param name="container">The storage container name.</param>
+    /// <param name="path">The blob path within the container.</param>
+    /// <param name="cancellationToken">Cancellation token for async operation.</param>
+    /// <returns>The bytes, or <c>null</c> if the file does not exist.</returns>
+    Task<byte[]?> GetBytesAsync(string container, string path, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Uploads content as a file to the specified container.
     /// </summary>
     /// <param name="container">

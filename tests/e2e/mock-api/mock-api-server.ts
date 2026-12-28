@@ -2477,6 +2477,9 @@ type MockScoreRow = {
   total: number;
   advances: boolean;
   advancedInSquadId?: string;
+  overUnder?: number;
+  highGames: number[];
+  bigBlockGames: number[];
 };
 
 const SENIOR = { sideCutAbbreviation: 'SR', sideCutName: 'Senior', sideCutColor: '#FBF592' };
@@ -2489,8 +2492,38 @@ const scoreRow = (bowlerName: string, games: (number | null)[], extra: Partial<M
   games,
   total: games.reduce<number>((sum, game) => sum + (game ?? 0), 0),
   advances: false,
+  highGames: [],
+  bigBlockGames: [],
   ...extra,
 });
+
+// The API's marks: pins against 200 a game, the squad's high game and full blocks (games 1-3, 4-6) of 800.
+const withMarks = <T extends { finished: MockScoreRow[]; didNotFinish: MockScoreRow[] }>(squad: T): T => {
+  const all = [...squad.finished, ...squad.didNotFinish];
+  const high = (game: number) => Math.max(...all.map((row) => row.games[game] ?? 0));
+  const mark = (row: MockScoreRow): MockScoreRow => {
+    const bowled = row.games.filter((game): game is number => game !== null);
+    return {
+      ...row,
+      overUnder: bowled.length === 0 ? undefined : row.total - 200 * bowled.length,
+      highGames: row.games.flatMap((score, i) => (score !== null && score === high(i) ? [i + 1] : [])),
+      bigBlockGames: row.games.flatMap((_, i) => {
+        const block = row.games.slice(i - (i % 3), i - (i % 3) + 3);
+        const full = block.length === 3 && block.every((game) => game !== null);
+        return full && block.reduce<number>((sum, game) => sum + (game ?? 0), 0) >= 800 ? [i + 1] : [];
+      }),
+    };
+  };
+  // As the API: the line goes under the last finisher who advances, and no mock squad is partly imported.
+  const last = squad.finished.map((row) => row.advances).lastIndexOf(true);
+  return {
+    ...squad,
+    finished: squad.finished.map(mark),
+    didNotFinish: squad.didNotFinish.map(mark),
+    isPartlyImported: false,
+    rowsAboveCut: last < 0 ? undefined : last + 1,
+  };
+};
 
 const mockScoreSquads = [
   {
@@ -2503,7 +2536,7 @@ const mockScoreSquads = [
     cutScore: 1071,
     finished: [
       scoreRow('Alex Carter', [279, 300, 248, 215, 233], { advances: true }),
-      scoreRow('Robin Ellis', [222, 236, 211, 208, 224], { advances: true, ...SENIOR }),
+      scoreRow('Robin Ellis', [222, 236, 211, 208, 194], { advances: true, ...SENIOR }),
       scoreRow('Jamie Foster', [201, 245, 213, 199, 213], { advances: true, ...WOMEN }),
       scoreRow('Morgan Hayes', [198, 224, 187, 231, 204], SUPER_SENIOR),
       scoreRow('Casey Irwin', [176, 189, 203, 166, 190]),
@@ -2520,10 +2553,10 @@ const mockScoreSquads = [
     entries: 3,
     spots: 1,
     advancing: 1,
-    cutScore: 1040,
+    cutScore: 1189,
     finished: [
-      scoreRow('Alex Carter', [256, 231, 244, 220, 238], { advancedInSquadId: MOCK_SCORE_SQUAD_IDS[0] }),
-      scoreRow('Taylor Lane', [210, 205, 214, 200, 211], { advances: true }),
+      scoreRow('Alex Carter', [256, 231, 244, 220, 238], { advances: true, advancedInSquadId: MOCK_SCORE_SQUAD_IDS[0] }),
+      scoreRow('Taylor Lane', [210, 205, 214, 200, 211]),
       scoreRow('Jordan Moss', [188, 195, 207, 182, 199], SENIOR),
     ],
     didNotFinish: [],
@@ -2536,7 +2569,7 @@ const mockScoreSquads = [
     finished: [],
     didNotFinish: [],
   },
-];
+].map(withMarks);
 
 const squadScores = new Map<string, object[]>([
   [MOCK_TOURNAMENT_SCORES_ID, mockScoreSquads],
@@ -3525,6 +3558,32 @@ function resolveUserListRoute(pathname: string, searchParams: URLSearchParams): 
   return { ...MOCK_USERS, items, totalItems: items.length };
 }
 
+// PortalScores.spec.ts: the portal lane tournaments' squads, the first with scores and the others with none.
+function resolvePortalScoresRoute(pathname: string): object | null {
+  const match = /^\/tournaments\/([^/]+)\/squads\/([^/]+)\/scores$/.exec(pathname);
+  if (!match || !portalRegistrations.has(match[1])) return null;
+
+  const index = (MOCK_PORTAL_SQUAD_IDS as readonly string[]).indexOf(match[2]);
+  if (index < 0) return null;
+
+  const empty = { gamesPerSquad: 5, entries: 0, finished: [], didNotFinish: [], isPartlyImported: false };
+  return {
+    standings: { ...(index === 0 ? mockScoreSquads[0] : empty), squadId: match[2], startsAt: PORTAL_SQUAD_STARTS[index] },
+  };
+}
+
+// Like the API, the sheet comes as a file to save; the website shows it in the tab.
+function sendPortalScoreSheet(res: ServerResponse, pathname: string): boolean {
+  if (!/^\/tournaments\/[^/]+\/squads\/[^/]+\/score-sheet$/.test(pathname)) return false;
+
+  res.writeHead(200, {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': 'attachment; filename="scores.pdf"',
+  });
+  res.end('%PDF-1.4\n%%EOF');
+  return true;
+}
+
 function resolveGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
   return (
     resolveAddressGetRoute(pathname, searchParams) ??
@@ -3535,6 +3594,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
     resolveTeamEligibilityRoute(pathname, searchParams) ??
     resolveEligibleBowlersRoute(pathname) ??
     resolvePortalSquadRoutes(pathname) ??
+    resolvePortalScoresRoute(pathname) ??
     resolveLaneAssignmentsRoute(pathname) ??
     resolveSquadScoresRoute(pathname) ??
     resolveSideCutRoutes(pathname) ??
@@ -4308,6 +4368,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       openLaneStream(req, res, changes[1]);
       return;
     }
+
+    if (sendPortalScoreSheet(res, pathname)) return;
 
     const data = resolveGetRoute(pathname, requestUrl.searchParams);
     if (data !== null) {

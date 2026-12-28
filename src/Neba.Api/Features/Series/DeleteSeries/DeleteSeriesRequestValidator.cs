@@ -2,6 +2,8 @@ using FastEndpoints;
 
 using FluentValidation;
 
+using Neba.Api.Validation;
+
 namespace Neba.Api.Features.Series.DeleteSeries;
 
 internal sealed class DeleteSeriesRequestValidator : Validator<DeleteSeriesRequest>
@@ -12,7 +14,7 @@ internal sealed class DeleteSeriesRequestValidator : Validator<DeleteSeriesReque
             .NotEmpty()
             .WithErrorCode("DeleteSeriesRequest.IdRequired")
             .WithMessage("Series ID is required.")
-            .Length(26)
+            .MustParseAsUlid()
             .WithErrorCode("DeleteSeriesRequest.IdInvalidLength")
             .WithMessage("Series ID must be a 26-character ULID.");
     }

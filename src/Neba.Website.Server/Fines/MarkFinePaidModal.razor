@@ -17,10 +17,13 @@
             <legend>Paid on <span class="form-label-required-tag">(required)</span></legend>
             @foreach (var squad in Squads)
             {
+                var date = DateOnly.FromDateTime(squad.StartsAt);
+                var isAhead = date > StartingDate;
+
                 <label class="paid-choice" @key="squad.Id">
                     <input type="radio" name="fine-paid-squad" value="@squad.Id" checked="@(_choice == squad.Id)"
-                           @onchange="@(() => Choose(squad.Id, DateOnly.FromDateTime(squad.StartsAt)))" />
-                    <b>@squad.Name</b> @squad.When
+                           disabled="@isAhead" @onchange="@(() => Choose(squad.Id, date))" />
+                    <b>@squad.Name</b> @squad.When@(isAhead ? " (not yet bowled)" : null)
                 </label>
             }
             <label class="paid-choice">
@@ -62,7 +65,10 @@
     [Parameter]
     public IReadOnlyList<PortalSquad>? Squads { get; set; }
 
-    /// <summary>The date to start with: for Finals when there are squads, otherwise as soon as the dialog opens.</summary>
+    /// <summary>
+    /// The date to start with: for Finals when there are squads, otherwise as soon as the dialog opens. With squads it is
+    /// today or the tournament's last day, so a squad dated after it cannot have been paid at.
+    /// </summary>
     [Parameter, EditorRequired]
     public DateOnly StartingDate { get; set; }
 

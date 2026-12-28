@@ -8,56 +8,51 @@ namespace Neba.Website.Server.Tournaments.Detail.Scores;
 
 internal static class SquadScoresMappingExtensions
 {
-    private const int Par = 200;
-    private const int BigBlock = 800;
     private const int Perfect = 300;
 
     extension(SquadScoresResponse response)
     {
         public SquadScoresViewModel ToViewModel()
         {
-            var labels = response.Squads.ToDictionary(s => s.SquadId, s => Label(s.StartsAt));
-            return new([.. response.Squads.Select(squad => ToSheet(squad, labels))]);
+            var labels = response.Squads.ToDictionary(s => s.SquadId, s => Label(s.StartsAt.DateTime));
+            return new([.. response.Squads.Select(squad => squad.ToSheet(labels))]);
         }
     }
 
-    private static SquadSheetViewModel ToSheet(SquadStandingsResponse squad, Dictionary<string, string> labels)
+    extension(SquadStandingsResponse squad)
     {
-        var all = squad.Finished.Concat(squad.DidNotFinish).ToList();
-        var count = Math.Max(squad.GamesPerSquad ?? 0, all.Count == 0 ? 0 : all.Max(r => r.Games.Count));
-        var high = Enumerable.Range(0, count)
-            .Select(i => all.Max(r => i < r.Games.Count ? r.Games[i] : null))
-            .ToList();
-        var finished = squad.Finished.ToList();
-
-        return new()
+        /// <summary>One squad, ready to show.</summary>
+        /// <param name="labels">
+        /// Each squad's label by ID. It must cover the earlier squads a bowler advanced from.
+        /// </param>
+        public SquadSheetViewModel ToSheet(IReadOnlyDictionary<string, string> labels)
         {
-            Id = squad.SquadId,
-            Label = labels[squad.SquadId],
-            Summary = Summary(squad),
-            CutScore = squad.CutScore,
-            GameCount = count,
-            Finished = [.. finished.Select(r => ToRow(r, high, labels))],
-            DidNotFinish = [.. squad.DidNotFinish.Select(r => ToRow(r, high, labels))],
-            CutAfter = squad.CutScore is null ? -1 : finished.FindLastIndex(r => r.Advances)
-        };
+            var all = squad.Finished.Concat(squad.DidNotFinish).ToList();
+            var count = Math.Max(squad.GamesPerSquad ?? 0, all.Count == 0 ? 0 : all.Max(r => r.Games.Count));
+            var finished = squad.Finished.ToList();
+
+            return new()
+            {
+                Id = squad.SquadId,
+                Label = labels.GetValueOrDefault(squad.SquadId) ?? Label(squad.StartsAt.DateTime),
+                Summary = Summary(squad),
+                CutScore = squad.CutScore,
+                GameCount = count,
+                Finished = [.. finished.Select(r => ToRow(r, count, labels))],
+                DidNotFinish = [.. squad.DidNotFinish.Select(r => ToRow(r, count, labels))],
+                // -1 when there is no line.
+                CutAfter = (squad.RowsAboveCut ?? 0) - 1,
+                IsPartlyImported = squad.IsPartlyImported
+            };
+        }
     }
 
     private static ScoreRowViewModel ToRow(
-        SquadScoreRowResponse row, List<int?> high, Dictionary<string, string> labels)
+        SquadScoreRowResponse row, int count, IReadOnlyDictionary<string, string> labels)
     {
-        var games = Enumerable.Range(0, high.Count)
+        var games = Enumerable.Range(0, count)
             .Select(i => i < row.Games.Count ? row.Games[i] : null)
             .ToList();
-        var bowled = games.Count(g => g is not null);
-        var difference = row.Total - (Par * bowled);
-
-        // Games 1-3, 4-6 and so on: only a full block counts.
-        bool InBigBlock(int index)
-        {
-            var block = games.Skip(index / 3 * 3).Take(3).ToList();
-            return block.Count == 3 && block.TrueForAll(g => g is not null) && block.Sum() >= BigBlock;
-        }
 
         return new()
         {
@@ -65,15 +60,17 @@ internal static class SquadScoresMappingExtensions
             Badge = row is { SideCutAbbreviation: { } abbreviation, SideCutName: { } name, SideCutColor: { } color }
                 ? new(abbreviation, name, color)
                 : null,
-            OverUnder = bowled == 0 ? string.Empty : FormatOverUnder(difference),
-            OverUnderCss = difference >= 0 ? "scores__plus" : "scores__minus",
+            OverUnder = row.OverUnder is { } difference ? FormatOverUnder(difference) : string.Empty,
+            OverUnderCss = row.OverUnder >= 0 ? "scores__plus" : "scores__minus",
             Games = [.. games.Select((score, i) => new ScoreCellViewModel(
                 score,
-                score is not null && score == high[i],
+                row.HighGames.Contains(i + 1),
                 score == Perfect,
-                InBigBlock(i)))],
-            Total = bowled == 0 ? null : row.Total,
-            AdvancedOn = row.AdvancedInSquadId is { } id ? "Advanced on " + labels[id] : null
+                row.BigBlockGames.Contains(i + 1)))],
+            Total = games.TrueForAll(g => g is null) ? null : row.Total,
+            AdvancedOn = row.AdvancedInSquadId is { } id
+                ? "Advanced on " + (labels.GetValueOrDefault(id) ?? "an earlier squad")
+                : null
         };
     }
 
@@ -85,7 +82,8 @@ internal static class SquadScoresMappingExtensions
             _ => "E"
         };
 
-    private static string Label(DateTimeOffset startsAt)
+    // The staff page has each squad's time on the center's clock, with no offset.
+    internal static string Label(DateTime startsAt)
         => startsAt.ToString(startsAt.Minute == 0 ? "ddd h tt" : "ddd h:mm tt", DisplayCulture.English);
 
     private static SquadSummaryViewModel Summary(SquadStandingsResponse squad)

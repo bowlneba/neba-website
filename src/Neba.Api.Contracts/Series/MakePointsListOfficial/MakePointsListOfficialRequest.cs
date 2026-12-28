@@ -4,7 +4,7 @@ namespace Neba.Api.Contracts.Series.MakePointsListOfficial;
 public sealed record MakePointsListOfficialRequest
 {
     /// <summary>The series id.</summary>
-    /// <example>01JSTX1234567890ABCDEFGHIJ</example>
+    /// <example>01JSTX1234567890ABCDEFGH1J</example>
     public required string Id { get; init; }
 
     /// <summary>The confirmation that carries the Version.</summary>

@@ -1,3 +1,5 @@
+using Azure;
+
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 
@@ -106,6 +108,54 @@ public sealed class AzureBlobStorageServiceTests : IClassFixture<AzuriteFixture>
         result.Metadata.ShouldContainKeyAndValue("Source", "GoogleDrive");
         _logger.Collector.GetSnapshot().ShouldContain(l => l.Level == LogLevel.Information && l.Message.Contains("uploaded"));
         _logger.Collector.GetSnapshot().ShouldContain(l => l.Level == LogLevel.Information && l.Message.Contains("downloaded"));
+    }
+
+    [Fact(DisplayName = "GetBytesAsync should return the uploaded bytes unchanged")]
+    public async Task GetBytesAsync_ReturnsSameBytes_AfterUpload()
+    {
+        // Arrange
+        var container = UniqueContainer();
+        const string path = "logo.png";
+        // Bytes that are not valid UTF-8, which reading as text would damage.
+        byte[] content = [0x89, 0x50, 0x4E, 0x47, 0x00, 0xFF, 0xFE, 0x80];
+        await using var stream = new MemoryStream(content);
+        await _sut.UploadFileAsync(container, path, stream, "image/png", new Dictionary<string, string>(), CancellationToken.None);
+
+        // Act
+        var result = await _sut.GetBytesAsync(container, path, CancellationToken.None);
+
+        // Assert
+        result.ShouldBe(content);
+        _logger.Collector.GetSnapshot().ShouldContain(l => l.Level == LogLevel.Information && l.Message.Contains("downloaded"));
+    }
+
+    [Fact(DisplayName = "GetBytesAsync should return null when file does not exist")]
+    public async Task GetBytesAsync_ReturnsNull_WhenFileDoesNotExist()
+    {
+        // Arrange
+        var container = UniqueContainer();
+
+        // Act
+        var result = await _sut.GetBytesAsync(container, "nonexistent.png", CancellationToken.None);
+
+        // Assert
+        result.ShouldBeNull();
+        _logger.Collector.GetSnapshot().ShouldContain(l => l.Message.Contains("nonexistent.png") && l.Message.Contains("not found"));
+    }
+
+    [Fact(DisplayName = "GetBytesAsync should log and pass on a failed download")]
+    public async Task GetBytesAsync_ShouldLogAndThrow_WhenDownloadFails()
+    {
+        // Arrange
+        // Storage refuses capitals in a container name.
+        const string container = "Not-A-Container";
+
+        // Act
+        var act = () => _sut.GetBytesAsync(container, "logo.png", CancellationToken.None);
+
+        // Assert
+        await act.ShouldThrowAsync<RequestFailedException>();
+        _logger.Collector.GetSnapshot().ShouldContain(l => l.Level == LogLevel.Error && l.Message.Contains(container));
     }
 
     [Fact(DisplayName = "UploadFileAsync should create container if it does not exist")]

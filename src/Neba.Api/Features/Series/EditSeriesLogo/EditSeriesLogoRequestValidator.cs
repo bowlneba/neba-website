@@ -3,6 +3,7 @@ using FastEndpoints;
 using FluentValidation;
 
 using Neba.Api.Contracts.Series.EditSeriesLogo;
+using Neba.Api.Validation;
 
 namespace Neba.Api.Features.Series.EditSeriesLogo;
 
@@ -13,7 +14,7 @@ internal sealed class EditSeriesLogoRequestValidator
     {
         RuleFor(r => r.Id)
             .NotEmpty().WithErrorCode("EditSeriesLogoRequest.IdRequired").WithMessage("Id is required.")
-            .Length(26).WithErrorCode("EditSeriesLogoRequest.IdInvalidLength").WithMessage("Id must be a 26-character ULID.");
+            .MustParseAsUlid().WithErrorCode("EditSeriesLogoRequest.IdInvalidLength").WithMessage("Id must be a 26-character ULID.");
 
         RuleFor(r => r.Input)
             .NotNull().WithErrorCode("EditSeriesLogoRequest.InputRequired").WithMessage("Input is required.");

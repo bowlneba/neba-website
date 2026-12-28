@@ -46,6 +46,23 @@ internal sealed class ImageSharpResizer(ILogger<ImageSharpResizer> logger)
         CancellationToken cancellationToken)
         => ProcessAsync(content, maxDimension, allowedContentTypes, isLogo: true, cancellationToken);
 
+    public async Task<ErrorOr<byte[]>> ToPngAsync(byte[] content, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var source = new MemoryStream(content);
+            using var image = await Image.LoadAsync(new DecoderOptions { MaxFrames = 1 }, source, cancellationToken);
+            await using var png = new MemoryStream();
+            await image.SaveAsPngAsync(png, cancellationToken);
+            return png.ToArray();
+        }
+        catch (Exception ex) when (IsUnreadableImage(ex))
+        {
+            logger.LogImageDecodeFailed(ex);
+            return ImageErrors.Unreadable;
+        }
+    }
+
     private async Task<ErrorOr<ResizedImage>> ProcessAsync(
         Stream content,
         int maxDimension,
