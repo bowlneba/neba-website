@@ -28,7 +28,8 @@ internal static class ReportDocument
             page.Header().PaddingBottom(8).Row(row =>
             {
                 // The tournament logo on the left and NEBA on the right; NEBA alone goes on the left.
-                row.ConstantItem(LogoSize).Height(LogoSize).Image(heading.Logo ?? NebaLogo).FitArea();
+                row.ConstantItem(LogoSize).Height(LogoSize).AlignMiddle().AlignCenter()
+                    .Image(heading.Logo ?? NebaLogo).FitArea();
                 row.RelativeItem().Column(column =>
                 {
                     column.Item().AlignCenter().Text(heading.Title).FontSize(16).Bold();
@@ -38,7 +39,7 @@ internal static class ReportDocument
                 var right = row.ConstantItem(LogoSize).Height(LogoSize);
                 if (heading.Logo is not null)
                 {
-                    right.Image(NebaLogo).FitArea();
+                    right.AlignMiddle().AlignCenter().Image(NebaLogo).FitArea();
                 }
             });
 

@@ -133,7 +133,7 @@ Run the full suite once, at the end.
 - [x] 6. Add the API for one squad's scores
 - [x] 7. Read stored files as bytes and turn images into PNG
 - [x] 8. Add the shared layout for printed reports
-- [ ] 9. Lay out the squad score sheet
+- [x] 9. Lay out the squad score sheet
 - [ ] 10. Add the API for the squad score sheet
 - [ ] 11. Show the score sheet in the browser
 - [ ] 12. Paint phone table rows for dark mode
@@ -652,7 +652,7 @@ internal static class ReportDocument
             page.Header().PaddingBottom(8).Row(row =>
             {
                 // The tournament logo on the left and NEBA on the right; NEBA alone goes on the left.
-                row.ConstantItem(56).Height(56).Image(heading.Logo ?? NebaLogo).FitArea();
+                row.ConstantItem(56).Height(56).AlignMiddle().AlignCenter().Image(heading.Logo ?? NebaLogo).FitArea();
                 row.RelativeItem().AlignCenter().Column(column =>
                 {
                     column.Item().AlignCenter().Text(heading.Title).FontSize(16).Bold();
@@ -661,7 +661,7 @@ internal static class ReportDocument
                 var right = row.ConstantItem(56).Height(56);
                 if (heading.Logo is not null)
                 {
-                    right.Image(NebaLogo).FitArea();
+                    right.AlignMiddle().AlignCenter().Image(NebaLogo).FitArea();
                 }
             });
 
@@ -1490,8 +1490,8 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **8. Add the shared layout for printed reports**
   - `Directory.Packages.props`, `Neba.Api.csproj`, `Reports/`, the existing ADR-0012
   - The first use of QuestPDF, set apart so later reports can reuse it.
-- [ ] **9. Lay out the squad score sheet**
-  - `SquadScoreSheetDocument.cs`, `SquadScoreSheetDto`, its factory and `SquadScoreSheetDocumentTests`
+- [x] **9. Lay out the squad score sheet**
+  - `SquadScoreSheetDocument.cs`, `SquadScoreSheetDto`, its factory and `SquadScoreSheetDocumentTests`; `ReportDocument.cs` (logos centered in their boxes)
   - The look can be reviewed on its own, against `score-sheet.html`.
 - [ ] **10. Add the API for the squad score sheet**
   - `PrintSquadScores/` (query, handler, endpoint, validator, Summary), `TournamentErrors.cs`, `ITournamentsApi.GetSquadScoreSheetAsync`, tests, the policy row
