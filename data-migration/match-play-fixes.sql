@@ -818,3 +818,27 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 110, round 32, Stats 31970 and 31971: tied 215-215, recorded with the roll-off (40, 50) added.
+-- Winner flags are correct. Commits only if both rows changed.
+-- Status: run 2026-12-28
+-- Affected bowlers: 553, 278
+begin transaction;
+
+update m
+set m.Score = 215,
+	m.HighGame = 215
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where s.TournamentId = 110
+	and m.Round = 32
+	and m.Games = 1
+	and ((m.Id = 31970 and s.BowlerId = 553 and m.Score = 255 and m.HighGame = 255)
+		or (m.Id = 31971 and s.BowlerId = 278 and m.Score = 265 and m.HighGame = 265));
+
+if @@rowcount = 2
+	commit;
+else
+	rollback;
+go

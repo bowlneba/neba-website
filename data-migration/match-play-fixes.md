@@ -20,7 +20,7 @@ The user sends the grid rows and a bracket image.
 
 - The check pairs rows by id, so one misplaced row flags every match after it.
 - A round of 40 with more than 16 rows is groups of three; the top two scores win. With 16 rows it is head to head.
-- A tied score is decided by a roll-off.
+- A tied score is decided by a roll-off. The roll-off is not part of the score (`215-40` on a sheet is a 215 game).
 - The check stops a bracket at its first bad round, so fixing one can reveal problems in later rounds.
 - A 6-bowler bracket (two play-ins, two bowlers join in round 4) has first round code 6, not 8.
 - An eliminator first round with fewer bowlers than its round code (27 in a round of 32) advances enough to fill the
@@ -96,6 +96,7 @@ The user sends the grid rows and a bracket image.
 | 105 | Eliminator first round (9, 4 advanced to join 4 others in round 8), then a bracket. No data errors | `EliminatorFirstRound`, check changed in script | Done in script. Passes the dry run. All rounds compared with the bracket |
 | 106 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
 | 107 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
+| 110 | Round 32 entered out of bracket order. Round 32: rows 31970 and 31971 have the roll-off added to the score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
