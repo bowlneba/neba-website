@@ -130,7 +130,7 @@ Run the full suite once, at the end.
 - [x] 3. Share the squad standings reader and send the marks
 - [x] 4. Take score marks from the API on the tournament page
 - [x] 5. Add the permission to view scores
-- [ ] 6. Add the API for one squad's scores
+- [x] 6. Add the API for one squad's scores
 - [ ] 7. Read stored files as bytes and turn images into PNG
 - [ ] 8. Add the shared layout for printed reports
 - [ ] 9. Lay out the squad score sheet
@@ -1481,7 +1481,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **5. Add the permission to view scores**
   - `Permission.cs`, `SecurityRoleSeeder.cs`, tests that list role permissions
   - The endpoints and pages that follow need it.
-- [ ] **6. Add the API for one squad's scores**
+- [x] **6. Add the API for one squad's scores**
   - `GetSquadScores/`, `GetSquadScoresResponse.cs`, `ITournamentsApi.GetSquadScoresAsync`, factories and tests, the `Scores.View` row in `docs/policies/README.md`
   - Staff see one squad at a time, whatever the public switch says.
 - [ ] **7. Read stored files as bytes and turn images into PNG**

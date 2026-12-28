@@ -1,5 +1,6 @@
 using Neba.Api.Contracts.Seasons.ListTournamentsInSeason;
 using Neba.Api.Contracts.SideCuts.ListSideCuts;
+using Neba.Api.Contracts.Tournaments.GetSquadScores;
 using Neba.Api.Contracts.Tournaments.AddTournamentSponsor;
 using Neba.Api.Contracts.Tournaments.CheckTeamEligibility;
 using Neba.Api.Contracts.Tournaments.CreateTournament;
@@ -104,6 +105,16 @@ public interface ITournamentsApi
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     [Get("/tournaments/{tournamentId}/squads/{squadId}/registrations")]
     Task<IApiResponse<SquadRegistrationsResponse>> ListRegistrationsAsync(
+        string tournamentId,
+        string squadId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Gets one squad's scores and squad cut. For staff.</summary>
+    /// <param name="tournamentId">The tournament's ID.</param>
+    /// <param name="squadId">The squad's ID.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    [Get("/tournaments/{tournamentId}/squads/{squadId}/scores")]
+    Task<IApiResponse<GetSquadScoresResponse>> GetSquadScoresAsync(
         string tournamentId,
         string squadId,
         CancellationToken cancellationToken = default);
