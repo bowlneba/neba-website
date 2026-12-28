@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -25,10 +25,10 @@ QuestPDF is not MIT licensed. Its Community license is free for organizations wi
 Use **QuestPDF** for every report the website prints or saves as a file.
 
 - The API makes the PDFs, in `Neba.Api`. The website server and client do not reference QuestPDF.
-- Set `QuestPDF.Settings.License = LicenseType.Community` once at startup.
+- Set `QuestPDF.Settings.License = LicenseType.Community` once, before the first report is made.
 - One document class per report. It takes the report's query DTO and lays it out; it runs no queries and holds no business rules. Totals and cuts are worked out before the document sees them, so the screen and the PDF show the same numbers.
 - Pages are US Letter, portrait unless a report needs landscape (the bracket).
-- Fonts ship with the app and are registered with `FontManager`. The containers have no system fonts we can count on, so `UseSystemFonts` stays off.
+- Reports use Lato, which QuestPDF ships. The containers have no system fonts we can count on, so `UseSystemFonts` stays off.
 - Every report shows the same header (NEBA logo, tournament, center, dates) and footer (page number, when it was made).
 - Optional sections are options on the print request, not separate reports. Example: the lineage statement always shows games by squad on screen and prints them only when asked (#316).
 

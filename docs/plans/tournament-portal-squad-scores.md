@@ -132,7 +132,7 @@ Run the full suite once, at the end.
 - [x] 5. Add the permission to view scores
 - [x] 6. Add the API for one squad's scores
 - [x] 7. Read stored files as bytes and turn images into PNG
-- [ ] 8. Add the shared layout for printed reports
+- [x] 8. Add the shared layout for printed reports
 - [ ] 9. Lay out the squad score sheet
 - [ ] 10. Add the API for the squad score sheet
 - [ ] 11. Show the score sheet in the browser
@@ -1487,7 +1487,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **7. Read stored files as bytes and turn images into PNG**
   - `IFileStorageService.cs`, `AzureBlobStorageService.cs`, `IImageResizer.cs`, `ImageSharpResizer.cs` and their tests
   - A printed logo needs both.
-- [ ] **8. Add the shared layout for printed reports**
+- [x] **8. Add the shared layout for printed reports**
   - `Directory.Packages.props`, `Neba.Api.csproj`, `Reports/`, the existing ADR-0012
   - The first use of QuestPDF, set apart so later reports can reuse it.
 - [ ] **9. Lay out the squad score sheet**

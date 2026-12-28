@@ -1,0 +1,8 @@
+namespace Neba.Api.Reports;
+
+/// <summary>What every printed report shows at the top and bottom of each page.</summary>
+/// <param name="Title">The first line, usually the tournament's name.</param>
+/// <param name="Subtitle">The line under it.</param>
+/// <param name="Logo">PNG bytes of the tournament's logo; null prints the NEBA logo alone.</param>
+/// <param name="PrintedAt">When the report was made, on Eastern time.</param>
+internal sealed record ReportHeading(string Title, string Subtitle, byte[]? Logo, DateTimeOffset PrintedAt);
