@@ -583,3 +583,27 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 76, Stats 22719-22722: play-ins recorded as round 8, should be round 6.
+-- Commits only if all 4 rows changed.
+-- Status: run 2026-12-28
+-- Affected bowlers: 4395, 4038, 4391, 4584
+begin transaction;
+
+update m
+set m.Round = 6
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where s.TournamentId = 76
+	and m.Round = 8
+	and ((m.Id = 22719 and s.BowlerId = 4395)
+		or (m.Id = 22720 and s.BowlerId = 4038)
+		or (m.Id = 22721 and s.BowlerId = 4391)
+		or (m.Id = 22722 and s.BowlerId = 4584));
+
+if @@rowcount = 4
+	commit;
+else
+	rollback;
+go
