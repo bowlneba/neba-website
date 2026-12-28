@@ -257,10 +257,10 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
         var tournament = TournamentFactory.Create(
             startDate: DateOnly.FromDateTime(Morning.Date),
             endDate: DateOnly.FromDateTime(Morning.Date),
+            bowlingCenterId: bowlingCenterId,
             seasonId: _season.Id,
-            squads: [SquadFactory.Create(bowlingDateTime: Morning)],
             logo: logo,
-            bowlingCenterId: bowlingCenterId);
+            squads: [SquadFactory.Create(bowlingDateTime: Morning)]);
         _dbContext.Add(tournament);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 

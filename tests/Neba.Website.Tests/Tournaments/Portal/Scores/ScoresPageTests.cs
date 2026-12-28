@@ -181,9 +181,9 @@ public sealed class ScoresPageTests : IDisposable
         // Arrange
         _answer = () => _responses.Ok(GetSquadScoresResponseFactory.Create(SquadStandingsResponseFactory.Create(
             squadId: First,
-            hasCut: false,
             isPartlyImported: true,
-            finished: [SquadScoreRowResponseFactory.Create(games: [200, null, null, null, null])])));
+            finished: [SquadScoreRowResponseFactory.Create(games: [200, null, null, null, null])],
+            hasCut: false)));
 
         // Act
         var cut = Render(First);

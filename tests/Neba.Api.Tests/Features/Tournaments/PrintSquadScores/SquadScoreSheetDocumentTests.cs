@@ -38,7 +38,7 @@ public sealed class SquadScoreSheetDocumentTests
             [
                 SquadScoreRowDtoFactory.Create(
                     sideCutAbbreviation: "SR", sideCutColor: "#FBF592", games: [300, 279, 248, 215, 233],
-                    highGames: [1], bigBlockGames: [1, 2, 3], advancedInSquadId: earlier)
+                    advancedInSquadId: earlier, highGames: [1], bigBlockGames: [1, 2, 3])
             ],
             didNotFinish: [SquadScoreRowDtoFactory.Create(games: [200, null, null, null, null])]) with
         {
@@ -80,7 +80,7 @@ public sealed class SquadScoreSheetDocumentTests
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==");
         var standings = Squad();
         var without = SquadScoreSheetDtoFactory.Create(standings: standings);
-        var with = SquadScoreSheetDtoFactory.Create(standings: standings, logo: logo);
+        var with = SquadScoreSheetDtoFactory.Create(logo: logo, standings: standings);
 
         // Act
         var result = SquadScoreSheetDocument.Generate(with);
@@ -130,7 +130,7 @@ public sealed class SquadScoreSheetDocumentTests
         // Arrange
         var standings = SquadStandingsDtoFactory.Create(
             startsAt: SquadStandingsDtoFactory.ValidStartsAt.AddMinutes(minutes));
-        var sheet = SquadScoreSheetDtoFactory.Create(standings: standings, bowlingCenterName: center);
+        var sheet = SquadScoreSheetDtoFactory.Create(bowlingCenterName: center, standings: standings);
 
         // Act
         var result = SquadScoreSheetDocument.Subtitle(sheet);

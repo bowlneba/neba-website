@@ -37,7 +37,7 @@ public sealed class ListSquadScoresEndpointTests
         var bogus = SquadScoresDtoFactory.Bogus(1, 7316).Single();
         // A row with marks, or the snapshot would not show how they map.
         var marked = SquadScoreRowDtoFactory.Create(
-            highGames: [1], bigBlockGames: [1, 2, 3], advancedInSquadId: new SquadId("01JZ8K3M4N5P6Q7R8S9T0V1W2Z"));
+            advancedInSquadId: new SquadId("01JZ8K3M4N5P6Q7R8S9T0V1W2Z"), highGames: [1], bigBlockGames: [1, 2, 3]);
         var dto = bogus with { Squads = [.. bogus.Squads.Select(squad => squad with { DidNotFinish = [marked] })] };
         var endpoint = Factory.Create<ListSquadScoresEndpoint>(HandlerReturning(dto, ct).Object);
 
