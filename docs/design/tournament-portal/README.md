@@ -321,7 +321,7 @@ The result is not recorded. A tied match in finals is recorded only as who won.
 
 **Against the 2027 rules** (Rules 500 to 503). The released Software does **not** follow them: it uses the field
 sizes above rather than entries ÷ 5, and side cut bowlers take at-large places rather than being added on top. A
-change for 2027, not yet released, takes entries ÷ finals ratio rounded down for Standard and Non-Champions
+change for 2027, ready to ship with website v1.5.0, takes entries ÷ finals ratio rounded down for Standard and Non-Champions
 tournaments only; other types keep the sizes above. It adds side cut bowlers on top, caps the bracket at 64 and
 pays those left out. It also has a tournament option to round the field up to an even number, which the rules do
 not mention, and it still guarantees a Senior place in the Tournament of Champions.
