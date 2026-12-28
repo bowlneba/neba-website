@@ -90,11 +90,14 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
             return last != 0 ? last : StringComparer.OrdinalIgnoreCase.Compare(left.FirstName, right.FirstName);
         });
 
+        var paidBySquad = paid.ToLookup(p => p.SquadId, p => p.BowlerId.Value);
+        var scoresBySquad = scores.ToLookup(s => s.SquadId);
+
         var fields = squads.ConvertAll(squad => new SquadField(
             squad.Id,
-            [.. paid.Where(p => p.SquadId == squad.Id).Select(p => p.BowlerId.Value).Order(byName)],
+            [.. paidBySquad[squad.Id].Order(byName)],
             [
-                .. scores.Where(s => s.SquadId == squad.Id)
+                .. scoresBySquad[squad.Id]
                     .GroupBy(s => s.BowlerId.Value)
                     .OrderBy(g => g.Key, byName)
                     .Select(g => new CompetitorGames(
