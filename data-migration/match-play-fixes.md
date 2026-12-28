@@ -41,6 +41,7 @@ The user sends the grid rows and a bracket image.
 | 28 | Round 32 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 29 | Round 12 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 30 | Round 32 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 31 | Round 32 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
