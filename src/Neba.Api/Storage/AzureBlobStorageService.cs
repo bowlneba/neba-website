@@ -16,6 +16,8 @@ internal sealed class AzureBlobStorageService
     private const string StorageContainerTag = "storage.container";
     private const string StoragePathTag = "storage.path";
     private const string StorageDurationMsTag = "storage.duration_ms";
+    private const string StorageFoundTag = "storage.found";
+    private const string DownloadOperation = "download";
 
     // Container naming already encodes public/private intent app-wide (e.g. "bowlneba-public"
     // vs "bowlneba-private") - anonymous blob-level read must be granted explicitly here since
@@ -109,7 +111,7 @@ internal sealed class AzureBlobStorageService
 
                 _logger.LogFileNotFound(location);
 
-                activity?.SetTag("storage.found", false);
+                activity?.SetTag(StorageFoundTag, false);
                 activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
                 activity?.SetStatus(ActivityStatusCode.Ok);
 
@@ -129,9 +131,9 @@ internal sealed class AzureBlobStorageService
 
             _logger.LogFileDownloaded(location, storedFile.Content.Length, finalDurationMs.TotalMilliseconds);
 
-            StorageMetrics.RecordOperationSuccess(container, "download", finalDurationMs.TotalMilliseconds, storedFile.Content.Length);
+            StorageMetrics.RecordOperationSuccess(container, DownloadOperation, finalDurationMs.TotalMilliseconds, storedFile.Content.Length);
 
-            activity?.SetTag("storage.found", true);
+            activity?.SetTag(StorageFoundTag, true);
             activity?.SetTag("storage.size_bytes", storedFile.Content.Length);
             activity?.SetTag("storage.content_type", storedFile.ContentType);
             activity?.SetTag(StorageDurationMsTag, finalDurationMs.TotalMilliseconds);
@@ -145,7 +147,7 @@ internal sealed class AzureBlobStorageService
 
             _logger.LogFileDownloadFailed(ex, location);
 
-            StorageMetrics.RecordOperationFailure(container, "download", durationMs.TotalMilliseconds, ex.GetType().Name);
+            StorageMetrics.RecordOperationFailure(container, DownloadOperation, durationMs.TotalMilliseconds, ex.GetType().Name);
 
             activity?.SetExceptionTags(ex);
             activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
@@ -176,7 +178,7 @@ internal sealed class AzureBlobStorageService
 
                 _logger.LogFileNotFound(location);
 
-                activity?.SetTag("storage.found", false);
+                activity?.SetTag(StorageFoundTag, false);
                 activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
                 activity?.SetStatus(ActivityStatusCode.Ok);
 
@@ -191,9 +193,9 @@ internal sealed class AzureBlobStorageService
 
             _logger.LogFileDownloaded(location, bytes.Length, finalDurationMs.TotalMilliseconds);
 
-            StorageMetrics.RecordOperationSuccess(container, "download", finalDurationMs.TotalMilliseconds, bytes.Length);
+            StorageMetrics.RecordOperationSuccess(container, DownloadOperation, finalDurationMs.TotalMilliseconds, bytes.Length);
 
-            activity?.SetTag("storage.found", true);
+            activity?.SetTag(StorageFoundTag, true);
             activity?.SetTag("storage.size_bytes", bytes.Length);
             activity?.SetTag("storage.content_type", result.Value.Details.ContentType);
             activity?.SetTag(StorageDurationMsTag, finalDurationMs.TotalMilliseconds);
@@ -207,7 +209,7 @@ internal sealed class AzureBlobStorageService
 
             _logger.LogFileDownloadFailed(ex, location);
 
-            StorageMetrics.RecordOperationFailure(container, "download", durationMs.TotalMilliseconds, ex.GetType().Name);
+            StorageMetrics.RecordOperationFailure(container, DownloadOperation, durationMs.TotalMilliseconds, ex.GetType().Name);
 
             activity?.SetExceptionTags(ex);
             activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
