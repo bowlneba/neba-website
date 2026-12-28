@@ -150,5 +150,23 @@ internal sealed class TournamentConfiguration
         builder.Navigation(tournament => tournament.SkippedResults)
             .HasField("_skippedResults")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(tournament => tournament.Finalists)
+            .WithOne()
+            .HasForeignKey(ForeignKeyName)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(tournament => tournament.Finalists)
+            .HasField("_finalists")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(tournament => tournament.Matches)
+            .WithOne()
+            .HasForeignKey(ForeignKeyName)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(tournament => tournament.Matches)
+            .HasField("_matches")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

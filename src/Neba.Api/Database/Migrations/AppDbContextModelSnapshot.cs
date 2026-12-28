@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227175250_AddSquadCutSettings";
+    public override string LastMigrationId => "20261228171258_AddMatchPlay";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,49 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Neba.Api.Database.Entities.HistoricalMatchPlayResult", b =>
+            {
+                b.Property<int>("TournamentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("tournament_id");
+
+                b.Property<int>("BowlerId")
+                    .HasColumnType("integer")
+                    .HasColumnName("bowler_id");
+
+                b.Property<short>("Round")
+                    .HasColumnType("smallint")
+                    .HasColumnName("round");
+
+                b.Property<bool>("Forfeited")
+                    .HasColumnType("boolean")
+                    .HasColumnName("forfeited");
+
+                b.Property<int?>("Games")
+                    .HasColumnType("integer")
+                    .HasColumnName("games");
+
+                b.Property<int?>("HighGame")
+                    .HasColumnType("integer")
+                    .HasColumnName("high_game");
+
+                b.Property<int?>("Score")
+                    .HasColumnType("integer")
+                    .HasColumnName("score");
+
+                b.Property<bool>("Won")
+                    .HasColumnType("boolean")
+                    .HasColumnName("won");
+
+                b.HasKey("TournamentId", "BowlerId", "Round")
+                    .HasName("pk_historical_match_play_results");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_historical_match_play_results_bowler_id");
+
+                b.ToTable("match_play_results", "historical");
+            });
 
         modelBuilder.Entity("Neba.Api.Database.Entities.HistoricalTournamentChampion", b =>
             {
@@ -2783,6 +2826,162 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Match", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<short>("AdvancingCount")
+                    .HasColumnType("smallint")
+                    .HasColumnName("advancing_count");
+
+                b.Property<int?>("BracketSide")
+                    .HasColumnType("integer")
+                    .HasColumnName("bracket_side");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<short>("MatchNumber")
+                    .HasColumnType("smallint")
+                    .HasColumnName("match_number");
+
+                b.Property<short>("Round")
+                    .HasColumnType("smallint")
+                    .HasColumnName("round");
+
+                b.Property<int>("tournament_id")
+                    .HasColumnType("integer")
+                    .HasColumnName("tournament_id");
+
+                b.HasKey("db_id")
+                    .HasName("pk_matches");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_matches_domain_id");
+
+                var index = b.HasIndex("tournament_id", "BracketSide", "Round", "MatchNumber")
+                    .IsUnique()
+                    .HasDatabaseName("ix_matches_tournament_id_bracket_side_round_match_number");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
+
+                b.ToTable("matches", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_matches_advancing_count", "advancing_count >= 1");
+
+                        t.HasCheckConstraint("ck_matches_match_number", "match_number >= 1");
+
+                        t.HasCheckConstraint("ck_matches_round", "round >= 1");
+                    });
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.MatchCompetitor", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<string>("ForfeitReason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("forfeit_reason");
+
+                b.Property<bool>("Forfeited")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("forfeited");
+
+                b.Property<string>("TournamentFinalistId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("finalist_id")
+                    .IsFixedLength();
+
+                b.Property<bool>("Won")
+                    .HasColumnType("boolean")
+                    .HasColumnName("won");
+
+                b.Property<int>("match_id")
+                    .HasColumnType("integer")
+                    .HasColumnName("match_id");
+
+                b.HasKey("db_id")
+                    .HasName("pk_match_competitors");
+
+                b.HasIndex("TournamentFinalistId")
+                    .HasDatabaseName("ix_match_competitors_finalist_id");
+
+                b.HasIndex("match_id", "TournamentFinalistId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_match_competitors_match_id_finalist_id");
+
+                b.ToTable("match_competitors", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_match_competitors_not_won_and_forfeited", "NOT (won AND forfeited)");
+
+                        t.HasCheckConstraint("ck_match_competitors_reason_needs_forfeit", "forfeit_reason IS NULL OR forfeited");
+                    });
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.MatchGameScore", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<string>("BowlerId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_id")
+                    .IsFixedLength();
+
+                b.Property<short>("GameNumber")
+                    .HasColumnType("smallint")
+                    .HasColumnName("game_number");
+
+                b.Property<int>("Score")
+                    .HasColumnType("integer")
+                    .HasColumnName("score");
+
+                b.Property<int>("match_competitor_id")
+                    .HasColumnType("integer")
+                    .HasColumnName("match_competitor_id");
+
+                b.HasKey("db_id")
+                    .HasName("pk_match_game_scores");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_match_game_scores_bowler_id");
+
+                b.HasIndex("match_competitor_id", "GameNumber")
+                    .IsUnique()
+                    .HasDatabaseName("ix_match_game_scores_match_competitor_id_game_number");
+
+                b.ToTable("match_game_scores", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_match_game_scores_game_number", "game_number >= 1");
+
+                        t.HasCheckConstraint("ck_match_game_scores_score", "score BETWEEN 0 AND 300");
+                    });
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.OilPattern", b =>
             {
                 var db_id = b.Property<int>("db_id")
@@ -3385,6 +3584,60 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentFinalist", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<string>("BowlerId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("bowler_id")
+                    .IsFixedLength();
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<short?>("Seed")
+                    .HasColumnType("smallint")
+                    .HasColumnName("seed");
+
+                b.Property<int>("tournament_id")
+                    .HasColumnType("integer")
+                    .HasColumnName("tournament_id");
+
+                b.HasKey("db_id")
+                    .HasName("pk_tournament_finalists");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_tournament_finalists_domain_id");
+
+                b.HasIndex("BowlerId")
+                    .HasDatabaseName("ix_tournament_finalists_bowler_id");
+
+                b.HasIndex("tournament_id", "BowlerId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tournament_finalists_tournament_id_bowler_id");
+
+                b.HasIndex("tournament_id", "Seed")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tournament_finalists_tournament_id_seed");
+
+                b.ToTable("tournament_finalists", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_tournament_finalists_seed", "seed IS NULL OR seed >= 1");
+                    });
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentOilPattern", b =>
             {
                 b.Property<int>("tournament_id")
@@ -3561,6 +3814,27 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_pending_uploads_container_path");
 
                 b.ToTable("pending_uploads", "staging");
+            });
+
+        modelBuilder.Entity("Neba.Api.Database.Entities.HistoricalMatchPlayResult", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_match_play_results_bowlers_bowler_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", "Tournament")
+                    .WithMany()
+                    .HasForeignKey("TournamentId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_match_play_results_tournaments_tournament_id");
+
+                b.Navigation("Bowler");
+
+                b.Navigation("Tournament");
             });
 
         modelBuilder.Entity("Neba.Api.Database.Entities.HistoricalTournamentChampion", b =>
@@ -4514,6 +4788,51 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_tax_returns_tax_filings_prepared_filing_id");
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Match", b =>
+            {
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", null)
+                    .WithMany("Matches")
+                    .HasForeignKey("tournament_id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_matches_tournaments_tournament_id");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.MatchCompetitor", b =>
+            {
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.TournamentFinalist", null)
+                    .WithMany()
+                    .HasForeignKey("TournamentFinalistId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("fk_match_competitors_tournament_finalists_finalist_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Match", null)
+                    .WithMany("Competitors")
+                    .HasForeignKey("match_id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_match_competitors_matches_match_id");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.MatchGameScore", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", null)
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .HasConstraintName("fk_match_game_scores_bowlers_bowler_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.MatchCompetitor", null)
+                    .WithMany("Scores")
+                    .HasForeignKey("match_competitor_id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_match_game_scores_match_competitors_match_competitor_id");
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Registration", b =>
             {
                 b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
@@ -4638,6 +4957,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("BowlingCenter");
 
                 b.Navigation("Season");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentFinalist", b =>
+            {
+                b.HasOne("Neba.Api.Features.Bowlers.Domain.Bowler", "Bowler")
+                    .WithMany()
+                    .HasForeignKey("BowlerId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_finalists_bowlers_bowler_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", null)
+                    .WithMany("Finalists")
+                    .HasForeignKey("tournament_id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_finalists_tournaments_tournament_id");
+
+                b.Navigation("Bowler");
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentOilPattern", b =>
@@ -4780,6 +5119,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("History");
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Match", b =>
+            {
+                b.Navigation("Competitors");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.MatchCompetitor", b =>
+            {
+                b.Navigation("Scores");
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.OilPattern", b =>
             {
                 b.Navigation("Tournaments");
@@ -4798,6 +5147,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.Tournament", b =>
             {
                 b.Navigation("Articles");
+
+                b.Navigation("Finalists");
+
+                b.Navigation("Matches");
 
                 b.Navigation("OilPatterns");
 

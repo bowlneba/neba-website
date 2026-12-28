@@ -61,7 +61,7 @@ Run the full suite once, at the end.
 - [x] 1. Add the match play plan
 - [x] 2. Add match play types
 - [x] 3. Add the bracket layout
-- [ ] 4. Add the match play tables
+- [x] 4. Add the match play tables
 - [ ] 5. Add match play rules to Tournament
 - [ ] 6. Keep tournaments with match play from being deleted
 - [ ] 7. Build matches from the Software's rows
@@ -208,7 +208,7 @@ Job: actor scope; lock `match-play:{Software tournament id}` (throws on timeout 
 - Competitor and score relationships are required with cascade, so removing from a collection deletes the row.
 - `LegacyMatchPlayErrors.cs` holds errors about Software data.
 - Analyzers may flag the builder for method complexity; split it if so.
-- `AuditingConfiguration.AppDbContextAuditedTypes` is opt-in: add the four match play types and review the changed `AuditClassificationInventoryTests` snapshot.
+- `AuditingConfiguration.AppDbContextAuditedTypes` is opt-in: add the four match play types and review the changed `AuditClassificationInventoryTests` snapshot. `MatchCompetitor.ForfeitReason` is `[PrivateData]`, as a fine's waive reason is.
 
 ### Database layer
 

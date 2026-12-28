@@ -1,4 +1,7 @@
 using ErrorOr;
+
+using Neba.Api.Contracts.Compliance;
+
 namespace Neba.Api.Features.Tournaments.Domain;
 
 /// <summary>A finalist's part in a match.</summary>
@@ -15,6 +18,7 @@ public sealed class MatchCompetitor
     /// <summary>Whether the finalist forfeited.</summary>
     public bool Forfeited { get; init; }
     /// <summary>Why; only on a forfeit.</summary>
+    [PrivateData]
     public string? ForfeitReason { get; init; }
     /// <summary>Game scores; empty when none was recorded.</summary>
     public IReadOnlyCollection<MatchGameScore> Scores => _scores.AsReadOnly();
