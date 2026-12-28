@@ -733,15 +733,20 @@ public sealed class Tournament
     }
 
     /// <summary>
-    /// Leaves <paramref name="oilPatternId"/> as the tournament's only oil pattern and sets its reveal time.
+    /// Leaves <paramref name="oilPatternId"/> as the tournament's only oil pattern, used for qualifying and match play,
+    /// and sets its reveal time.
     /// </summary>
     public ErrorOr<Updated> SetOilPattern(OilPatternId oilPatternId, DateTimeOffset? revealDateTime)
     {
         _oilPatterns.RemoveAll(pattern => pattern.OilPatternId != oilPatternId);
 
-        if (_oilPatterns.Count == 0)
+        // A pattern kept from a tournament that had two covers only its own rounds.
+        TournamentRound[] missing = [.. new[] { TournamentRound.Qualifying, TournamentRound.MatchPlay }
+            .Except(_oilPatterns.SelectMany(pattern => pattern.TournamentRounds))];
+
+        if (missing.Length > 0)
         {
-            var added = AddOilPattern(oilPatternId, TournamentRound.Qualifying, TournamentRound.MatchPlay);
+            var added = AddOilPattern(oilPatternId, missing);
 
             if (added.IsError)
             {
