@@ -3550,6 +3550,32 @@ function resolveUserListRoute(pathname: string, searchParams: URLSearchParams): 
   return { ...MOCK_USERS, items, totalItems: items.length };
 }
 
+// PortalScores.spec.ts: the portal lane tournaments' squads, the first with scores and the others with none.
+function resolvePortalScoresRoute(pathname: string): object | null {
+  const match = /^\/tournaments\/([^/]+)\/squads\/([^/]+)\/scores$/.exec(pathname);
+  if (!match || !portalRegistrations.has(match[1])) return null;
+
+  const index = (MOCK_PORTAL_SQUAD_IDS as readonly string[]).indexOf(match[2]);
+  if (index < 0) return null;
+
+  const empty = { gamesPerSquad: 5, entries: 0, finished: [], didNotFinish: [] };
+  return {
+    standings: { ...(index === 0 ? mockScoreSquads[0] : empty), squadId: match[2], startsAt: PORTAL_SQUAD_STARTS[index] },
+  };
+}
+
+// Like the API, the sheet comes as a file to save; the website shows it in the tab.
+function sendPortalScoreSheet(res: ServerResponse, pathname: string): boolean {
+  if (!/^\/tournaments\/[^/]+\/squads\/[^/]+\/score-sheet$/.test(pathname)) return false;
+
+  res.writeHead(200, {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': 'attachment; filename="scores.pdf"',
+  });
+  res.end('%PDF-1.4\n%%EOF');
+  return true;
+}
+
 function resolveGetRoute(pathname: string, searchParams: URLSearchParams): object | null {
   return (
     resolveAddressGetRoute(pathname, searchParams) ??
@@ -3560,6 +3586,7 @@ function resolveGetRoute(pathname: string, searchParams: URLSearchParams): objec
     resolveTeamEligibilityRoute(pathname, searchParams) ??
     resolveEligibleBowlersRoute(pathname) ??
     resolvePortalSquadRoutes(pathname) ??
+    resolvePortalScoresRoute(pathname) ??
     resolveLaneAssignmentsRoute(pathname) ??
     resolveSquadScoresRoute(pathname) ??
     resolveSideCutRoutes(pathname) ??
@@ -4333,6 +4360,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       openLaneStream(req, res, changes[1]);
       return;
     }
+
+    if (sendPortalScoreSheet(res, pathname)) return;
 
     const data = resolveGetRoute(pathname, requestUrl.searchParams);
     if (data !== null) {
