@@ -40,6 +40,7 @@ The user sends the grid rows and a bracket image.
 | 26 | Rounds 40 and 32 not in bracket order. Round 16: row 8264 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 28 | Round 32 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 29 | Round 12 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 30 | Round 32 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
