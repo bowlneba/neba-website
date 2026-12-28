@@ -64,7 +64,7 @@ Run the full suite once, at the end.
 - [x] 4. Add the match play tables
 - [x] 5. Add match play rules to Tournament
 - [x] 6. Keep tournaments with match play from being deleted
-- [ ] 7. Build matches from the Software's rows
+- [x] 7. Build matches from the Software's rows
 - [ ] 8. Sync match play from the Software
 - [ ] 9. Add the match play port script
 - [ ] 10. Document match play
@@ -1684,6 +1684,7 @@ internal static class LegacyMatchPlayErrors
         => Error.Validation("MatchPlaySync.BowlersNotLinked", "Some bowlers are not linked to the website.",
             new() { ["LegacyBowlerIds"] = Discord.DiscordFieldFormatter.JoinIds(legacyBowlerIds) });
 
+    public static Error NoRound(LegacyMatchPlayRow row) => ForRow("MatchPlaySync.NoRound", "A row has no round. Pick its round again in the Software.", row);
     public static Error TooManyGames(LegacyMatchPlayRow row) => ForRow("MatchPlaySync.TooManyGames", "A singles row has more than 2 games.", row);
     public static Error ForfeitWon(LegacyMatchPlayRow row) => ForRow("MatchPlaySync.ForfeitWon", "A score of 1 (forfeit) is marked as a win.", row);
     public static Error DuplicateRow(LegacyMatchPlayRow row) => ForRow("MatchPlaySync.DuplicateRow", "A bowler is in a round twice.", row);
