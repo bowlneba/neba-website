@@ -18,14 +18,11 @@ internal sealed class GetSquadScoresQueryHandler(SquadStandingsReader reader)
             return reading.Errors;
         }
 
-        if (!reading.Value.SquadIds.Contains(query.SquadId))
-        {
-            return TournamentErrors.SquadNotFound(query.SquadId);
-        }
-
-        return new GetSquadScoresDto
-        {
-            Standings = reading.Value.Squads.SingleOrDefault(s => s.SquadId == query.SquadId)
-        };
+        return reading.Value.SquadIds.Contains(query.SquadId)
+            ? new GetSquadScoresDto
+            {
+                Standings = reading.Value.Squads.SingleOrDefault(s => s.SquadId == query.SquadId)
+            }
+            : TournamentErrors.SquadNotFound(query.SquadId);
     }
 }
