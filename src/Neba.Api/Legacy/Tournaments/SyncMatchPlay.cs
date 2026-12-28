@@ -79,7 +79,7 @@ internal sealed class SyncMatchPlaySyncJob(
             ?? throw new InvalidOperationException($"Another match play sync holds tournament {Text(legacyTournamentId)}.");
 
         var header = await ReadHeaderAsync(legacyTournamentId, ct);
-        if (header is null || header.TeamSize is not null || header.SinglesTournamentType is null || header.End.Year < FirstYear)
+        if (header is null || !IsSynced(header))
         {
             logger.LogMatchPlaySyncSkipped(legacyTournamentId);
             return;
@@ -116,7 +116,15 @@ internal sealed class SyncMatchPlaySyncJob(
             return;
         }
 
-        if (build.Value.IsRoundRobin)
+        await SaveAsync(legacyTournamentId, isRecheck, build.Value, ct);
+    }
+
+    private static bool IsSynced(LegacyMatchPlayHeaderRow header)
+        => header is { TeamSize: null, SinglesTournamentType: not null } && header.End.Year >= FirstYear;
+
+    private async Task SaveAsync(int legacyTournamentId, bool isRecheck, LegacyMatchPlayBuild build, CancellationToken ct)
+    {
+        if (build.IsRoundRobin)
         {
             await AlertOnceAsync(legacyTournamentId, "round-robin", new DiscordAlert(
                 DiscordAlertSeverity.Info,
@@ -126,7 +134,7 @@ internal sealed class SyncMatchPlaySyncJob(
             return;
         }
 
-        if (build.Value.Definition is not { } definition)
+        if (build.Definition is not { } definition)
         {
             logger.LogMatchPlayStillBeingEntered(legacyTournamentId);
             return;
@@ -241,8 +249,8 @@ internal sealed class SyncMatchPlaySyncJob(
     }
 
     // Sent inside the factory: if sending fails nothing is stored, and the retry tries again.
-    private async Task AlertOnceAsync(int legacyTournamentId, string problem, DiscordAlert alert, CancellationToken ct)
-        => await cache.GetOrSetAsync<bool>(
+    private Task<bool> AlertOnceAsync(int legacyTournamentId, string problem, DiscordAlert alert, CancellationToken ct)
+        => cache.GetOrSetAsync<bool>(
             $"legacy:match-play-alert:{Text(legacyTournamentId)}:{problem}",
             async (_, token) =>
             {
@@ -250,7 +258,7 @@ internal sealed class SyncMatchPlaySyncJob(
                 return true;
             },
             new FusionCacheEntryOptions(RepeatAlertInterval),
-            token: ct);
+            token: ct).AsTask();
 
     private Task<LegacyMatchPlayHeaderRow?> ReadHeaderAsync(int legacyTournamentId, CancellationToken ct)
     {

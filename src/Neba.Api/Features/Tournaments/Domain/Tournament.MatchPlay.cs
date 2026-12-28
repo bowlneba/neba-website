@@ -25,38 +25,16 @@ public sealed partial class Tournament
 
         var bowlers = new HashSet<BowlerId>();
         var seeds = new HashSet<int>();
-        foreach (var finalist in definition.Finalists)
+        var checkedFinalists = CheckFinalists(definition.Finalists, bowlers, seeds);
+        if (checkedFinalists.IsError)
         {
-            var created = TournamentFinalist.Create(finalist.BowlerId, finalist.Seed);
-            if (created.IsError)
-            {
-                return created.Errors;
-            }
-
-            if (!bowlers.Add(finalist.BowlerId))
-            {
-                return MatchPlayErrors.FinalistDuplicated(finalist.BowlerId);
-            }
-
-            if (finalist.Seed is { } seed && !seeds.Add(seed))
-            {
-                return MatchPlayErrors.SeedDuplicated(seed);
-            }
+            return checkedFinalists.Errors;
         }
 
-        var identities = new HashSet<(MatchBracketSide?, short, short)>();
-        foreach (var match in definition.Matches)
+        var checkedMatches = CheckMatches(definition.Matches, bowlers);
+        if (checkedMatches.IsError)
         {
-            var checkedMatch = CheckMatch(match, bowlers);
-            if (checkedMatch.IsError)
-            {
-                return checkedMatch.Errors;
-            }
-
-            if (!identities.Add((match.BracketSide, match.Round, match.MatchNumber)))
-            {
-                return MatchPlayErrors.MatchDuplicated(match.Round, match.MatchNumber);
-            }
+            return checkedMatches.Errors;
         }
 
         var matches = CarryForfeitReasons(definition.Matches);
@@ -176,6 +154,52 @@ public sealed partial class Tournament
 
         var added = match.AddCompetitor(created.Value);
         return added.IsError ? added.Errors : 1 + definition.Scores.Count;
+    }
+
+    // Fills the bowlers and seeds it sees.
+    private static ErrorOr<Success> CheckFinalists(
+        IReadOnlyList<TournamentFinalistDefinition> finalists, HashSet<BowlerId> bowlers, HashSet<int> seeds)
+    {
+        foreach (var finalist in finalists)
+        {
+            var created = TournamentFinalist.Create(finalist.BowlerId, finalist.Seed);
+            if (created.IsError)
+            {
+                return created.Errors;
+            }
+
+            if (!bowlers.Add(finalist.BowlerId))
+            {
+                return MatchPlayErrors.FinalistDuplicated(finalist.BowlerId);
+            }
+
+            if (finalist.Seed is { } seed && !seeds.Add(seed))
+            {
+                return MatchPlayErrors.SeedDuplicated(seed);
+            }
+        }
+
+        return Result.Success;
+    }
+
+    private static ErrorOr<Success> CheckMatches(IReadOnlyList<MatchDefinition> matches, HashSet<BowlerId> finalists)
+    {
+        var identities = new HashSet<(MatchBracketSide?, short, short)>();
+        foreach (var match in matches)
+        {
+            var checkedMatch = CheckMatch(match, finalists);
+            if (checkedMatch.IsError)
+            {
+                return checkedMatch.Errors;
+            }
+
+            if (!identities.Add((match.BracketSide, match.Round, match.MatchNumber)))
+            {
+                return MatchPlayErrors.MatchDuplicated(match.Round, match.MatchNumber);
+            }
+        }
+
+        return Result.Success;
     }
 
     private static ErrorOr<Success> CheckMatch(MatchDefinition match, HashSet<BowlerId> finalists)

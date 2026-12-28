@@ -47,6 +47,6 @@ internal static class BracketLayout
     {
         var half = (int)BitOperations.RoundUpToPowerOf2((uint)fieldSize) / 2;
 
-        return [.. SeedOrder(half).Select(seed => (Higher: seed, Lower: 2 * half + 1 - seed)).Where(pair => pair.Lower <= fieldSize)];
+        return [.. SeedOrder(half).Select(seed => (Higher: seed, Lower: (2 * half) + 1 - seed)).Where(pair => pair.Lower <= fieldSize)];
     }
 }

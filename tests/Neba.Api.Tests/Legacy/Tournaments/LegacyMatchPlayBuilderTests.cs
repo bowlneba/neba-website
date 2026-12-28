@@ -282,7 +282,7 @@ public sealed class LegacyMatchPlayBuilderTests
     public void Build_ShouldAcceptRowsWithNoScores()
     {
         // Arrange
-        var rows = Bracket(8).Select(r => r with { Score = 0, Games = 0, HighGame = 0 }).ToList();
+        var rows = Bracket(8).ConvertAll(r => r with { Score = 0, Games = 0, HighGame = 0 });
 
         // Act
         var definition = Build(rows);
@@ -494,7 +494,7 @@ public sealed class LegacyMatchPlayBuilderTests
     public void Build_ShouldFail_WhenHalfOfAnEliminatorRoundDidNotWin()
     {
         // Arrange
-        var rows = EliminatorRows(8).Select(r => r.Round == 2 ? r with { Winner = false } : r).ToList();
+        var rows = EliminatorRows(8).ConvertAll(r => r.Round == 2 ? r with { Winner = false } : r);
 
         // Act
         var result = TryBuild(rows, finalsFormat: Eliminator);

@@ -63,6 +63,21 @@ internal static class LegacyMatchPlayBuilder
             return LegacyMatchPlayBuild.RoundRobin;
         }
 
+        if (CheckRows(rows) is { } badRow)
+        {
+            return badRow;
+        }
+
+        var rounds = rows.GroupBy(r => r.Round)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<LegacyMatchPlayRow>)[.. g.OrderBy(r => r.Id)]);
+
+        return BuildPlan(header, rounds).Then(plan => plan.Matches.Count == 0
+            ? LegacyMatchPlayBuild.Wait
+            : new LegacyMatchPlayBuild(ToDefinition(plan, bowlerIds), false));
+    }
+
+    private static Error? CheckRows(IReadOnlyList<LegacyMatchPlayRow> rows)
+    {
         var seen = new HashSet<(int, int)>();
         foreach (var row in rows)
         {
@@ -71,51 +86,54 @@ internal static class LegacyMatchPlayBuilder
             if (!seen.Add((row.BowlerId, row.Round))) return LegacyMatchPlayErrors.DuplicateRow(row);
         }
 
-        var rounds = rows.GroupBy(r => r.Round)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<LegacyMatchPlayRow>)[.. g.OrderBy(r => r.Id)]);
-
-        var plan = BuildPlan(header, rounds);
-
-        if (plan.IsError)
-        {
-            return plan.Errors;
-        }
-
-        return plan.Value.Matches.Count == 0
-            ? LegacyMatchPlayBuild.Wait
-            : new LegacyMatchPlayBuild(ToDefinition(plan.Value, bowlerIds), false);
+        return null;
     }
 
     private static ErrorOr<Plan> BuildPlan(
         LegacyMatchPlayHeaderRow header, IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
     {
         // Masters is double elimination whatever its finals format says.
-        if (header.SinglesTournamentType == Masters)
+        return header switch
         {
-            return BuildMasters(rounds);
-        }
-
-        return header.FinalsFormat == Eliminator ? BuildEliminator(rounds) : BuildBracket(rounds);
+            { SinglesTournamentType: Masters } => BuildMasters(rounds),
+            { FinalsFormat: Eliminator } => BuildEliminator(rounds),
+            _ => BuildBracket(rounds),
+        };
     }
 
-    private static ErrorOr<Plan> BuildBracket(IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
+    // The field is the highest round entered; every other round must belong to it.
+    private static ErrorOr<int> FieldSize(IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
     {
         var field = rounds.Keys.Max();
         if (!BracketLayout.IsSupportedFieldSize(field)) return LegacyMatchPlayErrors.UnknownRound(field);
 
         var expected = BracketLayout.Rounds(field);
         var unknown = rounds.Keys.Where(code => !expected.Contains(code)).ToList();
-        if (unknown.Count > 0)
-        {
-            return LegacyMatchPlayErrors.UnknownRound(unknown[0]);
-        }
 
+        return unknown.Count > 0 ? LegacyMatchPlayErrors.UnknownRound(unknown[0]) : field;
+    }
+
+    // Only the lowest round entered may be short.
+    private static Error? CheckRowCount(int round, int field, int lowest, int count)
+    {
+        var bowlers = BracketLayout.BowlersInRound(round, field);
+        if (count > bowlers) return LegacyMatchPlayErrors.TooManyRows(round);
+
+        return count < bowlers && round != lowest ? LegacyMatchPlayErrors.IncompleteEarlierRound(round) : null;
+    }
+
+    private static ErrorOr<Plan> BuildBracket(IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
+    {
+        var size = FieldSize(rounds);
+        if (size.IsError) return size.Errors;
+
+        var field = size.Value;
         var lowest = rounds.Keys.Min();
         var matches = new List<Played>();
         var seeds = new Dictionary<int, int>();
         var previous = new List<Played>();
 
-        foreach (var round in expected)
+        foreach (var round in BracketLayout.Rounds(field))
         {
             if (!rounds.TryGetValue(round, out var rows))
             {
@@ -123,91 +141,106 @@ internal static class LegacyMatchPlayBuilder
                 break;
             }
 
-            var bowlers = BracketLayout.BowlersInRound(round, field);
-            if (rows.Count > bowlers) return LegacyMatchPlayErrors.TooManyRows(round);
-
-            var isShort = rows.Count < bowlers;
-            if (isShort && round != lowest) return LegacyMatchPlayErrors.IncompleteEarlierRound(round);
+            if (CheckRowCount(round, field, lowest, rows.Count) is { } badCount) return badCount;
 
             var opening = round == field;
             var firstFull = !opening && BracketLayout.HasPlayIns(field) && round == BracketLayout.FirstFullRound(field);
-            if (isShort && (opening || firstFull)) break;
 
-            List<Played> current = [];
-            if (opening)
+            // A short round that sets the pairing is still being entered.
+            if (rows.Count < BracketLayout.BowlersInRound(round, field) && (opening || firstFull)) break;
+
+            var current = round switch
             {
-                var pairs = BracketLayout.OpeningPairs(field);
-                for (var i = 0; i < pairs.Count; i++)
-                {
-                    current.Add(new Played(null, round, i + 1, 1, [rows[2 * i], rows[2 * i + 1]]));
-                    seeds[rows[2 * i].BowlerId] = pairs[i].Higher;
-                    seeds[rows[2 * i + 1].BowlerId] = pairs[i].Lower;
-                }
-            }
-            else if (firstFull)
-            {
-                var slots = BracketLayout.SeedOrder(round);
-                var playInSeeds = BracketLayout.OpeningPairs(field).Select(p => p.Higher).ToList();
-                var playedIn = previous.SelectMany(m => m.Rows).Select(r => r.BowlerId).ToHashSet();
+                _ when opening => OpeningRound(field, rows, seeds),
+                _ when firstFull => FirstFullRound(field, rows, previous, seeds),
+                _ => LaterRound(round, rows, previous),
+            };
+            if (current.IsError) return current.Errors;
 
-                for (var i = 0; i < rows.Count; i++)
-                {
-                    var playIn = playInSeeds.IndexOf(slots[i]);
-                    if (playIn >= 0 ? rows[i].BowlerId != previous[playIn].Winner : playedIn.Contains(rows[i].BowlerId))
-                    {
-                        return LegacyMatchPlayErrors.UnexpectedBowler(rows[i]);
-                    }
-
-                    if (playIn < 0) seeds[rows[i].BowlerId] = slots[i];
-                }
-
-                current = [.. rows.Chunk(2).Select((pair, i) => new Played(null, round, i + 1, 1, pair))];
-            }
-            else
-            {
-                var winners = previous.Select(m => m.Winner).ToList();
-                if (rows.FirstOrDefault(r => !winners.Contains(r.BowlerId)) is { } stray)
-                {
-                    return LegacyMatchPlayErrors.UnexpectedBowler(stray);
-                }
-
-                // The winners of matches 1 and 2 meet, then 3 and 4.
-                for (var i = 0; i + 1 < winners.Count; i += 2)
-                {
-                    var pair = rows.Where(r => r.BowlerId == winners[i] || r.BowlerId == winners[i + 1]).ToList();
-                    if (pair.Count == 2) current.Add(new Played(null, round, i / 2 + 1, 1, pair));
-                }
-            }
-
-            foreach (var match in current)
+            foreach (var match in current.Value)
             {
                 if (CheckHeadToHead(match) is { } error) return error;
             }
 
-            matches.AddRange(current);
-            previous = current;
+            matches.AddRange(current.Value);
+            previous = current.Value;
         }
 
         return new Plan(matches, seeds);
     }
 
-    private static ErrorOr<Plan> BuildEliminator(IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
+    private static ErrorOr<List<Played>> OpeningRound(
+        int field, IReadOnlyList<LegacyMatchPlayRow> rows, Dictionary<int, int> seeds)
     {
-        var field = rounds.Keys.Max();
-        if (!BracketLayout.IsSupportedFieldSize(field)) return LegacyMatchPlayErrors.UnknownRound(field);
+        var pairs = BracketLayout.OpeningPairs(field);
+        var matches = new List<Played>();
 
-        var expected = BracketLayout.Rounds(field);
-        var unknown = rounds.Keys.Where(code => !expected.Contains(code)).ToList();
-        if (unknown.Count > 0)
+        for (var i = 0; i < pairs.Count; i++)
         {
-            return LegacyMatchPlayErrors.UnknownRound(unknown[0]);
+            var higher = rows[2 * i];
+            var lower = rows[(2 * i) + 1];
+
+            matches.Add(new Played(null, field, i + 1, 1, [higher, lower]));
+            seeds[higher.BowlerId] = pairs[i].Higher;
+            seeds[lower.BowlerId] = pairs[i].Lower;
         }
 
+        return matches;
+    }
+
+    // Play-in winners take their seed's slot; everyone else had a bye.
+    private static ErrorOr<List<Played>> FirstFullRound(
+        int field, IReadOnlyList<LegacyMatchPlayRow> rows, List<Played> playIns, Dictionary<int, int> seeds)
+    {
+        var round = BracketLayout.FirstFullRound(field);
+        var slots = BracketLayout.SeedOrder(round);
+        var playInSeeds = BracketLayout.OpeningPairs(field).Select(p => p.Higher).ToList();
+        var playedIn = playIns.SelectMany(m => m.Rows).Select(r => r.BowlerId).ToHashSet();
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var playIn = playInSeeds.IndexOf(slots[i]);
+            if (playIn >= 0 ? rows[i].BowlerId != playIns[playIn].Winner : playedIn.Contains(rows[i].BowlerId))
+            {
+                return LegacyMatchPlayErrors.UnexpectedBowler(rows[i]);
+            }
+
+            if (playIn < 0) seeds[rows[i].BowlerId] = slots[i];
+        }
+
+        return rows.Chunk(2).Select((pair, i) => new Played(null, round, i + 1, 1, pair)).ToList();
+    }
+
+    private static ErrorOr<List<Played>> LaterRound(int round, IReadOnlyList<LegacyMatchPlayRow> rows, List<Played> previous)
+    {
+        var winners = previous.ConvertAll(m => m.Winner);
+        if (rows.FirstOrDefault(r => !winners.Contains(r.BowlerId)) is { } stray)
+        {
+            return LegacyMatchPlayErrors.UnexpectedBowler(stray);
+        }
+
+        // The winners of matches 1 and 2 meet, then 3 and 4.
+        var matches = new List<Played>();
+        for (var i = 0; i + 1 < winners.Count; i += 2)
+        {
+            var pair = rows.Where(r => r.BowlerId == winners[i] || r.BowlerId == winners[i + 1]).ToList();
+            if (pair.Count == 2) matches.Add(new Played(null, round, (i / 2) + 1, 1, pair));
+        }
+
+        return matches;
+    }
+
+    private static ErrorOr<Plan> BuildEliminator(IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
+    {
+        var size = FieldSize(rounds);
+        if (size.IsError) return size.Errors;
+
+        var field = size.Value;
         var lowest = rounds.Keys.Min();
         var matches = new List<Played>();
         HashSet<int>? advanced = null;
 
-        foreach (var round in expected)
+        foreach (var round in BracketLayout.Rounds(field))
         {
             if (!rounds.TryGetValue(round, out var rows))
             {
@@ -215,25 +248,10 @@ internal static class LegacyMatchPlayBuilder
                 break;
             }
 
-            var bowlers = BracketLayout.BowlersInRound(round, field);
-            if (rows.Count > bowlers) return LegacyMatchPlayErrors.TooManyRows(round);
-            if (rows.Count < bowlers)
-            {
-                if (round != lowest) return LegacyMatchPlayErrors.IncompleteEarlierRound(round);
-                break;
-            }
+            if (CheckRowCount(round, field, lowest, rows.Count) is { } badCount) return badCount;
+            if (rows.Count < BracketLayout.BowlersInRound(round, field)) break;
 
-            if (advanced is not null)
-            {
-                var byesDue = BracketLayout.HasPlayIns(field) && round == BracketLayout.FirstFullRound(field);
-                var played = byesDue ? rounds[field].Select(r => r.BowlerId).ToHashSet() : null;
-                var present = rows.Select(r => r.BowlerId).ToHashSet();
-
-                var stray = rows.FirstOrDefault(r => !advanced.Contains(r.BowlerId) && (played is null || played.Contains(r.BowlerId)));
-                if (stray is not null) return LegacyMatchPlayErrors.UnexpectedBowler(stray);
-                if (!advanced.IsSubsetOf(present)) return LegacyMatchPlayErrors.WinnerCount(round);
-            }
-
+            if (advanced is not null && CheckEntrants(round, field, rounds, advanced) is { } badEntrant) return badEntrant;
             if (rows.Count(r => r.Winner) * 2 != rows.Count) return LegacyMatchPlayErrors.WinnerCount(round);
             if (LowerScoreWon(rows)) return LegacyMatchPlayErrors.LowerScoreWon(round);
 
@@ -242,6 +260,21 @@ internal static class LegacyMatchPlayBuilder
         }
 
         return new Plan(matches, new Dictionary<int, int>());
+    }
+
+    // Who bowls an eliminator round: everyone who advanced, plus the byes in the first full round.
+    private static Error? CheckEntrants(
+        int round, int field, IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds, HashSet<int> advanced)
+    {
+        var rows = rounds[round];
+        var byesDue = BracketLayout.HasPlayIns(field) && round == BracketLayout.FirstFullRound(field);
+        var played = byesDue ? rounds[field].Select(r => r.BowlerId).ToHashSet() : null;
+        var present = rows.Select(r => r.BowlerId).ToHashSet();
+
+        var stray = rows.FirstOrDefault(r => !advanced.Contains(r.BowlerId) && played?.Contains(r.BowlerId) != false);
+        if (stray is not null) return LegacyMatchPlayErrors.UnexpectedBowler(stray);
+
+        return advanced.IsSubsetOf(present) ? null : LegacyMatchPlayErrors.WinnerCount(round);
     }
 
     private static ErrorOr<Plan> BuildMasters(IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
@@ -268,27 +301,36 @@ internal static class LegacyMatchPlayBuilder
             // Pairing is by id, so a short round cannot be paired. A later round that needs it fails above.
             if (rows.Count < node.Matches * 2) continue;
 
-            if (node.Code == 107 && complete[105][0].Winner == complete[104][0].Winner)
-            {
-                return LegacyMatchPlayErrors.SecondFinalNotDue;
-            }
+            var current = BuildMastersRound(node, rows, complete);
+            if (current.IsError) return current.Errors;
 
-            var current = new List<Played>();
-            foreach (var (pair, index) in rows.Chunk(2).Select((pair, index) => (pair, index)))
-            {
-                var number = MastersMatchNumber(node, pair, index, complete);
-                if (number is null) return LegacyMatchPlayErrors.UnexpectedBowler(pair[0]);
-
-                var match = new Played(node.Side, node.Round, number.Value, 1, pair);
-                if (CheckHeadToHead(match) is { } error) return error;
-
-                current.Add(match);
-            }
-
-            complete[node.Code] = [.. current.OrderBy(m => m.Number)];
+            complete[node.Code] = current.Value;
         }
 
         return new Plan([.. complete.Values.SelectMany(m => m)], new Dictionary<int, int>());
+    }
+
+    private static ErrorOr<List<Played>> BuildMastersRound(
+        Node node, IReadOnlyList<LegacyMatchPlayRow> rows, IReadOnlyDictionary<int, List<Played>> complete)
+    {
+        if (node.Code == 107 && complete[105][0].Winner == complete[104][0].Winner)
+        {
+            return LegacyMatchPlayErrors.SecondFinalNotDue;
+        }
+
+        var current = new List<Played>();
+        foreach (var (pair, index) in rows.Chunk(2).Select((pair, index) => (pair, index)))
+        {
+            var number = MastersMatchNumber(node, pair, index, complete);
+            if (number is null) return LegacyMatchPlayErrors.UnexpectedBowler(pair[0]);
+
+            var match = new Played(node.Side, node.Round, number.Value, 1, pair);
+            if (CheckHeadToHead(match) is { } error) return error;
+
+            current.Add(match);
+        }
+
+        return current.OrderBy(m => m.Number).ToList();
     }
 
     // Null when these two cannot meet here.
@@ -297,46 +339,47 @@ internal static class LegacyMatchPlayBuilder
     {
         var ids = pair.Select(r => r.BowlerId).ToHashSet();
 
-        int? FromConsecutive(IReadOnlyList<int> entrants)
-        {
-            for (var i = 0; i + 1 < entrants.Count; i += 2)
-            {
-                if (ids.SetEquals([entrants[i], entrants[i + 1]])) return i / 2 + 1;
-            }
-
-            return null;
-        }
-
-        // Even losers rounds: one dropped winners loser and one losers winner. Which meets which is not assumed.
-        int? OneEach(int winnersCode, int losersCode)
-        {
-            var dropped = complete[winnersCode].Select(m => m.Loser).ToHashSet();
-            var stayed = complete[losersCode].Select(m => m.Winner).ToHashSet();
-            return ids.Count(dropped.Contains) == 1 && ids.Count(stayed.Contains) == 1 ? index + 1 : null;
-        }
-
         return node.Code switch
         {
             101 => index + 1,
-            102 or 103 or 104 => FromConsecutive([.. complete[node.Feeders[0]].Select(m => m.Winner)]),
-            -101 => FromConsecutive([.. complete[101].Select(m => m.Loser)]),
-            -103 or -105 => FromConsecutive([.. complete[node.Feeders[0]].Select(m => m.Winner)]),
-            -102 or -104 or -106 => OneEach(node.Feeders[0], node.Feeders[1]),
+            102 or 103 or 104 => FromConsecutive(ids, [.. complete[node.Feeders[0]].Select(m => m.Winner)]),
+            -101 => FromConsecutive(ids, [.. complete[101].Select(m => m.Loser)]),
+            -103 or -105 => FromConsecutive(ids, [.. complete[node.Feeders[0]].Select(m => m.Winner)]),
+            -102 or -104 or -106 => OneEach(ids, index, complete[node.Feeders[0]], complete[node.Feeders[1]]),
             105 => ids.SetEquals([complete[104][0].Winner, complete[-106][0].Winner]) ? 1 : null,
             _ => ids.SetEquals(complete[105][0].Rows.Select(r => r.BowlerId)) ? 1 : null,
         };
+    }
+
+    private static int? FromConsecutive(HashSet<int> ids, IReadOnlyList<int> entrants)
+    {
+        for (var i = 0; i + 1 < entrants.Count; i += 2)
+        {
+            if (ids.SetEquals([entrants[i], entrants[i + 1]])) return (i / 2) + 1;
+        }
+
+        return null;
+    }
+
+    // Even losers rounds: one dropped winners loser and one losers winner. Which meets which is not assumed.
+    private static int? OneEach(HashSet<int> ids, int index, List<Played> winnersRound, List<Played> losersRound)
+    {
+        var dropped = winnersRound.Select(m => m.Loser).ToHashSet();
+        var stayed = losersRound.Select(m => m.Winner).ToHashSet();
+
+        return ids.Count(dropped.Contains) == 1 && ids.Count(stayed.Contains) == 1 ? index + 1 : null;
     }
 
     private static Error? CheckHeadToHead(Played match)
     {
         var round = match.Rows[0].Round;
 
-        if (match.Rows.Count(r => r.Winner) != 1)
+        return match.Rows.Count(r => r.Winner) switch
         {
-            return LegacyMatchPlayErrors.WinnerCount(round);
-        }
-
-        return LowerScoreWon(match.Rows) ? LegacyMatchPlayErrors.LowerScoreWon(round) : null;
+            not 1 => LegacyMatchPlayErrors.WinnerCount(round),
+            _ when LowerScoreWon(match.Rows) => LegacyMatchPlayErrors.LowerScoreWon(round),
+            _ => null,
+        };
     }
 
     // Ties pass (roll-offs). Forfeits (1) and missing scores (0) are left out.
@@ -366,14 +409,10 @@ internal static class LegacyMatchPlayBuilder
 
     // 0 is no score and 1 is a forfeit; both rules exist only here.
     private static IReadOnlyList<MatchGameScoreDefinition> Scores(LegacyMatchPlayRow row, BowlerId bowlerId)
-    {
-        if (row.Score <= 1)
+        => row switch
         {
-            return [];
-        }
-
-        return row.Games == 2
-            ? [new(1, bowlerId, row.HighGame), new(2, bowlerId, row.Score - row.HighGame)]
-            : [new(1, bowlerId, row.Score)];
-    }
+            { Score: <= 1 } => [],
+            { Games: 2 } => [new(1, bowlerId, row.HighGame), new(2, bowlerId, row.Score - row.HighGame)],
+            _ => [new(1, bowlerId, row.Score)],
+        };
 }

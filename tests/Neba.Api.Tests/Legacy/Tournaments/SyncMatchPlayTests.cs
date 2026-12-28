@@ -216,7 +216,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         saved.Finalists.Count.ShouldBe(4);
         saved.Finalists.Select(f => f.Seed).Order().ShouldBe([1, 2, 3, 4]);
         saved.Matches.Count.ShouldBe(3);
-        saved.Matches.SelectMany(m => m.Competitors).SelectMany(c => c.Scores).Count().ShouldBe(6);
+        saved.Matches.SelectMany(m => m.Competitors).Sum(c => c.Scores.Count).ShouldBe(6);
     }
 
     [Fact(DisplayName = "A Masters final reads back as Final, whose stored value is 0")]
@@ -402,7 +402,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         var saved = await ReadAsync(ct);
         saved.Finalists.Count.ShouldBe(4);
         saved.Matches.Count.ShouldBe(3);
-        saved.Matches.SelectMany(m => m.Competitors).Count().ShouldBe(6);
+        saved.Matches.Sum(m => m.Competitors.Count).ShouldBe(6);
     }
 
     [Fact(DisplayName = "A round robin changes nothing and sends one Info alert")]
@@ -648,7 +648,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         insert.Parameters.AddWithValue("@Type", type);
         insert.Parameters.Add(new SqlParameter("@TeamSize", System.Data.SqlDbType.Int)
         {
-            Value = teamSize.HasValue ? teamSize.Value : DBNull.Value
+            Value = teamSize ?? (object)DBNull.Value
         });
         await insert.ExecuteNonQueryAsync();
     }
