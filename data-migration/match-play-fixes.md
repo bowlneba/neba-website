@@ -58,6 +58,7 @@ The user sends the grid rows and a bracket image.
 | 45 | Round 8 entered by seed. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
 | 46 | Rounds 12 and 8 entered out of bracket order. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
 | 47 | Masters. Round 102: row 14747 wrong winner flag | SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
+| 50 | Round 32 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
