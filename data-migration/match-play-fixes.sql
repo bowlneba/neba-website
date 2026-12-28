@@ -655,3 +655,25 @@ if @@rowcount = 1
 else
 	rollback;
 go
+
+
+-- Tournament 79, round 32, Stats 23232: recorded under bowler 2000, bowled by bowler 3509.
+-- Status: run 2026-12-28
+-- Affected bowlers: 2000, 3509
+begin transaction;
+
+update s
+set s.BowlerId = 3509
+from dbo.Stats s
+join dbo.Stats_MatchPlayStats m on m.Id = s.Id
+where s.Id = 23232
+	and s.TournamentId = 79
+	and s.BowlerId = 2000
+	and m.Round = 32
+	and m.Score = 204;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
