@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Score sheet</title>
+<style>
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#6b7280;color:#000;font:13px/1.3 Lato,Carlito,Calibri,system-ui,sans-serif}
+.controls{display:flex;flex-wrap:wrap;gap:1rem;padding:.6rem 1rem;background:#111827;color:#fff;align-items:center}
+.controls button{font:inherit;padding:.25rem .7rem;border:1px solid #6b7280;background:none;color:#fff;border-radius:4px;cursor:pointer}
+.controls button[aria-pressed=true]{background:#fff;color:#111827}
+.paper{width:816px;height:1056px;margin:1rem auto;background:#fff;padding:48px;display:flex;flex-direction:column;overflow:hidden}
+header{display:grid;grid-template-columns:72px 1fr 72px;gap:12px;align-items:center;margin-bottom:8px}
+header img{width:72px;height:72px;object-fit:contain}
+.tlogo{width:72px;height:72px;border:1px dashed #999;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:10px;color:#666}
+.neba-l{display:none}.none .tlogo,.none .neba-r{display:none}.none .neba-l{display:block}
+h1{margin:0;font-size:21px;text-align:center}header p{margin:2px 0 0;text-align:center;font-weight:700;font-size:14px}
+.sum{text-align:center;margin:0 0 6px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+col.p{width:34px}col.c{width:38px}col.m{width:46px}col.g{width:52px}col.t{width:54px}
+th{background:#768892;color:#fff;font-size:12px;padding:4px 2px;border:1px solid #555}
+td{border:1px solid #555;text-align:center;height:18px;padding:0 3px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+td.n{text-align:left}tr.z td{background:#eef1f2}
+.b{font-weight:800}.plus{color:#136c34;font-weight:700}.minus{color:#b30709;font-weight:700}
+tr td.high{background:#c9e8d8;font-weight:700}tr td.perfect{background:#E0B454;font-weight:800}
+tr td.block{background:#5f9e7d;color:#fff;font-weight:700}
+tr td.block.perfect{background:#E0B454;color:#000}
+tr.under td{border-top:4px solid #000}
+tr.grp td{text-align:left;font-weight:800;border:0;border-bottom:2px solid #000;height:30px;vertical-align:bottom}
+.tag{font-weight:800;font-size:11px}.tag--SR,.tag--SS,.tag--W{display:inline-block;min-width:24px;border-radius:8px;border:1px solid #777}
+.tag--SR{background:#FBF592}.tag--SS{background:#9298FB}.tag--W{background:#F9A6D8}
+.earlier{font-size:10px;color:#444;margin-left:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+footer{margin-top:auto;display:flex;justify-content:space-between;font-size:10px;color:#444}
+.nopos .posc{display:none}.nopos col.p{width:0}
+@media print{.controls{display:none}body{background:#fff}.paper{margin:0;break-after:page}@page{size:letter;margin:0}}
+</style></head><body>
+<div class="controls"><span>Printed score sheet, US Letter</span>
+<button id="pos" aria-pressed="true">Pos column</button><button id="logo" aria-pressed="false">No tournament logo</button></div>
+<div id="pages"></div>
+<script src="data.js"></script>
+<script>
+const q = SQUAD, PER = 40;
+const row = (r, pos, i, under) => `<tr class="${i%2?'z':''} ${under?'under':''}"><td class="b posc">${pos}</td><td class="n">${r.name}${r.earlier?`<span class="earlier">Advanced ${r.earlier}</span>`:''}</td><td>${tag(r)}</td><td class="${r.pmClass}">${r.pm}</td>${r.cells.map(c=>`<td class="${cellClass(c)}">${cellText(c)}</td>`).join('')}<td class="b">${r.total??''}</td></tr>`;
+const lines = q.rows.map((r,i)=>row(r,i+1,i,i===q.cutAfter+1));
+lines.push('<tr class="grp"><td colspan="10">Did not finish</td></tr>', ...q.dnf.map((r,i)=>row(r,'',i,false)));
+const n = Math.ceil(lines.length / PER);
+document.getElementById('pages').innerHTML = Array.from({length:n},(_, p)=>`<section class="paper">
+<header><div class="left"><div class="tlogo">Tournament logo</div><img class="neba-l" src="../../../../src/Neba.Website.Server/wwwroot/images/neba-logo.png" alt="NEBA"></div><div><h1>Fall Non-Champions</h1><p>Saturday 1 PM - Sample Lanes - November 21, 2026 - Scores</p></div><div><img class="neba-r" src="../../../../src/Neba.Website.Server/wwwroot/images/neba-logo.png" alt="NEBA"></div></header>
+<p class="sum"><b>${q.entries}</b> entries, <b>${q.spots}</b> spots, <b>${q.advancing}</b> advance because of a tie at <b>${q.cut}</b></p>
+<table><colgroup><col class="p"><col><col class="c"><col class="m">${'<col class="g">'.repeat(5)}<col class="t"></colgroup>
+<thead><tr><th class="posc">Pos</th><th>Name</th><th></th><th>+/−</th><th>Game 1</th><th>Game 2</th><th>Game 3</th><th>Game 4</th><th>Game 5</th><th>Total</th></tr></thead>
+<tbody>${lines.slice(p*PER,(p+1)*PER).join('')}</tbody></table>
+<footer><span>Printed Nov 21, 2026 5:42 PM</span><span>Page ${p+1} of ${n}</span></footer></section>`).join('');
+for (const [id, cls] of [['pos','nopos'],['logo','none']]) document.getElementById(id).onclick = e => {
+  const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on);
+  document.body.classList.toggle(cls, id === 'pos' ? !on : on);
+};
+</script></body></html>

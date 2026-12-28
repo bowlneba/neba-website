@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scores, option 1: the sheet</title><link rel="stylesheet" href="page.css"><style>
+.facts{display:flex;flex-wrap:wrap;gap:.25rem 2rem;margin:0 0 .25rem}.facts b{font:800 1.15rem Manrope,sans-serif;margin-right:.3rem}
+.phone-only{display:none}
+.head{margin-bottom:0}
+@container (max-width:700px){
+ thead{display:none}tbody,table{display:block}
+ tr.row{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;border-bottom:1px solid var(--border);min-height:2.9rem;cursor:pointer}
+ tr.row td{border:0;padding:.3rem .2rem}
+ tr.row td.pos{grid-column:1;grid-row:1}
+ tr.row td.name{grid-column:2/5;grid-row:1;white-space:normal}
+ tr.row td.pm{grid-column:5;grid-row:1;text-align:right}
+ tr.row td.pm::after{content:" ›";color:var(--muted);font-weight:400}
+ tr.row.open td.pm::after{content:" ⌄"}
+ tr.row td.game,tr.row td.total{display:none}
+ tr.row.open td.game{display:block;grid-row:2}
+ tr.row.open td.total{display:block;grid-row:3;grid-column:1/6;text-align:right;border-top:1px solid var(--border)}
+ tr.row.open td.total::before{content:"Total ";font:400 .8125rem Inter,sans-serif;color:var(--muted)}
+ tr.row.open td.game::before{content:attr(data-label);display:block;font-size:.6875rem;color:var(--muted)}
+ tr.cut,tr.group{display:block}tr.cut td,tr.group td{display:block}
+}
+</style></head><body>
+<div class="controls"><span>Option 1 (chosen): reads like the printed sheet</span>
+<button data-toggle="phone" data-target="#frame" aria-pressed="false">Phone width</button>
+<button data-toggle="dark" data-target="body" aria-pressed="false">Dark</button></div>
+<div class="frame" id="frame"><div class="shell" id="shell"></div></div>
+<script src="data.js"></script><script src="page.js"></script>
+<script>
+
+const q = SQUAD;
+const row = (r, pos) => `<tr class="row" tabindex="0"><td class="pos">${pos}</td><td class="name">${r.name}${tag(r)}${r.earlier?`<span class="earlier">Advanced on ${r.earlier}</span>`:''}</td><td class="pm ${r.pmClass}">${r.pm}</td>${r.cells.map((c,i)=>`<td class="game ${cellClass(c)}" data-label="G${i+1}">${cellText(c)}</td>`).join('')}<td class="total">${r.total??''}</td></tr>`;
+document.getElementById('shell').innerHTML = chrome() + `<main>${head()}
+<p class="facts"><span><b>${q.entries}</b>entries</span><span><b>${q.spots}</b>spots</span><span><b>${q.advancing}</b>advance (tie)</span><span><b>${q.cut}</b>cut score</span></p>${KEY}
+<table><caption class="sr">Squad 2 scores</caption><thead><tr><th>Pos</th><th class="l">Name</th><th>+/−</th><th>Game 1</th><th>Game 2</th><th>Game 3</th><th>Game 4</th><th>Game 5</th><th>Total</th></tr></thead><tbody>
+${q.rows.map((r,i)=>row(r,i+1)+(i===q.cutAfter?`<tr class="cut"><td colspan="9"><span>Cut ${q.cut}</span></td></tr>`:'')).join('')}
+<tr class="group"><td colspan="9">Did not finish</td></tr>${q.dnf.map(r=>row(r,'')).join('')}</tbody></table></main>`;
+document.querySelectorAll('tr.row').forEach(t => { const f = () => t.classList.toggle('open'); t.onclick = f; t.onkeydown = e => e.key === 'Enter' && f(); });
+
+</script></body></html>
