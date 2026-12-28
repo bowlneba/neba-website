@@ -3,8 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
-using Neba.Api.Database.Configurations;
 using Neba.Api.Database;
+using Neba.Api.Database.Configurations;
 using Neba.Api.Database.Entities;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Series.Domain;

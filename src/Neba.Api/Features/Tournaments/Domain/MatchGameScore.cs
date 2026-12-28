@@ -1,4 +1,5 @@
 using ErrorOr;
+
 using Neba.Api.Features.Bowlers.Domain;
 namespace Neba.Api.Features.Tournaments.Domain;
 
