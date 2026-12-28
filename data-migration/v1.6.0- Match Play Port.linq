@@ -55,8 +55,8 @@ static readonly Dictionary<int, int> EnteredLate = new()
 	[272] = 242,   // tournament 1, round 56: match 10
 };
 
-// Tournaments whose round of 32 rows are not in bracket order: every round is paired by id.
-static readonly HashSet<int> PairedById = [12];
+// Tournaments with a whole round out of bracket order, but later rounds paired by id: every round is paired by id.
+static readonly HashSet<int> PairedById = [12, 104];
 
 // Brackets whose first round was an eliminator, though the Software does not mark them as one.
 static readonly HashSet<int> EliminatorFirstRound = [34, 35, 36, 37, 38, 39];

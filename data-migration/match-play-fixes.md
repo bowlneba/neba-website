@@ -91,6 +91,7 @@ The user sends the grid rows and a bracket image.
 | 98 | Round 8 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 101 | Round 32 entered out of bracket order. Round 32: row 29554 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28. Passes the dry run. All rounds compared with the bracket |
 | 103 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 104 | Round 16 not in bracket order; later rounds pair by id. No data errors | `PairedById` | Done in script, not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
