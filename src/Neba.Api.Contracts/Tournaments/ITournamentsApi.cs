@@ -206,7 +206,7 @@ public interface ITournamentsApi
 
     /// <summary>
     /// Deletes a tournament. Returns 204 whether or not a tournament with the given ID existed. Refuses with 409
-    /// if the tournament has recorded championship, entry, or result history.
+    /// if the tournament has recorded championship, entry, result, or match play history.
     /// </summary>
     [Delete("/tournaments/{id}")]
     Task<IApiResponse> DeleteTournamentAsync(string id, CancellationToken cancellationToken = default);

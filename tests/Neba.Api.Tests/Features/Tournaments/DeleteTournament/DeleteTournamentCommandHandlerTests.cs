@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
+using Neba.Api.Database.Configurations;
 using Neba.Api.Database;
 using Neba.Api.Database.Entities;
 using Neba.Api.Features.Seasons.Domain;
@@ -332,6 +333,58 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
 
         await _dbContext.Set<HistoricalTournamentResult>()
             .AddAsync(HistoricalTournamentResultFactory.Create(bowler: bowler, tournament: tournament), ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        var handler = CreateHandler();
+        var command = new DeleteTournamentCommand { TournamentId = tournament.Id };
+
+        // Act
+        var result = await handler.HandleAsync(command, ct);
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.FirstError.Code.ShouldBe("Tournament.HasHistoricalRecords");
+    }
+
+    [Fact(DisplayName = "HandleAsync returns a conflict error when the tournament has finalists")]
+    public async Task HandleAsync_ShouldReturnConflict_WhenTournamentHasFinalists()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct);
+        var bowler = BowlerFactory.Create();
+        await _dbContext.Bowlers.AddAsync(bowler, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        var finalist = TournamentFinalistFactory.Create(bowler.Id);
+        _dbContext.Add(finalist);
+        _dbContext.Entry(finalist).Property(TournamentConfiguration.ForeignKeyName).CurrentValue =
+            _dbContext.Entry(tournament).Property<int>(ShadowIdConfiguration.DefaultPropertyName).CurrentValue;
+        await _dbContext.SaveChangesAsync(ct);
+
+        var handler = CreateHandler();
+        var command = new DeleteTournamentCommand { TournamentId = tournament.Id };
+
+        // Act
+        var result = await handler.HandleAsync(command, ct);
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.FirstError.Code.ShouldBe("Tournament.HasHistoricalRecords");
+    }
+
+    [Fact(DisplayName = "HandleAsync returns a conflict error when the tournament has historical match play")]
+    public async Task HandleAsync_ShouldReturnConflict_WhenTournamentHasHistoricalMatchPlay()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct);
+        var bowler = BowlerFactory.Create();
+        await _dbContext.Bowlers.AddAsync(bowler, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        await _dbContext.Set<HistoricalMatchPlayResult>()
+            .AddAsync(HistoricalMatchPlayResultFactory.Create(bowler: bowler, tournament: tournament), ct);
         await _dbContext.SaveChangesAsync(ct);
 
         var handler = CreateHandler();

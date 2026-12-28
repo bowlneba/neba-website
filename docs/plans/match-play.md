@@ -63,7 +63,7 @@ Run the full suite once, at the end.
 - [x] 3. Add the bracket layout
 - [x] 4. Add the match play tables
 - [x] 5. Add match play rules to Tournament
-- [ ] 6. Keep tournaments with match play from being deleted
+- [x] 6. Keep tournaments with match play from being deleted
 - [ ] 7. Build matches from the Software's rows
 - [ ] 8. Sync match play from the Software
 - [ ] 9. Add the match play port script
