@@ -35,7 +35,7 @@ Run the full suite once, at the end.
 
 - Commit 4: use the `add-ef-migration` skill. Check the generated `matches` unique index has `Npgsql:NullsDistinct = false`.
 - Commit 7: the Masters rows are under "Masters fixture rows".
-- Commit 8: `LegacySqlServerFixture` needs the Software's match play tables.
+- Commit 8: the job tests create the Software's match play tables themselves.
 - Commit 9: the script needs LINQPad passwords `neba.legacy.apikey` and `nebamgmtv3.connectionstring`. Running it is the product owner's step, not part of the build.
 
 **Commit to sections:**
@@ -65,7 +65,7 @@ Run the full suite once, at the end.
 - [x] 5. Add match play rules to Tournament
 - [x] 6. Keep tournaments with match play from being deleted
 - [x] 7. Build matches from the Software's rows
-- [ ] 8. Sync match play from the Software
+- [x] 8. Sync match play from the Software
 - [ ] 9. Add the match play port script
 - [ ] 10. Document match play
 - [ ] 11. Write down how the Software runs finals
@@ -2497,7 +2497,7 @@ Each `Create` goes through the domain factory and throws on error, as `SquadScor
 - `Build_ShouldFail_WhenARowHasRoundZero`
 - `Build_ShouldAcceptRowsWithNoScores` (results only: score, games and high game all 0)
 
-**`SyncMatchPlaySyncJobTests`** (integration, `LegacySqlServerFixture` with the five tables added; strict mocks for lock, job client and notifier)
+**`SyncMatchPlaySyncJobTests`** (integration, `LegacySqlServerFixture`, five tables created by the class; strict mocks for lock, job client and notifier)
 - `SyncAsync_ShouldSaveFinalistsAndMatches`
 - `SyncAsync_ShouldReloadFinalSideAsFinal_NotNull` (its value is 0)
 - `SyncAsync_ShouldGiveSameResultAndKeepFinalistIds_WhenRunTwice`
@@ -2572,7 +2572,7 @@ In this order. Each commit builds and passes its own tests, and holds the tests 
 | 5 | Add match play rules to Tournament | the methods in `Tournament.MatchPlay.cs`, `TournamentErrors`, definition factory, `TournamentMatchPlayTests` | All-or-nothing checks in one place |
 | 6 | Keep tournaments with match play from being deleted | `DeleteTournamentCommandHandler` and tests | A cascade would remove match play without a word |
 | 7 | Build matches from the Software's rows | `LegacyMatchPlayRow.cs`, `LegacyMatchPlayBuilder.cs`, `LegacyMatchPlayErrors.cs`, row factories, Masters samples, builder tests | Pairing is the riskiest logic, so it gets its own review |
-| 8 | Sync match play from the Software | `SyncMatchPlay.cs`, `LegacyEndpoints`, `LegacyConfiguration`, `LegacySqlServerFixture` tables, job and endpoint tests | The route the Software and the script call |
+| 8 | Sync match play from the Software | `SyncMatchPlay.cs`, `LegacyEndpoints`, `LegacyConfiguration`, job and endpoint tests (each test class creates its own Software tables; `LegacySqlServerFixture` holds none) | The route the Software and the script call |
 | 9 | Add the match play port script | `data-migration/v1.6.0- Match Play Port.linq` | Needs the tables and the route |
 | 10 | Document match play | `docs/ubiquitous-language.md`, the two handover rules in `CLAUDE.md` | New terms and standing rules |
 | 11 | Write down how the Software runs finals | `docs/design/tournament-portal/README.md` | #315 asks for it. Read `nebamgmt-v3` (`Cuts/MatchPlaySeeding.cs`, the finalist calculators): finalists, at large, side cuts, seeding, byes, lanes, forfeits, roll-offs |
