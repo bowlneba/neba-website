@@ -49,6 +49,12 @@ const int RoundRobin = 999;
 
 // Forfeit details are typed in when run. Never write them into this file: the repository is public.
 
+// The rule check pairs rows by id. Rows entered out of order: row id => the row id it belongs after.
+static readonly Dictionary<int, int> EnteredLate = new()
+{
+	[272] = 242,   // tournament 1, round 56: match 10
+};
+
 // Software tournament id => the Roll-Call "Export to CSV" text (Seed,Name).
 static readonly Dictionary<int, string> RollCalls = new()
 {
@@ -68,7 +74,7 @@ async Task Main()
 	var bowlers = Bowlers.Where(b => b.LegacyId != null).ToList()
 		.ToDictionary(b => b.LegacyId!.Value, b => b.Id);
 
-	ReportRules(rows);
+	await ReportRulesAsync(rows);
 
 	var toSync = rows.Where(r => r.EndYear >= 2026 && !r.IsTeam && r.Type != Invitational
 			&& tournaments.ContainsKey(r.TournamentId))
@@ -315,7 +321,7 @@ async Task<List<(TournamentFinalists Finalist, short Seed)>> PlanSeedsAsync(List
 static string Normalize(string name)
 	=> string.Join(' ', name.Replace(",", "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-void ReportRules(List<Row> rows)
+async Task ReportRulesAsync(List<Row> rows)
 {
 	var problems = new List<Problem>();
 	var unchecked_ = new List<object>();
@@ -332,7 +338,7 @@ void ReportRules(List<Row> rows)
 		{
 			foreach (var round in group.GroupBy(r => r.Round))
 			{
-				CheckPairs(round.OrderBy(r => r.Id).ToList(), problems);
+				CheckPairs(round.OrderBy(r => r.Order).ToList(), problems);
 			}
 		}
 		else if (first.Format == Eliminator)
@@ -348,7 +354,18 @@ void ReportRules(List<Row> rows)
 		}
 	}
 
-	problems.OrderBy(p => p.TournamentId).ThenByDescending(p => p.Round).Dump("Rounds that break the rules", 1);
+	var bowlerTable = await QuerySoftwareDatabaseAsync("select Id, FirstName, LastName from dbo.Bowlers");
+	var bowlerNames = bowlerTable.AsEnumerable().ToDictionary(
+		r => r.Field<int>("Id"),
+		r => new { Id = r.Field<int>("Id"), FirstName = r.Field<string>("FirstName"), LastName = r.Field<string>("LastName") });
+
+	problems.OrderBy(p => p.TournamentId).ThenByDescending(p => p.Round)
+		.Select(p => new
+		{
+			p.TournamentId, p.TournamentName, p.Start, p.End, p.Round, p.What,
+			Bowlers = p.BowlerIds.Select(id => bowlerNames[id]).ToList()
+		})
+		.Dump("Rounds that break the rules", 2);
 	unchecked_.Dump("Not checked", 1);
 }
 
@@ -366,7 +383,7 @@ static List<int> CheckPairs(List<Row> ordered, List<Problem> problems)
 		}
 		else
 		{
-			problems.Add(Problem.For(pair[0], $"{problem}: bowlers {string.Join(", ", pair.Select(r => r.BowlerId))}"));
+			problems.Add(Problem.For(pair[0], problem, [.. pair.Select(r => r.BowlerId)]));
 		}
 	}
 
@@ -388,7 +405,7 @@ static string? MatchProblem(IReadOnlyCollection<Row> pair)
 
 static void CheckBracket(List<Row> rows, List<Problem> problems)
 {
-	var byRound = rows.GroupBy(r => r.Round).ToDictionary(g => g.Key, g => g.OrderBy(r => r.Id).ToList());
+	var byRound = rows.GroupBy(r => r.Round).ToDictionary(g => g.Key, g => g.OrderBy(r => r.Order).ToList());
 	var top = byRound.Keys.Max();
 	if (top < 2)
 	{
@@ -420,14 +437,19 @@ static void CheckBracket(List<Row> rows, List<Problem> problems)
 
 		var before = problems.Count;
 
-		if (code == top || code == full)
+		// The round of 40 was once 24 bowlers in groups of three. Later it was 16, head to head.
+		if (code == 40 && round.Count > 16)
+		{
+			winners = CheckTrios(round, problems);
+		}
+		else if (code == top || code == full)
 		{
 			// The first round, and the first full round after play-ins, go by id.
 			var playInWinners = winners;
 			winners = CheckPairs(round, problems);
 			foreach (var lost in playInWinners.Except(round.Select(r => r.BowlerId)))
 			{
-				problems.Add(Problem.For(round[0], $"Play-in winner {lost} is missing"));
+				problems.Add(Problem.For(round[0], "Play-in winner is missing", lost));
 			}
 		}
 		else
@@ -439,7 +461,7 @@ static void CheckBracket(List<Row> rows, List<Problem> problems)
 				var pair = round.Where(r => meeting.Contains(r.BowlerId)).ToList();
 				var problem = MatchProblem(pair);
 				if (problem is null) next.Add(pair.Single(r => r.Winner).BowlerId);
-				else problems.Add(Problem.For(round[0], $"{problem}: bowlers {string.Join(", ", meeting)}"));
+				else problems.Add(Problem.For(round[0], problem, meeting));
 			}
 			if (round.Count != winners.Count) problems.Add(Problem.For(round[0], "Row count does not fit the round before"));
 			winners = next;
@@ -447,6 +469,38 @@ static void CheckBracket(List<Row> rows, List<Problem> problems)
 
 		if (problems.Count > before) return;   // later rounds cannot be worked out
 	}
+}
+
+// Consecutive rows make a group of three. The top two scores win. Returns the winners in group order.
+static List<int> CheckTrios(List<Row> ordered, List<Problem> problems)
+{
+	var winners = new List<int>();
+
+	foreach (var trio in ordered.Chunk(3))
+	{
+		var problem = TrioProblem(trio);
+		if (problem is null)
+		{
+			winners.AddRange(trio.Where(r => r.Winner).Select(r => r.BowlerId));
+		}
+		else
+		{
+			problems.Add(Problem.For(trio[0], problem, [.. trio.Select(r => r.BowlerId)]));
+		}
+	}
+
+	return winners;
+}
+
+static string? TrioProblem(IReadOnlyCollection<Row> trio)
+{
+	if (trio.Count != 3) return "Not three bowlers";
+	if (trio.Count(r => r.Winner) != 2) return "Not two winners and one loser";
+	if (trio.Any(r => r.Winner && r.Score == 1)) return "Winner has a forfeit score";
+
+	// A tie for second is a roll-off.
+	var lowestWinner = trio.Where(r => r.Winner).Min(r => r.Score);
+	return trio.Single(r => !r.Winner).Score > lowestWinner ? "Loser outscored a winner" : null;
 }
 
 // No order check: half win, and no loser outscores the lowest winner.
@@ -471,12 +525,15 @@ static void CheckEliminator(List<Row> round, List<Problem> problems)
 
 record Row(
 	int Id, int TournamentId, string TournamentName, int EndYear, int? Type, int? Format, bool IsTeam,
-	int BowlerId, int Round, int Score, int Games, int HighGame, bool Winner, DateOnly Start, DateOnly End);
-
-record Problem(int TournamentId, string TournamentName, DateOnly Start, DateOnly End, int Round, string What)
+	int BowlerId, int Round, int Score, int Games, int HighGame, bool Winner, DateOnly Start, DateOnly End)
 {
-	public static Problem For(Row row, string what) =>
-		new(row.TournamentId, row.TournamentName, row.Start, row.End, row.Round, what);
+	public double Order => EnteredLate.TryGetValue(Id, out var after) ? after + 0.5 : Id;
+}
+
+record Problem(int TournamentId, string TournamentName, DateOnly Start, DateOnly End, int Round, string What, int[] BowlerIds)
+{
+	public static Problem For(Row row, string what, params int[] bowlerIds) =>
+		new(row.TournamentId, row.TournamentName, row.Start, row.End, row.Round, what, bowlerIds);
 }
 
 async Task<List<Row>> GetRowsAsync()
