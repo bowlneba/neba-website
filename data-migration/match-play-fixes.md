@@ -31,6 +31,7 @@ The user sends the grid rows and a bracket image.
 | 5 | Round 16: row 1741 under the wrong bowler | SQL | SQL run 2026-12-28 |
 | 6 | Round 8: row 2913 wrong winner flag | SQL | SQL run 2026-12-28 |
 | 12 | Round 16: row 4332 wrong winner flag, row 4335 under the wrong bowler. Round 32 not in bracket order | SQL, `PairedById` | SQL run 2026-12-28, script not re-run. Rounds 48 and 32 not compared with the bracket |
+| 21 | Round 32: row 6843 wrong score. Round 16: row 6874 wrong score, row 6876 wrong winner flag | SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
