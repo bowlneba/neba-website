@@ -87,6 +87,7 @@ test('refuses someone without the permission', async ({ page }) => {
 });
 
 test('opens a phone row to its games and total', async ({ page }) => {
+  // Only the phone layout hides columns behind a tap, so there is nothing to open elsewhere.
   test.skip(!isPhone(page), 'Wider screens show every column.');
   await signIn(page, 'Scores.View');
   await gotoInteractive(page, `${portal()}/squads/${MOCK_PORTAL_SQUAD_IDS[0]}/scores`);

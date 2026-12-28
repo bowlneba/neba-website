@@ -60,29 +60,31 @@
         <td class="@row.OverUnderCss">@row.OverUnder</td>
         @foreach (var cell in row.Games)
         {
-            <td class="game">
-                <span class="@CellCss(cell)">
-                    @if (cell.Score is null)
-                    {
-                        <span aria-hidden="true">–</span><span class="sr-only">no score</span>
-                    }
-                    else
-                    {
-                        @cell.Score
-                    }
-                    @if (cell.IsSquadHigh)
-                    {
-                        <span class="sr-only">, high game</span>
-                    }
-                    @if (cell.InBigBlock)
-                    {
-                        <span class="sr-only">, in a block of 800 or more</span>
-                    }
-                </span>
-            </td>
+            @GameCell(cell)
         }
         <td class="total">@row.Total</td>
     </tr>;
+
+    private static RenderFragment GameCell(ScoreCellViewModel cell) => @<td class="game">
+        <span class="@CellCss(cell)">
+            @if (cell.Score is null)
+            {
+                <span aria-hidden="true">–</span><span class="sr-only">no score</span>
+            }
+            else
+            {
+                @cell.Score
+            }
+            @if (cell.IsSquadHigh)
+            {
+                <span class="sr-only">, high game</span>
+            }
+            @if (cell.InBigBlock)
+            {
+                <span class="sr-only">, in a block of 800 or more</span>
+            }
+        </span>
+    </td>;
 
     // A 300 takes its own color in place of the high game's.
     private static string CellCss(ScoreCellViewModel cell)
