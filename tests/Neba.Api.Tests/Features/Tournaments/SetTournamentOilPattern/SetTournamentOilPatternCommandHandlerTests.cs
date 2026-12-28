@@ -30,6 +30,7 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
 {
     private readonly AppDbContext _dbContext = fixture.CreateDbContext();
     private ServiceProvider _serviceProvider = null!;
+    private readonly Mock<IDisposable> _lockHandle = new(MockBehavior.Strict);
     private readonly FakeLogger<SetTournamentOilPatternCommandHandler> _logger = new();
 
     private void ShouldHaveLogged(string message)
@@ -117,12 +118,13 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
         (await cache.GetOrSetAsync("list", _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
     }
 
-    private static IKeyedLockProvider AvailableLock()
+    private IKeyedLockProvider AvailableLock()
     {
+        _lockHandle.Setup(h => h.Dispose());
         var locks = new Mock<IKeyedLockProvider>(MockBehavior.Strict);
         locks
             .Setup(l => l.TryAcquireAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Mock<IDisposable>(MockBehavior.Loose).Object);
+            .ReturnsAsync(_lockHandle.Object);
 
         return locks.Object;
     }
@@ -222,6 +224,7 @@ public sealed class SetTournamentOilPatternCommandHandlerTests(AppDbContextFixtu
         result.IsError.ShouldBeFalse();
         (await LoadAsync(tournament.Id, ct)).OilPatterns.ShouldHaveSingleItem().OilPatternId.ShouldBe(newPattern.Id);
         await ShouldHaveEvictedCacheAsync(ct);
+        _lockHandle.Verify(h => h.Dispose(), Times.Once);
     }
 
     [Fact(DisplayName = "HandleAsync schedules the eviction and the announcement for a future reveal time")]
