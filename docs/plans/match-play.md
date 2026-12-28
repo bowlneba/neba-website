@@ -67,7 +67,7 @@ Run the full suite once, at the end.
 - [x] 7. Build matches from the Software's rows
 - [x] 8. Sync match play from the Software
 - [x] 9. Add the match play port script
-- [ ] 10. Document match play
+- [x] 10. Document match play
 - [ ] 11. Write down how the Software runs finals
 - [ ] 12. Add match play go-live steps
 - [ ] 13. Run `dotnet format`
