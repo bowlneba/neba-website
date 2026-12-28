@@ -65,7 +65,7 @@ internal static class ApiServicesConfiguration
         }
     };
 
-    // Responses from these paths can hold addresses, tokens, recovery codes, or names beside earnings or fines. The public
+    // Responses from these paths can hold addresses, tokens, recovery codes, or names beside earnings, fines or payments. The public
     // /bowling-centers list is not one of them.
     private static bool CarriesPrivateData(Uri? uri)
     {
@@ -87,12 +87,17 @@ internal static class ApiServicesConfiguration
             || path.StartsWith("/tax-years/", StringComparison.OrdinalIgnoreCase)
             || path.Equals("/fines", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/fines/", StringComparison.OrdinalIgnoreCase)
-            || IsTournamentFines(path);
+            || IsTournamentFines(path)
+            || IsSquadRegistrations(path);
     }
 
     // Names beside fines, notes and waive reasons. IFinesApi writes these addresses, so their case is known.
     private static bool IsTournamentFines(string path)
         => path.Split('/') is ["", "tournaments", _, "fines" or "outstanding-fines" or "registered-bowlers"];
+
+    // Names, and who has not paid.
+    private static bool IsSquadRegistrations(string path)
+        => path.Split('/') is ["", "tournaments", _, "squads", _, "registrations"];
 
     // ApiExecutor reads these for the reason of a 422 or 409, and the API's messages never repeat the private value.
     private static bool IsClientProblem(ApiException exception)

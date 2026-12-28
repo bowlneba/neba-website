@@ -26,7 +26,7 @@ Go to the tournament's page, click **Open in Tournament Portal**, then **Fines**
 
 ### Mark a fine paid
 
-Click **Mark paid**, choose the squad or **Finals** where the bowler paid, check the date and click **Mark paid**. Fines are paid in full. The money counts as this tournament's income.
+Click **Mark paid**, choose the squad or **Finals** where the bowler paid, check the date and click **Mark paid**. A squad that has not bowled yet cannot be chosen. Fines are paid in full. The money counts as this tournament's income.
 
 ![The Mark paid dialog](images/tournament-fines/mark-paid.png)
 
