@@ -13,6 +13,7 @@ The user sends the grid rows and a bracket image.
 3. Data right but rows entered out of order: add to `EnteredLate` in the script. No SQL.
    If a whole round is out of bracket order but later rounds pair correctly by id, add the tournament to
    `PairedById` instead.
+   If a round was entered in some other order (by seed), list its row ids in bracket order in `BracketOrder`.
 4. Update the table below.
 
 ## Rules learned
@@ -32,6 +33,8 @@ The user sends the grid rows and a bracket image.
 | 6 | Round 8: row 2913 wrong winner flag | SQL | SQL run 2026-12-28 |
 | 12 | Round 16: row 4332 wrong winner flag, row 4335 under the wrong bowler. Round 32 not in bracket order | SQL, `PairedById` | SQL run 2026-12-28, script not re-run. Rounds 48 and 32 not compared with the bracket |
 | 21 | Round 32: row 6843 wrong score. Round 16: row 6874 wrong score, row 6876 wrong winner flag | SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
+| 22 | Round 2: row 7152 wrong winner flag. Winner confirmed by the user | SQL | SQL run 2026-12-28, script not re-run. No bracket |
+| 23 | Rounds 40 and 32 entered by seed. Round 32: row 7467 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28. Passes the dry run. All rounds compared with the bracket |
 
 ## After all fixes
 

@@ -58,6 +58,23 @@ static readonly Dictionary<int, int> EnteredLate = new()
 // Tournaments whose round of 32 rows are not in bracket order: every round is paired by id.
 static readonly HashSet<int> PairedById = [12];
 
+// Rounds entered in another order (by seed): every row id of the round, listed in bracket order.
+static readonly Dictionary<int, int> BracketOrder = new int[][]
+{
+	// tournament 23, round 40: groups of three
+	[
+		7430, 7438, 7415,  7423, 7431, 7422,  7427, 7435, 7418,  7426, 7434, 7419,
+		7429, 7437, 7416,  7424, 7432, 7421,  7428, 7436, 7417,  7425, 7433, 7420,
+	],
+	// tournament 23, round 32: matches
+	[
+		7439, 7455,  7454, 7456,  7446, 7457,  7447, 7458,  7442, 7459,  7451, 7460,  7443, 7461,  7450, 7462,
+		7440, 7463,  7453, 7464,  7445, 7465,  7448, 7466,  7441, 7467,  7452, 7468,  7444, 7469,  7449, 7470,
+	],
+}
+.SelectMany(round => round.Select((id, position) => (id, position)))
+.ToDictionary(x => x.id, x => x.position);
+
 // Software tournament id => the Roll-Call "Export to CSV" text (Seed,Name).
 static readonly Dictionary<int, string> RollCalls = new()
 {
@@ -534,7 +551,8 @@ record Row(
 	int Id, int TournamentId, string TournamentName, int EndYear, int? Type, int? Format, bool IsTeam,
 	int BowlerId, int Round, int Score, int Games, int HighGame, bool Winner, DateOnly Start, DateOnly End)
 {
-	public double Order => EnteredLate.TryGetValue(Id, out var after) ? after + 0.5 : Id;
+	public double Order => BracketOrder.TryGetValue(Id, out var position) ? position
+		: EnteredLate.TryGetValue(Id, out var after) ? after + 0.5 : Id;
 }
 
 record Problem(int TournamentId, string TournamentName, DateOnly Start, DateOnly End, int Round, string What, int[] BowlerIds)
