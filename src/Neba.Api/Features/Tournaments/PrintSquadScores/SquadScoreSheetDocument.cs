@@ -31,7 +31,8 @@ internal static partial class SquadScoreSheetDocument
             .Append(squad.GamesPerSquad ?? 0)
             .Max();
         var finished = squad.Finished.ToList();
-        var cutAfter = CutAfter(squad);
+        // -1 when there is no line.
+        var cutAfter = (squad.RowsAboveCut ?? 0) - 1;
 
         return ReportDocument.Create(
             new ReportHeading(sheet.TournamentName, Subtitle(sheet), sheet.Logo, sheet.PrintedAt),
@@ -71,10 +72,6 @@ internal static partial class SquadScoreSheetDocument
             }));
     }
 
-    /// <summary>The cut line goes after this finisher; -1 for no line.</summary>
-    internal static int CutAfter(SquadStandingsDto squad)
-        => squad.CutScore is null ? -1 : squad.Finished.ToList().FindLastIndex(row => row.Advances);
-
     internal static string Subtitle(SquadScoreSheetDto sheet)
     {
         var starts = sheet.Standings.StartsAt;
@@ -89,10 +86,7 @@ internal static partial class SquadScoreSheetDocument
         var entries = string.Create(
             ReportDocument.Culture, $"{squad.Entries} {(squad.Entries == 1 ? "entry" : "entries")}");
 
-        // With nobody at every game, the calculator lists everyone as finished and sets no spots.
-        if (squad.GamesPerSquad is { } needed
-            && squad.Finished.Count > 0
-            && squad.Finished.All(row => row.Games.Count(game => game is not null) < needed))
+        if (squad.IsPartlyImported)
         {
             return entries + ". Not every game is in yet.";
         }

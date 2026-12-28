@@ -1,3 +1,5 @@
+using Azure;
+
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 
@@ -124,6 +126,7 @@ public sealed class AzureBlobStorageServiceTests : IClassFixture<AzuriteFixture>
 
         // Assert
         result.ShouldBe(content);
+        _logger.Collector.GetSnapshot().ShouldContain(l => l.Level == LogLevel.Information && l.Message.Contains("downloaded"));
     }
 
     [Fact(DisplayName = "GetBytesAsync should return null when file does not exist")]
@@ -137,6 +140,22 @@ public sealed class AzureBlobStorageServiceTests : IClassFixture<AzuriteFixture>
 
         // Assert
         result.ShouldBeNull();
+        _logger.Collector.GetSnapshot().ShouldContain(l => l.Message.Contains("nonexistent.png") && l.Message.Contains("not found"));
+    }
+
+    [Fact(DisplayName = "GetBytesAsync should log and pass on a failed download")]
+    public async Task GetBytesAsync_ShouldLogAndThrow_WhenDownloadFails()
+    {
+        // Arrange
+        // Storage refuses capitals in a container name.
+        const string container = "Not-A-Container";
+
+        // Act
+        var act = () => _sut.GetBytesAsync(container, "logo.png", CancellationToken.None);
+
+        // Assert
+        await act.ShouldThrowAsync<RequestFailedException>();
+        _logger.Collector.GetSnapshot().ShouldContain(l => l.Level == LogLevel.Error && l.Message.Contains(container));
     }
 
     [Fact(DisplayName = "UploadFileAsync should create container if it does not exist")]

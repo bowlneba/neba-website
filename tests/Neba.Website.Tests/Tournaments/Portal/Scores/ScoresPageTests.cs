@@ -57,7 +57,8 @@ public sealed class ScoresPageTests : IDisposable
             .Returns(() => Task.FromResult(_responses.Ok(TournamentDetailResponseFactory.Create(status: TournamentStatus.FromName(_status)))));
         _api.Setup(api => api.ListSquadsAsync(Id, It.IsAny<CancellationToken>()))
             .Returns(() => Task.FromResult(_squads()));
-        _api.Setup(api => api.GetSquadScoresAsync(Id, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        // Each squad has its own setup, so that reading the wrong one fails.
+        _api.Setup(api => api.GetSquadScoresAsync(Id, First, It.IsAny<CancellationToken>()))
             .Returns(() => Task.FromResult(_answer()));
 
         _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -91,6 +92,28 @@ public sealed class ScoresPageTests : IDisposable
         var print = cut.Find("a[target='_blank']");
         print.GetAttribute("href").ShouldBe($"/tournaments/{Id}/portal/squads/{First}/score-sheet");
         print.TextContent.ShouldContain("Print score sheet");
+    }
+
+    [Fact(DisplayName = "Changing squad should show only the new one, even when the first answer comes late")]
+    public async Task Render_ShouldDropTheLateAnswer_WhenTheSquadChanges()
+    {
+        // Arrange
+        var late = new TaskCompletionSource<IApiResponse<GetSquadScoresResponse>>();
+        _api.Setup(api => api.GetSquadScoresAsync(Id, First, It.IsAny<CancellationToken>()))
+            .Returns(late.Task);
+        _api.Setup(api => api.GetSquadScoresAsync(Id, Second, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Ok(GetSquadScoresResponseFactory.Create(
+                SquadStandingsResponseFactory.Create(squadId: Second, entries: 22))));
+        var cut = Render(First);
+
+        // Act
+        cut.Render(parameters => parameters.Add(page => page.SquadId, Second));
+        await cut.InvokeAsync(() => late.SetResult(_responses.Ok(GetSquadScoresResponseFactory.Create(
+            SquadStandingsResponseFactory.Create(squadId: First, entries: 11)))));
+
+        // Assert
+        cut.Find(".facts").TextContent.ShouldContain("22 entries");
+        cut.Find("a[target='_blank']").GetAttribute("href")!.ShouldContain(Second);
     }
 
     [Fact(DisplayName = "An address with no squad should go on to the current squad")]
@@ -159,6 +182,7 @@ public sealed class ScoresPageTests : IDisposable
         _answer = () => _responses.Ok(GetSquadScoresResponseFactory.Create(SquadStandingsResponseFactory.Create(
             squadId: First,
             hasCut: false,
+            isPartlyImported: true,
             finished: [SquadScoreRowResponseFactory.Create(games: [200, null, null, null, null])])));
 
         // Act

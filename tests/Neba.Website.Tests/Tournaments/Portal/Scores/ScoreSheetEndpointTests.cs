@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Tournaments;
@@ -32,6 +33,8 @@ public sealed class ScoreSheetEndpointTests
 
     private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.4");
 
+    private readonly FakeLogger<TournamentAreaCatalog> _logger = new();
+
     private static ByteArrayContent PdfContent(string? fileName)
     {
         var content = new ByteArrayContent(Pdf);
@@ -53,7 +56,7 @@ public sealed class ScoreSheetEndpointTests
         return api;
     }
 
-    private static async Task<(HttpContext Context, string Body)> ExecuteAsync(ITournamentsApi api)
+    private async Task<(HttpContext Context, string Body)> ExecuteAsync(ITournamentsApi api)
     {
         await using var body = new MemoryStream();
         var context = new DefaultHttpContext
@@ -63,7 +66,7 @@ public sealed class ScoreSheetEndpointTests
         context.Response.Body = body;
 
         var result = await ScoreSheetEndpoint.GetAsync(
-            TournamentId, SquadId, api, context, NullLogger<TournamentAreaCatalog>.Instance,
+            TournamentId, SquadId, api, context, _logger,
             TestContext.Current.CancellationToken);
         await result.ExecuteAsync(context);
 
@@ -91,6 +94,7 @@ public sealed class ScoreSheetEndpointTests
         context.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
         context.Response.ContentType.ShouldBe("application/pdf");
         context.Response.Headers.ContentDisposition.ToString().ShouldStartWith($"inline; filename={expected}");
+        context.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
         body.ShouldBe("%PDF-1.4");
     }
 
@@ -109,6 +113,9 @@ public sealed class ScoreSheetEndpointTests
         // Assert
         context.Response.StatusCode.ShouldBe(status);
         body.ShouldBe(text);
+        var log = _logger.Collector.GetSnapshot().ShouldHaveSingleItem();
+        log.Level.ShouldBe(LogLevel.Warning);
+        log.Message.ShouldContain($"API status {(int)api}");
     }
 
     [Fact(DisplayName = "An ended session should sign the person out")]
@@ -127,10 +134,32 @@ public sealed class ScoreSheetEndpointTests
         // Assert
         context.Response.StatusCode.ShouldBe(StatusCodes.Status302Found);
         context.Response.Headers.Location.ToString().ShouldBe("/account/logout");
+        _logger.Collector.GetSnapshot().ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A body that stops part way should answer 502 with words")]
+    public async Task GetAsync_ShouldAnswer502_WhenTheBodyCannotBeRead()
+    {
+        // Arrange
+        using var content = new BrokenContent();
+        using var response = new StubApiResponse<HttpContent>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = HttpStatusCode.OK,
+            Content = content
+        };
+
+        // Act
+        var (context, body) = await ExecuteAsync(Api(response).Object);
+
+        // Assert
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status502BadGateway);
+        body.ShouldStartWith("The score sheet could not be made.");
+        _logger.Collector.GetSnapshot().ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Warning);
     }
 
     [Fact(DisplayName = "A broken connection should answer 502 with words")]
-    public async Task GetAsync_ShouldAnswer502_WhenTheBodyCannotBeRead()
+    public async Task GetAsync_ShouldAnswer502_WhenTheCallFails()
     {
         // Arrange
         var api = new Mock<ITournamentsApi>(MockBehavior.Strict);
@@ -143,6 +172,7 @@ public sealed class ScoreSheetEndpointTests
         // Assert
         context.Response.StatusCode.ShouldBe(StatusCodes.Status502BadGateway);
         body.ShouldStartWith("The score sheet could not be made.");
+        _logger.Collector.GetSnapshot().ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Warning);
     }
 
     [Fact(DisplayName = "The generated API client should hand back the PDF and its file name")]
@@ -183,6 +213,18 @@ public sealed class ScoreSheetEndpointTests
         endpoint.Metadata.GetRequiredMetadata<IAuthorizeData>().Policy.ShouldBe(Permissions.ViewScores.PolicyName);
         endpoint.ShouldBeOfType<RouteEndpoint>().RoutePattern.RawText
             .ShouldBe("/tournaments/{Id}/portal/squads/{squadId}/score-sheet");
+    }
+
+    private sealed class BrokenContent : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+            => throw new IOException("The stream ended early.");
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
     }
 
     private sealed class PdfHandler : HttpMessageHandler

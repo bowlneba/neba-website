@@ -9,6 +9,18 @@ public static class SquadStandingsDtoFactory
 {
     public static readonly DateTimeOffset ValidStartsAt = new(2027, 1, 9, 9, 0, 0, TimeSpan.FromHours(-5));
 
+    // The default row advances, so one row is above the line.
+    private static int? RowsAbove(IReadOnlyCollection<SquadScoreRowDto>? finished)
+    {
+        if (finished is null)
+        {
+            return 1;
+        }
+
+        var last = finished.ToList().FindLastIndex(row => row.Advances);
+        return last < 0 ? null : last + 1;
+    }
+
     internal static SquadStandingsDto Create(
         SquadId? squadId = null,
         DateTimeOffset? startsAt = null,
@@ -17,6 +29,8 @@ public static class SquadStandingsDtoFactory
         int? spots = null,
         int? advancing = null,
         int? cutScore = null,
+        bool isPartlyImported = false,
+        int? rowsAboveCut = null,
         IReadOnlyCollection<SquadScoreRowDto>? finished = null,
         IReadOnlyCollection<SquadScoreRowDto>? didNotFinish = null)
         => new()
@@ -29,7 +43,9 @@ public static class SquadStandingsDtoFactory
             Advancing = advancing ?? 1,
             CutScore = cutScore ?? 1000,
             Finished = finished ?? [SquadScoreRowDtoFactory.Create(advances: true)],
-            DidNotFinish = didNotFinish ?? []
+            DidNotFinish = didNotFinish ?? [],
+            IsPartlyImported = isPartlyImported,
+            RowsAboveCut = rowsAboveCut ?? RowsAbove(finished)
         };
 
     internal static IReadOnlyCollection<SquadStandingsDto> Bogus(int count, int? seed = null)

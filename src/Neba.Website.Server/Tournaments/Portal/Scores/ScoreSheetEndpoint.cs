@@ -52,6 +52,8 @@ internal static class ScoreSheetEndpoint
                         ?? content.Headers.ContentDisposition?.FileName?.Trim('"')
                         ?? "scores.pdf");
                 context.Response.Headers[HeaderNames.ContentDisposition] = disposition.ToString();
+                // Staff data: the API says the same, and this relay must not lose it.
+                context.Response.Headers.CacheControl = "no-store";
 
                 return Results.File(pdf, MediaTypeNames.Application.Pdf);
             }

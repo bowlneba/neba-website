@@ -10,7 +10,7 @@ public sealed class ListSquadScoresExposureTests
 {
     [Theory(DisplayName = "A response type should expose exactly the agreed properties")]
     [InlineData(typeof(SquadScoresResponse), new[] { "Squads" }, TestDisplayName = "List")]
-    [InlineData(typeof(SquadStandingsResponse), new[] { "Advancing", "CutScore", "DidNotFinish", "Entries", "Finished", "GamesPerSquad", "Spots", "SquadId", "StartsAt" }, TestDisplayName = "Squad")]
+    [InlineData(typeof(SquadStandingsResponse), new[] { "Advancing", "CutScore", "DidNotFinish", "Entries", "Finished", "GamesPerSquad", "IsPartlyImported", "RowsAboveCut", "Spots", "SquadId", "StartsAt" }, TestDisplayName = "Squad")]
     [InlineData(typeof(SquadScoreRowResponse), new[] { "AdvancedInSquadId", "Advances", "BigBlockGames", "BowlerName", "Games", "HighGames", "OverUnder", "SideCutAbbreviation", "SideCutColor", "SideCutName", "Total" }, TestDisplayName = "Bowler")]
     public void ResponseType_ShouldExposeOnlyAgreedProperties(Type responseType, string[] expected)
     {

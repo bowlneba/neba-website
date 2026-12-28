@@ -1,7 +1,5 @@
 using System.Globalization;
 
-using Azure;
-
 using ErrorOr;
 
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +23,23 @@ internal sealed class PrintSquadScoresQueryHandler(
     : IQueryHandler<PrintSquadScoresQuery, ErrorOr<SquadScoreSheetFileDto>>
 {
     public async Task<ErrorOr<SquadScoreSheetFileDto>> HandleAsync(
+        PrintSquadScoresQuery query, CancellationToken cancellationToken)
+    {
+        var sheet = await BuildSheetAsync(query, cancellationToken);
+
+        if (sheet.IsError)
+        {
+            return sheet.Errors;
+        }
+
+        var fileName = string.Create(
+            CultureInfo.InvariantCulture, $"squad-scores-{sheet.Value.Standings.StartsAt:yyyy-MM-dd-HHmm}.pdf");
+
+        return new SquadScoreSheetFileDto(SquadScoreSheetDocument.Generate(sheet.Value), fileName);
+    }
+
+    // What goes on the sheet, apart from how it prints.
+    internal async Task<ErrorOr<SquadScoreSheetDto>> BuildSheetAsync(
         PrintSquadScoresQuery query, CancellationToken cancellationToken)
     {
         var reading = await reader.ReadAsync(query.TournamentId, cancellationToken);
@@ -71,7 +86,7 @@ internal sealed class PrintSquadScoresQueryHandler(
             header.LogoPath,
             header.Sponsors.Select(s => (s.TitleSponsor, s.Container, s.Path)));
 
-        var sheet = new SquadScoreSheetDto
+        return new SquadScoreSheetDto
         {
             TournamentName = header.Name,
             BowlingCenterName = header.CenterName,
@@ -80,10 +95,6 @@ internal sealed class PrintSquadScoresQueryHandler(
             Standings = standings,
             SquadStarts = reading.Value.Squads.ToDictionary(s => s.SquadId, s => s.StartsAt)
         };
-
-        var fileName = string.Create(CultureInfo.InvariantCulture, $"squad-scores-{standings.StartsAt:yyyy-MM-dd-HHmm}.pdf");
-
-        return new SquadScoreSheetFileDto(SquadScoreSheetDocument.Generate(sheet), fileName);
     }
 
     // A missing or unreadable logo must not stop the sheet from printing.
@@ -106,7 +117,8 @@ internal sealed class PrintSquadScoresQueryHandler(
             var png = await imageResizer.ToPngAsync(stored, cancellationToken);
             return png.IsError ? null : png.Value;
         }
-        catch (RequestFailedException ex)
+        // Storage can also fail on the network or at sign-in, with other exception types.
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogScoreSheetLogoUnavailable(ex, container, path);
             return null;

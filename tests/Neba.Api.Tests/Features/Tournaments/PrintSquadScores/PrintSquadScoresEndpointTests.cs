@@ -6,6 +6,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.PrintSquadScores;
 using Neba.Api.Messaging;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.Tournaments.PrintSquadScores;
 
@@ -37,7 +38,7 @@ public sealed class PrintSquadScoresEndpointTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var file = new SquadScoreSheetFileDto([0x25, 0x50, 0x44, 0x46], "squad-scores-2027-01-09-0900.pdf");
+        var file = SquadScoreSheetFileDtoFactory.Create();
         await using var body = new MemoryStream();
         var endpoint = Factory.Create<PrintSquadScoresEndpoint>(
             context => context.Response.Body = body, HandlerReturning(file, ct).Object);
@@ -59,7 +60,7 @@ public sealed class PrintSquadScoresEndpointTests
         var tournamentId = TournamentId.New();
         var squadId = SquadId.New();
         PrintSquadScoresQuery? captured = null;
-        var handler = HandlerReturning(new SquadScoreSheetFileDto([1], "squad-scores.pdf"), ct, query => captured = query);
+        var handler = HandlerReturning(SquadScoreSheetFileDtoFactory.Create(), ct, query => captured = query);
         var endpoint = Factory.Create<PrintSquadScoresEndpoint>(handler.Object);
 
         // Act

@@ -2514,7 +2514,15 @@ const withMarks = <T extends { finished: MockScoreRow[]; didNotFinish: MockScore
       }),
     };
   };
-  return { ...squad, finished: squad.finished.map(mark), didNotFinish: squad.didNotFinish.map(mark) };
+  // As the API: the line goes under the last finisher who advances, and no mock squad is partly imported.
+  const last = squad.finished.map((row) => row.advances).lastIndexOf(true);
+  return {
+    ...squad,
+    finished: squad.finished.map(mark),
+    didNotFinish: squad.didNotFinish.map(mark),
+    isPartlyImported: false,
+    rowsAboveCut: last < 0 ? undefined : last + 1,
+  };
 };
 
 const mockScoreSquads = [
@@ -3558,7 +3566,7 @@ function resolvePortalScoresRoute(pathname: string): object | null {
   const index = (MOCK_PORTAL_SQUAD_IDS as readonly string[]).indexOf(match[2]);
   if (index < 0) return null;
 
-  const empty = { gamesPerSquad: 5, entries: 0, finished: [], didNotFinish: [] };
+  const empty = { gamesPerSquad: 5, entries: 0, finished: [], didNotFinish: [], isPartlyImported: false };
   return {
     standings: { ...(index === 0 ? mockScoreSquads[0] : empty), squadId: match[2], startsAt: PORTAL_SQUAD_STARTS[index] },
   };

@@ -40,11 +40,9 @@ internal static class SquadScoresMappingExtensions
                 GameCount = count,
                 Finished = [.. finished.Select(r => ToRow(r, count, labels))],
                 DidNotFinish = [.. squad.DidNotFinish.Select(r => ToRow(r, count, labels))],
-                CutAfter = squad.CutScore is null ? -1 : finished.FindLastIndex(r => r.Advances),
-                // With nobody at every game, the API lists everyone as finished and sets no spots.
-                IsPartlyImported = squad.GamesPerSquad is { } needed
-                    && finished.Count > 0
-                    && finished.TrueForAll(r => r.Games.Count(g => g is not null) < needed)
+                // -1 when there is no line.
+                CutAfter = (squad.RowsAboveCut ?? 0) - 1,
+                IsPartlyImported = squad.IsPartlyImported
             };
         }
     }

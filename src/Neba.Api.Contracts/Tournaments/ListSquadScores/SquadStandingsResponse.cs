@@ -38,4 +38,12 @@ public sealed record SquadStandingsResponse
     /// <summary>Bowlers short of games, who cannot advance.</summary>
     /// <example>[]</example>
     public required IReadOnlyCollection<SquadScoreRowResponse> DidNotFinish { get; init; }
+
+    /// <summary>True while nobody has every game yet, so the order is not a standing.</summary>
+    /// <example>false</example>
+    public required bool IsPartlyImported { get; init; }
+
+    /// <summary>How many of the finished bowlers print above the cut line; null when there is no line.</summary>
+    /// <example>7</example>
+    public int? RowsAboveCut { get; init; }
 }

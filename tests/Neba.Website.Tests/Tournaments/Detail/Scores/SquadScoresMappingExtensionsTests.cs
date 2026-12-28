@@ -92,19 +92,19 @@ public sealed class SquadScoresMappingExtensionsTests
         sheet.Finished[0].OverUnder.ShouldBeEmpty();
     }
 
-    [Theory(DisplayName = "A squad is partly imported only when no finisher has every game")]
-    [InlineData(new[] { 200, 200 }, true, TestDisplayName = "everyone short")]
-    [InlineData(new[] { 200, 200, 200, 200, 200 }, false, TestDisplayName = "someone has every game")]
-    public void ToSheet_ShouldTellWhetherPartlyImported(int[] games, bool expected)
+    [Theory(DisplayName = "Partly imported should be what the API says")]
+    [InlineData(true, TestDisplayName = "Partly")]
+    [InlineData(false, TestDisplayName = "Not partly")]
+    public void ToSheet_ShouldCarryPartlyImported(bool isPartlyImported)
     {
         // Arrange
-        var row = Row([.. games.Select(game => (int?)game)]);
+        var squad = SquadStandingsResponseFactory.Create(isPartlyImported: isPartlyImported);
 
         // Act
-        var sheet = Sheet(row);
+        var sheet = squad.ToSheet(new Dictionary<string, string>());
 
         // Assert
-        sheet.IsPartlyImported.ShouldBe(expected);
+        sheet.IsPartlyImported.ShouldBe(isPartlyImported);
     }
 
     [Fact(DisplayName = "A squad with no label and an unlisted earlier squad should still read")]

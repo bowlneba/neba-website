@@ -71,22 +71,22 @@ public sealed class SquadScoreSheetDocumentTests
         pages.Count().ShouldBe(2);
     }
 
-    [Theory(DisplayName = "The cut line should follow the last finisher who advances")]
-    [InlineData(new[] { true, true, false }, 1100, 1, TestDisplayName = "Between finishers")]
-    [InlineData(new[] { true, true, true }, 1100, 2, TestDisplayName = "Everyone advances")]
-    [InlineData(new[] { false, false, false }, null, -1, TestDisplayName = "No cut")]
-    public void CutAfter_ShouldFollowTheLastAdvancer(bool[] advances, int? cutScore, int expected)
+    [Fact(DisplayName = "Generate should put a tournament logo in the header")]
+    public void Generate_ShouldMakeABiggerPdf_WhenLogoIsGiven()
     {
         // Arrange
-        var standings = Squad(
-            finished: [.. advances.Select(advance => SquadScoreRowDtoFactory.Create(advances: advance))],
-            cutScore: cutScore);
+        // A PNG of one red pixel.
+        var logo = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==");
+        var standings = Squad();
+        var without = SquadScoreSheetDtoFactory.Create(standings: standings);
+        var with = SquadScoreSheetDtoFactory.Create(standings: standings, logo: logo);
 
         // Act
-        var result = SquadScoreSheetDocument.CutAfter(standings);
+        var result = SquadScoreSheetDocument.Generate(with);
 
         // Assert
-        result.ShouldBe(expected);
+        result.Length.ShouldBeGreaterThan(SquadScoreSheetDocument.Generate(without).Length);
     }
 
     [Theory(DisplayName = "The summary should say the first thing that fits")]
@@ -112,7 +112,8 @@ public sealed class SquadScoreSheetDocumentTests
         // Arrange
         var standings = Squad(
             finished: [SquadScoreRowDtoFactory.Create(games: [200, 200, null, null, null])],
-            spots: null, advancing: null, cutScore: null);
+            spots: null, advancing: null, cutScore: null) with
+        { IsPartlyImported = true };
 
         // Act
         var result = SquadScoreSheetDocument.SummaryLine(standings);

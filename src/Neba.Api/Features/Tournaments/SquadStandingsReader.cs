@@ -185,7 +185,9 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
             Advancing = squad.Advancing,
             CutScore = squad.CutScore,
             Finished = [.. squad.Finished.Select(Row)],
-            DidNotFinish = [.. squad.DidNotFinish.Select(Row)]
+            DidNotFinish = [.. squad.DidNotFinish.Select(Row)],
+            IsPartlyImported = squad.IsPartlyImported,
+            RowsAboveCut = squad.RowsAboveCut
         };
     }
 

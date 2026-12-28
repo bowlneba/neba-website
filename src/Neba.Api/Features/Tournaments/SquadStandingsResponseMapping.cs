@@ -17,7 +17,9 @@ internal static class SquadStandingsResponseMapping
                 Advancing = squad.Advancing,
                 CutScore = squad.CutScore,
                 Finished = [.. squad.Finished.Select(row => row.ToResponse())],
-                DidNotFinish = [.. squad.DidNotFinish.Select(row => row.ToResponse())]
+                DidNotFinish = [.. squad.DidNotFinish.Select(row => row.ToResponse())],
+                IsPartlyImported = squad.IsPartlyImported,
+                RowsAboveCut = squad.RowsAboveCut
             };
     }
 

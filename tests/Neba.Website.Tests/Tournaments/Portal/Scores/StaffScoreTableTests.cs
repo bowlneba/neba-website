@@ -78,9 +78,9 @@ public sealed class StaffScoreTableTests : IDisposable
         [
             ScoreRowViewModelFactory.Create(games:
             [
-                new ScoreCellViewModel(300, true, true, true),
-                new ScoreCellViewModel(279, true, false, true),
-                new ScoreCellViewModel(221, false, false, true)
+                ScoreCellViewModelFactory.Create(score: 300, isSquadHigh: true, isPerfect: true, inBigBlock: true),
+                ScoreCellViewModelFactory.Create(score: 279, isSquadHigh: true, inBigBlock: true),
+                ScoreCellViewModelFactory.Create(score: 221, inBigBlock: true)
             ])
         ]);
 

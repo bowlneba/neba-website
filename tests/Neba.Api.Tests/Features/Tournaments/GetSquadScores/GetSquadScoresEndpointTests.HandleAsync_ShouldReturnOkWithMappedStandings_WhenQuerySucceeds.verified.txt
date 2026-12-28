@@ -47,6 +47,32 @@
         Advances: false,
         OverUnder: -21
       }
-    ]
+    ],
+    DidNotFinish: [
+      {
+        BowlerName: Dave Smith,
+        Games: [
+          200,
+          210,
+          190,
+          220,
+          180
+        ],
+        Total: 1000,
+        Advances: false,
+        AdvancedInSquadId: 01JZ8K3M4N5P6Q7R8S9T0V1W2Z,
+        OverUnder: 0,
+        HighGames: [
+          1
+        ],
+        BigBlockGames: [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    IsPartlyImported: false,
+    RowsAboveCut: 2
   }
 }

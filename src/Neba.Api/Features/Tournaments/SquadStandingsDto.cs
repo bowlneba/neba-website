@@ -13,4 +13,6 @@ internal sealed record SquadStandingsDto
     public required int? CutScore { get; init; }
     public required IReadOnlyCollection<SquadScoreRowDto> Finished { get; init; }
     public required IReadOnlyCollection<SquadScoreRowDto> DidNotFinish { get; init; }
+    public required bool IsPartlyImported { get; init; }
+    public required int? RowsAboveCut { get; init; }
 }

@@ -1,3 +1,5 @@
+using Bogus;
+
 using Neba.Api.Features.Tournaments;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.PrintSquadScores;
@@ -31,5 +33,22 @@ public static class SquadScoreSheetDtoFactory
             SquadStarts = squadStarts
                 ?? new Dictionary<SquadId, DateTimeOffset> { [standings.SquadId] = standings.StartsAt }
         };
+    }
+
+    internal static IReadOnlyCollection<SquadScoreSheetDto> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker();
+        if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
+
+        return Bogus(count, faker);
+    }
+
+    internal static IReadOnlyCollection<SquadScoreSheetDto> Bogus(int count, Faker faker)
+    {
+        ArgumentNullException.ThrowIfNull(faker);
+
+        return [.. Enumerable.Range(0, count).Select(_ => Create(
+            tournamentName: faker.Company.CompanyName(),
+            standings: SquadStandingsDtoFactory.Bogus(1, faker).Single()))];
     }
 }

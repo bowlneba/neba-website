@@ -1449,6 +1449,7 @@ res.end('%PDF-1.4\n%%EOF');
 - The cut line and group rows span the table on a phone, and tapping them does nothing.
 - Dark mode on a phone on two or three other pages that use `neba-data-table`, after the rules below.
 - Found while building: the Stats page hard-codes dark text and has no dark colors, so `SeasonStats.razor.css` keeps its phone rows light.
+- Changed in PR review: "partly imported" and the cut line's place are worked out once, on `SquadStandings`, and sent to the website and the sheet. The code drafts above that work them out again are out of date.
 - `ContentDispositionHeaderValue` here is `Microsoft.Net.Http.Headers`, not the `System.Net.Http.Headers` one.
 
 ### Mockups

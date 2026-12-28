@@ -63,7 +63,7 @@ public sealed class PrintSquadScoresEndpointAuthorizationTests(SecurityDbContext
             new Mock<NebaMessaging.IQueryHandler<PrintSquadScoresQuery, ErrorOr<SquadScoreSheetFileDto>>>(MockBehavior.Strict);
         queryHandlerMock
             .Setup(h => h.HandleAsync(It.IsAny<PrintSquadScoresQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SquadScoreSheetFileDto([1], "squad-scores.pdf"));
+            .ReturnsAsync(SquadScoreSheetFileDtoFactory.Create());
         builder.Services.AddSingleton(queryHandlerMock.Object);
 
         builder.Services

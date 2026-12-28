@@ -2,10 +2,12 @@ using Azure;
 
 using ErrorOr;
 
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 using Neba.Api.Database;
+using Neba.Api.Features.BowlingCenters.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Storage.Domain;
 using Neba.Api.Features.Tournaments;
@@ -15,6 +17,7 @@ using Neba.Api.Storage;
 using Neba.Api.Uploads;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
+using Neba.TestFactory.BowlingCenters;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
 using Neba.TestFactory.Storage;
@@ -33,6 +36,7 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
     private Season _season = null!;
     private readonly Mock<IFileStorageService> _storage = new(MockBehavior.Strict);
     private readonly Mock<IImageResizer> _resizer = new(MockBehavior.Strict);
+    private readonly FakeLogger<PrintSquadScoresQueryHandler> _logger = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -118,6 +122,9 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
         // Assert
         result.IsError.ShouldBeFalse();
         _storage.VerifyAll();
+        var warnings = _logger.Collector.GetSnapshot().Where(log => log.Level == LogLevel.Warning).ToList();
+        warnings.Count.ShouldBe(storageFails ? 1 : 0);
+        warnings.ShouldAllBe(log => log.Message.Contains(logo.Path));
     }
 
     [Fact(DisplayName = "The tournament's logo should be turned into PNG for the sheet")]
@@ -140,26 +147,71 @@ public sealed class PrintSquadScoresQueryHandlerTests(AppDbContextFixture fixtur
         _resizer.Verify(r => r.ToPngAsync(It.IsAny<byte[]>(), ct), Times.Once);
     }
 
-    private Task<ErrorOr<SquadScoreSheetFileDto>> HandleAsync(TournamentId id, SquadId squadId)
-        => new PrintSquadScoresQueryHandler(
-                new SquadStandingsReader(_dbContext),
-                _dbContext,
-                _storage.Object,
-                _resizer.Object,
-                new FakeTimeProvider(Morning),
-                NullLogger<PrintSquadScoresQueryHandler>.Instance)
-            .HandleAsync(
-                new PrintSquadScoresQuery { TournamentId = id, SquadId = squadId },
-                TestContext.Current.CancellationToken);
+    [Fact(DisplayName = "A logo that converts should go on the sheet as PNG")]
+    public async Task BuildSheetAsync_ShouldCarryThePng_WhenLogoConverts()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var logo = StoredFileFactory.Create();
+        var tournament = await SeedTournamentAsync(logo: logo);
+        var squadId = tournament.Squads.Single().Id;
+        await SeedScoreAsync(squadId);
+        byte[] stored = [1, 2, 3];
+        byte[] png = [4, 5, 6];
+        _storage.Setup(s => s.GetBytesAsync(logo.Container, logo.Path, ct)).ReturnsAsync(stored);
+        _resizer.Setup(r => r.ToPngAsync(stored, ct)).ReturnsAsync(png);
 
-    private async Task<Tournament> SeedTournamentAsync(StoredFile? logo = null)
+        // Act
+        var result = await Handler().BuildSheetAsync(Query(tournament.Id, squadId), ct);
+
+        // Assert
+        result.Value.Logo.ShouldBe(png);
+        result.Value.TournamentName.ShouldBe(tournament.Name);
+    }
+
+    [Fact(DisplayName = "A center that has since closed should still be named")]
+    public async Task BuildSheetAsync_ShouldNameTheCenter_WhenItHasClosed()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var center = BowlingCenterFactory.Create(name: "Closed Lanes", status: BowlingCenterStatus.Closed);
+        _dbContext.Add(center);
+        var tournament = await SeedTournamentAsync(bowlingCenterId: center.CertificationNumber);
+        var squadId = tournament.Squads.Single().Id;
+        await SeedScoreAsync(squadId);
+
+        // Act
+        var result = await Handler().BuildSheetAsync(Query(tournament.Id, squadId), ct);
+
+        // Assert
+        result.Value.BowlingCenterName.ShouldBe("Closed Lanes");
+    }
+
+    private Task<ErrorOr<SquadScoreSheetFileDto>> HandleAsync(TournamentId id, SquadId squadId)
+        => Handler().HandleAsync(Query(id, squadId), TestContext.Current.CancellationToken);
+
+    private static PrintSquadScoresQuery Query(TournamentId id, SquadId squadId)
+        => new() { TournamentId = id, SquadId = squadId };
+
+    private PrintSquadScoresQueryHandler Handler()
+        => new(
+            new SquadStandingsReader(_dbContext),
+            _dbContext,
+            _storage.Object,
+            _resizer.Object,
+            new FakeTimeProvider(Morning),
+            _logger);
+
+    private async Task<Tournament> SeedTournamentAsync(
+        StoredFile? logo = null, CertificationNumber? bowlingCenterId = null)
     {
         var tournament = TournamentFactory.Create(
             startDate: DateOnly.FromDateTime(Morning.Date),
             endDate: DateOnly.FromDateTime(Morning.Date),
             seasonId: _season.Id,
             squads: [SquadFactory.Create(bowlingDateTime: Morning)],
-            logo: logo);
+            logo: logo,
+            bowlingCenterId: bowlingCenterId);
         _dbContext.Add(tournament);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 

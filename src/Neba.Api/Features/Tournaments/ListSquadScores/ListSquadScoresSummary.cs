@@ -35,6 +35,8 @@ internal sealed class ListSquadScoresSummary
                         Spots = 1,
                         Advancing = 2,
                         CutScore = 1100,
+                        IsPartlyImported = false,
+                        RowsAboveCut = 1,
                         Finished =
                         [
                             new SquadScoreRowResponse

@@ -3,6 +3,7 @@ namespace Neba.Api.Features.Tournaments.Domain.SquadCuts;
 /// <summary>What stands out in one bowler's row. Games are game numbers, starting at 1.</summary>
 internal sealed record ScoreMarks(int? OverUnder, IReadOnlyList<int> HighGames, IReadOnlyList<int> BigBlockGames);
 
+/// <summary>Works out each bowler's over/under, high games and blocks of 800 in one squad.</summary>
 internal static class SquadScoreMarks
 {
     private const int Par = 200;

@@ -931,6 +931,14 @@ Once finalized (any status other than Scheduled), a tournament can't transition 
 
 ---
 
+### Score Marks
+
+**Definition**: What stands out in a bowler's row of one squad's scores. **Over/under** is the pins above or below 200 a game. A **high game** is the squad's best score for that game number. A **big block** is 800 or more over games 1-3, 4-6 and so on; only a full block counts.
+
+**In Code**: `SquadScoreMarks` and `ScoreMarks` in `Neba.Api.Features.Tournaments.Domain.SquadCuts`.
+
+---
+
 ### Score Sheet
 
 **Definition**: The printed list of one squad's scores and cut line.

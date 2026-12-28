@@ -1,3 +1,5 @@
+using Bogus;
+
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.Domain.SquadCuts;
 
@@ -20,4 +22,21 @@ public static class StandingFactory
             games ?? CompetitorGamesFactory.Create().Games,
             advances ?? false,
             advancedInSquadId);
+
+    internal static IReadOnlyCollection<Standing> Bogus(int count, int? seed = null)
+    {
+        var faker = new Faker();
+        if (seed.HasValue) faker.Random = new Randomizer(seed.Value);
+
+        return Bogus(count, faker);
+    }
+
+    internal static IReadOnlyCollection<Standing> Bogus(int count, Faker faker)
+    {
+        ArgumentNullException.ThrowIfNull(faker);
+
+        return [.. Enumerable.Range(0, count).Select(_ => Create(
+            competitorId: Ulid.Parse(Ulid.BogusString(faker), System.Globalization.CultureInfo.InvariantCulture),
+            advances: faker.Random.Bool()))];
+    }
 }

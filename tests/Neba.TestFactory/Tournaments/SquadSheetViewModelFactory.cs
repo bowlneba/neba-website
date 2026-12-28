@@ -17,7 +17,8 @@ public static class SquadSheetViewModelFactory
         int? gameCount = null,
         IReadOnlyList<ScoreRowViewModel>? finished = null,
         IReadOnlyList<ScoreRowViewModel>? didNotFinish = null,
-        int? cutAfter = null)
+        int? cutAfter = null,
+        bool isPartlyImported = false)
         => new()
         {
             Id = id ?? ValidId,
@@ -27,7 +28,8 @@ public static class SquadSheetViewModelFactory
             GameCount = gameCount ?? 5,
             Finished = finished ?? [ScoreRowViewModelFactory.Create()],
             DidNotFinish = didNotFinish ?? [],
-            CutAfter = cutAfter ?? -1
+            CutAfter = cutAfter ?? -1,
+            IsPartlyImported = isPartlyImported
         };
 
     public static IReadOnlyList<SquadSheetViewModel> Bogus(int count, int? seed = null)
