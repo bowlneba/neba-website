@@ -2528,7 +2528,7 @@ const mockScoreSquads = [
     cutScore: 1071,
     finished: [
       scoreRow('Alex Carter', [279, 300, 248, 215, 233], { advances: true }),
-      scoreRow('Robin Ellis', [222, 236, 211, 208, 224], { advances: true, ...SENIOR }),
+      scoreRow('Robin Ellis', [222, 236, 211, 208, 194], { advances: true, ...SENIOR }),
       scoreRow('Jamie Foster', [201, 245, 213, 199, 213], { advances: true, ...WOMEN }),
       scoreRow('Morgan Hayes', [198, 224, 187, 231, 204], SUPER_SENIOR),
       scoreRow('Casey Irwin', [176, 189, 203, 166, 190]),

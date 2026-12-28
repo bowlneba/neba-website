@@ -147,7 +147,7 @@ internal static partial class SquadScoreSheetDocument
     {
         string[] titles =
         [
-            "Pos", "Name", string.Empty, "+/-",
+            "Pos", "Name", string.Empty, "+/−",
             .. Enumerable.Range(1, games).Select(game => string.Create(ReportDocument.Culture, $"Game {game}")),
             "Total"
         ];

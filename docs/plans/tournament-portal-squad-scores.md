@@ -981,7 +981,7 @@ public bool IsPartlyImported { get; init; }
                     </p>
                     @if (_sheet.IsPartlyImported)
                     {
-                        <p class="note">Not every game is in yet, so there is no cut line. The order is by pins so far.</p>
+                        <p class="note">Not every game is in yet, so there is no cut line. Bowlers with more games are listed first, then by pins. These are not places yet.</p>
                     }
                     else if (_sheet.Summary.Spots is null)
                     {
@@ -1448,6 +1448,7 @@ res.end('%PDF-1.4\n%%EOF');
 
 - The cut line and group rows span the table on a phone, and tapping them does nothing.
 - Dark mode on a phone on two or three other pages that use `neba-data-table`, after the rules below.
+- Found while building: the Stats page hard-codes dark text and has no dark colors, so `SeasonStats.razor.css` keeps its phone rows light.
 - `ContentDispositionHeaderValue` here is `Microsoft.Net.Http.Headers`, not the `System.Net.Http.Headers` one.
 
 ### Mockups

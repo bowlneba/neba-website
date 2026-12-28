@@ -16,6 +16,8 @@ Bowlers do not use this page. They see scores on the tournament's public page. T
 2. In the sidebar, under **Competition**, click **Scores**.
 3. The page opens on the squad that matters now: the last squad to start, until an hour before the next one. Before the first squad, it is the first one. To see another, choose it at the top (on a phone, from the **Squad** list). The squad stays chosen when you move between **Scores** and **Lane Assignments**.
 
+   ![A squad's counts, scores, cut line and bowlers who did not finish](images/tournament-scores/list.png)
+
 After a new import from the management software, reload the page to see it. The page does not update by itself.
 
 ## Read the list
@@ -36,13 +38,16 @@ The line above the list gives the entries, the spots, how many advance when a ti
 
 On a phone, each row shows the place, name and +/−. Tap a row to see the games and total.
 
-When nobody has every game yet, there is no cut line, and the order is by pins so far.
+![One bowler's row opened on a phone to show each game and the total](images/tournament-scores/games.png)
+
+When nobody has every game yet, there is no cut line. Bowlers with more games are listed first, then by pins, so the numbers under **Pos** are not places yet.
 
 ## Print the score sheet
 
 Click **Print score sheet**. A PDF opens in a new tab, ready to print on letter paper. It has the tournament's name and logo, the squad, the center and the date, and the same marks as the page, with these differences:
 
-- A block of 800 or more has a dark green fill on its three scores, not a blue bar.
+- A block of 800 or more has a dark green fill on its scores, not a blue bar. A 300 in the block stays gold.
+- An earlier advancer prints as **Advanced** and the squad, such as "Advanced Sat 9 AM".
 - A heavy line with no label marks the cut.
 
 The button shows only when the squad has scores.
@@ -59,9 +64,12 @@ The button shows only when the squad has scores.
 | "That squad is not in this tournament." | The address is wrong or the squad was removed. Click **Go to the current squad**. |
 | "This tournament was cancelled, so it has no scores." | Cancelled tournaments show none. |
 | "This type of tournament has no squad scores." | Such as the Tournament of Champions. |
-| "No scores yet for this squad." | Nothing has been imported for this squad, and nobody has paid. |
+| "No scores yet for this squad." | No scores have been imported for this squad yet. Paid bowlers show under **Did not finish** once the first scores arrive. |
+| Bowlers who finished show under **Did not finish** | The import is not complete, and the cut line is not final. Do not announce the cut. Import again in the management software, then reload. |
 | "This tournament has no cut ratio, so no cut line shows." | The website cannot set the ratio. If the tournament should have a cut, ask the webmaster. |
 | "The score sheet could not be made." | Close the tab and click **Print score sheet** again. |
+| "This squad has no scores to print." | The squad's scores are gone or were never imported. Reload the **Scores** page. |
+| "You may not print these scores." | Your permission was removed. Ask an admin. |
 
 ## Related
 

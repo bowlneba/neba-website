@@ -1,3 +1,8 @@
+/* The button lays out as a flex row, which drops the space after the icon. */
+.neba-btn {
+    gap: 0.45rem;
+}
+
 .note {
     margin: 0 0 0.75rem;
     color: var(--neba-text-muted);
