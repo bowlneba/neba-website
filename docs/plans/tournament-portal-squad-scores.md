@@ -134,7 +134,7 @@ Run the full suite once, at the end.
 - [x] 7. Read stored files as bytes and turn images into PNG
 - [x] 8. Add the shared layout for printed reports
 - [x] 9. Lay out the squad score sheet
-- [ ] 10. Add the API for the squad score sheet
+- [x] 10. Add the API for the squad score sheet
 - [ ] 11. Show the score sheet in the browser
 - [ ] 12. Paint phone table rows for dark mode
 - [ ] 13. Add the Scores page to the Tournament Portal
@@ -1493,7 +1493,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **9. Lay out the squad score sheet**
   - `SquadScoreSheetDocument.cs`, `SquadScoreSheetDto`, its factory and `SquadScoreSheetDocumentTests`; `ReportDocument.cs` (logos centered in their boxes)
   - The look can be reviewed on its own, against `score-sheet.html`.
-- [ ] **10. Add the API for the squad score sheet**
+- [x] **10. Add the API for the squad score sheet**
   - `PrintSquadScores/` (query, handler, endpoint, validator, Summary), `TournamentErrors.cs`, `ITournamentsApi.GetSquadScoreSheetAsync`, tests, the policy row
   - Gives the sheet its data and serves the PDF.
 - [ ] **11. Show the score sheet in the browser**

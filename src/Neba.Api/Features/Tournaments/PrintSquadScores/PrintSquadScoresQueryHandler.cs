@@ -1,0 +1,123 @@
+using System.Globalization;
+
+using Azure;
+
+using ErrorOr;
+
+using Microsoft.EntityFrameworkCore;
+
+using Neba.Api.Database;
+using Neba.Api.Database.Configurations;
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Messaging;
+using Neba.Api.Storage;
+using Neba.Api.Uploads;
+
+namespace Neba.Api.Features.Tournaments.PrintSquadScores;
+
+internal sealed class PrintSquadScoresQueryHandler(
+    SquadStandingsReader reader,
+    AppDbContext appDbContext,
+    IFileStorageService fileStorageService,
+    IImageResizer imageResizer,
+    TimeProvider timeProvider,
+    ILogger<PrintSquadScoresQueryHandler> logger)
+    : IQueryHandler<PrintSquadScoresQuery, ErrorOr<SquadScoreSheetFileDto>>
+{
+    public async Task<ErrorOr<SquadScoreSheetFileDto>> HandleAsync(
+        PrintSquadScoresQuery query, CancellationToken cancellationToken)
+    {
+        var reading = await reader.ReadAsync(query.TournamentId, cancellationToken);
+
+        if (reading.IsError)
+        {
+            return reading.Errors;
+        }
+
+        if (!reading.Value.SquadIds.Contains(query.SquadId))
+        {
+            return TournamentErrors.SquadNotFound(query.SquadId);
+        }
+
+        var standings = reading.Value.Squads.SingleOrDefault(s => s.SquadId == query.SquadId);
+
+        if (standings is null || standings.Finished.Count + standings.DidNotFinish.Count == 0)
+        {
+            return TournamentErrors.NoSquadScoresToPrint(query.SquadId);
+        }
+
+        var header = await appDbContext.Tournaments
+            .AsNoTracking()
+            // A past tournament's center may have closed since.
+            .IgnoreQueryFilters([BowlingCenterConfiguration.QueryFilters.OpenCentersFilter])
+            .Where(t => t.Id == query.TournamentId)
+            .Select(t => new
+            {
+                t.Name,
+                CenterName = t.BowlingCenter != null ? t.BowlingCenter.Name : null,
+                LogoContainer = t.Logo != null ? t.Logo.Container : null,
+                LogoPath = t.Logo != null ? t.Logo.Path : null,
+                Sponsors = t.Sponsors.Select(s => new
+                {
+                    s.TitleSponsor,
+                    Container = s.Sponsor.Logo != null ? s.Sponsor.Logo.Container : null,
+                    Path = s.Sponsor.Logo != null ? s.Sponsor.Logo.Path : null
+                }).ToList()
+            })
+            .SingleAsync(cancellationToken);
+
+        var (container, path) = TournamentLogoResolver.Resolve(
+            header.LogoContainer,
+            header.LogoPath,
+            header.Sponsors.Select(s => (s.TitleSponsor, s.Container, s.Path)));
+
+        var sheet = new SquadScoreSheetDto
+        {
+            TournamentName = header.Name,
+            BowlingCenterName = header.CenterName,
+            Logo = await LoadLogoAsync(container, path, cancellationToken),
+            PrintedAt = TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), EasternTimeZone.Instance),
+            Standings = standings,
+            SquadStarts = reading.Value.Squads.ToDictionary(s => s.SquadId, s => s.StartsAt)
+        };
+
+        var fileName = string.Create(CultureInfo.InvariantCulture, $"squad-scores-{standings.StartsAt:yyyy-MM-dd-HHmm}.pdf");
+
+        return new SquadScoreSheetFileDto(SquadScoreSheetDocument.Generate(sheet), fileName);
+    }
+
+    // A missing or unreadable logo must not stop the sheet from printing.
+    private async Task<byte[]?> LoadLogoAsync(string? container, string? path, CancellationToken cancellationToken)
+    {
+        if (container is null || path is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var stored = await fileStorageService.GetBytesAsync(container, path, cancellationToken);
+
+            if (stored is null)
+            {
+                return null;
+            }
+
+            var png = await imageResizer.ToPngAsync(stored, cancellationToken);
+            return png.IsError ? null : png.Value;
+        }
+        catch (RequestFailedException ex)
+        {
+            logger.LogScoreSheetLogoUnavailable(ex, container, path);
+            return null;
+        }
+    }
+}
+
+internal static partial class PrintSquadScoresLogMessages
+{
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "The score sheet printed without its logo: {Container}/{Path} could not be read.")]
+    public static partial void LogScoreSheetLogoUnavailable(
+        this ILogger<PrintSquadScoresQueryHandler> logger, Exception exception, string container, string path);
+}

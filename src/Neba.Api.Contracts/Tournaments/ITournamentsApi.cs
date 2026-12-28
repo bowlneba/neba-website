@@ -119,6 +119,16 @@ public interface ITournamentsApi
         string squadId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Gets one squad's printable score sheet as a PDF. For staff.</summary>
+    /// <param name="tournamentId">The tournament's ID.</param>
+    /// <param name="squadId">The squad's ID.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    [Get("/tournaments/{tournamentId}/squads/{squadId}/score-sheet")]
+    Task<IApiResponse<HttpContent>> GetSquadScoreSheetAsync(
+        string tournamentId,
+        string squadId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Gets the tournament's squads in the order they bowl, also after it ends.
     /// </summary>
