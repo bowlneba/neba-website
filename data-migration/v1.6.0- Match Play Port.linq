@@ -413,7 +413,7 @@ static void CheckBracket(List<Row> rows, List<Problem> problems)
 		{
 			if (byRound.Keys.Any(k => k < code))
 			{
-				problems.Add(new Problem(rows[0].TournamentId, rows[0].TournamentName, code, "Round is missing"));
+				problems.Add(Problem.For(rows[0], "Round is missing") with { Round = code });
 			}
 			return;
 		}
@@ -471,11 +471,12 @@ static void CheckEliminator(List<Row> round, List<Problem> problems)
 
 record Row(
 	int Id, int TournamentId, string TournamentName, int EndYear, int? Type, int? Format, bool IsTeam,
-	int BowlerId, int Round, int Score, int Games, int HighGame, bool Winner);
+	int BowlerId, int Round, int Score, int Games, int HighGame, bool Winner, DateOnly Start, DateOnly End);
 
-record Problem(int TournamentId, string TournamentName, int Round, string What)
+record Problem(int TournamentId, string TournamentName, DateOnly Start, DateOnly End, int Round, string What)
 {
-	public static Problem For(Row row, string what) => new(row.TournamentId, row.TournamentName, row.Round, what);
+	public static Problem For(Row row, string what) =>
+		new(row.TournamentId, row.TournamentName, row.Start, row.End, row.Round, what);
 }
 
 async Task<List<Row>> GetRowsAsync()
@@ -483,7 +484,7 @@ async Task<List<Row>> GetRowsAsync()
 	var table = await QuerySoftwareDatabaseAsync("""
 		select s.Id, s.TournamentId, t.Name, year(t.[End]) as EndYear, st.TournamentType, st.FinalsFormat,
 			cast(case when tt.Id is null then 0 else 1 end as bit) as IsTeam,
-			s.BowlerId, m.Round, m.Score, m.Games, m.HighGame, m.Winner
+			s.BowlerId, m.Round, m.Score, m.Games, m.HighGame, m.Winner, t.[Start], t.[End]
 		from dbo.Stats s
 		join dbo.Stats_MatchPlayStats m on m.Id = s.Id
 		join dbo.Tournaments t on t.Id = s.TournamentId
@@ -497,7 +498,8 @@ async Task<List<Row>> GetRowsAsync()
 		r.Field<int>("Id"), r.Field<int>("TournamentId"), r.Field<string>("Name")!, r.Field<int>("EndYear"),
 		r.Field<int?>("TournamentType"), r.Field<int?>("FinalsFormat"), r.Field<bool>("IsTeam"),
 		r.Field<int>("BowlerId"), r.Field<int>("Round"), r.Field<int>("Score"), r.Field<int>("Games"),
-		r.Field<int>("HighGame"), r.Field<bool>("Winner")))];
+		r.Field<int>("HighGame"), r.Field<bool>("Winner"),
+		DateOnly.FromDateTime(r.Field<DateTime>("Start")), DateOnly.FromDateTime(r.Field<DateTime>("End"))))];
 }
 
 // As the Software's Bowler.GetName, with the commas its CSV export removes.
