@@ -94,6 +94,8 @@ The user sends the grid rows and a bracket image.
 | 103 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 104 | Round 16 not in bracket order; later rounds pair by id. No data errors | `PairedById` | Done in script, not re-run. All rounds compared with the bracket |
 | 105 | Eliminator first round (9, 4 advanced to join 4 others in round 8), then a bracket. No data errors | `EliminatorFirstRound`, check changed in script | Done in script. Passes the dry run. All rounds compared with the bracket |
+| 106 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
+| 107 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
 
 ## After all fixes
 
