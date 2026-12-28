@@ -137,7 +137,7 @@ Run the full suite once, at the end.
 - [x] 10. Add the API for the squad score sheet
 - [x] 11. Show the score sheet in the browser
 - [x] 12. Paint phone table rows for dark mode
-- [ ] 13. Add the Scores page to the Tournament Portal
+- [x] 13. Add the Scores page to the Tournament Portal
 - [ ] 14. Test the Scores page in the browser
 - [ ] 15. Record the score page decisions
 - [ ] 16. Run dotnet format
@@ -1502,7 +1502,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **12. Paint phone table rows for dark mode**
   - `wwwroot/neba-data-table.css`
   - Every table with the phone layout is hard to read in dark mode, this page's too.
-- [ ] **13. Add the Scores page to the Tournament Portal**
+- [x] **13. Add the Scores page to the Tournament Portal**
   - `TournamentAreas.cs`, `TournamentAreaCatalog.cs`, `ScoresPage.razor` (with `.razor.cs`, `.razor.css`), `StaffScoreTable.razor` (with `.razor.css`), `docs/help/tournament-scores.md`, the help link in the policy row, bUnit, area and sidebar tests
   - The feature staff see.
 - [ ] **14. Test the Scores page in the browser**

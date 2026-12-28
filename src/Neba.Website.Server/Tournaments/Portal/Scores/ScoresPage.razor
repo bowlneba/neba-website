@@ -1,0 +1,95 @@
+@page "/tournaments/{Id}/portal/scores"
+@page "/tournaments/{Id}/portal/squads/{SquadId}/scores"
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = TournamentAreas.ScoresPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Scores - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Scores" HelpDocName="tournament-scores">
+    <Actions>
+        @if (PrintHref is { } href)
+        {
+            <a class="neba-btn neba-btn-primary" href="@href" target="_blank" rel="noopener">
+                <span class="material-symbols-outlined" aria-hidden="true">print</span> Print score sheet
+                <span class="sr-only">, opens in a new tab</span>
+            </a>
+        }
+    </Actions>
+</ManagementPageHeader>
+
+@if (_squads is { } squads && (_squad is not null || squads.Count > 1))
+{
+    <SquadPicker Squads="@squads" CurrentId="@_squad?.Id" HrefFor="@HrefFor" />
+}
+
+<DelayedSkeleton IsLoading="@IsLoading" Label="Loading scores">
+    <Skeleton><NebaSkeletonLoader Type="SkeletonType.Text" Rows="8" /></Skeleton>
+    <ChildContent>
+        @if (_isRefused)
+        {
+            <NebaAlert Severity="NotifySeverity.Warning" Title="No Access" Dismissible="false"
+                       Message="You no longer have access to these scores. Sign in again, or ask an admin." />
+        }
+        else if (_errorMessage is not null)
+        {
+            <NebaAlert Severity="NotifySeverity.Error" Title="Unable to Load" Message="@_errorMessage" Dismissible="false" />
+            <button type="button" class="neba-btn neba-btn-secondary" @onclick="OpenAsync">Try again</button>
+        }
+        else if (_squads is { Count: 0 })
+        {
+            <p>This tournament has no squads yet.</p>
+        }
+        else if (_isUnknownSquad)
+        {
+            <p>That squad is not in this tournament. <a href="@TournamentAreas.Scores.Href(Id)">Go to the current squad</a></p>
+        }
+        else if (_isRead)
+        {
+            if (_sheet is null)
+            {
+                <p>@(_isCancelled
+                    ? "This tournament was cancelled, so it has no scores."
+                    : "This type of tournament has no squad scores.")</p>
+            }
+            else
+            {
+                <p class="note">Scores are entered in the management software. Reload this page to see a new import.</p>
+
+                @if (!_sheet.HasScores)
+                {
+                    <p>No scores yet for this squad.</p>
+                }
+                else
+                {
+                    <p class="facts">
+                        <span>@_sheet.Summary.Entries</span>
+                        @if (_sheet.Summary.Spots is { } spots)
+                        {
+                            <span>@spots</span>
+                        }
+                        @if (_sheet.Summary.Advancing is { } advancing)
+                        {
+                            <span>@advancing (tie)</span>
+                        }
+                        @if (_sheet.CutScore is { } cut)
+                        {
+                            <span>Cut score @cut</span>
+                        }
+                    </p>
+                    @if (_sheet.IsPartlyImported)
+                    {
+                        <p class="note">Not every game is in yet, so there is no cut line. The order is by pins so far.</p>
+                    }
+                    else if (_sheet.Summary.Spots is null)
+                    {
+                        <p class="note">This tournament has no cut ratio, so no cut line shows.</p>
+                    }
+
+                    <StaffScoreTable @key="_sheet.Id" Squad="@_sheet" />
+                }
+            }
+        }
+    </ChildContent>
+</DelayedSkeleton>

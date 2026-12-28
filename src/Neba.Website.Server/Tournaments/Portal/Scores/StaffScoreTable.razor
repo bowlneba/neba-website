@@ -1,0 +1,94 @@
+@using Neba.Website.Server.Tournaments.Detail.Scores
+
+<div class="sheet">
+    <table class="neba-data-table">
+        <caption class="sr-only">@Squad.Label scores</caption>
+        <thead>
+            <tr>
+                <th scope="col">Pos</th>
+                <th scope="col" class="name">Name</th>
+                <th scope="col">+/−</th>
+                @for (var game = 1; game <= Squad.GameCount; game++)
+                {
+                    <th scope="col">Game @game</th>
+                }
+                <th scope="col">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Squad.Finished.Count; i++)
+            {
+                @Row(Squad.Finished[i], (i + 1).ToString(DisplayCulture.English))
+                @if (i == Squad.CutAfter)
+                {
+                    <tr class="cut" @key="@("cut")"><td colspan="@Columns"><span>Cut @Squad.CutScore</span></td></tr>
+                }
+            }
+            @if (Squad.DidNotFinish.Count > 0)
+            {
+                <tr class="group" @key="@("dnf")"><td colspan="@Columns">Did not finish</td></tr>
+                @foreach (var row in Squad.DidNotFinish)
+                {
+                    @Row(row, string.Empty)
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public SquadSheetViewModel Squad { get; set; } = default!;
+
+    private int Columns => Squad.GameCount + 4;
+
+    private static RenderFragment Row(ScoreRowViewModel row, string position) => @<tr @key="row">
+        <td>@position</td>
+        <td class="name">
+            @row.BowlerName
+            @if (row.Badge is { } badge)
+            {
+                <span class="sidecut" style="@("background:" + badge.Color)" title="@badge.Name">
+                    <span aria-hidden="true">@badge.Abbreviation</span><span class="sr-only">@badge.Name</span>
+                </span>
+            }
+            @if (row.AdvancedOn is not null)
+            {
+                <span class="advanced">@row.AdvancedOn</span>
+            }
+        </td>
+        <td class="@row.OverUnderCss">@row.OverUnder</td>
+        @foreach (var cell in row.Games)
+        {
+            <td class="game">
+                <span class="@CellCss(cell)">
+                    @if (cell.Score is null)
+                    {
+                        <span aria-hidden="true">–</span><span class="sr-only">no score</span>
+                    }
+                    else
+                    {
+                        @cell.Score
+                    }
+                    @if (cell.IsSquadHigh)
+                    {
+                        <span class="sr-only">, high game</span>
+                    }
+                    @if (cell.InBigBlock)
+                    {
+                        <span class="sr-only">, in a block of 800 or more</span>
+                    }
+                </span>
+            </td>
+        }
+        <td class="total">@row.Total</td>
+    </tr>;
+
+    // A 300 takes its own color in place of the high game's.
+    private static string CellCss(ScoreCellViewModel cell)
+    {
+        var high = cell.IsSquadHigh ? "scores__high" : string.Empty;
+        var css = cell.IsPerfect ? "scores__perfect" : high;
+        return cell.InBigBlock ? css + " scores__block" : css;
+    }
+}

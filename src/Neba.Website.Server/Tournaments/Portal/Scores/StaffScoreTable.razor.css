@@ -1,0 +1,84 @@
+.sheet {
+    --scores-high: #c9e8d8;
+    --scores-high-text: #0f3d28;
+    --scores-block: #3E4FD9;
+    --scores-plus: #136c34;
+    --scores-minus: #b30709;
+    overflow-x: auto;
+    background: var(--neba-bg-panel);
+}
+
+.dark .sheet {
+    --scores-high: #1d4a36;
+    --scores-high-text: #d5f5e4;
+    --scores-block: #A5AEEB;
+    --scores-plus: #6fd596;
+    --scores-minus: #ff8f8f;
+}
+
+table { width: 100%; border-collapse: collapse; color: var(--neba-text); font-variant-numeric: tabular-nums; }
+
+th {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 2px solid var(--neba-border);
+    color: var(--neba-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+}
+
+td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--neba-border); text-align: center; white-space: nowrap; }
+
+th.name, td.name { text-align: left; font-weight: 500; }
+td.game { padding: 0.15rem; }
+.game > span { display: block; padding: 0.2rem 0.35rem; }
+
+.total { font-family: var(--neba-font-display); font-size: 1.05rem; font-weight: 800; }
+.scores__plus { color: var(--scores-plus); font-weight: 600; }
+.scores__minus { color: var(--scores-minus); font-weight: 600; }
+.scores__high { background: var(--scores-high); color: var(--scores-high-text); font-weight: 700; }
+.scores__perfect { background: var(--neba-gold); color: var(--neba-on-gold); font-weight: 800; }
+.scores__block { box-shadow: inset 0 -3px 0 var(--scores-block); }
+
+tr.cut td { padding: 0; border: 0; border-top: 4px solid var(--neba-text); text-align: left; }
+
+.cut span {
+    display: inline-block;
+    padding: 0 0.5rem 0.1rem;
+    border-radius: 0 0 4px 0;
+    background: var(--neba-text);
+    color: var(--neba-bg-panel);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+tr.group td { padding-top: 1.25rem; border-bottom: 2px solid var(--neba-border); font-weight: 700; text-align: left; }
+
+.sidecut {
+    display: inline-block;
+    min-width: 1.9rem;
+    margin-left: 0.45rem;
+    padding: 0 0.4rem;
+    border: 1px solid rgb(0 0 0 / 25%);
+    border-radius: 999px;
+    color: #1f2937;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.25rem;
+    text-align: center;
+    vertical-align: 1px;
+}
+
+.advanced {
+    display: block;
+    color: var(--neba-text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+/* neba-data-table's phone width. Its list display would shrink the two rows that span the table. */
+@media (max-width: 767px) {
+    tr.cut, tr.cut td, tr.group, tr.group td { display: block; }
+    td.name { white-space: normal; }
+}
