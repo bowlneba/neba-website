@@ -58,6 +58,9 @@ static readonly Dictionary<int, int> EnteredLate = new()
 // Tournaments whose round of 32 rows are not in bracket order: every round is paired by id.
 static readonly HashSet<int> PairedById = [12];
 
+// Brackets whose first round was an eliminator, though the Software does not mark them as one.
+static readonly HashSet<int> EliminatorFirstRound = [34];
+
 // Rounds entered in another order (by seed): every row id of the round, listed in bracket order.
 static readonly Dictionary<int, int> BracketOrder = new int[][]
 {
@@ -107,6 +110,10 @@ static readonly Dictionary<int, int> BracketOrder = new int[][]
 	[
 		9710, 9711,  9706, 9707,  9700, 9701,  9694, 9695,  9692, 9693,  9696, 9697,  9686, 9687,  9690, 9691,
 		9702, 9703,  9712, 9713,  9682, 9683,  9708, 9709,  9684, 9685,  9698, 9699,  9688, 9689,  9704, 9705,
+	],
+	// tournament 34, round 16: matches
+	[
+		10680, 10681,  10682, 10683,  10684, 10685,  10676, 10677,  10670, 10671,  10674, 10675,  10672, 10673,  10678, 10679,
 	],
 }
 .SelectMany(round => round.Select((id, position) => (id, position)))
@@ -409,6 +416,21 @@ async Task ReportRulesAsync(List<Row> rows)
 				int? advancing = round.Key == top && round.Count() < top ? next : null;
 				CheckEliminator(round.ToList(), advancing, problems);
 			}
+		}
+		else if (EliminatorFirstRound.Contains(first.TournamentId))
+		{
+			var top = group.Max(r => r.Round);
+			var bracket = group.Where(r => r.Round < top).ToList();
+			var firstBracketRound = bracket.Max(r => r.Round);
+			var eliminator = group.Where(r => r.Round == top).ToList();
+
+			CheckEliminator(eliminator, firstBracketRound, problems);
+			foreach (var lost in eliminator.Where(r => r.Winner).Select(r => r.BowlerId)
+				.Except(bracket.Where(r => r.Round == firstBracketRound).Select(r => r.BowlerId)))
+			{
+				problems.Add(Problem.For(eliminator[0], "Winner of the round before is missing", lost));
+			}
+			CheckBracket(bracket, problems);
 		}
 		else
 		{
