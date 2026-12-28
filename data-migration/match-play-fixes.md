@@ -64,6 +64,7 @@ The user sends the grid rows and a bracket image.
 | 54 | Round 12 not in bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 57 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script. Passes the dry run. All rounds compared with the bracket |
 | 60 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 62 | Round 8 entered by seed. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 
 ## After all fixes
 
