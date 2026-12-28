@@ -46,7 +46,10 @@ internal sealed class ListSquadScoresSummary
                                 Games = [220, 230, 210, 225, 215],
                                 Total = 1100,
                                 Advances = true,
-                                AdvancedInSquadId = null
+                                AdvancedInSquadId = null,
+                                OverUnder = 100,
+                                HighGames = [1, 3],
+                                BigBlockGames = []
                             },
                             new SquadScoreRowResponse
                             {
@@ -57,7 +60,10 @@ internal sealed class ListSquadScoresSummary
                                 Games = [200, 250, 190, 240, 220],
                                 Total = 1100,
                                 Advances = true,
-                                AdvancedInSquadId = null
+                                AdvancedInSquadId = null,
+                                OverUnder = 100,
+                                HighGames = [2, 4, 5],
+                                BigBlockGames = []
                             }
                         ],
                         DidNotFinish = []

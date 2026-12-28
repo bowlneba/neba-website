@@ -127,7 +127,7 @@ Run the full suite once, at the end.
 
 - [x] 1. Add the plan for squad scores in the Tournament Portal
 - [x] 2. Work out squad score marks in the domain
-- [ ] 3. Share the squad standings reader and send the marks
+- [x] 3. Share the squad standings reader and send the marks
 - [ ] 4. Take score marks from the API on the tournament page
 - [ ] 5. Add the permission to view scores
 - [ ] 6. Add the API for one squad's scores
@@ -1472,7 +1472,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **2. Work out squad score marks in the domain**
   - `SquadScoreMarks.cs`, `SquadScoreMarksTests`, `StandingFactory`, `SquadStandingsFactory`
   - Screen and print must agree on +/-, high games and 800 blocks, so one place decides them.
-- [ ] **3. Share the squad standings reader and send the marks**
+- [x] **3. Share the squad standings reader and send the marks**
   - `SquadScoreRowDto.cs` and `SquadStandingsDto.cs` (moved), `SquadStandingsReader.cs`, `SquadStandingsResponseMapping.cs`, `ApplicationConfiguration.cs`, `ListSquadScores/` (handler, endpoint, Summary), `SquadScoreRowResponse.cs`, the two score row factories, `SquadStandingsDtoFactory.cs`, `SquadScoresDtoFactory.cs`, the reader and `ListSquadScores` tests and snapshots, the new members in `mock-api-server.ts`, with values that match each row's games
   - Three use cases need the same standings.
 - [ ] **4. Take score marks from the API on the tournament page**

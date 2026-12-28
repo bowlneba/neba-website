@@ -8,6 +8,12 @@ public static class SquadScoreRowResponseFactory
 {
     public const string ValidBowlerName = "Dave Smith";
 
+    // The default games total 1000 over five games.
+    public const int ValidOverUnder = 0;
+
+    private static int? OverUnderFor(IReadOnlyList<int?> games)
+        => games.Any(game => game is not null) ? games.Sum(game => game - 200 ?? 0) : null;
+
     public static SquadScoreRowResponse Create(
         string? bowlerName = null,
         string? sideCutAbbreviation = null,
@@ -16,7 +22,10 @@ public static class SquadScoreRowResponseFactory
         IReadOnlyList<int?>? games = null,
         int? total = null,
         bool? advances = null,
-        string? advancedInSquadId = null)
+        string? advancedInSquadId = null,
+        int? overUnder = null,
+        IReadOnlyList<int>? highGames = null,
+        IReadOnlyList<int>? bigBlockGames = null)
         => new()
         {
             BowlerName = bowlerName ?? ValidBowlerName,
@@ -26,7 +35,10 @@ public static class SquadScoreRowResponseFactory
             Games = games ?? [200, 210, 190, 220, 180],
             Total = total ?? games?.Sum(game => game ?? 0) ?? 1000,
             Advances = advances ?? false,
-            AdvancedInSquadId = advancedInSquadId
+            AdvancedInSquadId = advancedInSquadId,
+            OverUnder = overUnder ?? (games is null ? ValidOverUnder : OverUnderFor(games)),
+            HighGames = highGames ?? [],
+            BigBlockGames = bigBlockGames ?? []
         };
 
     public static IReadOnlyCollection<SquadScoreRowResponse> Bogus(int count, int? seed = null)

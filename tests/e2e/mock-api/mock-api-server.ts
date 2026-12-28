@@ -2477,6 +2477,9 @@ type MockScoreRow = {
   total: number;
   advances: boolean;
   advancedInSquadId?: string;
+  overUnder?: number;
+  highGames: number[];
+  bigBlockGames: number[];
 };
 
 const SENIOR = { sideCutAbbreviation: 'SR', sideCutName: 'Senior', sideCutColor: '#FBF592' };
@@ -2489,8 +2492,30 @@ const scoreRow = (bowlerName: string, games: (number | null)[], extra: Partial<M
   games,
   total: games.reduce<number>((sum, game) => sum + (game ?? 0), 0),
   advances: false,
+  highGames: [],
+  bigBlockGames: [],
   ...extra,
 });
+
+// The API's marks: pins against 200 a game, the squad's high game and full blocks (games 1-3, 4-6) of 800.
+const withMarks = <T extends { finished: MockScoreRow[]; didNotFinish: MockScoreRow[] }>(squad: T): T => {
+  const all = [...squad.finished, ...squad.didNotFinish];
+  const high = (game: number) => Math.max(...all.map((row) => row.games[game] ?? 0));
+  const mark = (row: MockScoreRow): MockScoreRow => {
+    const bowled = row.games.filter((game): game is number => game !== null);
+    return {
+      ...row,
+      overUnder: bowled.length === 0 ? undefined : row.total - 200 * bowled.length,
+      highGames: row.games.flatMap((score, i) => (score !== null && score === high(i) ? [i + 1] : [])),
+      bigBlockGames: row.games.flatMap((_, i) => {
+        const block = row.games.slice(i - (i % 3), i - (i % 3) + 3);
+        const full = block.length === 3 && block.every((game) => game !== null);
+        return full && block.reduce<number>((sum, game) => sum + (game ?? 0), 0) >= 800 ? [i + 1] : [];
+      }),
+    };
+  };
+  return { ...squad, finished: squad.finished.map(mark), didNotFinish: squad.didNotFinish.map(mark) };
+};
 
 const mockScoreSquads = [
   {
@@ -2536,7 +2561,7 @@ const mockScoreSquads = [
     finished: [],
     didNotFinish: [],
   },
-];
+].map(withMarks);
 
 const squadScores = new Map<string, object[]>([
   [MOCK_TOURNAMENT_SCORES_ID, mockScoreSquads],

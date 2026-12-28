@@ -1,7 +1,7 @@
 using Bogus;
 
 using Neba.Api.Features.Tournaments.Domain;
-using Neba.Api.Features.Tournaments.ListSquadScores;
+using Neba.Api.Features.Tournaments;
 
 namespace Neba.TestFactory.Tournaments;
 

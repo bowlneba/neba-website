@@ -65,32 +65,8 @@ internal sealed class ListSquadScoresEndpoint(
         await Send.OkAsync(
             new SquadScoresResponse
             {
-                Squads = [.. result.Value.Squads.Select(squad => new SquadStandingsResponse
-                {
-                    SquadId = squad.SquadId.Value.ToString(),
-                    StartsAt = squad.StartsAt,
-                    GamesPerSquad = squad.GamesPerSquad,
-                    Entries = squad.Entries,
-                    Spots = squad.Spots,
-                    Advancing = squad.Advancing,
-                    CutScore = squad.CutScore,
-                    Finished = [.. squad.Finished.Select(ToResponse)],
-                    DidNotFinish = [.. squad.DidNotFinish.Select(ToResponse)]
-                })]
+                Squads = [.. result.Value.Squads.Select(squad => squad.ToResponse())]
             },
             ct);
     }
-
-    private static SquadScoreRowResponse ToResponse(SquadScoreRowDto row)
-        => new()
-        {
-            BowlerName = row.BowlerName,
-            SideCutAbbreviation = row.SideCutAbbreviation,
-            SideCutName = row.SideCutName,
-            SideCutColor = row.SideCutColor,
-            Games = row.Games,
-            Total = row.Total,
-            Advances = row.Advances,
-            AdvancedInSquadId = row.AdvancedInSquadId?.Value.ToString()
-        };
 }

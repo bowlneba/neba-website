@@ -1,13 +1,19 @@
 using Bogus;
 
 using Neba.Api.Features.Tournaments.Domain;
-using Neba.Api.Features.Tournaments.ListSquadScores;
+using Neba.Api.Features.Tournaments;
 
 namespace Neba.TestFactory.Tournaments;
 
 public static class SquadScoreRowDtoFactory
 {
     public const string ValidBowlerName = "Dave Smith";
+
+    // The default games total 1000 over five games.
+    public const int ValidOverUnder = 0;
+
+    private static int? OverUnderFor(IReadOnlyList<int?> games)
+        => games.Any(game => game is not null) ? games.Sum(game => game - 200 ?? 0) : null;
 
     internal static SquadScoreRowDto Create(
         string? bowlerName = null,
@@ -17,7 +23,10 @@ public static class SquadScoreRowDtoFactory
         IReadOnlyList<int?>? games = null,
         int? total = null,
         bool? advances = null,
-        SquadId? advancedInSquadId = null)
+        SquadId? advancedInSquadId = null,
+        int? overUnder = null,
+        IReadOnlyList<int>? highGames = null,
+        IReadOnlyList<int>? bigBlockGames = null)
         => new()
         {
             BowlerName = bowlerName ?? ValidBowlerName,
@@ -27,7 +36,10 @@ public static class SquadScoreRowDtoFactory
             Games = games ?? [200, 210, 190, 220, 180],
             Total = total ?? games?.Sum(game => game ?? 0) ?? 1000,
             Advances = advances ?? false,
-            AdvancedInSquadId = advancedInSquadId
+            AdvancedInSquadId = advancedInSquadId,
+            OverUnder = overUnder ?? (games is null ? ValidOverUnder : OverUnderFor(games)),
+            HighGames = highGames ?? [],
+            BigBlockGames = bigBlockGames ?? []
         };
 
     internal static IReadOnlyCollection<SquadScoreRowDto> Bogus(int count, int? seed = null)

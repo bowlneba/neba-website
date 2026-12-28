@@ -1,6 +1,6 @@
 using Neba.Api.Features.Tournaments.Domain;
 
-namespace Neba.Api.Features.Tournaments.ListSquadScores;
+namespace Neba.Api.Features.Tournaments;
 
 internal sealed record SquadStandingsDto
 {

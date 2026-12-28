@@ -19,7 +19,8 @@
             245
           ],
           Total: 1070,
-          Advances: true
+          Advances: true,
+          OverUnder: 70
         },
         {
           BowlerName: Stacy Renner,
@@ -31,7 +32,8 @@
             295
           ],
           Total: 1103,
-          Advances: false
+          Advances: false,
+          OverUnder: 103
         },
         {
           BowlerName: Emmitt Bosco,
@@ -43,7 +45,8 @@
             146
           ],
           Total: 800,
-          Advances: false
+          Advances: false,
+          OverUnder: -200
         }
       ]
     },
@@ -66,7 +69,8 @@
             115
           ],
           Total: 906,
-          Advances: true
+          Advances: true,
+          OverUnder: -94
         },
         {
           BowlerName: Alfonzo Raynor,
@@ -78,7 +82,8 @@
             189
           ],
           Total: 746,
-          Advances: false
+          Advances: false,
+          OverUnder: -254
         },
         {
           BowlerName: Virgie Padberg,
@@ -90,7 +95,8 @@
             259
           ],
           Total: 1086,
-          Advances: false
+          Advances: false,
+          OverUnder: 86
         }
       ]
     }
