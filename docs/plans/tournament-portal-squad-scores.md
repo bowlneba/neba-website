@@ -136,7 +136,7 @@ Run the full suite once, at the end.
 - [x] 9. Lay out the squad score sheet
 - [x] 10. Add the API for the squad score sheet
 - [x] 11. Show the score sheet in the browser
-- [ ] 12. Paint phone table rows for dark mode
+- [x] 12. Paint phone table rows for dark mode
 - [ ] 13. Add the Scores page to the Tournament Portal
 - [ ] 14. Test the Scores page in the browser
 - [ ] 15. Record the score page decisions
@@ -1499,7 +1499,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **11. Show the score sheet in the browser**
   - `ScoreSheetEndpoint.cs`, `Program.cs`, `TournamentAreas.ScoresPolicy` (the constant alone), `ScoreSheetEndpointTests`
   - A link can open the PDF in a new tab. It lands before the page that links to it.
-- [ ] **12. Paint phone table rows for dark mode**
+- [x] **12. Paint phone table rows for dark mode**
   - `wwwroot/neba-data-table.css`
   - Every table with the phone layout is hard to read in dark mode, this page's too.
 - [ ] **13. Add the Scores page to the Tournament Portal**

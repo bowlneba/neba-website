@@ -180,6 +180,19 @@ table.neba-data-table[data-compact="static"] tbody tr[data-expandable] > td[data
     color: #6b7280;
 }
 
+.dark table.neba-data-table[data-compact] tbody tr[data-expandable] {
+    background: var(--neba-bg-panel);
+    border-bottom-color: var(--neba-border);
+}
+
+.dark table.neba-data-table[data-compact="expandable"] tbody tr[data-expandable][data-open] {
+    background: var(--neba-surface-high);
+}
+
+.dark table.neba-data-table[data-compact] tbody tr[data-expandable] > td[data-secondary]::before {
+    color: var(--neba-text-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
     table.neba-data-table[data-compact="expandable"] tbody tr[data-expandable]::after {
         transition: none;
