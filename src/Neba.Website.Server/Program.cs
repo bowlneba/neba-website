@@ -18,6 +18,7 @@ using Neba.Website.Server.Time;
 using Neba.Website.Server.Tournaments;
 using Neba.Website.Server.Tournaments.Detail.Lanes;
 using Neba.Website.Server.Tournaments.Portal;
+using Neba.Website.Server.Tournaments.Portal.Scores;
 using Neba.Website.Server.Tournaments.TeamEligibility;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -99,6 +100,7 @@ var pages = app.MapRazorComponents<App>()
 
 app.MapManagementPortal(pages);
 app.MapTournamentPortal(pages);
+app.MapScoreSheet();
 
 app.MapDefaultEndpoints();
 

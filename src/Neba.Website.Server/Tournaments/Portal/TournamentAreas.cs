@@ -48,6 +48,9 @@ internal static class TournamentAreas
         Permission = Permissions.ViewRegistrations
     };
 
+    /// <summary>The value of <c>Permissions.ViewScores.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string ScoresPolicy = "Permission:Scores.View";
+
     public static readonly TournamentArea Fines = new()
     {
         Name = "Fines",

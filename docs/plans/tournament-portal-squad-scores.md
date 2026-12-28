@@ -135,7 +135,7 @@ Run the full suite once, at the end.
 - [x] 8. Add the shared layout for printed reports
 - [x] 9. Lay out the squad score sheet
 - [x] 10. Add the API for the squad score sheet
-- [ ] 11. Show the score sheet in the browser
+- [x] 11. Show the score sheet in the browser
 - [ ] 12. Paint phone table rows for dark mode
 - [ ] 13. Add the Scores page to the Tournament Portal
 - [ ] 14. Test the Scores page in the browser
@@ -1496,7 +1496,7 @@ Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 - [x] **10. Add the API for the squad score sheet**
   - `PrintSquadScores/` (query, handler, endpoint, validator, Summary), `TournamentErrors.cs`, `ITournamentsApi.GetSquadScoreSheetAsync`, tests, the policy row
   - Gives the sheet its data and serves the PDF.
-- [ ] **11. Show the score sheet in the browser**
+- [x] **11. Show the score sheet in the browser**
   - `ScoreSheetEndpoint.cs`, `Program.cs`, `TournamentAreas.ScoresPolicy` (the constant alone), `ScoreSheetEndpointTests`
   - A link can open the PDF in a new tab. It lands before the page that links to it.
 - [ ] **12. Paint phone table rows for dark mode**
