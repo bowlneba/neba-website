@@ -61,6 +61,9 @@ static readonly HashSet<int> PairedById = [12];
 // Brackets whose first round was an eliminator, though the Software does not mark them as one.
 static readonly HashSet<int> EliminatorFirstRound = [34, 35, 36, 37, 38, 39];
 
+// Eliminators whose full first round cut to the next round's size, not half (40 to 32). Run that way, so kept.
+static readonly HashSet<int> ShortCutFirstRound = [88];
+
 // Rounds entered in another order (by seed): every row id of the round, listed in bracket order.
 static readonly Dictionary<int, int> BracketOrder = new int[][]
 {
@@ -541,8 +544,10 @@ async Task ReportRulesAsync(List<Row> rows)
 
 			foreach (var round in group.GroupBy(r => r.Round))
 			{
-				// A first round with fewer bowlers than its code advances enough to fill the next round.
-				int? advancing = round.Key == top && round.Count() < top ? next : null;
+				// A first round with fewer bowlers than its code, or in ShortCutFirstRound, advances enough to fill
+				// the next round.
+				int? advancing = round.Key == top && (round.Count() < top || ShortCutFirstRound.Contains(first.TournamentId))
+					? next : null;
 				CheckEliminator(round.ToList(), advancing, problems);
 			}
 		}

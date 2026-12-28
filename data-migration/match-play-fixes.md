@@ -25,6 +25,8 @@ The user sends the grid rows and a bracket image.
 - A 6-bowler bracket (two play-ins, two bowlers join in round 4) has first round code 6, not 8.
 - An eliminator first round with fewer bowlers than its round code (27 in a round of 32) advances enough to fill the
   next round, not half. This was the shortened COVID format: an eliminator first round down to a power of 2, then halves.
+- An eliminator with a full first round that cut to the next round's size (40 to 32) should have had byes, but is
+  entered as it was run. Add it to `ShortCutFirstRound` in the script.
 - Some brackets opened with an eliminator round but are not marked as eliminators in the Software. Add them to
   `EliminatorFirstRound` in the script.
 
@@ -79,6 +81,7 @@ The user sends the grid rows and a bracket image.
 | 80 | Round 16 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
 | 83 | Round 32 entered out of bracket order. Round 32: row 24097 wrong score | `BracketOrder`, SQL | SQL run 2026-12-28, script not re-run. All rounds compared with the bracket |
 | 86 | Round 32 entered out of bracket order. No data errors | `BracketOrder` | Done in script, not re-run. All rounds compared with the bracket |
+| 88 | Eliminator: all 40 bowled, 32 advanced (should have had byes; kept as run). No data errors | `ShortCutFirstRound` | Done in script, not re-run. All rounds compared with the sheet |
 
 ## After all fixes
 
