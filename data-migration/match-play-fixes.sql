@@ -513,3 +513,73 @@ if @@rowcount = 4
 else
 	rollback;
 go
+
+
+-- Tournament 75, round 32, Stats 22406: recorded under bowler 3601, bowled by bowler 1739.
+-- Status: run 2026-12-28
+-- Affected bowlers: 3601, 1739
+begin transaction;
+
+update s
+set s.BowlerId = 1739
+from dbo.Stats s
+join dbo.Stats_MatchPlayStats m on m.Id = s.Id
+where s.Id = 22406
+	and s.TournamentId = 75
+	and s.BowlerId = 3601
+	and m.Round = 32
+	and m.Score = 223;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 75, round 32, Stats 22393: score recorded as 178, bowled 175.
+-- Status: run 2026-12-28
+-- Affected bowlers: 3032
+begin transaction;
+
+update m
+set m.Score = 175,
+	m.HighGame = 175
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 22393
+	and s.TournamentId = 75
+	and s.BowlerId = 3032
+	and m.Round = 32
+	and m.Score = 178
+	and m.HighGame = 178;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
+
+
+-- Tournament 75, round 2, Stats 22439: score recorded as 160, bowled 162.
+-- Status: run 2026-12-28
+-- Affected bowlers: 2453
+begin transaction;
+
+update m
+set m.Score = 162,
+	m.HighGame = 162
+from dbo.Stats_MatchPlayStats m
+join dbo.Stats s on s.Id = m.Id
+where m.Id = 22439
+	and s.TournamentId = 75
+	and s.BowlerId = 2453
+	and m.Round = 2
+	and m.Score = 160
+	and m.HighGame = 160;
+
+if @@rowcount = 1
+	commit;
+else
+	rollback;
+go
