@@ -53,16 +53,11 @@ internal sealed class PrintSquadScoresQueryHandler(
             return reading.Errors;
         }
 
-        if (!reading.Value.SquadIds.Contains(query.SquadId))
-        {
-            return TournamentErrors.SquadNotFound(query.SquadId);
-        }
+        var standings = FindPrintable(reading.Value, query.SquadId);
 
-        var standings = reading.Value.Squads.SingleOrDefault(s => s.SquadId == query.SquadId);
-
-        if (standings is null || standings.Finished.Count + standings.DidNotFinish.Count == 0)
+        if (standings.IsError)
         {
-            return TournamentErrors.NoSquadScoresToPrint(query.SquadId);
+            return standings.Errors;
         }
 
         var header = await appDbContext.Tournaments
@@ -96,9 +91,24 @@ internal sealed class PrintSquadScoresQueryHandler(
             BowlingCenterName = header.CenterName,
             Logo = await LoadLogoAsync(container, path, cancellationToken),
             PrintedAt = TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), EasternTimeZone.Instance),
-            Standings = standings,
+            Standings = standings.Value,
             SquadStarts = reading.Value.Squads.ToDictionary(s => s.SquadId, s => s.StartsAt)
         };
+    }
+
+    // The squad's standings, when there is at least one bowler to put on the sheet.
+    private static ErrorOr<SquadStandingsDto> FindPrintable(SquadStandingsReading reading, SquadId squadId)
+    {
+        if (!reading.SquadIds.Contains(squadId))
+        {
+            return TournamentErrors.SquadNotFound(squadId);
+        }
+
+        var standings = reading.Squads.SingleOrDefault(s => s.SquadId == squadId);
+
+        return standings is null || standings.Finished.Count + standings.DidNotFinish.Count == 0
+            ? TournamentErrors.NoSquadScoresToPrint(squadId)
+            : standings;
     }
 
     // A missing or unreadable logo must not stop the sheet from printing.
