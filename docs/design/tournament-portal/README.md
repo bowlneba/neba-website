@@ -258,6 +258,53 @@ Proposed: each area has one permission that opens it, each action checks its own
 - An area switches between tournaments, never while one is being bowled (proposed).
 - Before an area switches, the website works out cuts and seeding beside the management software for real tournaments, and reports where they differ (proposed).
 
+### How the management software works out finals
+
+What the released management software does, checked 2026-12-28 for #315. The website can later work these out itself and compare. The squad cut ratio and the finals ratio are set on each tournament. Teams count as one entry.
+
+**It does not record finals as matches.** It works out who qualifies, their seeds and the number of byes, and prints a roll call list. Staff draw the bracket and pick lanes outside it: the list has a blank lane column.
+
+**Number of finalists.** Entries are the bowlers who have bowled plus paid check-ins on squads still to bowl. The field is the smallest of 4, 6, 8, 12, 16, 24, 32, 40, 48, 56 or 64 that is at least entries ÷ finals ratio, and at most 64.
+
+| Tournament | Field |
+| --- | --- |
+| Women | At least 8 |
+| Tournament of Champions | At least 16 |
+| Masters | 16 |
+| Invitational | 24 |
+
+**Squad cut.** Each squad in date order: squad entries ÷ squad ratio, rounded down, at least 1. Bowlers who already qualified are skipped. Everyone tied at the cut score qualifies.
+
+**Side cuts.** Places are eligible entries ÷ the side cut ratio, rounded down (7 from 2026, 6 for 2023 to 2025). Eligible bowlers who already made a squad cut fill those places first; the rest go by best score.
+
+| Tournament | Side cuts |
+| --- | --- |
+| Singles | Senior (50 and over), Super Senior (60 and over), Women; none guaranteed |
+| Tournament of Champions | The same, with at least one Senior place |
+| Senior | Super Senior, Women |
+| Masters and Invitational | One combined cut for Women and Seniors, ratio 6 |
+
+A woman leaves the senior cuts when the women's cut has qualifiers. A bowler 60 and over leaves the Senior cut when the Super Senior cut has a place.
+
+**At large.** The field, less squad qualifiers, less side cut qualifiers who missed the squad cut, less places held for squads still to bowl (worked out from check-ins). Side cut bowlers therefore **take** at-large places. At least one at-large place is always given.
+
+**Cash places.** (Entries − 64 × finals ratio) ÷ finals ratio, rounded down, plus one for each side cut bowler who missed the squad cut and scored below the at-large cut. They go to the next highest scores. The Masters and Invitational count from their own field, 16 and 24, instead of 64.
+
+**Seeding.**
+
+- The leader of each squad is seeded first, best first.
+- Everyone else who qualified follows, ordered by games bowled, total, high game, then the next best games.
+- The Invitational seeds from scores starting at 17. In the Masters, the combined side cut adds nobody to the list.
+- A bowler who misses roll call is taken off and the next bowler outside the cut is added. Seed numbers are not reassigned, so a gap is left.
+
+**Byes** go to the top seeds: 6 finalists take 2 byes; 12 take 4; 24 and 56 take 8; 40 take 24; 48 take 16; 8, 16, 32 and 64 take none. The Invitational has none.
+
+**Roll-offs.** A tie for the last at-large or side cut place is marked as a roll-off on the list, sharing a seed. The result is not recorded. A tied match in finals is recorded only as who won.
+
+**Forfeits.** Finals have no forfeit field. Staff enter a score of 1, which the website reads as a forfeit (#315).
+
+**Against the 2027 rules** (#315's Q4). The released software does **not** follow Rules 500 to 503: it uses the field sizes above rather than entries ÷ 5, and side cut bowlers take at-large places rather than being added on top. A change for 2027, not yet released, takes entries ÷ finals ratio rounded down, adds side cut bowlers on top, caps the bracket at 64 and pays those left out. It also has a tournament option to round the field up to an even number, which the rules above do not mention, and it still guarantees a Senior place in the Tournament of Champions.
+
 ## v1.6.0
 
 | Ticket | What it does |
