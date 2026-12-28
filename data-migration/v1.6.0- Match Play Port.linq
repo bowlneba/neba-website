@@ -55,6 +55,9 @@ static readonly Dictionary<int, int> EnteredLate = new()
 	[272] = 242,   // tournament 1, round 56: match 10
 };
 
+// Tournaments whose round of 32 rows are not in bracket order: every round is paired by id.
+static readonly HashSet<int> PairedById = [12];
+
 // Software tournament id => the Roll-Call "Export to CSV" text (Seed,Name).
 static readonly Dictionary<int, string> RollCalls = new()
 {
@@ -442,14 +445,18 @@ static void CheckBracket(List<Row> rows, List<Problem> problems)
 		{
 			winners = CheckTrios(round, problems);
 		}
-		else if (code == top || code == full)
+		else if (code == top || code == full || PairedById.Contains(rows[0].TournamentId))
 		{
-			// The first round, and the first full round after play-ins, go by id.
-			var playInWinners = winners;
+			// The first round, the first full round after play-ins, and PairedById tournaments go by id.
+			var previousWinners = winners;
 			winners = CheckPairs(round, problems);
-			foreach (var lost in playInWinners.Except(round.Select(r => r.BowlerId)))
+			foreach (var lost in previousWinners.Except(round.Select(r => r.BowlerId)))
 			{
-				problems.Add(Problem.For(round[0], "Play-in winner is missing", lost));
+				problems.Add(Problem.For(round[0], "Winner of the round before is missing", lost));
+			}
+			if (code != top && code != full && round.Count != previousWinners.Count)
+			{
+				problems.Add(Problem.For(round[0], "Row count does not fit the round before"));
 			}
 		}
 		else
