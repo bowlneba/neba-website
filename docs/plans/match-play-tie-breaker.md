@@ -48,7 +48,7 @@ Run the full suite once, at the end.
 **Progress:**
 
 - [x] 1. Add the match play tie breaker plan
-- [ ] 2. Add the match play tie rule
+- [x] 2. Add the match play tie rule
 - [ ] 3. Store a tie breaker score on a match competitor
 - [ ] 4. Keep tie breaker scores across a match play sync
 - [ ] 5. Add the tied match notice job
@@ -316,7 +316,7 @@ internal sealed class NotifyTiedMatchJob(
 
 ### Tests
 
-`Tournaments/Domain/MatchTieTests.cs`:
+`Features/Tournaments/Domain/MatchTieTests.cs`:
 
 - head-to-head tie; two games tied on total with different games
 - eliminator tie at the cut returns only the cut total; an equal total among those out returns nothing
@@ -376,7 +376,7 @@ No UI in #398. The bracket in #320 shows the roll-off.
 ## Commit plan
 
 1. **Add the match play tie breaker plan**: `docs/plans/match-play-tie-breaker.md`. The plan travels with the code.
-2. **Add the match play tie rule**: `MatchTie.cs` (with `TiedMatch`), `Tournaments/Domain/MatchTieTests.cs`. One rule that the sync, the notice and later the bracket share.
+2. **Add the match play tie rule**: `MatchTie.cs` (with `TiedMatch`), `Features/Tournaments/Domain/MatchTieTests.cs`. One rule that the sync, the notice and later the bracket share.
 3. **Store a tie breaker score on a match competitor**: `MatchCompetitor.cs`, `MatchPlayDefinition.cs`, `MatchPlayErrors.cs`, `Tournament.MatchPlay.cs` (create path only), `MatchCompetitorConfiguration.cs`, migration `AddMatchTieBreaker`, both factories, domain tests, audit snapshot. Gives the roll-off a home.
 4. **Keep tie breaker scores across a match play sync**: `Tournament.MatchPlay.cs` (`CarryTieBreakerScores`, `FindStoredTie`, `StoredMatches`), domain and sync tests. The sync rebuilds matches, so an entered score would be lost.
 5. **Add the tied match notice job**: `NotifyTiedMatch.cs`, `Tournament.MatchPlay.cs` (`FindUnscoredTie`), its tests. Nothing calls it yet.
