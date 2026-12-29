@@ -11,7 +11,10 @@
 
         @foreach (var group in _groups)
         {
-            <h2 class="side-group">@group.Key</h2>
+            @if (group.Key is not null)
+            {
+                <h2 class="side-group">@group.Key</h2>
+            }
 
             @foreach (var area in group)
             {
@@ -27,7 +30,7 @@
 </PortalSidebar>
 
 @code {
-    private IReadOnlyCollection<IGrouping<string, TournamentArea>> _groups = [];
+    private IReadOnlyCollection<IGrouping<string?, TournamentArea>> _groups = [];
     private TournamentArea? _current;
     private bool _canOpenOverview;
 
@@ -64,7 +67,8 @@
         {
             var user = (await AuthenticationState).User;
             _canOpenOverview = Catalog.CanOpenOverview(user);
-            _groups = [.. Catalog.VisibleTo(user, IsTeamEvent).GroupBy(area => area.Group)];
+            // OrderBy is stable: groups keep their registration order, and the ungrouped one moves to the front.
+            _groups = [.. Catalog.VisibleTo(user, IsTeamEvent).GroupBy(area => area.Group).OrderBy(group => group.Key is not null)];
             _current = Catalog.FindOwner(AreaPath);
         }
     }

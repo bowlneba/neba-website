@@ -9,8 +9,8 @@ internal sealed record TournamentArea
 {
     public required string Name { get; init; }
 
-    /// <summary>One of <see cref="TournamentAreaGroups"/>.</summary>
-    public required string Group { get; init; }
+    /// <summary>One of <see cref="TournamentAreaGroups"/>, or null for a link of its own under Overview.</summary>
+    public string? Group { get; init; }
 
     /// <summary>The area's address after <c>/portal/</c>. It owns this address and every address below it.</summary>
     public required string Path { get; init; }

@@ -69,6 +69,25 @@ public sealed class TournamentPortalSidebarTests : IDisposable
         cut.Find("a[aria-current]").GetAttribute("href").ShouldBe("/tournaments/abc/portal");
     }
 
+    [Fact(DisplayName = "An area in no group should come first, under Overview, with no heading")]
+    public void Render_ShouldPutUngroupedAreaFirst_WithNoHeading()
+    {
+        // Arrange
+        _ctx.Services.AddSingleton(new TournamentAreaCatalog(
+        [
+            TournamentAreaFactory.Create(name: "Pattern", group: "Before", path: "pattern", permission: Permissions.EditTournament),
+            TournamentAreaFactory.Create(name: "Files", path: "files", permission: Permissions.EditTournament) with { Group = null },
+        ]));
+        SignIn(Permissions.EditTournament);
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.FindAll("h2").Select(heading => heading.TextContent).ShouldBe(["Before"]);
+        Links(cut).ShouldBe(["/tournaments/abc/portal", "/tournaments/abc/portal/files", "/tournaments/abc/portal/pattern"]);
+    }
+
     [Theory(DisplayName = "A team tournament should leave out the areas it has no use for")]
     [InlineData(true, 1, TestDisplayName = "Team: the overview alone")]
     [InlineData(false, 2, TestDisplayName = "Singles: the area too")]
