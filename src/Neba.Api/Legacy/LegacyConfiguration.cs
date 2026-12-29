@@ -70,6 +70,7 @@ internal static class LegacyConfiguration
             builder.Services.AddKeyedScoped<IPlacementPlaySource, LegacyPlacementPlaySource>("software");
 
             builder.Services.AddScoped<ISoftwareStatsSource, LegacyStatsSource>();
+            builder.Services.AddScoped<SeasonStatsComparison>();
 
             builder.Services.AddScoped<ISoftwareBowlerRefresh, LegacySoftwareBowlerRefresh>();
 

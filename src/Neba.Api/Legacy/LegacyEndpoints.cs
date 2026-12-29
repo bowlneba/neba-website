@@ -32,6 +32,7 @@ internal static class LegacyEndpoints
             app.MapCompleteTournament();
             app.MapSyncTournamentResults();
             app.MapUpdateTournamentStats();
+            app.MapCompareSeasonStats();
 
             app.MapCompleteSeason();
 
