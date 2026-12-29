@@ -17,7 +17,7 @@ Files are listed newest first. Click a name to open the file. A PDF or an image 
 ### Upload a file
 
 1. Click **Upload**.
-2. Choose the file: PDF, Word, Excel or image, up to 25 MB. Wait until it says **Uploaded**. To choose another, remove it first.
+2. Choose the file: PDF, Word, Excel or image, up to 25 MB. Wait until it says **Uploaded**. To choose another, click **Choose a file** again.
 3. Type a name. Bowlers see this as the link text.
 4. Choose a category: **Results**, **Financial** or **USBC**.
 5. Choose who can see it. It starts as **Staff only**.
