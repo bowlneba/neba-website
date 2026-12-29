@@ -81,7 +81,7 @@ The other files are options that were not chosen.
 ### Progress
 
 - [x] 1. Add the tournament artifacts plan
-- [ ] 2. Add the tournament artifact permissions
+- [x] 2. Add the tournament artifact permissions
 - [ ] 3. Add the tournament artifact type and table
 - [ ] 4. Delete a tournament's artifacts with it
 - [ ] 5. List and download tournament artifacts

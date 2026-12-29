@@ -165,6 +165,26 @@ public sealed class Permissions
     public static readonly Permissions SetSideCuts = new("Tournaments.SetSideCuts", "Set Side Cuts");
 
     /// <summary>
+    /// Permission to see a tournament's artifacts, including staff-only files. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions ViewTournamentArtifacts = new("Tournaments.ViewArtifacts", "View Tournament Artifacts");
+
+    /// <summary>
+    /// Permission to add a file to a tournament. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions UploadTournamentArtifacts = new("Tournaments.UploadArtifacts", "Upload Tournament Artifacts");
+
+    /// <summary>
+    /// Permission to change a tournament artifact's name, category, audience or squad. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions EditTournamentArtifacts = new("Tournaments.EditArtifacts", "Edit Tournament Artifacts");
+
+    /// <summary>
+    /// Permission to remove a tournament artifact and its file. Held by Admin, Webmaster, Manager and Tournament Director.
+    /// </summary>
+    public static readonly Permissions DeleteTournamentArtifacts = new("Tournaments.DeleteArtifacts", "Delete Tournament Artifacts");
+
+    /// <summary>
     /// A collection of permissions related to tournament management.
     /// </summary>
     public static readonly IReadOnlyCollection<Permissions> TournamentManagementPermissions =
