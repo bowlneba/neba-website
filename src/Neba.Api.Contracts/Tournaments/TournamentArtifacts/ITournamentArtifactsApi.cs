@@ -30,4 +30,14 @@ public interface ITournamentArtifactsApi
     [Get("/tournaments/{tournamentId}/artifacts/{artifactId}/file")]
     Task<IApiResponse<HttpContent>> DownloadTournamentArtifactAsync(
         string tournamentId, string artifactId, CancellationToken cancellationToken = default);
+
+    /// <summary>Changes an artifact's name, category, audience or squad.</summary>
+    [Put("/tournaments/{tournamentId}/artifacts/{artifactId}")]
+    Task<IApiResponse> EditTournamentArtifactAsync(
+        string tournamentId, string artifactId, [Body] EditTournamentArtifactRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes an artifact and its file.</summary>
+    [Delete("/tournaments/{tournamentId}/artifacts/{artifactId}")]
+    Task<IApiResponse> DeleteTournamentArtifactAsync(
+        string tournamentId, string artifactId, CancellationToken cancellationToken = default);
 }

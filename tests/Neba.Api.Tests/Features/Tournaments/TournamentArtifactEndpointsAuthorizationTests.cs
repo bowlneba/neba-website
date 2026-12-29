@@ -18,8 +18,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments;
 using Neba.Api.Features.Tournaments.AddTournamentArtifact;
+using Neba.Api.Features.Tournaments.DeleteTournamentArtifact;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.DownloadTournamentArtifact;
+using Neba.Api.Features.Tournaments.EditTournamentArtifact;
 using Neba.Api.Features.Tournaments.ListTournamentArtifacts;
 using Neba.Api.Features.Tournaments.UploadTournamentArtifactFile;
 using Neba.Api.Security;
@@ -72,7 +74,9 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
             typeof(ListTournamentArtifactsEndpoint),
             typeof(DownloadTournamentArtifactEndpoint),
             typeof(UploadTournamentArtifactFileEndpoint),
-            typeof(AddTournamentArtifactEndpoint)
+            typeof(AddTournamentArtifactEndpoint),
+            typeof(EditTournamentArtifactEndpoint),
+            typeof(DeleteTournamentArtifactEndpoint)
         ];
 
         builder.Services
@@ -142,6 +146,16 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
         add.Setup(h => h.HandleAsync(It.IsAny<AddTournamentArtifactCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TournamentArtifactId(ArtifactId));
         services.AddSingleton(add.Object);
+
+        var edit = new Mock<NebaMessaging.ICommandHandler<EditTournamentArtifactCommand, Updated>>(MockBehavior.Strict);
+        edit.Setup(h => h.HandleAsync(It.IsAny<EditTournamentArtifactCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Updated);
+        services.AddSingleton(edit.Object);
+
+        var delete = new Mock<NebaMessaging.ICommandHandler<DeleteTournamentArtifactCommand, Deleted>>(MockBehavior.Strict);
+        delete.Setup(h => h.HandleAsync(It.IsAny<DeleteTournamentArtifactCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Deleted);
+        services.AddSingleton(delete.Object);
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string route, string? accessToken, HttpContent? body = null)
@@ -212,6 +226,12 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
             "AddTournamentArtifact" => (HttpMethod.Post, $"/tournaments/{TournamentId}/artifacts",
                 () => JsonContent.Create(AddTournamentArtifactRequestFactory.Create()),
                 Permissions.UploadTournamentArtifacts, HttpStatusCode.Created),
+            "EditTournamentArtifact" => (HttpMethod.Put, $"/tournaments/{TournamentId}/artifacts/{ArtifactId}",
+                () => JsonContent.Create(EditTournamentArtifactRequestFactory.Create()),
+                Permissions.EditTournamentArtifacts, HttpStatusCode.NoContent),
+            "DeleteTournamentArtifact" => (HttpMethod.Delete, $"/tournaments/{TournamentId}/artifacts/{ArtifactId}",
+                () => null,
+                Permissions.DeleteTournamentArtifacts, HttpStatusCode.NoContent),
             _ => throw new ArgumentOutOfRangeException(nameof(endpoint))
         };
 
@@ -227,6 +247,8 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
     [Theory(DisplayName = "Each write should answer 401 with no token, 403 without its permission and succeed with it")]
     [InlineData("UploadTournamentArtifactFile", TestDisplayName = "UploadTournamentArtifactFile")]
     [InlineData("AddTournamentArtifact", TestDisplayName = "AddTournamentArtifact")]
+    [InlineData("EditTournamentArtifact", TestDisplayName = "EditTournamentArtifact")]
+    [InlineData("DeleteTournamentArtifact", TestDisplayName = "DeleteTournamentArtifact")]
     public async Task Write_ShouldRequireItsPermission(string endpoint)
     {
         // Arrange
