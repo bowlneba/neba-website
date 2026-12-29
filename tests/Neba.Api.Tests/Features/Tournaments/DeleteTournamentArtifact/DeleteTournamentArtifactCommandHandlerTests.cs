@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.BackgroundJobs;
+using Neba.Api.Caching;
 using Neba.Api.Features.Tournaments.DeleteTournamentArtifact;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Uploads;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
@@ -58,5 +60,38 @@ public sealed class DeleteTournamentArtifactCommandHandlerTests(AppDbContextFixt
         second.IsError.ShouldBeFalse();
         (await DbContext.TournamentArtifacts.AnyAsync(ct)).ShouldBeFalse();
         scheduler.Verify(s => s.Enqueue(It.IsAny<DeleteStoredFilesJob>()), Times.Once);
+    }
+
+    private async Task SeedListCacheAsync(TournamentId tournamentId)
+    {
+        var descriptor = CacheDescriptors.Tournaments.Artifacts(tournamentId);
+        await _services.GetRequiredService<IFusionCache>().SetAsync(
+            descriptor.Key, "cached", tags: descriptor.Tags, token: TestContext.Current.CancellationToken);
+    }
+
+    private async Task<bool> ListIsCachedAsync(TournamentId tournamentId)
+        => (await _services.GetRequiredService<IFusionCache>().TryGetAsync<string>(
+            CacheDescriptors.Tournaments.Artifacts(tournamentId).Key, token: TestContext.Current.CancellationToken)).HasValue;
+
+    [Fact(DisplayName = "HandleAsync should drop the tournament's cached list")]
+    public async Task HandleAsync_ShouldEvictTheList_WhenDeleted()
+    {
+        // Arrange
+        var tournament = await SeedTournamentAsync();
+        var artifact = TournamentArtifactFactory.Create(tournament.Id);
+        await SaveAsync(artifact);
+        await SeedListCacheAsync(tournament.Id);
+        var scheduler = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
+        scheduler.Setup(s => s.Enqueue(It.IsAny<DeleteStoredFilesJob>())).Returns("job-id");
+        var handler = new DeleteTournamentArtifactCommandHandler(
+            DbContext, scheduler.Object, _services.GetRequiredService<IFusionCache>());
+
+        // Act
+        await handler.HandleAsync(
+            new DeleteTournamentArtifactCommand { TournamentId = tournament.Id, ArtifactId = artifact.Id },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        (await ListIsCachedAsync(tournament.Id)).ShouldBeFalse();
     }
 }

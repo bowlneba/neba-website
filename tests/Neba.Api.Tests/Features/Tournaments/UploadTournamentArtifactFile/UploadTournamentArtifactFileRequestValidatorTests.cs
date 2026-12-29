@@ -32,4 +32,19 @@ public sealed class UploadTournamentArtifactFileRequestValidatorTests
         // Assert
         result.IsValid.ShouldBe(expected);
     }
+
+#nullable disable
+    [Fact(DisplayName = "Validate should require a file and say only that")]
+    public void Validate_ShouldFail_WhenFileIsMissing()
+    {
+        // Arrange
+        var request = new UploadTournamentArtifactFileRequest { File = null };
+
+        // Act
+        var result = new UploadTournamentArtifactFileRequestValidator().Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("UploadTournamentArtifactFile.FileRequired");
+    }
+#nullable enable
 }

@@ -18,7 +18,7 @@ internal sealed class DownloadTournamentArtifactSummary
 
         ExampleRequest = new DownloadTournamentArtifactRequest { TournamentId = ExampleId, ArtifactId = ExampleId };
 
-        Response(200, "The file.", contentType: "application/octet-stream");
+        Response<byte[]>(200, "The file.", contentType: "application/octet-stream");
         Response<ProblemDetails>(400, "An ID is not a 26-character ULID.", contentType: MediaTypeNames.Application.ProblemJson);
         Response<ProblemDetails>(404, "The file was not found.", contentType: MediaTypeNames.Application.ProblemJson);
         Response<ProblemDetails>(429, "Too many requests.", contentType: MediaTypeNames.Application.ProblemJson);

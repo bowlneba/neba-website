@@ -61,4 +61,22 @@ public sealed class AddTournamentArtifactRequestValidatorTests
         result.Errors.ShouldHaveSingleItem();
     }
 #nullable enable
+
+#nullable disable
+    [Theory(DisplayName = "Validate should require the artifact and the file")]
+    [InlineData(true, "AddTournamentArtifactRequest.ArtifactRequired", TestDisplayName = "no artifact")]
+    [InlineData(false, "AddTournamentArtifactRequest.FileRequired", TestDisplayName = "no file")]
+    public void Validate_ShouldFail_WhenAPartIsMissing(bool withoutArtifact, string code)
+    {
+        // Arrange
+        var good = AddTournamentArtifactRequestFactory.Create();
+        var request = withoutArtifact ? good with { Artifact = null } : good with { File = null };
+
+        // Act
+        var result = new AddTournamentArtifactRequestValidator().Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe(code);
+    }
+#nullable enable
 }

@@ -12,12 +12,6 @@ public static class AddTournamentArtifactRequestFactory
         {
             TournamentId = tournamentId ?? TournamentArtifactIds.ValidTournamentId,
             Artifact = artifact ?? TournamentArtifactInputFactory.Create(),
-            File = file ?? new TournamentArtifactFile
-            {
-                Container = TournamentArtifactFactory.ValidContainer,
-                Path = TournamentArtifactFactory.ValidPath,
-                ContentType = TournamentArtifactFactory.ValidContentType,
-                SizeInBytes = 1024
-            }
+            File = file ?? TournamentArtifactFileFactory.Create()
         };
 }

@@ -35,7 +35,7 @@ public sealed class DownloadTournamentArtifactEndpointTests
     public async Task HandleAsync_ShouldSendFile_WhenFound()
     {
         // Arrange
-        var endpoint = CreateEndpoint(new TournamentArtifactFileDto([1, 2, 3], "application/pdf", "Cut sheet.pdf"));
+        var endpoint = CreateEndpoint(TournamentArtifactFileDtoFactory.Create());
 
         // Act
         await endpoint.HandleAsync(DownloadTournamentArtifactRequestFactory.Create(), TestContext.Current.CancellationToken);

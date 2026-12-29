@@ -14,6 +14,7 @@ using Neba.TestFactory.Uploads;
 using Neba.Website.Server.Clock;
 using Neba.Website.Server.Components;
 using Neba.Website.Server.Services;
+using Neba.Website.Server.Tournaments.Portal;
 using Neba.Website.Server.Tournaments.Portal.Artifacts;
 using Neba.Website.Tests.TestSupport;
 
@@ -52,10 +53,10 @@ public sealed class ArtifactFormModalTests : IDisposable
         _responses.Dispose();
     }
 
-    private IRenderedComponent<ArtifactFormModal> Render(TournamentArtifactResponse? artifact = null)
+    private IRenderedComponent<ArtifactFormModal> Render(TournamentArtifactResponse? artifact = null, PortalSquad[]? squads = null)
         => _ctx.Render<ArtifactFormModal>(parameters => parameters
             .Add(c => c.Artifact, artifact)
-            .Add(c => c.Squads, [])
+            .Add(c => c.Squads, squads ?? [])
             .Add(c => c.OnSaveAsync, entry =>
             {
                 _saved = entry;
@@ -161,5 +162,59 @@ public sealed class ArtifactFormModalTests : IDisposable
         // Assert
         _closed.ShouldBeFalse();
         cut.Markup.ShouldContain("Discard unsaved changes?");
+    }
+
+    [Fact(DisplayName = "A chosen squad should be saved with the upload")]
+    public async Task Save_ShouldSendTheSquad_WhenOneIsChosen()
+    {
+        // Arrange
+        SetupUpload();
+        var squad = PortalSquad.ListFrom([SquadResponseFactory.Create()])[0];
+        var cut = Render(squads: [squad]);
+        await ChooseFileAsync(cut);
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".neba-file-upload-item-status--success").Count.ShouldBe(1));
+        await cut.Find("#artifact-name").InputAsync(new() { Value = "Cut sheet" });
+        await cut.Find("#artifact-squad").ChangeAsync(new() { Value = squad.Id });
+
+        // Act
+        await SaveAsync(cut);
+
+        // Assert
+        _saved!.Artifact.SquadId.ShouldBe(squad.Id);
+    }
+
+    [Fact(DisplayName = "An edit should keep the saved squad and the Financial category")]
+    public async Task Edit_ShouldKeepSquadAndCategory_WhenSaved()
+    {
+        // Arrange
+        var squad = PortalSquad.ListFrom([SquadResponseFactory.Create()])[0];
+        var cut = Render(
+            TournamentArtifactResponseFactory.Create(category: ArtifactCategoryNames.Financial, squadId: squad.Id), [squad]);
+
+        // Act
+        await SaveAsync(cut);
+
+        // Assert
+        _saved!.Artifact.SquadId.ShouldBe(squad.Id);
+        _saved.Artifact.Category.ShouldBe(ArtifactCategoryValues.Financial);
+    }
+
+    [Fact(DisplayName = "Removing the uploaded file should ask for a file again")]
+    public async Task Save_ShouldAskForAFile_WhenTheUploadWasRemoved()
+    {
+        // Arrange
+        SetupUpload();
+        var cut = Render();
+        await ChooseFileAsync(cut);
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".neba-file-upload-item-status--success").Count.ShouldBe(1));
+        await cut.Find("#artifact-name").InputAsync(new() { Value = "Cut sheet" });
+        await cut.Find(".neba-file-upload-remove").ClickAsync();
+
+        // Act
+        await SaveAsync(cut);
+
+        // Assert
+        _saved.ShouldBeNull();
+        cut.FindAll(".validation-message").Select(message => message.TextContent).ShouldContain("Choose a file.");
     }
 }

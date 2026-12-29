@@ -4,6 +4,8 @@ using System.Security.Claims;
 using Bunit;
 using Bunit.TestDoubles;
 
+using ErrorOr;
+
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -181,7 +183,7 @@ public sealed class TournamentArtifactsTests : IDisposable
         AddTournamentArtifactRequest? sent = null;
         _api.Setup(x => x.AddTournamentArtifactAsync(TournamentId, It.IsAny<AddTournamentArtifactRequest>(), It.IsAny<CancellationToken>()))
             .Callback((string _, AddTournamentArtifactRequest added, CancellationToken _) => sent = added)
-            .ReturnsAsync(_responses.Ok(new AddedTournamentArtifactResponse { Id = "new" }));
+            .ReturnsAsync(_responses.Ok(AddedTournamentArtifactResponseFactory.Create()));
         var cut = Render();
         await cut.Find("button.neba-btn-primary").ClickAsync();
 
@@ -234,5 +236,98 @@ public sealed class TournamentArtifactsTests : IDisposable
         message.ShouldBe("\"Cut sheet\" and its file are removed. This cannot be undone.");
         cut.FindComponents<ConfirmFineModal>().ShouldBeEmpty();
         _loads.ShouldBe(2);
+    }
+
+    [Fact(DisplayName = "A failed upload should keep the dialog open, say nothing was done and not reload")]
+    public async Task Upload_ShouldKeepTheDialog_WhenItFails()
+    {
+        // Arrange
+        Setup();
+        var request = AddTournamentArtifactRequestFactory.Create(tournamentId: TournamentId);
+        _api.Setup(x => x.AddTournamentArtifactAsync(TournamentId, It.IsAny<AddTournamentArtifactRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Failed<AddedTournamentArtifactResponse>(HttpStatusCode.BadRequest));
+        var shown = 0;
+        _toasts.OnChange += () => shown++;
+        var cut = Render();
+        await cut.Find("button.neba-btn-primary").ClickAsync();
+        ErrorOr<Success> result = default;
+
+        // Act
+        await cut.InvokeAsync(async () => result = await cut.FindComponent<ArtifactFormModal>().Instance
+            .OnSaveAsync(new(request.Artifact, request.File)));
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        cut.FindComponents<ArtifactFormModal>().ShouldHaveSingleItem();
+        shown.ShouldBe(0);
+        _loads.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A failed edit should keep the dialog open and not reload")]
+    public async Task Edit_ShouldKeepTheDialog_WhenItFails()
+    {
+        // Arrange
+        Setup(TournamentArtifactResponseFactory.Create());
+        _api.Setup(x => x.EditTournamentArtifactAsync(TournamentId, TournamentArtifactIds.ValidArtifactId,
+                It.IsAny<EditTournamentArtifactRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(await _responses.ProblemWriteAsync(HttpStatusCode.BadRequest, ["Refused."]));
+        var cut = Render();
+        await cut.Find(".artifacts-actions .neba-btn-secondary").ClickAsync();
+        ErrorOr<Success> result = default;
+
+        // Act
+        await cut.InvokeAsync(async () => result = await cut.FindComponent<ArtifactFormModal>().Instance
+            .OnSaveAsync(new(TournamentArtifactInputFactory.Create(), null)));
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        cut.FindComponents<ArtifactFormModal>().ShouldHaveSingleItem();
+        _loads.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A failed delete should keep the question open and not reload")]
+    public async Task Delete_ShouldKeepTheQuestion_WhenItFails()
+    {
+        // Arrange
+        Setup(TournamentArtifactResponseFactory.Create());
+        _api.Setup(x => x.DeleteTournamentArtifactAsync(TournamentId, TournamentArtifactIds.ValidArtifactId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(await _responses.ProblemWriteAsync(HttpStatusCode.BadRequest, ["Refused."]));
+        var cut = Render();
+        await cut.Find(".artifacts-actions .neba-btn-danger").ClickAsync();
+        ErrorOr<Success> result = default;
+
+        // Act
+        await cut.InvokeAsync(async () => result = await cut.FindComponent<ConfirmFineModal>().Instance.OnConfirmAsync());
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        cut.FindComponents<ConfirmFineModal>().ShouldHaveSingleItem();
+        _loads.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "Another tournament should load its own files and close the dialog")]
+    public async Task Render_ShouldLoadAgain_WhenTheTournamentChanges()
+    {
+        // Arrange
+        const string otherId = "01JZ8K3M4N5P6Q7R8S9T0V1W3A";
+        Setup(TournamentArtifactResponseFactory.Create(name: "First"));
+        _tournamentsApi.Setup(x => x.GetTournamentAsync(otherId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Ok(TournamentDetailResponseFactory.Create()));
+        _tournamentsApi.Setup(x => x.ListSquadsAsync(otherId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Ok(new CollectionResponse<SquadResponse> { Items = [] }));
+        _api.Setup(x => x.ListTournamentArtifactsAsync(otherId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Ok(new CollectionResponse<TournamentArtifactResponse>
+            {
+                Items = [TournamentArtifactResponseFactory.Create(name: "Second")]
+            }));
+        var cut = Render();
+        await cut.Find("button.neba-btn-primary").ClickAsync();
+
+        // Act
+        cut.Render(parameters => parameters.Add(c => c.Id, otherId));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".artifacts-row a").TextContent.ShouldBe("Second"));
+        cut.FindComponents<ArtifactFormModal>().ShouldBeEmpty();
     }
 }

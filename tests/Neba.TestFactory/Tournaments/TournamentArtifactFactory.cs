@@ -38,13 +38,7 @@ public static class TournamentArtifactFactory
     {
         var result = TournamentArtifact.Create(
             tournamentId ?? TournamentId.New(),
-            new TournamentArtifactDetails
-            {
-                Name = name ?? ValidName,
-                Category = category ?? ArtifactCategory.Results,
-                Audience = audience ?? ArtifactAudience.Public,
-                SquadId = squadId
-            },
+            TournamentArtifactDetailsFactory.Create(name, category, audience, squadId),
             file ?? CreateFile(),
             squadId is { } id ? [id] : [],
             addedBy ?? ValidAddedBy,

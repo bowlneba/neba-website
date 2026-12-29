@@ -46,4 +46,25 @@ public sealed class ListTournamentArtifactsQueryHandlerTests(AppDbContextFixture
         // Assert
         result.FirstError.ShouldBe(TournamentArtifactErrors.TournamentNotFound(id));
     }
+
+    [Fact(DisplayName = "HandleAsync should carry every field to the caller")]
+    public async Task HandleAsync_ShouldMapEveryField()
+    {
+        // Arrange
+        var tournament = await SeedTournamentAsync();
+        var squadId = tournament.Squads.First().Id;
+        var artifact = TournamentArtifactFactory.Create(tournament.Id, category: ArtifactCategory.Financial,
+            audience: ArtifactAudience.StaffOnly, squadId: squadId,
+            file: TournamentArtifactFactory.CreateFile(sizeInBytes: 4096));
+        await SaveAsync(artifact);
+
+        // Act
+        var result = await new ListTournamentArtifactsQueryHandler(DbContext).HandleAsync(
+            new ListTournamentArtifactsQuery { TournamentId = tournament.Id }, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Value.ShouldHaveSingleItem().ShouldBe(TournamentArtifactDtoFactory.Create(
+            id: artifact.Id.ToString(), category: "Financial", audience: "StaffOnly", sizeInBytes: 4096,
+            squadId: squadId.ToString()));
+    }
 }

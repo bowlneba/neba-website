@@ -126,7 +126,7 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
         var download = new Mock<NebaMessaging.IQueryHandler<DownloadTournamentArtifactQuery, ErrorOr<TournamentArtifactFileDto>>>(MockBehavior.Strict);
         download.Setup(h => h.HandleAsync(It.IsAny<DownloadTournamentArtifactQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((DownloadTournamentArtifactQuery query, CancellationToken _) => query.IncludeStaffOnly
-                ? new TournamentArtifactFileDto([1], "application/pdf", "Cut sheet.pdf")
+                ? TournamentArtifactFileDtoFactory.Create()
                 : Error.NotFound());
         services.AddSingleton(download.Object);
 

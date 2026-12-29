@@ -1326,6 +1326,24 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         cut.Find("aside.td-body__rail").Children.ShouldHaveSingleItem().ClassName.ShouldBe("td-files");
     }
 
+    [Fact(DisplayName = "Should say the files could not be loaded, even when nothing else is in the right column")]
+    public void Render_ShouldSaySo_WhenFilesFailToLoad()
+    {
+        // Arrange
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(
+            startDate: new DateOnly(2020, 1, 4), endDate: new DateOnly(2020, 1, 4),
+            status: TournamentStatus.Completed, addedMoney: 0m, sponsors: []));
+        _mockArtifactsApi
+            .Setup(x => x.ListTournamentArtifactsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Failed<CollectionResponse<TournamentArtifactResponse>>(System.Net.HttpStatusCode.BadRequest));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.Find("aside.td-body__rail .td-files__failed").TextContent.ShouldBe("Files could not be loaded.");
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private void SetupFiles(params TournamentArtifactResponse[] files)

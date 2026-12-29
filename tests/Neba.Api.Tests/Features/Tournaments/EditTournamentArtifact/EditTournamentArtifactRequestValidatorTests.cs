@@ -33,4 +33,35 @@ public sealed class EditTournamentArtifactRequestValidatorTests
         // Assert
         result.Errors.Count.ShouldBe(2);
     }
+
+#nullable disable
+    [Fact(DisplayName = "Validate should require the artifact")]
+    public void Validate_ShouldFail_WhenArtifactIsMissing()
+    {
+        // Arrange
+        var request = EditTournamentArtifactRequestFactory.Create() with { Artifact = null };
+
+        // Act
+        var result = new EditTournamentArtifactRequestValidator().Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("EditTournamentArtifactRequest.ArtifactRequired");
+    }
+#nullable enable
+
+    [Fact(DisplayName = "Validate should check the artifact's own fields")]
+    public void Validate_ShouldFail_WhenNameIsEmpty()
+    {
+        // Arrange
+        var request = EditTournamentArtifactRequestFactory.Create() with
+        {
+            Artifact = TournamentArtifactInputFactory.Create(name: "")
+        };
+
+        // Act
+        var result = new EditTournamentArtifactRequestValidator().Validate(request);
+
+        // Assert
+        result.Errors.ShouldHaveSingleItem();
+    }
 }
