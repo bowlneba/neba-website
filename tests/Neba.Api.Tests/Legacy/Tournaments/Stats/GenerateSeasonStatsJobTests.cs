@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.FeatureManagement;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
@@ -14,6 +15,7 @@ using Neba.Api.Discord;
 using Neba.Api.Domain;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
+using Neba.Api.Features.Stats.Calculation;
 using Neba.Api.Features.Stats.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Legacy.Tournaments.Stats;
@@ -149,6 +151,14 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         return publisher.Object;
     }
 
+    private static IFeatureManager FlagsOff()
+    {
+        var features = new Mock<IFeatureManager>(MockBehavior.Strict);
+        features.Setup(f => f.IsEnabledAsync(It.IsAny<string>())).ReturnsAsync(false);
+
+        return features.Object;
+    }
+
     private GenerateSeasonStatsJob CreateJob(
         Mock<IManualInterventionNotifier>? manualInterventionNotifier = null,
         FakeLogger<GenerateSeasonStatsJob>? logger = null,
@@ -157,7 +167,10 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         AppDbContext? db = null) =>
         new(
             db ?? _dbContext,
-            new LegacyStatsSource(db ?? _dbContext, _legacyConnection, sourceLogger ?? new FakeLogger<LegacyStatsSource>()),
+            new SeasonStatsBuilder(
+                db ?? _dbContext,
+                new LegacyStatsSource(db ?? _dbContext, _legacyConnection, sourceLogger ?? new FakeLogger<LegacyStatsSource>())),
+            FlagsOff(),
             _serviceProvider.GetRequiredService<IFusionCache>(),
             publisher ?? CreatePublisher(),
             (manualInterventionNotifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,

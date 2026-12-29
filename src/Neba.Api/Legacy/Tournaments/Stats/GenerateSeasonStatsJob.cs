@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.FeatureManagement;
 
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Caching;
@@ -24,7 +25,8 @@ namespace Neba.Api.Legacy.Tournaments.Stats;
 // raw legacy Stats_ResultsStats.
 internal sealed class GenerateSeasonStatsJob(
     AppDbContext db,
-    ISoftwareStatsSource software,
+    SeasonStatsBuilder builder,
+    IFeatureManager features,
     IFusionCache cache,
     IDomainEventPublisher domainEventPublisher,
     IManualInterventionNotifier manualInterventionNotifier,
@@ -47,41 +49,9 @@ internal sealed class GenerateSeasonStatsJob(
         var existing = await db.BowlerSeasonStats.Where(s => s.SeasonId == season.Id).ToListAsync(ct);
         db.BowlerSeasonStats.RemoveRange(existing);
 
-        var websiteTournaments = await db.Set<Tournament>()
-            .Include(t => t.Results)
-            .Where(t => t.SeasonId == season.Id && t.LegacyId != null)
-            .ToListAsync(ct);
+        var build = await builder.BuildAsync(season, await features.ReadStatsSourcesAsync(), ct);
 
-        var resultBowlers = websiteTournaments.SelectMany(t => t.Results).Select(r => r.BowlerId).Distinct().ToList();
-        var old = await software.ReadAsync(season, resultBowlers, ct);
-
-        // Only linked tournaments and linked bowlers give results.
-        var results = websiteTournaments
-            .SelectMany(t => t.Results, (t, r) => new ResultRow(
-                r.BowlerId, t.Id, r.Place, r.PrizeMoney, r.Points, old.SideCuts.GetValueOrDefault((r.BowlerId, t.Id))))
-            .Where(r => old.LinkedBowlers.Contains(r.BowlerId))
-            .ToList();
-
-        var matchPlay = old.MatchPlay.Select(m => m.Row).ToList();
-
-        var participants = old.Qualifying.Select(q => q.BowlerId)
-            .Concat(matchPlay.Select(m => m.BowlerId))
-            .Concat(results.Select(r => r.BowlerId))
-            .Distinct()
-            .ToList();
-
-        var memberships = await db.Bowlers
-            .Where(bowler => participants.Contains(bowler.Id))
-            .SelectMany(bowler => bowler.Memberships.Select(
-                membership => new MembershipRow(bowler.Id, membership.Type, membership.EndDate)))
-            .ToListAsync(ct);
-
-        var computedResults = BowlerSeasonStatsCalculator.Compute(
-            season.EndDate,
-            new SeasonStatsInput(
-                old.Tournaments, old.Qualifying, matchPlay, results, old.Bowlers, memberships, old.Credits, old.CupResults));
-
-        var unmappedLegacyBowlerIds = await AddBowlerSeasonStatsAsync(season.Id, computedResults, old.UnmappedBowlers, ct);
+        var unmappedLegacyBowlerIds = await AddBowlerSeasonStatsAsync(season.Id, build.Results, build.UnmappedBowlers, ct);
 
         await db.SaveChangesAsync(ct);
 

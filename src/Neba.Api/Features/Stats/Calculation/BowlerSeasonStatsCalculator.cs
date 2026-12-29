@@ -23,7 +23,7 @@ namespace Neba.Api.Features.Stats.Calculation;
 // came in a non-stat-eligible event (e.g. Non-Champions) therefore shows 0-0. Tournaments/Entries keep
 // their separate Eligible/Total pair; TournamentWinnings is not eligibility-scoped.
 //
-// Performance: Compute is O(bowlers x qualifying rows) by design; see "Legacy season stats calculator
+// Performance: Compute is O(bowlers x qualifying rows) by design; see "Season stats calculator
 // performance" in docs/learnings/backend.md before optimizing or porting it.
 internal static class BowlerSeasonStatsCalculator
 {
