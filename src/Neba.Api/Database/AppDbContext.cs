@@ -95,6 +95,12 @@ internal sealed class AppDbContext(
     public DbSet<BowlerFine> BowlerFines
         => Set<BowlerFine>();
 
+    /// <summary>
+    /// Gets the files that belong to tournaments.
+    /// </summary>
+    public DbSet<TournamentArtifact> TournamentArtifacts
+        => Set<TournamentArtifact>();
+
     internal DbSet<BowlerTaxProfile> BowlerTaxProfiles
         => Set<BowlerTaxProfile>();
 
@@ -153,6 +159,7 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new RegistrationConfiguration());
         modelBuilder.ApplyConfiguration(new FineTemplateConfiguration());
         modelBuilder.ApplyConfiguration(new BowlerFineConfiguration());
+        modelBuilder.ApplyConfiguration(new TournamentArtifactConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new SkippedTournamentResultConfiguration());
         modelBuilder.ApplyConfiguration(new TaxReportingThresholdConfiguration());
@@ -265,6 +272,9 @@ internal sealed class AppDbContext(
 
         configurationBuilder.Properties<BowlerFineId>()
             .HaveConversion<UlidTypedIdConverter<BowlerFineId>>();
+
+        configurationBuilder.Properties<TournamentArtifactId>()
+            .HaveConversion<UlidTypedIdConverter<TournamentArtifactId>>();
 
         configurationBuilder.Properties<TournamentFinalistId>()
             .HaveConversion<UlidTypedIdConverter<TournamentFinalistId>>();
