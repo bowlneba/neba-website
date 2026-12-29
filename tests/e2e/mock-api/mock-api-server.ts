@@ -2902,7 +2902,16 @@ function resolveSquadScoresRoute(pathname: string): object | null {
 
   if (resolveTournamentDetailRoute(`/tournaments/${match[1]}`) === null) return null;
 
-  return { squads: squadScores.get(match[1]) ?? [] };
+  // As the API: a paid bowler with no scores is left off the public list.
+  const hasScore = (row: MockScoreRow) => row.games.some((game) => game !== null);
+  const squads = (squadScores.get(match[1]) ?? []) as typeof mockScoreSquads;
+  return {
+    squads: squads.map((squad) => ({
+      ...squad,
+      finished: squad.finished.filter(hasScore),
+      didNotFinish: squad.didNotFinish.filter(hasScore),
+    })),
+  };
 }
 
 type SeasonVariants = {

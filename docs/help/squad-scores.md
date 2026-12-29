@@ -46,7 +46,7 @@ Until the tournament finishes, only squad cuts show. At large and side cuts are 
 
 - **No scores yet for this squad.** The squad's scores have not been sent to the website.
 - **Squad scores could not be loaded.** Reload the page. The rest of the tournament page still works.
-- **A bowler with no games under Did not finish** paid for the squad and has no scores on the website.
+- **The list has fewer bowlers than the entries.** A bowler who paid and has no scores is counted but not listed.
 - **Someone who bowled every game is under Did not finish.** The scores may be only partly sent. The next update corrects it.
 - **No cut line, and everyone is missing games.** The squad's scores are only partly sent.
 - **Ask at the tournament desk** if a score is wrong.

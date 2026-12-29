@@ -14,6 +14,19 @@ internal sealed class ListSquadScoresQueryHandler(SquadStandingsReader reader)
 
         return reading.IsError
             ? reading.Errors
-            : new SquadScoresDto { Squads = reading.Value.Squads };
+            : new SquadScoresDto { Squads = [.. reading.Value.Squads.Select(WithoutUnscored)] };
     }
+
+    // Paid bowlers with no scores are for staff only: next to the public lane list, naming them shows who has not paid.
+    // The entry count still includes them.
+    private static SquadStandingsDto WithoutUnscored(SquadStandingsDto squad)
+        => squad with
+        {
+            // A partly imported squad lists them as finished, so both lists need the filter.
+            Finished = [.. squad.Finished.Where(HasScore)],
+            DidNotFinish = [.. squad.DidNotFinish.Where(HasScore)]
+        };
+
+    private static bool HasScore(SquadScoreRowDto row)
+        => row.Games.Any(game => game is not null);
 }
