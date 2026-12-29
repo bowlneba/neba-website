@@ -175,7 +175,7 @@ public sealed class AzureBlobStorageServiceTests : IClassFixture<AzuriteFixture>
         result.ShouldNotBeNull();
         result.Length.ShouldBe(content.Length);
         await using var stream = result.Content;
-        using var copy = new MemoryStream();
+        await using var copy = new MemoryStream();
         await stream.CopyToAsync(copy, TestContext.Current.CancellationToken);
         copy.ToArray().ShouldBe(content);
     }
