@@ -66,8 +66,8 @@ internal static class LegacyConfiguration
                         tags: ["infrastructure", "legacy"]);
             }
 
-            // Temporary, until the website records match play.
-            builder.Services.AddScoped<IPlacementPlaySource, LegacyPlacementPlaySource>();
+            // Temporary, until the Placement Round is read from the website. Keyed: Series chooses between the two.
+            builder.Services.AddKeyedScoped<IPlacementPlaySource, LegacyPlacementPlaySource>("software");
 
             builder.Services.AddScoped<ISoftwareStatsSource, LegacyStatsSource>();
 

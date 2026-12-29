@@ -1116,7 +1116,7 @@ Order matters: each commit builds and passes its own tests, and all flags stay o
 - [x] 3. **Read season stats sources from the website behind flags.** So each source can be tried alone. `StatsSources`, `SeasonStatsBuilder`, `StatsFeatureConfiguration`, `appsettings.json`, job, `SeasonStatsBuilderTests`.
 - [x] 4. **Keep stored stats when data is missing or before 2026.** Protects saved seasons. `SeasonStatsRegenerator`, service registration, job, tests.
 - [x] 5. **Regenerate season stats when match play or finished scores change.** Neither change sends a stats call. `MatchPlayReplaced`, `FinishedScoresReplaced`, `SyncMatchPlay`, `SyncSquadScores`, both handlers, tests.
-- [ ] 6. **Read the Placement Round from website records behind a flag.** `WebsitePlacementPlaySource`, `FlaggedPlacementPlaySource`, `LegacyConfiguration`, Series registration, `appsettings.json`, tests.
+- [x] 6. **Read the Placement Round from website records behind a flag.** `WebsitePlacementPlaySource`, `FlaggedPlacementPlaySource`, `LegacyConfiguration`, Series registration, `appsettings.json`, tests.
 - [ ] 7. **Add the season stats comparison.** Proof before any switch. `CompareSeasonStats`, `SeasonStatsComparison`, `Legacy/LegacyEndpoints.cs`, `LegacyConfiguration` (register `SeasonStatsComparison`), tests.
 - [ ] 8. **Add the comparison script.** How the product owner runs it and tracks sources. `data-migration/Compare Season Stats.linq` (no version prefix).
 - [ ] 9. **List where each stat comes from.** `docs/architecture/stats-sources.md`, `StatsSoftwareReadTests`.

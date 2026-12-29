@@ -70,7 +70,8 @@ public sealed class LegacyConfigurationTests
         // Assert
         builder.Services.ShouldContain(sd =>
             sd.ServiceType == typeof(IPlacementPlaySource) &&
-            sd.ImplementationType == typeof(LegacyPlacementPlaySource) &&
+            Equals(sd.ServiceKey, "software") &&
+            sd.KeyedImplementationType == typeof(LegacyPlacementPlaySource) &&
             sd.Lifetime == ServiceLifetime.Scoped);
     }
 
