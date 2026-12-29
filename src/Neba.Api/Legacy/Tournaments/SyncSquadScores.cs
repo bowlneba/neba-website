@@ -127,6 +127,12 @@ internal sealed class SyncSquadScoresSyncJob(
         // The scores belong to no aggregate, so the job publishes the event itself.
         domainEventPublisher.Publish(new SquadScoresReplaced { TournamentId = tournamentId, SquadId = squad.Id });
 
+        // Series handles the event above, and an event has one handler, so Stats gets its own.
+        if (tournament.IsFinished)
+        {
+            domainEventPublisher.Publish(new FinishedScoresReplaced { TournamentId = tournamentId });
+        }
+
         if (unmappedRowsByLegacyBowlerId.Count == 0)
         {
             return;

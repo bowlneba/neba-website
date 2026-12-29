@@ -63,6 +63,7 @@ internal sealed class SyncMatchPlaySyncJob(
     IKeyedLockProvider locks,
     IFusionCache cache,
     IBackgroundJobClient jobs,
+    IDomainEventPublisher domainEventPublisher,
     IManualInterventionNotifier manualInterventionNotifier,
     ILogger<SyncMatchPlaySyncJob> logger)
 {
@@ -145,11 +146,15 @@ internal sealed class SyncMatchPlaySyncJob(
         if (replaced.IsError)
         {
             await FailAsync(legacyTournamentId, isRecheck, replaced.FirstError, ct);
+            return;
         }
+
+        // Published after the commit, so the handler reads the saved matches.
+        domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = replaced.Value });
     }
 
     // Each attempt starts clean, since the strategy may run it again. Leaving early rolls back.
-    private async Task<ErrorOr<Success>> ReplaceAsync(int legacyTournamentId, MatchPlayDefinition definition, CancellationToken ct)
+    private async Task<ErrorOr<TournamentId>> ReplaceAsync(int legacyTournamentId, MatchPlayDefinition definition, CancellationToken ct)
     {
         db.ChangeTracker.Clear();
 
@@ -192,7 +197,7 @@ internal sealed class SyncMatchPlaySyncJob(
 
         await transaction.CommitAsync(ct);
 
-        return Result.Success;
+        return tournament.Id;
     }
 
     private async Task<ErrorOr<Success>> PutFinalistsAsync(Tournament tournament, MatchPlayDefinition target, CancellationToken ct)

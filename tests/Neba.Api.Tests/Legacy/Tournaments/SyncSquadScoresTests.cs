@@ -771,6 +771,34 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
             .Select(t => t.Id)
             .SingleAsync(ct);
 
+    [Fact(DisplayName = "SyncAsync should also publish FinishedScoresReplaced when the tournament is finished")]
+    public async Task SyncAsync_ShouldPublishFinishedScoresReplaced_WhenTournamentIsFinished()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct);
+        var tournamentId = await GetTournamentIdAsync(squad, ct);
+        var tournament = await _dbContext.Set<Tournament>().SingleAsync(t => t.Id == tournamentId, ct);
+        tournament.CompleteTournament(entryCount: 100).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await InsertLegacyScoreAsync(legacyBowlerId: 100, legacySquadId: 1, game: 1, score: 200);
+
+        var published = new List<IDomainEvent>();
+        var publisher = new Mock<IDomainEventPublisher>(MockBehavior.Strict);
+        publisher.Setup(p => p.Publish(It.IsAny<IDomainEvent>())).Callback<IDomainEvent>(published.Add);
+        publisher.Setup(p => p.PublishAndClear(It.IsAny<IAggregateRoot>()));
+        var job = CreateJob(publisher: publisher.Object);
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        published.OfType<FinishedScoresReplaced>().ShouldHaveSingleItem().TournamentId.ShouldBe(tournamentId);
+        published.OfType<SquadScoresReplaced>().ShouldHaveSingleItem();
+    }
+
     [Fact(DisplayName = "SyncAsync should publish one SquadScoresReplaced with the tournament and squad ids after the transaction commits")]
     public async Task SyncAsync_ShouldPublishSquadScoresReplaced_AfterTransactionCommits()
     {
