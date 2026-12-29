@@ -11,14 +11,20 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Neba.Api.Contracts.Security;
 using Neba.Api.Features.Tournaments;
+using Neba.Api.Features.Tournaments.AddTournamentArtifact;
+using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.DownloadTournamentArtifact;
 using Neba.Api.Features.Tournaments.ListTournamentArtifacts;
+using Neba.Api.Features.Tournaments.UploadTournamentArtifactFile;
 using Neba.Api.Security;
+using Neba.Api.Storage;
+using Neba.Api.Uploads;
 using Neba.Api.Versioning;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
@@ -64,7 +70,9 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
         Type[] endpoints =
         [
             typeof(ListTournamentArtifactsEndpoint),
-            typeof(DownloadTournamentArtifactEndpoint)
+            typeof(DownloadTournamentArtifactEndpoint),
+            typeof(UploadTournamentArtifactFileEndpoint),
+            typeof(AddTournamentArtifactEndpoint)
         ];
 
         builder.Services
@@ -117,16 +125,29 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
                 ? new TournamentArtifactFileDto([1], "application/pdf", "Cut sheet.pdf")
                 : Error.NotFound());
         services.AddSingleton(download.Object);
+
+        var staging = new Mock<IUploadStagingService>(MockBehavior.Strict);
+        staging
+            .Setup(s => s.StageUploadAsync(
+                It.IsAny<IFormFile>(), It.IsAny<string>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TournamentArtifactFactory.CreateFile());
+        services.AddSingleton(staging.Object);
+
+        var storage = new Mock<IFileStorageService>(MockBehavior.Strict);
+        storage.Setup(s => s.GetBlobUri(It.IsAny<string>(), It.IsAny<string>()))
+            .Returns(new Uri("https://storage.example.com/file.pdf"));
+        services.AddSingleton(storage.Object);
+
+        var add = new Mock<NebaMessaging.ICommandHandler<AddTournamentArtifactCommand, TournamentArtifactId>>(MockBehavior.Strict);
+        add.Setup(h => h.HandleAsync(It.IsAny<AddTournamentArtifactCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TournamentArtifactId(ArtifactId));
+        services.AddSingleton(add.Object);
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string route, string? accessToken, object? body = null)
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string route, string? accessToken, HttpContent? body = null)
     {
         using var request = new HttpRequestMessage(method, route);
-
-        if (body is not null)
-        {
-            request.Content = JsonContent.Create(body, body.GetType());
-        }
+        request.Content = body;
 
         if (accessToken is not null)
         {
@@ -181,5 +202,44 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         body.Contains(ArtifactId, StringComparison.Ordinal).ShouldBe(expected);
+    }
+
+    private static (HttpMethod Method, string Route, Func<HttpContent?> Body, Permissions Needs, HttpStatusCode Success) Call(string endpoint)
+        => endpoint switch
+        {
+            "UploadTournamentArtifactFile" => (HttpMethod.Post, "/tournaments/artifacts/files", PdfForm,
+                Permissions.UploadTournamentArtifacts, HttpStatusCode.OK),
+            "AddTournamentArtifact" => (HttpMethod.Post, $"/tournaments/{TournamentId}/artifacts",
+                () => JsonContent.Create(AddTournamentArtifactRequestFactory.Create()),
+                Permissions.UploadTournamentArtifacts, HttpStatusCode.Created),
+            _ => throw new ArgumentOutOfRangeException(nameof(endpoint))
+        };
+
+    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The form disposes its parts, and the request disposes the form.")]
+    private static MultipartFormDataContent PdfForm()
+    {
+        var file = new ByteArrayContent([1, 2, 3]);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+
+        return new MultipartFormDataContent { { file, "File", "standings.pdf" } };
+    }
+
+    [Theory(DisplayName = "Each write should answer 401 with no token, 403 without its permission and succeed with it")]
+    [InlineData("UploadTournamentArtifactFile", TestDisplayName = "UploadTournamentArtifactFile")]
+    [InlineData("AddTournamentArtifact", TestDisplayName = "AddTournamentArtifact")]
+    public async Task Write_ShouldRequireItsPermission(string endpoint)
+    {
+        // Arrange
+        var call = Call(endpoint);
+
+        // Act
+        using var anonymous = await SendAsync(call.Method, call.Route, null, call.Body());
+        using var forbidden = await SendAsync(call.Method, call.Route, Token(Permissions.ViewOilPatterns), call.Body());
+        using var success = await SendAsync(call.Method, call.Route, Token(call.Needs), call.Body());
+
+        // Assert
+        anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        forbidden.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        success.StatusCode.ShouldBe(call.Success);
     }
 }

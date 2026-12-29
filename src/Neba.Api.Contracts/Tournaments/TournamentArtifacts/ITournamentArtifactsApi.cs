@@ -1,3 +1,5 @@
+using Neba.Api.Contracts.Uploads;
+
 using Refit;
 
 namespace Neba.Api.Contracts.Tournaments.TournamentArtifacts;
@@ -8,6 +10,17 @@ namespace Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 /// </summary>
 public interface ITournamentArtifactsApi
 {
+    /// <summary>Stages a file ahead of adding it.</summary>
+    [Multipart]
+    [Post("/tournaments/artifacts/files")]
+    Task<IApiResponse<UploadedFileResponse>> UploadTournamentArtifactFileAsync(
+        [AliasAs("File")] StreamPart file, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds a staged file to a tournament.</summary>
+    [Post("/tournaments/{tournamentId}/artifacts")]
+    Task<IApiResponse<AddedTournamentArtifactResponse>> AddTournamentArtifactAsync(
+        string tournamentId, [Body] AddTournamentArtifactRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Lists a tournament's artifacts, newest first.</summary>
     [Get("/tournaments/{tournamentId}/artifacts")]
     Task<IApiResponse<CollectionResponse<TournamentArtifactResponse>>> ListTournamentArtifactsAsync(

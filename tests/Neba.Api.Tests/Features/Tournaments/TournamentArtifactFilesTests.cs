@@ -1,5 +1,6 @@
 using Neba.Api.Features.Tournaments;
 using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Tournaments;
 
 namespace Neba.Api.Tests.Features.Tournaments;
 
@@ -27,5 +28,22 @@ public sealed class TournamentArtifactFilesTests
 
         // Assert
         extension.ShouldBe(expected);
+    }
+
+    [Theory(DisplayName = "IsArtifactUpload should accept only an allowed file the artifact upload staged")]
+    [InlineData("bowlneba-private", "uploads/tournaments/artifacts/a.pdf", "application/pdf", true, TestDisplayName = "Good file")]
+    [InlineData("bowlneba-public", "uploads/tournaments/artifacts/a.pdf", "application/pdf", false, TestDisplayName = "Wrong container")]
+    [InlineData("bowlneba-private", "uploads/news/attachments/a.pdf", "application/pdf", false, TestDisplayName = "Wrong folder")]
+    [InlineData("bowlneba-private", "uploads/tournaments/artifacts/a.html", "text/html", false, TestDisplayName = "Wrong content type")]
+    public void IsArtifactUpload_ShouldCheckContainerFolderAndType(string container, string path, string contentType, bool expected)
+    {
+        // Arrange
+        var file = TournamentArtifactFactory.CreateFile(container, path, contentType);
+
+        // Act
+        var result = TournamentArtifactFiles.IsArtifactUpload(file);
+
+        // Assert
+        result.ShouldBe(expected);
     }
 }

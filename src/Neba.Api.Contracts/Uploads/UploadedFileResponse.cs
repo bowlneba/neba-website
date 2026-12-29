@@ -31,7 +31,7 @@ public sealed record UploadedFileResponse
     public required long SizeInBytes { get; init; }
 
     /// <summary>
-    /// A directly-browsable URL for the uploaded file. Valid immediately, since the upload container is public.
+    /// The file's address in blob storage. A browser can open it only when the upload container is public.
     /// </summary>
     public required Uri Url { get; init; }
 }

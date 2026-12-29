@@ -31,8 +31,13 @@ public abstract class TournamentArtifactDatabaseTestBase(AppDbContextFixture fix
 
     private protected async Task<Tournament> SeedTournamentAsync()
     {
-        var season = SeasonFactory.Create();
-        var tournament = TournamentFactory.Create(seasonId: season.Id);
+        var season = SeasonFactory.Create(startDate: new DateOnly(2027, 1, 1), endDate: new DateOnly(2027, 12, 31));
+        var day = new DateOnly(2027, 1, 9);
+        var tournament = TournamentFactory.Create(
+            startDate: day,
+            endDate: day,
+            seasonId: season.Id,
+            squads: [SquadFactory.Create(bowlingDateTime: new DateTimeOffset(2027, 1, 9, 15, 0, 0, TimeSpan.Zero))]);
         await SaveAsync(season, tournament);
 
         return tournament;
