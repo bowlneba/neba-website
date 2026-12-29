@@ -53,7 +53,7 @@ Run the full suite once, at the end.
 - [x] 4. Keep tie breaker scores across a match play sync
 - [x] 5. Add the tied match notice job
 - [x] 6. Raise a notice for each new tie
-- [ ] 7. Document the tie breaker score
+- [x] 7. Document the tie breaker score
 - [ ] 8. Run `dotnet format`
 
 ## Decisions locked in during scoping

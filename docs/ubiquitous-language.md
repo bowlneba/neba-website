@@ -1132,6 +1132,17 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 
 ---
 
+### Tie Breaker Score
+
+**Definition**: The pins a [Match Competitor](#match-competitor) bowled in the roll-off that settled a tied match, all roll-off rounds added. A tie is a total held by both someone who advanced and someone who did not. It is not part of the match score or any average.
+
+**In Code**:
+
+- Property: `MatchCompetitor.TieBreakerScore`
+- Column: `app.match_competitors.tie_breaker_score`
+
+---
+
 ### Match Bracket Side
 
 **Definition**: The side of a double elimination bracket (the Masters) a [Match](#match) is on. **Winners**: bowlers with no loss. **Losers**: bowlers with one loss. **Final**: the match between the two bracket winners. If the winners bracket winner loses the Final, the second match is stored on the Losers side as its next round. Matches of every other format have no side.
