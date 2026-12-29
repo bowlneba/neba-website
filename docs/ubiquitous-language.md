@@ -1112,7 +1112,7 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 
 ### Match Competitor
 
-**Definition**: A [Tournament Finalist](#tournament-finalist)'s part in one [Match](#match): whether they advanced, whether they [forfeited](#forfeit), and their game scores.
+**Definition**: A [Tournament Finalist](#tournament-finalist)'s part in one [Match](#match): whether they advanced, whether they [forfeited](#forfeit), their game scores, and any [Tie Breaker Score](#tie-breaker-score).
 
 **In Code**:
 
