@@ -93,7 +93,7 @@ The other files are options that were not chosen.
 - [x] 11. Add artifact routes to the e2e mock API
 - [x] 12. Show public files on the tournament page
 - [x] 13. Add the tournament artifacts e2e spec
-- [ ] 14. Document tournament artifacts
+- [x] 14. Document tournament artifacts
 - [ ] 15. Run dotnet format
 
 ## Decisions locked in during scoping
