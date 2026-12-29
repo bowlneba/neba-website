@@ -91,7 +91,7 @@ test.describe('Create User page (authenticated)', () => {
     await page.getByRole('checkbox', { name: 'Webmaster' }).check();
 
     await choose(page.getByRole('row', { name: /Clear Cache/ }), 'added');
-    await choose(page.getByRole('row', { name: /Delete Tournament/ }), 'removed');
+    await choose(page.getByRole('row', { name: /Delete Tournament(?! Artifacts)/ }), 'removed');
 
     await page.locator('button[type="submit"]').click();
     await expect(page.locator('.neba-alert-title')).toContainText('Invite Sent');

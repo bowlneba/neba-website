@@ -1,0 +1,12 @@
+.td-section-title { font-family: var(--neba-font-display); font-size: 1.125rem; font-weight: 600; color: var(--neba-text); margin: 0; padding-top: 0.75rem; border-top: 2px solid var(--neba-gray-200); }
+.td-files summary { list-style: none; cursor: pointer; }
+.td-files summary::-webkit-details-marker { display: none; }
+.td-files__title { display: flex; justify-content: space-between; align-items: center; }
+.td-files__title::after { content: "expand_more" / ""; font-family: "Material Symbols Outlined", sans-serif; font-size: 1.5rem; font-weight: 400; }
+.td-files[open] .td-files__title::after { content: "expand_less" / ""; }
+.td-files__category { margin: 0.75rem 0 0.4rem; font-size: 0.85rem; color: var(--neba-text-muted); }
+.td-files__list { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.td-files__tile { display: flex; align-items: center; gap: 0.7rem; padding: 0.65rem 0.8rem; text-decoration: none; }
+.td-files__name { display: block; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.td-files__meta { display: block; font-size: 0.85rem; color: var(--neba-text-muted); }
+.td-files__failed { color: var(--neba-text-muted); }

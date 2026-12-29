@@ -26,6 +26,7 @@ using Neba.Api.Contracts.Sponsors;
 using Neba.Api.Contracts.Stats;
 using Neba.Api.Contracts.TaxReporting;
 using Neba.Api.Contracts.Tournaments;
+using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 using Neba.Website.Server.Account.Session;
 
 using Refit;
@@ -172,6 +173,16 @@ internal static class ApiServicesConfiguration
             services.RegisterApiEndpoint<ISponsorsApi>();
             services.RegisterApiEndpoint<IStatsApi>();
             services.RegisterApiEndpoint<ITournamentsApi>();
+            services.RegisterApiEndpoint<ITournamentArtifactsApi>(resilience: options =>
+            {
+                // Files up to 25 MB go through this client.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(100);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(110);
+                // Circuit breaker sampling duration must be at least double the attempt timeout.
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(200);
+                // A resent add could save the same uploaded file twice.
+                DisableUnsafeRetries(options);
+            });
             services.RegisterApiEndpoint<IBowlersApi>(resilience: DisableUnsafeRetries);
             services.RegisterApiEndpoint<IAddressLookupsApi>(resilience: options =>
             {

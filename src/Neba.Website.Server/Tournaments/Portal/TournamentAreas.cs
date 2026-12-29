@@ -16,6 +16,17 @@ internal static class TournamentAreas
     /// <summary>The value of <c>Permissions.ViewFines.PolicyName</c>, which an attribute cannot read.</summary>
     public const string FinesPolicy = "Permission:Fines.View";
 
+    /// <summary>The value of <c>Permissions.ViewTournamentArtifacts.PolicyName</c>, which an attribute cannot read.</summary>
+    public const string ArtifactsPolicy = "Permission:Tournaments.ViewArtifacts";
+
+    public static readonly TournamentArea Artifacts = new()
+    {
+        Name = "Artifacts",
+        Path = "artifacts",
+        Icon = "folder",
+        Permission = Permissions.ViewTournamentArtifacts
+    };
+
     public static readonly TournamentArea LanePattern = new()
     {
         Name = "Lane Pattern",

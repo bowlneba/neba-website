@@ -1,0 +1,41 @@
+@using Neba.Api.Contracts.Tournaments.TournamentArtifacts
+
+@if (HasFailed)
+{
+    <p class="td-files__failed" role="alert">Files could not be loaded.</p>
+}
+else if (PublicFiles.Count > 0)
+{
+    <details class="td-files" open>
+        <summary><h2 class="td-section-title td-files__title">Files</h2></summary>
+        @foreach (var category in ArtifactText.CategoryOrder)
+        {
+            var files = PublicFiles.Where(file => file.Category == category).ToList();
+
+            @if (files.Count > 0)
+            {
+                <h3 class="td-files__category">@category</h3>
+                <ul class="td-files__list">
+                    @foreach (var file in files)
+                    {
+                        <li @key="file.Id">
+                            <a class="neba-card td-files__tile" href="@ArtifactFileEndpoint.Href(TournamentId, file.Id)" target="_blank" rel="noopener">
+                                <span class="material-symbols-outlined" aria-hidden="true">@ArtifactText.Icon(file.ContentType)</span>
+                                <span>
+                                    <span class="td-files__name">@file.Name</span>
+                                    <span class="td-files__meta">@ArtifactText.TypeAndSize(file)</span>
+                                </span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public string TournamentId { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyCollection<TournamentArtifactResponse> PublicFiles { get; set; } = [];
+    [Parameter] public bool HasFailed { get; set; }
+}

@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228171258_AddMatchPlay";
+    public override string LastMigrationId => "20261229190018_AddTournamentArtifacts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3584,6 +3584,106 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentArtifact", b =>
+            {
+                var db_id = b.Property<int>("db_id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(db_id);
+
+                b.Property<DateTimeOffset>("AddedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("added_at_utc");
+
+                b.Property<string>("AddedBy")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("added_by");
+
+                b.Property<int>("Audience")
+                    .HasColumnType("integer")
+                    .HasColumnName("audience");
+
+                b.Property<int>("Category")
+                    .HasColumnType("integer")
+                    .HasColumnName("category");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("domain_id")
+                    .IsFixedLength();
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name");
+
+                b.Property<string>("SquadId")
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("squad_id")
+                    .IsFixedLength();
+
+                b.Property<string>("TournamentId")
+                    .IsRequired()
+                    .HasMaxLength(26)
+                    .HasColumnType("character(26)")
+                    .HasColumnName("tournament_id")
+                    .IsFixedLength();
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "File", "Neba.Api.Features.Tournaments.Domain.TournamentArtifact.File#StoredFile", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Container")
+                            .IsRequired()
+                            .HasMaxLength(63)
+                            .HasColumnType("character varying(63)")
+                            .HasColumnName("file_container");
+
+                        b1.Property<string>("ContentType")
+                            .IsRequired()
+                            .HasMaxLength(255)
+                            .HasColumnType("character varying(255)")
+                            .HasColumnName("file_content_type");
+
+                        b1.Property<string>("Path")
+                            .IsRequired()
+                            .HasMaxLength(1023)
+                            .HasColumnType("character varying(1023)")
+                            .HasColumnName("file_path");
+
+                        b1.Property<long>("SizeInBytes")
+                            .HasColumnType("bigint")
+                            .HasColumnName("file_size_in_bytes");
+                    });
+
+                b.HasKey("db_id")
+                    .HasName("pk_tournament_artifacts");
+
+                b.HasAlternateKey("Id")
+                    .HasName("ak_tournament_artifacts_domain_id");
+
+                b.HasIndex("SquadId")
+                    .HasDatabaseName("ix_tournament_artifacts_squad_id");
+
+                b.HasIndex("TournamentId")
+                    .HasDatabaseName("ix_tournament_artifacts_tournament_id");
+
+                b.ToTable("tournament_artifacts", "app", t =>
+                    {
+                        t.HasCheckConstraint("ck_tournament_artifacts_audience_known", "audience IN (1, 2)");
+
+                        t.HasCheckConstraint("ck_tournament_artifacts_category_known", "category IN (1, 2, 3)");
+                    });
+            });
+
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentFinalist", b =>
             {
                 var db_id = b.Property<int>("db_id")
@@ -4957,6 +5057,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("BowlingCenter");
 
                 b.Navigation("Season");
+            });
+
+        modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentArtifact", b =>
+            {
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Squad", null)
+                    .WithMany()
+                    .HasForeignKey("SquadId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_tournament_artifacts_squads_squad_id");
+
+                b.HasOne("Neba.Api.Features.Tournaments.Domain.Tournament", null)
+                    .WithMany()
+                    .HasForeignKey("TournamentId")
+                    .HasPrincipalKey("Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired()
+                    .HasConstraintName("fk_tournament_artifacts_tournaments_tournament_id");
             });
 
         modelBuilder.Entity("Neba.Api.Features.Tournaments.Domain.TournamentFinalist", b =>

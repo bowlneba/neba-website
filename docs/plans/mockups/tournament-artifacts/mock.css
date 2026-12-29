@@ -1,0 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
+*{box-sizing:border-box}
+body{margin:0;background:var(--neba-bg);color:var(--neba-text);font:15px/1.5 var(--neba-font-base)}
+h1,h2,h3{font-family:var(--neba-font-display);margin:0}
+h1{font-size:1.6rem}
+a{color:var(--neba-blue-700)} .dark a{color:var(--neba-blue-300)}
+.icon{font-family:'Material Symbols Outlined';font-size:20px;line-height:1;vertical-align:-4px}
+.toggle{position:fixed;right:12px;bottom:12px;z-index:9}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{background:var(--neba-bg-panel);border-right:1px solid var(--neba-border);padding:1rem .75rem}
+.side a{display:flex;gap:.6rem;padding:.45rem .6rem;border-radius:var(--neba-radius);text-decoration:none;color:var(--neba-text)}
+.side a.on{background:var(--neba-blue-700);color:#fff}
+.side h2{font-size:.85rem;color:var(--neba-text-muted);margin:1rem .6rem .25rem}
+main{padding:1.5rem 2rem;max-width:1100px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem}
+.sheet{background:var(--neba-bg-panel);border:1px solid var(--neba-border);border-radius:var(--neba-radius-lg)}
+.btn{font:600 .875rem var(--neba-font-base);border:1px solid var(--neba-border);background:var(--neba-bg-panel);color:var(--neba-text);border-radius:var(--neba-radius);padding:.45rem .85rem;cursor:pointer}
+.btn.primary{background:var(--neba-blue-700);border-color:var(--neba-blue-700);color:#fff}
+.btn.danger{color:var(--neba-accent-red)} .dark .btn.danger{color:#ff7b7c}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--neba-gold);outline-offset:2px}
+/* The one mark that matters: who can see a file. */
+.staff{display:inline-flex;align-items:center;gap:.25rem;background:var(--neba-gold-light);color:var(--neba-on-gold);border-radius:var(--neba-radius);padding:.05rem .5rem;font-size:.8rem;font-weight:600;white-space:nowrap}
+.muted{color:var(--neba-text-muted);font-size:.85rem}
+dialog{width:min(500px,94vw);border:1px solid var(--neba-border);border-radius:var(--neba-radius-xl);padding:0;background:var(--neba-bg-panel);color:var(--neba-text)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg{padding:1.25rem;display:grid;gap:.9rem}
+.dlg label,.dlg legend{font-weight:600;font-size:.875rem;display:block;margin-bottom:.25rem;padding:0}
+.dlg input[type=text],.dlg select{width:100%;font:inherit;padding:.45rem .6rem;border:1px solid var(--neba-border);border-radius:var(--neba-radius);background:var(--neba-bg);color:var(--neba-text)}
+.dlg fieldset{border:0;margin:0;padding:0}
+.choice{display:flex;gap:.5rem;font-weight:400!important}
+.drop{border:2px dashed var(--neba-border);border-radius:var(--neba-radius-lg);padding:1rem;text-align:center;cursor:pointer;width:100%;background:none;color:inherit;font:inherit}
+.foot{display:flex;justify-content:flex-end;gap:.5rem}
+@media(max-width:720px){.shell{grid-template-columns:1fr}.side{display:none}main{padding:1rem}}

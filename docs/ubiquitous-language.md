@@ -1524,6 +1524,51 @@ The patterns on file form NEBA's pattern library. A name is at most 63 character
 
 ---
 
+### Tournament Artifact
+
+**Definition**: A file that belongs to one [Tournament](#tournament): a results sheet, a financial report, a USBC form. It has a name, a [category](#artifact-category), an [audience](#artifact-audience), and optionally the [Squad](#squad) it is about. It records who added it and when. The [Stored File](#stored-file) only says where the bytes are.
+
+**Rules**:
+
+- The file itself cannot be changed. To change it, delete the artifact and upload again
+- An upload never replaces another file, even when the two look like the same report
+- Deleting a tournament deletes its artifacts and their files
+
+**In Code**:
+
+- Namespace: `Neba.Api.Features.Tournaments.Domain`
+- Type: `TournamentArtifact` (aggregate root)
+- Identity type: `TournamentArtifactId` (ULID-backed strongly-typed ID)
+
+---
+
+### Artifact Category
+
+**Definition**: What a [Tournament Artifact](#tournament-artifact) is about.
+
+| Category | Meaning |
+| --- | --- |
+| Results | Cut sheets, standings and other results |
+| Financial | Money paid in and out |
+| USBC | Forms and reports for USBC |
+
+**In Code**: `ArtifactCategory` (SmartEnum), `TournamentArtifact.Category`
+
+---
+
+### Artifact Audience
+
+**Definition**: Who can see a [Tournament Artifact](#tournament-artifact).
+
+| Audience | Meaning |
+| --- | --- |
+| Public | Anyone, on the tournament's page |
+| Staff only | Signed-in staff who may view artifacts |
+
+**In Code**: `ArtifactAudience` (SmartEnum), `TournamentArtifact.Audience`
+
+---
+
 ## Fines
 
 ### Fine Template

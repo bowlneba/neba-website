@@ -8,7 +8,7 @@ You need the View Scores permission (`Scores.View`) — see the `Permission:Scor
 
 The page shows the same tournament types as the public tournament page: Singles, Non-Champions, Senior, Women and Senior / Women. Team tournaments have no "Scores" link. A cancelled tournament shows no scores.
 
-Bowlers do not use this page. They see scores on the tournament's public page. This page shows them even when the public page hides them.
+Bowlers do not use this page. They see scores on the tournament's public page. This page shows them even when the public page hides them. It also lists bowlers who paid and have no scores, which the public page leaves out.
 
 ## Steps
 

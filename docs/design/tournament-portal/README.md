@@ -566,3 +566,4 @@ PO = product owner. *Proposed* decisions are recommendations nobody has confirme
 | D-108 | 2026-12-27 | The staff Scores page shows the public page's marks and cut, adds the position, and prints a score sheet | PO (#368) |
 | D-109 | 2026-12-27 | Score entry is its own screen, by lane pair, reached from the Scores page. That page is then the standings and may be renamed | PO (#368) |
 | D-110 | 2026-12-27 | Once score entry brings squad completion, the printed score sheet says "Unofficial" until the squad is complete | PO (#368) |
+| D-111 | 2026-12-29 | Tournament artifacts ship first as a file store: a name, a category, public or staff only, and an optional squad. What kind of report a file is, and replacing it when the report is made again, come with the report tickets. No feature flag | PO (#313). Refines D-62 |

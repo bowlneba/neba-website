@@ -1,0 +1,96 @@
+@page "/tournaments/{Id}/portal/artifacts"
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Neba.Api.Contracts.Tournaments.TournamentArtifacts
+@using Neba.Website.Server.Fines
+@using Neba.Website.Server.Management
+@attribute [Authorize(Policy = TournamentAreas.ArtifactsPolicy)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Artifacts - BowlNEBA</PageTitle>
+
+<ManagementPageHeader Title="Artifacts" HelpDocName="tournament-artifacts">
+    <Actions>
+        @if (_mayUpload && _artifacts is not null)
+        {
+            <button type="button" class="neba-btn neba-btn-primary" @onclick="@(() => Open(DialogKind.Upload))">Upload</button>
+        }
+    </Actions>
+</ManagementPageHeader>
+
+@if (_hasFailed)
+{
+    <div class="mgmt-sheet mgmt-state" role="alert">
+        <p>The artifacts could not be loaded.</p>
+        <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" @onclick="LoadAsync">Try again</button>
+    </div>
+}
+else
+{
+    <DelayedSkeleton IsLoading="@(_artifacts is null)" Label="Loading artifacts">
+        <Skeleton><div class="mgmt-sheet mgmt-pad"><NebaSkeletonLoader Type="SkeletonType.Table" Rows="6" /></div></Skeleton>
+        <ChildContent>
+            @if (_artifacts is { Count: 0 })
+            {
+                <p class="mgmt-sheet artifacts-empty">No artifacts yet.</p>
+            }
+            else if (_artifacts is not null)
+            {
+                <ul class="mgmt-sheet artifacts-list">
+                    @foreach (var artifact in _artifacts)
+                    {
+                        <li @key="artifact.Id" class="artifacts-row">
+                            <span class="material-symbols-outlined artifacts-type" aria-hidden="true">@ArtifactText.Icon(artifact.ContentType)</span>
+                            <div class="artifacts-about">
+                                <a class="neba-link" href="@ArtifactFileEndpoint.Href(_tournamentId, artifact.Id)" target="_blank" rel="noopener">@artifact.Name</a>
+                                @if (artifact.Audience == ArtifactAudienceNames.StaffOnly)
+                                {
+                                    <span class="artifacts-badge artifacts-badge--staff">
+                                        <span class="material-symbols-outlined" aria-hidden="true">lock</span>Staff only
+                                    </span>
+                                }
+                                @if (SquadOf(artifact) is { } squad)
+                                {
+                                    <span class="artifacts-badge">
+                                        <span class="material-symbols-outlined" aria-hidden="true">schedule</span><span class="sr-only">Squad </span>
+                                        @squad.StartsAt.ToString("ddd h:mm tt", CultureInfo.InvariantCulture)
+                                    </span>
+                                }
+                                <p class="artifacts-detail">@Detail(artifact)</p>
+                            </div>
+                            <div class="artifacts-actions">
+                                @if (_mayEdit)
+                                {
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-secondary" aria-label="@("Edit " + artifact.Name)"
+                                            @onclick="@(() => Open(DialogKind.Edit, artifact))">Edit</button>
+                                }
+                                @if (_mayDelete)
+                                {
+                                    <button type="button" class="neba-btn neba-btn-sm neba-btn-danger" aria-label="@("Delete " + artifact.Name)"
+                                            @onclick="@(() => Open(DialogKind.Delete, artifact))">Delete</button>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </ChildContent>
+    </DelayedSkeleton>
+}
+
+@if (_dialog is { Kind: DialogKind.Upload })
+{
+    <ArtifactFormModal Squads="@_squads" OnSaveAsync="AddAsync" OnClose="CloseDialog" OnReload="ReloadAsync" />
+}
+else if (_dialog is { Kind: DialogKind.Edit, Artifact: { } editing })
+{
+    <ArtifactFormModal Artifact="@editing" Squads="@_squads" OnSaveAsync="@(entry => EditAsync(editing, entry))"
+                       OnClose="CloseDialog" OnReload="ReloadAsync" />
+}
+else if (_dialog is { Kind: DialogKind.Delete, Artifact: { } doomed })
+{
+    <ConfirmFineModal Title="Delete this artifact?"
+                      Message="@DeleteMessage(doomed)"
+                      ConfirmLabel="Delete artifact"
+                      OnConfirmAsync="@(() => DeleteAsync(doomed))" OnClose="CloseDialog" OnReload="ReloadAsync" />
+}

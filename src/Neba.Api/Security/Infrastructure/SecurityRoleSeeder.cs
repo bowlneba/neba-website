@@ -38,6 +38,10 @@ internal static class SecurityRoleSeeder
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
             Permissions.SetSideCuts,
+            Permissions.ViewTournamentArtifacts,
+            Permissions.UploadTournamentArtifacts,
+            Permissions.EditTournamentArtifacts,
+            Permissions.DeleteTournamentArtifacts,
             Permissions.ViewRegistrations,
             Permissions.ViewScores,
 
@@ -102,6 +106,10 @@ internal static class SecurityRoleSeeder
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
             Permissions.SetSideCuts,
+            Permissions.ViewTournamentArtifacts,
+            Permissions.UploadTournamentArtifacts,
+            Permissions.EditTournamentArtifacts,
+            Permissions.DeleteTournamentArtifacts,
             Permissions.ViewRegistrations,
             Permissions.ViewScores,
 
@@ -153,6 +161,10 @@ internal static class SecurityRoleSeeder
             Permissions.ManageTournamentStatus,
             Permissions.SetLanePattern,
             Permissions.SetSideCuts,
+            Permissions.ViewTournamentArtifacts,
+            Permissions.UploadTournamentArtifacts,
+            Permissions.EditTournamentArtifacts,
+            Permissions.DeleteTournamentArtifacts,
             Permissions.ViewRegistrations,
             Permissions.ViewScores,
 

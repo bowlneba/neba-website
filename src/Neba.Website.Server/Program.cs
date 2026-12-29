@@ -101,6 +101,7 @@ var pages = app.MapRazorComponents<App>()
 app.MapManagementPortal(pages);
 app.MapTournamentPortal(pages);
 app.MapScoreSheet();
+app.MapArtifactFile();
 
 app.MapDefaultEndpoints();
 

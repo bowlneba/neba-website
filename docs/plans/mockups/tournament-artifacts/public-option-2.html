@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Public files, option 2: tiles</title><link rel="stylesheet" href="../../../../src/Neba.Website.Server/wwwroot/neba_theme.css"><link rel="stylesheet" href="mock.css"><style>body>main{max-width:760px;margin:0 auto}.sec{border-top:2px solid var(--neba-border);padding-top:.75rem;margin-bottom:2rem}.sec>h2{font-size:1.125rem;margin-bottom:1rem}.ph{color:var(--neba-text-muted)}ul{list-style:none;margin:0;padding:0}
+h3{font-size:.95rem;margin:1rem 0 .5rem}.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem}.tiles a{display:flex;gap:.7rem;padding:.8rem;border:1px solid var(--neba-border);border-radius:var(--neba-radius-lg);background:var(--neba-bg-panel);text-decoration:none;font-weight:600}.tiles .icon{font-size:28px}
+</style><body><main><h1>Rip Callahan Memorial Open Singles</h1><p class="muted">Callahan's Bowl-O-Rama, July 11-12, 2026</p>
+<section class="sec"><h2>Results</h2><p class="ph">The results table stays as it is today.</p></section>
+<section class="sec"><h2>Files</h2><div id="files"></div></section>
+<section class="sec"><h2>Oil Pattern</h2><p class="ph">Unchanged.</p></section></main>
+<script src="mock.js"></script>
+<script>const pubs=[...files.filter(f=>f[2]==='Public'),['Financial report','Financial','Public','','','PDF, 120 KB']];
+document.getElementById('files').innerHTML=['Results','Financial','USBC'].map(c=>{const l=pubs.filter(f=>f[1]===c);return l.length?`<h3>${c}</h3><div class="tiles">${l.map(f=>`<a href="#"><span class="icon">description</span><span>${f[0]}<br><span class="muted">${f[5]}</span></span></a>`).join('')}</div>`:''}).join('');dialogs()</script>

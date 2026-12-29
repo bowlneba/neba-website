@@ -14,10 +14,12 @@ using Neba.Api.Contracts.Fines;
 using Neba.Api.Contracts.OilPatterns;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.TaxReporting;
+using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Fines;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.OilPatterns;
+using Neba.TestFactory.Tournaments;
 using Neba.Website.Server.Account.Session;
 using Neba.Website.Server.Services;
 
@@ -336,6 +338,34 @@ public sealed class ApiServicesConfigurationTests
         // Act
         using var response = await api.CreateOilPatternAsync(
             CreateOilPatternRequestFactory.Create(), TestContext.Current.CancellationToken);
+
+        // Assert
+        response.IsSuccessStatusCode.ShouldBeFalse();
+        handler.Requests.ShouldHaveSingleItem();
+    }
+
+    [Fact(DisplayName = "A failed artifact add should be sent once, so no file is saved twice")]
+    public async Task ArtifactsClient_ShouldSendPostOnce_WhenItFails()
+    {
+        // Arrange
+        using var handler = new StubHttpMessageHandler();
+        handler.Respond(HttpStatusCode.ServiceUnavailable)
+            .Respond(HttpStatusCode.ServiceUnavailable);
+        var services = new ServiceCollection();
+        services.AddHttpContextAccessor();
+        services.AddLogging();
+        services.AddApiServices(BuildConfiguration("https://api.example.com"));
+        // Added last, so it wins over the socket handler each client sets for itself.
+        services.ConfigureAll<HttpClientFactoryOptions>(options =>
+            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = handler));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var api = scope.ServiceProvider.GetRequiredService<ITournamentArtifactsApi>();
+
+        // Act
+        using var response = await api.AddTournamentArtifactAsync(
+            TournamentArtifactIds.ValidTournamentId, AddTournamentArtifactRequestFactory.Create(),
+            TestContext.Current.CancellationToken);
 
         // Assert
         response.IsSuccessStatusCode.ShouldBeFalse();

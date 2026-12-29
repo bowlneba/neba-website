@@ -70,7 +70,8 @@ internal static class AuditingConfiguration
         typeof(PhoneNumber), typeof(EmailAddress), typeof(Article), typeof(ArticleAttachment),
         typeof(PendingUpload), typeof(Squad), typeof(SquadScore), typeof(Registration), typeof(TournamentResult),
         typeof(TaxReturn), typeof(TaxFiling), typeof(TaxPayAmount), typeof(TaxPayYear), typeof(FineTemplate),
-        typeof(BowlerFine), typeof(TournamentFinalist), typeof(Match), typeof(MatchCompetitor), typeof(MatchGameScore)
+        typeof(BowlerFine), typeof(TournamentFinalist), typeof(Match), typeof(MatchCompetitor), typeof(MatchGameScore),
+        typeof(TournamentArtifact)
     ];
 
     internal static readonly IReadOnlyList<Type> SecurityDbContextAuditedTypes =

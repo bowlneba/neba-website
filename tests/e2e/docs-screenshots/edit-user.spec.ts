@@ -34,7 +34,7 @@ test.describe('edit-user help screenshots', () => {
     await page.getByRole('link', { name: 'Edit invited.staff@bowlneba.com' }).click();
     await page.waitForSelector('input[type="radio"]');
 
-    const deleteRow = page.getByRole('row', { name: /Delete Tournament/ });
+    const deleteRow = page.getByRole('row', { name: /Delete Tournament(?! Artifacts)/ });
     await deleteRow.locator('label[for$="-added"]').click();
     await expect(deleteRow).toContainText('Allowed');
 

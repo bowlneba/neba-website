@@ -9,6 +9,7 @@ using Neba.Api.Database.Configurations;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.EditTournament;
 using Neba.Api.Messaging;
+using Neba.Api.Uploads;
 
 using ZiggyCreatures.Caching.Fusion;
 
@@ -62,6 +63,12 @@ internal sealed class DeleteTournamentCommandHandler(
         // Found before the delete: the database clears each successor's link to this tournament, and the walk needs it.
         var successors = await TournamentSuccessorCacheEviction.FindAsync(appDbContext, tournament.Id, cancellationToken);
 
+        var artifacts = await appDbContext.TournamentArtifacts
+            .Where(a => a.TournamentId == command.TournamentId)
+            .ToListAsync(cancellationToken);
+
+        appDbContext.TournamentArtifacts.RemoveRange(artifacts);
+
         appDbContext.Tournaments.Remove(tournament);
         await appDbContext.SaveChangesAsync(cancellationToken);
 
@@ -81,6 +88,14 @@ internal sealed class DeleteTournamentCommandHandler(
             backgroundJobScheduler.Enqueue(new DeleteTournamentFilesJob
             {
                 Files = [new TournamentFileReference { Container = logo.Container, Path = logo.Path }]
+            });
+        }
+
+        if (artifacts.Count > 0)
+        {
+            backgroundJobScheduler.Enqueue(new DeleteStoredFilesJob
+            {
+                Files = [.. artifacts.Select(a => new BlobReference { Container = a.File.Container, Path = a.File.Path })]
             });
         }
 
