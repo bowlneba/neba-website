@@ -178,6 +178,25 @@ internal sealed class SyncMatchPlaySyncJob(
             await db.SaveChangesAsync(ct);
         }
 
+        var put = await PutFinalistsAsync(tournament, target, ct);
+        if (put.IsError)
+        {
+            return put.Errors;
+        }
+
+        var added = await AddMatchesAsync(tournament, target, ct);
+        if (added.IsError)
+        {
+            return added.Errors;
+        }
+
+        await transaction.CommitAsync(ct);
+
+        return Result.Success;
+    }
+
+    private async Task<ErrorOr<Success>> PutFinalistsAsync(Tournament tournament, MatchPlayDefinition target, CancellationToken ct)
+    {
         foreach (var batch in target.Finalists.Chunk(SaveBatchSize))
         {
             foreach (var finalist in batch)
@@ -192,6 +211,11 @@ internal sealed class SyncMatchPlaySyncJob(
             await db.SaveChangesAsync(ct);
         }
 
+        return Result.Success;
+    }
+
+    private async Task<ErrorOr<Success>> AddMatchesAsync(Tournament tournament, MatchPlayDefinition target, CancellationToken ct)
+    {
         var pending = 0;
         foreach (var match in target.Matches)
         {
@@ -220,7 +244,6 @@ internal sealed class SyncMatchPlaySyncJob(
         }
 
         await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
 
         return Result.Success;
     }
