@@ -55,7 +55,8 @@ public sealed class AnnounceOilPatternToDiscordJobHandlerTests(AppDbContextFixtu
         bool withOilPattern = true,
         DateTimeOffset? announcedAtUtc = null,
         Api.Features.Storage.Domain.StoredFile? logo = null,
-        Api.Features.Sponsors.Domain.Sponsor? titleSponsor = null)
+        Api.Features.Sponsors.Domain.Sponsor? titleSponsor = null,
+        TournamentStatus? status = null)
     {
         var season = SeasonFactory.Create();
         await _dbContext.Seasons.AddAsync(season, ct);
@@ -65,7 +66,8 @@ public sealed class AnnounceOilPatternToDiscordJobHandlerTests(AppDbContextFixtu
             seasonId: season.Id,
             logo: logo,
             oilPatternRevealDateTime: revealAt,
-            oilPatternAnnouncedAtUtc: announcedAtUtc);
+            oilPatternAnnouncedAtUtc: announcedAtUtc,
+            status: status);
 
         if (withOilPattern)
         {
@@ -193,6 +195,24 @@ public sealed class AnnounceOilPatternToDiscordJobHandlerTests(AppDbContextFixtu
         _notifier.VerifyNoOtherCalls();
         (await ReadAnnouncedAtAsync(tournament.Id, ct)).ShouldBe(announcedAt);
         AssertSkipLogged("already announced");
+    }
+
+    [Fact(DisplayName = "ExecuteAsync skips and posts nothing when the tournament was cancelled")]
+    public async Task ExecuteAsync_ShouldSkip_WhenCancelled()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct, revealAt: RevealAt, status: TournamentStatus.Cancelled);
+        var handler = CreateHandler();
+        var job = AnnounceOilPatternToDiscordJobFactory.Create(tournament.Id, RevealAt);
+
+        // Act
+        await handler.ExecuteAsync(job, ct);
+
+        // Assert
+        _notifier.VerifyNoOtherCalls();
+        (await ReadAnnouncedAtAsync(tournament.Id, ct)).ShouldBeNull();
+        AssertSkipLogged("was cancelled");
     }
 
     [Fact(DisplayName = "ExecuteAsync posts the sentence, details link and logo, and stamps the tournament")]

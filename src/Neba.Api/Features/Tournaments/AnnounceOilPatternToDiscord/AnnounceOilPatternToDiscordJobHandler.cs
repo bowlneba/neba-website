@@ -30,6 +30,7 @@ internal sealed class AnnounceOilPatternToDiscordJobHandler(
         // Tournament.MarkOilPatternAnnounced is the same rule for in-memory callers.
         var claimed = await appDbContext.Tournaments
             .Where(tournament => tournament.Id == job.TournamentId
+                && tournament.Status != TournamentStatus.Cancelled
                 && tournament.OilPatternRevealDateTime == job.ExpectedRevealDateTime
                 && tournament.OilPatternAnnouncedAtUtc == null
                 && tournament.OilPatterns.Any())
@@ -92,6 +93,7 @@ internal sealed class AnnounceOilPatternToDiscordJobHandler(
             .Where(tournament => tournament.Id == job.TournamentId)
             .Select(tournament => new SkipState
             {
+                Status = tournament.Status,
                 RevealDateTime = tournament.OilPatternRevealDateTime,
                 AnnouncedAtUtc = tournament.OilPatternAnnouncedAtUtc,
                 HasOilPattern = tournament.OilPatterns.Any()
@@ -101,6 +103,10 @@ internal sealed class AnnounceOilPatternToDiscordJobHandler(
         if (state is null)
         {
             logger.LogAnnouncementSkippedMissing(tournamentId);
+        }
+        else if (state.Status == TournamentStatus.Cancelled)
+        {
+            logger.LogAnnouncementSkippedCancelled(tournamentId);
         }
         else if (state.RevealDateTime is not { } revealDateTime)
         {
@@ -126,6 +132,7 @@ internal sealed class AnnounceOilPatternToDiscordJobHandler(
 
     private sealed class SkipState
     {
+        public required TournamentStatus Status { get; init; }
         public DateTimeOffset? RevealDateTime { get; init; }
         public DateTimeOffset? AnnouncedAtUtc { get; init; }
         public required bool HasOilPattern { get; init; }
@@ -151,6 +158,9 @@ internal static partial class AnnounceOilPatternToDiscordJobLogMessages
 {
     [LoggerMessage(Level = LogLevel.Information, Message = "Skipped announcing the oil pattern for tournament {TournamentId}: it no longer exists.")]
     public static partial void LogAnnouncementSkippedMissing(this ILogger<AnnounceOilPatternToDiscordJobHandler> logger, string tournamentId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Skipped announcing the oil pattern for tournament {TournamentId}: it was cancelled.")]
+    public static partial void LogAnnouncementSkippedCancelled(this ILogger<AnnounceOilPatternToDiscordJobHandler> logger, string tournamentId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Skipped announcing the oil pattern for tournament {TournamentId}: it has no reveal date.")]
     public static partial void LogAnnouncementSkippedNoRevealDate(this ILogger<AnnounceOilPatternToDiscordJobHandler> logger, string tournamentId);
