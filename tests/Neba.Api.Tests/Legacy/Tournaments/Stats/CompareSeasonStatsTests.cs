@@ -44,7 +44,7 @@ public sealed class CompareSeasonStatsTests(AppDbContextFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await fixture.ResetAsync();
 
-        _tournament = TournamentFactory.Create(seasonId: _season.Id, startDate: Day, endDate: Day, legacyId: 42);
+        _tournament = TournamentFactory.Create(startDate: Day, endDate: Day, legacyId: 42, seasonId: _season.Id);
         _tournament.AddSquad(new DateTimeOffset(Day, new TimeOnly(15, 0), TimeSpan.Zero)).IsError.ShouldBeFalse();
         _tournament.CompleteTournament(entryCount: 100).IsError.ShouldBeFalse();
         _tournament.AddResult(_bowler.Id, place: 1, prizeMoney: 100m, points: 50).IsError.ShouldBeFalse();

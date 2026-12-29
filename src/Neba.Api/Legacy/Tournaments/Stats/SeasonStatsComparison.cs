@@ -67,6 +67,7 @@ internal sealed class SeasonStatsComparison(
             .Include(s => s.Stages)
             .Include(s => s.FieldEntries)
             .Where(s => s.SeasonId == seasonId)
+            .AsSplitQuery()
             .ToListAsync(ct);
         List<string> differences = [];
         List<string> problems = [];
