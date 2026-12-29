@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.FeatureManagement;
 
 using Neba.Api.Contracts;
@@ -1342,6 +1343,50 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
 
         // Assert
         cut.Find("aside.td-body__rail .td-files__failed").TextContent.ShouldBe("Files could not be loaded.");
+    }
+
+    [Fact(DisplayName = "Should show the eligible bowlers while the files are still loading")]
+    public void Render_ShouldShowEligibleBowlers_WhenFilesArePending()
+    {
+        // Arrange
+        SetupScheduledInvitational();
+        var bowlers = new TaskCompletionSource<ErrorOr<EligibleBowlersViewModel>>();
+        _mockTournamentService
+            .Setup(x => x.GetEligibleBowlersAsync(TournamentDetailResponseFactory.ValidId, It.IsAny<CancellationToken>()))
+            .Returns(bowlers.Task);
+        _mockArtifactsApi
+            .Setup(x => x.ListTournamentArtifactsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(new TaskCompletionSource<IApiResponse<CollectionResponse<TournamentArtifactResponse>>>().Task);
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Act
+        bowlers.SetResult(EligibleBowlersViewModelFactory.Create());
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".eligible-bowlers").TextContent.ShouldContain(EligibleBowlerViewModelFactory.ValidName));
+    }
+
+    [Fact(DisplayName = "Should give up on a file list that has not answered in 10 seconds")]
+    public void Render_ShouldSayFilesFailed_WhenTheListTimesOut()
+    {
+        // Arrange
+        var clock = new FakeTimeProvider();
+        _ctx.Services.AddSingleton<TimeProvider>(clock);
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create());
+        _mockArtifactsApi
+            .Setup(x => x.ListTournamentArtifactsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string _, CancellationToken ct) =>
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+                return _responses.Ok(new CollectionResponse<TournamentArtifactResponse> { Items = [] });
+            });
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Act
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".td-files__failed").TextContent.ShouldBe("Files could not be loaded."));
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

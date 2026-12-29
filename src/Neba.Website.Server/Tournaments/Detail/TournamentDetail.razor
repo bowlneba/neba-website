@@ -19,6 +19,7 @@
 @inject ITournamentsApi TournamentsApi
 @inject ISponsorsApi SponsorsApi
 @inject ITournamentArtifactsApi ArtifactsApi
+@inject TimeProvider Clock
 @inject ITournamentApiService TournamentApiService
 @inject NavigationManager Navigation
 @inject IClientTimeZoneService ClientTimeZoneService
@@ -572,6 +573,7 @@ else
     private bool _eligibleBowlersFailed;
     private IReadOnlyCollection<TournamentArtifactResponse> _publicFiles = [];
     private bool _filesFailed;
+    private static readonly TimeSpan FilesTimeout = TimeSpan.FromSeconds(10);
 
     protected override async Task OnInitializedAsync()
     {
@@ -643,6 +645,9 @@ else
         {
             _eligibleBowlers = result.Value;
         }
+
+        // Show the list without waiting for the page's other loads.
+        StateHasChanged();
     }
 
     private async Task LoadFilesAsync()
@@ -653,11 +658,15 @@ else
             return;
         }
 
+        // The artifacts client waits long enough for a 25 MB file. A list that slow has failed.
+        using var timeout = new CancellationTokenSource(FilesTimeout, Clock);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_disposed.Token, timeout.Token);
+
         var result = await ApiExecutor.ExecuteAsync(
             "TournamentArtifactsApi",
             "ListTournamentArtifacts",
             ct => ArtifactsApi.ListTournamentArtifactsAsync(Id, ct),
-            _disposed.Token);
+            linked.Token);
 
         if (_disposed.IsCancellationRequested)
         {
@@ -670,6 +679,9 @@ else
         _publicFiles = result.IsError
             ? []
             : [.. result.Value.Items.Where(file => file.Audience == ArtifactAudienceNames.Public)];
+
+        // Show the files without waiting for the page's other loads.
+        StateHasChanged();
     }
 
     private static string GetCutStyle(string? color) =>
