@@ -1124,6 +1124,6 @@ Order matters: each commit builds and passes its own tests, and all flags stay o
 - [x] 9. **List where each stat comes from.** `docs/architecture/stats-sources.md`, `StatsSoftwareReadTests`.
 - [x] 10. **Check stat sources on each data move.** `feature-plan`, `backdoor-feature` and `add-ef-migration` skills, `CLAUDE.md`.
 - [x] 11. **Add stats go-live steps.** `docs/go-live/v1.6.0.md`.
-- [ ] 12. **Run `dotnet format`.** Run it at the repo root and commit what it changed, by name.
+- [x] 12. **Run `dotnet format`.** Run it at the repo root and commit what it changed, by name.
 
 Not a commit: update the rows of #387 with each decision.
