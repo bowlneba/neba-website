@@ -83,7 +83,7 @@ The other files are options that were not chosen.
 - [x] 1. Add the tournament artifacts plan
 - [x] 2. Add the tournament artifact permissions
 - [x] 3. Add the tournament artifact type and table
-- [ ] 4. Delete a tournament's artifacts with it
+- [x] 4. Delete a tournament's artifacts with it
 - [ ] 5. List and download tournament artifacts
 - [ ] 6. Upload and add tournament artifacts
 - [ ] 7. Edit and delete tournament artifacts

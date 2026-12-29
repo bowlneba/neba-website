@@ -12,6 +12,7 @@ using Neba.Api.Features.Storage.Domain;
 using Neba.Api.Features.Tournaments.DeleteTournament;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Features.Tournaments.EditTournament;
+using Neba.Api.Uploads;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Bowlers;
 using Neba.TestFactory.Fines;
@@ -652,5 +653,35 @@ public sealed class DeleteTournamentCommandHandlerTests(AppDbContextFixture fixt
         // Assert
         result.IsError.ShouldBeFalse();
         (await cache.GetOrSetAsync(key, _ => Task.FromResult("fresh"), token: ct)).ShouldBe("fresh");
+    }
+
+    [Fact(DisplayName = "HandleAsync removes the tournament's artifacts and queues their files")]
+    public async Task HandleAsync_ShouldRemoveArtifactsAndQueueFiles_WhenTournamentHasArtifacts()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tournament = await SeedTournamentAsync(ct);
+        var artifact = TournamentArtifactFactory.Create(tournamentId: tournament.Id);
+        _dbContext.TournamentArtifacts.Add(artifact);
+        await _dbContext.SaveChangesAsync(ct);
+
+        DeleteStoredFilesJob? queued = null;
+        var scheduler = new Mock<IBackgroundJobScheduler>(MockBehavior.Strict);
+        scheduler
+            .Setup(s => s.Enqueue(It.IsAny<DeleteStoredFilesJob>()))
+            .Callback<DeleteStoredFilesJob>(job => queued = job)
+            .Returns("job-id");
+        var handler = CreateHandler(scheduler.Object);
+
+        // Act
+        var result = await handler.HandleAsync(new DeleteTournamentCommand { TournamentId = tournament.Id }, ct);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        (await _dbContext.TournamentArtifacts.AnyAsync(ct)).ShouldBeFalse();
+        queued.ShouldNotBeNull();
+        var file = queued.Files.ShouldHaveSingleItem();
+        file.Container.ShouldBe(artifact.File.Container);
+        file.Path.ShouldBe(artifact.File.Path);
     }
 }
