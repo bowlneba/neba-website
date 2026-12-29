@@ -13,6 +13,7 @@ internal sealed class TournamentAreaCatalog(IReadOnlyCollection<TournamentArea> 
     // Every area goes here, in sidebar order. A portal address that no area owns is refused.
     private static readonly IReadOnlyCollection<TournamentArea> Registered =
         [
+            TournamentAreas.Artifacts,
             TournamentAreas.LanePattern, TournamentAreas.SideCuts, TournamentAreas.LaneAssignments, TournamentAreas.Scores,
             SampleAreas.Finals, TournamentAreas.Fines, SampleAreas.Reports
         ];

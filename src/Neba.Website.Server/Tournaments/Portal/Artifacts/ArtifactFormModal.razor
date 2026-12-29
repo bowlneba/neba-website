@@ -1,0 +1,144 @@
+@using ErrorOr
+@using Neba.Api.Contracts.Tournaments.TournamentArtifacts
+@using Neba.Api.Contracts.Uploads
+@using Neba.Website.Server.Fines
+@using Neba.Website.Server.Services
+@using Refit
+@inject ApiExecutor Executor
+@inject ITournamentArtifactsApi ArtifactsApi
+
+<FineDialog Title="@(Artifact is null ? "Upload a file" : "Edit artifact")" SaveLabel="@(Artifact is null ? "Upload" : "Save changes")"
+            IsDirty="@_isDirty" IsReady="@(!_isUploading)" OnSaveAsync="SaveAsync" OnClose="OnClose" OnReload="OnReload">
+    @if (Artifact is null)
+    {
+        <div class="artifact-upload">
+            <FileUpload MaxFiles="1" Accept=".pdf,.doc,.docx,.xls,.xlsx,image/jpeg,image/png,image/gif,image/webp"
+                        MaxFileSizeBytes="@TournamentArtifactLimits.MaxFileBytes" Label="Choose a file"
+                        OnUploadRequestedAsync="UploadAsync" OnFileUploaded="FileUploaded" OnFileRemoved="FileRemoved"
+                        OnBusyChanged="@(busy => _isUploading = busy)" />
+            <p class="fine-field-hint">PDF, Word, Excel or image, up to 25 MB.</p>
+            @if (_fileProblem is not null)
+            {
+                <p class="validation-message" role="alert">@_fileProblem</p>
+            }
+        </div>
+    }
+
+    <FineField InputId="artifact-name" Label="Name" Required="true" Hint="@NameHint" Problem="@_nameProblem">
+        <input id="artifact-name" class="neba-input" maxlength="@TournamentArtifactLimits.MaxNameLength"
+               aria-describedby="@FineField.DescribedBy("artifact-name", NameHint, _nameProblem)"
+               @bind="_name" @bind:event="oninput" @bind:after="MarkDirty" />
+    </FineField>
+
+    <FineField InputId="artifact-category" Label="Category" Required="true">
+        <select id="artifact-category" class="neba-select" @bind="_category" @bind:after="MarkDirty">
+            <option value="@ArtifactCategoryValues.Results">Results</option>
+            <option value="@ArtifactCategoryValues.Financial">Financial</option>
+            <option value="@ArtifactCategoryValues.Usbc">USBC</option>
+        </select>
+    </FineField>
+
+    <fieldset class="artifact-audience">
+        <legend>Who can see it <span class="form-label-required-tag">(required)</span></legend>
+        <InputRadioGroup TValue="int" Value="_audience" ValueChanged="ChooseAudience" ValueExpression="() => _audience">
+            <label><InputRadio Value="@ArtifactAudienceValues.StaffOnly" /> Staff only</label>
+            <label><InputRadio Value="@ArtifactAudienceValues.Public" /> Public, on the tournament page</label>
+        </InputRadioGroup>
+    </fieldset>
+
+    <FineField InputId="artifact-squad" Label="Squad">
+        <select id="artifact-squad" class="neba-select" @bind="_squadId" @bind:after="MarkDirty">
+            <option value="">None</option>
+            @foreach (var squad in Squads)
+            {
+                <option @key="squad.Id" value="@squad.Id">@squad.Name, @squad.When</option>
+            }
+        </select>
+    </FineField>
+</FineDialog>
+
+@code {
+    private const string NameHint = "Bowlers see this as the link text.";
+
+    private string _name = string.Empty;
+    private int _category = ArtifactCategoryValues.Results;
+    private int _audience = ArtifactAudienceValues.StaffOnly;
+    private string _squadId = string.Empty;
+    private TournamentArtifactFile? _file;
+    private bool _isUploading;
+    private bool _isDirty;
+    private string? _nameProblem;
+    private string? _fileProblem;
+
+    [Parameter] public TournamentArtifactResponse? Artifact { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<PortalSquad> Squads { get; set; } = [];
+    [Parameter, EditorRequired] public Func<ArtifactFormEntry, Task<ErrorOr<Success>>> OnSaveAsync { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnReload { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Artifact is null)
+        {
+            return;
+        }
+
+        _name = Artifact.Name;
+        _category = Artifact.Category switch
+        {
+            ArtifactCategoryNames.Financial => ArtifactCategoryValues.Financial,
+            ArtifactCategoryNames.Usbc => ArtifactCategoryValues.Usbc,
+            _ => ArtifactCategoryValues.Results
+        };
+        _audience = Artifact.Audience == ArtifactAudienceNames.Public
+            ? ArtifactAudienceValues.Public
+            : ArtifactAudienceValues.StaffOnly;
+        _squadId = Artifact.SquadId ?? string.Empty;
+    }
+
+    private Task<ErrorOr<UploadedFileResponse>> UploadAsync(
+        Stream stream, string fileName, string contentType, IProgress<int> progress, CancellationToken ct)
+        => Executor.ExecuteAsync("TournamentArtifacts", "UploadTournamentArtifactFile",
+            c => ArtifactsApi.UploadTournamentArtifactFileAsync(new StreamPart(stream, fileName, contentType), c), ct);
+
+    private void FileUploaded(UploadedFileResponse uploaded)
+    {
+        _file = new TournamentArtifactFile
+        {
+            Container = uploaded.Container, Path = uploaded.Path,
+            ContentType = uploaded.ContentType, SizeInBytes = uploaded.SizeInBytes
+        };
+        _fileProblem = null;
+        MarkDirty();
+    }
+
+    private void FileRemoved(UploadedFileResponse _) => _file = null;
+
+    private void ChooseAudience(int audience)
+    {
+        _audience = audience;
+        MarkDirty();
+    }
+
+    private void MarkDirty() => _isDirty = true;
+
+    private async Task<ErrorOr<Success>?> SaveAsync()
+    {
+        _nameProblem = string.IsNullOrWhiteSpace(_name) ? "Enter a name." : null;
+        _fileProblem = Artifact is null && _file is null ? "Choose a file." : null;
+        StateHasChanged();
+
+        if (_nameProblem is not null || _fileProblem is not null)
+        {
+            return null;
+        }
+
+        return await OnSaveAsync(new(new TournamentArtifactInput
+        {
+            Name = _name.Trim(),
+            Category = _category,
+            Audience = _audience,
+            SquadId = _squadId.Length == 0 ? null : _squadId
+        }, _file));
+    }
+}

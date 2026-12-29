@@ -84,6 +84,8 @@ BenchmarkDotNet.Artifacts/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+# The Tournament Portal's Artifacts page is source, not build output.
+!**/Tournaments/Portal/Artifacts/
 
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt

@@ -89,7 +89,7 @@ The other files are options that were not chosen.
 - [x] 7. Edit and delete tournament artifacts
 - [x] 8. Serve artifact files from the website
 - [x] 9. Let a portal area sit outside the groups
-- [ ] 10. Add the Artifacts page to the Tournament Portal
+- [x] 10. Add the Artifacts page to the Tournament Portal
 - [ ] 11. Add artifact routes to the e2e mock API
 - [ ] 12. Show public files on the tournament page
 - [ ] 13. Add the tournament artifacts e2e spec
@@ -1475,6 +1475,7 @@ Each commit builds and passes its own tests, and holds the tests for its code. T
 - **10. Add the Artifacts page to the Tournament Portal**
   The page (`.razor`, `.razor.cs`, `.razor.css`), `ArtifactFormModal` (with its `.razor.css`), `ArtifactFormEntry`, the area in `TournamentAreas` and `TournamentAreaCatalog`, bUnit tests for the list and the dialog.
   The page and its sidebar link arrive together, so no link leads nowhere. Holds the list, upload, edit and delete.
+  Also `.gitignore`: its `artifacts/` rule hides `Portal/Artifacts/` on macOS, so it has an exception.
 - **11. Add artifact routes to the e2e mock API**
   `tests/e2e/mock-api/mock-api-server.ts`.
   Before the tournament page calls the list, or every existing tournament page spec shows "Files could not be loaded".
