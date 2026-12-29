@@ -1,4 +1,3 @@
-using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 using Neba.Api.Features.Tournaments;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
@@ -9,20 +8,21 @@ namespace Neba.Api.Tests.Features.Tournaments;
 [Component("Tournaments")]
 public sealed class TournamentArtifactInputValidatorTests
 {
-    public static TheoryData<TournamentArtifactInput, string> Invalid => new()
+    public static TheoryData<string?, int?, int?, string?, string> Invalid => new()
     {
-        { TournamentArtifactInputFactory.Create(name: ""), "TournamentArtifactInput.NameRequired" },
-        { TournamentArtifactInputFactory.Create(name: new string('a', 201)), "TournamentArtifactInput.NameInvalid" },
-        { TournamentArtifactInputFactory.Create(category: 9), "TournamentArtifactInput.CategoryInvalid" },
-        { TournamentArtifactInputFactory.Create(audience: 0), "TournamentArtifactInput.AudienceInvalid" },
-        { TournamentArtifactInputFactory.Create(squadId: "abc"), "TournamentArtifactInput.SquadIdInvalid" }
+        { "", null, null, null, "TournamentArtifactInput.NameRequired" },
+        { new string('a', 201), null, null, null, "TournamentArtifactInput.NameInvalid" },
+        { null, 9, null, null, "TournamentArtifactInput.CategoryInvalid" },
+        { null, null, 0, null, "TournamentArtifactInput.AudienceInvalid" },
+        { null, null, null, "abc", "TournamentArtifactInput.SquadIdInvalid" }
     };
 
     [Theory(DisplayName = "Validate should refuse each broken rule")]
     [MemberData(nameof(Invalid))]
-    public void Validate_ShouldFail_WhenARuleIsBroken(TournamentArtifactInput input, string errorCode)
+    public void Validate_ShouldFail_WhenARuleIsBroken(string? name, int? category, int? audience, string? squadId, string errorCode)
     {
         // Arrange
+        var input = TournamentArtifactInputFactory.Create(name, category, audience, squadId);
         var validator = new TournamentArtifactInputValidator();
 
         // Act
