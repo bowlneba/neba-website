@@ -22,6 +22,8 @@ internal sealed record SquadStandingsReading(
 
 internal sealed class SquadStandingsReader(AppDbContext appDbContext)
 {
+    private const int FirstYearWithOwnSideCuts = 2026;
+
     public async Task<ErrorOr<SquadStandingsReading>> ReadAsync(TournamentId id, CancellationToken cancellationToken)
     {
         var tournament = await appDbContext.Tournaments
@@ -31,6 +33,7 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
             {
                 t.Status,
                 t.TournamentType,
+                t.StartDate,
                 t.GamesPerSquad,
                 t.SquadCutRatio,
                 Squads = t.Squads.Select(s => new { s.Id, s.BowlingDateTimeUtc }).ToList()
@@ -75,7 +78,7 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
         // Side cuts only label score rows, and with no scores there are none.
         IReadOnlyCollection<TournamentSideCut> sideCuts = scores.Count == 0
             ? []
-            : await LoadSideCutsAsync(id, tournament.TournamentType, cancellationToken);
+            : await LoadSideCutsAsync(id, tournament.TournamentType, tournament.StartDate, cancellationToken);
 
         var bowlers = scores.Select(s => new Competitor(s.BowlerId.Value, s.Name, s.Gender, s.DateOfBirth))
             .Concat(paid.Select(p => new Competitor(p.BowlerId.Value, p.Name, p.Gender, p.DateOfBirth)))
@@ -112,9 +115,10 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
             [.. standings.Select((squad, index) => ToDto(squad, squads[index].BowlingDateTimeUtc, bowlers, sideCuts))]);
     }
 
-    // A tournament with none of its own (most past ones) uses its type's starting set.
+    // A tournament from before 2026 with none of its own uses its type's starting set. From 2026 on, tournaments were
+    // given their own, so none means none.
     private async Task<IReadOnlyCollection<TournamentSideCut>> LoadSideCutsAsync(
-        TournamentId id, TournamentType type, CancellationToken cancellationToken)
+        TournamentId id, TournamentType type, DateOnly startDate, CancellationToken cancellationToken)
     {
         var own = await appDbContext.Tournaments
             .AsNoTracking()
@@ -123,7 +127,7 @@ internal sealed class SquadStandingsReader(AppDbContext appDbContext)
             .Include(s => s.SideCut.CriteriaGroups).ThenInclude(g => g.Criteria)
             .ToListAsync(cancellationToken);
 
-        if (own.Count > 0)
+        if (own.Count > 0 || startDate.Year >= FirstYearWithOwnSideCuts)
         {
             return own;
         }
