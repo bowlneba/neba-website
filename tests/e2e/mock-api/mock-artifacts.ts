@@ -134,7 +134,12 @@ export async function handleArtifactsRequest(
 
   const match = /^\/tournaments\/([^/]+)\/(artifacts|squads)(?:\/([^/]+))?(\/file)?$/.exec(pathname);
   const set = match && setOfTournament(match[1]);
-  if (!match || !set) return false;
+  if (!match || !set) {
+    // Every tournament page asks for its files, so a tournament outside the sets has none.
+    if (req.method !== 'GET' || match?.[2] !== 'artifacts' || match[3]) return false;
+    if (!helpers.sendOverride(res, pathname)) helpers.sendJson(res, { items: [], totalItems: 0 });
+    return true;
+  }
 
   const [, , resource, artifactId, isFile] = match;
   if (resource === 'squads') {

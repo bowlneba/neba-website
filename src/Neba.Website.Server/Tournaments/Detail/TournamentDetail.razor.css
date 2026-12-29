@@ -348,6 +348,12 @@
     align-self: start;
 }
 
+/* Files make the column taller than a laptop window, and a sticky column that tall hides its end until the page
+   does. */
+.td-body__rail:has(.td-files) {
+    position: static;
+}
+
 /* ── Section chrome ───────────────────────────────────────────────────────── */
 
 .td-section-header {

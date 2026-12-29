@@ -11,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.FeatureManagement;
 
+using Neba.Api.Contracts;
+using Neba.Api.Contracts.Tournaments.TournamentArtifacts;
 using Neba.Api.Contracts.Security;
 using Neba.Api.Contracts.Sponsors;
 using Neba.Api.Contracts.Tournaments;
@@ -47,6 +49,8 @@ public sealed class TournamentDetailTests : IDisposable
     private readonly Mock<ITournamentApiService> _mockTournamentService;
     private readonly BunitAuthorizationContext _authContext;
     private readonly ToastService _toastService;
+    private readonly Mock<ITournamentArtifactsApi> _mockArtifactsApi = new(MockBehavior.Strict);
+    private readonly ApiResponses _responses = new();
 
     public TournamentDetailTests()
     {
@@ -70,6 +74,8 @@ public sealed class TournamentDetailTests : IDisposable
 
         _ctx.Services.AddSingleton(_mockApi.Object);
         _ctx.Services.AddSingleton(_mockSponsorsApi.Object);
+        _ctx.Services.AddSingleton(_mockArtifactsApi.Object);
+        SetupFiles();
         _ctx.Services.AddSingleton(_mockRulesSectionService.Object);
         _ctx.Services.AddSingleton(_mockClientTimeZoneService.Object);
         _ctx.Services.AddSingleton(_mockTournamentService.Object);
@@ -88,6 +94,7 @@ public sealed class TournamentDetailTests : IDisposable
     {
         _ctx.Dispose();
         _toastService.Dispose();
+        _responses.Dispose();
     }
 
     // ── Loading state ────────────────────────────────────────────────────────
@@ -1284,7 +1291,47 @@ tournamentType: TournamentType.Doubles, logoUrl: null));
         cut.FindAll(".td-hero__portal-btn").ShouldBeEmpty();
     }
 
+    // ── Files ────────────────────────────────────────────────────────────────
+
+    [Fact(DisplayName = "Should never show a staff file, even when the API returns one")]
+    public void Render_ShouldShowOnlyPublicFiles()
+    {
+        // Arrange
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create());
+        SetupFiles(
+            TournamentArtifactResponseFactory.Create(id: "one", name: "Cut sheet"),
+            TournamentArtifactResponseFactory.Create(id: "two", name: "USBC report", audience: ArtifactAudienceNames.StaffOnly));
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.Find(".td-files__name").TextContent.ShouldBe("Cut sheet");
+        cut.Markup.ShouldNotContain("USBC report");
+    }
+
+    [Fact(DisplayName = "Should show the right column for a tournament whose only rail content is files")]
+    public void Render_ShouldShowRail_WhenOnlyFiles()
+    {
+        // Arrange
+        SetupSuccessResponse(TournamentDetailResponseFactory.Create(
+            startDate: new DateOnly(2020, 1, 4), endDate: new DateOnly(2020, 1, 4),
+            status: TournamentStatus.Completed, addedMoney: 0m, sponsors: []));
+        SetupFiles(TournamentArtifactResponseFactory.Create());
+
+        // Act
+        var cut = _ctx.Render<TournamentDetail>(p => p.Add(x => x.Id, TournamentDetailResponseFactory.ValidId));
+
+        // Assert
+        cut.Find("aside.td-body__rail").Children.ShouldHaveSingleItem().ClassName.ShouldBe("td-files");
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    private void SetupFiles(params TournamentArtifactResponse[] files)
+        => _mockArtifactsApi
+            .Setup(x => x.ListTournamentArtifactsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_responses.Ok(new CollectionResponse<TournamentArtifactResponse> { Items = files }));
 
     private void SetupSuccessResponse(TournamentDetailResponse tournament)
     {

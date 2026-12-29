@@ -7,6 +7,7 @@
 @using Neba.Api.Contracts.Tournaments
 @using Neba.Api.Contracts.Tournaments.AddTournamentSponsor
 @using Neba.Api.Contracts.Tournaments.EditTournamentSponsorAmount
+@using Neba.Api.Contracts.Tournaments.TournamentArtifacts
 @using Neba.Website.Server.Services
 @using Neba.Website.Server.Time
 @using Neba.Website.Server.Tournaments.Detail.Scores
@@ -17,6 +18,7 @@
 @inject ApiExecutor ApiExecutor
 @inject ITournamentsApi TournamentsApi
 @inject ISponsorsApi SponsorsApi
+@inject ITournamentArtifactsApi ArtifactsApi
 @inject ITournamentApiService TournamentApiService
 @inject NavigationManager Navigation
 @inject IClientTimeZoneService ClientTimeZoneService
@@ -522,6 +524,8 @@ else
                                 </div>
                             }
 
+                            <TournamentFiles TournamentId="@Id" PublicFiles="_publicFiles" HasFailed="_filesFailed" />
+
                         </aside>
                     }
 
@@ -566,6 +570,8 @@ else
     private EligibleBowlersViewModel? _eligibleBowlers;
     private bool _isLoadingEligibleBowlers;
     private bool _eligibleBowlersFailed;
+    private IReadOnlyCollection<TournamentArtifactResponse> _publicFiles = [];
+    private bool _filesFailed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -597,14 +603,12 @@ else
 
         _isLoading = false;
 
-        if (_model.ShowEligibleBowlers)
-        {
-            var load = LoadEligibleBowlersAsync();
+        var files = LoadFilesAsync();
+        var bowlers = _model.ShowEligibleBowlers ? LoadEligibleBowlersAsync() : Task.CompletedTask;
 
-            // Blazor renders only at the first await, which is already past, so show the page now.
-            StateHasChanged();
-            await load;
-        }
+        // Blazor renders only at the first await, which is already past, so show the page now.
+        StateHasChanged();
+        await Task.WhenAll(files, bowlers);
     }
 
     public void Dispose()
@@ -639,6 +643,33 @@ else
         {
             _eligibleBowlers = result.Value;
         }
+    }
+
+    private async Task LoadFilesAsync()
+    {
+        // The visitor left while the tournament was loading; the token source is already disposed.
+        if (_disposed.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var result = await ApiExecutor.ExecuteAsync(
+            "TournamentArtifactsApi",
+            "ListTournamentArtifacts",
+            ct => ArtifactsApi.ListTournamentArtifactsAsync(Id, ct),
+            _disposed.Token);
+
+        if (_disposed.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _filesFailed = result.IsError;
+
+        // The API also returns staff files to signed-in staff. This page shows public ones to everyone.
+        _publicFiles = result.IsError
+            ? []
+            : [.. result.Value.Items.Where(file => file.Audience == ArtifactAudienceNames.Public)];
     }
 
     private static string GetCutStyle(string? color) =>
@@ -707,7 +738,8 @@ else
     }
 
     private bool HasRailContent =>
-        _model is not null && (_model.IsUpcoming || _model.HasAddedMoney || _model.HasSponsors || _model.EntryCount.HasValue || _model.HasPayout);
+        _model is not null && (_model.IsUpcoming || _model.HasAddedMoney || _model.HasSponsors || _model.EntryCount.HasValue || _model.HasPayout
+            || _publicFiles.Count > 0 || _filesFailed);
 
     private string WinnersText =>
         _model is null ? string.Empty : string.Join(" / ", _model.Winners);

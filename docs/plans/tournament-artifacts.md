@@ -91,7 +91,7 @@ The other files are options that were not chosen.
 - [x] 9. Let a portal area sit outside the groups
 - [x] 10. Add the Artifacts page to the Tournament Portal
 - [x] 11. Add artifact routes to the e2e mock API
-- [ ] 12. Show public files on the tournament page
+- [x] 12. Show public files on the tournament page
 - [ ] 13. Add the tournament artifacts e2e spec
 - [ ] 14. Document tournament artifacts
 - [ ] 15. Run dotnet format
@@ -1410,6 +1410,8 @@ private async Task LoadFilesAsync()
 In `OnInitializedAsync`, start it beside the eligible bowlers load: after `_isLoading = false`, start both, call `StateHasChanged()`, then await both. Check `_disposed` before starting, as `LoadEligibleBowlersAsync` does. Add `|| _publicFiles.Count > 0 || _filesFailed` to `HasRailContent`.
 
 **Check in the browser:** the right column is sticky above 1100px. If **Files** cannot be reached on a short laptop screen until the end of the page, drop `position: sticky` for a column taller than the window.
+
+Done: CSS cannot test for that height, so the column is not sticky whenever it holds **Files**.
 
 ### Tests
 
