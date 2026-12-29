@@ -27,8 +27,8 @@ public sealed class DownloadTournamentArtifactQueryHandlerTests(AppDbContextFixt
 
     private void SetupBytes(TournamentArtifact artifact, byte[]? bytes)
         => _storage
-            .Setup(s => s.GetBytesAsync(artifact.File.Container, artifact.File.Path, TestContext.Current.CancellationToken))
-            .ReturnsAsync(bytes);
+            .Setup(s => s.OpenReadAsync(artifact.File.Container, artifact.File.Path, TestContext.Current.CancellationToken))
+            .ReturnsAsync(bytes is null ? null : new BlobContentStream(new MemoryStream(bytes), bytes.Length));
 
     [Fact(DisplayName = "HandleAsync should name the download from the content type, not the uploaded file")]
     public async Task HandleAsync_ShouldNameFileFromContentType()

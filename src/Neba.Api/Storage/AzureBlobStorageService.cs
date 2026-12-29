@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
+using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 
@@ -140,6 +141,65 @@ internal sealed class AzureBlobStorageService
             activity?.SetStatus(ActivityStatusCode.Ok);
 
             return storedFile;
+        }
+        catch (Exception ex)
+        {
+            var durationMs = _stopwatchProvider.GetElapsedTime(startTimestamp);
+
+            _logger.LogFileDownloadFailed(ex, location);
+
+            StorageMetrics.RecordOperationFailure(container, DownloadOperation, durationMs.TotalMilliseconds, ex.GetType().Name);
+
+            activity?.SetExceptionTags(ex);
+            activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
+
+            throw;
+        }
+    }
+
+    public async Task<BlobContentStream?> OpenReadAsync(string container, string path, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySource.StartActivity("storage.download", ActivityKind.Client);
+        activity?.SetCodeAttributes(nameof(OpenReadAsync), StorageMetricsNamespace);
+        activity?.SetTag(StorageContainerTag, container);
+        activity?.SetTag(StoragePathTag, path);
+
+        var location = new BlobLocation(container, path);
+        long startTimestamp = _stopwatchProvider.GetTimestamp();
+
+        try
+        {
+            _logger.LogDownloadingFile(location);
+
+            var result = await GetBlobClient(container, path).DownloadStreamingAsync(cancellationToken: cancellationToken);
+            var length = result.Value.Details.ContentLength;
+
+            // The time to the first byte: the caller reads the rest.
+            var durationMs = _stopwatchProvider.GetElapsedTime(startTimestamp);
+
+            _logger.LogFileDownloaded(location, (int)length, durationMs.TotalMilliseconds);
+
+            StorageMetrics.RecordOperationSuccess(container, DownloadOperation, durationMs.TotalMilliseconds, length);
+
+            activity?.SetTag(StorageFoundTag, true);
+            activity?.SetTag("storage.size_bytes", length);
+            activity?.SetTag("storage.content_type", result.Value.Details.ContentType);
+            activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+
+            return new BlobContentStream(result.Value.Content, length);
+        }
+        catch (RequestFailedException ex) when (ex.Status == StatusCodes.Status404NotFound)
+        {
+            var durationMs = _stopwatchProvider.GetElapsedTime(startTimestamp);
+
+            _logger.LogFileNotFound(location);
+
+            activity?.SetTag(StorageFoundTag, false);
+            activity?.SetTag(StorageDurationMsTag, durationMs.TotalMilliseconds);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+
+            return null;
         }
         catch (Exception ex)
         {

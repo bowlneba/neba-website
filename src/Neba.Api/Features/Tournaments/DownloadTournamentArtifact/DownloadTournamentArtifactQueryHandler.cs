@@ -26,12 +26,13 @@ internal sealed class DownloadTournamentArtifactQueryHandler(AppDbContext appDbC
             return TournamentArtifactErrors.NotFound(query.ArtifactId);
         }
 
-        var content = await fileStorageService.GetBytesAsync(artifact.File.Container, artifact.File.Path, cancellationToken);
+        var blob = await fileStorageService.OpenReadAsync(artifact.File.Container, artifact.File.Path, cancellationToken);
 
-        return content is null
+        return blob is null
             ? TournamentArtifactErrors.NotFound(query.ArtifactId)
             : new TournamentArtifactFileDto(
-                content,
+                blob.Content,
+                blob.Length,
                 artifact.File.ContentType,
                 artifact.Name + TournamentArtifactFiles.ExtensionFor(artifact.File.ContentType));
     }

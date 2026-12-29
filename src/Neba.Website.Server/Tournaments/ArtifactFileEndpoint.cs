@@ -34,11 +34,14 @@ internal static class ArtifactFileEndpoint
     {
         try
         {
-            using var response = await artifactsApi.DownloadTournamentArtifactAsync(id, artifactId, cancellationToken);
+            var response = await artifactsApi.DownloadTournamentArtifactAsync(id, artifactId, cancellationToken);
+
+            // The body is still arriving while the result below is sent, so the request disposes the response.
+            context.Response.RegisterForDispose(response);
 
             if (response.IsSuccessStatusCode && response.Content is { } content)
             {
-                var bytes = await content.ReadAsByteArrayAsync(cancellationToken);
+                var stream = await content.ReadAsStreamAsync(cancellationToken);
                 var type = content.Headers.ContentType?.MediaType ?? MediaTypeNames.Application.Octet;
                 var opens = type == MediaTypeNames.Application.Pdf || type.StartsWith("image/", StringComparison.Ordinal);
 
@@ -52,7 +55,9 @@ internal static class ArtifactFileEndpoint
                 context.Response.Headers.CacheControl = "no-store";
                 context.Response.Headers.XContentTypeOptions = "nosniff";
 
-                return Results.File(bytes, type);
+                context.Response.ContentLength = content.Headers.ContentLength;
+
+                return Results.Stream(stream, type);
             }
 
             logger.LogArtifactFileFailed(id, artifactId, (int?)response.StatusCode, response.Error);

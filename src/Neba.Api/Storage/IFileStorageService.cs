@@ -126,6 +126,12 @@ internal interface IFileStorageService
     /// <returns>
     /// <c>true</c> if the blob was deleted; <c>false</c> if it did not exist.
     /// </returns>
+    /// <summary>
+    /// Opens a file for reading without loading it into memory. The caller disposes the stream.
+    /// </summary>
+    /// <returns>The stream and the blob's length, or null when the file does not exist.</returns>
+    Task<BlobContentStream?> OpenReadAsync(string container, string path, CancellationToken cancellationToken);
+
     Task<bool> DeleteAsync(string container, string path, CancellationToken cancellationToken);
 
     /// <summary>

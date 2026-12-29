@@ -61,9 +61,10 @@ internal sealed class DownloadTournamentArtifactEndpoint(
 
         // Sending a file name marks it as an attachment; the website decides what opens in the browser.
         // Stryker disable once Statement
-        await Send.BytesAsync(
+        await Send.StreamAsync(
             result.Value.Content,
             fileName: result.Value.FileName,
+            fileLengthBytes: result.Value.Length,
             contentType: result.Value.ContentType,
             cancellation: ct);
     }

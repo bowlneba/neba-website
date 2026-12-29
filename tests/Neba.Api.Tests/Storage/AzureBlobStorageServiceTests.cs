@@ -158,6 +158,57 @@ public sealed class AzureBlobStorageServiceTests : IClassFixture<AzuriteFixture>
         _logger.Collector.GetSnapshot().ShouldContain(l => l.Level == LogLevel.Error && l.Message.Contains(container));
     }
 
+    [Fact(DisplayName = "OpenReadAsync should stream the uploaded bytes and give their length")]
+    public async Task OpenReadAsync_ShouldReturnBytesAndLength_AfterUpload()
+    {
+        // Arrange
+        var container = UniqueContainer();
+        const string path = "results.pdf";
+        byte[] content = [0x25, 0x50, 0x44, 0x46, 0x00, 0xFF];
+        await using var upload = new MemoryStream(content);
+        await _sut.UploadFileAsync(container, path, upload, "application/pdf", new Dictionary<string, string>(), CancellationToken.None);
+
+        // Act
+        var result = await _sut.OpenReadAsync(container, path, CancellationToken.None);
+
+        // Assert
+        result.ShouldNotBeNull();
+        result.Length.ShouldBe(content.Length);
+        await using var stream = result.Content;
+        using var copy = new MemoryStream();
+        await stream.CopyToAsync(copy, TestContext.Current.CancellationToken);
+        copy.ToArray().ShouldBe(content);
+    }
+
+    [Fact(DisplayName = "OpenReadAsync should return null when file does not exist")]
+    public async Task OpenReadAsync_ShouldReturnNull_WhenFileDoesNotExist()
+    {
+        // Arrange
+        var container = UniqueContainer();
+
+        // Act
+        var result = await _sut.OpenReadAsync(container, "nonexistent.pdf", CancellationToken.None);
+
+        // Assert
+        result.ShouldBeNull();
+        _logger.Collector.GetSnapshot().ShouldContain(l => l.Message.Contains("not found"));
+    }
+
+    [Fact(DisplayName = "OpenReadAsync should log and pass on a failed download")]
+    public async Task OpenReadAsync_ShouldLogAndThrow_WhenDownloadFails()
+    {
+        // Arrange
+        // Storage refuses capitals in a container name.
+        const string container = "Not-A-Container";
+
+        // Act
+        var act = () => _sut.OpenReadAsync(container, "results.pdf", CancellationToken.None);
+
+        // Assert
+        await act.ShouldThrowAsync<RequestFailedException>();
+        _logger.Collector.GetSnapshot().ShouldContain(l => l.Level == LogLevel.Error && l.Message.Contains(container));
+    }
+
     [Fact(DisplayName = "UploadFileAsync should create container if it does not exist")]
     public async Task UploadFileAsync_CreatesContainer_WhenItDoesNotExist()
     {

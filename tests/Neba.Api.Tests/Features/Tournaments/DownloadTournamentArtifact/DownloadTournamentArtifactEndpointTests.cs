@@ -35,7 +35,8 @@ public sealed class DownloadTournamentArtifactEndpointTests
     public async Task HandleAsync_ShouldSendFile_WhenFound()
     {
         // Arrange
-        var endpoint = CreateEndpoint(TournamentArtifactFileDtoFactory.Create());
+        var file = TournamentArtifactFileDtoFactory.Create();
+        var endpoint = CreateEndpoint(file);
 
         // Act
         await endpoint.HandleAsync(DownloadTournamentArtifactRequestFactory.Create(), TestContext.Current.CancellationToken);
@@ -45,7 +46,9 @@ public sealed class DownloadTournamentArtifactEndpointTests
         response.Headers.XContentTypeOptions.ToString().ShouldBe("nosniff");
         response.ContentType.ShouldBe("application/pdf");
         response.Headers.ContentDisposition.ToString().ShouldContain("Cut sheet.pdf");
+        response.ContentLength.ShouldBe(3);
         ((MemoryStream)response.Body).ToArray().ShouldBe([1, 2, 3]);
+        file.Content.CanRead.ShouldBeFalse("the storage stream holds a connection until it is closed");
     }
 
     [Fact(DisplayName = "HandleAsync should return 404 when the file is not found")]

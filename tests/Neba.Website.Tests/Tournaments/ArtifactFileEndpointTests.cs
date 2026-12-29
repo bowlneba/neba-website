@@ -89,6 +89,7 @@ public sealed class ArtifactFileEndpointTests
         context.Response.Headers.ContentDisposition.ToString().ShouldStartWith($"{disposition}; filename=\"Cut sheet.pdf\"");
         context.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
         context.Response.Headers.XContentTypeOptions.ToString().ShouldBe("nosniff");
+        context.Response.ContentLength.ShouldBe(5);
         body.ShouldBe("bytes");
     }
 

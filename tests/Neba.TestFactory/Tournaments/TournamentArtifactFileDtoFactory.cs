@@ -12,10 +12,15 @@ internal static class TournamentArtifactFileDtoFactory
         byte[]? content = null,
         string? contentType = null,
         string? fileName = null)
-        => new(
-            content ?? [1, 2, 3],
+    {
+        var bytes = content ?? [1, 2, 3];
+
+        return new(
+            new MemoryStream(bytes),
+            bytes.Length,
             contentType ?? TournamentArtifactFactory.ValidContentType,
             fileName ?? ValidFileName);
+    }
 
     public static IReadOnlyCollection<TournamentArtifactFileDto> Bogus(int count, int? seed = null)
     {
