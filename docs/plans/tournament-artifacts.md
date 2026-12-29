@@ -90,7 +90,7 @@ The other files are options that were not chosen.
 - [x] 8. Serve artifact files from the website
 - [x] 9. Let a portal area sit outside the groups
 - [x] 10. Add the Artifacts page to the Tournament Portal
-- [ ] 11. Add artifact routes to the e2e mock API
+- [x] 11. Add artifact routes to the e2e mock API
 - [ ] 12. Show public files on the tournament page
 - [ ] 13. Add the tournament artifacts e2e spec
 - [ ] 14. Document tournament artifacts

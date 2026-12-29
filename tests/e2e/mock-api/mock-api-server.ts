@@ -22,6 +22,7 @@ export * from './mock-two-factor';
 import { handleTinRequest, MOCK_TIN_UNLISTED_ID } from './mock-tin-matching';
 import { handleTaxFilingRequest } from './mock-tax-filing';
 export * from './mock-tax-filing';
+import { handleArtifactsRequest, mockArtifactTournament } from './mock-artifacts';
 import { handleFinesRequest, mockFineTournament } from './mock-fines';
 import { handleTaxPayRequest } from './mock-tax-pay';
 export * from './mock-tax-pay';
@@ -3502,7 +3503,7 @@ function resolveTournamentDetailRoute(pathname: string): object | null {
 
   const tournamentId = pathname.slice('/tournaments/'.length);
   if (tournamentId === MOCK_TOURNAMENT_ID) return MOCK_TOURNAMENT_DETAIL;
-  const fineTournament = mockFineTournament(tournamentId);
+  const fineTournament = mockFineTournament(tournamentId) ?? mockArtifactTournament(tournamentId);
   if (fineTournament) return { ...MOCK_TOURNAMENT_DETAIL, ...fineTournament, sponsors: [], winners: [] };
   if (EXTRA_TOURNAMENT_DETAILS.has(tournamentId)) return EXTRA_TOURNAMENT_DETAILS.get(tournamentId) ?? null;
   const created = createdTournaments.get(tournamentId);
@@ -3734,6 +3735,14 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     record: (key, body) => lastRequestBodies.set(key, body),
   });
   if (handledTin) return;
+
+  const handledArtifacts = await handleArtifactsRequest(req, res, requestUrl, {
+    readBody: readRequestBody,
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+    record: (key, body) => lastRequestBodies.set(key, body),
+  });
+  if (handledArtifacts) return;
 
   const handledFines = await handleFinesRequest(req, res, requestUrl, {
     readBody: readRequestBody,
