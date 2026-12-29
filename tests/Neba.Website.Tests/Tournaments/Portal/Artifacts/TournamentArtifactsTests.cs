@@ -104,8 +104,8 @@ public sealed class TournamentArtifactsTests : IDisposable
         var squad = SquadResponseFactory.Create();
         Setup(
             TournamentArtifactResponseFactory.Create(id: "one", name: "Cut sheet", squadId: squad.SquadId, addedBy: "pat@bowlneba.com"),
-            TournamentArtifactResponseFactory.Create(id: "two", name: "USBC report", audience: ArtifactAudienceNames.StaffOnly,
-                category: ArtifactCategoryNames.Usbc));
+            TournamentArtifactResponseFactory.Create(id: "two", name: "USBC report", category: ArtifactCategoryNames.Usbc,
+                audience: ArtifactAudienceNames.StaffOnly));
 
         // Act
         var cut = Render();
@@ -201,7 +201,7 @@ public sealed class TournamentArtifactsTests : IDisposable
     {
         // Arrange
         Setup(TournamentArtifactResponseFactory.Create());
-        var id = TournamentArtifactIds.ValidArtifactId;
+        const string id = TournamentArtifactIds.ValidArtifactId;
         var input = TournamentArtifactInputFactory.Create(name: "Renamed");
         EditTournamentArtifactRequest? sent = null;
         _api.Setup(x => x.EditTournamentArtifactAsync(TournamentId, id, It.IsAny<EditTournamentArtifactRequest>(), It.IsAny<CancellationToken>()))

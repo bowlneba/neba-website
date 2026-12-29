@@ -62,7 +62,7 @@ public sealed class ArtifactFormModalTests : IDisposable
                 _saved = entry;
                 return Task.FromResult<ErrorOr<Success>>(Result.Success);
             })
-            .Add(c => c.OnClose, () => { _closed = true; })
+            .Add(c => c.OnClose, () => _closed = true)
             .Add(c => c.OnReload, () => { }));
 
     private static Task SaveAsync(IRenderedComponent<ArtifactFormModal> cut)

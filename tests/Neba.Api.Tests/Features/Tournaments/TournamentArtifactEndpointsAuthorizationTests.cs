@@ -176,12 +176,9 @@ public sealed class TournamentArtifactEndpointsAuthorizationTests(SecurityDbCont
 
     private static string? CallerToken(bool signedIn, bool mayView)
     {
-        if (!signedIn)
-        {
-            return null;
-        }
+        var permission = mayView ? Permissions.ViewTournamentArtifacts : Permissions.ViewOilPatterns;
 
-        return Token(mayView ? Permissions.ViewTournamentArtifacts : Permissions.ViewOilPatterns);
+        return signedIn ? Token(permission) : null;
     }
 
     [Theory(DisplayName = "A staff-only download should answer 404 without View and 200 with it")]
