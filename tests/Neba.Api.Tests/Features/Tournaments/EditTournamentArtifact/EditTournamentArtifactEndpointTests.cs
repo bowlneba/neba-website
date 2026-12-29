@@ -4,8 +4,8 @@ using FastEndpoints;
 
 using Microsoft.AspNetCore.Http;
 
-using Neba.Api.Features.Tournaments.EditTournamentArtifact;
 using Neba.Api.Features.Tournaments.Domain;
+using Neba.Api.Features.Tournaments.EditTournamentArtifact;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Tournaments;
 
