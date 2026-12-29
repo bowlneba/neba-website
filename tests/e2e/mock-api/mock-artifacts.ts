@@ -100,84 +100,45 @@ const noContent = (res: ServerResponse) => {
   res.end();
 };
 
-export async function handleArtifactsRequest(
+type ArtifactSet = ReturnType<typeof artifactSetNamed>;
+
+async function sendUpload(req: IncomingMessage, res: ServerResponse, helpers: ArtifactHelpers) {
+  const body = await helpers.readBody(req);
+  const fileName = /filename="?([^";\r\n]+)/.exec(body)?.[1] ?? 'file.pdf';
+  const path = `tournaments/artifacts/e2e-${++nextId}`;
+  uploadedSizes.set(path, body.length);
+  helpers.sendJson(res, {
+    container: 'bowlneba-private',
+    path,
+    fileName,
+    contentType: /Content-Type: ([^\r\n;]+)\r\n\r\n/i.exec(body)?.[1] ?? 'application/pdf',
+    sizeInBytes: body.length,
+    url: `http://localhost:5151/mock-storage/${path}`,
+  });
+}
+
+function sendFile(req: IncomingMessage, res: ServerResponse, helpers: ArtifactHelpers, artifact: Artifact | undefined) {
+  if (!artifact || (artifact.audience !== 'Public' && !req.headers.authorization)) {
+    helpers.sendJson(res, { status: 404 }, 404);
+    return;
+  }
+
+  res.writeHead(200, {
+    'Content-Type': artifact.contentType,
+    'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(artifact.name)}.pdf`,
+  });
+  res.end('%PDF-1.4\n%%EOF\n');
+}
+
+/** An add or an edit. */
+async function writeArtifact(
   req: IncomingMessage,
   res: ServerResponse,
-  requestUrl: URL,
+  pathname: string,
   helpers: ArtifactHelpers,
-): Promise<boolean> {
-  const { pathname } = requestUrl;
-
-  if (req.method === 'POST' && pathname === '/__mock/artifacts/reset') {
-    reset(artifactSetNamed(requestUrl.searchParams.get('set') ?? ''));
-    noContent(res);
-    return true;
-  }
-
-  if (req.method === 'POST' && pathname === '/tournaments/artifacts/files') {
-    if (helpers.sendOverride(res, pathname)) return true;
-
-    const body = await helpers.readBody(req);
-    const fileName = /filename="?([^";\r\n]+)/.exec(body)?.[1] ?? 'file.pdf';
-    const path = `tournaments/artifacts/e2e-${++nextId}`;
-    uploadedSizes.set(path, body.length);
-    helpers.sendJson(res, {
-      container: 'bowlneba-private',
-      path,
-      fileName,
-      contentType: /Content-Type: ([^\r\n;]+)\r\n\r\n/i.exec(body)?.[1] ?? 'application/pdf',
-      sizeInBytes: body.length,
-      url: `http://localhost:5151/mock-storage/${path}`,
-    });
-    return true;
-  }
-
-  const match = /^\/tournaments\/([^/]+)\/(artifacts|squads)(?:\/([^/]+))?(\/file)?$/.exec(pathname);
-  const set = match && setOfTournament(match[1]);
-  if (!match || !set) {
-    // Every tournament page asks for its files, so a tournament outside the sets has none.
-    if (req.method !== 'GET' || match?.[2] !== 'artifacts' || match[3]) return false;
-    if (!helpers.sendOverride(res, pathname)) helpers.sendJson(res, { items: [], totalItems: 0 });
-    return true;
-  }
-
-  const [, , resource, artifactId, isFile] = match;
-  if (resource === 'squads') {
-    if (artifactId) return false;
-    helpers.sendJson(res, { items: [{ squadId: set.squadId, startsAt: `${set.tournament.date}T10:00:00` }], totalItems: 1 });
-    return true;
-  }
-
-  if (helpers.sendOverride(res, pathname)) return true;
-
-  const list = artifacts.get(set.name)!;
-
-  if (req.method === 'GET' && !artifactId) {
-    helpers.sendJson(res, { items: list, totalItems: list.length });
-    return true;
-  }
-
-  if (req.method === 'GET' && isFile) {
-    const artifact = list.find((candidate) => candidate.id === artifactId);
-    if (!artifact || (artifact.audience !== 'Public' && !req.headers.authorization)) {
-      helpers.sendJson(res, { status: 404 }, 404);
-      return true;
-    }
-
-    res.writeHead(200, {
-      'Content-Type': artifact.contentType,
-      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(artifact.name)}.pdf`,
-    });
-    res.end('%PDF-1.4\n%%EOF\n');
-    return true;
-  }
-
-  if (req.method === 'DELETE' && artifactId) {
-    artifacts.set(set.name, list.filter((artifact) => artifact.id !== artifactId));
-    noContent(res);
-    return true;
-  }
-
+  list: Artifact[],
+  artifactId: string | undefined,
+) {
   const body = await helpers.readBody(req);
   helpers.record(`${req.method} ${pathname}`, body);
   const request = JSON.parse(body) as {
@@ -202,16 +163,77 @@ export async function handleArtifactsRequest(
       addedBy: 'Dana Whitlock',
     });
     helpers.sendJson(res, { id }, 201);
-    return true;
+    return;
   }
 
   const artifact = list.find((candidate) => candidate.id === artifactId);
   if (req.method === 'PUT' && artifact) {
     Object.assign(artifact, changes);
     noContent(res);
-    return true;
+    return;
   }
 
   helpers.sendJson(res, { status: 404 }, 404);
+}
+
+/** A request under the tournament of a set. */
+async function handleSetRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  pathname: string,
+  helpers: ArtifactHelpers,
+  set: ArtifactSet,
+  [, , resource, artifactId, isFile]: RegExpExecArray,
+): Promise<boolean> {
+  if (resource === 'squads') {
+    if (artifactId) return false;
+    helpers.sendJson(res, { items: [{ squadId: set.squadId, startsAt: `${set.tournament.date}T10:00:00` }], totalItems: 1 });
+    return true;
+  }
+
+  if (helpers.sendOverride(res, pathname)) return true;
+
+  const list = artifacts.get(set.name)!;
+
+  if (req.method === 'GET' && !artifactId) {
+    helpers.sendJson(res, { items: list, totalItems: list.length });
+  } else if (req.method === 'GET' && isFile) {
+    sendFile(req, res, helpers, list.find((candidate) => candidate.id === artifactId));
+  } else if (req.method === 'DELETE' && artifactId) {
+    artifacts.set(set.name, list.filter((artifact) => artifact.id !== artifactId));
+    noContent(res);
+  } else {
+    await writeArtifact(req, res, pathname, helpers, list, artifactId);
+  }
+
+  return true;
+}
+
+export async function handleArtifactsRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  requestUrl: URL,
+  helpers: ArtifactHelpers,
+): Promise<boolean> {
+  const { pathname } = requestUrl;
+
+  if (req.method === 'POST' && pathname === '/__mock/artifacts/reset') {
+    reset(artifactSetNamed(requestUrl.searchParams.get('set') ?? ''));
+    noContent(res);
+    return true;
+  }
+
+  if (req.method === 'POST' && pathname === '/tournaments/artifacts/files') {
+    if (!helpers.sendOverride(res, pathname)) await sendUpload(req, res, helpers);
+    return true;
+  }
+
+  const match = /^\/tournaments\/([^/]+)\/(artifacts|squads)(?:\/([^/]+))?(\/file)?$/.exec(pathname);
+  const set = match && setOfTournament(match[1]);
+  if (match && set) return handleSetRequest(req, res, pathname, helpers, set, match);
+
+  // Every tournament page asks for its files, so a tournament outside the sets has none.
+  if (req.method !== 'GET' || match?.[2] !== 'artifacts' || match[3]) return false;
+  if (!helpers.sendOverride(res, pathname)) helpers.sendJson(res, { items: [], totalItems: 0 });
   return true;
 }
