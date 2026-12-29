@@ -606,7 +606,7 @@ else
         _isLoading = false;
 
         var files = LoadFilesAsync();
-        var bowlers = _model.ShowEligibleBowlers ? LoadEligibleBowlersAsync() : Task.CompletedTask;
+        var bowlers = _model.ShowEligibleBowlers ? ShowWhenLoadedAsync(LoadEligibleBowlersAsync()) : Task.CompletedTask;
 
         // Blazor renders only at the first await, which is already past, so show the page now.
         StateHasChanged();
@@ -645,8 +645,12 @@ else
         {
             _eligibleBowlers = result.Value;
         }
+    }
 
-        // Show the list without waiting for the page's other loads.
+    // Shows a list without waiting for the page's other loads. A retry button renders by itself.
+    private async Task ShowWhenLoadedAsync(Task load)
+    {
+        await load;
         StateHasChanged();
     }
 
