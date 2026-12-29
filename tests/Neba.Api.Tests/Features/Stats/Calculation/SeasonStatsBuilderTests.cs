@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FeatureManagement;
 
+using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
+using Neba.Api.Discord;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Seasons.Domain;
 using Neba.Api.Features.Stats;
@@ -12,6 +15,8 @@ using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
 using Neba.TestFactory.Stats;
 using Neba.TestFactory.Tournaments;
+
+using ZiggyCreatures.Caching.Fusion;
 
 namespace Neba.Api.Tests.Features.Stats.Calculation;
 
@@ -394,13 +399,19 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         For(build, bowler).BowlerOfTheYearPoints.ShouldBe(expectedPoints);
     }
 
-    [Fact(DisplayName = "AddStats should register the season stats builder")]
+    [Fact(DisplayName = "AddStats should register the season stats builder and regenerator")]
     public void AddStats_ShouldRegisterBuilder()
     {
         // Arrange
         var services = new ServiceCollection();
         services.AddScoped(_ => _dbContext);
         services.AddScoped(_ => new Mock<ISoftwareStatsSource>(MockBehavior.Strict).Object);
+        services.AddScoped(_ => new Mock<IFeatureManager>(MockBehavior.Strict).Object);
+        services.AddScoped(_ => new Mock<IKeyedLockProvider>(MockBehavior.Strict).Object);
+        services.AddSingleton(new Mock<IFusionCache>(MockBehavior.Strict).Object); // an instance, so it is not disposed
+        services.AddScoped(_ => new Mock<IDomainEventPublisher>(MockBehavior.Strict).Object);
+        services.AddScoped(_ => new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object);
+        services.AddLogging();
 
         // Act
         services.AddStats();
@@ -409,5 +420,6 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         using var provider = services.BuildServiceProvider(validateScopes: true);
         using var scope = provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<SeasonStatsBuilder>().ShouldNotBeNull();
+        scope.ServiceProvider.GetRequiredService<SeasonStatsRegenerator>().ShouldNotBeNull();
     }
 }

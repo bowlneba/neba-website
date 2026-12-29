@@ -9,6 +9,7 @@ internal static class StatsFeatureConfiguration
         public IServiceCollection AddStats()
         {
             services.AddScoped<SeasonStatsBuilder>();
+            services.AddScoped<SeasonStatsRegenerator>();
 
             return services;
         }
