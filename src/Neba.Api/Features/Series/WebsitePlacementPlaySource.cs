@@ -64,19 +64,16 @@ internal sealed class WebsitePlacementPlaySource(AppDbContext appDbContext) : IP
             .Select(g => new { g.Key.BowlerId, Total = g.Sum(s => s.Score), HighGame = g.Max(s => s.Score) })
             .ToListAsync(cancellationToken);
 
-        if (!finishes.Keys.All(bowler => blocks.Exists(b => b.BowlerId == bowler)))
-        {
-            return PlacementPlay.Unavailable("Squad scores have not reached the website.");
-        }
-
-        return new PlacementPlay
-        {
-            MatchPlay = finishes,
-            Blocks = blocks.GroupBy(b => b.BowlerId).ToDictionary(
-                g => g.Key,
-                g => g.OrderByDescending(b => b.Total).ThenByDescending(b => b.HighGame)
-                    .Select(b => new QualifyingBlock(b.Total, b.HighGame))
-                    .First()),
-        };
+        return !finishes.Keys.All(bowler => blocks.Exists(b => b.BowlerId == bowler))
+            ? PlacementPlay.Unavailable("Squad scores have not reached the website.")
+            : new PlacementPlay
+            {
+                MatchPlay = finishes,
+                Blocks = blocks.GroupBy(b => b.BowlerId).ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(b => b.Total).ThenByDescending(b => b.HighGame)
+                        .Select(b => new QualifyingBlock(b.Total, b.HighGame))
+                        .First()),
+            };
     }
 }

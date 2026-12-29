@@ -38,7 +38,7 @@ public sealed class FlaggedPlacementPlaySourceTests(AppDbContextFixture fixture)
         var champion = BowlerFactory.Create();
         var runnerUp = BowlerFactory.Create();
         var season = SeasonFactory.Create();
-        var tournament = TournamentFactory.Create(seasonId: season.Id, startDate: Day, endDate: Day);
+        var tournament = TournamentFactory.Create(startDate: Day, endDate: Day, seasonId: season.Id);
         tournament.AddSquad(new DateTimeOffset(Day, new TimeOnly(15, 0), TimeSpan.Zero)).IsError.ShouldBeFalse();
 
         if (withMatch)
