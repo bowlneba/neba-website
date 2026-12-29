@@ -21,7 +21,9 @@ using Neba.TestFactory.Tournaments;
 
 using ZiggyCreatures.Caching.Fusion;
 
-namespace Neba.Api.Tests.Features.Stats;
+using Handler = Neba.Api.Features.Stats.RegenerateOnFinishedScoresReplaced.RegenerateOnFinishedScoresReplaced;
+
+namespace Neba.Api.Tests.Features.Stats.RegenerateOnFinishedScoresReplaced;
 
 [IntegrationTest]
 [Component("Stats")]
@@ -62,7 +64,7 @@ public sealed class RegenerateOnFinishedScoresReplacedTests(AppDbContextFixture 
         return tournament;
     }
 
-    private RegenerateOnFinishedScoresReplaced CreateHandler(bool flagOn)
+    private Handler CreateHandler(bool flagOn)
     {
         var features = new Mock<IFeatureManager>(MockBehavior.Strict);
         features
@@ -94,7 +96,7 @@ public sealed class RegenerateOnFinishedScoresReplacedTests(AppDbContextFixture 
             new Mock<IManualInterventionNotifier>(MockBehavior.Strict).Object,
             NullLogger<SeasonStatsRegenerator>.Instance);
 
-        return new RegenerateOnFinishedScoresReplaced(_dbContext, features.Object, regenerator);
+        return new Handler(_dbContext, features.Object, regenerator);
     }
 
     [Theory(DisplayName = "HandleAsync should work the season out again only for a finished tournament with the flag on")]

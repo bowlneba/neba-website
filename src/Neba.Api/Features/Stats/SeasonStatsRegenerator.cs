@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,8 @@ using ZiggyCreatures.Caching.Fusion;
 namespace Neba.Api.Features.Stats;
 
 /// <summary>Replaces a season's stored stats with freshly worked out ones.</summary>
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Each parameter is a separate injected service; a wrapper would only hide the count.")]
 internal sealed class SeasonStatsRegenerator(
     AppDbContext db,
     SeasonStatsBuilder builder,

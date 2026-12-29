@@ -306,8 +306,8 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         await command.ExecuteNonQueryAsync();
     }
 
-    private async Task<SoftwareStats> ReadSoftwareAsync(Season season, IReadOnlyCollection<BowlerId> websiteBowlers)
-        => await new LegacyStatsSource(_dbContext, _legacyConnection, new FakeLogger<LegacyStatsSource>())
+    private Task<SoftwareStats> ReadSoftwareAsync(Season season, IReadOnlyCollection<BowlerId> websiteBowlers)
+        => new LegacyStatsSource(_dbContext, _legacyConnection, new FakeLogger<LegacyStatsSource>())
             .ReadAsync(season, websiteBowlers, TestContext.Current.CancellationToken);
 
     [Theory(DisplayName = "ReadAsync should map each Software tournament type")]

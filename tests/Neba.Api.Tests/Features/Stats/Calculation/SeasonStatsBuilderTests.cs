@@ -65,8 +65,8 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
     {
         var ct = TestContext.Current.CancellationToken;
         var tournament = TournamentFactory.Create(
-            tournamentType: type, startDate: Day, endDate: Day, seasonId: _season.Id,
-            legacyId: linked ? _nextLegacyId++ : null);
+            tournamentType: type, startDate: Day, endDate: Day,
+            legacyId: linked ? _nextLegacyId++ : null, seasonId: _season.Id);
         tournament.AddSquad(new DateTimeOffset(Day, new TimeOnly(15, 0), TimeSpan.Zero)).IsError.ShouldBeFalse();
 
         if (finished)
@@ -126,7 +126,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
             tournaments, qualifying, matchPlay, sideCuts,
             linkedBowlers: linked.Where(b => b.LegacyId is not null).Select(b => b.Id).ToHashSet());
 
-    private async Task<SeasonStatsBuild> BuildAsync(SoftwareStats old, StatsSources website)
+    private Task<SeasonStatsBuild> BuildAsync(SoftwareStats old, StatsSources website)
     {
         var software = new Mock<ISoftwareStatsSource>(MockBehavior.Strict);
         software
@@ -134,7 +134,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
             .ReturnsAsync(old);
         _dbContext.ChangeTracker.Clear();
 
-        return await new SeasonStatsBuilder(_dbContext, software.Object)
+        return new SeasonStatsBuilder(_dbContext, software.Object)
             .BuildAsync(_season, website, TestContext.Current.CancellationToken);
     }
 
