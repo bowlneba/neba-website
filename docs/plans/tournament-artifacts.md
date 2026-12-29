@@ -92,7 +92,7 @@ The other files are options that were not chosen.
 - [x] 10. Add the Artifacts page to the Tournament Portal
 - [x] 11. Add artifact routes to the e2e mock API
 - [x] 12. Show public files on the tournament page
-- [ ] 13. Add the tournament artifacts e2e spec
+- [x] 13. Add the tournament artifacts e2e spec
 - [ ] 14. Document tournament artifacts
 - [ ] 15. Run dotnet format
 
