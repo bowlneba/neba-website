@@ -117,9 +117,13 @@ internal static class LegacyMatchPlayBuilder
     private static Error? CheckRowCount(int round, int field, int lowest, int count)
     {
         var bowlers = BracketLayout.BowlersInRound(round, field);
-        if (count > bowlers) return LegacyMatchPlayErrors.TooManyRows(round);
 
-        return count < bowlers && round != lowest ? LegacyMatchPlayErrors.IncompleteEarlierRound(round) : null;
+        return count switch
+        {
+            _ when count > bowlers => LegacyMatchPlayErrors.TooManyRows(round),
+            _ when count < bowlers && round != lowest => LegacyMatchPlayErrors.IncompleteEarlierRound(round),
+            _ => null,
+        };
     }
 
     private static ErrorOr<Plan> BuildBracket(IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
@@ -133,13 +137,9 @@ internal static class LegacyMatchPlayBuilder
         var seeds = new Dictionary<int, int>();
         var previous = new List<Played>();
 
-        foreach (var round in BracketLayout.Rounds(field))
+        foreach (var round in BracketLayout.Rounds(field).Where(r => r >= lowest))
         {
-            if (!rounds.TryGetValue(round, out var rows))
-            {
-                if (round > lowest) return LegacyMatchPlayErrors.IncompleteEarlierRound(round);
-                break;
-            }
+            if (!rounds.TryGetValue(round, out var rows)) return LegacyMatchPlayErrors.IncompleteEarlierRound(round);
 
             if (CheckRowCount(round, field, lowest, rows.Count) is { } badCount) return badCount;
 
@@ -149,24 +149,34 @@ internal static class LegacyMatchPlayBuilder
             // A short round that sets the pairing is still being entered.
             if (rows.Count < BracketLayout.BowlersInRound(round, field) && (opening || firstFull)) break;
 
-            var current = round switch
-            {
-                _ when opening => OpeningRound(field, rows, seeds),
-                _ when firstFull => FirstFullRound(field, rows, previous, seeds),
-                _ => LaterRound(round, rows, previous),
-            };
+            var current = BracketRound(field, round, rows, previous, seeds);
             if (current.IsError) return current.Errors;
-
-            foreach (var match in current.Value)
-            {
-                if (CheckHeadToHead(match) is { } error) return error;
-            }
 
             matches.AddRange(current.Value);
             previous = current.Value;
         }
 
         return new Plan(matches, seeds);
+    }
+
+    private static ErrorOr<List<Played>> BracketRound(
+        int field, int round, IReadOnlyList<LegacyMatchPlayRow> rows, List<Played> previous, Dictionary<int, int> seeds)
+    {
+        var current = round switch
+        {
+            _ when round == field => OpeningRound(field, rows, seeds),
+            _ when BracketLayout.HasPlayIns(field) && round == BracketLayout.FirstFullRound(field) =>
+                FirstFullRound(field, rows, previous, seeds),
+            _ => LaterRound(round, rows, previous),
+        };
+        if (current.IsError) return current.Errors;
+
+        foreach (var match in current.Value)
+        {
+            if (CheckHeadToHead(match) is { } error) return error;
+        }
+
+        return current;
     }
 
     private static ErrorOr<List<Played>> OpeningRound(
@@ -240,13 +250,9 @@ internal static class LegacyMatchPlayBuilder
         var matches = new List<Played>();
         HashSet<int>? advanced = null;
 
-        foreach (var round in BracketLayout.Rounds(field))
+        foreach (var round in BracketLayout.Rounds(field).Where(r => r >= lowest))
         {
-            if (!rounds.TryGetValue(round, out var rows))
-            {
-                if (round > lowest) return LegacyMatchPlayErrors.IncompleteEarlierRound(round);
-                break;
-            }
+            if (!rounds.TryGetValue(round, out var rows)) return LegacyMatchPlayErrors.IncompleteEarlierRound(round);
 
             if (CheckRowCount(round, field, lowest, rows.Count) is { } badCount) return badCount;
             if (rows.Count < BracketLayout.BowlersInRound(round, field)) break;
@@ -272,9 +278,13 @@ internal static class LegacyMatchPlayBuilder
         var present = rows.Select(r => r.BowlerId).ToHashSet();
 
         var stray = rows.FirstOrDefault(r => !advanced.Contains(r.BowlerId) && played?.Contains(r.BowlerId) != false);
-        if (stray is not null) return LegacyMatchPlayErrors.UnexpectedBowler(stray);
 
-        return advanced.IsSubsetOf(present) ? null : LegacyMatchPlayErrors.WinnerCount(round);
+        return stray switch
+        {
+            not null => LegacyMatchPlayErrors.UnexpectedBowler(stray),
+            _ when !advanced.IsSubsetOf(present) => LegacyMatchPlayErrors.WinnerCount(round),
+            _ => null,
+        };
     }
 
     private static ErrorOr<Plan> BuildMasters(IReadOnlyDictionary<int, IReadOnlyList<LegacyMatchPlayRow>> rounds)
