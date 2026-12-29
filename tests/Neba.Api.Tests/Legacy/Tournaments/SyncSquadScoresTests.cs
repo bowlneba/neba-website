@@ -140,6 +140,27 @@ public sealed class SyncSquadScoresEndpointTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
+    // Here because this class already builds the whole /legacy group. An old season is refused before any stats service.
+    [Theory(DisplayName = "POST /legacy/tournaments/stats/compare is mapped in the legacy group, behind the API key")]
+    [InlineData(null, HttpStatusCode.Unauthorized, TestDisplayName = "No key")]
+    [InlineData(ValidApiKey, HttpStatusCode.BadRequest, TestDisplayName = "With the key")]
+    public async Task PostCompare_ShouldNeedApiKey(string? apiKey, HttpStatusCode expected)
+    {
+        // Arrange
+        using var client = _app.GetTestClient();
+        if (apiKey is not null)
+        {
+            client.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
+        }
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/legacy/tournaments/stats/compare", new { seasonYear = 2025 }, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "POST /legacy/squads/scores/sync returns 401 and does not enqueue a job when the X-Api-Key header is missing")]
     public async Task Post_ShouldReturn401AndNotEnqueue_WhenApiKeyHeaderIsMissing()
     {

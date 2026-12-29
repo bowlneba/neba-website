@@ -122,17 +122,9 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         IReadOnlyCollection<QualifyingRow>? qualifying = null,
         IReadOnlyCollection<SoftwareMatchPlayRow>? matchPlay = null,
         IReadOnlyDictionary<(BowlerId, TournamentId), int?>? sideCuts = null)
-        => new(
-            tournaments ?? [],
-            qualifying ?? [],
-            matchPlay ?? [],
-            sideCuts ?? new Dictionary<(BowlerId, TournamentId), int?>(),
-            [],
-            [],
-            [],
-            new Dictionary<BowlerId, int>(),
-            linked.Where(b => b.LegacyId is not null).Select(b => b.Id).ToHashSet(),
-            0);
+        => SoftwareStatsFactory.Create(
+            tournaments, qualifying, matchPlay, sideCuts,
+            linkedBowlers: linked.Where(b => b.LegacyId is not null).Select(b => b.Id).ToHashSet());
 
     private async Task<SeasonStatsBuild> BuildAsync(SoftwareStats old, StatsSources website)
     {
@@ -275,7 +267,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         var old = Software(
             [bowler], [missing],
             [QualifyingRowFactory.Create(bowler.Id, missing.Id, score: 999)],
-            [new SoftwareMatchPlayRow(MatchPlayRowFactory.Create(bowler.Id, missing.Id, score: 201), false)]);
+            [SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(bowler.Id, missing.Id, score: 201), false)]);
 
         // Act
         var build = await BuildAsync(old, StatsSources.Qualifying | StatsSources.MatchPlay);
@@ -315,7 +307,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         var winner = await AddBowlerAsync();
         var loser = await AddBowlerAsync();
         var tournament = await AddTournamentAsync([winner, loser], arrange: Final(winner, loser));
-        var extra = new SoftwareMatchPlayRow(MatchPlayRowFactory.Create(loser.Id, tournament.Id, score, games: 3), false);
+        var extra = SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(loser.Id, tournament.Id, score, games: 3), false);
 
         // Act
         var build = await BuildAsync(
@@ -332,7 +324,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         var winner = await AddBowlerAsync();
         var loser = await AddBowlerAsync();
         var tournament = await AddTournamentAsync([winner, loser], arrange: Final(winner, loser));
-        var old = new SoftwareMatchPlayRow(MatchPlayRowFactory.Create(winner.Id, tournament.Id, score: 600, games: 3), false);
+        var old = SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(winner.Id, tournament.Id, score: 600, games: 3), false);
 
         // Act
         var build = await BuildAsync(
@@ -348,7 +340,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         // Arrange
         var bowler = await AddBowlerAsync();
         var tournament = await AddTournamentAsync([bowler]);
-        var old = new SoftwareMatchPlayRow(MatchPlayRowFactory.Create(bowler.Id, tournament.Id), false);
+        var old = SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(bowler.Id, tournament.Id), false);
 
         // Act
         var build = await BuildAsync(
@@ -369,7 +361,7 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
         var bowler = await AddBowlerAsync();
         var tournament = await AddTournamentAsync(
             [bowler], type: isTeam ? TournamentType.Doubles : TournamentType.Singles, finished: finished);
-        var old = new SoftwareMatchPlayRow(MatchPlayRowFactory.Create(bowler.Id, tournament.Id, score: 215), isRoundRobin);
+        var old = SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(bowler.Id, tournament.Id, score: 215), isRoundRobin);
 
         // Act
         var build = await BuildAsync(
@@ -397,6 +389,88 @@ public sealed class SeasonStatsBuilderTests(AppDbContextFixture fixture)
 
         // Assert
         For(build, bowler).BowlerOfTheYearPoints.ShouldBe(expectedPoints);
+    }
+
+    [Fact(DisplayName = "BuildAsync should leave out a website tournament the Software is not linked to while tournaments is off")]
+    public async Task BuildAsync_ShouldLeaveOutUnlinkedTournament_WhenTournamentsIsOff()
+    {
+        // Arrange
+        var bowler = await AddBowlerAsync();
+        await AddTournamentAsync([bowler], linked: false);
+
+        // Act
+        var build = await BuildAsync(Software([bowler]), StatsSources.None);
+
+        // Assert
+        build.Results.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "BuildAsync should drop an unlinked bowler's website scores and matches, with no stop, while bowlers is off")]
+    public async Task BuildAsync_ShouldDropUnlinkedBowler_WhenBowlersIsOff()
+    {
+        // Arrange
+        var linked = await AddBowlerAsync();
+        var unlinked = await AddBowlerAsync(linked: false);
+        var tournament = await AddTournamentAsync([linked, unlinked], arrange: Final(linked, unlinked));
+
+        // Act
+        var build = await BuildAsync(
+            Software([linked], [Listed(tournament)]), StatsSources.Qualifying | StatsSources.MatchPlay);
+
+        // Assert
+        build.Results.ShouldHaveSingleItem().BowlerId.ShouldBe(linked.Id);
+        build.Stops.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "BuildAsync should keep all the Software match play of a tournament with any round robin row")]
+    public async Task BuildAsync_ShouldKeepSoftwareMatchPlay_WhenRoundRobinAndFinalsAreMixed()
+    {
+        // Arrange
+        var winner = await AddBowlerAsync();
+        var loser = await AddBowlerAsync();
+        var tournament = await AddTournamentAsync([winner, loser], arrange: Final(winner, loser));
+        SoftwareMatchPlayRow[] old =
+        [
+            SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(winner.Id, tournament.Id, score: 900, games: 5), true),
+            SoftwareMatchPlayRowFactory.Create(MatchPlayRowFactory.Create(winner.Id, tournament.Id, score: 215)),
+        ];
+
+        // Act
+        var build = await BuildAsync(
+            Software([winner, loser], [Listed(tournament)], matchPlay: old), StatsSources.MatchPlay);
+
+        // Assert
+        For(build, winner).MatchPlayPinfall.ShouldBe(1115);
+        build.Stops.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "BuildAsync should ask the Software about every website participant, with or without a result")]
+    public async Task BuildAsync_ShouldPassEveryParticipant_ToTheSoftwareRead()
+    {
+        // Arrange - one bowler has a result, one only a squad score, two only a match.
+        var placed = await AddBowlerAsync();
+        var scoredOnly = await AddBowlerAsync();
+        var winner = await AddBowlerAsync();
+        var loser = await AddBowlerAsync();
+        var tournament = await AddTournamentAsync([placed], arrange: Final(winner, loser));
+        await _dbContext.SquadScores.AddAsync(
+            SquadScoreFactory.Create(tournament.Squads.Single().Id, scoredOnly.Id), TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        _dbContext.ChangeTracker.Clear();
+
+        IReadOnlyCollection<BowlerId> asked = [];
+        var software = new Mock<ISoftwareStatsSource>(MockBehavior.Strict);
+        software
+            .Setup(s => s.ReadAsync(It.IsAny<Season>(), It.IsAny<IReadOnlyCollection<BowlerId>>(), It.IsAny<CancellationToken>()))
+            .Callback<Season, IReadOnlyCollection<BowlerId>, CancellationToken>((_, ids, _) => asked = ids)
+            .ReturnsAsync(SoftwareStatsFactory.Create());
+
+        // Act
+        await new SeasonStatsBuilder(_dbContext, software.Object)
+            .BuildAsync(_season, StatsSources.None, TestContext.Current.CancellationToken);
+
+        // Assert
+        asked.ShouldBe([placed.Id, scoredOnly.Id, winner.Id, loser.Id], ignoreOrder: true);
     }
 
     [Fact(DisplayName = "AddStats should register the season stats builder and regenerator")]

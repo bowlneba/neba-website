@@ -63,6 +63,34 @@ public sealed class DomainEventSerializationTests
         result.SquadId.ShouldNotBe(SquadId.Empty);
     }
 
+    [Fact(DisplayName = "MatchPlayReplaced should round-trip through Hangfire serialization")]
+    public void MatchPlayReplaced_ShouldRoundTrip()
+    {
+        // Arrange
+        var domainEvent = new MatchPlayReplaced { TournamentId = TournamentId.New() };
+
+        // Act
+        var result = RoundTrip(domainEvent);
+
+        // Assert
+        result.ShouldBe(domainEvent);
+        result.TournamentId.ShouldNotBe(TournamentId.Empty);
+    }
+
+    [Fact(DisplayName = "FinishedScoresReplaced should round-trip through Hangfire serialization")]
+    public void FinishedScoresReplaced_ShouldRoundTrip()
+    {
+        // Arrange
+        var domainEvent = new FinishedScoresReplaced { TournamentId = TournamentId.New() };
+
+        // Act
+        var result = RoundTrip(domainEvent);
+
+        // Assert
+        result.ShouldBe(domainEvent);
+        result.TournamentId.ShouldNotBe(TournamentId.Empty);
+    }
+
     [Fact(DisplayName = "SeasonStatsGenerated should round-trip through Hangfire serialization")]
     public void SeasonStatsGenerated_ShouldRoundTrip()
     {

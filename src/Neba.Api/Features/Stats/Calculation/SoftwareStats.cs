@@ -7,7 +7,7 @@ namespace Neba.Api.Features.Stats.Calculation;
 internal interface ISoftwareStatsSource
 {
     /// <summary>Everything stats can still read from the Software, keyed by website ids.</summary>
-    Task<SoftwareStats> ReadAsync(Season season, IReadOnlyCollection<BowlerId> resultBowlers, CancellationToken ct);
+    Task<SoftwareStats> ReadAsync(Season season, IReadOnlyCollection<BowlerId> websiteBowlers, CancellationToken ct);
 }
 
 internal sealed record SoftwareMatchPlayRow(MatchPlayRow Row, bool IsRoundRobin);

@@ -11,9 +11,11 @@ using Microsoft.Extensions.Options;
 
 using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Series;
+using Neba.Api.Features.Stats.Calculation;
 using Neba.Api.Legacy;
 using Neba.Api.Legacy.Registrations;
 using Neba.Api.Legacy.Tournaments;
+using Neba.Api.Legacy.Tournaments.Stats;
 using Neba.TestFactory.Attributes;
 
 namespace Neba.Api.Tests.Legacy;
@@ -73,6 +75,22 @@ public sealed class LegacyConfigurationTests
             Equals(sd.ServiceKey, "software") &&
             sd.KeyedImplementationType == typeof(LegacyPlacementPlaySource) &&
             sd.Lifetime == ServiceLifetime.Scoped);
+    }
+
+    [Theory(DisplayName = "AddLegacy should register the season stats services")]
+    [InlineData(typeof(ISoftwareStatsSource), typeof(LegacyStatsSource), TestDisplayName = "Software source")]
+    [InlineData(typeof(SeasonStatsComparison), typeof(SeasonStatsComparison), TestDisplayName = "Comparison")]
+    public void AddLegacy_ShouldRegisterSeasonStatsServices(Type service, Type implementation)
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder();
+
+        // Act
+        builder.AddLegacy();
+
+        // Assert
+        builder.Services.ShouldContain(sd =>
+            sd.ServiceType == service && sd.ImplementationType == implementation && sd.Lifetime == ServiceLifetime.Scoped);
     }
 
     [Fact(DisplayName = "AddLegacy should register LegacyDecryptor as a singleton")]

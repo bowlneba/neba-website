@@ -298,6 +298,82 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         await insert.ExecuteNonQueryAsync();
     }
 
+    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Test data written in this file.")]
+    private async Task ExecuteLegacyAsync(string sql)
+    {
+        await using var command = _legacyConnection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task<SoftwareStats> ReadSoftwareAsync(Season season, IReadOnlyCollection<BowlerId> websiteBowlers)
+        => await new LegacyStatsSource(_dbContext, _legacyConnection, new FakeLogger<LegacyStatsSource>())
+            .ReadAsync(season, websiteBowlers, TestContext.Current.CancellationToken);
+
+    [Theory(DisplayName = "ReadAsync should map each Software tournament type")]
+    [InlineData(1, nameof(TournamentType.NonChampions), TestDisplayName = "Non-Champions")]
+    [InlineData(2, nameof(TournamentType.Senior), TestDisplayName = "Senior")]
+    [InlineData(3, nameof(TournamentType.Women), TestDisplayName = "Women")]
+    [InlineData(4, nameof(TournamentType.TournamentOfChampions), TestDisplayName = "Champions")]
+    [InlineData(7, nameof(TournamentType.Youth), TestDisplayName = "Youth")]
+    [InlineData(8, nameof(TournamentType.SeniorAndWomen), TestDisplayName = "Senior and Women")]
+    [InlineData(99, null, TestDisplayName = "Unknown")]
+    public async Task ReadAsync_ShouldMapTournamentType(int softwareType, string? expected)
+    {
+        // Arrange
+        var season = SeasonFactory.Create(startDate: new(2026, 1, 1), endDate: new(2026, 12, 31));
+        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
+        await ExecuteLegacyAsync($"INSERT INTO Tournaments_SinglesTournament (Id, TournamentType) VALUES (42, {softwareType})");
+
+        // Act
+        var stats = await ReadSoftwareAsync(season, []);
+
+        // Assert
+        var type = stats.Tournaments.ShouldHaveSingleItem().Type;
+        type.ShouldBe(expected is null ? null : (TournamentType)typeof(TournamentType).GetField(expected)!.GetValue(null)!);
+    }
+
+    [Fact(DisplayName = "ReadAsync should map match play, bowler, credit and Cup rows, giving an unlinked tournament and bowler one id")]
+    public async Task ReadAsync_ShouldMapSoftwareRows()
+    {
+        // Arrange - tournament 42 and bowler 100 are not on the website; bowler 101 is, with no stats rows.
+        var ct = TestContext.Current.CancellationToken;
+        var season = SeasonFactory.Create(startDate: new(2026, 1, 1), endDate: new(2026, 12, 31));
+        var linked = await CreateBowlerAsync(101, ct);
+        await InsertLegacyTournamentAsync(42, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), yearlyStatEligible: true);
+        var bracket = await InsertStatsAsync(100, 42);
+        var roundRobin = await InsertStatsAsync(100, 42);
+        await ExecuteLegacyAsync(
+            $"""
+            INSERT INTO Stats_MatchPlayStats (Id, Score, Games, HighGame, Winner, Round) VALUES ({bracket}, 400, 2, 210, 1, 2);
+            INSERT INTO Stats_MatchPlayStats (Id, Score, Games, HighGame, Winner, Round) VALUES ({roundRobin}, 900, 5, 230, 0, 999);
+            INSERT INTO Bowlers (Id, Gender, DateOfBirth) VALUES (100, 1, '1960-05-04'), (101, 0, NULL);
+            INSERT INTO Credits (Id, Amount, IssuedDate) VALUES (1, 25, '2026-04-01');
+            INSERT INTO Credits_BowlerCredit (Id, BowlerId, Taxable) VALUES (1, 101, 1);
+            INSERT INTO Cups (Id, [End]) VALUES (1, '2026-06-01');
+            INSERT INTO CupResults (Id, CupId, BowlerId, Payout) VALUES (1, 1, 101, 100);
+            """);
+
+        // Act
+        var stats = await ReadSoftwareAsync(season, [linked.Id]);
+
+        // Assert
+        var unlinked = stats.UnmappedBowlers.ShouldHaveSingleItem();
+        unlinked.Value.ShouldBe(100);
+        var tournamentId = stats.Tournaments.ShouldHaveSingleItem().Id;
+        stats.MatchPlay.Count.ShouldBe(2);
+        stats.MatchPlay.ShouldAllBe(m => m.Row.BowlerId == unlinked.Key && m.Row.TournamentId == tournamentId);
+        stats.MatchPlay.Single(m => m.IsRoundRobin).Row.Score.ShouldBe(900);
+        stats.MatchPlay.Single(m => !m.IsRoundRobin).Row.Winner.ShouldBeTrue();
+        stats.Bowlers.Single(b => b.BowlerId == unlinked.Key)
+            .ShouldBe(BowlerFactsFactory.Create(unlinked.Key, true, new DateOnly(1960, 5, 4)));
+        var facts = stats.Bowlers.Single(b => b.BowlerId == linked.Id);
+        facts.IsWoman.ShouldBeFalse();
+        facts.DateOfBirth.ShouldBeNull();
+        stats.Credits.ShouldHaveSingleItem().ShouldBe(CreditRowFactory.Create(linked.Id, 25m));
+        stats.CupResults.ShouldHaveSingleItem().ShouldBe(CupResultRowFactory.Create(linked.Id, 100m, new DateOnly(2026, 6, 1)));
+    }
+
     private Task<Tournament> ReloadTournamentAsync(int legacyTournamentId, CancellationToken ct) =>
         _dbContext.Set<Tournament>().SingleAsync(t => t.LegacyId == legacyTournamentId, ct);
 

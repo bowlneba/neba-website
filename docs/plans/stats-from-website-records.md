@@ -887,6 +887,8 @@ internal sealed class SeasonStatsComparison(
 
 Added after review: a Software qualifying block with no website block is a Placement Round problem, as `FlaggedPlacementPlaySource` would refuse the website records then.
 
+Changed after review: a tournament with any round robin row keeps all its Software match play rows, as the sync skips it whole. `ISoftwareStatsSource.ReadAsync` takes every website participant (results, squad scores, finalists), not only those with results.
+
 #### `data-migration/Compare Season Stats.linq` (new)
 
 `Program` query, no database connection, NuGet `Ardalis.SmartEnum`, password `neba.legacy.apikey` as in the Match Play Port script. `StatFigure` is the product owner's list of what can be tested and where each figure comes from today. Change `Truth` in the same commit that turns a flag on or off.

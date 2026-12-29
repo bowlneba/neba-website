@@ -21,7 +21,7 @@ internal sealed class LegacyStatsSource(
     // The Software's code for a round robin match.
     private const int RoundRobinRound = 999;
 
-    public async Task<SoftwareStats> ReadAsync(Season season, IReadOnlyCollection<BowlerId> resultBowlers, CancellationToken ct)
+    public async Task<SoftwareStats> ReadAsync(Season season, IReadOnlyCollection<BowlerId> websiteBowlers, CancellationToken ct)
     {
         // Half-open interval: Season.StartDate/EndDate are DateOnly, legacy Tournaments.Start/End are datetime.
         var seasonStart = season.StartDate.ToDateTime(TimeOnly.MinValue);
@@ -33,16 +33,18 @@ internal sealed class LegacyStatsSource(
 
         var tournamentIdByLegacyId = await db.Tournaments
             .Where(tournament => tournament.LegacyId != null)
-            .ToDictionaryAsync(tournament => tournament.LegacyId!.Value, tournament => tournament.Id, ct);
+            .Select(tournament => new { LegacyId = tournament.LegacyId!.Value, tournament.Id })
+            .ToDictionaryAsync(tournament => tournament.LegacyId, tournament => tournament.Id, ct);
         var bowlerIdByLegacyId = await db.Bowlers
             .Where(bowler => bowler.LegacyId != null)
-            .ToDictionaryAsync(bowler => bowler.LegacyId!.Value, bowler => bowler.Id, ct);
+            .Select(bowler => new { LegacyId = bowler.LegacyId!.Value, bowler.Id })
+            .ToDictionaryAsync(bowler => bowler.LegacyId, bowler => bowler.Id, ct);
         var linkedBowlers = bowlerIdByLegacyId.Values.ToHashSet();
 
-        var resultBowlerIds = resultBowlers.ToHashSet();
+        var websiteBowlerIds = websiteBowlers.ToHashSet();
         var legacyBowlerIds = qualifyingStats.Select(q => q.BowlerId)
             .Concat(matchPlayStats.Select(m => m.BowlerId))
-            .Concat(bowlerIdByLegacyId.Where(entry => resultBowlerIds.Contains(entry.Value)).Select(entry => entry.Key))
+            .Concat(bowlerIdByLegacyId.Where(entry => websiteBowlerIds.Contains(entry.Value)).Select(entry => entry.Key))
             .Distinct()
             .ToList();
 

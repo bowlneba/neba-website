@@ -28,4 +28,19 @@ public sealed class SeriesFeatureConfigurationTests
         scheduler.Verify(s => s.RemoveRecurring("series-make-official"), Times.Once);
         scheduler.Invocations.ShouldHaveSingleItem();
     }
+
+    [Fact(DisplayName = "AddSeries should read the Placement Round through the flagged source")]
+    public void AddSeries_ShouldRegisterFlaggedPlacementPlaySource()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddSeries();
+
+        // Assert
+        services.ShouldContain(sd =>
+            sd.ServiceType == typeof(IPlacementPlaySource) && sd.ImplementationType == typeof(FlaggedPlacementPlaySource));
+        services.ShouldContain(sd => sd.ServiceType == typeof(WebsitePlacementPlaySource));
+    }
 }

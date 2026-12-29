@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 using Neba.Api.Database;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Series;
@@ -42,7 +44,8 @@ public sealed class WebsitePlacementPlaySourceTests(AppDbContextFixture fixture)
         IReadOnlyList<BowlerId> finalists,
         IReadOnlyList<(int Round, int Winner, int Loser)> matches,
         IReadOnlyList<BowlerId>? withBlocks = null,
-        MatchBracketSide? side = null)
+        MatchBracketSide? side = null,
+        bool forfeit = false)
     {
         var ct = TestContext.Current.CancellationToken;
         var season = SeasonFactory.Create();
@@ -60,7 +63,7 @@ public sealed class WebsitePlacementPlaySourceTests(AppDbContextFixture fixture)
             var winning = MatchPlayDefinitionFactory.Competitor(
                 finalists[winner], won: true, scores: [new(1, finalists[winner], 200 + round)]);
             var losing = MatchPlayDefinitionFactory.Competitor(
-                finalists[loser], scores: [new(1, finalists[loser], 150 + round)]);
+                finalists[loser], forfeited: forfeit, scores: forfeit ? [] : [new(1, finalists[loser], 150 + round)]);
             var match = tournament.AddMatch(MatchPlayDefinitionFactory.Match(
                 side: side, round: (short)round, matchNumber: number++, competitors: [winning, losing]));
             match.IsError.ShouldBeFalse();
@@ -163,5 +166,44 @@ public sealed class WebsitePlacementPlaySourceTests(AppDbContextFixture fixture)
 
         // Assert
         play.Problem.ShouldNotBeNull().ShouldContain("Squad scores");
+    }
+
+    [Fact(DisplayName = "ReadAsync should give no score to a bowler who forfeited")]
+    public async Task ReadAsync_ShouldReturnNoScore_WhenForfeited()
+    {
+        // Arrange
+        var bowlers = await AddBowlersAsync(2);
+        var tournament = await AddTournamentAsync(bowlers, [(2, 0, 1)], forfeit: true);
+
+        // Act
+        var play = await ReadAsync(tournament);
+
+        // Assert
+        play.Problem.ShouldBeNull();
+        play.MatchPlay[bowlers[1]].ShouldBe(new MatchPlayFinish(2, null));
+    }
+
+    [Fact(DisplayName = "ReadAsync should take each bowler's best block, the high game breaking a tie")]
+    public async Task ReadAsync_ShouldReturnBestBlock_AcrossSquads()
+    {
+        // Arrange - the first squad totals 400 with a 210; the second also totals 400, with a 220.
+        var ct = TestContext.Current.CancellationToken;
+        var bowlers = await AddBowlersAsync(2);
+        var tournament = await AddTournamentAsync(bowlers, [(2, 0, 1)]);
+        var tracked = await _dbContext.Tournaments.Include(t => t.Squads).SingleAsync(t => t.Id == tournament.Id, ct);
+        var squad = tracked.AddSquad(new DateTimeOffset(Day, new TimeOnly(19, 0), TimeSpan.Zero));
+        squad.IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+        var squadId = tracked.Squads.Single(s => s.Id != tournament.Squads.Single().Id).Id;
+        await _dbContext.SquadScores.AddAsync(SquadScoreFactory.Create(squadId, bowlers[0], 1, 220), ct);
+        await _dbContext.SquadScores.AddAsync(SquadScoreFactory.Create(squadId, bowlers[0], 2, 180), ct);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        // Act
+        var play = await ReadAsync(tournament);
+
+        // Assert
+        play.Blocks[bowlers[0]].ShouldBe(new QualifyingBlock(400, 220));
     }
 }

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.FeatureManagement;
 
@@ -62,25 +63,29 @@ public sealed class CompareSeasonStatsTests(AppDbContextFixture fixture)
         await _dbContext.DisposeAsync();
     }
 
-    private SoftwareStats Software()
-        => new(
-            [SeasonTournamentFactory.Create(_tournament.Id, Day, Day)],
-            [QualifyingRowFactory.Create(_bowler.Id, _tournament.Id, score: 200, games: 1, highGame: 200)],
-            [],
-            new Dictionary<(BowlerId, TournamentId), int?>(),
-            [],
-            [],
-            [],
-            new Dictionary<BowlerId, int>(),
-            new HashSet<BowlerId> { _bowler.Id },
-            0);
+    private SoftwareStats Software(
+        IReadOnlyCollection<CupResultRow>? cupResults = null,
+        IReadOnlyCollection<QualifyingRow>? otherQualifying = null,
+        IReadOnlyDictionary<BowlerId, int>? unmappedBowlers = null,
+        int? sideCutRows = null)
+        => SoftwareStatsFactory.Create(
+            tournaments: [SeasonTournamentFactory.Create(_tournament.Id, Day, Day)],
+            qualifying:
+            [
+                QualifyingRowFactory.Create(_bowler.Id, _tournament.Id, score: 200, games: 1, highGame: 200),
+                .. otherQualifying ?? [],
+            ],
+            cupResults: cupResults,
+            unmappedBowlers: unmappedBowlers,
+            linkedBowlers: new HashSet<BowlerId> { _bowler.Id },
+            sideCutRows: sideCutRows);
 
-    private SeasonStatsComparison CreateComparison(PlacementPlay? softwarePlacement = null)
+    private SeasonStatsComparison CreateComparison(PlacementPlay? softwarePlacement = null, SoftwareStats? old = null)
     {
         var software = new Mock<ISoftwareStatsSource>(MockBehavior.Strict);
         software
             .Setup(s => s.ReadAsync(It.IsAny<Season>(), It.IsAny<IReadOnlyCollection<BowlerId>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Software());
+            .ReturnsAsync(old ?? Software());
         var features = new Mock<IFeatureManager>(MockBehavior.Strict);
         features.Setup(f => f.IsEnabledAsync(It.IsAny<string>())).ReturnsAsync(false);
         var placement = new Mock<IPlacementPlaySource>(MockBehavior.Strict);
@@ -204,7 +209,7 @@ public sealed class CompareSeasonStatsTests(AppDbContextFixture fixture)
         result.StoredDifferences.ShouldBeEmpty();
         result.SwitchDifferences.Select(d => d.Figure).Order()
             .ShouldBe(["QualifyingHighGame", "TotalPinfall"]);
-        _dbContext.BowlerSeasonStats.Single().TotalPinfall.ShouldBe(200);
+        (await _dbContext.BowlerSeasonStats.SingleAsync(TestContext.Current.CancellationToken)).TotalPinfall.ShouldBe(200);
     }
 
     [Theory(DisplayName = "CompareAsync should count a Placement Round problem only when that source is in play")]
@@ -235,17 +240,7 @@ public sealed class CompareSeasonStatsTests(AppDbContextFixture fixture)
         // Arrange - finished match play on the website, and one more block in the Software.
         var ct = TestContext.Current.CancellationToken;
         await StoreAsync();
-        var other = BowlerFactory.Create();
-        await _dbContext.Bowlers.AddAsync(other, ct);
-        _dbContext.Attach(_tournament);
-        _tournament.PutFinalist(MatchPlayDefinitionFactory.Finalist(_bowler.Id)).IsError.ShouldBeFalse();
-        _tournament.PutFinalist(MatchPlayDefinitionFactory.Finalist(other.Id)).IsError.ShouldBeFalse();
-        var winner = MatchPlayDefinitionFactory.Competitor(_bowler.Id, won: true, scores: [new(1, _bowler.Id, 200)]);
-        var loser = MatchPlayDefinitionFactory.Competitor(other.Id, scores: [new(1, other.Id, 150)]);
-        var match = _tournament.AddMatch(MatchPlayDefinitionFactory.Match(round: 2, competitors: [winner, loser]));
-        match.IsError.ShouldBeFalse();
-        _tournament.AddMatchCompetitor(match.Value, winner).IsError.ShouldBeFalse();
-        _tournament.AddMatchCompetitor(match.Value, loser).IsError.ShouldBeFalse();
+        var other = await AddFinalAsync();
         await _dbContext.SquadScores.AddAsync(
             SquadScoreFactory.Create(_tournament.Squads.Single().Id, other.Id, value: 180), ct);
         await _dbContext.Series.AddAsync(
@@ -259,6 +254,123 @@ public sealed class CompareSeasonStatsTests(AppDbContextFixture fixture)
 
         // Assert
         response.ShouldNotBeNull().Stops.ShouldContain(stop => stop.Contains("lacks squad scores"));
+    }
+
+    // A website final the stored bowler wins; the loser forfeits, so has no score.
+    private async Task<Bowler> AddFinalAsync()
+    {
+        var other = BowlerFactory.Create();
+        await _dbContext.Bowlers.AddAsync(other, TestContext.Current.CancellationToken);
+        _dbContext.Attach(_tournament);
+        _tournament.PutFinalist(MatchPlayDefinitionFactory.Finalist(_bowler.Id, 1)).IsError.ShouldBeFalse();
+        _tournament.PutFinalist(MatchPlayDefinitionFactory.Finalist(other.Id, 2)).IsError.ShouldBeFalse();
+        var winner = MatchPlayDefinitionFactory.Competitor(_bowler.Id, won: true, scores: [new(1, _bowler.Id, 200)]);
+        var loser = MatchPlayDefinitionFactory.Competitor(other.Id, forfeited: true, scores: []);
+        var match = _tournament.AddMatch(MatchPlayDefinitionFactory.Match(round: 2, competitors: [winner, loser]));
+        match.IsError.ShouldBeFalse();
+        _tournament.AddMatchCompetitor(match.Value, winner).IsError.ShouldBeFalse();
+        _tournament.AddMatchCompetitor(match.Value, loser).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return other;
+    }
+
+    private async Task<Neba.Api.Features.Series.Domain.Series> AddPlacementSeriesAsync()
+    {
+        var series = SeriesFactory.CreateFor(_season, [(_tournament, StageKind.Placement, null, null, null)]);
+        await _dbContext.Series.AddAsync(series, TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return series;
+    }
+
+    [Theory(DisplayName = "CompareAsync should list a Placement Round finish that differs, and read a Software forfeit as no score")]
+    [InlineData(2, 0, TestDisplayName = "Same finishes, forfeit stored as 1")]
+    [InlineData(4, 1, TestDisplayName = "Out in another round")]
+    public async Task CompareAsync_ShouldListPlacementDifferences(int loserRound, int expected)
+    {
+        // Arrange - the other bowler needs a squad score for the website to be readable.
+        var ct = TestContext.Current.CancellationToken;
+        await StoreAsync();
+        var other = await AddFinalAsync();
+        await _dbContext.SquadScores.AddAsync(
+            SquadScoreFactory.Create(_tournament.Squads.Single().Id, other.Id, value: 180), ct);
+        await AddPlacementSeriesAsync();
+        var comparison = CreateComparison(PlacementPlayFactory.Create(
+            matchPlay: new Dictionary<BowlerId, MatchPlayFinish>
+            {
+                [_bowler.Id] = MatchPlayFinishFactory.Create(MatchPlayFinish.ChampionRound, 200),
+                [other.Id] = MatchPlayFinishFactory.Create(loserRound, 1),
+            }));
+
+        // Act
+        var response = await CompareAsync(comparison);
+
+        // Assert
+        var lines = response.ShouldNotBeNull().PlacementDifferences;
+        lines.Count.ShouldBe(expected);
+        lines.ShouldAllBe(line => line.Contains(other.Id.ToString()));
+    }
+
+    [Fact(DisplayName = "CompareAsync should report a Software Placement Round problem")]
+    public async Task CompareAsync_ShouldReportSoftwarePlacementProblem()
+    {
+        // Arrange
+        await StoreAsync();
+        await AddPlacementSeriesAsync();
+        var comparison = CreateComparison(PlacementPlayFactory.Create(problem: "Software could not be read."));
+
+        // Act
+        var response = await CompareAsync(comparison, "PlacementPlay");
+
+        // Assert
+        response.ShouldNotBeNull().Stops.ShouldContain(stop => stop.EndsWith("Software could not be read.", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "CompareAsync should set Cup earnings beside Series payouts, for bowlers on either side")]
+    public async Task CompareAsync_ShouldListCupAgainstPayouts()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var cups = new[] { CupResultRowFactory.Create(_bowler.Id, 100m, new DateOnly(2026, 6, 1)) };
+        var paid = BowlerFactory.Create();
+        await _dbContext.Bowlers.AddAsync(paid, ct);
+        var series = await AddPlacementSeriesAsync();
+        await _dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO app.series_payouts (series_id, position, bowler_id, amount)
+            SELECT s.id, 1, {paid.Id.ToString()}, 300 FROM app.series s WHERE s.domain_id = {series.Id.ToString()}
+            """,
+            ct);
+        var comparison = CreateComparison(PlacementPlayFactory.Create(), Software(cupResults: cups));
+
+        // Act
+        var response = await CompareAsync(comparison);
+
+        // Assert
+        response.ShouldNotBeNull().CupAgainstSeriesPayouts.ShouldBe(
+            [new CupAgainstPayout(_bowler.Id, 100m, 0m), new CupAgainstPayout(paid.Id, 0m, 300m)], ignoreOrder: true);
+    }
+
+    [Fact(DisplayName = "CompareAsync should leave unlinked Software bowlers out of the differences and list them")]
+    public async Task CompareAsync_ShouldListUnmappedBowlers()
+    {
+        // Arrange - the same score as the stored bowler, so the field average does not move.
+        await StoreAsync();
+        var ghost = BowlerId.New();
+        var old = Software(
+            otherQualifying: [QualifyingRowFactory.Create(ghost, _tournament.Id, score: 200, games: 1, highGame: 200)],
+            unmappedBowlers: new Dictionary<BowlerId, int> { [ghost] = 555 },
+            sideCutRows: 3);
+
+        // Act
+        var response = await CompareAsync(CreateComparison(old: old));
+
+        // Assert
+        var result = response.ShouldNotBeNull();
+        result.StoredDifferences.ShouldBeEmpty();
+        result.UnmappedSoftwareBowlerIds.ShouldBe([555]);
+        result.SideCutRows.ShouldBe(3);
     }
 
     [Fact(DisplayName = "CompareAsync should return null when there is no season for the year")]

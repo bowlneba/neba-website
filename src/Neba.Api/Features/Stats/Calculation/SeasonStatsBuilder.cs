@@ -27,8 +27,8 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
             .Where(t => t.SeasonId == season.Id)
             .ToListAsync(ct);
 
-        var resultBowlers = tournaments.SelectMany(t => t.Results).Select(r => r.BowlerId).Distinct().ToList();
-        var old = await software.ReadAsync(season, resultBowlers, ct);
+        var websiteBowlers = await ReadParticipantsAsync(tournaments, ct);
+        var old = await software.ReadAsync(season, websiteBowlers, ct);
         var stops = new List<string>();
 
         // Today a website bowler with no Software id is left out of stats.
@@ -73,6 +73,22 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
             seasonTournaments, qualifying, matchPlay, results, bowlers, memberships, old.Credits, old.CupResults));
 
         return new SeasonStatsBuild(computed, stops, old.UnmappedBowlers, old.SideCutRows);
+    }
+
+    // Everyone the website can count, so the Software's details are read for each of them.
+    private async Task<List<BowlerId>> ReadParticipantsAsync(List<Tournament> tournaments, CancellationToken ct)
+    {
+        var squadIds = tournaments.SelectMany(t => t.Squads).Select(s => s.Id).ToList();
+        var scored = await db.SquadScores.AsNoTracking()
+            .Where(s => squadIds.Contains(s.SquadId))
+            .Select(s => s.BowlerId)
+            .Distinct()
+            .ToListAsync(ct);
+
+        return [.. tournaments.SelectMany(t => t.Results).Select(r => r.BowlerId)
+            .Concat(tournaments.SelectMany(t => t.Finalists).Select(f => f.BowlerId))
+            .Concat(scored)
+            .Distinct()];
     }
 
     private async Task<List<BowlerFacts>> ReadBowlersAsync(List<BowlerId> ids, CancellationToken ct)
@@ -179,20 +195,23 @@ internal sealed class SeasonStatsBuilder(AppDbContext db, ISoftwareStatsSource s
         foreach (var tournament in covered)
         {
             var software = oldByTournament[tournament.Id].ToList();
+            // The sync skips a whole tournament that has any round robin row, so the Software's rows are all there is.
+            var hasRoundRobin = software.Exists(m => m.IsRoundRobin);
 
-            if (tournament.TournamentType.TeamSize == 1 && tournament.Matches.Count > 0)
+            if (tournament.TournamentType.TeamSize == 1 && tournament.Matches.Count > 0 && !hasRoundRobin)
             {
                 var read = FromMatches(tournament).Where(m => counts(m.BowlerId)).ToList();
                 stops.AddRange(FewerGames(
                     "match play", [tournament],
                     read.Select(m => (m.BowlerId, m.TournamentId, m.Games)),
                     // A forfeit (score 1) and an unscored row (0) have no game on the website.
-                    software.Where(m => !m.IsRoundRobin && m.Row.Score > 1).Select(m => (m.Row.BowlerId, m.Row.TournamentId, m.Row.Games))));
+                    software.Where(m => m.Row.Score > 1).Select(m => (m.Row.BowlerId, m.Row.TournamentId, m.Row.Games))));
                 rows.AddRange(read);
             }
             else if (tournament.TournamentType.TeamSize > 1
                 || !tournament.IsFinished
-                || software.TrueForAll(m => m.IsRoundRobin))
+                || hasRoundRobin
+                || software.Count == 0)
             {
                 rows.AddRange(software.Select(m => m.Row));
             }

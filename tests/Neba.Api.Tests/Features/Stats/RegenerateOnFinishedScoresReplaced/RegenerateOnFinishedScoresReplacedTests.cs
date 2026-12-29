@@ -16,6 +16,7 @@ using Neba.Api.Features.Tournaments.Domain;
 using Neba.TestFactory.Attributes;
 using Neba.TestFactory.Infrastructure;
 using Neba.TestFactory.Seasons;
+using Neba.TestFactory.Stats;
 using Neba.TestFactory.Tournaments;
 
 using ZiggyCreatures.Caching.Fusion;
@@ -71,9 +72,7 @@ public sealed class RegenerateOnFinishedScoresReplacedTests(AppDbContextFixture 
         var software = new Mock<ISoftwareStatsSource>(MockBehavior.Strict);
         software
             .Setup(s => s.ReadAsync(It.IsAny<Season>(), It.IsAny<IReadOnlyCollection<BowlerId>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SoftwareStats(
-                [], [], [], new Dictionary<(BowlerId, TournamentId), int?>(), [], [], [],
-                new Dictionary<BowlerId, int>(), new HashSet<BowlerId>(), 0));
+            .ReturnsAsync(SoftwareStatsFactory.Create());
 
         var handle = new Mock<IDisposable>(MockBehavior.Strict);
         handle.Setup(h => h.Dispose());

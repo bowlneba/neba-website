@@ -26,6 +26,7 @@ The Placement Round takes qualifying blocks from website squad scores, when pres
 
 - With `_Tournaments` off, the Software's list is the list: a listed tournament the website does not hold keeps its Software rows, and one not listed counts nowhere.
 - With `_Tournaments` on, the website's list is the list. Nothing stops a run for a tournament only the Software holds, and its rows from sources still off can still count. The comparison shows the change.
+- A tournament with any round robin row keeps all its Software match play rows.
 - Baker tournaments keep their Software qualifying rows: five bowlers share each game.
 - With `_Qualifying` or `_MatchPlay` on, a run stops, alerts staff and saves nothing when the website has fewer qualifying or singles match play games than the Software for a bowler and tournament, or lacks them altogether. A forfeit (a Software score of 1) is no game.
 - With `_Qualifying` on, a run also stops when a bowler has a result and no squad score (Baker tournaments excepted).
