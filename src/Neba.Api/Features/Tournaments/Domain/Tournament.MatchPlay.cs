@@ -13,7 +13,7 @@ public sealed partial class Tournament
     /// <summary>The finals matches.</summary>
     public IReadOnlyCollection<Match> Matches => _matches.AsReadOnly();
 
-    // Changes nothing. Returns the definition with the kept seeds and forfeit reasons filled in.
+    // Changes nothing. Returns the definition with the kept seeds, forfeit reasons and tie breaker scores filled in.
     internal ErrorOr<MatchPlayDefinition> CheckMatchPlay(MatchPlayDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -51,7 +51,7 @@ public sealed partial class Tournament
                 : f)
             .ToList();
 
-        return new MatchPlayDefinition(finalists, matches.Value);
+        return new MatchPlayDefinition(finalists, CarryTieBreakerScores(matches.Value));
     }
 
     // Removes up to maxRows competitor, score and match rows, so one save stays small. 0 when nothing is left.
@@ -267,5 +267,50 @@ public sealed partial class Tournament
         }
 
         return matches;
+    }
+
+    // Kept while the same bowlers are tied on the same side and round; otherwise dropped.
+    private IReadOnlyList<MatchDefinition> CarryTieBreakerScores(IReadOnlyList<MatchDefinition> incoming)
+    {
+        var stored = StoredMatches().ToList();
+
+        return
+        [
+            .. incoming.Select(match =>
+            {
+                var tied = MatchTie.Find(match.Competitors);
+                if (FindStoredTie(stored, match, tied) is not { } old)
+                {
+                    return match;
+                }
+
+                var scores = old.Competitors.ToDictionary(c => c.BowlerId, c => c.TieBreakerScore);
+
+                return match with
+                {
+                    Competitors = [.. match.Competitors.Select(c => tied.Contains(c.BowlerId)
+                        ? c with { TieBreakerScore = c.TieBreakerScore ?? scores[c.BowlerId] }
+                        : c)]
+                };
+            })
+        ];
+    }
+
+    private static MatchDefinition? FindStoredTie(List<MatchDefinition> stored, MatchDefinition match, HashSet<BowlerId> tied)
+        => tied.Count == 0
+            ? null
+            : stored.Find(s => s.BracketSide == match.BracketSide && s.Round == match.Round
+                && MatchTie.Find(s.Competitors).SetEquals(tied));
+
+    private IEnumerable<MatchDefinition> StoredMatches()
+    {
+        var bowlerIds = _finalists.ToDictionary(f => f.Id, f => f.BowlerId);
+
+        return _matches.Select(m => new MatchDefinition(
+            m.BracketSide, m.Round, m.MatchNumber, m.AdvancingCount,
+            [.. m.Competitors.Select(c => new MatchCompetitorDefinition(
+                bowlerIds[c.TournamentFinalistId], c.Won, c.Forfeited, c.ForfeitReason,
+                [.. c.Scores.Select(s => new MatchGameScoreDefinition(s.GameNumber, s.BowlerId, s.Score))],
+                c.TieBreakerScore))]));
     }
 }

@@ -257,6 +257,25 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         Describe(await ReadAsync(ct)).ShouldBe(first);
     }
 
+    [Fact(DisplayName = "An entered tie breaker score survives a second sync")]
+    public async Task SyncAsync_ShouldKeepTieBreakerScore_WhenRunTwice()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync([Row(1, 1, 2, 210, true), Row(2, 2, 2, 210, false)], ct);
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+        await _dbContext.Database.ExecuteSqlRawAsync(
+            "UPDATE app.match_competitors SET tie_breaker_score = CASE WHEN won THEN 30 ELSE 25 END", ct);
+
+        // Act
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+
+        // Assert
+        var competitors = (await ReadAsync(ct)).Matches.Single().Competitors;
+        competitors.Single(c => c.Won).TieBreakerScore.ShouldBe(30);
+        competitors.Single(c => !c.Won).TieBreakerScore.ShouldBe(25);
+    }
+
     [Fact(DisplayName = "Seeds that swap places are saved")]
     public async Task SyncAsync_ShouldSwapSeeds()
     {

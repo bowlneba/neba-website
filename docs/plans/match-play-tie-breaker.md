@@ -50,7 +50,7 @@ Run the full suite once, at the end.
 - [x] 1. Add the match play tie breaker plan
 - [x] 2. Add the match play tie rule
 - [x] 3. Store a tie breaker score on a match competitor
-- [ ] 4. Keep tie breaker scores across a match play sync
+- [x] 4. Keep tie breaker scores across a match play sync
 - [ ] 5. Add the tied match notice job
 - [ ] 6. Raise a notice for each new tie
 - [ ] 7. Document the tie breaker score

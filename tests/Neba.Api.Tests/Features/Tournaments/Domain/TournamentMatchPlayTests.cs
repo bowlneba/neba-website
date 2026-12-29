@@ -137,6 +137,50 @@ public sealed class TournamentMatchPlayTests
         result.FirstError.Code.ShouldBe("Tournament.MatchPlay.ForfeitReasonDropped");
     }
 
+    [Theory(DisplayName = "A tie breaker score is carried while the same bowlers are tied")]
+    [InlineData(25, TestDisplayName = "Both entered")]
+    [InlineData(null, TestDisplayName = "One entered")]
+    public void CheckMatchPlay_ShouldCarryTieBreakerScore_WhenStillTied(int? secondScore)
+    {
+        // Arrange
+        var tournament = Saved(Tied(30, secondScore));
+
+        // Act
+        var result = tournament.CheckMatchPlay(Tied());
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.Matches[0].Competitors.Select(c => c.TieBreakerScore).ShouldBe([30, secondScore]);
+    }
+
+    [Theory(DisplayName = "A tie breaker score is dropped when its tie is not there any more")]
+    [InlineData("untied", TestDisplayName = "No longer tied")]
+    [InlineData("gone", TestDisplayName = "Match gone")]
+    [InlineData("group", TestDisplayName = "Tied bowlers changed")]
+    public void CheckMatchPlay_ShouldDropTieBreakerScore_WhenTieChanged(string change)
+    {
+        // Arrange
+        var tournament = Saved(Tied(30, 25));
+        var next = Tied();
+        var match = next.Matches[0];
+        var third = MatchPlayDefinitionFactory.Finalist(seed: 3);
+        var changed = change switch
+        {
+            "untied" => Untied(),
+            "gone" => next with { Matches = [match with { Round = 4 }] },
+            _ => new MatchPlayDefinition(
+                [.. next.Finalists, third],
+                [match with { Competitors = [.. match.Competitors, MatchPlayDefinitionFactory.Competitor(third.BowlerId)] }]),
+        };
+
+        // Act
+        var result = tournament.CheckMatchPlay(changed);
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        result.Value.Matches[0].Competitors.ShouldAllBe(c => c.TieBreakerScore == null);
+    }
+
     [Fact(DisplayName = "A seed the new definition cannot work out is kept")]
     public void CheckMatchPlay_ShouldKeepExistingSeed_WhenDefinitionHasNone()
     {
@@ -254,6 +298,28 @@ public sealed class TournamentMatchPlayTests
                     MatchPlayDefinitionFactory.Competitor(Second, secondWon, secondForfeited, reason),
                 ]),
             ]);
+
+    // Both bowl the factory's default score, so the final is tied.
+    private static MatchPlayDefinition Tied(int? firstTieBreaker = null, int? secondTieBreaker = null)
+        => MatchPlayDefinitionFactory.Create(
+            finalists: [MatchPlayDefinitionFactory.Finalist(First, 1), MatchPlayDefinitionFactory.Finalist(Second, 2)],
+            matches:
+            [
+                MatchPlayDefinitionFactory.Match(competitors:
+                [
+                    MatchPlayDefinitionFactory.Competitor(First, won: true, tieBreakerScore: firstTieBreaker),
+                    MatchPlayDefinitionFactory.Competitor(Second, tieBreakerScore: secondTieBreaker),
+                ]),
+            ]);
+
+    private static MatchPlayDefinition Untied()
+    {
+        var tied = Tied();
+        var match = tied.Matches[0];
+        var loser = match.Competitors[1] with { Scores = [new(1, Second, MatchPlayDefinitionFactory.ValidLosingScore)] };
+
+        return tied with { Matches = [match with { Competitors = [match.Competitors[0], loser] }] };
+    }
 
     private static Tournament Saved(MatchPlayDefinition definition)
     {
