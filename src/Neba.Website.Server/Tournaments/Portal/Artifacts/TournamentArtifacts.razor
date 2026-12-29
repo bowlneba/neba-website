@@ -52,7 +52,7 @@ else
                                 @if (SquadOf(artifact) is { } squad)
                                 {
                                     <span class="artifacts-badge">
-                                        <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                                        <span class="material-symbols-outlined" aria-hidden="true">schedule</span><span class="sr-only">Squad </span>
                                         @squad.StartsAt.ToString("ddd h:mm tt", CultureInfo.InvariantCulture)
                                     </span>
                                 }

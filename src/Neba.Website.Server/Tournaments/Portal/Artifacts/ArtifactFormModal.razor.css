@@ -1,4 +1,8 @@
 .artifact-upload { margin-bottom: 0.75rem; }
+/* The file input is invisible, so its box shows the keyboard focus. */
+.artifact-upload ::deep .neba-file-upload-dropzone:focus-within { outline: 3px solid var(--neba-gold); outline-offset: 2px; }
+/* A chosen file takes the box's place, or the dialog is taller than a laptop window. Removing the file brings it back. */
+.artifact-upload ::deep .neba-file-upload-dropzone:has(+ .neba-file-upload-list) { display: none; }
 .artifact-upload ::deep .neba-file-upload-label { padding: 1rem; }
 .artifact-audience { margin: 0 0 0.75rem; padding: 0; border: 0; }
 .artifact-audience legend { margin-bottom: 0.25rem; padding: 0; font-size: 0.875rem; font-weight: 500; color: var(--neba-gray-700); }

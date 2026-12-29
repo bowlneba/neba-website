@@ -17,7 +17,7 @@ Files are listed newest first. Click a name to open the file. A PDF or an image 
 ### Upload a file
 
 1. Click **Upload**.
-2. Choose the file: PDF, Word, Excel or image, up to 25 MB.
+2. Choose the file: PDF, Word, Excel or image, up to 25 MB. Wait until it says **Uploaded**. To choose another, remove it first.
 3. Type a name. Bowlers see this as the link text.
 4. Choose a category: **Results**, **Financial** or **USBC**.
 5. Choose who can see it. It starts as **Staff only**.
@@ -52,6 +52,8 @@ Check the file before you make it public. Anyone can open it and keep a copy.
 | --- | --- |
 | "Choose a file." or "Enter a name." | Fill in what is missing and save again. |
 | A message under the file you chose | The upload failed. Check the type and size, remove the file and choose it again. |
+| "This may or may not have been saved. Reload and check the list." | The connection failed during a save. Click **Reload**. Upload again only if the file is not there, or you may add it twice. |
+| "This is no longer there. Reload to see what changed." | Someone else deleted the file. Click **Reload**. |
 | "The artifacts could not be loaded." | Click **Try again**. |
 | "This file is not available." | The file was deleted or made staff only, or you are signed out. |
 | "The file could not be opened." | Close the tab and try again. |
