@@ -1120,7 +1120,7 @@ Order matters: each commit builds and passes its own tests, and all flags stay o
 - [x] 5. **Regenerate season stats when match play or finished scores change.** Neither change sends a stats call. `MatchPlayReplaced`, `FinishedScoresReplaced`, `SyncMatchPlay`, `SyncSquadScores`, both handlers, tests.
 - [x] 6. **Read the Placement Round from website records behind a flag.** `WebsitePlacementPlaySource`, `FlaggedPlacementPlaySource`, `LegacyConfiguration`, Series registration, `appsettings.json`, tests.
 - [x] 7. **Add the season stats comparison.** Proof before any switch. `CompareSeasonStats`, `SeasonStatsComparison`, `Legacy/LegacyEndpoints.cs`, `LegacyConfiguration` (register `SeasonStatsComparison`), tests.
-- [ ] 8. **Add the comparison script.** How the product owner runs it and tracks sources. `data-migration/Compare Season Stats.linq` (no version prefix).
+- [x] 8. **Add the comparison script.** How the product owner runs it and tracks sources. `data-migration/Compare Season Stats.linq` (no version prefix).
 - [ ] 9. **List where each stat comes from.** `docs/architecture/stats-sources.md`, `StatsSoftwareReadTests`.
 - [ ] 10. **Check stat sources on each data move.** `feature-plan`, `backdoor-feature` and `add-ef-migration` skills, `CLAUDE.md`.
 - [ ] 11. **Add stats go-live steps.** `docs/go-live/v1.6.0.md`.
