@@ -98,6 +98,10 @@ internal sealed class DeleteTournamentCommandHandler(
             || await appDbContext.HistoricalTournamentEntries
                 .AnyAsync(e => e.TournamentId == tournamentDbId, cancellationToken)
             || await appDbContext.HistoricalTournamentResults
-                .AnyAsync(r => r.TournamentId == tournamentDbId, cancellationToken);
+                .AnyAsync(r => r.TournamentId == tournamentDbId, cancellationToken)
+            || await appDbContext.HistoricalMatchPlayResults
+                .AnyAsync(r => r.TournamentId == tournamentDbId, cancellationToken)
+            || await appDbContext.Tournaments
+                .AnyAsync(t => t.Id == tournament.Id && t.Finalists.Any(), cancellationToken);
     }
 }

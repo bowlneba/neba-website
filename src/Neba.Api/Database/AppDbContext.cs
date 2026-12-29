@@ -62,6 +62,9 @@ internal sealed class AppDbContext(
     internal DbSet<HistoricalTournamentResult> HistoricalTournamentResults
         => Set<HistoricalTournamentResult>();
 
+    internal DbSet<HistoricalMatchPlayResult> HistoricalMatchPlayResults
+        => Set<HistoricalMatchPlayResult>();
+
     public DbSet<HallOfFameInduction> HallOfFameInductions
         => Set<HallOfFameInduction>();
 
@@ -125,6 +128,10 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new BowlerSeasonStatsConfiguration());
         modelBuilder.ApplyConfiguration(new OilPatternConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentConfiguration());
+        modelBuilder.ApplyConfiguration(new TournamentFinalistConfiguration());
+        modelBuilder.ApplyConfiguration(new MatchConfiguration());
+        modelBuilder.ApplyConfiguration(new MatchCompetitorConfiguration());
+        modelBuilder.ApplyConfiguration(new MatchGameScoreConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentSponsorConfiguration());
         modelBuilder.ApplyConfiguration(new TournamentOilPatternConfiguration());
         modelBuilder.ApplyConfiguration(new SeriesConfiguration());
@@ -161,6 +168,7 @@ internal sealed class AppDbContext(
         modelBuilder.ApplyConfiguration(new HistoricalTournamentChampionConfiguration());
         modelBuilder.ApplyConfiguration(new HistoricalTournamentEntryConfiguration());
         modelBuilder.ApplyConfiguration(new HistoricalTournamentResultConfiguration());
+        modelBuilder.ApplyConfiguration(new HistoricalMatchPlayResultConfiguration());
 
         modelBuilder.ApplyConfiguration(new PendingUploadConfiguration());
     }
@@ -257,6 +265,12 @@ internal sealed class AppDbContext(
 
         configurationBuilder.Properties<BowlerFineId>()
             .HaveConversion<UlidTypedIdConverter<BowlerFineId>>();
+
+        configurationBuilder.Properties<TournamentFinalistId>()
+            .HaveConversion<UlidTypedIdConverter<TournamentFinalistId>>();
+
+        configurationBuilder.Properties<MatchId>()
+            .HaveConversion<UlidTypedIdConverter<MatchId>>();
 
         configurationBuilder.Properties<TournamentResultId>()
             .HaveConversion<UlidTypedIdConverter<TournamentResultId>>();

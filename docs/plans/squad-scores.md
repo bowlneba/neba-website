@@ -161,7 +161,8 @@ Dated 2026-12-27. #311 holds the business rules. Where this list and older text 
 ### Targets
 
 - **Accuracy:** a script compares every past tournament's squad cuts with the management software's rules. Each
-  difference must come from a non-finisher or a paid bowler with no scores, or it is a bug.
+  difference must come from a non-finisher or a bowler missing from the website, or it is a bug. Paid bowlers with no
+  scores count as entries in both cuts.
 - **Speed:** one request returns all of a tournament's squads, no paging, loaded apart from the rest of the page.
 - **Caching:** none. Each copy of the API has its own memory cache, so a cached copy could show old scores after an
   import (same reason as `ListLaneAssignmentsQuery`).
@@ -809,7 +810,8 @@ For every linked tournament of a shown type with a ratio and software qualifying
 4. Name the software's bowlers as the website does: match `BowlerId` to the website bowler's `LegacyId` and use the
    same display name the handler returns. List any `BowlerId` with no website bowler.
 5. Dump each squad whose cut score or advancing names differ, with that squad's did-not-finish, no-score and unmatched
-   counts. A difference with none of these is a bug.
+   counts. Count no-score bowlers in the software cut's entries. A difference with no did-not-finish or unmatched bowler
+   is a bug.
 
 #### `docs/go-live/v1.6.0.md` (edit)
 

@@ -17,7 +17,7 @@ namespace Neba.Api.Features.Tournaments.Domain;
 /// Tournament format, eligibility, and team composition are governed by the associated
 /// <see cref="TournamentType"/>.
 /// </summary>
-public sealed class Tournament
+public sealed partial class Tournament
     : AggregateRoot
 {
     /// <summary>

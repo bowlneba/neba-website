@@ -8,6 +8,8 @@
   hall_of_fame_inductions.bowler_id (HallOfFameInduction),
   high_average_awards.bowler_id (HighAverageAward),
   high_block_awards.bowler_id (HighBlockAward),
+  match_game_scores.bowler_id (MatchGameScore),
+  match_play_results.bowler_id (HistoricalMatchPlayResult),
   registrations.bowler_id (Registration),
   series_field_entries.bowler_id (SeriesFieldEntry),
   series_payouts.bowler_id (SeriesPayout),
@@ -20,6 +22,7 @@
   tax_pay_amounts.bowler_id (TaxPayAmount),
   tax_returns.bowler_id (TaxReturn),
   tournament_champions.bowler_id (HistoricalTournamentChampion),
+  tournament_finalists.bowler_id (TournamentFinalist),
   tournament_results.bowler_id (HistoricalTournamentResult),
   tournament_results.bowler_id (TournamentResult)
 ]

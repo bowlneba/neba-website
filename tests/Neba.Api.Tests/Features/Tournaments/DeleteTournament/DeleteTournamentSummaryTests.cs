@@ -44,4 +44,15 @@ public sealed class DeleteTournamentSummaryTests
         summary.Description.ShouldContain("Stage in a Series");
         summary.Responses[409].ShouldContain("Stage in a Series");
     }
+
+    [Fact(DisplayName = "Constructor should say match play blocks a delete in the description and the 409 response")]
+    public void Constructor_ShouldMentionMatchPlay_WhenDescribingTheConflict()
+    {
+        // Arrange & Act
+        var summary = new DeleteTournamentSummary();
+
+        // Assert
+        summary.Description.ShouldContain("match play");
+        summary.Responses[409].ShouldContain("match play");
+    }
 }

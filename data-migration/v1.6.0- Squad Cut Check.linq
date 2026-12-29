@@ -34,8 +34,10 @@ using Microsoft.Data.SqlClient;
 //
 // Unlike the Software, each squad is cut on its own: a bowler who advanced earlier still takes a spot.
 //
+// A paid bowler with no scores counts as an entry on the website, so the website's no-score rows count here too.
+//
 // A dumped squad is a bug unless the website has no scores for it or nobody there has every game, or it has a
-// did-not-finish, no-score or unmatched bowler.
+// did-not-finish or unmatched bowler.
 //
 // Point the saved connection and BaseUrl at the same environment.
 
@@ -81,15 +83,11 @@ async Task Main()
 
 		foreach (var squad in stats.GroupBy(r => (r.BowlingDate, r.SquadId)).OrderBy(g => g.Key))
 		{
-			// The website's rule on the Software's scores.
-			var spots = Math.Max((int)decimal.Floor(squad.Count() / squad.First().CutRatio), 1);
 			var ranked = squad
 				.OrderByDescending(r => r.Games)
 				.ThenByDescending(r => r.Score)
 				.ThenByDescending(r => r.HighGame)
 				.ToList();
-			var cut = ranked[Math.Min(spots, ranked.Count) - 1].Score;
-			var advancing = ranked.Where(r => r.Score >= cut).Select(r => r.BowlerId).ToList();
 
 			var noWebsiteBowler = squad.Where(r => !names.ContainsKey(r.BowlerId)).Select(r => r.BowlerId).ToList();
 			unmatched.UnionWith(noWebsiteBowler);
@@ -103,14 +101,22 @@ async Task Main()
 			compared++;
 
 			var didNotFinish = shown.DidNotFinish.Count(r => r.Games.Any(g => g is not null));
-			var noScore = shown.DidNotFinish.Count(r => r.Games.All(g => g is null));
+			var noScoreNames = shown.DidNotFinish.Where(r => r.Games.All(g => g is null)).Select(r => r.BowlerName).ToList();
+			var noScore = noScoreNames.Count;
+
+			// The website's rule on the Software's scores. A no-score bowler the Software did score is counted once.
+			var scoredNames = squad.Select(r => names.GetValueOrDefault(r.BowlerId, $"Software bowler {r.BowlerId}"));
+			var entries = squad.Count() + noScoreNames.Except(scoredNames).Count();
+			var spots = Math.Max((int)decimal.Floor(entries / squad.First().CutRatio), 1);
+			var cut = ranked[Math.Min(spots, ranked.Count) - 1].Score;
+			var advancing = ranked.Where(r => r.Score >= cut).Select(r => r.BowlerId).ToList();
 
 			// With nothing, or with nobody complete, the website gives no cut and lists nobody as not finished.
 			var noScores = shown.Finished.Concat(shown.DidNotFinish).All(r => r.Games.All(g => g is null));
 			var partly = !noScores && shown.CutScore is null && shown.Finished.Count > 0
 				&& shown.Finished.All(r => r.Games.Any(g => g is null));
 
-			var explained = noScores || partly || didNotFinish + noScore + noWebsiteBowler.Count > 0;
+			var explained = noScores || partly || didNotFinish + noWebsiteBowler.Count > 0;
 
 			var softwareNames = advancing.Select(id => names.GetValueOrDefault(id, $"Software bowler {id}")).Order().ToList();
 			var websiteNames = shown.Finished.Where(r => r.Advances).Select(r => r.BowlerName).Order().ToList();

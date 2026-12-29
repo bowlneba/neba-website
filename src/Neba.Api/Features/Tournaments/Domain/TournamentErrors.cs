@@ -209,7 +209,7 @@ internal static class TournamentErrors
     public static Error HasHistoricalRecords(TournamentId id)
         => Error.Conflict(
             code: "Tournament.HasHistoricalRecords",
-            description: "This tournament has recorded championship, entry, or result history and cannot be deleted.",
+            description: "This tournament has recorded championship, entry, result, or match play history and cannot be deleted.",
             metadata: new Dictionary<string, object>
             {
                 { TournamentIdKey, id.ToString() }

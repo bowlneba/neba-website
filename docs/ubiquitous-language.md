@@ -1059,7 +1059,7 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 - `Points` is never negative. Includes the tournament's base points-for-entering plus any additional points earned by placement (the base-points value and placement-to-points curve are not yet modeled — see `docs/plans/tournament-results.md` Future Work).
 - One Tournament Result per bowler per Tournament — enforced both by the aggregate (`Tournament.AddResult`) and a DB-level alternate key.
 - Tournament Results may only be recorded once the owning Tournament is finalized as Completed or Truncated (see `### Tournament Status`) — not Scheduled, and not Cancelled.
-- No user input creates these records. Two population paths, both machine-driven: the legacy backdoor sync (migration window, tournaments already run in nebamgmt-v3) and, going forward, a background job that derives results from match play when a tournament completes (match play itself is not yet a domain concept — future work).
+- No user input creates these records. Two population paths, both machine-driven: the legacy backdoor sync (migration window, tournaments already run in nebamgmt-v3) and, going forward, a background job that derives results from [match play](#match) when a tournament completes (future work).
 - The one edit staff can make is the [Scholarship Prize](#scholarship-prize) mark. Place, prize money and points come only from the two population paths.
 
 **In Code**:
@@ -1071,6 +1071,100 @@ A bowler gets a Tournament Result based on a paid, non-refunded Registration for
 - Property: `Tournament.Results` (`IReadOnlyCollection<TournamentResult>`)
 - Operation: `Tournament.AddResult(BowlerId, place, prizeMoney, points)`
 - Table: `app.tournament_results`
+
+---
+
+### Tournament Finalist
+
+**Definition**: One competitor in a tournament's finals, with a [Seed](#seed). A bowler today; a team once team tournaments reach the website. Always "Tournament Finalist" in full: "finalist" alone means a Series finalist.
+
+**Rules**:
+
+- A bowler is a finalist of a tournament once
+- Matches point to the finalist, never to a bowler
+- A bowler who is a finalist cannot be deleted, and a tournament with finalists cannot be deleted
+- Recorded for singles tournaments from 2026, synced from the management software. No page shows them yet
+
+**In Code**:
+
+- Type: `TournamentFinalist` (child of `Tournament`), `TournamentFinalistId`, `Tournament.Finalists`
+- Table: `app.tournament_finalists`
+
+---
+
+### Match
+
+**Definition**: The finalists compared with each other in one round of the finals. A head-to-head is a match of two, an eliminator round is one match of everyone in it, and a three-person match is one match of three. A Match records how many advance; it is not always half.
+
+**Rules**:
+
+- `Round` is the number of competitors left (64 down to 2). In double elimination it counts rounds within a [Match Bracket Side](#match-bracket-side)
+- A match is identified by side, round and match number
+- A sync replaces all of a tournament's matches, so a match's ID changes each time
+- 2019 to 2025 match play is not made into matches: each bowler's round, score and result is kept in `historical.match_play_results`
+
+**In Code**:
+
+- Type: `Match`, `MatchId`, `Tournament.Matches`
+- Table: `app.matches`
+
+---
+
+### Match Competitor
+
+**Definition**: A [Tournament Finalist](#tournament-finalist)'s part in one [Match](#match): whether they advanced, whether they [forfeited](#forfeit), and their game scores.
+
+**In Code**:
+
+- Type: `MatchCompetitor`
+- Table: `app.match_competitors`
+
+---
+
+### Match Game Score
+
+**Definition**: One game's score for a [Match Competitor](#match-competitor), 0 to 300. It names the bowler who bowled it, except in a Baker game.
+
+**In Code**:
+
+- Type: `MatchGameScore`
+- Table: `app.match_game_scores`
+
+---
+
+### Match Bracket Side
+
+**Definition**: The side of a double elimination bracket (the Masters) a [Match](#match) is on. **Winners**: bowlers with no loss. **Losers**: bowlers with one loss. **Final**: the match between the two bracket winners. If the winners bracket winner loses the Final, the second match is stored on the Losers side as its next round. Matches of every other format have no side.
+
+**In Code**:
+
+- Type: `MatchBracketSide` (SmartEnum: `Winners` 1, `Losers` -1, `Final` 0), `Match.BracketSide`
+
+---
+
+### Seed
+
+**Definition**: A [Tournament Finalist](#tournament-finalist)'s position going into the finals, 1 being best.
+
+**Rules**:
+
+- In a single elimination bracket the seed comes from the finalist's position in the opening round, byes included
+- An eliminator or Masters finalist's seed cannot be worked out from match play, so it may be unknown
+- Two finalists of a tournament cannot share a seed
+
+**In Code**:
+
+- `TournamentFinalist.Seed` (`int?`)
+
+---
+
+### Forfeit
+
+**Definition**: A [Match Competitor](#match-competitor) who gave up their match or had it taken from them. A forfeit is never a win and has no game score, so it is left out of averages. A reason may be recorded; it is not shown publicly.
+
+**In Code**:
+
+- `MatchCompetitor.Forfeited`, `MatchCompetitor.ForfeitReason` (200 characters at most)
 
 ---
 
