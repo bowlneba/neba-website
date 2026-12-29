@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Dapper;
@@ -57,6 +58,8 @@ internal sealed class SyncMatchPlayRequestValidator : AbstractValidator<SyncMatc
     }
 }
 
+[SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters",
+    Justification = "Each parameter is a separate injected service; a wrapper would only hide the count.")]
 internal sealed class SyncMatchPlaySyncJob(
     AppDbContext db,
     IDbConnection legacyConnection,
