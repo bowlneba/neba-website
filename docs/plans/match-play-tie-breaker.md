@@ -54,7 +54,7 @@ Run the full suite once, at the end.
 - [x] 5. Add the tied match notice job
 - [x] 6. Raise a notice for each new tie
 - [x] 7. Document the tie breaker score
-- [ ] 8. Run `dotnet format`
+- [x] 8. Run `dotnet format`
 
 ## Decisions locked in during scoping
 

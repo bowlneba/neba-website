@@ -7,12 +7,11 @@ namespace Neba.Api.Features.Tournaments.Domain;
 internal static class MatchTie
 {
     public static HashSet<BowlerId> Find(IReadOnlyList<MatchCompetitorDefinition> competitors)
-        => competitors
+        => [.. competitors
             .Where(c => !c.Forfeited && c.Scores.Count > 0)
             .GroupBy(c => c.Scores.Sum(s => s.Score))
             .Where(total => total.Any(c => c.Won) && total.Any(c => !c.Won))
-            .SelectMany(total => total.Select(c => c.BowlerId))
-            .ToHashSet();
+            .SelectMany(total => total.Select(c => c.BowlerId))];
 }
 
 // A Hangfire job argument, so it holds only primitives and typed ids.
