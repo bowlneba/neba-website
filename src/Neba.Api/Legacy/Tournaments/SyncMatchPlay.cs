@@ -153,11 +153,18 @@ internal sealed class SyncMatchPlaySyncJob(
         }
 
         // Published after the commit, so the handler reads the saved matches.
-        domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = replaced.Value });
+        domainEventPublisher.Publish(new MatchPlayReplaced { TournamentId = replaced.Value.TournamentId });
+
+        // Waits, so a score typed wrong and fixed raises nothing.
+        foreach (var tie in replaced.Value.NewTies)
+        {
+            jobs.Schedule<NotifyTiedMatchJob>(
+                job => job.NotifyAsync(legacyTournamentId, tie, CancellationToken.None), RecheckDelay);
+        }
     }
 
     // Each attempt starts clean, since the strategy may run it again. Leaving early rolls back.
-    private async Task<ErrorOr<TournamentId>> ReplaceAsync(int legacyTournamentId, MatchPlayDefinition definition, CancellationToken ct)
+    private async Task<ErrorOr<(TournamentId TournamentId, IReadOnlyList<TiedMatch> NewTies)>> ReplaceAsync(int legacyTournamentId, MatchPlayDefinition definition, CancellationToken ct)
     {
         db.ChangeTracker.Clear();
 
@@ -174,6 +181,7 @@ internal sealed class SyncMatchPlaySyncJob(
         }
 
         var target = checkedDefinition.Value;
+        var newTies = tournament.FindNewTies(target);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         while (tournament.RemoveMatchPlayRows(SaveBatchSize) > 0)
@@ -200,7 +208,7 @@ internal sealed class SyncMatchPlaySyncJob(
 
         await transaction.CommitAsync(ct);
 
-        return tournament.Id;
+        return (tournament.Id, newTies);
     }
 
     private async Task<ErrorOr<Success>> PutFinalistsAsync(Tournament tournament, MatchPlayDefinition target, CancellationToken ct)

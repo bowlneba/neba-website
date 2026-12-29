@@ -229,6 +229,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await SeedAsync(LegacyMatchPlaySamples.Masters2023(), ct, type: Masters);
+        SetUpSchedule(); // Losers round 6 is a tie on 213.
 
         // Act
         await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
@@ -262,7 +263,8 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await SeedAsync([Row(1, 1, 2, 210, true), Row(2, 2, 2, 210, false)], ct);
+        await SeedAsync(TiedFinalRows(), ct);
+        SetUpSchedule();
         await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
         await _dbContext.Database.ExecuteSqlRawAsync(
             "UPDATE app.match_competitors SET tie_breaker_score = CASE WHEN won THEN 30 ELSE 25 END", ct);
@@ -274,6 +276,40 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         var competitors = (await ReadAsync(ct)).Matches.Single().Competitors;
         competitors.Single(c => c.Won).TieBreakerScore.ShouldBe(30);
         competitors.Single(c => !c.Won).TieBreakerScore.ShouldBe(25);
+    }
+
+    [Fact(DisplayName = "A tie schedules one notice, and a second sync schedules none")]
+    public async Task SyncAsync_ShouldScheduleOneNotice_WhenTieIsNew()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(TiedFinalRows(), ct);
+        var scheduled = SetUpSchedule();
+
+        // Act
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+
+        // Assert
+        var (job, state) = scheduled.ShouldHaveSingleItem();
+        job.Type.ShouldBe(typeof(NotifyTiedMatchJob));
+        job.Args[0].ShouldBe(LegacyTournamentId);
+        job.Args[1].ShouldBeOfType<TiedMatch>().BowlerIds.Length.ShouldBe(2);
+        state.ShouldBeOfType<ScheduledState>().EnqueueAt.ShouldBeGreaterThan(DateTime.UtcNow.AddMinutes(14));
+    }
+
+    [Fact(DisplayName = "A tie in a tournament before 2026 schedules nothing")]
+    public async Task SyncAsync_ShouldScheduleNothing_WhenTiedTournamentIsBefore2026()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(TiedFinalRows(), ct, end: new DateTime(2025, 10, 4, 0, 0, 0, DateTimeKind.Unspecified));
+
+        // Act - strict job mock: scheduling would throw.
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+
+        // Assert
+        (await ReadAsync(ct)).Matches.ShouldBeEmpty();
     }
 
     [Fact(DisplayName = "Seeds that swap places are saved")]
@@ -619,6 +655,18 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         Row(1, 1, 4, 220, true), Row(2, 4, 4, 180, false), Row(3, 2, 4, 220, true), Row(4, 3, 4, 180, false),
         Row(5, 1, 2, 220, true), Row(6, 2, 2, 180, false),
     ];
+
+    private static List<LegacyMatchPlayRow> TiedFinalRows() => [Row(1, 1, 2, 210, true), Row(2, 2, 2, 210, false)];
+
+    private List<(Job Job, IState State)> SetUpSchedule()
+    {
+        var scheduled = new List<(Job, IState)>();
+        _jobs.Setup(j => j.Create(It.IsAny<Job>(), It.IsAny<IState>()))
+            .Callback<Job, IState>((job, state) => scheduled.Add((job, state)))
+            .Returns("job-1");
+
+        return scheduled;
+    }
 
     private static LegacyMatchPlayRow Row(int id, int bowlerId, int round, int score, bool winner)
         => LegacyMatchPlayRowFactory.Create(id: id, bowlerId: bowlerId, round: round, score: score, winner: winner);

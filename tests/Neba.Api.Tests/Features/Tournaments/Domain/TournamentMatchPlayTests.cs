@@ -181,6 +181,55 @@ public sealed class TournamentMatchPlayTests
         result.Value.Matches[0].Competitors.ShouldAllBe(c => c.TieBreakerScore == null);
     }
 
+    [Fact(DisplayName = "A tie the stored matches lack is new")]
+    public void FindNewTies_ShouldReturnTie_WhenNotStored()
+    {
+        // Arrange
+        var tournament = Saved(Untied());
+
+        // Act
+        var ties = tournament.FindNewTies(Tied());
+
+        // Assert
+        var tie = ties.ShouldHaveSingleItem();
+        tie.BracketSide.ShouldBeNull();
+        tie.Round.ShouldBe(MatchPlayDefinitionFactory.ValidRound);
+        tie.BowlerIds.ShouldBe([First, Second], ignoreOrder: true);
+    }
+
+    [Theory(DisplayName = "A tie already stored or already scored is not new")]
+    [InlineData(true, TestDisplayName = "Stored")]
+    [InlineData(false, TestDisplayName = "Scored")]
+    public void FindNewTies_ShouldReturnNothing_WhenStoredOrScored(bool stored)
+    {
+        // Arrange
+        var tournament = Saved(stored ? Tied() : Untied());
+
+        // Act
+        var ties = tournament.FindNewTies(stored ? Tied() : Tied(30, 25));
+
+        // Assert
+        ties.ShouldBeEmpty();
+    }
+
+    [Fact(DisplayName = "A tie is new again when the tied bowlers change")]
+    public void FindNewTies_ShouldReturnTie_WhenTiedBowlersChange()
+    {
+        // Arrange
+        var tournament = Saved(Tied());
+        var next = Tied();
+        var third = MatchPlayDefinitionFactory.Finalist(seed: 3);
+        var changed = new MatchPlayDefinition(
+            [.. next.Finalists, third],
+            [next.Matches[0] with { Competitors = [.. next.Matches[0].Competitors, MatchPlayDefinitionFactory.Competitor(third.BowlerId)] }]);
+
+        // Act
+        var ties = tournament.FindNewTies(changed);
+
+        // Assert
+        ties.ShouldHaveSingleItem().BowlerIds.Length.ShouldBe(3);
+    }
+
     [Theory(DisplayName = "A tie is unscored while any tied bowler lacks a score")]
     [InlineData(null, null, TestDisplayName = "None entered")]
     [InlineData(30, null, TestDisplayName = "One entered")]

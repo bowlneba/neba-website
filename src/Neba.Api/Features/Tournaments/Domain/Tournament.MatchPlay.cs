@@ -302,6 +302,21 @@ public sealed partial class Tournament
             : stored.Find(s => s.BracketSide == match.BracketSide && s.Round == match.Round
                 && MatchTie.Find(s.Competitors).SetEquals(tied));
 
+    // Call before the stored matches are removed. Ties that lack a score and were not stored already.
+    internal IReadOnlyList<TiedMatch> FindNewTies(MatchPlayDefinition target)
+    {
+        var stored = StoredMatches().ToList();
+
+        return
+        [
+            .. from match in target.Matches
+               let tied = MatchTie.Find(match.Competitors)
+               where match.Competitors.Any(c => tied.Contains(c.BowlerId) && c.TieBreakerScore is null)
+                   && FindStoredTie(stored, match, tied) is null
+               select new TiedMatch(match.BracketSide?.Value, match.Round, [.. tied])
+        ];
+    }
+
     // The stored match, if it still has this tie and still lacks a score.
     internal MatchDefinition? FindUnscoredTie(TiedMatch tie)
         => StoredMatches().FirstOrDefault(match =>

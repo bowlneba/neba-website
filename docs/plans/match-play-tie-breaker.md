@@ -52,7 +52,7 @@ Run the full suite once, at the end.
 - [x] 3. Store a tie breaker score on a match competitor
 - [x] 4. Keep tie breaker scores across a match play sync
 - [x] 5. Add the tied match notice job
-- [ ] 6. Raise a notice for each new tie
+- [x] 6. Raise a notice for each new tie
 - [ ] 7. Document the tie breaker score
 - [ ] 8. Run `dotnet format`
 
