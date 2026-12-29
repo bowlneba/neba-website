@@ -181,6 +181,43 @@ public sealed class TournamentMatchPlayTests
         result.Value.Matches[0].Competitors.ShouldAllBe(c => c.TieBreakerScore == null);
     }
 
+    [Theory(DisplayName = "A tie is unscored while any tied bowler lacks a score")]
+    [InlineData(null, null, TestDisplayName = "None entered")]
+    [InlineData(30, null, TestDisplayName = "One entered")]
+    public void FindUnscoredTie_ShouldReturnMatch_WhenAScoreIsMissing(int? firstScore, int? secondScore)
+    {
+        // Arrange
+        var tournament = Saved(Tied(firstScore, secondScore));
+
+        // Act
+        var match = tournament.FindUnscoredTie(new TiedMatch(null, MatchPlayDefinitionFactory.ValidRound, [First, Second]));
+
+        // Assert
+        match.ShouldNotBeNull().Competitors.Count.ShouldBe(2);
+    }
+
+    [Theory(DisplayName = "No unscored tie once it is scored, untied or the tied bowlers changed")]
+    [InlineData("scored", TestDisplayName = "All entered")]
+    [InlineData("untied", TestDisplayName = "No longer tied")]
+    [InlineData("group", TestDisplayName = "Tied bowlers changed")]
+    public void FindUnscoredTie_ShouldReturnNull_WhenTieIsGone(string change)
+    {
+        // Arrange
+        var tournament = Saved(change switch
+        {
+            "scored" => Tied(30, 25),
+            "untied" => Untied(),
+            _ => Tied(),
+        });
+        BowlerId[] bowlers = change == "group" ? [First, BowlerId.New()] : [First, Second];
+
+        // Act
+        var match = tournament.FindUnscoredTie(new TiedMatch(null, MatchPlayDefinitionFactory.ValidRound, bowlers));
+
+        // Assert
+        match.ShouldBeNull();
+    }
+
     [Fact(DisplayName = "A seed the new definition cannot work out is kept")]
     public void CheckMatchPlay_ShouldKeepExistingSeed_WhenDefinitionHasNone()
     {

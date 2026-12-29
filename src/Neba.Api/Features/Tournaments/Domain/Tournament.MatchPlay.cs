@@ -302,6 +302,17 @@ public sealed partial class Tournament
             : stored.Find(s => s.BracketSide == match.BracketSide && s.Round == match.Round
                 && MatchTie.Find(s.Competitors).SetEquals(tied));
 
+    // The stored match, if it still has this tie and still lacks a score.
+    internal MatchDefinition? FindUnscoredTie(TiedMatch tie)
+        => StoredMatches().FirstOrDefault(match =>
+        {
+            var tied = MatchTie.Find(match.Competitors);
+
+            return match.BracketSide?.Value == tie.BracketSide && match.Round == tie.Round
+                && tied.SetEquals(tie.BowlerIds)
+                && match.Competitors.Any(c => tied.Contains(c.BowlerId) && c.TieBreakerScore is null);
+        });
+
     private IEnumerable<MatchDefinition> StoredMatches()
     {
         var bowlerIds = _finalists.ToDictionary(f => f.Id, f => f.BowlerId);
