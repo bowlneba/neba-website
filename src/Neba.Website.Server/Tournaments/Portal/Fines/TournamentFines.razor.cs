@@ -39,6 +39,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
 
     // The API's own spelling. The address can hold the ID in another case, and the fines carry this one.
     private string _tournamentId = string.Empty;
+    private string? _openId;
     private bool _hasFailed;
     private OpenDialog? _dialog;
     private string? _changedId;
@@ -83,6 +84,7 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The cascading authentication state is the Blazor way to read the user.")]
     protected override async Task OnInitializedAsync()
     {
+        _openId = Id;
         var user = (await AuthenticationState).User;
         _mayGive = user.HasAnyPermission([Permissions.GiveFines]);
         _mayEdit = user.HasAnyPermission([Permissions.EditFines]);
@@ -91,6 +93,25 @@ public sealed partial class TournamentFines : ComponentBase, IDisposable
         _mayRecordPayment = user.HasAnyPermission([Permissions.RecordFinePayments]);
 
         await LoadAsync();
+    }
+
+    // Blazor can reuse the page for another tournament. The load cancels the one before it.
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync()
+    {
+        if (Id == _openId)
+        {
+            return Task.CompletedTask;
+        }
+
+        _openId = Id;
+        _lists = null;
+        _rules = null;
+        _squads = [];
+        _dialog = null;
+        _changedId = null;
+
+        return LoadAsync();
     }
 
     private bool IsFromHere(BowlerFineResponse fine) => fine.GivenTournamentId == _tournamentId;

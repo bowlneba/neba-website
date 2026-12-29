@@ -122,6 +122,22 @@ public sealed class TournamentFinesTests : IDisposable
     private static Task PressAsync(IRenderedComponent<TournamentFines> cut, string text)
         => cut.FindAll(".fine-row .fine-button").First(button => button.FirstChild!.TextContent.Trim() == text).ClickAsync();
 
+    [Fact(DisplayName = "A new tournament ID on the same page should load that tournament's fines")]
+    public void Render_ShouldLoadAgain_WhenTournamentIdChanges()
+    {
+        // Arrange
+        const string other = "01JX0000000000000000000999";
+        Setup();
+        Setup(address: other, here: [Unpaid("other", "Abbott, Jo", other)]);
+        var cut = Render();
+
+        // Act
+        cut.Render(parameters => parameters.Add(c => c.Id, other));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".fine-row-title").Select(title => title.TextContent).ShouldBe(["Abbott, Jo"]));
+    }
+
     [Fact(DisplayName = "Unpaid fines and paid or waived fines should be listed apart, each once")]
     public void Render_ShouldListEachFineOnce()
     {
