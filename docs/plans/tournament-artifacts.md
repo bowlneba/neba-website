@@ -87,7 +87,7 @@ The other files are options that were not chosen.
 - [x] 5. List and download tournament artifacts
 - [x] 6. Upload and add tournament artifacts
 - [x] 7. Edit and delete tournament artifacts
-- [ ] 8. Serve artifact files from the website
+- [x] 8. Serve artifact files from the website
 - [ ] 9. Let a portal area sit outside the groups
 - [ ] 10. Add the Artifacts page to the Tournament Portal
 - [ ] 11. Add artifact routes to the e2e mock API
