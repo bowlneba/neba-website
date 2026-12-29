@@ -246,6 +246,19 @@ else
 
     private async Task SaveAsync()
     {
+        // A second click can arrive while the browser is still being asked for the time zone.
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        await ValidateAndSaveAsync();
+        _isBusy = false;
+    }
+
+    private async Task ValidateAndSaveAsync()
+    {
         _errorTitle = "Not Saved";
         _errorMessage = null;
 
@@ -282,8 +295,6 @@ else
             }
         }
 
-        _isBusy = true;
-
         var request = new SetTournamentOilPatternRequest
         {
             Id = Id,
@@ -308,8 +319,6 @@ else
             ToastService.Show("Pattern Saved", "The lane pattern was saved.", NotifySeverity.Success);
             await LoadAsync();
         }
-
-        _isBusy = false;
     }
 
     private async Task RemoveAsync()

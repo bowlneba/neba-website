@@ -230,6 +230,32 @@ public sealed class LanePatternTests : IDisposable
         cut.FindAll(".lane-pattern-save").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "A second click while the time zone is being read saves once")]
+    public async Task Save_ShouldSendOnce_WhenClickedTwice()
+    {
+        // Arrange
+        SetupTournament(WithPattern(reveal: null));
+        var conversion = new TaskCompletionSource<DateTimeOffset>();
+        _timeZone.Setup(x => x.ToUtcAsync(FutureRevealLocal)).Returns(conversion.Task);
+        var saves = 0;
+        using var response = Success();
+        _tournamentsApi
+            .Setup(x => x.SetTournamentOilPatternAsync(It.IsAny<string>(), It.IsAny<SetTournamentOilPatternRequest>(), It.IsAny<CancellationToken>()))
+            .Callback(() => saves++)
+            .ReturnsAsync(response);
+        var cut = Render();
+        await EnterRevealAsync(cut, FutureRevealLocal);
+
+        // Act
+        var first = cut.Find(".lane-pattern-save").ClickAsync();
+        var second = cut.Find(".lane-pattern-save").ClickAsync();
+        conversion.SetResult(FutureReveal);
+        await Task.WhenAll(first, second);
+
+        // Assert
+        saves.ShouldBe(1);
+    }
+
     [Fact(DisplayName = "A new tournament ID on the same page loads that tournament")]
     public void Render_ShouldLoadAgain_WhenTournamentIdChanges()
     {
