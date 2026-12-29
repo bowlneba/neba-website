@@ -165,9 +165,9 @@ Every new bowler search or picker must decide whether deceased bowlers come back
 
 Date of birth stays on a deceased bowler: the Senior, Super Senior and Youth Bowler of the Year races compute age from it for every past season.
 
-### Legacy season stats calculator performance
+### Season stats calculator performance
 
-Unmeasured, sized by reading the code (about 1k members, a few hundred bowlers per season, a few thousand qualifying rows): `LegacySeasonStatsCalculator.Compute` is fast enough today. We plan to move stats calculation off the Software, so if stats generation slows down or you port it, look here first:
+Unmeasured, sized by reading the code (about 1k members, a few hundred bowlers per season, a few thousand qualifying rows): `BowlerSeasonStatsCalculator.Compute` is fast enough today. We plan to move stats calculation off the Software, so if stats generation slows down or you port it, look here first:
 
 - `ComputeFieldAverage` filters all qualifying rows once per bowler (O(bowlers x rows)); sum per tournament once instead.
 - `eligibleTournamentIdsForBowler` is a `List<int>` used in `Contains` inside `Where`; use a `HashSet<int>`.

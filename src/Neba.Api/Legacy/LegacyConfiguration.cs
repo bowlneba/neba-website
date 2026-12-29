@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 
 using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Series;
+using Neba.Api.Features.Stats.Calculation;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
@@ -67,6 +68,8 @@ internal static class LegacyConfiguration
 
             // Temporary, until the website records match play.
             builder.Services.AddScoped<IPlacementPlaySource, LegacyPlacementPlaySource>();
+
+            builder.Services.AddScoped<ISoftwareStatsSource, LegacyStatsSource>();
 
             builder.Services.AddScoped<ISoftwareBowlerRefresh, LegacySoftwareBowlerRefresh>();
 

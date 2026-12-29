@@ -689,6 +689,7 @@ Implements `ISoftwareStatsSource`. Move `BuildInClauseParameters`, the four fetc
 - The match play query adds `m.Round`; `IsRoundRobin` is `Round == 999`.
 - Bowler, credit and Cup queries cover the Software ids of `resultBowlers` as well as those in the qualifying and match play rows.
 - Map ids once, as above. Software tournament type: 1 `NonChampions`, 2 `Senior`, 3 `Women`, 4 `TournamentOfChampions`, 7 `Youth`, 8 `SeniorAndWomen`, anything else `null`.
+- `LegacyMatchPlayStatsRow` became a class with properties, so Dapper takes whatever integer width `Round` has. The side cut warning moved to `LegacyStatsSourceLogMessages`.
 
 #### `Legacy/Tournaments/Stats/CompareSeasonStats.cs` (new)
 
@@ -1111,7 +1112,7 @@ None. No page, component or contract changes.
 Order matters: each commit builds and passes its own tests, and all flags stay off.
 
 - [x] 1. **Add the stats from website records plan.** This file, so the work can be picked up from it.
-- [ ] 2. **Work out season stats from website ids.** One input shape for both sources. Input records, `BowlerSeasonStatsCalculator`, `ISoftwareStatsSource`, `LegacyStatsSource`, `GenerateSeasonStatsJob`, `LegacyConfiguration` (register `ISoftwareStatsSource`), the deletions, factories, moved calculator tests, job tests.
+- [x] 2. **Work out season stats from website ids.** One input shape for both sources. Input records, `BowlerSeasonStatsCalculator`, `ISoftwareStatsSource`, `LegacyStatsSource`, `GenerateSeasonStatsJob`, `LegacyConfiguration` (register `ISoftwareStatsSource`), the deletions, factories, moved calculator tests, job tests.
 - [ ] 3. **Read season stats sources from the website behind flags.** So each source can be tried alone. `StatsSources`, `SeasonStatsBuilder`, `StatsFeatureConfiguration`, `appsettings.json`, job, `SeasonStatsBuilderTests`.
 - [ ] 4. **Keep stored stats when data is missing or before 2026.** Protects saved seasons. `SeasonStatsRegenerator`, service registration, job, tests.
 - [ ] 5. **Regenerate season stats when match play or finished scores change.** Neither change sends a stats call. `MatchPlayReplaced`, `FinishedScoresReplaced`, `SyncMatchPlay`, `SyncSquadScores`, both handlers, tests.

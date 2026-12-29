@@ -1,8 +1,10 @@
 using Neba.Api.Contracts.Memberships;
+using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.Tournaments.Domain;
 
-namespace Neba.Api.Legacy.Tournaments.Stats;
+namespace Neba.Api.Features.Stats.Calculation;
 
-// Pure mapping logic - no I/O - so it's unit-testable in isolation from GenerateSeasonStatsJob's
+// Pure mapping logic - no I/O - so it's unit-testable in isolation from the
 // Dapper/EF plumbing, mirroring TournamentPlaceCalculator's split from SyncTournamentResultsJob.
 //
 // Verified against nebamgmt-v3's actual, live report source - Reporting/NEBA.Reporting.Data/
@@ -23,7 +25,7 @@ namespace Neba.Api.Legacy.Tournaments.Stats;
 //
 // Performance: Compute is O(bowlers x qualifying rows) by design; see "Legacy season stats calculator
 // performance" in docs/learnings/backend.md before optimizing or porting it.
-internal static class LegacySeasonStatsCalculator
+internal static class BowlerSeasonStatsCalculator
 {
     private const int SeniorAge = 50;
     private const int SuperSeniorAge = 60;
@@ -36,55 +38,34 @@ internal static class LegacySeasonStatsCalculator
     private const int WomanSideCut = 3;
     private const int CombinedSideCut = 999;
 
-    // SinglesTournamentTypes int values (BOM/NEBA.BOM/Tournaments/Singles/SinglesTournamentTypes.cs).
-    private const int NonChampionsType = 1;
-    private const int SeniorType = 2;
-    private const int WomenType = 3;
-    private const int ChampionsType = 4;
-    private const int YouthType = 7;
-    private const int SeniorWithWomenType = 8;
-
     // Historical rule: a bowler who advances to finals via any side cut earns a flat bonus (instead
     // of placement points) toward Bowler of the Year, on top of full placement points toward their
     // own divisional award. No longer produces nonzero output for current seasons (SideCut is only
     // ever populated for old data), but the live Dump still computes it this way - preserved as-is.
     private const int SideCutFinalsBonusPoints = 5;
 
-    // Raw source rows for a single season - bundled purely to keep Compute's parameter count within
-    // the analyzer's limit. seasonEndDate stays a direct Compute parameter since
-    // they're scalar context, not source data.
-    public sealed record LegacySeasonStatsInput(
-        IReadOnlyCollection<LegacySeasonTournamentRow> SeasonTournaments,
-        IReadOnlyCollection<LegacyQualifyingStatsRow> QualifyingStats,
-        IReadOnlyCollection<LegacyMatchPlayStatsRow> MatchPlayStats,
-        IReadOnlyCollection<LegacyBowlerResultRow> Results,
-        IReadOnlyCollection<LegacyBowlerRow> Bowlers,
-        IReadOnlyCollection<MembershipRow> Memberships,
-        IReadOnlyCollection<LegacyCreditRow> Credits,
-        IReadOnlyCollection<LegacyCupResultRow> CupResults);
-
-    public static IReadOnlyCollection<LegacyBowlerSeasonStatsResult> Compute(
+    public static IReadOnlyCollection<SeasonStatsResult> Compute(
         DateOnly seasonEndDate,
-        LegacySeasonStatsInput input)
+        SeasonStatsInput input)
     {
-        var seasonTournaments = input.SeasonTournaments;
-        var qualifyingStats = input.QualifyingStats;
-        var matchPlayStats = input.MatchPlayStats;
+        var seasonTournaments = input.Tournaments;
+        var qualifyingStats = input.Qualifying;
+        var matchPlayStats = input.MatchPlay;
         var results = input.Results;
         var bowlers = input.Bowlers;
         var memberships = input.Memberships;
         var credits = input.Credits;
         var cupResults = input.CupResults;
 
-        var eligibleSeasonTournaments = seasonTournaments.Where(t => t.YearlyStatEligible).ToList();
-        var eligibleTournamentIds = eligibleSeasonTournaments.Select(t => t.TournamentId).ToHashSet();
+        var eligibleSeasonTournaments = seasonTournaments.Where(t => t.StatsEligible).ToList();
+        var eligibleTournamentIds = eligibleSeasonTournaments.Select(t => t.Id).ToHashSet();
 
-        var seniorTournaments = seasonTournaments.Where(t => t.SinglesTournamentType == SeniorType).ToList();
-        var youthTournaments = seasonTournaments.Where(t => t.SinglesTournamentType == YouthType).ToList();
+        var seniorTournaments = seasonTournaments.Where(t => t.Type == TournamentType.Senior).ToList();
+        var youthTournaments = seasonTournaments.Where(t => t.Type == TournamentType.Youth).ToList();
         var womenTournamentIds = seasonTournaments
-            .Where(t => t.SinglesTournamentType == WomenType)
-            .Select(t => t.TournamentId).ToHashSet();
-        var seniorWithWomenTournaments = seasonTournaments.Where(t => t.SinglesTournamentType == SeniorWithWomenType).ToList();
+            .Where(t => t.Type == TournamentType.Women)
+            .Select(t => t.Id).ToHashSet();
+        var seniorWithWomenTournaments = seasonTournaments.Where(t => t.Type == TournamentType.SeniorAndWomen).ToList();
 
         var excludedTournamentIdByBowlerId = ComputeTournamentOfChampionsDoubleDipExclusions(seasonTournaments, results);
 
@@ -110,17 +91,18 @@ internal static class LegacySeasonStatsCalculator
         var creditsByBowlerId = credits.GroupBy(c => c.BowlerId).ToDictionary(g => g.Key, g => g.ToList());
         var cupResultsByBowlerId = cupResults.GroupBy(c => c.BowlerId).ToDictionary(g => g.Key, g => g.ToList());
 
-        var computedResults = new List<LegacyBowlerSeasonStatsResult>();
+        var computedResults = new List<SeasonStatsResult>();
 
         foreach (var bowlerId in bowlerIds)
         {
             var qualifying = qualifyingByBowlerId.GetValueOrDefault(bowlerId, []);
             var matchPlay = matchPlayByBowlerId.GetValueOrDefault(bowlerId, []);
             var bowlerResults = resultsByBowlerId.GetValueOrDefault(bowlerId, []);
-            var excludedTournamentId = excludedTournamentIdByBowlerId.GetValueOrDefault(bowlerId);
+            TournamentId? excludedTournamentId =
+                excludedTournamentIdByBowlerId.TryGetValue(bowlerId, out var excluded) ? excluded : null;
 
             var bowler = bowlerById.GetValueOrDefault(bowlerId);
-            var dateOfBirth = bowler?.DateOfBirth is { } bowlerDateOfBirth ? DateOnly.FromDateTime(bowlerDateOfBirth) : (DateOnly?)null;
+            var dateOfBirth = bowler?.DateOfBirth;
 
             // Participation ("entered a tournament") is any of the three stat types, matching the
             // live Dump's bowler.Stats.Select(TournamentId) (which spans all stat subtypes, not
@@ -145,7 +127,7 @@ internal static class LegacySeasonStatsCalculator
             var age = AgeOnDate(dateOfBirth, seasonEndDate);
             var isSenior = age >= SeniorAge;
             var isSuperSenior = age >= SuperSeniorAge;
-            var isWoman = bowler?.Gender == 1;
+            var isWoman = bowler?.IsWoman == true;
 
             var bowlerMemberships = membershipsByBowlerId.GetValueOrDefault(bowlerId, []);
             var (isMember, isRookie) = ComputeMembershipStatus(bowlerMemberships, seasonEndDate);
@@ -196,7 +178,7 @@ internal static class LegacySeasonStatsCalculator
                 .Sum(c => c.Payout);
             var bowlerCredits = creditsByBowlerId.GetValueOrDefault(bowlerId, []).Sum(c => c.Amount);
 
-            computedResults.Add(new LegacyBowlerSeasonStatsResult(
+            computedResults.Add(new SeasonStatsResult(
                 BowlerId: bowlerId,
                 IsMember: isMember,
                 IsRookie: isRookie,
@@ -257,12 +239,12 @@ internal static class LegacySeasonStatsCalculator
     // in Compute(), not per bowler, and bundled here purely to keep ComputeAwardPoints's parameter
     // count within the analyzer's limit.
     private sealed record AwardTournamentContext(
-        HashSet<int> EligibleTournamentIds,
-        List<LegacySeasonTournamentRow> EligibleSeasonTournaments,
-        List<LegacySeasonTournamentRow> SeniorTournaments,
-        List<LegacySeasonTournamentRow> SeniorWithWomenTournaments,
-        List<LegacySeasonTournamentRow> YouthTournaments,
-        HashSet<int> WomenTournamentIds);
+        HashSet<TournamentId> EligibleTournamentIds,
+        List<SeasonTournament> EligibleSeasonTournaments,
+        List<SeasonTournament> SeniorTournaments,
+        List<SeasonTournament> SeniorWithWomenTournaments,
+        List<SeasonTournament> YouthTournaments,
+        HashSet<TournamentId> WomenTournamentIds);
 
     // Bowler of the Year: placement points from the main cut only (SideCut is null), plus a flat
     // bonus per finals appearance reached via any side cut.
@@ -280,8 +262,8 @@ internal static class LegacySeasonStatsCalculator
     // Youth of the Year: same per-tournament age-eligibility shape as Senior/Super Senior, but under
     // 18 rather than at-or-over a floor.
     private static AwardPoints ComputeAwardPoints(
-        List<LegacyBowlerResultRow> bowlerResults,
-        int? excludedTournamentId,
+        List<ResultRow> bowlerResults,
+        TournamentId? excludedTournamentId,
         AwardTournamentContext tournaments,
         DateOnly? dateOfBirth,
         bool isWoman)
@@ -332,24 +314,24 @@ internal static class LegacySeasonStatsCalculator
     // Youth, or SeniorWithWomen), filtered to the tournaments where the bowler's age as of that
     // specific tournament's end date satisfies the category's age bound. Pass minimumAgeInclusive
     // for Senior/Super Senior ("50+"/"60+"), or maximumAgeExclusive for Youth ("under 18").
-    private static HashSet<int> ComputeAgeEligibleTournamentIds(
-        IReadOnlyCollection<LegacySeasonTournamentRow> baseEligibleTournaments,
-        IReadOnlyCollection<LegacySeasonTournamentRow> categoryTournaments,
+    private static HashSet<TournamentId> ComputeAgeEligibleTournamentIds(
+        IReadOnlyCollection<SeasonTournament> baseEligibleTournaments,
+        IReadOnlyCollection<SeasonTournament> categoryTournaments,
         DateOnly? dateOfBirth,
         int? minimumAgeInclusive = null,
         int? maximumAgeExclusive = null)
         => [.. baseEligibleTournaments
             .Concat(categoryTournaments)
-            .DistinctBy(t => t.TournamentId)
-            .Where(t => AgeOnDate(dateOfBirth, DateOnly.FromDateTime(t.End)) is { } age
+            .DistinctBy(t => t.Id)
+            .Where(t => AgeOnDate(dateOfBirth, t.EndDate) is { } age
                 && (minimumAgeInclusive is not { } min || age >= min)
                 && (maximumAgeExclusive is not { } max || age < max))
-            .Select(t => t.TournamentId)];
+            .Select(t => t.Id)];
 
     private static decimal ComputeFieldAverage(
-        List<int> eligibleTournamentIdsForBowler,
-        IReadOnlyCollection<LegacyQualifyingStatsRow> bowlerQualifying,
-        IReadOnlyCollection<LegacyQualifyingStatsRow> allQualifying)
+        List<TournamentId> eligibleTournamentIdsForBowler,
+        IReadOnlyCollection<QualifyingRow> bowlerQualifying,
+        IReadOnlyCollection<QualifyingRow> allQualifying)
     {
         if (eligibleTournamentIdsForBowler.Count == 0)
         {
@@ -377,13 +359,13 @@ internal static class LegacySeasonStatsCalculator
     // bowler's eligible stats or any award points. It does not affect the Total tournament/entry
     // counts or prize money. (The live Dump also lets this berth feed the Senior/Super Senior/Youth
     // point formulas; that is a known live-report quirk we deliberately do not reproduce.)
-    private static Dictionary<int, int> ComputeTournamentOfChampionsDoubleDipExclusions(
-        IReadOnlyCollection<LegacySeasonTournamentRow> seasonTournaments,
-        IReadOnlyCollection<LegacyBowlerResultRow> results)
+    private static Dictionary<BowlerId, TournamentId> ComputeTournamentOfChampionsDoubleDipExclusions(
+        IReadOnlyCollection<SeasonTournament> seasonTournaments,
+        IReadOnlyCollection<ResultRow> results)
     {
         var nonChampionsTournament = seasonTournaments
-            .SingleOrDefault(t => t.SinglesTournamentType == NonChampionsType && t.Start.Date == t.End.Date);
-        var tournamentOfChampions = seasonTournaments.SingleOrDefault(t => t.SinglesTournamentType == ChampionsType);
+            .SingleOrDefault(t => t.Type == TournamentType.NonChampions && t.StartDate == t.EndDate);
+        var tournamentOfChampions = seasonTournaments.SingleOrDefault(t => t.Type == TournamentType.TournamentOfChampions);
 
         if (nonChampionsTournament is null || tournamentOfChampions is null)
         {
@@ -391,12 +373,12 @@ internal static class LegacySeasonStatsCalculator
         }
 
         var winner = results
-            .Where(r => r.TournamentId == nonChampionsTournament.TournamentId && r.Place == 1)
-            .Select(r => (int?)r.BowlerId)
+            .Where(r => r.TournamentId == nonChampionsTournament.Id && r.Place == 1)
+            .Select(r => (BowlerId?)r.BowlerId)
             .SingleOrDefault();
 
         return winner.HasValue
-            ? new Dictionary<int, int> { [winner.Value] = tournamentOfChampions.TournamentId }
+            ? new Dictionary<BowlerId, TournamentId> { [winner.Value] = tournamentOfChampions.Id }
             : [];
     }
 

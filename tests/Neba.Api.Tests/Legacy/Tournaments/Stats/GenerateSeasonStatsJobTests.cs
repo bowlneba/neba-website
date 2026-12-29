@@ -30,7 +30,7 @@ namespace Neba.Api.Tests.Legacy.Tournaments.Stats;
 // Exercises GenerateSeasonStatsJob end to end against real Dapper queries (a real SQL Server schema
 // standing in for neba-fwk's Tournaments/Stats/Bowlers/Credits/Cups tables, matching
 // neba-fwk's actual engine) and a real AppDbContext - proves the raw SQL joins return the rows
-// LegacySeasonStatsCalculator (covered in isolation elsewhere) expects, and covers the
+// BowlerSeasonStatsCalculator (covered in isolation elsewhere) expects, and covers the
 // delete-then-regenerate idempotency contract this backdoor action requires. Mirrors
 // SyncTournamentResultsJobTests's shape.
 [IntegrationTest]
@@ -96,7 +96,8 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
                 Score int NOT NULL,
                 Games int NOT NULL,
                 HighGame int NOT NULL,
-                Winner bit NOT NULL
+                Winner bit NOT NULL,
+                Round int NOT NULL
             );
             CREATE TABLE Stats_ResultsStats (
                 Id int PRIMARY KEY,
@@ -151,11 +152,12 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
     private GenerateSeasonStatsJob CreateJob(
         Mock<IManualInterventionNotifier>? manualInterventionNotifier = null,
         FakeLogger<GenerateSeasonStatsJob>? logger = null,
+        FakeLogger<LegacyStatsSource>? sourceLogger = null,
         IDomainEventPublisher? publisher = null,
         AppDbContext? db = null) =>
         new(
             db ?? _dbContext,
-            _legacyConnection,
+            new LegacyStatsSource(db ?? _dbContext, _legacyConnection, sourceLogger ?? new FakeLogger<LegacyStatsSource>()),
             _serviceProvider.GetRequiredService<IFusionCache>(),
             publisher ?? CreatePublisher(),
             (manualInterventionNotifier ?? new Mock<IManualInterventionNotifier>(MockBehavior.Strict)).Object,
@@ -603,8 +605,8 @@ public sealed class GenerateSeasonStatsJobTests(AppDbContextFixture fixture, Leg
         await _dbContext.SaveChangesAsync(ct);
         _dbContext.ChangeTracker.Clear();
 
-        var fakeLogger = new FakeLogger<GenerateSeasonStatsJob>();
-        var job = CreateJob(logger: fakeLogger);
+        var fakeLogger = new FakeLogger<LegacyStatsSource>();
+        var job = CreateJob(sourceLogger: fakeLogger);
 
         // Act & Assert
         await Should.NotThrowAsync(() => job.SyncAsync(42, ct));
