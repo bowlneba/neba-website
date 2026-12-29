@@ -51,7 +51,7 @@ test.describe('Edit User page (authenticated)', () => {
     await page.getByRole('link', { name: 'Edit invited.staff@bowlneba.com' }).click();
     await expect(page).toHaveURL(new RegExp('/management/users/' + INVITED_USER_ID + '/edit$'));
 
-    const row = page.getByRole('row', { name: /Delete Tournament/ });
+    const row = page.getByRole('row', { name: /Delete Tournament(?! Artifacts)/ });
     await choose(row, 'added');
     await expect(row).toContainText('Allowed');
 
@@ -72,8 +72,8 @@ test.describe('Edit User page (authenticated)', () => {
 
   test('asks before the back link drops a change', async ({ page }) => {
     await gotoInteractive(page, '/management/users/' + INVITED_USER_ID + '/edit');
-    await choose(page.getByRole('row', { name: /Delete Tournament/ }), 'added');
-    await expect(page.getByRole('row', { name: /Delete Tournament/ })).toContainText('Allowed');
+    await choose(page.getByRole('row', { name: /Delete Tournament(?! Artifacts)/ }), 'added');
+    await expect(page.getByRole('row', { name: /Delete Tournament(?! Artifacts)/ })).toContainText('Allowed');
 
     await page.getByRole('link', { name: 'Back to Users' }).click();
 
@@ -102,7 +102,7 @@ test.describe('Edit User page (authenticated)', () => {
     const state = page.locator('.edit-user-two-factor-state');
     // The prompt's confirm button has the same name.
     const reset = page.locator('.edit-user-two-factor').getByRole('button', { name: 'Reset two-factor' });
-    const row = page.getByRole('row', { name: /Delete Tournament/ });
+    const row = page.getByRole('row', { name: /Delete Tournament(?! Artifacts)/ });
     await choose(row, 'added');
     await expect(row).toContainText('Allowed');
 
@@ -158,7 +158,7 @@ test.describe('Edit User page (authenticated)', () => {
     // Set after the page loaded: the mock keys overrides by path, so a failure set earlier would also fail the GET.
     await page.request.post('http://localhost:5151/__mock/fail?path=/security/users/' + INVITED_USER_ID + '&status=403');
 
-    await choose(page.getByRole('row', { name: /Delete Tournament/ }), 'added');
+    await choose(page.getByRole('row', { name: /Delete Tournament(?! Artifacts)/ }), 'added');
     await page.getByRole('button', { name: 'Save changes' }).click();
 
     await expect(page.locator('.neba-alert')).toContainText('Unable to Save User');
