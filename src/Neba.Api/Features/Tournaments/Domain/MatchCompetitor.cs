@@ -20,12 +20,14 @@ public sealed class MatchCompetitor
     /// <summary>Why; only on a forfeit.</summary>
     [PrivateData]
     public string? ForfeitReason { get; init; }
+    /// <summary>Pins bowled in the roll-off, all rounds added; null without a roll-off.</summary>
+    public int? TieBreakerScore { get; init; }
     /// <summary>Game scores; empty when none was recorded.</summary>
     public IReadOnlyCollection<MatchGameScore> Scores => _scores.AsReadOnly();
 
     internal static ErrorOr<MatchCompetitor> Create(
         TournamentFinalistId finalistId, bool won, bool forfeited, string? forfeitReason,
-        IReadOnlyCollection<MatchGameScoreDefinition> scores)
+        IReadOnlyCollection<MatchGameScoreDefinition> scores, int? tieBreakerScore = null)
     {
         if (won && forfeited)
         {
@@ -43,12 +45,18 @@ public sealed class MatchCompetitor
             return MatchPlayErrors.GameDuplicated;
         }
 
+        if (tieBreakerScore < 0)
+        {
+            return MatchPlayErrors.TieBreakerScoreInvalid;
+        }
+
         var competitor = new MatchCompetitor
         {
             TournamentFinalistId = finalistId,
             Won = won,
             Forfeited = forfeited,
-            ForfeitReason = forfeitReason
+            ForfeitReason = forfeitReason,
+            TieBreakerScore = tieBreakerScore
         };
 
         foreach (var score in scores)

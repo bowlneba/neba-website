@@ -11,7 +11,8 @@ public static class MatchCompetitorFactory
         bool? won = null,
         bool? forfeited = null,
         string? forfeitReason = null,
-        IReadOnlyCollection<MatchGameScoreDefinition>? scores = null)
+        IReadOnlyCollection<MatchGameScoreDefinition>? scores = null,
+        int? tieBreakerScore = null)
     {
         var result = MatchCompetitor.Create(
             finalistId ?? TournamentFinalistId.New(),
@@ -19,7 +20,8 @@ public static class MatchCompetitorFactory
             forfeited ?? false,
             forfeitReason,
             scores ?? [new MatchGameScoreDefinition(
-                MatchGameScoreFactory.ValidGameNumber, Neba.Api.Features.Bowlers.Domain.BowlerId.New(), MatchGameScoreFactory.ValidScore)]);
+                MatchGameScoreFactory.ValidGameNumber, Neba.Api.Features.Bowlers.Domain.BowlerId.New(), MatchGameScoreFactory.ValidScore)],
+            tieBreakerScore);
 
         return result.IsError
             ? throw new InvalidOperationException($"Failed to create match competitor: {result.Errors[0].Description}")

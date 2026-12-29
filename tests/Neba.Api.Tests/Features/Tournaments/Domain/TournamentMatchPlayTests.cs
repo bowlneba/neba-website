@@ -56,6 +56,7 @@ public sealed class TournamentMatchPlayTests
     [InlineData("advancing", "Match.AdvancingCount.Invalid", TestDisplayName = "More advance than compete")]
     [InlineData("forfeit", "MatchCompetitor.WonAndForfeited", TestDisplayName = "Won and forfeited")]
     [InlineData("score", "MatchGameScore.Invalid", TestDisplayName = "Score over 300")]
+    [InlineData("tiebreaker", "MatchCompetitor.TieBreakerScore.Invalid", TestDisplayName = "Negative tie breaker score")]
     public void CheckMatchPlay_ShouldReturnError_WhenARowIsInvalid(string bad, string code)
     {
         // Arrange
@@ -69,6 +70,7 @@ public sealed class TournamentMatchPlayTests
             "repeated" => valid with { Matches = [match with { Competitors = [.. match.Competitors, match.Competitors[1]] }] },
             "advancing" => valid with { Matches = [match with { AdvancingCount = 3 }] },
             "forfeit" => valid with { Matches = [match with { Competitors = [winner with { Forfeited = true }, match.Competitors[1]] }] },
+            "tiebreaker" => valid with { Matches = [match with { Competitors = [winner with { TieBreakerScore = -1 }, match.Competitors[1]] }] },
             _ => valid with
             {
                 Matches = [match with { Competitors = [winner with { Scores = [new(1, winner.BowlerId, 301)] }, match.Competitors[1]] }],

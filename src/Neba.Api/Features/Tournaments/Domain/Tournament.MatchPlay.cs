@@ -146,7 +146,7 @@ public sealed partial class Tournament
         var finalist = _finalists.Single(f => f.BowlerId == definition.BowlerId);
 
         var created = MatchCompetitor.Create(
-            finalist.Id, definition.Won, definition.Forfeited, definition.ForfeitReason, definition.Scores);
+            finalist.Id, definition.Won, definition.Forfeited, definition.ForfeitReason, definition.Scores, definition.TieBreakerScore);
         if (created.IsError)
         {
             return created.Errors;
@@ -228,7 +228,8 @@ public sealed partial class Tournament
         foreach (var competitor in match.Competitors)
         {
             var row = MatchCompetitor.Create(
-                TournamentFinalistId.New(), competitor.Won, competitor.Forfeited, competitor.ForfeitReason, competitor.Scores);
+                TournamentFinalistId.New(), competitor.Won, competitor.Forfeited, competitor.ForfeitReason, competitor.Scores,
+                competitor.TieBreakerScore);
             if (row.IsError)
             {
                 return row.Errors;

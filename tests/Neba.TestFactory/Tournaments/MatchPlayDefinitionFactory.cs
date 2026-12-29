@@ -70,10 +70,11 @@ public static class MatchPlayDefinitionFactory
         bool won = false,
         bool forfeited = false,
         string? forfeitReason = null,
-        IReadOnlyList<MatchGameScoreDefinition>? scores = null)
+        IReadOnlyList<MatchGameScoreDefinition>? scores = null,
+        int? tieBreakerScore = null)
     {
         var bowler = bowlerId ?? BowlerId.New();
 
-        return new(bowler, won, forfeited, forfeitReason, scores ?? [new(1, bowler, ValidWinningScore)]);
+        return new(bowler, won, forfeited, forfeitReason, scores ?? [new(1, bowler, ValidWinningScore)], tieBreakerScore);
     }
 }
