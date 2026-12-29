@@ -14,6 +14,7 @@ using Neba.Api.Features.Memberships;
 using Neba.Api.Features.News;
 using Neba.Api.Features.Seasons;
 using Neba.Api.Features.Series;
+using Neba.Api.Features.Stats;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Features.Tournaments;
 using Neba.Api.Kegel;
@@ -68,6 +69,7 @@ public static class InfrastructureConfiguration
             builder.Services.AddNews(builder.Configuration);
             builder.Services.AddTournaments(builder.Configuration);
             builder.Services.AddSeries();
+            builder.Services.AddStats();
             builder.Services.AddTaxReporting();
             builder.Services.AddMemberships();
             builder.AddAzureMaps();

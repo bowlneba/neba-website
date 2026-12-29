@@ -99,6 +99,8 @@ If the Software must change, the plan needs a Software prompt (Step 8).
 
 Keep this focused — a handful of targeted lookups, not an exhaustive audit. The goal is to know what already exists so the plan proposes extending it, not duplicating it.
 
+If this brings Software data to the website, read `docs/architecture/stats-sources.md`. For each figure it unblocks: add a website reader and flag, compare, and switch in the same change, or record in that file why not.
+
 ## Step 4 — Permission/role determination
 
 Before scoping any routes, settle who can do this. Check `docs/policies/README.md` and the existing role set for a fit:

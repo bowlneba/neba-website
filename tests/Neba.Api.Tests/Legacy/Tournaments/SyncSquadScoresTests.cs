@@ -140,6 +140,27 @@ public sealed class SyncSquadScoresEndpointTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
+    // Here because this class already builds the whole /legacy group. An old season is refused before any stats service.
+    [Theory(DisplayName = "POST /legacy/tournaments/stats/compare is mapped in the legacy group, behind the API key")]
+    [InlineData(null, HttpStatusCode.Unauthorized, TestDisplayName = "No key")]
+    [InlineData(ValidApiKey, HttpStatusCode.BadRequest, TestDisplayName = "With the key")]
+    public async Task PostCompare_ShouldNeedApiKey(string? apiKey, HttpStatusCode expected)
+    {
+        // Arrange
+        using var client = _app.GetTestClient();
+        if (apiKey is not null)
+        {
+            client.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
+        }
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/legacy/tournaments/stats/compare", new { seasonYear = 2025 }, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(expected);
+    }
+
     [Fact(DisplayName = "POST /legacy/squads/scores/sync returns 401 and does not enqueue a job when the X-Api-Key header is missing")]
     public async Task Post_ShouldReturn401AndNotEnqueue_WhenApiKeyHeaderIsMissing()
     {
@@ -770,6 +791,34 @@ public sealed class SyncSquadScoresSyncJobTests(AppDbContextFixture fixture, Leg
             .Where(t => t.Squads.Any(s => s.Id == squad.Id))
             .Select(t => t.Id)
             .SingleAsync(ct);
+
+    [Fact(DisplayName = "SyncAsync should also publish FinishedScoresReplaced when the tournament is finished")]
+    public async Task SyncAsync_ShouldPublishFinishedScoresReplaced_WhenTournamentIsFinished()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var squad = await CreateSquadAsync(legacySquadId: 1, ct);
+        var tournamentId = await GetTournamentIdAsync(squad, ct);
+        var tournament = await _dbContext.Set<Tournament>().SingleAsync(t => t.Id == tournamentId, ct);
+        tournament.CompleteTournament(entryCount: 100).IsError.ShouldBeFalse();
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await CreateBowlerAsync(legacyBowlerId: 100, ct);
+        await InsertLegacyScoreAsync(legacyBowlerId: 100, legacySquadId: 1, game: 1, score: 200);
+
+        var published = new List<IDomainEvent>();
+        var publisher = new Mock<IDomainEventPublisher>(MockBehavior.Strict);
+        publisher.Setup(p => p.Publish(It.IsAny<IDomainEvent>())).Callback<IDomainEvent>(published.Add);
+        publisher.Setup(p => p.PublishAndClear(It.IsAny<IAggregateRoot>()));
+        var job = CreateJob(publisher: publisher.Object);
+
+        // Act
+        await job.SyncAsync(1, ct);
+
+        // Assert
+        published.OfType<FinishedScoresReplaced>().ShouldHaveSingleItem().TournamentId.ShouldBe(tournamentId);
+        published.OfType<SquadScoresReplaced>().ShouldHaveSingleItem();
+    }
 
     [Fact(DisplayName = "SyncAsync should publish one SquadScoresReplaced with the tournament and squad ids after the transaction commits")]
     public async Task SyncAsync_ShouldPublishSquadScoresReplaced_AfterTransactionCommits()

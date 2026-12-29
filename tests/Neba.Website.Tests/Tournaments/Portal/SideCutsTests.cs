@@ -400,6 +400,26 @@ public sealed class SideCutsTests : IDisposable
         cut.WaitForAssertion(() => cut.Markup.ShouldContain($"It also had {TournamentSideCutResponseFactory.ValidName}. That side cut is no longer active"));
     }
 
+    [Fact(DisplayName = "A new tournament ID on the same page loads that tournament")]
+    public void Render_ShouldLoadAgain_WhenTournamentIdChanges()
+    {
+        // Arrange
+        const string other = "01JX0000000000000000000999";
+        SetupTournament();
+        SetupChosen();
+        _api.Setup(api => api.GetTournamentAsync(other, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _responses.Ok(TournamentDetailResponseFactory.Create(teamSize: 2)));
+        _api.Setup(api => api.GetTournamentSideCutsAsync(other, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _responses.Ok(new CollectionResponse<TournamentSideCutResponse> { Items = [] }));
+        var cut = Render();
+
+        // Act
+        cut.Render(parameters => parameters.Add(page => page.Id, other));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Team tournaments have no side cuts."));
+    }
+
     private IRenderedComponent<SideCuts> Render()
         => _ctx.Render<SideCuts>(parameters => parameters.Add(page => page.Id, Id));
 

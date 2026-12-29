@@ -1,7 +1,9 @@
-namespace Neba.Api.Legacy.Tournaments.Stats;
+using Neba.Api.Features.Bowlers.Domain;
 
-internal sealed record LegacyBowlerSeasonStatsResult(
-    int BowlerId,
+namespace Neba.Api.Features.Stats.Calculation;
+
+internal sealed record SeasonStatsResult(
+    BowlerId BowlerId,
     bool IsMember,
     bool IsRookie,
     bool IsSenior,

@@ -12,6 +12,8 @@ internal static class SeriesFeatureConfiguration
         {
             services.AddScoped<SeriesAdvancement>();
             services.AddScoped<ISeriesAdvancementFactsReader, SeriesAdvancementFactsReader>();
+            services.AddScoped<WebsitePlacementPlaySource>();
+            services.AddScoped<IPlacementPlaySource, FlaggedPlacementPlaySource>();
 
             return services;
         }

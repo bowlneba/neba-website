@@ -1,28 +1,42 @@
-using Neba.Api.Contracts.Memberships;
-using Neba.Api.Legacy.Tournaments.Stats;
-using Neba.TestFactory.Attributes;
+using System.Collections.Concurrent;
 
-namespace Neba.Api.Tests.Legacy.Tournaments.Stats;
+using Neba.Api.Contracts.Memberships;
+using Neba.Api.Features.Bowlers.Domain;
+using Neba.Api.Features.Stats.Calculation;
+using Neba.Api.Features.Tournaments.Domain;
+using Neba.TestFactory.Attributes;
+using Neba.TestFactory.Stats;
+
+namespace Neba.Api.Tests.Features.Stats.Calculation;
 
 [UnitTest]
-[Component("Legacy")]
-public sealed class LegacySeasonStatsCalculatorTests
+[Component("Stats")]
+public sealed class BowlerSeasonStatsCalculatorTests
 {
     private static readonly DateOnly SeasonEndDate = new(2026, 12, 31);
 
-    private static LegacyBowlerSeasonStatsResult ComputeSingle(
-        IReadOnlyCollection<LegacySeasonTournamentRow>? seasonTournaments = null,
-        IReadOnlyCollection<LegacyQualifyingStatsRow>? qualifyingStats = null,
-        IReadOnlyCollection<LegacyMatchPlayStatsRow>? matchPlayStats = null,
-        IReadOnlyCollection<LegacyBowlerResultRow>? results = null,
-        IReadOnlyCollection<LegacyBowlerRow>? bowlers = null,
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
+    private static readonly ConcurrentDictionary<int, BowlerId> BowlerIds = new();
+    private static readonly ConcurrentDictionary<int, TournamentId> TournamentIds = new();
+
+    // Numbers keep each arrangement readable: the same number is the same bowler or tournament.
+    private static BowlerId Bowler(int number) => BowlerIds.GetOrAdd(number, _ => BowlerId.New());
+
+    private static TournamentId Tournament(int number) => TournamentIds.GetOrAdd(number, _ => TournamentId.New());
+
+    private static SeasonStatsResult ComputeSingle(
+        IReadOnlyCollection<SeasonTournament>? seasonTournaments = null,
+        IReadOnlyCollection<QualifyingRow>? qualifyingStats = null,
+        IReadOnlyCollection<MatchPlayRow>? matchPlayStats = null,
+        IReadOnlyCollection<ResultRow>? results = null,
+        IReadOnlyCollection<BowlerFacts>? bowlers = null,
         IReadOnlyCollection<MembershipRow>? memberships = null,
-        IReadOnlyCollection<LegacyCreditRow>? credits = null,
-        IReadOnlyCollection<LegacyCupResultRow>? cupResults = null)
+        IReadOnlyCollection<CreditRow>? credits = null,
+        IReadOnlyCollection<CupResultRow>? cupResults = null)
     {
-        var computed = LegacySeasonStatsCalculator.Compute(
+        var computed = BowlerSeasonStatsCalculator.Compute(
             SeasonEndDate,
-            new LegacySeasonStatsCalculator.LegacySeasonStatsInput(
+            new SeasonStatsInput(
                 seasonTournaments ?? [],
                 qualifyingStats ?? [],
                 matchPlayStats ?? [],
@@ -35,15 +49,15 @@ public sealed class LegacySeasonStatsCalculatorTests
         return computed.Single();
     }
 
-    private static LegacySeasonTournamentRow[] EligibleTournaments(params int[] ids)
-        => [.. ids.Select(id => new LegacySeasonTournamentRow(id, DateTime.Today, DateTime.Today, true, 0))];
+    private static SeasonTournament[] EligibleTournaments(params int[] ids)
+        => [.. ids.Select(id => SeasonTournamentFactory.Create(Tournament(id), Today, Today, true, null))];
 
     [Fact(DisplayName = "Compute should mark a bowler a member when their membership row's EndDate matches the season's EndDate")]
     public void Compute_ShouldMarkMember_WhenMembershipEndDateMatchesSeasonEndDate()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
-        var memberships = new[] { new MembershipRow(1, MembershipType.Renewal, SeasonEndDate) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
+        var memberships = new[] { MembershipRowFactory.Create(Bowler(1), MembershipType.Renewal, SeasonEndDate) };
 
         // Act
         var result = ComputeSingle(qualifyingStats: qualifying, memberships: memberships);
@@ -56,11 +70,11 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldMarkRookie_WhenMostRecentMembershipIsNewMemberType()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var memberships = new[]
         {
-            new MembershipRow(1, MembershipType.Renewal, SeasonEndDate.AddYears(-1)),
-            new MembershipRow(1, MembershipType.New, SeasonEndDate)
+            MembershipRowFactory.Create(Bowler(1), MembershipType.Renewal, SeasonEndDate.AddYears(-1)),
+            MembershipRowFactory.Create(Bowler(1), MembershipType.New, SeasonEndDate)
         };
 
         // Act
@@ -75,8 +89,8 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldNotMarkRookie_WhenNotAMember()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
-        var memberships = new[] { new MembershipRow(1, MembershipType.New, SeasonEndDate.AddYears(-1)) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
+        var memberships = new[] { MembershipRowFactory.Create(Bowler(1), MembershipType.New, SeasonEndDate.AddYears(-1)) };
 
         // Act
         var result = ComputeSingle(qualifyingStats: qualifying, memberships: memberships);
@@ -95,8 +109,8 @@ public sealed class LegacySeasonStatsCalculatorTests
         // Arrange - Age 60 also crosses the Senior threshold, so Senior and SuperSenior are not
         // mutually exclusive - assert both independently rather than assuming otherwise.
         var dateOfBirth = new DateOnly(year, month, day);
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, dateOfBirth.ToDateTime(TimeOnly.MinValue)) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
         // Act
         var result = ComputeSingle(qualifyingStats: qualifying, bowlers: bowlers);
@@ -110,8 +124,8 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldNotClassifyByAge_WhenDateOfBirthIsNull()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, null) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false) with { DateOfBirth = null } };
 
         // Act
         var result = ComputeSingle(qualifyingStats: qualifying, bowlers: bowlers);
@@ -127,8 +141,8 @@ public sealed class LegacySeasonStatsCalculatorTests
         // Arrange - a 16-year-old with qualifying stats but no result in any youth-eligible
         // tournament earns zero YouthOfTheYearPoints, so IsYouth must be false despite being under 18.
         var dateOfBirth = new DateOnly(2010, 1, 1);
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, dateOfBirth.ToDateTime(TimeOnly.MinValue)) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
         // Act
         var result = ComputeSingle(qualifyingStats: qualifying, bowlers: bowlers);
@@ -138,12 +152,12 @@ public sealed class LegacySeasonStatsCalculatorTests
         result.YouthOfTheYearPoints.ShouldBe(0);
     }
 
-    [Fact(DisplayName = "Compute should classify a bowler as Woman when legacy Gender is 1")]
-    public void Compute_ShouldClassifyWoman_WhenGenderIsOne()
+    [Fact(DisplayName = "Compute should classify a bowler as Woman when they are a woman")]
+    public void Compute_ShouldClassifyWoman_WhenBowlerIsWoman()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
-        var bowlers = new[] { new LegacyBowlerRow(1, 1, null) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), true, null) };
 
         // Act
         var result = ComputeSingle(qualifyingStats: qualifying, bowlers: bowlers);
@@ -153,18 +167,18 @@ public sealed class LegacySeasonStatsCalculatorTests
     }
 
     [Fact(DisplayName = "Compute should count only stat-eligible tournaments toward EligibleTournaments, but every entered tournament toward TotalTournaments")]
-    public void Compute_ShouldSplitEligibleAndTotalTournaments_ByYearlyStatEligible()
+    public void Compute_ShouldSplitEligibleAndTotalTournaments_ByStatsEligible()
     {
         // Arrange
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 0),
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, false, 1)
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null),
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, false, TournamentType.NonChampions)
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 2, 180, 1, 180)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 180, 1, 180)
         };
 
         // Act
@@ -181,11 +195,11 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldCountCashes_AsResultsWithPositivePrizeMoney()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 3, 50m, 10, null),
-            new LegacyBowlerResultRow(1, 101, 8, 0m, 5, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 10, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5, null)
         };
 
         // Act
@@ -202,8 +216,8 @@ public sealed class LegacySeasonStatsCalculatorTests
         // inherited limitation (no sliding-window computation) documented in the plan.
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 900, 5, 220),
-            new LegacyQualifyingStatsRow(1, 101, 2, 1100, 6, 220)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 900, 5, 220),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 1100, 6, 220)
         };
 
         // Act
@@ -218,7 +232,7 @@ public sealed class LegacySeasonStatsCalculatorTests
     {
         // Arrange - qualifying/match-play stats with no corresponding TournamentResult (e.g. an
         // unmapped or unplaceable bowler upstream) - the defensive case the plan calls out.
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
 
         // Act
         var result = ComputeSingle(qualifyingStats: qualifying);
@@ -232,11 +246,11 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldComputeHighAndAverageFinish_FromResultsRows()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 2, 50m, 10, null),
-            new LegacyBowlerResultRow(1, 101, 8, 0m, 5, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 10, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5, null)
         };
 
         // Act
@@ -252,9 +266,9 @@ public sealed class LegacySeasonStatsCalculatorTests
     {
         // Arrange - 23 places over 20 results is 1.15. Averaged as a double it is 1.1499999999999999,
         // which the numeric(5,1) column stores as 1.1 instead of 1.2.
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = Enumerable.Range(100, 20)
-            .Select(id => new LegacyBowlerResultRow(1, id, id < 103 ? 2 : 1, 0m, 0, null))
+            .Select(id => ResultRowFactory.Create(Bowler(1), Tournament(id), id < 103 ? 2 : 1, 0m, 0, null))
             .ToArray();
 
         // Act
@@ -273,12 +287,12 @@ public sealed class LegacySeasonStatsCalculatorTests
         // Arrange - a -1 Place is a data-quality sentinel (e.g. an unplaceable team result that
         // predates TournamentResult's own place > 0 validation), not a real finish of "better
         // than 1st" - it must never pull HighFinish/AverageFinish toward it.
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 2, 50m, 10, null),
-            new LegacyBowlerResultRow(1, 101, 8, 0m, 5, null),
-            new LegacyBowlerResultRow(1, 102, -1, 0m, 0, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 10, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 5, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(102), -1, 0m, 0, null)
         };
 
         // Act
@@ -293,10 +307,10 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldLeaveFinishStatsNull_WhenEveryResultHasNonPositivePlace()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, -1, 0m, 0, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), -1, 0m, 0, null)
         };
 
         // Act
@@ -311,11 +325,11 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldSumTournamentWinnings_AcrossAllResults()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 3, 50m, 10, null),
-            new LegacyBowlerResultRow(1, 101, 1, 500m, 20, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 10, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 1, 500m, 20, null)
         };
 
         // Act
@@ -329,11 +343,11 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldOnlyIncludeMatchingCupYear_TowardCupEarnings()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var cupResults = new[]
         {
-            new LegacyCupResultRow(1, 100m, new DateTime(SeasonEndDate.Year, 6, 1, 0, 0, 0, DateTimeKind.Utc)),
-            new LegacyCupResultRow(1, 250m, new DateTime(SeasonEndDate.Year - 1, 6, 1, 0, 0, 0, DateTimeKind.Utc))
+            CupResultRowFactory.Create(Bowler(1), 100m, new DateOnly(SeasonEndDate.Year, 6, 1)),
+            CupResultRowFactory.Create(Bowler(1), 250m, new DateOnly(SeasonEndDate.Year - 1, 6, 1))
         };
 
         // Act
@@ -347,11 +361,11 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldSumCreditRows_TowardCredits()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var credits = new[]
         {
-            new LegacyCreditRow(1, 25m),
-            new LegacyCreditRow(1, 10m)
+            CreditRowFactory.Create(Bowler(1), 25m),
+            CreditRowFactory.Create(Bowler(1), 10m)
         };
 
         // Act
@@ -369,18 +383,18 @@ public sealed class LegacySeasonStatsCalculatorTests
         // counts (which include every tournament entered, eligible or not) are unaffected.
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 1), // Non-Champions, single-day
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, true, 4) // Champions (TOC)
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, TournamentType.NonChampions), // Non-Champions, single-day
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, TournamentType.TournamentOfChampions) // Champions (TOC)
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 2, 180, 1, 180)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 180, 1, 180)
         };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 1, 500m, 100, null), // won the Non-Champions event
-            new LegacyBowlerResultRow(1, 101, 5, 0m, 20, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100, null), // won the Non-Champions event
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 5, 0m, 20, null)
         };
 
         // Act
@@ -403,26 +417,26 @@ public sealed class LegacySeasonStatsCalculatorTests
         // feed any stat or any award points; only the prize money counts.
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 1), // Non-Champions, single-day
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, true, 4) // Champions (TOC)
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, TournamentType.NonChampions), // Non-Champions, single-day
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, TournamentType.TournamentOfChampions) // Champions (TOC)
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 5, 1200, 5, 290)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 1200, 5, 290)
         };
         var matchPlay = new[]
         {
-            new LegacyMatchPlayStatsRow(1, 100, 210, 1, 210, true),
-            new LegacyMatchPlayStatsRow(1, 101, 250, 1, 250, true),
-            new LegacyMatchPlayStatsRow(1, 101, 240, 1, 240, false)
+            MatchPlayRowFactory.Create(Bowler(1), Tournament(100), 210, 1, 210, true),
+            MatchPlayRowFactory.Create(Bowler(1), Tournament(101), 250, 1, 250, true),
+            MatchPlayRowFactory.Create(Bowler(1), Tournament(101), 240, 1, 240, false)
         };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 1, 500m, 100, null),
-            new LegacyBowlerResultRow(1, 101, 2, 1000m, 80, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 1000m, 80, null)
         };
-        var bowlers = new[] { new LegacyBowlerRow(1, 1, new DateTime(1964, 1, 1, 0, 0, 0, DateTimeKind.Utc)) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), true, new DateOnly(1964, 1, 1)) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, matchPlayStats: matchPlay, results: results, bowlers: bowlers);
@@ -454,16 +468,16 @@ public sealed class LegacySeasonStatsCalculatorTests
         // Arrange
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 1),
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, true, 4)
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, TournamentType.NonChampions),
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, TournamentType.TournamentOfChampions)
         };
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 1, 500m, 100, null),
-            new LegacyBowlerResultRow(1, 101, 2, 1000m, 80, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 1000m, 80, null)
         };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, new DateTime(2012, 1, 1, 0, 0, 0, DateTimeKind.Utc)) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, new DateOnly(2012, 1, 1)) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
@@ -478,18 +492,18 @@ public sealed class LegacySeasonStatsCalculatorTests
         // Arrange
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 0),
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, true, 0)
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null),
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null)
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 2, 180, 1, 180)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 180, 1, 180)
         };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 3, 50m, 30, null), // main cut - counts in full
-            new LegacyBowlerResultRow(1, 101, 8, 0m, 15, 1) // advanced via a Senior side cut - flat bonus only
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 30, null), // main cut - counts in full
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 8, 0m, 15, 1) // advanced via a Senior side cut - flat bonus only
         };
 
         // Act
@@ -508,20 +522,20 @@ public sealed class LegacySeasonStatsCalculatorTests
         var dateOfBirth = new DateOnly(1976, 6, 1);
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), true, 0), // bowler is 49
-            new LegacySeasonTournamentRow(101, new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc), true, 0) // bowler is 50
+            SeasonTournamentFactory.Create(Tournament(100), new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1), true, null), // bowler is 49
+            SeasonTournamentFactory.Create(Tournament(101), new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 1), true, null) // bowler is 50
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 2, 200, 1, 200)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 200, 1, 200)
         };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 3, 50m, 40, null),
-            new LegacyBowlerResultRow(1, 101, 2, 100m, 60, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 2, 100m, 60, null)
         };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, dateOfBirth.ToDateTime(TimeOnly.MinValue)) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
@@ -537,23 +551,23 @@ public sealed class LegacySeasonStatsCalculatorTests
         var dateOfBirth = new DateOnly(1970, 1, 1); // 56 at season end - Senior only
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 0),
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, true, 0),
-            new LegacySeasonTournamentRow(102, DateTime.Today, DateTime.Today, true, 0)
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null),
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null),
+            SeasonTournamentFactory.Create(Tournament(102), Today, Today, true, null)
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 2, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 102, 3, 200, 1, 200)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(102), 200, 1, 200)
         };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 3, 50m, 40, null), // main cut - counts in full
-            new LegacyBowlerResultRow(1, 101, 5, 0m, 25, 2), // SuperSenior side cut - excluded, but bonused
-            new LegacyBowlerResultRow(1, 102, 6, 0m, 20, 3) // Woman side cut - fully excluded
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40, null), // main cut - counts in full
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 5, 0m, 25, 2), // SuperSenior side cut - excluded, but bonused
+            ResultRowFactory.Create(Bowler(1), Tournament(102), 6, 0m, 20, 3) // Woman side cut - fully excluded
         };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, dateOfBirth.ToDateTime(TimeOnly.MinValue)) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
@@ -569,20 +583,20 @@ public sealed class LegacySeasonStatsCalculatorTests
         var dateOfBirth = new DateOnly(1960, 1, 1); // 66 at season end - Senior and SuperSenior
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 0),
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, true, 0)
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null),
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null)
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 2, 200, 1, 200)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 200, 1, 200)
         };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 3, 50m, 40, null),
-            new LegacyBowlerResultRow(1, 101, 6, 0m, 20, 3) // Woman side cut - excluded from SuperSenior too
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 6, 0m, 20, 3) // Woman side cut - excluded from SuperSenior too
         };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, dateOfBirth.ToDateTime(TimeOnly.MinValue)) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
@@ -594,16 +608,16 @@ public sealed class LegacySeasonStatsCalculatorTests
     [Fact(DisplayName = "Compute should add SeniorWithWomen tournament points to SeniorOfTheYearPoints and SuperSeniorOfTheYearPoints independent of the ordinary eligible set")]
     public void Compute_ShouldAddSeniorWithWomenPoints_ToSeniorAndSuperSeniorPoints()
     {
-        // Arrange - a SeniorWithWomen tournament is not YearlyStatEligible and not a plain Senior
+        // Arrange - a SeniorWithWomen tournament is not stat eligible and not a plain Senior
         // type, so it only ever contributes through this dedicated path.
         var dateOfBirth = new DateOnly(1960, 1, 1); // 66 at season end - Senior and SuperSenior
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, false, 8) // SeniorWithWomen
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, false, TournamentType.SeniorAndWomen) // SeniorWithWomen
         };
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
-        var results = new[] { new LegacyBowlerResultRow(1, 100, 2, 75m, 35, null) };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, dateOfBirth.ToDateTime(TimeOnly.MinValue)) };
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
+        var results = new[] { ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 75m, 35, null) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
@@ -619,23 +633,23 @@ public sealed class LegacySeasonStatsCalculatorTests
         // Arrange
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 0), // ordinary eligible
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, true, 0), // ordinary eligible, Woman side cut
-            new LegacySeasonTournamentRow(102, DateTime.Today, DateTime.Today, false, 3) // Women-only tournament, not otherwise eligible
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null), // ordinary eligible
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, true, null), // ordinary eligible, Woman side cut
+            SeasonTournamentFactory.Create(Tournament(102), Today, Today, false, TournamentType.Women) // Women-only tournament, not otherwise eligible
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 2, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 102, 3, 200, 1, 200)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(102), 200, 1, 200)
         };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 3, 50m, 40, null), // main cut BOY points
-            new LegacyBowlerResultRow(1, 101, 5, 0m, 25, 3), // Woman side cut
-            new LegacyBowlerResultRow(1, 102, 1, 200m, 100, null) // Women-only tournament result
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 3, 50m, 40, null), // main cut BOY points
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 5, 0m, 25, 3), // Woman side cut
+            ResultRowFactory.Create(Bowler(1), Tournament(102), 1, 200m, 100, null) // Women-only tournament result
         };
-        var bowlers = new[] { new LegacyBowlerRow(1, 1, null) }; // Gender = 1 (Female)
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), true, null) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
@@ -648,9 +662,9 @@ public sealed class LegacySeasonStatsCalculatorTests
     public void Compute_ShouldNotComputeWomanOfTheYearPoints_WhenNotWoman()
     {
         // Arrange
-        var qualifying = new[] { new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200) };
-        var results = new[] { new LegacyBowlerResultRow(1, 100, 1, 500m, 100, null) };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, null) }; // Gender = 0 (Male)
+        var qualifying = new[] { QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200) };
+        var results = new[] { ResultRowFactory.Create(Bowler(1), Tournament(100), 1, 500m, 100, null) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false) with { DateOfBirth = null } };
 
         // Act
         var result = ComputeSingle(qualifyingStats: qualifying, results: results, bowlers: bowlers);
@@ -667,20 +681,20 @@ public sealed class LegacySeasonStatsCalculatorTests
         var dateOfBirth = new DateOnly(2008, 6, 1);
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), true, 0), // bowler is 17
-            new LegacySeasonTournamentRow(101, new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc), true, 0) // bowler is 18
+            SeasonTournamentFactory.Create(Tournament(100), new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1), true, null), // bowler is 17
+            SeasonTournamentFactory.Create(Tournament(101), new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 1), true, null) // bowler is 18
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 200, 1, 200),
-            new LegacyQualifyingStatsRow(1, 101, 2, 200, 1, 200)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 200, 1, 200)
         };
         var results = new[]
         {
-            new LegacyBowlerResultRow(1, 100, 2, 50m, 45, null),
-            new LegacyBowlerResultRow(1, 101, 3, 25m, 30, null)
+            ResultRowFactory.Create(Bowler(1), Tournament(100), 2, 50m, 45, null),
+            ResultRowFactory.Create(Bowler(1), Tournament(101), 3, 25m, 30, null)
         };
-        var bowlers = new[] { new LegacyBowlerRow(1, 0, dateOfBirth.ToDateTime(TimeOnly.MinValue)) };
+        var bowlers = new[] { BowlerFactsFactory.Create(Bowler(1), false, dateOfBirth) };
 
         // Act
         var result = ComputeSingle(seasonTournaments: seasonTournaments, qualifyingStats: qualifying, results: results, bowlers: bowlers);
@@ -697,19 +711,19 @@ public sealed class LegacySeasonStatsCalculatorTests
         // only match play came in a non-stat-eligible event (e.g. Non-Champions) shows 0-0.
         var seasonTournaments = new[]
         {
-            new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 0),
-            new LegacySeasonTournamentRow(101, DateTime.Today, DateTime.Today, false, 1)
+            SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null),
+            SeasonTournamentFactory.Create(Tournament(101), Today, Today, false, TournamentType.NonChampions)
         };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 500, 2, 250),
-            new LegacyQualifyingStatsRow(1, 101, 2, 550, 2, 280) // ineligible tournament, excluded
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 500, 2, 250),
+            QualifyingRowFactory.Create(Bowler(1), Tournament(101), 550, 2, 280) // ineligible tournament, excluded
         };
         var matchPlay = new[]
         {
-            new LegacyMatchPlayStatsRow(1, 100, 200, 1, 200, true),
-            new LegacyMatchPlayStatsRow(1, 101, 210, 1, 210, false), // ineligible tournament, excluded
-            new LegacyMatchPlayStatsRow(1, 101, 220, 1, 220, true) // ineligible tournament, excluded
+            MatchPlayRowFactory.Create(Bowler(1), Tournament(100), 200, 1, 200, true),
+            MatchPlayRowFactory.Create(Bowler(1), Tournament(101), 210, 1, 210, false), // ineligible tournament, excluded
+            MatchPlayRowFactory.Create(Bowler(1), Tournament(101), 220, 1, 220, true) // ineligible tournament, excluded
         };
 
         // Act
@@ -728,18 +742,18 @@ public sealed class LegacySeasonStatsCalculatorTests
     {
         // Arrange - bowler 1 averages 210 across their one eligible entry; the field (bowlers 1 and
         // 2 combined) averages 200 across that same tournament, so bowler 1's FieldAverage is +10.
-        var seasonTournaments = new[] { new LegacySeasonTournamentRow(100, DateTime.Today, DateTime.Today, true, 0) };
+        var seasonTournaments = new[] { SeasonTournamentFactory.Create(Tournament(100), Today, Today, true, null) };
         var qualifying = new[]
         {
-            new LegacyQualifyingStatsRow(1, 100, 1, 210, 1, 210),
-            new LegacyQualifyingStatsRow(2, 100, 2, 190, 1, 190)
+            QualifyingRowFactory.Create(Bowler(1), Tournament(100), 210, 1, 210),
+            QualifyingRowFactory.Create(Bowler(2), Tournament(100), 190, 1, 190)
         };
 
         // Act
-        var computed = LegacySeasonStatsCalculator.Compute(
+        var computed = BowlerSeasonStatsCalculator.Compute(
             SeasonEndDate,
-            new LegacySeasonStatsCalculator.LegacySeasonStatsInput(seasonTournaments, qualifying, [], [], [], [], [], []));
-        var result = computed.Single(r => r.BowlerId == 1);
+            new SeasonStatsInput(seasonTournaments, qualifying, [], [], [], [], [], []));
+        var result = computed.Single(r => r.BowlerId == Bowler(1));
 
         // Assert
         result.FieldAverage.ShouldBe(10m);

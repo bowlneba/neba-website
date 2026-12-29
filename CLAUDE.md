@@ -145,7 +145,7 @@ Detailed write-ups live in `docs/learnings/`. Read the matching file before work
 
 - Once a Software (legacy) table is migrated, read the website's own copy, not the legacy database. When you port data, also move the jobs that still query the migrated legacy table (stats, awards) onto the website tables. Migrated so far: bowler memberships (the stats job reads them from the website; run the membership port or sync before the stats job) and registrations (the 1099 pay count reads them).
 - When the website takes over a step, that step is disabled in the Software. Where later steps stay in the Software, the website writes rows into the Software's database as if done there.
-- Each data move reviews where stats come from, and whether each figure should now be worked out from website data.
+- Each data move reviews where stats come from, and whether each figure should now be worked out from website data. The list and the compare steps are in `docs/architecture/stats-sources.md`.
 - The website writes to the Software's database only through the write login, which holds column grants only. A ticket that writes a new table or column must list the grants and give the product owner the script to run before deploy (`docs/learnings/backend.md`).
 
 ### Blazor and UI — `docs/learnings/blazor-ui.md`

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 
 using Neba.Api.Features.Bowlers;
 using Neba.Api.Features.Series;
+using Neba.Api.Features.Stats.Calculation;
 using Neba.Api.Features.TaxReporting;
 using Neba.Api.Legacy.BowlerMemberships;
 using Neba.Api.Legacy.Bowlers;
@@ -65,8 +66,11 @@ internal static class LegacyConfiguration
                         tags: ["infrastructure", "legacy"]);
             }
 
-            // Temporary, until the website records match play.
-            builder.Services.AddScoped<IPlacementPlaySource, LegacyPlacementPlaySource>();
+            // Temporary, until the Placement Round is read from the website. Keyed: Series chooses between the two.
+            builder.Services.AddKeyedScoped<IPlacementPlaySource, LegacyPlacementPlaySource>("software");
+
+            builder.Services.AddScoped<ISoftwareStatsSource, LegacyStatsSource>();
+            builder.Services.AddScoped<SeasonStatsComparison>();
 
             builder.Services.AddScoped<ISoftwareBowlerRefresh, LegacySoftwareBowlerRefresh>();
 

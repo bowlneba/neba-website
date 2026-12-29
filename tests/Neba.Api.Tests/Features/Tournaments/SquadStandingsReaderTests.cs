@@ -242,6 +242,25 @@ public sealed class SquadStandingsReaderTests(AppDbContextFixture fixture)
         row.SideCutColor.ShouldBe("#0000FF");
     }
 
+    [Theory(DisplayName = "A tournament with no side cuts should use its type's starting set only before 2026")]
+    [InlineData(2025, "SR", TestDisplayName = "2025 uses the starting set")]
+    [InlineData(2026, null, TestDisplayName = "2026 has none")]
+    public async Task ReadAsync_ShouldUseStartingSideCuts_OnlyBefore2026(int year, string? expected)
+    {
+        // Arrange
+        var startDate = new DateOnly(year, 10, 4);
+        var tournament = await SeedTournamentAsync([Morning.AddYears(year - Morning.Year)], startDate: startDate);
+        await SeedStandardSideCutsAsync();
+        await SeedBowlerAsync(
+            tournament.Squads.Single().Id, [200], gender: Gender.Male, dateOfBirth: new DateOnly(1970, 1, 1));
+
+        // Act
+        var result = await ReadAsync(tournament.Id);
+
+        // Assert
+        result.Value.Squads.Single().Finished.Single().SideCutAbbreviation.ShouldBe(expected);
+    }
+
     private Task<ErrorOr<SquadStandingsReading>> ReadAsync(TournamentId id)
         => new SquadStandingsReader(_dbContext).ReadAsync(id, TestContext.Current.CancellationToken);
 
@@ -250,12 +269,13 @@ public sealed class SquadStandingsReaderTests(AppDbContextFixture fixture)
         TournamentType? type = null,
         TournamentStatus? status = null,
         short? gamesPerSquad = null,
-        decimal? ratio = null)
+        decimal? ratio = null,
+        DateOnly? startDate = null)
     {
         var tournament = TournamentFactory.Create(
             tournamentType: type,
-            startDate: SquadDay,
-            endDate: SquadDay.AddDays(1),
+            startDate: startDate ?? SquadDay,
+            endDate: (startDate ?? SquadDay).AddDays(1),
             seasonId: _season.Id,
             squads: [.. squadStarts.Select(start => SquadFactory.Create(bowlingDateTime: start))],
             status: status,

@@ -230,6 +230,54 @@ public sealed class LanePatternTests : IDisposable
         cut.FindAll(".lane-pattern-save").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "A second click while the time zone is being read saves once")]
+    public async Task Save_ShouldSendOnce_WhenClickedTwice()
+    {
+        // Arrange
+        SetupTournament(WithPattern(reveal: null));
+        var conversion = new TaskCompletionSource<DateTimeOffset>();
+        _timeZone.Setup(x => x.ToUtcAsync(FutureRevealLocal)).Returns(conversion.Task);
+        var saves = 0;
+        using var response = Success();
+        _tournamentsApi
+            .Setup(x => x.SetTournamentOilPatternAsync(It.IsAny<string>(), It.IsAny<SetTournamentOilPatternRequest>(), It.IsAny<CancellationToken>()))
+            .Callback(() => saves++)
+            .ReturnsAsync(response);
+        var cut = Render();
+        await EnterRevealAsync(cut, FutureRevealLocal);
+
+        // Act
+        var first = cut.Find(".lane-pattern-save").ClickAsync();
+        var second = cut.Find(".lane-pattern-save").ClickAsync();
+        conversion.SetResult(FutureReveal);
+        await Task.WhenAll(first, second);
+
+        // Assert
+        saves.ShouldBe(1);
+    }
+
+    [Fact(DisplayName = "A new tournament ID on the same page loads that tournament")]
+    public void Render_ShouldLoadAgain_WhenTournamentIdChanges()
+    {
+        // Arrange
+        const string other = "01JX0000000000000000000999";
+        SetupTournament(TournamentDetailResponseFactory.Create());
+        using var response = new StubApiResponse<TournamentDetailResponse>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = HttpStatusCode.OK,
+            Content = TournamentDetailResponseFactory.Create(patternLengthCategory: "Long")
+        };
+        _tournamentsApi.Setup(x => x.GetTournamentAsync(other, It.IsAny<CancellationToken>())).ReturnsAsync(response);
+        var cut = Render();
+
+        // Act
+        cut.Render(parameters => parameters.Add(page => page.Id, other));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".pattern.empty").TextContent.ShouldContain("Bowlers see Long only."));
+    }
+
     private IRenderedComponent<LanePattern> Render()
         => _ctx.Render<LanePattern>(parameters => parameters.Add(page => page.Id, TournamentDetailResponseFactory.ValidId));
 

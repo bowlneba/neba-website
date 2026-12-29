@@ -271,7 +271,7 @@ public sealed class OpenBowlerOfTheYearPointsReaderTests(AppDbContextFixture fix
         points.Points.Single().Points.ShouldBe(expectedPoints);
     }
 
-    // Parity. LegacySeasonStatsCalculator.ComputeAwardPoints (not run here) gives a bowler's Bowler of the Year points as the
+    // Parity. BowlerSeasonStatsCalculator.ComputeAwardPoints (not run here) gives a bowler's Bowler of the Year points as the
     // sum of main-cut Points over stats-eligible tournaments, minus the Tournament of Champions row of the Non-Champions
     // winner, plus a flat bonus per side-cut final. This fixture is a season whose totals were worked out by hand from that
     // rule, with no side cuts. A true parity run still needs the legacy tables for a finished season, run through the legacy

@@ -28,6 +28,7 @@ Read `docs/learnings/backend.md` (the EF navigation section) and the `dotnet-ent
 - **Hotfixes never run migrations.** A change that needs one cannot ship through `hotfix.yml` (`docs/learnings/hotfix.md`).
 - `Neba.MigrationService` applies migrations (`app` or `security`); do not apply them from the API.
 - **Porting a Software table:** read the website's own copy afterwards, never the legacy database, and move the jobs that still query that legacy table (stats, awards) onto the website tables in the same change. Ports live in `data-migration/*.linq`. Run the membership port or sync before the stats job. See "Software data migration" in `CLAUDE.md`.
+  If this brings Software data to the website, read `docs/architecture/stats-sources.md`. For each figure it unblocks: add a website reader and flag, compare, and switch in the same change, or record in that file why not.
 - A removed or renamed column may still be read by a `/legacy` sync. Search `src/Neba.Api/Legacy` before you drop it.
 
 ## Checklist

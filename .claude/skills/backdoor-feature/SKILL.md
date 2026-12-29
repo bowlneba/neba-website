@@ -34,6 +34,8 @@ Use the `Explore` agent (`nebamgmt-v3` is a large external repo not already in c
 
 Also research the actual entity's schema in `nebamgmt-v3` (the EF entity class backing the relevant table) if the action needs to read data back out of `neba-fwk` — same Explore-agent approach, get the full property list and the file path of any BOM↔EF mapper class. Flag explicitly (don't assume) that column names haven't been independently verified against the real database/`.ssdl` — that's an open item for the plan's undecided-items section, always.
 
+If this brings Software data to the website, read `docs/architecture/stats-sources.md`. For each figure it unblocks: add a website reader and flag, compare, and switch in the same change, or record in that file why not.
+
 ### 3. Decide the endpoint shape
 
 Default: **one route/file per Software entry point**, per the architecture doc's "the route is the event type" rule — this is not up for silent re-litigation per action.

@@ -22,6 +22,7 @@ using Microsoft.Extensions.Options;
 using Neba.Api.BackgroundJobs;
 using Neba.Api.Database;
 using Neba.Api.Discord;
+using Neba.Api.Domain;
 using Neba.Api.Features.Bowlers.Domain;
 using Neba.Api.Features.Tournaments.Domain;
 using Neba.Api.Legacy;
@@ -169,6 +170,8 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
     private readonly Mock<IBackgroundJobClient> _jobs = new(MockBehavior.Strict);
     private readonly Mock<IManualInterventionNotifier> _notifier = new(MockBehavior.Strict);
     private readonly List<DiscordAlert> _alerts = [];
+    private readonly Mock<IDomainEventPublisher> _publisher = new(MockBehavior.Strict);
+    private readonly List<IDomainEvent> _published = [];
     private readonly FakeLogger<SyncMatchPlaySyncJob> _logger = new();
     private AppDbContext _dbContext = null!;
 
@@ -192,6 +195,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         _notifier.Setup(n => n.NotifyAsync(It.IsAny<DiscordAlert>(), It.IsAny<CancellationToken>()))
             .Callback<DiscordAlert, CancellationToken>((alert, _) => _alerts.Add(alert))
             .Returns(Task.CompletedTask);
+        _publisher.Setup(p => p.Publish(It.IsAny<IDomainEvent>())).Callback<IDomainEvent>(_published.Add);
     }
 
     public async ValueTask DisposeAsync()
@@ -520,6 +524,41 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
         (await ReadAsync(ct)).Matches.Single().Competitors.Single(c => c.Forfeited).ForfeitReason.ShouldBe("Left early");
     }
 
+    [Fact(DisplayName = "A saved sync publishes MatchPlayReplaced once with the tournament id")]
+    public async Task SyncAsync_ShouldPublishMatchPlayReplaced_WhenSaved()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync(FourBowlerRows(), ct);
+
+        // Act
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+
+        // Assert
+        var tournamentId = (await ReadAsync(ct)).Id;
+        _published.ShouldHaveSingleItem().ShouldBeOfType<MatchPlayReplaced>().TournamentId.ShouldBe(tournamentId);
+    }
+
+    [Fact(DisplayName = "A sync that keeps the old match play publishes nothing")]
+    public async Task SyncAsync_ShouldNotPublish_WhenForfeitReasonWouldBeDropped()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await SeedAsync([Row(1, 1, 2, 220, true), Row(2, 2, 2, 1, false)], ct);
+        await CreateJob().SyncAsync(LegacyTournamentId, false, ct);
+        await _dbContext.Database.ExecuteSqlRawAsync(
+            "UPDATE app.match_competitors SET forfeit_reason = 'Left early' WHERE forfeited", ct);
+        await _legacyDatabase.ResetAsync();
+        await InsertTournamentAsync(LegacyTournamentId);
+        _published.Clear();
+
+        // Act
+        await CreateJob().SyncAsync(LegacyTournamentId, true, ct);
+
+        // Assert
+        _published.ShouldBeEmpty();
+    }
+
     [Fact(DisplayName = "A sync that cannot get the lock throws, so Hangfire retries")]
     public async Task SyncAsync_ShouldThrow_WhenLockIsHeld()
     {
@@ -550,6 +589,7 @@ public sealed class SyncMatchPlaySyncJobTests(AppDbContextFixture fixture, Legac
             locks.Object,
             _serviceProvider.GetRequiredService<IFusionCache>(),
             _jobs.Object,
+            _publisher.Object,
             _notifier.Object,
             _logger);
     }

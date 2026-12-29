@@ -214,6 +214,7 @@ else
     private bool _isLoading = true;
     private bool _isBusy;
     private bool _isDirty;
+    private string? _openId;
 
     private bool IsFinished => _tournament?.Status != "Scheduled";
 
@@ -292,10 +293,31 @@ else
         ({ } min, { } max) => min.ToString(CultureInfo.InvariantCulture) + " to " + max.ToString(CultureInfo.InvariantCulture)
     };
 
-    protected override async Task OnInitializedAsync()
+    // Blazor can reuse the page for another tournament, so it loads whenever the ID changes.
+    protected override async Task OnParametersSetAsync()
     {
+        if (Id == _openId)
+        {
+            return;
+        }
+
+        var id = _openId = Id;
+        _isLoading = true;
+        _tournament = null;
+        _rows = [];
+        _profiles = [];
+        _inactive = [];
+        _refocus = null;
+        _isDirty = false;
+        ClearError();
+
         await LoadAsync();
-        _isLoading = false;
+
+        // A later tournament's load ends its own wait.
+        if (id == _openId)
+        {
+            _isLoading = false;
+        }
     }
 
     // Rows move when priorities change, so put focus back on the control just used.
@@ -310,16 +332,23 @@ else
 
     private async Task LoadAsync()
     {
+        var id = Id;
         var tournamentTask = ApiExecutor.ExecuteAsync(
-            "Tournaments", "GetTournamentDetail", ct => TournamentsApi.GetTournamentAsync(Id, ct));
+            "Tournaments", "GetTournamentDetail", ct => TournamentsApi.GetTournamentAsync(id, ct));
         var sideCutsTask = ApiExecutor.ExecuteAsync("SideCuts", "ListSideCuts", TournamentsApi.ListSideCutsAsync);
         var chosenTask = ApiExecutor.ExecuteAsync(
-            "Tournaments", "GetTournamentSideCuts", ct => TournamentsApi.GetTournamentSideCutsAsync(Id, ct));
+            "Tournaments", "GetTournamentSideCuts", ct => TournamentsApi.GetTournamentSideCutsAsync(id, ct));
         await Task.WhenAll(tournamentTask, sideCutsTask, chosenTask);
 
         var tournament = await tournamentTask;
         var sideCuts = await sideCutsTask;
         var chosen = await chosenTask;
+
+        // The answers for a tournament the page has left must not show on the next one.
+        if (id != Id)
+        {
+            return;
+        }
 
         _tournament = null;
 

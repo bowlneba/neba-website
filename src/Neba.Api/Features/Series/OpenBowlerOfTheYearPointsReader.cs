@@ -16,7 +16,7 @@ internal sealed record OpenBowlerOfTheYearPoints(bool IsReady, IReadOnlyList<Bow
 
 /// <summary>
 /// Open Bowler of the Year points as of a date, from website results. Mirrors the Bowler of the Year part of
-/// LegacySeasonStatsCalculator.ComputeAwardPoints. Senior, Super Senior, Woman and Youth points are not needed.
+/// BowlerSeasonStatsCalculator.ComputeAwardPoints. Senior, Super Senior, Woman and Youth points are not needed.
 /// </summary>
 internal static class OpenBowlerOfTheYearPointsReader
 {
