@@ -230,6 +230,28 @@ public sealed class LanePatternTests : IDisposable
         cut.FindAll(".lane-pattern-save").ShouldBeEmpty();
     }
 
+    [Fact(DisplayName = "A new tournament ID on the same page loads that tournament")]
+    public void Render_ShouldLoadAgain_WhenTournamentIdChanges()
+    {
+        // Arrange
+        const string other = "01JX0000000000000000000999";
+        SetupTournament(TournamentDetailResponseFactory.Create());
+        using var response = new StubApiResponse<TournamentDetailResponse>
+        {
+            IsSuccessStatusCode = true,
+            StatusCode = HttpStatusCode.OK,
+            Content = TournamentDetailResponseFactory.Create(patternLengthCategory: "Long")
+        };
+        _tournamentsApi.Setup(x => x.GetTournamentAsync(other, It.IsAny<CancellationToken>())).ReturnsAsync(response);
+        var cut = Render();
+
+        // Act
+        cut.Render(parameters => parameters.Add(page => page.Id, other));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".pattern.empty").TextContent.ShouldContain("Bowlers see Long only."));
+    }
+
     private IRenderedComponent<LanePattern> Render()
         => _ctx.Render<LanePattern>(parameters => parameters.Add(page => page.Id, TournamentDetailResponseFactory.ValidId));
 
