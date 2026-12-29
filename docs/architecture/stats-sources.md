@@ -24,9 +24,12 @@ The Placement Round takes qualifying blocks from website squad scores, when pres
 
 ## Rules once a source is on
 
-- A tournament the Software lists and the website does not hold keeps its Software rows. A tournament that is not listed counts nowhere.
+- With `_Tournaments` off, the Software's list is the list: a listed tournament the website does not hold keeps its Software rows, and one not listed counts nowhere.
+- With `_Tournaments` on, the website's list is the list. Nothing stops a run for a tournament only the Software holds, and its rows from sources still off can still count. The comparison shows the change.
 - Baker tournaments keep their Software qualifying rows: five bowlers share each game.
-- A run stops, alerts staff and saves nothing when website data is missing, or when the website has fewer qualifying or singles match play games than the Software for a bowler and tournament. A forfeit (a Software score of 1) is no game.
+- With `_Qualifying` or `_MatchPlay` on, a run stops, alerts staff and saves nothing when the website has fewer qualifying or singles match play games than the Software for a bowler and tournament, or lacks them altogether. A forfeit (a Software score of 1) is no game.
+- With `_PlacementPlay` on, the Placement Round is unavailable when the website is short of what the Software shows.
+- Nothing stops a run for missing bowler or tournament data: a blank date of birth or gender on the website can silently drop age or Women points.
 - A wrong hand edit in the Software therefore blocks the season until someone fixes it.
 - Seasons before 2026 are never worked out again.
 - New match play for a finished tournament works the season out again with `_MatchPlay` on, and new squad scores with `_Qualifying` on. Any other rerun is by hand.
@@ -35,9 +38,9 @@ The Placement Round takes qualifying blocks from website squad scores, when pres
 
 | Table | Read for | Goes when |
 | --- | --- | --- |
-| `Tournaments`, `Tournaments_SinglesTournament` | season's tournaments | `_Tournaments` flag removed |
-| `Stats`, `Stats_QualifyingStats` | qualifying, placement blocks | `_Qualifying` and `_PlacementPlay` removed |
-| `Stats_MatchPlayStats` | match play | website records team and round robin |
+| `Tournaments`, `Tournaments_SinglesTournament` | season's tournaments, Placement Round | `_Tournaments` and `_PlacementPlay` removed |
+| `Stats`, `Stats_QualifyingStats` | qualifying, placement blocks | `_Qualifying` and `_PlacementPlay` removed, and website records Baker scores |
+| `Stats_MatchPlayStats` | match play, Placement Round | `_MatchPlay` and `_PlacementPlay` removed, and website records team and round robin |
 | `Stats_ResultsStats` | side cut | `_NoSideCuts` removed |
 | `Bowlers` | age, gender | `_Bowlers` removed |
 | `Credits`, `Credits_BowlerCredit` | credits | website holds credits |
@@ -54,13 +57,17 @@ The Placement Round takes qualifying blocks from website squad scores, when pres
 | Stored | saved stats against the live flags | the calculator matches what was saved |
 | Switch | the live flags against the live flags plus the script's `Switch` | what switching those sources would change |
 
+Some messages name bowlers. This repository and its issues are public: write bowler IDs only, never names, ages or birth dates.
+
+`PlacementPlay` shows its changes only under "Placement Round", never under "What the switch would change". `NoSideCuts` may be switched only while "Side cut rows in the Software" is 0. "Cup earnings against Series payouts" and the list of bowlers the website does not have are for information.
+
 For one source:
 
 1. Run with `Switch` set to that source.
-2. Explain every difference and stop: fix the data or the code, or record it in #387 by bowler ID (never by name, age or birth date). Run again.
+2. Explain every difference and every entry under "Would stop": fix the data or the code, or record it in #387. Run again.
 3. When every source is explained, run once with all of them, since they interact (field average, age on a tournament's date).
-4. In one commit, set the flag in `appsettings.json` and `Truth` on the script's `StatFigure`. Deploy.
-5. Work the season out again: set `RegenerateTournamentId` in the script to the Software ID of any finished tournament in it, and run. Then set it back to 0 and run with an empty `Switch`. Both sets must be empty, with no stops. The Placement Round list may hold only differences already recorded in #387, since it always reads the Software against the website.
+4. In one commit, set the flag in `appsettings.json` and `Truth` on the script's `StatFigure` (`Truth.Website`; side cuts `Truth.NotRead`). Deploy.
+5. Work the season out again: set `RegenerateTournamentId` in the script to the Software ID of any finished tournament in it, note the time, and run. This only queues the job. Set it back to 0 and run with an empty `Switch` until `StoredAsOf` (UTC) is later than that time. A "Season stats not regenerated" alert means it failed; an "Unmapped bowlers" warning is expected if the website lacks some. Both sets must then be empty, with no stops. The Placement Round list may hold only differences already recorded in #387, since it always reads the Software against the website.
 
 To go back, turn the flag off, deploy and work the season out again. The Software still holds its rows.
 

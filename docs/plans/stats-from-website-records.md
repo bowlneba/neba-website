@@ -885,6 +885,8 @@ internal sealed class SeasonStatsComparison(
 
 `ToResult` copies each `BowlerSeasonStats` column into a `SeasonStatsResult`, the reverse of the mapping in `GenerateSeasonStatsJob.AddBowlerSeasonStatsAsync`.
 
+Added after review: a Software qualifying block with no website block is a Placement Round problem, as `FlaggedPlacementPlaySource` would refuse the website records then.
+
 #### `data-migration/Compare Season Stats.linq` (new)
 
 `Program` query, no database connection, NuGet `Ardalis.SmartEnum`, password `neba.legacy.apikey` as in the Match Play Port script. `StatFigure` is the product owner's list of what can be tested and where each figure comes from today. Change `Truth` in the same commit that turns a flag on or off.

@@ -12,7 +12,8 @@
 // saved stats against today's sources. Set RegenerateTournamentId to work a season out again instead.
 // Turn a flag on or off and change its Truth below in the same commit.
 //
-// The output names bowlers only by ID. Do not commit output.
+// The output can name bowlers ("Would stop" and "Placement Round" messages). Do not commit or paste it; in #387
+// use bowler IDs only.
 
 const int SeasonYear = 2026;
 const string BaseUrl = "https://api.bowlneba.com/";
@@ -43,7 +44,7 @@ async Task Main()
     {
         (await http.PostAsJsonAsync("legacy/tournaments/stats/update", new { tournamentId = RegenerateTournamentId }))
             .EnsureSuccessStatusCode();
-        "Queued. Watch for an alert, then compare.".Dump();
+        "Queued. A 'Season stats not regenerated' alert means it failed. Compare until StoredAsOf is later than now.".Dump();
         return;
     }
 

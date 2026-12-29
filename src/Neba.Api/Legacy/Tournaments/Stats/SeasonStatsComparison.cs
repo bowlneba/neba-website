@@ -87,11 +87,17 @@ internal sealed class SeasonStatsComparison(
                     continue;
                 }
 
+                // FlaggedPlacementPlaySource refuses the website's records when one of these is missing.
+                if (!old.Blocks.Keys.All(read.Blocks.ContainsKey))
+                {
+                    problems.Add($"{series.Name}: the website lacks squad scores that the management software has.");
+                }
+
                 // The Software holds a forfeit as a score of 1; the website holds no score.
                 var oldFinishes = old.MatchPlay.ToDictionary(
                     f => f.Key, f => f.Value.Score <= 1 ? f.Value with { Score = null } : f.Value);
 
-                // Only finishes: the facts reader takes blocks from website squad scores with either source.
+                // Block values are not compared: the facts reader takes them from website squad scores with either source.
                 differences.AddRange(oldFinishes.Keys.Union(read.MatchPlay.Keys)
                     .Where(id => !Equals(oldFinishes.GetValueOrDefault(id), read.MatchPlay.GetValueOrDefault(id)))
                     .Select(id => $"{series.Name}, bowler {id}: {oldFinishes.GetValueOrDefault(id)} "

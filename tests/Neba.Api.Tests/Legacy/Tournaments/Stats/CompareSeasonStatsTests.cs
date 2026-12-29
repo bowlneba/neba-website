@@ -229,6 +229,38 @@ public sealed class CompareSeasonStatsTests(AppDbContextFixture fixture)
         (switching ? result.Stops : result.PlacementDifferences).ShouldHaveSingleItem().ShouldContain("has not reached");
     }
 
+    [Fact(DisplayName = "CompareAsync should stop the Placement Round switch when the website lacks a qualifying block")]
+    public async Task CompareAsync_ShouldStop_WhenWebsiteLacksPlacementBlock()
+    {
+        // Arrange - finished match play on the website, and one more block in the Software.
+        var ct = TestContext.Current.CancellationToken;
+        await StoreAsync();
+        var other = BowlerFactory.Create();
+        await _dbContext.Bowlers.AddAsync(other, ct);
+        _dbContext.Attach(_tournament);
+        _tournament.PutFinalist(MatchPlayDefinitionFactory.Finalist(_bowler.Id)).IsError.ShouldBeFalse();
+        _tournament.PutFinalist(MatchPlayDefinitionFactory.Finalist(other.Id)).IsError.ShouldBeFalse();
+        var winner = MatchPlayDefinitionFactory.Competitor(_bowler.Id, won: true, scores: [new(1, _bowler.Id, 200)]);
+        var loser = MatchPlayDefinitionFactory.Competitor(other.Id, scores: [new(1, other.Id, 150)]);
+        var match = _tournament.AddMatch(MatchPlayDefinitionFactory.Match(round: 2, competitors: [winner, loser]));
+        match.IsError.ShouldBeFalse();
+        _tournament.AddMatchCompetitor(match.Value, winner).IsError.ShouldBeFalse();
+        _tournament.AddMatchCompetitor(match.Value, loser).IsError.ShouldBeFalse();
+        await _dbContext.SquadScores.AddAsync(
+            SquadScoreFactory.Create(_tournament.Squads.Single().Id, other.Id, value: 180), ct);
+        await _dbContext.Series.AddAsync(
+            SeriesFactory.CreateFor(_season, [(_tournament, StageKind.Placement, null, null, null)]), ct);
+        await _dbContext.SaveChangesAsync(ct);
+        var comparison = CreateComparison(PlacementPlayFactory.Create(
+            blocks: new Dictionary<BowlerId, QualifyingBlock> { [BowlerId.New()] = new(400, 210) }));
+
+        // Act
+        var response = await CompareAsync(comparison, "PlacementPlay");
+
+        // Assert
+        response.ShouldNotBeNull().Stops.ShouldContain(stop => stop.Contains("lacks squad scores"));
+    }
+
     [Fact(DisplayName = "CompareAsync should return null when there is no season for the year")]
     public async Task CompareAsync_ShouldReturnNull_WhenNoSeason()
     {
