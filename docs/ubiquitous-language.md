@@ -43,7 +43,7 @@
 
 - Namespace: `Neba.Api.Features.Documents`
 - Interface: `IDocumentsService`
-- Models: `DocumentDto`, `DocumentViewModel`
+- Models: `DocumentDto`
 
 ---
 
@@ -150,34 +150,21 @@ Not a domain entity — it carries no business invariants of its own (any contai
 
 ### Document Refresh
 
-**Definition**: The process of synchronizing a Document from its source system (Google Drive) to the application's cache layers.
+**Definition**: Bringing the cached copy of a Document up to date with its source system (Google Drive).
 
-**Process Flow**:
+**Ways it happens**:
 
-1. Triggered by scheduled job or manual user action
-2. Export document from Google Drive as HTML
-3. Process HTML (clean formatting, update links)
-4. Upload to Azure Blob Storage (as a File)
-5. Invalidate application caches
+- **Scheduled**: each configured document is synced on the first Monday of the month, and once when the API starts
+- **Manual**: a user clears the document's caches; the next read exports it from Google Drive again. A document that is not configured is ignored
+- **First read**: a document with no cached File is exported and saved when it is asked for
 
-**Types**:
-
-- **Scheduled Refresh**: Automatic monthly sync (configurable per document)
-- **Manual Refresh**: User-triggered via admin interface
-- **Force Refresh**: Bypasses all caches and re-exports from source
-
-**Status States**:
-
-- `Retrieving` - Exporting from Google Drive
-- `Uploading` - Saving to Azure Blob Storage
-- `Completed` - Successfully synced
-- `Failed` - Error occurred during sync
+A sync exports the Document as HTML, cleans it and saves it to Azure Blob Storage as a File.
 
 **In Code**:
 
-- Command: `RefreshDocumentCacheCommand`
-- Job: `SyncHtmlDocumentToStorageJob`
-- Event: `DocumentRefreshStatusEvent`
+- Command: `RefreshDocumentCommand` (manual); `DELETE /documents/{DocumentName}/cache`
+- Job: `SyncDocumentToStorageJob` (scheduled and startup)
+- Query: `GetDocumentQuery` (first read)
 
 ---
 
