@@ -719,7 +719,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **8. Read match play for printing**
   - `T/FinalsMatchPlayReader.cs`, `T/Domain/FinalsCuts/FinalsMatchPlay.cs` (the record it returns), `FinalsCutOutcome.cs`, `ApplicationConfiguration.cs`
   - Compares the cut with who bowled the finals, and keeps the forfeit reason out of everything that prints.
-- [ ] **9. Share the report heading and allow landscape reports**
+- [x] **9. Share the report heading and allow landscape reports**
   - `T/ReportHeadingReader.cs`, `PrintSquadScoresQueryHandler`, `Reports/ReportDocument.cs`, `Reports/ReportHeading.cs`, `ApplicationConfiguration.cs`
   - The new reports use the header the squad score sheet has. That sheet prints as before.
 - [ ] **10. Draw the cut sheet**

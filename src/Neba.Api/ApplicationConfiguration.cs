@@ -40,6 +40,7 @@ public static class ApplicationConfiguration
             services.AddScoped<BowlerTitlesReader>();
             services.AddScoped<QualifyingFieldReader>();
             services.AddScoped<SquadStandingsReader>();
+            services.AddScoped<ReportHeadingReader>();
             services.AddScoped<FinalsCutReader>();
             services.AddScoped<FinalsMatchPlayReader>();
             services.AddScoped<BowlerSsnStore>();
