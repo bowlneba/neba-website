@@ -51,13 +51,13 @@ internal sealed record FinalsCutQualifier(Ulid CompetitorId, int Total, SquadId?
 /// <summary>How a bowler who fills a side cut spot stands without it.</summary>
 internal enum FinalsPoolMark
 {
-/// <summary>In only through the side cut.</summary>
+    /// <summary>In only through the side cut.</summary>
     SideCutOnly,
 
-/// <summary>Also made a squad cut.</summary>
+    /// <summary>Also made a squad cut.</summary>
     Squad,
 
-/// <summary>Also made, or would have made, at large.</summary>
+    /// <summary>Also made, or would have made, at large.</summary>
     AtLarge,
 }
 

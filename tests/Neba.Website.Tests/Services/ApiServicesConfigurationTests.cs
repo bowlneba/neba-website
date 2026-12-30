@@ -400,4 +400,3 @@ public sealed class ApiServicesConfigurationTests
         handler.Requests.ShouldHaveSingleItem();
     }
 }
-

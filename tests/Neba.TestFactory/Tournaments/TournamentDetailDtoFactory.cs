@@ -65,7 +65,7 @@ public static class TournamentDetailDtoFactory
                 PatternRatioCategory = patternRatioCategory?.Name,
                 OilPatterns = oilPatterns ?? [],
                 HasOilPattern = hasOilPattern ?? oilPatterns?.Count > 0,
-            MissingFinalsRatio = missingFinalsRatio,
+                MissingFinalsRatio = missingFinalsRatio,
                 LogoUrl = logoUrl,
                 Winners = winners ?? [],
                 Results = results ?? [],

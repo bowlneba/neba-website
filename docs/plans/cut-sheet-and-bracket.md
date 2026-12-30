@@ -790,5 +790,5 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 
 ### Last
 
-- [ ] **33. Run dotnet format**
+- [x] **33. Run dotnet format**
   - Run it at the repo root and commit the files it changed, by name. If nothing changed, tick the box without a commit.
