@@ -40,6 +40,7 @@ public static class ApplicationConfiguration
             services.AddScoped<BowlerTitlesReader>();
             services.AddScoped<QualifyingFieldReader>();
             services.AddScoped<SquadStandingsReader>();
+            services.AddScoped<FinalsCutReader>();
             services.AddScoped<BowlerSsnStore>();
             services.AddScoped<PasswordChangedNotifier>();
         }

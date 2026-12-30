@@ -279,6 +279,15 @@ internal static class TournamentErrors
     public static Error FinalsRatioOutOfRange
         => Error.Validation("Tournament.FinalsRatioOutOfRange", "The finals ratio must be from 1 to 99.9.");
 
+    public static Error CancelledHasNoReports
+        => Error.Conflict("Tournament.CancelledHasNoReports", "This tournament was cancelled, so it has no reports.");
+
+    public static Error NoEntriesYet
+        => Error.Conflict("Tournament.NoEntriesYet", "No one has entered yet.");
+
+    public static Error NoSquadCutRatio
+        => Error.Conflict("Tournament.NoSquadCutRatio", "This tournament has no squad cut ratio on file.");
+
     public static Error FinalsReportsStartIn2026
         => Error.Conflict("Tournament.FinalsReportsStartIn2026", "Reports start with 2026 tournaments.");
 

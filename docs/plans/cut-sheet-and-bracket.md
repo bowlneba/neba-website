@@ -713,7 +713,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **6. Move the qualifying data reads into their own reader**
   - `T/QualifyingFieldReader.cs`, `T/SquadStandingsReader.cs`, `ApplicationConfiguration.cs`
   - The cut sheet needs the same data for tournaments the scores page does not show. The existing standings tests pass with no edits.
-- [ ] **7. Read a tournament's finals cut**
+- [x] **7. Read a tournament's finals cut**
   - `T/FinalsCutReader.cs`, `ApplicationConfiguration.cs`
   - Joins the calculation to real data, and gives the reason when there is no cut.
 - [ ] **8. Read match play for printing**
