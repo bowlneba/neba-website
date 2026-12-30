@@ -11,7 +11,9 @@ export const MOCK_NO_FINALS_RATIO_TOURNAMENT_ID = '01JX0000000000000000070900';
 const savingId = (index: number) => `01JX000000000000000007010${index}`;
 // A spec that forces a failure gets a tournament to itself: the override is keyed by path, and tests run side by side.
 const failingId = (fails: 'load' | 'save', index: number) => `01JX0000000000000000070${fails === 'load' ? 2 : 3}0${index}`;
-const SAVING_IDS = E2E_PROJECT_NAMES.flatMap((_, index) => [savingId(index), failingId('load', index), failingId('save', index)]);
+const SAVING_IDS = new Set(
+  E2E_PROJECT_NAMES.flatMap((_, index) => [savingId(index), failingId('load', index), failingId('save', index)]),
+);
 
 /** The tournament a spec forces the list or the save to fail for, for its project. */
 export function mockFailingReportsTournament(fails: 'load' | 'save', projectName: string): string {
@@ -30,7 +32,7 @@ const savedCopy = { artifactId: '01JX0000000000000000070012', savedAtUtc: '2026-
 
 const listFor = (tournamentId: string) => {
   if (tournamentId === MOCK_REPORTS_TOURNAMENT_ID) return reports();
-  if (!SAVING_IDS.includes(tournamentId)) return [];
+  if (!SAVING_IDS.has(tournamentId)) return [];
 
   const done = saved.get(tournamentId);
   // Match play has come over, so the bracket and the recap sheets are both final.
@@ -88,7 +90,7 @@ export function mockReportTournament(id: string) {
     return { id, name: 'Mock Reports Singles', startDate: '2026-10-10', endDate: '2026-10-10', status: 'Completed', missingFinalsRatio: true };
   }
 
-  return id === MOCK_REPORTS_TOURNAMENT_ID || SAVING_IDS.includes(id)
+  return id === MOCK_REPORTS_TOURNAMENT_ID || SAVING_IDS.has(id)
     ? { id, name: 'Mock Reports Singles', startDate: '2026-10-10', endDate: '2026-10-10', status: 'Completed' }
     : null;
 }
