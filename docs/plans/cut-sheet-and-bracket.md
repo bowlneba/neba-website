@@ -598,8 +598,7 @@ Route `/tournaments/{id}/portal/reports`, title `Reports - BowlNEBA`, interactiv
 | `P/Reports/ReportViewModel.cs`, `ReportMappingExtensions.cs` (new) | API response to view model: version label, times, which buttons show. The descriptions, reasons, warnings and save notes come from the API as sentences. All the logic that can be tested without a page |
 | `P/Reports/FinalsReportEndpoint.cs` (new) | Passes the PDF from the API to a new tab, at `/tournaments/{id}/portal/reports/{report}/print` |
 | `P/TournamentAreas.cs` | `Reports` area: group Wrap-up, path `reports`, icon `description`, `HiddenForTeams`, permission `PrintFinalsReports`; and its policy constant |
-| `P/TournamentAreaCatalog.cs` | The real area in place of `SampleAreas.Reports`, in the same position. `SampleAreas.Finals` goes |
-| `P/Samples/ReportsSample.razor`, `FinalsSample.razor`, `SampleAreas.cs` | Remove both sample pages and their entries. Keep `SampleAreas.Policy`, which the overview's sample uses |
+| `P/TournamentAreaCatalog.cs` | The real area, after Fines. The sample pages had already gone when this was built |
 | `Program.cs` | Map the endpoint beside `MapScoreSheet` |
 | `Services/ApiServicesConfiguration.cs` | Register `ITournamentReportsApi`. Allow 60 seconds an attempt; do not resend a save |
 
@@ -776,7 +775,7 @@ Paths use the short forms from Phase 1 and Phase 2 (`T/`, `P/`). Tests sit in th
 - [x] **27. Open a finals report from the website**
   - `P/Reports/FinalsReportEndpoint.cs`, `Program.cs`, `Services/ApiServicesConfiguration.cs`, `FinalsReportEndpointTests`, and the policy constant in `P/TournamentAreas.cs`
   - The address exists before a page links to it.
-- [ ] **28. Replace the sample Finals and Reports pages with the Reports page**
+- [x] **28. Replace the sample Finals and Reports pages with the Reports page**
   - `P/Reports/ReportsPage`, `ReportRow`, `ReportViewModel.cs`, `ReportMappingExtensions.cs`, `P/TournamentAreas.cs`, `P/TournamentAreaCatalog.cs`, `P/Samples/`, their tests, `tests/e2e/mock-api/mock-reports.ts`, `mock-api-server.ts`, `tests/e2e/PortalReports.spec.ts`, `tests/e2e/TournamentPortal.spec.ts`, `docs/policies/can-access-tournament-portal.md`
   - Lists, prints, and shows saved copies. No save button or round list yet: the recap sheet prints its first round.
 - [ ] **29. Save and remake a public copy from the Reports page**

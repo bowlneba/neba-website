@@ -23,7 +23,6 @@ Whoever holds one of these. No role is granted the policy itself.
 | Lane Assignments | `Registrations.View` |
 | Fines | `Fines.View` |
 | Reports | `Tournaments.PrintFinalsReports` |
-| Sample areas, until #307 removes them | `Tournaments.ManageTournamentStatus` |
 
 ## Where it's enforced
 

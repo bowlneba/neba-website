@@ -14,7 +14,7 @@ internal sealed class TournamentAreaCatalog(IReadOnlyCollection<TournamentArea> 
         [
             TournamentAreas.Artifacts,
             TournamentAreas.LanePattern, TournamentAreas.SideCuts, TournamentAreas.LaneAssignments, TournamentAreas.Scores,
-            TournamentAreas.Fines
+            TournamentAreas.Fines, TournamentAreas.Reports
         ];
 
     public static TournamentAreaCatalog Create() => new(Registered);

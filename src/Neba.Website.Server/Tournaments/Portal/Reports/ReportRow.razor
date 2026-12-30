@@ -1,0 +1,62 @@
+<tr>
+    <th scope="row">
+        <p class="report-name">@Report.Name</p>
+        <p class="report-holds">@Report.Description</p>
+    </th>
+    <td>
+        @if (Report.CannotPrintReason is { } reason)
+        {
+            <p>@reason</p>
+        }
+        else
+        {
+            <div class="report-now">
+                <a class="neba-btn neba-btn-primary" href="@FinalsReportEndpoint.Href(TournamentId, Report.Report)" target="_blank" rel="noopener">
+                    <span class="material-symbols-outlined" aria-hidden="true">print</span> Print
+                    <span class="sr-only">@Report.Name, opens in a new tab</span>
+                </a>
+                @if (Report.Version is { } version)
+                {
+                    <span class="report-badge @(version == "Final" ? null : "report-badge--early")">@version</span>
+                }
+            </div>
+        }
+        @foreach (var warning in Report.Warnings)
+        {
+            <p class="report-warning">
+                <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                <span>@warning</span>
+            </p>
+        }
+    </td>
+    <td data-heading="@(HasPublicCopyText ? "Public copy" : null)">
+        @if (Report.SavedCopy is { } copy)
+        {
+            <p>
+                <a class="neba-link" href="@ArtifactFileEndpoint.Href(TournamentId, copy.ArtifactId)" target="_blank" rel="noopener">
+                    @copy.SavedText<span class="sr-only">, @Report.Name, opens in a new tab</span>
+                </a>
+            </p>
+            @if (copy.OutdatedText is { } outdated)
+            {
+                <p class="report-warning">
+                    <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                    <span>@outdated</span>
+                </p>
+            }
+        }
+        @if (Report.SaveNote is { } note)
+        {
+            <p class="report-note">@note</p>
+        }
+    </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired] public string TournamentId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public ReportViewModel Report { get; set; } = default!;
+
+    // On a phone the column has no header row, so it needs its own heading when it holds anything.
+    private bool HasPublicCopyText => Report.SavedCopy is not null || Report.SaveNote is not null;
+}

@@ -16,6 +16,7 @@ const LANE_PATTERN = 'Tournaments.SetLanePattern';
 const OTHER = 'News.CreateArticle';
 const CREATE_PATTERN = 'OilPatterns.Create';
 const FINES = 'Fines.View';
+const REPORTS = 'Tournaments.PrintFinalsReports';
 const TOURNAMENT_PAGE = `/tournaments/${MOCK_TOURNAMENT_ID}`;
 const PORTAL = `${TOURNAMENT_PAGE}/portal`;
 const MISSING_PORTAL = '/tournaments/01JZZZZZZZZZZZZZZZZZZZZZZZ/portal';
@@ -50,7 +51,7 @@ for (const [size, viewport] of Object.entries({
     test.use({ viewport });
 
     test('opens from the tournament page, moves between areas and goes back', async ({ page }) => {
-      await signIn(page, `${STATUS},${LANE_PATTERN},${FINES}`);
+      await signIn(page, `${STATUS},${LANE_PATTERN},${FINES},${REPORTS}`);
       await gotoInteractive(page, TOURNAMENT_PAGE);
 
       await page.getByRole('link', { name: 'Open in Tournament Portal' }).click();
@@ -58,7 +59,7 @@ for (const [size, viewport] of Object.entries({
       await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
 
       await showMenu(page);
-      await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Setup', 'Money']);
+      await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText(['Setup', 'Money', 'Wrap-up']);
       await menu(page).getByRole('link', { name: 'Fines' }).click();
       await expect(page).toHaveURL(`${PORTAL}/fines`);
       await expect(page.getByRole('heading', { name: 'Fines', level: 1 })).toBeVisible();

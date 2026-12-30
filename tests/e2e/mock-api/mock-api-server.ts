@@ -24,6 +24,7 @@ import { handleTaxFilingRequest } from './mock-tax-filing';
 export * from './mock-tax-filing';
 import { handleArtifactsRequest, mockArtifactTournament } from './mock-artifacts';
 import { handleFinesRequest, mockFineTournament } from './mock-fines';
+import { handleReportsRequest, mockReportTournament } from './mock-reports';
 import { handleTaxPayRequest } from './mock-tax-pay';
 export * from './mock-tax-pay';
 export * from './mock-tin-matching';
@@ -3512,7 +3513,8 @@ function resolveTournamentDetailRoute(pathname: string): object | null {
 
   const tournamentId = pathname.slice('/tournaments/'.length);
   if (tournamentId === MOCK_TOURNAMENT_ID) return MOCK_TOURNAMENT_DETAIL;
-  const fineTournament = mockFineTournament(tournamentId) ?? mockArtifactTournament(tournamentId);
+  const fineTournament =
+    mockFineTournament(tournamentId) ?? mockArtifactTournament(tournamentId) ?? mockReportTournament(tournamentId);
   if (fineTournament) return { ...MOCK_TOURNAMENT_DETAIL, ...fineTournament, sponsors: [], winners: [] };
   if (EXTRA_TOURNAMENT_DETAILS.has(tournamentId)) return EXTRA_TOURNAMENT_DETAILS.get(tournamentId) ?? null;
   const created = createdTournaments.get(tournamentId);
@@ -3761,6 +3763,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     bowlerName: (id) => MOCK_BOWLER_SEARCH_RESULTS.find((bowler) => bowler.bowlerId === id)?.name,
   });
   if (handledFines) return;
+
+  const handledReports = handleReportsRequest(req, res, requestUrl, {
+    sendJson: sendJsonResponse,
+    sendOverride: sendMockOverrideErrorIfSet,
+  });
+  if (handledReports) return;
 
   // Before the filing and reporting mocks: the latter also matches /tax-years/{year}/...
   const handledPay = await handleTaxPayRequest(req, res, requestUrl, {

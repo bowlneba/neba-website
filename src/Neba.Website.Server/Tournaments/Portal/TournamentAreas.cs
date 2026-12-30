@@ -84,4 +84,14 @@ internal static class TournamentAreas
         Icon = "receipt_long",
         Permission = Permissions.ViewFines
     };
+
+    public static readonly TournamentArea Reports = new()
+    {
+        Name = "Reports",
+        Group = TournamentAreaGroups.WrapUp,
+        Path = "reports",
+        Icon = "description",
+        HiddenForTeams = true,
+        Permission = Permissions.PrintFinalsReports
+    };
 }
