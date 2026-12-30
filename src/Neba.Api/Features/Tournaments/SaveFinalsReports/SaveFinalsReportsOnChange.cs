@@ -33,7 +33,9 @@ internal sealed class SaveFinalsReportsOnChange(
 
         var tournament = await appDbContext.Tournaments
             .AsNoTracking()
-            .SingleOrDefaultAsync(a => a.Id == domainEvent.TournamentId, ct);
+            .Where(t => t.Id == domainEvent.TournamentId)
+            .Select(t => new { t.Status, t.TournamentType, t.StartDate })
+            .SingleOrDefaultAsync(ct);
 
         // A truncated tournament saves nothing by itself.
         if (tournament is null || tournament.Status != TournamentStatus.Completed)
@@ -41,16 +43,20 @@ internal sealed class SaveFinalsReportsOnChange(
             return;
         }
 
-        foreach (var report in await ReportsForAsync(tournament, ct))
+        var reports = await ReportsForAsync(
+            domainEvent.TournamentId, tournament.TournamentType, tournament.StartDate, ct);
+
+        foreach (var report in reports)
         {
             backgroundJobScheduler.Enqueue(
-                new SaveFinalsReportJob { TournamentId = tournament.Id, Report = report.Segment });
+                new SaveFinalsReportJob { TournamentId = domainEvent.TournamentId, Report = report.Segment });
         }
     }
 
-    private async Task<IReadOnlyList<FinalsReport>> ReportsForAsync(Tournament tournament, CancellationToken ct)
+    private async Task<IReadOnlyList<FinalsReport>> ReportsForAsync(
+        TournamentId id, TournamentType tournamentType, DateOnly startDate, CancellationToken ct)
     {
-        var rules = FinalsCutRules.For(tournament.TournamentType, tournament.StartDate);
+        var rules = FinalsCutRules.For(tournamentType, startDate);
 
         if (!rules.IsError)
         {
@@ -63,7 +69,7 @@ internal sealed class SaveFinalsReportsOnChange(
             return [];
         }
 
-        var matchPlay = await matchPlayReader.ReadAsync(tournament.Id, ct);
+        var matchPlay = await matchPlayReader.ReadAsync(id, ct);
 
         return matchPlay.State == FinalsMatchPlayState.None ? [] : [FinalsReport.Bracket];
     }
